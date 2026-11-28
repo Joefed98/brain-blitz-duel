@@ -101,6 +101,7 @@ export function Emblem({
   marker = true,
   label,
   className,
+  top500 = false,
 }: {
   tier: Tier;
   division?: 1 | 2 | 3 | undefined;
@@ -109,9 +110,11 @@ export function Emblem({
   marker?: boolean;
   label?: string;
   className?: string;
+  /** A Top 500 player (S5 PR B): their own emblem's render in Lightning's place, where there is one. */
+  top500?: boolean;
 }) {
   const pfx = usePrefix();
-  const render = emblemRender(tier);
+  const render = (top500 && emblemRender("top500-large")) || emblemRender(tier);
   const shield = useMemo(() => (render ? "" : defs(pfx) + emblem(pfx, tier)), [pfx, tier, render]);
   const showPips = marker && tier !== "lightning" && division !== undefined;
   const showRank = marker && tier === "lightning" && rank !== undefined;
@@ -123,6 +126,7 @@ export function Emblem({
     <span
       data-jz="emblem"
       data-tier={tier}
+      data-top500-emblem={top500 && render === emblemRender("top500-large") ? "" : undefined}
       role="img"
       aria-label={label ?? emblemLabel(tier, division, rank)}
       className={`jz-art${className ? ` ${className}` : ""}`}

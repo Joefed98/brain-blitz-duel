@@ -243,7 +243,7 @@ def main():
     pos = [a for a in args if not a.startswith("--")]
     out = Path(pos[0])
     cat, b2 = catalogue()
-    names = pos[1:] or [f"emblem-{t}" for t in ia.TIERS] + [f"badge-{s}" for s in cat]
+    names = pos[1:] or [f"emblem-{t}" for t in ia.TIERS] + ["emblem-top500-large"] + [f"badge-{s}" for s in cat]
     samples = int(opts.get("samples", 64))
     ss = int(opts.get("ss", 2))
     for n in names:
@@ -257,12 +257,17 @@ def main():
             render_to(out / "badges" / f"{slug}.png", BADGE_PX, BADGE_PX, ss)
         else:
             tier = n[7:]
-            ia.build_emblem(tier, pips=False, lights=False)
+            ia.build_emblem("top500" if tier == "top500-large" else tier, pips=False, lights=False)
             f = ia.Frame(60, 72)
             (out / "emblems").mkdir(parents=True, exist_ok=True)
             if tier == "top500":
                 ortho(TOP500_BOX, f)
                 render_to(out / "emblems" / "top500.png", *TOP500_PX, ss * 2)
+            elif tier == "top500-large":
+                # Top 500 at the tiers' size (Joe, 28 Nov 2026): the ladder, the rank reveal and the rated screens.
+                ortho(EMBLEM_BOX, f)
+                w, h = (round(EMBLEM_BOX[2] * EMBLEM_PX_PER_UNIT), round(EMBLEM_BOX[3] * EMBLEM_PX_PER_UNIT))
+                render_to(out / "emblems" / "top500-large.png", w, h, ss)
             else:
                 ortho(EMBLEM_BOX, f)
                 w, h = (round(EMBLEM_BOX[2] * EMBLEM_PX_PER_UNIT), round(EMBLEM_BOX[3] * EMBLEM_PX_PER_UNIT))
