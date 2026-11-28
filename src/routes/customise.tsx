@@ -496,14 +496,18 @@ function CustomiseScreen() {
             )}
           </>
         )}
+        {/* The page column's last item, sticky at the screen's bottom (28 Nov 2026): it stays in view while the page
+            scrolls and rests after the last section at the end, never over it (it was fixed over the page). Shown only
+            while there is an unsaved change (or a save is going); otherwise its place is kept but nothing is drawn, so
+            the page never moves when it comes or goes. */}
+        {signedIn && identity.live ? (
+          <div className="cz-footer" data-shown={dirty || saving ? "" : undefined} aria-hidden={dirty || saving ? undefined : true} inert={!(dirty || saving)}>
+            <Button variant="gold" size={52} block disabled={!dirty || saving} onClick={() => void save()} data-customise-save>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        ) : null}
       </div>
-      {signedIn && identity.live ? (
-        <div className="cz-footer">
-          <Button variant="gold" size={52} block disabled={!dirty || saving} onClick={() => void save()} data-customise-save>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        </div>
-      ) : null}
     </PhoneShell>
   );
 }
