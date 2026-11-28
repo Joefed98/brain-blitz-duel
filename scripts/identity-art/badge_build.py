@@ -45,7 +45,28 @@ EMBLEM_BOX = (-40, -40, 200, 230)
 EMBLEM_PX_PER_UNIT = 2 * 176 / 140
 TOP500_BOX = (-40, -40, 200, 250)
 TOP500_PX = (64, 80)
-BADGE_BOX = (-8, -8, 136, 136)
+# Joe, 28 Nov 2026 (second pass): the art fills more of its box, so the render's box is tighter than the approved
+# SVGs' -8..128 (the pin reads about 10 % larger in the same image box; its soft glow runs to the edge).
+BADGE_BOX = (-3, -3, 126, 126)
+
+# The second pass (Joe, 28 Nov 2026): Volt a richer metallic gold with a darker bolt; Top 500 its own silhouette and
+# metal (a holographic shield in a gold laurel under the grand crown, a violet current) so it never reads as Lightning.
+ia.METALS["gold-rich"] = ("#FFE7A8", "#E0AE48", "#C99232", "#EECB72")
+ia.INK_ON["gold-rich"] = "#060402"
+ia.TIERS["volt"] = dict(metal="gold-rich", finish="polished", fins=2, bolt="solid", ink="#050302", ink_rough=0.35)
+ia.TIERS["top500"] = dict(metal="holo", finish="polished", fins=0, laurel=True, bolt="inkgold", crown="grand",
+                          current=True, current_colour="#C08BFF", plate=True)
+
+# Earned badges warm and bright, popping by rarity (Joe, 28 Nov 2026): a bright enamel in each rarity's own colour
+# under the polished metal; Epic and up a stronger metal and a soft glow; Legendary a holographic face, a gold icon
+# and the brightest glow.
+LOOK = {
+    "Common": dict(metal="bronze", enamel="#7A2E10", glow=None),
+    "Rare": dict(metal="silver", enamel="#0B7A52", glow=None),
+    "Epic": dict(metal="gold-rich", enamel="#8E1129", glow=("#FFC75A", 3.0, 0.75)),
+    "Elite": dict(metal="obsidian", enamel="#4E1CB8", glow=("#A979FF", 3.5, 0.85)),
+    "Legendary": dict(metal="platinum", enamel="#0A2766", glow=("#7FE8FF", 5.0, 0.95)),
+}
 
 SHAPE_WORD = {"Round": "round", "Hexagon": "hexagon", "Shield": "shield", "Star": "star5"}
 INK_ON_RARITY = {"Common": "#3A2210", "Rare": "#2A3248", "Epic": "#3A2A08", "Elite": "#B98CFF", "Legendary": "#0E2A4A"}
@@ -109,30 +130,44 @@ def icon_elements(b2, icon, num, ink):
 
 def build_badge(slug, shape, rarity, icon, num, b2, font):
     f = ia.Frame(60, 60)
-    mname, mfin, enam = ia.RARITY[rarity]
+    look = LOOK[rarity]
+    mname = look["metal"]
     elite = mname == "obsidian"
-    base = ia.obsidian("blacknickel") if elite else ia.metal(mname, ia.METALS[mname], mfin)
+    base = ia.obsidian("blacknickel") if elite else ia.metal(mname, ia.METALS[mname], "polished")
     raised = ia.obsidian("blacknickel2") if elite else ia.metal(mname + "-hi", ia.METALS[mname], "polished")
     if elite:
         p = raised.node_tree.nodes["Principled BSDF"]
-        p.inputs["Base Color"].default_value = ia.hexc("#B4BCDD")
+        p.inputs["Base Color"].default_value = ia.hexc("#C9CFEA")
         p.inputs["Metallic"].default_value = 1.0
-        p.inputs["Roughness"].default_value = 0.08
-    fill = ia.enamel("enamel", enam, guilloche=True)
+        p.inputs["Roughness"].default_value = 0.06
+    founding = slug == "founding-player"
+    if rarity == "Legendary":
+        raised = ia.metal("gold-icon", ia.METALS["gold-rich"], "polished")
+    fill = ia.enamel("enamel", look["enamel"], guilloche=True)
+    if rarity == "Legendary":
+        # Lit from within: the enamel glows through its engraved rings (Founding Player brightest, its old orb's light).
+        p = fill.node_tree.nodes["Principled BSDF"]
+        p.inputs["Emission Color"].default_value = ia.hexc("#38B8FF" if founding else "#3D7BFF")
+        p.inputs["Emission Strength"].default_value = 2.2 if founding else 1.0
+    if rarity == "Common":
+        raised = ia.metal("bronze-hi", ("#FFE6CC", "#F2BE8E", "#C08050", "#F8D2AE"), "polished")
     inset = ia.enamel("inset", ia.INK, 0.06)
     d = ia.PIN_SHAPES[shape]
     about = (60, 58) if shape == "shield" else (60, 60)
-    if rarity == "Elite":
-        ia.glow_disc("bloom", f, 60, 60, 66, "#9B6BFF", -0.3, strength=1.2, alpha=0.45)
-    if rarity == "Legendary":
-        ia.glow_disc("bloom", f, 60, 60, 66, "#9FD0FF", -0.3, strength=1.4, alpha=0.5)
+    if look["glow"]:
+        colour, strength, alpha = look["glow"]
+        ia.glow_disc("bloom", f, 60, 60, 64, colour, -0.3, strength=strength, alpha=alpha)
+    if founding:
+        # Founding Player: the old glowing orb's impact, on its star: a gold and cyan halo and a live current.
+        ia.glow_disc("bloom2", f, 60, 62, 64, "#FFD36B", -0.28, strength=6.0, alpha=1.0)
+        ia.current_arcs(f, 42, 60, 63, 30, 30, 0.3, n=4, strong=False)
     ia.slab("plate", d, f, 0.0, 0.12, 0.04, base)
-    ia.tube("rim", d, f, 0.125, 0.055, raised, sc=0.93, about=about, flat=0.7)
-    if rarity == "Legendary":
-        # Diamond-plated: an iridescent bead inside the platinum rim.
-        ia.tube("plating", d, f, 0.15, 0.018, ia.holographic("plating"), sc=0.885, about=about, flat=0.6)
+    ia.tube("rim", d, f, 0.125, 0.055, raised if rarity == "Legendary" else ia.metal(mname + "-rim", ia.METALS[mname], "polished") if not elite else raised, sc=0.93, about=about, flat=0.7)
     ia.slab("enamel", d, f, 0.1, 0.05, 0.012, fill, sc=0.86, about=about)
-    sc_icon = 0.62 if shape == "star5" else 1.0  # as the approved pins
+    if rarity == "Legendary":
+        # Diamond-plated: a broad iridescent band inside the platinum rim, the rarest finish at a glance.
+        ia.tube("plating", d, f, 0.15, 0.032, ia.holographic("plating"), sc=0.885, about=about, flat=0.7)
+    sc_icon = (0.8 if founding else 0.62) if shape == "star5" else 1.0  # as the approved pins (Founding Player's bolt larger)
     centre = (60, 60)
     ink = INK_ON_RARITY[rarity]
     for el in icon_elements(b2, icon, num, ink):
