@@ -365,12 +365,26 @@ The game's own world, the same size (Meteor's 15 × 28 board in its 468 × 868 w
   which turns every text back about its own ink centre, whoever paints it (the Retro pops, the success layer's pops and
   banners). The HUD is never drawn in a turned world: its values stay in the panel, and with the panels hidden they show
   in the corner under the timer (`ArenaScreenTools` FocusHud).
-- **No HUD band and no Cabinet left panel on a turned board** (one panel, as Cue Ball), and the board keeps the turned
-  worlds' 1,000 px width cap (60 fps). The scenery runs to the screen's edges past the world's top (the turned view's
-  `boxTop`).
+- **No HUD band and no Cabinet left panel on a turned board** (one panel, as Cue Ball). The scenery runs to the screen's
+  edges past the world's top (the turned view's `boxTop`).
+- **Its own width cap, 1,200 px** (`[data-landscape-board]`, desktop-layout.css; Cue Ball keeps 1,000 px), so a turned
+  board is never smaller than the upright one: Meteor's scale turned against upright is 1.20 against 1.04 at 1440x900,
+  1.12 against 0.88 at 1366x768 and 1.38 against 1.25 at 1920x1080 (1,000 px gave 1.15 there, smaller than upright).
 
-Frame times (arcade-play-check `--desktop`, warmed dev server, same machine): Meteor upright 16.7 and 16.9 ms, turned
-16.7 and 16.7 ms.
+Frame times, Meteor at 1920x1080 (28 Nov 2026; practice on a warmed dev server, headless Chromium, the mean frame of three
+6 s plays with arrow turns every 300 ms; arcade-play-check's desktop limit is 18.3 ms at DPR 1):
+
+| DPR 1 | panels shown | panels hidden |
+|---|---|---|
+| Upright | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,000 | 16.7, 16.7, 16.8 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,200 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,400 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.8 ms |
+
+At DPR 2 this container draws in software and runs under 60 fps even upright, so those figures only compare: upright 32.6
+to 36.1 ms shown, 30.7 to 31.2 hidden; turned 1,000 px 22.6 to 23.4; 1,200 px 28.3 to 30.5 (no heavier than upright);
+1,400 px 34.2 to 38.3 (as heavy as upright or heavier). Earlier, at 1440x900 with arcade-play-check `--desktop`: upright 16.7
+and 16.9 ms, turned 16.7 and 16.7 ms.
 
 ### The proofs (`scripts/landscape-check.ts`)
 
@@ -386,7 +400,8 @@ Frame times (arcade-play-check `--desktop`, warmed dev server, same machine): Me
    text in the world; with no turn the wrapper draws the same pixels.
 5. The real stage in Chromium: off by default; the Board choice turns it and back; at 1440x900, 1366x768 and 1920x1080
    the screen's arrows, WASD and mouse swipes queue the world turns the upright board queues for the same intended
-   moves; a phone and a sideways tablet with landscape stored on are never turned.
+   moves, and the turned board is never smaller than the upright one, panels shown or hidden; a phone and a sideways
+   tablet with landscape stored on are never turned.
 
 The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
 

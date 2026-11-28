@@ -647,6 +647,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-layout={wider ? layout : undefined}
       data-nav-rail={railHere && !desktop ? "" : undefined}
       data-desktop-mode={presentation.mode ?? undefined}
+      data-landscape-board={landscape && turnedPlay ? "" : undefined}
       data-room-panel={panel ? "" : undefined}
       data-arena={arena ? "" : undefined}
       data-arena-left={arenaLeft ? "" : undefined}

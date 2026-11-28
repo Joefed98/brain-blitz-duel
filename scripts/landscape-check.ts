@@ -304,6 +304,15 @@ if (!process.argv.includes("--no-browser")) {
     return { context, page, errors };
   };
   const turned = (page: import("playwright").Page) => page.evaluate(() => Boolean(document.querySelector("[data-arena-rotor] [data-game-arena]")));
+  /** The world's scale on screen (CSS px per world unit), from the arena's own box, turned or not. */
+  const scaleOf = (page: import("playwright").Page) =>
+    page.evaluate(() => {
+      const arena = document.querySelector("[data-game-arena]")!;
+      const r = arena.getBoundingClientRect();
+      const slot = document.querySelector<HTMLElement>("[data-arena-slot]")!;
+      const worldW = Number(getComputedStyle(slot).getPropertyValue("--arena-w"));
+      return (arena.closest("[data-arena-rotor]") ? r.height : r.width) / worldW;
+    });
   const queued = async (page: import("playwright").Page, act: () => Promise<void>) => {
     await page.evaluate(() => ((window as unknown as Record<string, unknown>).__duelzPayloads = []));
     await act();
@@ -352,14 +361,30 @@ if (!process.argv.includes("--no-browser")) {
       assert.deepEqual(errors, [], "no page errors");
       await context.close();
     }
-    // On: the same intended moves, made where they show on the turned board, queue the same world turns.
+    // On: the same intended moves, made where they show on the turned board, queue the same world turns; and the turned
+    // board is never smaller than the upright one at that size (the landscape cap, desktop-layout.css), panels shown or
+    // hidden.
+    const sizes: string[] = [];
     for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]] as const) {
+      const upright = await open({ w, h, land: false });
+      const up = await scaleOf(upright.page);
+      await upright.page.keyboard.press("h");
+      await upright.page.waitForTimeout(400);
+      const upHidden = await scaleOf(upright.page);
+      await upright.context.close();
       const { context, page, errors } = await open({ w, h, land: true });
       assert.equal(await turned(page), true, `${w}x${h}, landscape on: the board turned`);
+      const on = await scaleOf(page);
+      assert.ok(on >= up - 0.005, `${w}x${h}: the turned board (scale ${on.toFixed(3)}) is never smaller than the upright one (${up.toFixed(3)})`);
+      sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
       assert.deepEqual(await keysFor(page, intended.map((d) => ARROW[SCREEN_OF[d]])), want, `${w}x${h}: the screen arrows queue the world turns they show`);
       assert.deepEqual(await keysFor(page, intended.map((d) => LETTER[SCREEN_OF[d]])), want, `${w}x${h}: WASD as well`);
       assert.deepEqual(await swipesFor(page, intended.map((d) => SCREEN_OF[d])), want, `${w}x${h}: and mouse swipes`);
       assert.equal(await page.evaluate(() => document.querySelector("[data-arena-slot]")?.hasAttribute("data-arena-crop") ?? false), false, `${w}x${h}: no HUD band on a turned board`);
+      await page.keyboard.press("h");
+      await page.waitForTimeout(400);
+      const onHidden = await scaleOf(page);
+      assert.ok(onHidden >= upHidden - 0.005, `${w}x${h}, panels hidden: the turned board (scale ${onHidden.toFixed(3)}) is never smaller than the upright one (${upHidden.toFixed(3)})`);
       assert.deepEqual(errors, [], `${w}x${h}: no page errors`);
       await context.close();
     }
@@ -370,7 +395,7 @@ if (!process.argv.includes("--no-browser")) {
       assert.deepEqual(errors, [], `${o.w}x${o.h}: no page errors`);
       await context.close();
     }
-    ok("the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the screen's arrows, WASD and swipes queue the world turns the upright board queues; never turned on a phone or tablet");
+    ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the screen's arrows, WASD and swipes queue the world turns the upright board queues, and the board is never smaller than upright, panels shown or hidden (scale ${sizes.join("; ")}); never turned on a phone or tablet`);
   } finally {
     await browser.close();
     await server.close();
