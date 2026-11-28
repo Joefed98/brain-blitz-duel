@@ -29,6 +29,7 @@ import {
   type Tier,
   type TrophyKind,
 } from "./markup";
+import { EMBLEM_ART_BOX, emblemRender } from "./rewardArt";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -55,6 +56,21 @@ function usePrefix(): string {
 }
 
 /* ------------------------------------------------------------------ Emblem */
+
+/**
+ * A tier emblem's Blender render (S5 PR B) in the shield's own box: the same width and height as the drawing, the
+ * render's wider box (glow, rays, wings) drawn past it with overflow visible, so nothing in the layout moves.
+ */
+function EmblemRender({ href, width }: { href: string; width: number }) {
+  const b = EMBLEM_BOX;
+  const a = EMBLEM_ART_BOX;
+  const height = Math.round(((width * b.h) / b.w) * 10) / 10;
+  return (
+    <svg width={width} height={height} viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} aria-hidden="true" focusable="false" data-emblem-render="">
+      <image href={href} x={a.x} y={a.y} width={a.w} height={a.h} preserveAspectRatio="none" />
+    </svg>
+  );
+}
 
 export const TIER_NAMES: Record<Tier, string> = {
   spark: "Spark",
@@ -95,7 +111,8 @@ export function Emblem({
   className?: string;
 }) {
   const pfx = usePrefix();
-  const shield = useMemo(() => defs(pfx) + emblem(pfx, tier), [pfx, tier]);
+  const render = emblemRender(tier);
+  const shield = useMemo(() => (render ? "" : defs(pfx) + emblem(pfx, tier)), [pfx, tier, render]);
   const showPips = marker && tier !== "lightning" && division !== undefined;
   const showRank = marker && tier === "lightning" && rank !== undefined;
   const pipsMarkup = useMemo(
@@ -110,7 +127,7 @@ export function Emblem({
       aria-label={label ?? emblemLabel(tier, division, rank)}
       className={`jz-art${className ? ` ${className}` : ""}`}
     >
-      <ArtSvg box={EMBLEM_BOX} width={size} markup={shield} />
+      {render ? <EmblemRender href={render} width={size} /> : <ArtSvg box={EMBLEM_BOX} width={size} markup={shield} />}
       {showPips && <ArtSvg box={PIPS_BOX} width={Math.max(36, Math.round(size * 0.4))} markup={pipsMarkup} />}
       {showRank && (
         <span className="jz-emblem-rank" style={{ fontSize: Math.max(11, Math.round(size * 0.093)) }} aria-hidden="true">

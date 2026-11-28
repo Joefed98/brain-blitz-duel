@@ -881,7 +881,9 @@ def current_arcs(frame, seed, cx, cy, rx, ry, z, n=5, strong=False):
         tube("archalo", d, frame, z - 0.01, rh, halo, flat=0.3)
 
 
-def build_emblem(tier):
+def build_emblem(tier, pips=True, lights=True):
+    """One tier emblem. pips=False leaves out the division pips (the app draws them under the shield); lights=False
+    leaves the lights and camera to the caller (badge_build.py frames the app's box)."""
     t = TIERS[tier]
     f = Frame(60, 72)
     obs_body = t["metal"] == "obsidian"
@@ -960,7 +962,7 @@ def build_emblem(tier):
         plate = "M26 132 H94 L100 140 L94 158 H26 L20 150 Z"
         slab("plate", plate, f, 0.06, 0.12, 0.03, obsidian("plate"))
         tube("platerim", plate, f, 0.18, 0.016, gold, sc=0.94, about=(60, 145), flat=0.7)
-    else:
+    elif pips:
         # Division pips (II shown: two of three earned): faceted gold diamonds; the third an empty socket.
         for k in range(3):
             x0 = 60 + (k - 1) * 20
@@ -973,8 +975,9 @@ def build_emblem(tier):
     if t.get("current"):
         current_arcs(f, 11 if tier == "lightning" else 23, 60, 70, 50, 62, 0.3, n=11 if t["current"] == "strong" else 6,
                      strong=t["current"] == "strong")
-    studio_lights()
-    camera(3.5, tilt=4, target=(0, -0.05, 0))
+    if lights:
+        studio_lights()
+        camera(3.5, tilt=4, target=(0, -0.05, 0))
 
 
 def build_pin(shape, icon, rarity):

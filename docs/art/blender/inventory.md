@@ -53,6 +53,7 @@ stay as they are.
 | Game skins and themes | `game-skin.apex.molten-gold`, `neon-paint`, `racing-stripes`; `game-skin.top-bins.comet`, `retro-leather`, `neon-football`; `world-theme.cue-ball.neon-table` | In those games (`racing.skins.ts`, `freekick.skins.ts`, `ballArt.ts`) | 7 | Drawn in code on the canvas (game art; the other skins and themes are Blender, on) |
 | Shop item pictures | `public/shop/*.webp` | Shop cards, bundles, confirm, the pass's item rewards (`ShopArt.tsx`) | 78 | Flat stills of the wave-2 drawings, even where the item itself is now rendered |
 | Look previews | `public/looks/*.webp` | Customise's Games tab (`LookPreview`) | 27 | Flat stills, including looks whose in-game art is now Blender |
+| Gem picker swatches | the 10 gems (`GEMS`) | Customise's Avatar tab, the gem row | 10 | Plain colour dots; Joe (28 Nov 2026) wants small rendered cut-stone swatches, each gem's own stone, locked ones dimmed with the padlock |
 
 **Notes on the table:**
 
@@ -106,3 +107,5 @@ stay as they are.
   - Each needs Joe's verdict, or a re-render in the S5 studio.
 - **Game looks still drawn in code:** 7.
 - **Pictures that should follow the renders:** 78 Shop and 27 look previews (a script, no new art).
+- **Added by Joe (28 Nov 2026):** the Customise gem picker's 10 swatches as small rendered cut stones (each gem's own
+  stone; locked ones dimmed, with the padlock) in place of the colour dots.
