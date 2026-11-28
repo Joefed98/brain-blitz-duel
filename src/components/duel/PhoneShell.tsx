@@ -289,6 +289,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
             inRoom={arenaMount.roomPanel}
             practice={label === "Practice"}
             leftMount={arenaMount.leftMount}
+            cards={Boolean(arenaMount.cardColumn)}
           />,
           arenaMount.mount,
         )
@@ -571,7 +572,9 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   // Only where it draws the world no smaller than the single panel does (cabinetFits; read before paint, and on resize).
   const [cabinetRoom, setCabinetRoom] = useState(false);
   const arenaLeft = cabinetWanted && cabinetRoom;
-  const cabinetGroup = arenaLeft && gameType ? arcadeGroupOf(gameType) : null;
+  // A landscape board's one panel takes the Cabinet's cards in one column (P4 desktop size PR 2), outside a room.
+  const landscapeCards = Boolean(landscape && turnedPlay && arena && !panel && arcadePlay);
+  const cabinetGroup = (arenaLeft || landscapeCards) && gameType ? arcadeGroupOf(gameType) : null;
   const arenaValue = useMemo(
     () => ({
       arena,
@@ -581,8 +584,9 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       setLeftMount: setArenaLeftNode,
       roomPanel: Boolean(panel),
       hudBand: arena && arcadePlay && !turnedPlay ? hudBandFor(gameType) : undefined,
+      cardColumn: landscapeCards,
     }),
-    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay],
+    [arena, arenaMountNode, arenaLeft, arenaLeftNode, panel, arcadePlay, gameType, turnedPlay, landscapeCards],
   );
   /** Every game's live round (Polish 2): GameLayout's frame header replaces the app's top bar. */
   const framePlay = Boolean(gameScreen && play);
@@ -667,6 +671,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
                     ["--cab-edge" as string]: cabinetGroup ? `var(--group-${cabinetGroup})` : "var(--jz-cyan)",
                   }
                 : null),
+              ...(landscapeCards ? { ["--cab-edge" as string]: cabinetGroup ? `var(--group-${cabinetGroup})` : "var(--jz-cyan)" } : null),
             }
           : undefined
       }

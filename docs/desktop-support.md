@@ -365,8 +365,16 @@ The game's own world, the same size (Meteor's 15 × 28 board in its 468 × 868 w
   which turns every text back about its own ink centre, whoever paints it (the Retro pops, the success layer's pops and
   banners). The HUD is never drawn in a turned world: its values stay in the panel, and with the panels hidden they show
   in the corner under the timer (`ArenaScreenTools` FocusHud).
-- **No HUD band and no Cabinet left panel on a turned board** (one panel, as Cue Ball). The scenery runs to the screen's
-  edges past the world's top (the turned view's `boxTop`).
+- **One panel of the Cabinet's cards:** a turned board has no Cabinet left panel (the board takes the width), so its one
+  panel stacks the Cabinet's glowing cards in one column (ArenaGamePanel `cards`, PhoneShell's `cardColumn`, the game's
+  group colour on their edge): the game, Score with this run, Goal, Controls, then Next challenges. The Board choice is
+  the Controls card's first row, on screen without scrolling at 1366x768 (one tap back to upright; landscape-check). In a
+  room the room panel is unchanged.
+- **No HUD band on a turned board,** so the world's own top row (Meteor's world units 0 to 44, `SNAKE_BOARD_Y`, where its
+  HUD sits on a phone) shows along the board's right edge, empty while the HUD is in the panel: about 61 px wide at
+  1920x1080. Upright, PR 1's band cut hides it; a turned board may not declare a band (arena-world-check, Joe's approval
+  of 28 Nov 2026), so cutting it there would need that rule changed. The scenery runs to the screen's edges past it (the
+  turned view's `boxTop`).
 - **Its own width cap, 1,200 px** (`[data-landscape-board]`, desktop-layout.css; Cue Ball keeps 1,000 px), so a turned
   board is never smaller than the upright one: Meteor's scale turned against upright is 1.20 against 1.04 at 1440x900,
   1.12 against 0.88 at 1366x768 and 1.38 against 1.25 at 1920x1080 (1,000 px gave 1.15 there, smaller than upright).
@@ -400,8 +408,8 @@ and 16.9 ms, turned 16.7 and 16.7 ms.
    text in the world; with no turn the wrapper draws the same pixels.
 5. The real stage in Chromium: off by default; the Board choice turns it and back; at 1440x900, 1366x768 and 1920x1080
    the screen's arrows, WASD and mouse swipes queue the world turns the upright board queues for the same intended
-   moves, and the turned board is never smaller than the upright one, panels shown or hidden; a phone and a sideways
-   tablet with landscape stored on are never turned.
+   moves, the turned board is never smaller than the upright one, panels shown or hidden, and its panel is the Cabinet's
+   cards with the Upright choice on screen; a phone and a sideways tablet with landscape stored on are never turned.
 
 The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
 

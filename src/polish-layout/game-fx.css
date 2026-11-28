@@ -377,6 +377,16 @@
 [data-arena-left] > .arena-panel > .arena-panel-mount {
   flex: 0 1 auto;
 }
+/* A landscape board's one panel (P4 desktop size PR 2; ArenaGamePanel `cards`): the Cabinet's paint, its cards in one
+   column centred down the screen (from the top when they run longer than it), under the corner tools. */
+[data-landscape-board]:not([data-room-panel]) > .arena-panel {
+  justify-content: safe center;
+  border: 0;
+  background: transparent;
+}
+[data-landscape-board]:not([data-room-panel]) > .arena-panel > .arena-panel-mount {
+  flex: 0 1 auto;
+}
 .cab-col {
   gap: var(--jz-space-12);
 }

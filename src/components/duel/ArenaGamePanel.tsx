@@ -49,6 +49,7 @@ export function ArenaGamePanel({
   inRoom,
   practice,
   leftMount = null,
+  cards = false,
 }: {
   type: PuzzleType | undefined;
   arcade: boolean;
@@ -67,6 +68,8 @@ export function ArenaGamePanel({
    * timer and score go there and this panel keeps the status, goal, challenges and controls. Null: everything here.
    */
   leftMount?: HTMLElement | null;
+  /** A landscape board's one panel (P4 desktop size PR 2): the Cabinet's cards, in one column. */
+  cards?: boolean;
 }) {
   const puzzleFrameGoal = useFrameGoal(arcade ? undefined : type);
   // Keyboard play for the boards that take only taps and drags (desktopKeys.ts BOARD_KEYS): on while the controls are Keyboard.
@@ -138,6 +141,36 @@ export function ArenaGamePanel({
         ) : null}
         {practice && type ? <NextChallenges type={type} card /> : null}
         {type ? <ControlsTab type={type} card /> : null}
+        {keys}
+      </div>
+    );
+  }
+  if (cards) {
+    // The landscape board (P4 desktop size PR 2): the Cabinet's cards in this one panel (score and this run in one card),
+    // the Board choice in the Controls card (one tap back to upright), on screen above the challenges.
+    return (
+      <div data-arena-game data-cabinet="" data-card-column="" className="arena-game cab-col">
+        <section className="cab-card cab-head">
+          {head}
+          {pingNode}
+        </section>
+        <section data-cab-score className="cab-card cab-score" aria-label="Score">
+          <span className="cab-caption">Score</span>
+          {arcade ? <LiveRunScore /> : null}
+          {timerNode}
+          {scoreNode}
+          <BoardStatus className="cab-status" caption="This run" hud />
+        </section>
+        {focusTimerNode}
+        {goalNode ? (
+          <section className="cab-card cab-goal" aria-label="Goal">
+            <span className="cab-caption">Goal</span>
+            {goalNode}
+          </section>
+        ) : null}
+        {/* The controls before the challenges: the Board choice stays on screen at 1366x768. */}
+        {type ? <ControlsTab type={type} card /> : null}
+        {practice && type ? <NextChallenges type={type} card /> : null}
         {keys}
       </div>
     );
@@ -263,6 +296,8 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
     return (
       <section data-controls-tab data-cab-controls aria-label="Controls" className="arena-controls cab-card cab-controls">
         <span className="cab-caption">Controls</span>
+        {/* The Board choice first (P4 desktop size PR 2): one tap back to upright, on screen even at 1366x768. */}
+        <BoardChooser type={type} />
         {keys?.length ? (
           <ul className="cab-keys">
             {keys.map(([key, action]) => (
@@ -276,7 +311,6 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
           <span className="arena-scheme-note">{SCHEME_NOTE[scheme]}</span>
         ) : null}
         <SchemeChooser type={type} />
-        <BoardChooser type={type} />
       </section>
     );
   return (

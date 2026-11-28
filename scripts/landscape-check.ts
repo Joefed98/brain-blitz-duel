@@ -353,9 +353,8 @@ if (!process.argv.includes("--no-browser")) {
       await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
       await page.waitForTimeout(400);
       assert.equal(await turned(page), true, "the Board choice turns the board");
-      const upright = page.getByRole("button", { name: "Upright", exact: true }).first();
-      if (!(await upright.isVisible())) await page.locator("[data-controls-toggle]").first().click();
-      await upright.click();
+      // One tap back: the Board choice is in the turned board's Controls card, on screen (no tab to open first).
+      await page.getByRole("button", { name: "Upright", exact: true }).first().click();
       await page.waitForTimeout(400);
       assert.equal(await turned(page), false, "and back upright");
       assert.deepEqual(errors, [], "no page errors");
@@ -375,6 +374,17 @@ if (!process.argv.includes("--no-browser")) {
       const { context, page, errors } = await open({ w, h, land: true });
       assert.equal(await turned(page), true, `${w}x${h}, landscape on: the board turned`);
       const on = await scaleOf(page);
+      // The panel: the Cabinet's cards in one column, the Board choice on screen without scrolling.
+      const panel = await page.evaluate(() => {
+        const column = document.querySelector("[data-card-column]");
+        const captions = [...(column?.querySelectorAll(".cab-card > .cab-caption") ?? [])].map((c) => c.textContent?.trim().toLowerCase());
+        const board = [...document.querySelectorAll("[data-board-chooser] button")].find((b) => b.textContent?.trim() === "Upright");
+        const r = board?.getBoundingClientRect();
+        return { captions, board: r ? { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height } : null, vh: innerHeight, vw: innerWidth };
+      });
+      for (const want of ["score", "goal", "controls"]) assert.ok(panel.captions.includes(want), `${w}x${h}: the turned board's panel has its ${want} card (${panel.captions.join(", ")})`);
+      assert.ok(panel.board && panel.board.top >= 0 && panel.board.bottom <= panel.vh && panel.board.right <= panel.vw, `${w}x${h}: the Upright choice is on screen without scrolling (${JSON.stringify(panel.board)})`);
+      assert.ok(panel.board.h >= 36, `${w}x${h}: the Upright choice is at least 36 px tall (${panel.board.h})`);
       assert.ok(on >= up - 0.005, `${w}x${h}: the turned board (scale ${on.toFixed(3)}) is never smaller than the upright one (${up.toFixed(3)})`);
       sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
       assert.deepEqual(await keysFor(page, intended.map((d) => ARROW[SCREEN_OF[d]])), want, `${w}x${h}: the screen arrows queue the world turns they show`);
@@ -395,7 +405,7 @@ if (!process.argv.includes("--no-browser")) {
       assert.deepEqual(errors, [], `${o.w}x${o.h}: no page errors`);
       await context.close();
     }
-    ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the screen's arrows, WASD and swipes queue the world turns the upright board queues, and the board is never smaller than upright, panels shown or hidden (scale ${sizes.join("; ")}); never turned on a phone or tablet`);
+    ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the screen's arrows, WASD and swipes queue the world turns the upright board queues, the board is never smaller than upright, panels shown or hidden, and its panel is the Cabinet's cards with the Upright choice on screen (scale ${sizes.join("; ")}); never turned on a phone or tablet`);
   } finally {
     await browser.close();
     await server.close();
