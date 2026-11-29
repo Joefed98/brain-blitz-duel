@@ -43,3 +43,13 @@
   font-size: 14px;
   line-height: 18px;
 }
+
+/* In the Cabinet the card's own caption already says "Score": the live face's label is kept for screen readers only. */
+.cab-score .game-frame-score[data-score-bug][data-score-source="run"] .game-frame-score-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
