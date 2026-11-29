@@ -433,7 +433,7 @@ mapping only.
 - **No HUD band:** golf has none, and a turned board may not declare one.
 - **Scale** (CSS px per world unit, upright against turned): 1366×768 0.96 → 1.34 (panels shown), 0.96 → 1.67 (hidden);
   1440×900 1.14 → 1.45; 1920×1080 1.39 → 1.67. A phone (375×667, 0.74) is not turned.
-- **Frame times** (28 Nov 2026 session container, headless Chromium, mean frame of 6 s plays, three runs; DPR 1 first,
+- **Frame times** (29 Nov 2026, this container, headless Chromium, mean frame of 6 s plays, three runs; DPR 1 first,
   then DPR 2 where this container draws in software): 1920×1080 upright 16.6 to 16.8 ms, turned 16.7 to 17.0 ms, panels
   shown or hidden; DPR 2 upright 16.7 to 18.7, turned 17.1 to 23.2 (the first play of a page is the slowest);
   1440×900 DPR 1 16.6 to 17.1 both ways, DPR 2 upright 16.6 to 18.2, turned 16.7 to 19.3.
