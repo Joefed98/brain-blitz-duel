@@ -1,0 +1,52 @@
+/*
+ * The game timer's colour and pulse (stage 2a PR 1, 29 Nov 2026; DESIGN.md "The game timer"). Every look (bar, ring and
+ * chip, in the header and in the arena's side panel) fills in the timer's own five colours, stepped by TimerBar's
+ * data-timer-step (lib/gameFrame/timerColour.ts) and never blended: the colour is not in any transition. The fill is a
+ * scaled transform, as the Charge motif's is; there are no numbers, the timer's label carries the time to screen readers.
+ * The last ten seconds (step 5) pulse the fill's opacity once a second; with reduced motion they hold a steady red.
+ */
+.game-timer {
+  --timer-now: var(--jz-timer-1);
+}
+.game-timer[data-timer-step="2"] {
+  --timer-now: var(--jz-timer-2);
+}
+.game-timer[data-timer-step="3"] {
+  --timer-now: var(--jz-timer-3);
+}
+.game-timer[data-timer-step="4"] {
+  --timer-now: var(--jz-timer-4);
+}
+.game-timer[data-timer-step="5"] {
+  --timer-now: var(--jz-timer-5);
+}
+.game-timer .timer-ring-fill {
+  stroke: var(--timer-now);
+}
+.game-timer-bar-fill,
+.game-timer-chip-fill {
+  background: var(--timer-now);
+}
+/* The ring slides between the screen clock's readings as the bar and chip do (the offset, never the colour). */
+.game-timer .timer-ring-fill.is-smooth {
+  transition: stroke-dashoffset 100ms linear;
+}
+
+@keyframes frame-timer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill) {
+  animation: frame-timer-pulse 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill) {
+    animation: none;
+    opacity: 1;
+  }
+}
