@@ -338,6 +338,81 @@ board taking its 36 px), **Blockzone's speed** ("Speed 1/6"; it sits beside the 
 it) and **Gemstone's goals panel** (Ice, Treasure, Big lines and each goal by its gem's shape, its count or a tick; its
 strip under the board given back). A long list (Gemstone's) is two columns of smaller rows.
 
+## Desktop size, PR 2 (28 Nov 2026): the landscape board, Meteor first
+
+### The setting (`src/lib/gameFrame/landscape.ts`)
+
+A computer setting, per game, off by default: **Board: Upright | Landscape** in the arena's Controls card (or its
+Controls tab) and **Landscape board** in the game menu, for a game whose desktop entry (`desktopModes.ts`) has a
+`landscape` field; today Meteor alone (`landscape: { keys: "all" }`). Kept on the device (`duelz-landscape:v1`, the ids
+switched on). Computers only: PhoneShell turns a board only on the desktop layout's game screen, never a phone or a
+tablet (a sideways tablet keeps the upright arena), and only while the round is live (intros, reveals and replays stay
+upright). Allowed in every mode (practice, rooms, the Daily, challenges, rated play, tournaments): it changes nothing
+anyone else sees.
+
+### What turns (presentation and input mapping only)
+
+The game's own world, the same size (Meteor's 15 × 28 board in its 468 × 868 world), drawn turned 90° clockwise in the
+`rotate` mode's rotor, as Cue Ball's table; no new board, deal, rule or stamp.
+
+- **Keys:** `useGameKeys` turns the direction keys the entry names (Meteor: the arrows and WASD) back to the world, so a
+  key pressed for a screen direction moves the comet that way on screen. The intro, the controls hint and the Controls
+  card name the arrows as they work on the turned board (`screenKeys`).
+- **Swipes and the mouse:** a swipe's screen movement goes back through `arenaDelta` before Meteor reads it
+  (`snakeTurnOfSwipe`, `src/lib/arcade/snakeTurns.ts`, the one mapping the stage and the check share); the canvas is sized
+  from the arena's own box (`arenaSize`).
+- **Text is never drawn rotated:** while turned, the stage draws inside `withUprightText` (`src/lib/arcade/uprightText.ts`),
+  which turns every text back about its own ink centre, whoever paints it (the Retro pops, the success layer's pops and
+  banners). The HUD is never drawn in a turned world: its values stay in the panel, and with the panels hidden they show
+  in the corner under the timer (`ArenaScreenTools` FocusHud).
+- **One panel of the Cabinet's cards:** a turned board has no Cabinet left panel (the board takes the width), so its one
+  panel stacks the Cabinet's glowing cards in one column (ArenaGamePanel `cards`, PhoneShell's `cardColumn`, the game's
+  group colour on their edge): the game, Score with this run, Goal, Controls, then Next challenges. The Board choice is
+  the Controls card's first row, on screen without scrolling at 1366x768 (one tap back to upright; landscape-check). In a
+  room the room panel is unchanged.
+- **No HUD band on a turned board,** so the world's own top row (Meteor's world units 0 to 44, `SNAKE_BOARD_Y`, where its
+  HUD sits on a phone) shows along the board's right edge, empty while the HUD is in the panel: about 61 px wide at
+  1920x1080. Upright, PR 1's band cut hides it; a turned board may not declare a band (arena-world-check, Joe's approval
+  of 28 Nov 2026), so cutting it there would need that rule changed. The scenery runs to the screen's edges past it (the
+  turned view's `boxTop`).
+- **Its own width cap, 1,200 px** (`[data-landscape-board]`, desktop-layout.css; Cue Ball keeps 1,000 px), so a turned
+  board is never smaller than the upright one: Meteor's scale turned against upright is 1.20 against 1.04 at 1440x900,
+  1.12 against 0.88 at 1366x768 and 1.38 against 1.25 at 1920x1080 (1,000 px gave 1.15 there, smaller than upright).
+
+Frame times, Meteor at 1920x1080 (28 Nov 2026; practice on a warmed dev server, headless Chromium, the mean frame of three
+6 s plays with arrow turns every 300 ms; arcade-play-check's desktop limit is 18.3 ms at DPR 1):
+
+| DPR 1 | panels shown | panels hidden |
+|---|---|---|
+| Upright | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,000 | 16.7, 16.7, 16.8 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,200 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,400 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.8 ms |
+
+At DPR 2 this container draws in software and runs under 60 fps even upright, so those figures only compare: upright 32.6
+to 36.1 ms shown, 30.7 to 31.2 hidden; turned 1,000 px 22.6 to 23.4; 1,200 px 28.3 to 30.5 (no heavier than upright);
+1,400 px 34.2 to 38.3 (as heavy as upright or heavier). Earlier, at 1440x900 with arcade-play-check `--desktop`: upright 16.7
+and 16.9 ms, turned 16.7 and 16.7 ms.
+
+### The proofs (`scripts/landscape-check.ts`)
+
+1. The setting: offered by Meteor alone, off on a fresh device, kept per game; computers and live rounds only; no band;
+   the HUD out of the world; the stage maps through the shared functions.
+2. Recorded runs replay identically with landscape on: 36 recorded Meteor runs (replay-runs.json, retro-demos.json,
+   d5-levels-legacy.json.gz: every revision and level there), each turn made as the landscape player would (the screen
+   key, WASD or swipe that moves that way on the turned board), through the stage's own mapping: the same bytes as
+   recorded and the stored score.
+3. The same intended moves give byte-identical input logs: 300 seeded scripts of turns by arrows, WASD and swipes, made
+   upright and turned, encode to the same bytes and end state.
+4. No text drawn rotated: every text in 240 turned frames of a recorded run (its pops) reads upright on screen, no HUD
+   text in the world; with no turn the wrapper draws the same pixels.
+5. The real stage in Chromium: off by default; the Board choice turns it and back; at 1440x900, 1366x768 and 1920x1080
+   the screen's arrows, WASD and mouse swipes queue the world turns the upright board queues for the same intended
+   moves, the turned board is never smaller than the upright one, panels shown or hidden, and its panel is the Cabinet's
+   cards with the Upright choice on screen; a phone and a sideways tablet with landscape stored on are never turned.
+
+The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
+
 ## Decisions for Joe
 
 *21 Nov 2026: superseded for Flash, Bonk, Tenfall, Pull!, Ascend and Cue Ball, which now have keys (Joe: every game
