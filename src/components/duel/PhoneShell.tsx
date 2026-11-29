@@ -26,6 +26,8 @@ import { ScoreFrameContext } from "@/components/frame/ScoreBug";
 import { scoreModeOf } from "@/lib/gameFrame/scoreBug";
 import { ArenaGamePanel, FrameMe, PhoneStatus } from "./ArenaGamePanel";
 import { ArenaScreenTools } from "./ArenaScreenTools";
+import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
+import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
 import { hudBandFor } from "@/lib/gameFrame/hudBands";
 import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
@@ -188,6 +190,9 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const layoutMode = useLayoutMode();
   const chosen = useControlScheme(type);
   const scheme = layoutMode === "desktop" ? chosen : null;
+  // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
+  const thumbRowOn = Boolean(frame && type && hasThumbRow(type));
+  const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
   const stage = (
     <div ref={setRegion} data-game-region className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {frame && !arcade && type ? <div ref={trayRef} data-game-tray aria-hidden="true" className="game-tray" /> : null}
@@ -196,9 +201,12 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held ? "" : " opacity-30"}` : ""}`} data-board-held={locked && held ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
-            <GameColumnLayout.Provider value>{children}</GameColumnLayout.Provider>
+            <GameColumnLayout.Provider value>
+              <ThumbRowContext.Provider value={thumbRowOn ? thumbHost : null}>{children}</ThumbRowContext.Provider>
+            </GameColumnLayout.Provider>
           </GameKeysOff.Provider>
         </ControlSchemeContext.Provider>
+        {thumbRowOn ? <ThumbRowHost setNode={setThumbHost} /> : null}
       </div>
       {overlay}
     </div>
