@@ -140,6 +140,7 @@ for (const route of ["src/routes/duel.$code.tsx", "src/routes/practice.tsx", "sr
 // 5. Read only, and the stale timer text.
 const bug = read("src/components/frame/ScoreBug.tsx");
 check(/readLiveScore/.test(bug) && !/publishLiveScore/.test(bug), "the bug only reads the live score");
+check(/data-score-fit/.test(bug) && /\[data-score-fit="tight"\]/.test(read("src/components/frame/score-bug.css")), "the plate draws bare where its content would not fit it");
 const css = read("src/components/frame/score-bug.css");
 check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")), "score-bug.css holds no raw colour");
 check(!/gold (bar|ring)|the seconds on a navy chip/.test(read("src/design/HeaderStylesShowcase.tsx") + read("src/config/gameFrameConfig.ts")), "the showcase and config no longer describe the timer as gold or with seconds");

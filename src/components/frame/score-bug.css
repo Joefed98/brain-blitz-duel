@@ -4,7 +4,8 @@
  * back out of its margins (4 px in on each side, 4 px out on the left and none on the right in place of the old 4 px right
  * margin), so the block's box, its shrinking and everything beside it are exactly where they were (safe-area-screens-check
  * holds the room header's items 8 px clear of the timer). In a one-on-one room, where the opponent's avatar takes the
- * space beside the score, the block is drawn bare as before. Colour tokens only.
+ * space beside the score, or where the content would not fit the plate (ScoreBug's data-score-fit), the block is drawn bare
+ * as before. Colour tokens only.
  */
 .game-frame-score[data-score-bug][data-score-place="header"] {
   margin-right: 0;
@@ -13,7 +14,8 @@
   border-radius: var(--jz-radius-md);
   background: var(--jz-surface-2);
 }
-.game-frame-right:has([data-frame-opponent]) .game-frame-score[data-score-bug][data-score-place="header"] {
+.game-frame-right:has([data-frame-opponent]) .game-frame-score[data-score-bug][data-score-place="header"],
+.game-frame-score[data-score-bug][data-score-place="header"][data-score-fit="tight"] {
   margin-right: 4px;
   margin-left: 0;
   padding: 0;
