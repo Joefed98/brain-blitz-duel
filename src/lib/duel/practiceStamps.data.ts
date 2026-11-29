@@ -46,7 +46,7 @@ export const PRACTICE_STAMPS = {
   "lightsout": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "lightup": "depthRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "mahjong": "mahjongRev=2 puzzleScoreRev=3 speedPar=1",
-  "matchup": "matchupRev=14 puzzleScoreRev=3 speedPar=1",
+  "matchup": "matchupRev=15 puzzleScoreRev=3 speedPar=1",
   "maze": "mazeRev=6 puzzleScoreRev=3 speedPar=1",
   "measure": "depthRev=3 measureRev=5 puzzleScoreRev=3 speedPar=1",
   "minesweeper": "minesRev=3 puzzleScoreRev=3 speedPar=1",

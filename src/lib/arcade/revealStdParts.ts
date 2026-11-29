@@ -32,6 +32,7 @@ import {
 import {
   matchupGoalsMet,
   matchupGoalsOf,
+  matchupOcGems,
   matchupSixParts,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
@@ -137,7 +138,8 @@ function matchupParts(s: MatchupState): StdPart[] | null {
   const p = matchupSixParts(s);
   const gems = s.gemsCleared ?? 0;
   return [
-    stdPart(MATCHUP_V12_SPEC, "core", p.core, `${gems.toLocaleString("en-GB")} ${gems === 1 ? "gem" : "gems"}`),
+    // matchupRev 15: the gems cleared in Overcharge (each counted twice by the core) named on the line.
+    stdPart(MATCHUP_V12_SPEC, "core", p.core, `${gems.toLocaleString("en-GB")} ${gems === 1 ? "gem" : "gems"}${matchupOcGems(s) ? ` (${matchupOcGems(s).toLocaleString("en-GB")} in Overcharge)` : ""}`),
     stdPart(MATCHUP_V12_SPEC, "treasure", p.treasure, `${of(s.treasures ?? 0, MATCHUP_V12_TREASURES, "treasures")} brought down`),
     stdPart(MATCHUP_V12_SPEC, "goals", p.goals, of(matchupGoalsMet(s), matchupGoalsOf(s), "colours done")),
     stdPart(MATCHUP_V12_SPEC, "ice", p.ice, `${n(s.iceBroken ?? 0, "frozen cell")} broken`),
