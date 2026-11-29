@@ -94,7 +94,8 @@ console.log("1. Gemstone matchupRev 14: the gem colours");
     check(MATCHUP_V14_LEVELS[l].colours === colours[l], `gemstone ${l}: ${colours[l]} colours`);
     for (let n = 0; n < 4; n++) {
       const p = dealAt("matchup", l, n);
-      check(p.matchupRev === MATCHUP_REV_D6 && (l === "normal" ? !("level" in p) : p.level === l), `gemstone ${l} ${n}: matchupRev 14${l === "normal" ? ", no level" : `, level ${l}`}`);
+      // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): rooms deal matchupRev 15 (matchupRev 14's game at the level, with Overcharge; gemstone-overcharge-check).
+      check(p.matchupRev === MATCHUP_REV_D6 + 1 && (l === "normal" ? !("level" in p) : p.level === l), `gemstone ${l} ${n}: matchupRev 15${l === "normal" ? ", no level" : `, level ${l}`}`);
     }
     // The board and queues hold exactly the level's colours.
     const kinds = new Set<number>();
@@ -123,7 +124,7 @@ console.log("1. Gemstone matchupRev 14: the gem colours");
   check(JSON.stringify(MATCHUP_V14_LEVELS.normal.full) === JSON.stringify({ gems: 320, treasure: 2, goals: 4, ice: 7, big: 2 }), "gemstone normal: the parts full at 320 gems, 2 treasures, 4 goals, 7 ice cells, 2 big lines");
   // The levels before: matchupPreD6 deals matchupRev 13 everywhere; d6PreLevels only the levels.
   pinned(pinPreMatchupD6, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_ICE2, "matchupPreD6: Gemstone deals matchupRev 13 at every level"));
-  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_D6, "d6PreLevels: Gemstone's levels deal matchupRev 13, Normal matchupRev 14"));
+  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("matchup", l, 0).matchupRev === MATCHUP_REV_ICE2) && dealAt("matchup", "normal", 0).matchupRev === MATCHUP_REV_D6 + 1, "d6PreLevels: Gemstone's levels deal matchupRev 13, Normal matchupRev 15")); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15)
   // The eighth gem: its own cut, a teardrop (pointed top, round base), no other gem's.
   {
     const pts = pearlCutPoints(0, 0, 10);

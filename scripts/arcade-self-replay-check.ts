@@ -71,6 +71,7 @@ import { crossCheckpoint, crossGame, crossGameFor, CROSS_REV, CROSS_REV2 } from 
 import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
@@ -1424,6 +1425,8 @@ const GAMES: Game[] = [
   },
   // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): brkRev 14, appended last.
   { key: "breaker/overcharge", game: breakerGameFor(BRK_REV_OVERCHARGE), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, BRK_REV_OVERCHARGE), seedFor: (n: number) => breakerLevelDealSeed("normal", n) },
+  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): matchupRev 15, appended last.
+  { key: "matchup/overcharge", game: matchupGameFor(MATCHUP_REV_OVERCHARGE), checkpoint: matchupCheckpoint, mode: "events", rate: 40, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_OVERCHARGE) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
