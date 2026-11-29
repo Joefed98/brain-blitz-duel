@@ -53,54 +53,6 @@ BADGE_BOX = (-3, -3, 126, 126)
 LEGENDARY_BOX = (-14, -14, 148, 148)
 
 
-def rainbow(name, value=1.0, face=False):
-    """Holographic rainbow metal for the Legendary plate and rim: the hue runs diagonally across the badge, broken by
-    a soft noise, so the sheen reads as a rainbow even at card size."""
-    m, nt, p = ia._principled(name)
-    p.inputs["Metallic"].default_value = 1.0
-    p.inputs["Roughness"].default_value = 0.1
-    p.inputs["Coat Weight"].default_value = 0.6
-    p.inputs["Coat Roughness"].default_value = 0.02
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nz = nt.nodes.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 3.0
-    diag = nt.nodes.new("ShaderNodeMath")
-    diag.operation = "ADD"
-    mx = nt.nodes.new("ShaderNodeMath")
-    mx.operation = "MULTIPLY"
-    mx.inputs[1].default_value = 0.42
-    my = nt.nodes.new("ShaderNodeMath")
-    my.operation = "MULTIPLY"
-    my.inputs[1].default_value = -0.3
-    mn = nt.nodes.new("ShaderNodeMath")
-    mn.operation = "MULTIPLY_ADD"
-    mn.inputs[1].default_value = 0.35
-    fr = nt.nodes.new("ShaderNodeMath")
-    fr.operation = "FRACT"
-    hsv = nt.nodes.new("ShaderNodeCombineColor")
-    hsv.mode = "HSV"
-    hsv.inputs[1].default_value = 0.62
-    hsv.inputs[2].default_value = value
-    if face:
-        # The face: deeper and less of a mirror, so the studio's softbox doesn't wash the colour to pastel.
-        hsv.inputs[1].default_value = 0.85
-        p.inputs["Metallic"].default_value = 0.55
-        p.inputs["Roughness"].default_value = 0.3
-        p.inputs["Coat Weight"].default_value = 0.25
-    nt.links.new(tc.outputs["Object"], sep.inputs[0])
-    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
-    nt.links.new(sep.outputs["X"], mx.inputs[0])
-    nt.links.new(sep.outputs["Y"], my.inputs[0])
-    nt.links.new(mx.outputs[0], diag.inputs[0])
-    nt.links.new(my.outputs[0], diag.inputs[1])
-    nt.links.new(nz.outputs["Fac"], mn.inputs[0])
-    nt.links.new(diag.outputs[0], mn.inputs[2])
-    nt.links.new(mn.outputs[0], fr.inputs[0])
-    nt.links.new(fr.outputs[0], hsv.inputs[0])
-    nt.links.new(hsv.outputs[0], p.inputs["Base Color"])
-    return m
-
 # The second pass (Joe, 28 Nov 2026): Volt a richer metallic gold with a darker bolt; Top 500 its own silhouette and
 # metal (a holographic shield in a gold laurel under the grand crown, a violet current) so it never reads as Lightning.
 ia.METALS["gold-rich"] = ("#FFE7A8", "#E0AE48", "#C99232", "#EECB72")
@@ -195,45 +147,47 @@ def build_badge(slug, shape, rarity, icon, num, b2, font):
     founding = slug == "founding-player"
     legendary = rarity == "Legendary"
     if legendary:
-        raised = ia.metal("gold-icon", ia.METALS["gold-rich"], "polished")
-        base = rainbow("rainbow")
+        # Joe, 29 Nov 2026: the showpieces in Joulz's own language (dark navy, gold, electric cyan), no rainbow. The
+        # icon is the hero: white-gold, lit from within, with a dark outline.
+        raised = ia.metal("white-gold", ("#FFFBEA", "#FFE3A0", "#E2C07A", "#FFF0C4"), "polished")
+        pr = raised.node_tree.nodes["Principled BSDF"]
+        pr.inputs["Emission Color"].default_value = ia.hexc("#FFD36B")
+        pr.inputs["Emission Strength"].default_value = 0.8
+        base = ia.metal("gold-rim", ia.METALS["gold-rich"], "polished")
     fill = ia.enamel("enamel", look["enamel"], guilloche=True)
+    if legendary and not founding:
+        # Near-black navy, matte under a thin coat, so the studio's softbox doesn't lift it to grey.
+        fill = ia.enamel("enamel-dark", "#050B26", 0.35)
+        fill.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.12
     if legendary and founding:
-        # Founding Player keeps its lit cyan face (the old orb's light).
+        # Founding Player keeps its lit cyan star face, its signature (the old orb's light).
         p = fill.node_tree.nodes["Principled BSDF"]
         p.inputs["Emission Color"].default_value = ia.hexc("#38B8FF")
         p.inputs["Emission Strength"].default_value = 2.2
-    elif legendary:
-        # A deep holographic face: the rainbow at a third of its brightness, so the gold icon stands out of it.
-        fill = rainbow("rainbow-face", 0.3, face=True)
     if rarity == "Common":
         raised = ia.metal("bronze-hi", ("#FFE6CC", "#F2BE8E", "#C08050", "#F8D2AE"), "polished")
     inset = ia.enamel("inset", ia.INK, 0.06)
     d = ia.PIN_SHAPES[shape]
     about = (60, 58) if shape == "shield" else (60, 60)
     if legendary:
-        # The showpiece's glow: a cyan halo and a magenta core behind the badge, wide enough to read on the card.
-        ia.glow_disc("bloom", f, 60, 60, 73, "#5FE6FF", -0.32, strength=4.0, alpha=1.0, falloff=0.7)
-        ia.glow_disc("bloom-core", f, 60, 60, 68, "#FF7AE0", -0.3, strength=3.0, alpha=0.6, falloff=0.9)
+        # A soft cyan glow behind the badge, a small cousin of the Lightning emblem's halo.
+        ia.glow_disc("bloom", f, 60, 60, 73, ia.CYAN, -0.32, strength=3.5, alpha=1.0, falloff=0.75)
     elif look["glow"]:
         colour, strength, alpha = look["glow"]
         ia.glow_disc("bloom", f, 60, 60, 64, colour, -0.3, strength=strength, alpha=alpha)
-    if founding:
-        # Founding Player: the old glowing orb's impact, on its star: a gold and cyan halo and a live current.
-        ia.glow_disc("bloom2", f, 60, 62, 64, "#FFD36B", -0.28, strength=6.0, alpha=1.0)
-        ia.current_arcs(f, 42, 60, 63, 30, 30, 0.3, n=4, strong=False)
     ia.slab("plate", d, f, 0.0, 0.12, 0.04, base)
     if legendary:
-        # Holographic metal: a broad rainbow rim and plate round a smaller enamel face, so the sheen is the badge.
-        ia.tube("rim", d, f, 0.125, 0.075, base, sc=0.92, about=about, flat=0.7)
-        ia.slab("enamel", d, f, 0.1, 0.05, 0.012, fill, sc=0.8, about=about)
-        ia.tube("goldline", d, f, 0.15, 0.016, raised, sc=0.82, about=about, flat=0.7)
+        # A bright polished gold rim, thicker than the Elite rims, round the near-black enamel, and thin cyan arcs
+        # crackling round it (a fixed seed per badge, so the same every render).
+        ia.tube("rim", d, f, 0.125, 0.085, base, sc=0.92, about=about, flat=0.7)
+        ia.slab("enamel", d, f, 0.1, 0.05, 0.012, fill, sc=0.82, about=about)
+        ia.current_arcs(f, sum(map(ord, slug)), about[0], about[1] + 2, 55, 57, 0.32, n=6, strong=False)
     else:
         ia.tube("rim", d, f, 0.125, 0.055, ia.metal(mname + "-rim", ia.METALS[mname], "polished") if not elite else raised, sc=0.93, about=about, flat=0.7)
         ia.slab("enamel", d, f, 0.1, 0.05, 0.012, fill, sc=0.86, about=about)
     sc_icon = (0.8 if founding else 0.62) if shape == "star5" else 1.0  # as the approved pins (Founding Player's bolt larger)
     if legendary:
-        sc_icon *= 0.92  # inside the broader holographic rim
+        sc_icon *= 1.12  # the hero: larger, so it reads at 22 px
     centre = (60, 60)
     ink = INK_ON_RARITY[rarity]
     for el in icon_elements(b2, icon, num, ink):
