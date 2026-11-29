@@ -44,6 +44,7 @@ import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
+import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -67,7 +68,7 @@ const GO_STRIKE_GRACE_MS = 600;
  * no scrolling and the picture stays readable. The box's size comes from the text
  * alone, never from the demo, so it is the same with a demo, while one loads and without.
  */
-const INTRO_VISUAL_MIN_PX = 110;
+const INTRO_VISUAL_MIN_PX = 170;
 const INTRO_COMPACT_STEPS = 2;
 
 interface RoundIntroProps {
@@ -380,6 +381,15 @@ export function RoundIntro({
             <PuzzleInstructions
               short
               afterHow={<DesktopKeys type={type} />}
+              timeLine={
+                // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+                // (demo-intro-check judges its box); a screen reader still hears the sentence.
+                <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+                  <Icon name="timer" size={18} />
+                  <span className="sr-only">You have {seconds} seconds</span>
+                  <span aria-hidden="true">{seconds} s</span>
+                </p>
+              }
               type={type}
               level={puzzleLevel(puzzle)}
               puzzle={puzzle}
@@ -407,9 +417,6 @@ export function RoundIntro({
                 {introLine}
               </p>
             ) : null}
-            <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-              You have {seconds} seconds
-            </p>
           </div>
 
           {/* The footer: in a room the chat button, then the auto-start countdown as a ring in the category

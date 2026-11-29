@@ -40,9 +40,11 @@ interface PuzzleInstructionsProps {
   short?: boolean;
   /** The short form's line under the how line (the game's keys on a computer, RoundIntro's DesktopKeys). */
   afterHow?: ReactNode;
+  /** The short form's time chip (RoundIntro's `.round-intro-time`), on the score line's row so the line is one (lane B, PR 2). */
+  timeLine?: ReactNode;
 }
 
-export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow }: PuzzleInstructionsProps) {
+export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const instructions = puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base;
@@ -83,7 +85,8 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
           </div>
         ) : null}
         {afterHow}
-        <div className="intro-score shrink-0">
+        <div className="intro-score shrink-0" data-intro-score-row="">
+          {timeLine}
           <p data-intro-score-short="" className="intro-score-short">
             Up to {roundMaxFor(type)} points. The rest is in “?”.
           </p>
