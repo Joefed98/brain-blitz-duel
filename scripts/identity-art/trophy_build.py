@@ -327,7 +327,9 @@ def build_podium(place):
     f = ia.Frame(80, 60)
     body = metal("block", key, "brushed")
     deep = metal("deep", key, "matte")
-    deep.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = ia.hexc(ia.METALS[key][2])
+    # The panel holds the name and total in the metal's own ink, so it must stay light enough for 4.5:1 (theme-check):
+    # bronze's deeper stop was 3.85:1 at its darkest, so the bronze panel takes the lighter stop.
+    deep.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = ia.hexc(ia.METALS[key][1 if key == "bronze" else 2])
     eng = ia.enamel("engrave", "#2A1A06" if key != "silver" else "#1A2034", 0.3)
     top = 90
     y0 = top - h
