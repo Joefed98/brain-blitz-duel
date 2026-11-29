@@ -1254,8 +1254,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Drag the paddle;", detail: "tap to fire a power-up." },
         { action: "Gold:", detail: `${BRK_V10_GOLD_HITS} hits; ${BRK_V13_GOLD_EACH} each (${BRK_V11_GOLD_MAX} for ${BRK_V11_GOLD_MAX / BRK_V13_GOLD_EACH} of the ${BRK_V9_GOLD}).` },
         // brkRev 14 (Overcharge, 29 Nov 2026): the intro keeps three HOW lines, so Overcharge rides on this one.
-        { action: "Every brick scores,", detail: "twice in Overcharge; a fast clear scores more." },
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every brick you break counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+        { action: "Every brick scores;", detail: "twice in Overcharge." },
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every brick you break counts twice. The edge glows gold as it starts and pulses three times as it ends. A fast clear scores more.", helpOnly: true },
         { action: "Catch power-ups:", detail: "laser, ×3, ×2, Fireball.", helpOnly: true },
         { action: "Keep the ball up", detail: "– it gets faster with bricks and with time. Losing the last ball costs 3 seconds.", helpOnly: true },
         { action: "Cracked bricks take 2 or 3 hits", detail: "– each hit cracks them further.", helpOnly: true },
