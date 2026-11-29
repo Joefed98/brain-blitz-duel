@@ -10,6 +10,7 @@ import { useAccount } from "@/lib/account/accountApi";
 import { bestOf, levelStarsOf } from "@/lib/practice/progress";
 import { usePracticeProgress } from "@/lib/practice/useProgress";
 import { useDesktop } from "@/lib/desktop";
+import { landscapeOffered, setLandscape, useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { screenKeys } from "@/lib/desktopKeys";
 import { puzzleDef, puzzleGoal } from "@/lib/duel/catalogue";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -17,6 +18,7 @@ import { SCHEME_LABEL, SCHEME_NOTE, schemesFor, setSchemeFor, useControlScheme, 
 
 import { BoardKeys } from "@/components/puzzles/KeyCursor";
 import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
+import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { ARENA_HUD_IN_PANEL } from "@/lib/gameFrame/arena";
 
@@ -47,6 +49,7 @@ export function ArenaGamePanel({
   inRoom,
   practice,
   leftMount = null,
+  cards = false,
 }: {
   type: PuzzleType | undefined;
   arcade: boolean;
@@ -65,6 +68,8 @@ export function ArenaGamePanel({
    * timer and score go there and this panel keeps the status, goal, challenges and controls. Null: everything here.
    */
   leftMount?: HTMLElement | null;
+  /** A landscape board's one panel (P4 desktop size PR 2): the Cabinet's cards, in one column. */
+  cards?: boolean;
 }) {
   const puzzleFrameGoal = useFrameGoal(arcade ? undefined : type);
   // Keyboard play for the boards that take only taps and drags (desktopKeys.ts BOARD_KEYS): on while the controls are Keyboard.
@@ -83,11 +88,16 @@ export function ArenaGamePanel({
     </div>
   );
   const pingNode = ping ? <div className="arena-game-ping">{ping}</div> : null;
-  const timerNode = timer ? (
+  // With the panels hidden (screenMode.ts) the timer moves to the corner tools (ArenaScreenTools), once, never twice.
+  const panelsHidden = useArenaPanelsHidden();
+  const focusTimer = useFocusTimerMount(panelsHidden);
+  const timerBody = timer ? (
     <div data-frame-timer className="arena-game-timer">
       {timer}
     </div>
   ) : null;
+  const timerNode = panelsHidden ? null : timerBody;
+  const focusTimerNode = panelsHidden && focusTimer && timerBody ? createPortal(timerBody, focusTimer) : null;
   const scoreNode = (
     <div className="arena-game-score">
       {opponent ? <span className="game-frame-avatar">{opponent}</span> : null}
@@ -122,6 +132,7 @@ export function ArenaGamePanel({
     return (
       <div data-arena-game data-cabinet="" className="arena-game cab-col">
         {createPortal(left, leftMount)}
+        {focusTimerNode}
         {goalNode ? (
           <section className="cab-card cab-goal" aria-label="Goal">
             <span className="cab-caption">Goal</span>
@@ -130,6 +141,36 @@ export function ArenaGamePanel({
         ) : null}
         {practice && type ? <NextChallenges type={type} card /> : null}
         {type ? <ControlsTab type={type} card /> : null}
+        {keys}
+      </div>
+    );
+  }
+  if (cards) {
+    // The landscape board (P4 desktop size PR 2): the Cabinet's cards in this one panel (score and this run in one card),
+    // the Board choice in the Controls card (one tap back to upright), on screen above the challenges.
+    return (
+      <div data-arena-game data-cabinet="" data-card-column="" className="arena-game cab-col">
+        <section className="cab-card cab-head">
+          {head}
+          {pingNode}
+        </section>
+        <section data-cab-score className="cab-card cab-score" aria-label="Score">
+          <span className="cab-caption">Score</span>
+          {arcade ? <LiveRunScore /> : null}
+          {timerNode}
+          {scoreNode}
+          <BoardStatus className="cab-status" caption="This run" hud />
+        </section>
+        {focusTimerNode}
+        {goalNode ? (
+          <section className="cab-card cab-goal" aria-label="Goal">
+            <span className="cab-caption">Goal</span>
+            {goalNode}
+          </section>
+        ) : null}
+        {/* The controls before the challenges: the Board choice stays on screen at 1366x768. */}
+        {type ? <ControlsTab type={type} card /> : null}
+        {practice && type ? <NextChallenges type={type} card /> : null}
         {keys}
       </div>
     );
@@ -145,6 +186,7 @@ export function ArenaGamePanel({
   return (
     <div data-arena-game data-in-room={inRoom ? "" : undefined} className="arena-game">
       {stats}
+      {focusTimerNode}
       <BoardStatus hud />
       {goalNode}
       {practice && type ? <NextChallenges type={type} /> : null}
@@ -152,6 +194,23 @@ export function ArenaGamePanel({
       {keys}
     </div>
   );
+}
+
+/** The corner tools' timer slot while the panels are hidden (ArenaScreenTools renders it), found after it mounts. */
+function useFocusTimerMount(on: boolean): HTMLElement | null {
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!on) {
+      setNode(null);
+      return;
+    }
+    const find = () => document.querySelector<HTMLElement>("[data-arena-focus-timer]");
+    const found = find();
+    if (found) return setNode(found);
+    const frame = requestAnimationFrame(() => setNode(find()));
+    return () => cancelAnimationFrame(frame);
+  }, [on]);
+  return node;
 }
 
 /**
@@ -198,6 +257,29 @@ export function SchemeChooser({ type }: { type: PuzzleType }) {
 }
 
 /**
+ * The landscape board's choice (P4 desktop size PR 2; lib/gameFrame/landscape.ts): Upright or Landscape, for a game that
+ * offers it, on a computer. Off (Upright) until the player picks Landscape; kept per game on this device.
+ */
+export function BoardChooser({ type }: { type: PuzzleType }) {
+  const on = useLandscapeChosen(type);
+  if (!landscapeOffered(type)) return null;
+  return (
+    <div data-board-chooser className="arena-scheme">
+      <Segmented<"upright" | "landscape">
+        label="Board"
+        value={on ? "landscape" : "upright"}
+        onChange={(next) => setLandscape(type, next === "landscape")}
+        options={[
+          { value: "upright", label: "Upright" },
+          { value: "landscape", label: "Landscape" },
+        ]}
+        data={{ "data-board": on ? "landscape" : "upright" }}
+      />
+    </div>
+  );
+}
+
+/**
  * The controls tab (replacing the keyboard hint box): a small "Controls" tab at the foot of the panel that pulls up
  * the game's keys and its control choice. Computers with a mouse only (useDesktop); nothing on a touch screen.
  */
@@ -205,14 +287,17 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
   const desktop = useDesktop();
   const [open, setOpen] = useState(false);
   const scheme = useControlScheme(type);
+  const landscape = useLandscapeChosen(type);
   if (!desktop) return null;
-  const keys = scheme === "keys" || scheme === "move" ? screenKeys(type, true) : undefined;
+  const keys = scheme === "keys" || scheme === "move" ? screenKeys(type, true, landscape) : undefined;
   const offered = schemesFor(type);
   if (card)
     // The Cabinet's controls card: the keys as chips, always shown (there is room), and the choice where there is one.
     return (
       <section data-controls-tab data-cab-controls aria-label="Controls" className="arena-controls cab-card cab-controls">
         <span className="cab-caption">Controls</span>
+        {/* The Board choice first (P4 desktop size PR 2): one tap back to upright, on screen even at 1366x768. */}
+        <BoardChooser type={type} />
         {keys?.length ? (
           <ul className="cab-keys">
             {keys.map(([key, action]) => (
@@ -233,6 +318,7 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
       {open ? (
         <div data-controls-hint aria-label="Controls" className="arena-controls-body">
           <SchemeChooser type={type} />
+          <BoardChooser type={type} />
           {keys?.length ? (
             <ul className="arena-controls-keys">
               {keys.map(([key, action]) => (
@@ -307,10 +393,10 @@ function useLiveHud(on: boolean): readonly LiveHudItem[] {
 }
 
 /** The HUD's values as rows: label left, value right; a Retro readout (one string, no label) on its own; `main` first and big. */
-function HudRows({ items }: { items: readonly LiveHudItem[] }) {
+export function HudRows({ items }: { items: readonly LiveHudItem[] }) {
   const ordered = [...items.filter((i) => i.main), ...items.filter((i) => !i.main)];
   return (
-    <ul data-arena-hud-list className="arena-hud">
+    <ul data-arena-hud-list data-many={ordered.length > 6 ? "" : undefined} className="arena-hud">
       {ordered.map((item, i) => (
         <li
           key={i}

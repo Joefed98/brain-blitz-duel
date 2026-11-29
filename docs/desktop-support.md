@@ -272,12 +272,146 @@ Hover, Rally, Meteor, Pinball, Spacewalk, High Rise, Coral Pop, Gemstone, Ball T
 `useArenaHudDraw()` (`src/lib/gameFrame/arenaHud.ts`), which does what ArcadeCanvasStage does round its draw: the
 painters skip the world on the arena only, and the values go to the store. Phones, tablets upright, intro demos,
 reveals, replays and every check's render draw exactly as before (the flag is read only inside a live stage's draw on
-the arena). Left in the world for the desktop brief after F1 (Joe, 27 Nov 2026): Ball Tracker's strip above its
-board (`BtHud`, drawn outside the frame loop), Blockzone's speed gauge and Gemstone's colour-goal sizes under the board
-(each drawn by the game's own code, not the shared painters).
+the arena). Since the desktop size PR 1 (27 Nov 2026) Ball Tracker's strip above its board, Blockzone's speed and
+Gemstone's goals panel go to the side panel too (below).
 
 Games whose HUD is drawn some other way and would keep it in the world: Rainbow Bridge, Curl Champ, Top Bins, Home Run,
 Crazy Golf, Cue Ball (its upright strip), Apex; Tenfall, Bonk and Pull! have DOM HUDs, already mirrored in "This run".
+
+## Desktop size, PR 1 (27 Nov 2026): full screen, hidden panels, the HUD row given back
+
+### Full screen and hiding the panels (`src/lib/gameFrame/screenMode.ts`, `ArenaScreenTools.tsx`)
+
+- **Full screen**: on the arena's live round (a computer, or a sideways tablet), a button in the screen's top right corner
+  and the **F** key; **Esc** leaves it (the browser's own). The browser's Fullscreen API on the whole page, offered
+  wherever the browser has one and never on an iPhone (its Safari has no page full screen); Android phones have it as a
+  "Full screen" switch in the game menu. Remembered on the device (`duelz-fullscreen:v1`): a player who left it on is
+  put back into full screen by their next click or key on a game screen (browsers allow it from one only); leaving it
+  any way turns the choice off.
+- **Hidden panels**: the **H** key and the "Hide panels" button hide the rail and every side panel (the Cabinet's two,
+  the single panel, a room's panel) during play; the same key or button brings them back (kept for the visit). With
+  them hidden the world takes the whole screen at its largest uniform scale, each game draws its own HUD in the world
+  again (the panel that listed it is gone) and the timer moves to the corner beside the buttons.
+- F and H are shortcuts only where the game doesn't use the letter: checked after the game's own key listeners have run
+  (`defaultPrevented`), so Minefield's F (Reveal / Flag), Tempo's F lane and the six word games that type letters keep
+  them (the buttons work there). DesktopControlsHint names F and H only where they work.
+
+### The HUD row given back (`src/lib/gameFrame/hudBands.ts`)
+
+With the HUD's values in the panel, the strip each arcade game kept for its HUD holds only backdrop on a computer.
+ArcadeArenaSlot sizes the world as if that strip were not there and draws it that much higher, the strip above the
+slot's clip, so the board grows; the world, its drawing and its pointer mapping (the arena element's own box) are
+unchanged. Only the arena's live round, with the panels showing (hidden panels draw the whole world, HUD and all).
+Phones, tablets upright, intros, demos, reveals and replays draw the whole world as before.
+
+With a band cut, the shared success layer's frame effects (the flash, the edge and neon frames, the arena glow, the
+colour sweep, the border bulbs and the miss pulse) follow the visible edge and are clipped to it, as the world's edge
+clips them everywhere else (`withArcadeFxInset` in arcadeFx.renderer.ts, set by ArcadeCanvasStage and the own-loop
+stages' HUD wrapper from the same rule as the slot, `hudCut`). Particles, rings, pops and banners keep their places.
+
+Each band is measured, not reckoned (28 Nov 2026, hud-bands-check): every recorded run of the game on the stamps it is
+dealt on, and bot runs at every level, are drawn twice a second, effects playing as on screen, by the game's own
+renderer at the tablet's and the computer's arena sizes; the band is 3 units inside the highest draw seen (the lowest,
+for a foot band).
+
+| Game | Cut from the top (world units) | Cut from the foot | The nearest draw |
+|---|---|---|---|
+| Meteor | 20 | | a star's pop (23.9); the board from 44 |
+| Breaker | 28 | | the ball's glow and a brick's burst (31.1) |
+| Pinball | 20 | | a bumper's glow (23.1) |
+| Gemstone | | 88 | the PAR SMASHED! banner (91.7 from the foot); its goals panel goes to the side panel |
+| Tilt | 75 | 175 | a marble's success burst (78.6); the table under the disc (190.2 from the foot) |
+| Mahjong | 39 | | a matched pair's lift (42.3) |
+
+Measured and left whole: Rally (the ball's glow, the pads), Tempo (hold-note tails come in from the top), Coral Pop (its
+rock ledge), Roofbound (the runner and its crash shards), Grappler (the canopy, the darkness, the streak meter),
+Spacewalk and Minefield (their success effects) and Gemstone's top (the success flash) reach the world's top;
+Blockzone's well glow (18) and Thirteen's cards (15.6) leave too little to cut; Free Cell, Summit and Five Hands drag a
+card wherever the pointer goes. Never cut: Hover, Wavefront, Orbit, Rainbow Bridge and Moon Climb (play reaches the
+world's top), High Rise (its crane's cable), Iron Wall (the crosshair goes anywhere), Fission (its lives ships at the
+very top) and Ball Tracker's world (its marble queue); Ball Tracker's strip above the board goes instead. Each band
+names the stamps it was measured on and hud-bands-check fails when a level is dealt on another, so a new stamp is
+measured again before it can be cut.
+
+Into the panel too: **Ball Tracker's strip** (not drawn; its pills note their figures inside the frame's draw, the
+board taking its 36 px), **Blockzone's speed** ("Speed 1/6"; it sits beside the well, so the board gains no height from
+it) and **Gemstone's goals panel** (Ice, Treasure, Big lines and each goal by its gem's shape, its count or a tick; its
+strip under the board given back). A long list (Gemstone's) is two columns of smaller rows.
+
+## Desktop size, PR 2 (28 Nov 2026): the landscape board, Meteor first
+
+### The setting (`src/lib/gameFrame/landscape.ts`)
+
+A computer setting, per game, off by default: **Board: Upright | Landscape** in the arena's Controls card (or its
+Controls tab) and **Landscape board** in the game menu, for a game whose desktop entry (`desktopModes.ts`) has a
+`landscape` field; today Meteor alone (`landscape: { keys: "all" }`). Kept on the device (`duelz-landscape:v1`, the ids
+switched on). Computers only: PhoneShell turns a board only on the desktop layout's game screen, never a phone or a
+tablet (a sideways tablet keeps the upright arena), and only while the round is live (intros, reveals and replays stay
+upright). Allowed in every mode (practice, rooms, the Daily, challenges, rated play, tournaments): it changes nothing
+anyone else sees.
+
+### What turns (presentation and input mapping only)
+
+The game's own world, the same size (Meteor's 15 × 28 board in its 468 × 868 world), drawn turned 90° clockwise in the
+`rotate` mode's rotor, as Cue Ball's table; no new board, deal, rule or stamp.
+
+- **Keys:** `useGameKeys` turns the direction keys the entry names (Meteor: the arrows and WASD) back to the world, so a
+  key pressed for a screen direction moves the comet that way on screen. The intro, the controls hint and the Controls
+  card name the arrows as they work on the turned board (`screenKeys`).
+- **Swipes and the mouse:** a swipe's screen movement goes back through `arenaDelta` before Meteor reads it
+  (`snakeTurnOfSwipe`, `src/lib/arcade/snakeTurns.ts`, the one mapping the stage and the check share); the canvas is sized
+  from the arena's own box (`arenaSize`).
+- **Text is never drawn rotated:** while turned, the stage draws inside `withUprightText` (`src/lib/arcade/uprightText.ts`),
+  which turns every text back about its own ink centre, whoever paints it (the Retro pops, the success layer's pops and
+  banners). The HUD is never drawn in a turned world: its values stay in the panel, and with the panels hidden they show
+  in the corner under the timer (`ArenaScreenTools` FocusHud).
+- **One panel of the Cabinet's cards:** a turned board has no Cabinet left panel (the board takes the width), so its one
+  panel stacks the Cabinet's glowing cards in one column (ArenaGamePanel `cards`, PhoneShell's `cardColumn`, the game's
+  group colour on their edge): the game, Score with this run, Goal, Controls, then Next challenges. The Board choice is
+  the Controls card's first row, on screen without scrolling at 1366x768 (one tap back to upright; landscape-check). In a
+  room the room panel is unchanged.
+- **No HUD band on a turned board,** so the world's own top row (Meteor's world units 0 to 44, `SNAKE_BOARD_Y`, where its
+  HUD sits on a phone) shows along the board's right edge, empty while the HUD is in the panel: about 61 px wide at
+  1920x1080. Upright, PR 1's band cut hides it; a turned board may not declare a band (arena-world-check, Joe's approval
+  of 28 Nov 2026), so cutting it there would need that rule changed. The scenery runs to the screen's edges past it (the
+  turned view's `boxTop`).
+- **Its own width cap, 1,200 px** (`[data-landscape-board]`, desktop-layout.css; Cue Ball keeps 1,000 px), so a turned
+  board is never smaller than the upright one: Meteor's scale turned against upright is 1.20 against 1.04 at 1440x900,
+  1.12 against 0.88 at 1366x768 and 1.38 against 1.25 at 1920x1080 (1,000 px gave 1.15 there, smaller than upright).
+
+Frame times, Meteor at 1920x1080 (28 Nov 2026; practice on a warmed dev server, headless Chromium, the mean frame of three
+6 s plays with arrow turns every 300 ms; arcade-play-check's desktop limit is 18.3 ms at DPR 1):
+
+| DPR 1 | panels shown | panels hidden |
+|---|---|---|
+| Upright | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,000 | 16.7, 16.7, 16.8 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,200 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.7 ms |
+| Turned, cap 1,400 | 16.7, 16.7, 16.7 ms | 16.7, 16.7, 16.8 ms |
+
+At DPR 2 this container draws in software and runs under 60 fps even upright, so those figures only compare: upright 32.6
+to 36.1 ms shown, 30.7 to 31.2 hidden; turned 1,000 px 22.6 to 23.4; 1,200 px 28.3 to 30.5 (no heavier than upright);
+1,400 px 34.2 to 38.3 (as heavy as upright or heavier). Earlier, at 1440x900 with arcade-play-check `--desktop`: upright 16.7
+and 16.9 ms, turned 16.7 and 16.7 ms.
+
+### The proofs (`scripts/landscape-check.ts`)
+
+1. The setting: offered by Meteor alone, off on a fresh device, kept per game; computers and live rounds only; no band;
+   the HUD out of the world; the stage maps through the shared functions.
+2. Recorded runs replay identically with landscape on: 36 recorded Meteor runs (replay-runs.json, retro-demos.json,
+   d5-levels-legacy.json.gz: every revision and level there), each turn made as the landscape player would (the screen
+   key, WASD or swipe that moves that way on the turned board), through the stage's own mapping: the same bytes as
+   recorded and the stored score.
+3. The same intended moves give byte-identical input logs: 300 seeded scripts of turns by arrows, WASD and swipes, made
+   upright and turned, encode to the same bytes and end state.
+4. No text drawn rotated: every text in 240 turned frames of a recorded run (its pops) reads upright on screen, no HUD
+   text in the world; with no turn the wrapper draws the same pixels.
+5. The real stage in Chromium: off by default; the Board choice turns it and back; at 1440x900, 1366x768 and 1920x1080
+   the screen's arrows, WASD and mouse swipes queue the world turns the upright board queues for the same intended
+   moves, the turned board is never smaller than the upright one, panels shown or hidden, and its panel is the Cabinet's
+   cards with the Upright choice on screen; a phone and a sideways tablet with landscape stored on are never turned.
+
+The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
 
 ## Decisions for Joe
 
@@ -304,6 +438,14 @@ Each of these games was left exactly as it was: mouse only, no keys added.
    were judged equal and given keys. Say if you'd rather treat them like Bonk.
 
 ## Checks
+
+- **hud-bands-check** (desktop size PR 1; ~2.5 min, no browser): every band belongs to a live game measured on the
+  stamps each level deals; only the arena's live arcade round is cut, by one rule for the slot and the effects' frame;
+  Blockzone's speed and Gemstone's goals are noted for the panel out of the world and drawn exactly as before in it;
+  nothing any game draws enters its band in its recorded runs (replayed to their stored scores) and bot runs at every
+  level, drawn twice a second at the tablet's and the computer's arena sizes (`scripts/draw-bounds-lib.ts` records
+  each draw's box; `scripts/hud-bands-lib.ts` the runs and the arena's drawing; `--report` prints each game's nearest
+  draw); and a band past Meteor's board is caught.
 
 - **desktop-geometry-check** (new; headless Chromium, ~4 min). At 1366×768, 1440×900, 1920×1080 and
   1280×720 it checks the pages (centred column ≤ 480 px, no sideways scroll, text no smaller than the phone's 10 px).

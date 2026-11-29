@@ -1061,7 +1061,9 @@ outside the repo.
   (`feel` in `gameSounds.ts`), the arcade buzzer (`impact`, arcadeFeedback); the podium / two-player final for the
   winner (`celebrate`); the between-rounds chat toast keeps its tick (chat-notice-check asserts it). In-game moments
   pass `{ inGame: true }`: only with a live `[data-game-stage]` on screen, never in an intro demo, replay or answer
-  reveal (`holdHaptics`). Never on button taps, drags or routine hits: **don't call `navigator.vibrate` or add a
+  reveal (`holdHaptics`). Every tappable control in app chrome (buttons, links, tabs, switches, radios, options, menu
+  items; never inside game art) gets the light `tick` on a completed tap through `src/lib/pressFeel.ts` (Joe's
+  decision, 27 Nov 2026); never on drags or routine in-game hits: **don't call `navigator.vibrate` or add a
   `haptic()` call outside the listed sites** (haptics-check's `CALL_SITES` pins them). Settings → Haptics, on by
   default (`duelz-haptics:v1`), "Not supported on this device" where there is none. haptics-check (~16 s, happy-dom).
 - **Joe's quick fixes** (1 Nov 2026; display, sound and room draw only, no stamps): Orbit's SET CHECKPOINT (orbitRev 12–13)
@@ -3064,7 +3066,7 @@ outside the repo.
   - Split checks: an entry `<file>@<k>/<n>` in `shards.ts` runs part k of n
     (`--part=k/n`). puzzle-bank-check's every-entry verification is split over four of `a`–`g`
     (one part each, under 90 s on a 2-core runner); arcade-play-check's 22 active arcade games (and Letterfall) over
-    `play1`–`play5`; arcade-self-replay-check's entries over three (`@1/3`–`@3/3`, changed with Joe's approval, 27 Nov 2026; each entry on its own
+    `play1`–`play5`; arcade-self-replay-check's entries over four (`@1/4`–`@4/4`, changed with Joe's approval, 29 Nov 2026; each entry on its own
     PRNG stream, so a part runs the same seeds as a whole run). Together the parts check exactly what one whole run does.
   - While working, run only the checks for what you changed (`bun scripts/<name>-check.ts`,
     or `bun scripts/run-checks.ts <filter>`). **Don't run the full suite locally.**

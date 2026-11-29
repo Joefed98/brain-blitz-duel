@@ -186,16 +186,11 @@
   border-radius: var(--jz-radius-md);
 }
 
-/* Every look: gold on navy. */
-.game-timer .timer-ring-fill {
-  stroke: var(--jz-gold);
-}
-.game-timer.fx-timer-critical .timer-ring-fill {
-  stroke: var(--jz-loss);
-}
+/* Every look's colour (the timer's five, stepped, never blended) and the last ten seconds' pulse are
+   src/components/frame/timer.css (stage 2a PR 1, 29 Nov 2026); the gold ring and the red rule that were here are gone. */
 
-/* The bar (the default): the bar along the header's whole bottom edge, no number; in the last ten seconds it turns red
-   and the seconds appear in the centre column (the timer's label carries the time to screen readers throughout). */
+/* The bar (the default): the bar along the header's whole bottom edge, no number (the timer's label carries the time
+   to screen readers throughout). */
 .game-frame-header .game-timer[data-timer-look="bar"] {
   position: static;
 }
@@ -218,22 +213,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--jz-gold);
   transform-origin: left center;
 }
 .game-timer-bar-fill.is-smooth,
 .game-timer-chip-fill.is-smooth {
   transition: transform 100ms linear;
 }
-.fx-timer-critical :is(.game-timer-bar-fill, .game-timer-chip-fill) {
-  background: var(--jz-loss);
-}
-.game-timer[data-timer-look="bar"] > .game-timer-seconds {
-  font-size: 17px;
-  color: var(--jz-loss-text);
-}
 
-/* Chip: the seconds (0:52) in white on a navy pill, a gold stripe along its foot that shrinks with the time. */
+/* Chip: a plain colour chip on a navy pill, no number; its colour drains from right to left with the time. */
 .game-timer[data-timer-look="chip"] {
   width: 72px;
   height: 30px;
@@ -243,16 +230,9 @@
 }
 .game-timer-chip-fill {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
+  inset: 0;
+  height: auto;
   border-radius: 0;
-}
-.game-timer[data-timer-look="chip"] > .game-timer-seconds {
-  position: relative;
-  font-size: 15px;
-  color: var(--jz-text);
 }
 
 /* The arena's side panel draws the same choice, larger. */
@@ -261,13 +241,8 @@
   width: 100%;
   min-height: 12px;
   height: auto;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--jz-space-8);
-}
-.game-timer[data-timer-place="panel"][data-timer-look="bar"] > .game-timer-seconds {
-  font-size: 40px;
-  line-height: 44px;
 }
 .game-timer[data-timer-place="panel"][data-timer-look="bar"] > .game-timer-bar {
   position: relative;
@@ -286,19 +261,10 @@
   width: 96px;
   height: 96px;
 }
-.game-timer[data-timer-place="panel"][data-timer-look="ring"] > .game-timer-seconds {
-  font-size: 32px;
-}
 .game-timer[data-timer-place="panel"][data-timer-look="chip"] {
   width: 100%;
   height: 56px;
   border-radius: var(--jz-radius-md);
-}
-.game-timer[data-timer-place="panel"][data-timer-look="chip"] > .game-timer-seconds {
-  font-size: 32px;
-}
-.game-timer[data-timer-place="panel"][data-timer-look="chip"] > .game-timer-chip-fill {
-  height: 6px;
 }
 
 /* The shared controls' outline buttons (Box Six's Pencil and Clear, and every "font-mono uppercase" outline action
@@ -375,6 +341,16 @@
 }
 [data-arena-left] > .arena-panel-left > .arena-panel-mount,
 [data-arena-left] > .arena-panel > .arena-panel-mount {
+  flex: 0 1 auto;
+}
+/* A landscape board's one panel (P4 desktop size PR 2; ArenaGamePanel `cards`): the Cabinet's paint, its cards in one
+   column centred down the screen (from the top when they run longer than it), under the corner tools. */
+[data-landscape-board]:not([data-room-panel]) > .arena-panel {
+  justify-content: safe center;
+  border: 0;
+  background: transparent;
+}
+[data-landscape-board]:not([data-room-panel]) > .arena-panel > .arena-panel-mount {
   flex: 0 1 auto;
 }
 .cab-col {
@@ -692,6 +668,28 @@
 }
 .arena-hud-row[data-gold] .arena-hud-value {
   color: var(--jz-gold);
+}
+/* A long list (Gemstone's goals): two columns of smaller rows, so the card fits a 768 px tall screen. */
+.arena-hud[data-many] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--jz-space-16);
+}
+.arena-hud[data-many] .arena-hud-row {
+  padding: var(--jz-space-4) 0;
+}
+.arena-hud[data-many] .arena-hud-row:nth-child(2) {
+  border-top: 0;
+}
+.arena-hud[data-many] .arena-hud-row[data-main] {
+  grid-column: 1 / -1;
+}
+.arena-hud[data-many] .arena-hud-label {
+  font-size: 12px;
+}
+.arena-hud[data-many] .arena-hud-value {
+  font-size: 14px;
+  line-height: 18px;
 }
 .arena-game-challenges {
   display: flex;
@@ -1178,4 +1176,87 @@
   right: 6px;
   height: 2px;
   margin-top: -1px;
+}
+
+/* ------------------------------------------------------------------ Full screen and hidden panels (P4, desktop size
+ * PR 1, 27 Nov 2026; components/duel/ArenaScreenTools.tsx, lib/gameFrame/screenMode.ts). The arena's live round: the
+ * corner tools in the screen's top right corner (over the panel's empty corner; the single panel's own content starts
+ * below them). Hidden panels: the rail and every side panel gone, the world centred on the whole screen at its largest
+ * uniform scale (the slot's own rule), the timer kept in the corner. */
+.arena-tools {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.arena-tools .jz-btn:is([data-variant="icon"], [data-variant="secondary"]) {
+  background: color-mix(in srgb, var(--jz-bg) 72%, transparent);
+}
+[data-arena]:not([data-arena-left]):not([data-room-panel]) > .arena-panel {
+  padding-top: 68px;
+}
+.game-screen[data-arena][data-panels-hidden][data-layout] {
+  padding-left: 0;
+  padding-right: 0;
+}
+[data-arena][data-panels-hidden] > :is([data-app-rail], .arena-panel, .arena-panel-left, .dk-room-panel, [data-dk-fade]) {
+  display: none;
+}
+.arena-tools-timer:empty {
+  display: none;
+}
+.arena-tools-timer .arena-game-timer {
+  width: 200px;
+  padding: var(--jz-space-8) var(--jz-space-12);
+  background: color-mix(in srgb, var(--jz-bg) 72%, transparent);
+}
+/* A turned board's HUD values with the panels hidden (P4 desktop size PR 2; ArenaScreenTools FocusHud): under the corner
+   tools, upright, on the same dark glass. */
+.arena-tools-hud {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 56px);
+  right: 12px;
+  z-index: 45;
+  width: 200px;
+  padding: var(--jz-space-8) var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: color-mix(in srgb, var(--jz-bg) 72%, transparent);
+}
+
+/* The HUD band given back to the board (P4, desktop size PR 1; ArcadeArenaSlot `cropTop`): on the arena with the HUD's
+   values in the panel, the world is sized at the largest uniform scale that fits its height less the band (--arena-crop,
+   world units) and drawn that much higher, the band above the slot's clip. The world's own box (its whole drawing and its
+   pointer mapping) is unchanged; only its place and scale on screen are. On a touch arena (a sideways tablet, a
+   touch-screen laptop) it isn't rounded, as the slot's own rule (styles.css) isn't: the box is exactly the world's shape,
+   its visible part exactly the slot's height. With a mouse or trackpad (desktop.css's query) it is on whole CSS pixels as
+   desktop.css's rule is: an even width and a whole height, each rounded down from the scale (fix, 29 Nov 2026: until
+   then the whole-pixel rounding applied on touch arenas too, leaving Breaker 434 × 813 at 1280×800, 1.5 px narrower than
+   its 420:784 world). */
+[data-arena-slot][data-arena-crop] > [data-game-arena],
+[data-arcade-play] .game-column [data-arena-slot][data-arena-crop] > [data-game-arena] {
+  --crop-k: min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0))));
+  width: calc(var(--crop-k) * var(--arena-w));
+  height: calc(var(--crop-k) * var(--arena-h));
+  margin-top: calc(-1 * var(--crop-k) * var(--arena-crop));
+  margin-bottom: calc(-1 * var(--crop-k) * var(--arena-crop-b, 0));
+}
+[data-arena-slot][data-arena-crop]::after,
+[data-arena-slot][data-arena-crop][data-arena-centred]::before {
+  width: calc(min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0)))) * var(--arena-w));
+}
+@media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  [data-arena-slot][data-arena-crop] > [data-game-arena],
+  [data-arcade-play] .game-column [data-arena-slot][data-arena-crop] > [data-game-arena] {
+    width: round(down, calc(var(--crop-k) * var(--arena-w)), 2px);
+    height: round(down, calc(var(--crop-k) * var(--arena-h)), 1px);
+    margin-top: round(up, calc(-1 * var(--crop-k) * var(--arena-crop)), 1px);
+    margin-bottom: round(up, calc(-1 * var(--crop-k) * var(--arena-crop-b, 0)), 1px);
+  }
+  [data-arena-slot][data-arena-crop]::after,
+  [data-arena-slot][data-arena-crop][data-arena-centred]::before {
+    width: round(down, calc(min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0)))) * var(--arena-w)), 2px);
+  }
 }

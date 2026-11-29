@@ -43,7 +43,7 @@ export function PodiumAwards({
   if (!awards.length) return null;
   return (
     <section data-podium-awards aria-label="Awards" className="flex flex-col gap-1.5">
-      <p className="th-kicker text-center text-primary">Awards</p>
+      <p className="jz-kicker text-center text-primary">Awards</p>
       <ul className="grid grid-cols-2 gap-1.5">
         {awards.map((award, index) => {
           const name = names.get(award.slot) ?? "Player";
@@ -53,7 +53,7 @@ export function PodiumAwards({
               key={award.id}
               data-award={award.id}
               data-tint={award.slot === mySlot ? "me" : undefined}
-              className={`th-card flex min-w-0 flex-col gap-1 rounded-xl border px-2.5 py-2 ${
+              className={`jz-card flex min-w-0 flex-col gap-1 rounded-xl border px-2.5 py-2 ${
                 award.slot === mySlot ? "border-primary/70 bg-primary/10" : "border-border bg-card"
               } ${awards.length % 2 === 1 && index === awards.length - 1 ? "col-span-2" : ""} ${
                 calm.current ? "" : "podium-award-in"
@@ -64,7 +64,7 @@ export function PodiumAwards({
                 {/* S5 PR C: the award's medallion (a Blender render, Joe's picks of 29 Nov 2026), where there is one. */}
                 {art && <img src={art} alt="" aria-hidden="true" width={36} height={36} decoding="async" draggable={false} data-award-art="" className="shrink-0" />}
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate font-display text-[11px] font-bold uppercase tracking-wide text-primary">
+                  <span className="block truncate font-display jz-text-caption font-bold uppercase tracking-wide text-primary">
                     {award.title}
                   </span>
                   {/* One identity everywhere (13 Nov 2026): the player's mini card (a guest's colour and initial). */}
@@ -72,7 +72,7 @@ export function PodiumAwards({
                     <span className="shrink-0">
                       <RoomMiniCard slot={award.slot} look={looks.get(award.slot)} name={name} size={art ? 22 : 28} />
                     </span>
-                    <span className="th-name block min-w-0 truncate text-sm text-foreground">{name}</span>
+                    <span className="jz-name block min-w-0 truncate text-sm text-foreground">{name}</span>
                   </span>
                 </span>
               </span>

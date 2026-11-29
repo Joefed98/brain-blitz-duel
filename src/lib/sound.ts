@@ -32,6 +32,8 @@ import {
   roundMusicRamp,
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
+import { installUiSounds } from "./sound/uiSounds";
+import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
 const EVENT = SOUND_SETTINGS_EVENT;
 export const DEFAULT_MUSIC_VOLUME = 1;
@@ -101,7 +103,7 @@ export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
   if (/^voice\./.test(id)) return "voice";
-  if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
+  if (/^(room\.|crowd\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
@@ -689,6 +691,22 @@ export function demoHushed(): boolean {
   return demoHush > 0 && Date.now() - lastRealInput > 600;
 }
 
+/* The UI taps' one-sound-a-moment rule (Lane D, 29 Nov 2026; src/lib/sound/uiSounds.ts): the tap sound of a press is
+   dropped when another effect started on the same press (a sheet's own open sound, Ready's `lock`, a game's cue), so a
+   tap is never doubled. Every effect or tone that starts stamps the time here, except the UI taps themselves. */
+let lastEffectStartedAt = -Infinity;
+const effectClock = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+export function noteEffectStart(cue: string): void {
+  if (cue.startsWith("shared.ui.")) return;
+  lastEffectStartedAt = effectClock();
+}
+/** (Checks stand in for an effect starting through this.) True when an effect (not a UI tap) started at or after `since` (performance.now() ms). */
+export function effectStartedSince(since: number): boolean {
+  return lastEffectStartedAt >= since;
+}
+/** The same clock, for callers that note when a press began. */
+export const effectNow = effectClock;
+
 /**
  * Plays a one-shot effect. Retriggering a cue restarts it rather than stacking.
  * Returns how long the file plays for (ms), or 0 when nothing recorded played.
@@ -743,6 +761,7 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
     };
     if (!overlap) playingEffects.set(cue, source);
     source.start();
+    noteEffectStart(cue);
     if (cue === "wrong") lastWrongAt = momentClock();
     if (MOMENT_SHARED.has(cue)) momentStarts.set(cue, { source, gain, at: momentClock() });
     return (buffer.duration * 1000) / (rate > 0 ? rate : 1);
@@ -909,6 +928,27 @@ export function stopLoop(id: SoundId, fadeMs = 300): void {
   } catch {
     /* already stopped */
   }
+}
+
+/**
+ * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: the crowd bed steps up for a final and
+ * down under a live round (Lane D, src/lib/sound/crowd.ts). Does nothing for a loop that isn't playing.
+ */
+export function setLoopLevel(id: SoundId, volume: number, rampMs = 800): void {
+  const loop = loops.get(id);
+  if (!loop || !ctx) return;
+  const now = ctx.currentTime;
+  try {
+    loop.gain.gain.cancelScheduledValues(now);
+    loop.gain.gain.setValueAtTime(Math.max(0.0001, loop.gain.gain.value), now);
+    loop.gain.gain.linearRampToValueAtTime(Math.max(0.0001, Math.max(0, Math.min(1, volume)) * entryVolume(id)), now + rampMs / 1000);
+  } catch (error) {
+    warnOnce("loop level failed", error);
+  }
+}
+/** True while a loop started by ensureLoop is playing (or fading out). */
+export function loopPlaying(id: SoundId): boolean {
+  return loops.has(id);
 }
 
 function duckMusic(durationMs: number): void {
@@ -1136,6 +1176,8 @@ let cueBridge = false;
 export function installSoundCueBridge(): void {
   if (cueBridge || typeof window === "undefined") return;
   cueBridge = true;
+  // The UI tap sounds (Lane D, src/lib/sound/uiSounds.ts) listen from the same place, so the root needs no new line.
+  installUiSounds();
   window.addEventListener(SOUND_CUE_EVENT, (event) => {
     const detail = (event as CustomEvent<SoundCueDetail>).detail;
     const cue = detail?.cue;
@@ -1193,7 +1235,9 @@ export type VoiceId =
   | "voice.photoFinish"
   | "voice.newLeader"
   | "voice.cleanSweep"
-  | "voice.draw";
+  | "voice.draw"
+  // The commentator's lines (Lane D, 29 Nov 2026): text and moments in src/lib/sound/commentaryLines.ts, silent until recorded.
+  | CommentaryVoiceId;
 const VOICE_IDS: VoiceId[] = [
   "prepareToDuel",
   "winnerIs",
@@ -1233,6 +1277,7 @@ const VOICE_IDS: VoiceId[] = [
   "voice.newLeader",
   "voice.cleanSweep",
   "voice.draw",
+  ...COMMENTARY_VOICE_IDS,
 ];
 let voiceTimer: number | undefined;
 /** When the current (or pending) voice line ends, on Date.now()'s clock: queueVoice waits for it. */
@@ -1322,6 +1367,7 @@ export function playTone(
     osc.connect(gain).connect(voice && voiceGain ? voiceGain : effectsGain);
     osc.start(now);
     osc.stop(end + 0.02);
+    noteEffectStart("tone");
   } catch (error) {
     warnOnce("tone playback failed", error);
   }

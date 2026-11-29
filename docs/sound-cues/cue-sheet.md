@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 23 | 0 | 901 | 924 |
+| game event | 42 | 0 | 912 | 954 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 105 | 115 |
-| success sting | 1 | 0 | 96 | 97 |
+| success sting | 7 | 0 | 96 | 103 |
 | fail sting | 1 | 0 | 76 | 77 |
-| UI tap | 1 | 0 | 59 | 60 |
+| UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 37 | 1 | 1498 | 1536 |
+| **all** | 62 | 1 | 1510 | 1573 |
 
 ## Silent and placeholder cues
 
@@ -206,6 +206,36 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `pyramid.undo` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pyramid.undo` |
 
+### voice
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsTight.1` |
+| `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.2` |
+| `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.3` |
+| `voice.cm.standingsPull.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPull.1` |
+| `voice.cm.standingsPull.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsPull.2` |
+| `voice.cm.standingsPull.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPull.3` |
+| `voice.cm.standingsFinal.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | game event | `voice.cm.standingsFinal.1` |
+| `voice.cm.standingsFinal.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2800 | game event | `voice.cm.standingsFinal.2` |
+| `voice.cm.standingsFinal.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsFinal.3` |
+| `voice.cm.standingsClimb.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsClimb.1` |
+| `voice.cm.standingsClimb.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsClimb.2` |
+| `voice.cm.standingsSlip.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsSlip.1` |
+| `voice.cm.standingsSlip.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsSlip.2` |
+| `voice.cm.podiumComeback.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3200 | success sting | `voice.cm.podiumComeback.1` |
+| `voice.cm.podiumComeback.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumComeback.2` |
+| `voice.cm.podiumLastRound.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumLastRound.1` |
+| `voice.cm.podiumLastRound.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | success sting | `voice.cm.podiumLastRound.2` |
+| `voice.cm.podiumDominant.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | success sting | `voice.cm.podiumDominant.1` |
+| `voice.cm.podiumDominant.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | success sting | `voice.cm.podiumDominant.2` |
+| `voice.cm.duelLastRound.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelLastRound.1` |
+| `voice.cm.duelLastRound.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.duelLastRound.2` |
+| `voice.cm.duelClose.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelClose.1` |
+| `voice.cm.duelClose.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelClose.2` |
+| `voice.cm.duelDominant.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelDominant.1` |
+| `voice.cm.duelDominant.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.duelDominant.2` |
+
 ## Music by screen and game
 
 | Screen or game | Category | In rooms | Music today | Own slot |
@@ -334,6 +364,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `shared.overchargeStart` | Overcharge's 2× window opens: a short rising charge. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeStart` | 600 | game event | `shared.overchargeStart` |
+| `shared.overchargeEnd` | The 2× window closes: a soft power-down. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeEnd` | 500 | game event | `shared.overchargeEnd` |
 | `shared.signature.solve` | The signature beat starts: 1.0 s after a puzzle's solve moment (verdict solved); after a non-arcade game with no finish state ends its run on 120 or more; 1.0 s after an arcade finish game reaches its finish; 1.0 s after an open arcade game ends a run of 120 or more on the phone's sim. [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.solve` | 600 | success sting | `shared.signature.solve` |
 | `shared.signature.fast` | As shared.signature.solve, for a solve or finish with at least half the time left (the full speed part); the beat is a little bigger. Replaces the solve cue (one or the other, never both). [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.fast` | 600 | success sting | `shared.signature.fast` |
 | `shared.perfect` | The reveal shows a stored score of 150: a short gold burst on the score (puzzle and arcade reveals). [shared.md] |  | 0–1 | recorded sound | `shared.perfect` | 500 | success sting | `shared.perfect` |
@@ -361,6 +393,11 @@ Grouped by game or screen.
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares sfx_streak_flourish.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroDance` | 1200 | game event | `shared.celebrate.heroDance` |
 | `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with heroRun's whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares sfx_streak_flourish_big.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroGrand` | 2000 | game event | `shared.celebrate.heroGrand` |
 | `shared.celebrate.firework` | Each firework of the 200 lap as it bursts (six, 450 ms apart; one sound if two land in a frame); none under reduced motion. Shares sfx_meter_crackle_1.mp3, at 0.6. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.firework` | 450 | game event | `shared.celebrate.firework` |
+| `shared.ui.tap` | A tap on a button, link, tab, chip, segment or row that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.tap` | 60 | UI tap | `shared.ui.tap` |
+| `shared.ui.on` | A tap that turns a switch (role="switch" or "checkbox") on. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.on` | 110 | game event | `shared.ui.on` |
+| `shared.ui.off` | A tap that turns a switch off. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.off` | 110 | game event | `shared.ui.off` |
+| `shared.ui.confirm` | A tap on a gold button (data-variant="gold": Create a room, Ready, Play) that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.confirm` | 130 | game event | `shared.ui.confirm` |
+| `shared.ui.error` | An error toast appears (Toast with tone="error", src/design/components/Toast.tsx). [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.error` | 130 | game event | `shared.ui.error` |
 
 ### App-wide sounds
 
@@ -2403,6 +2440,13 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `arc_thruster` | Stand-in for Hover's and Orbit's thrust until the slot's own file decodes [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `arc_thruster` | 160 | game event | `arc_thruster` |
 
+### brand
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `brand.logo` | The launch screen, 650 ms in as the bolt finishes charging (LaunchSplash, sound unlocked only); and a new account's "You’re in" screen (SignUpFlow, once as it appears). [brand.md] |  | 5–40 (per move) | recorded sound | `brand.logo` | 1100 | game event | `brand.logo` |
+| `brand.chime` | Signing back in: the "Signed in" screen (SignUpFlow, once as it appears). [brand.md] |  | 5–40 (per move) | recorded sound | `brand.chime` | 400 | game event | `brand.chime` |
+
 ### cards
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -2411,6 +2455,14 @@ Grouped by game or screen.
 | `cards.hint` |  [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `cards.hint` | 200 | game event | `cards.hint` |
 | `cards.hintIdle` |  [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `cards.hintIdle` | 200 | game event | `cards.hintIdle` |
 | `cards.deadEnd` |  [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `cards.deadEnd` | 300 | fail sting | `cards.deadEnd` |
+
+### crowd
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `crowd.murmur` | The room is under way (started or finished): a loop under every screen of it, from Prepare to Duel to the podium; half level during a live puzzle phase. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.murmur` | 6000 | game event | `crowd.murmur` |
+| `crowd.big` | Layered over the murmur in a rated match, in the final round and once the room has finished. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.big` | 6000 | game event | `crowd.big` |
+| `crowd.swell` | The final round is announced (room.finalRound) and the podium's fanfare lands (podium_fanfare); at most once in 4 s, only while the bed is on and audible. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.swell` | 2200 | game event | `crowd.swell` |
 
 ### voice
 
@@ -2600,8 +2652,20 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1200 |
 | `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 1993 |
 | `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 450 |
+| `shared.ui.tap` | effects | `shared.ui.tap` | 60 |
+| `shared.ui.on` | effects | `shared.ui.on` | 110 |
+| `shared.ui.off` | effects | `shared.ui.off` | 110 |
+| `shared.ui.confirm` | effects | `shared.ui.confirm` | 130 |
+| `shared.ui.error` | effects | `shared.ui.error` | 130 |
+| `brand.logo` | effects | `brand.logo` | 1100 |
+| `brand.chime` | effects | `brand.chime` | 400 |
+| `crowd.murmur` | effects | `crowd.murmur` | 8000 |
+| `crowd.big` | effects | `crowd.big` | 8000 |
+| `crowd.swell` | effects | `crowd.swell` | 2200 |
 | `shared.help.open` | effects | `shared.help.open` | 486 |
 | `shared.help.close` | effects | `shared.help.close` | 486 |
+| `shared.overchargeStart` | effects | `shared.overchargeStart` | 600 |
+| `shared.overchargeEnd` | effects | `shared.overchargeEnd` | 500 |
 | `room.prepare` | effects | `room.prepare` | 5165 |
 | `room.prepare.flash` | effects | `room.prepare.flash` | 486 |
 | `room.round.1` | effects | `room.round.1` | 1600 |

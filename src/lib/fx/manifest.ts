@@ -1,6 +1,7 @@
 /** Swap URLs here when the final files arrive; null music is intentionally silent. */
 import { NEW_GAME_SOUNDS } from "../../config/soundConfig";
 import { applyNewGameSounds } from "./newGameSounds";
+import { COMMENTARY_SLOTS } from "../sound/commentaryLines";
 
 interface SoundEntry {
   channel: "effects" | "voice" | "music";
@@ -208,8 +209,26 @@ const ENTRIES = {
   "shared.celebrate.heroDance": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/sfx_streak_flourish.mp3", gapMs: 1000 },
   "shared.celebrate.heroGrand": { channel: "effects", frequency: 0, ms: 1993, url: "/sounds/sfx_streak_flourish_big.mp3", gapMs: 1000 },
   "shared.celebrate.firework": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6, gapMs: 300 },
+  // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "shared.ui.tap": { channel: "effects", frequency: 0, ms: 60, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
+  "shared.ui.on": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.off": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.off.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.confirm": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.confirm.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.error": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.error.mp3", volume: 0.55, gapMs: 400 },
+  // The brand sounds (Lane D, 29 Nov 2026; docs/sound-cues/brand.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "brand.logo": { channel: "effects", frequency: 0, ms: 1100, url: "/sounds/brand.logo.mp3", volume: 0.9, gapMs: 3000 },
+  "brand.chime": { channel: "effects", frequency: 0, ms: 400, url: "/sounds/brand.chime.mp3", volume: 0.8, gapMs: 1000 },
+  // The commentator's lines (Lane D, 29 Nov 2026; docs/sound-cues/commentary.md): voice slots with no file yet, silent until Joe's recordings.
+  ...COMMENTARY_SLOTS,
+  // The crowd beds (Lane D, 29 Nov 2026; docs/sound-cues/crowd.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "crowd.murmur": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.murmur.mp3", loop: true },
+  "crowd.big": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.big.mp3", loop: true },
+  "crowd.swell": { channel: "effects", frequency: 0, ms: 2200, url: "/sounds/crowd.swell.mp3", volume: 0.6, gapMs: 4000 },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.open.mp3", volume: 0.52 },
   "shared.help.close": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.close.mp3", volume: 0.55 },
+  // Overcharge (lane C's 2x window; Lane D, 29 Nov 2026; docs/sound-cues/overcharge.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "shared.overchargeStart": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/shared.overchargeStart.mp3", volume: 0.7, gapMs: 400 },
+  "shared.overchargeEnd": { channel: "effects", frequency: 0, ms: 500, url: "/sounds/shared.overchargeEnd.mp3", volume: 0.6, gapMs: 400 },
   "room.prepare": { channel: "effects", frequency: 0, ms: 5165, url: "/sounds/room.prepare.mp3" },
   "room.prepare.flash": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/room.prepare.flash.mp3" },
   "room.round.1": { channel: "effects", frequency: 0, ms: 1600, url: "/sounds/room.round.a.mp3" },

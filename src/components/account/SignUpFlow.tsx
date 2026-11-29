@@ -39,6 +39,7 @@ import {
   useUsernameCheck,
 } from "./AccountParts";
 import { checkOverride } from "@/lib/checkOverride";
+import { playBrandChime, playBrandLogo } from "@/lib/sound/brand";
 
 export type FlowStep =
   | "signin"
@@ -143,6 +144,14 @@ export function SignUpFlow({
   const [done, setDone] = useState<AccountView | null>(fixture.done ?? null);
   const [deletion, setDeletion] = useState<{ purgeAt: string } | null>(null);
   const [welcomeBack, setWelcomeBack] = useState(fixture.welcomeBack ?? false);
+
+  // The brand sounds (Lane D): the sonic logo for a new account's "You’re in", its small chime for signing back in.
+  const welcomed = step === "welcome" && !!done;
+  useEffect(() => {
+    if (!welcomed) return;
+    if (welcomeBack) playBrandChime();
+    else playBrandLogo();
+  }, [welcomed, welcomeBack]);
 
   const go = (next: FlowStep) => {
     setError(null);
@@ -751,7 +760,7 @@ function InboxPanel({
         <span className="acct-mail-disc">
           <Icon name="send" size={24} />
         </span>
-        <h1 className="jz-screen-title">Check your inbox</h1>
+        <h1 className="jz-title">Check your inbox</h1>
         <p className="acct-lede">
           We sent a link and a code to <b className="acct-number">{email}</b>. Tap the link or type the code.
         </p>

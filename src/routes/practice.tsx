@@ -103,6 +103,7 @@ import { takePackDeal } from "@/lib/offline/packs";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
+import { swapScreen } from "@/components/transitions/screenSwap";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -203,10 +204,10 @@ function PracticeFooter() {
   const [offer, setOffer] = useState(false);
   // Before the account is known: the device's cached account (an account's line from the first paint).
   const isAccount = account.kind === "account" || (account.kind === "unknown" && cachedAccount() !== null);
-  if (isAccount) return <p className="ap-faint jz-meta text-center">Stars and bests are saved to your account.</p>;
+  if (isAccount) return <p className="jz-em-detail jz-caption text-center">Stars and bests are saved to your account.</p>;
   return (
-    <p data-practice-save-progress className="ap-faint jz-meta text-center">
-      <button type="button" onClick={() => setOffer(true)} className="ap-link press -my-3 inline-flex h-11 items-center align-middle">
+    <p data-practice-save-progress className="jz-em-detail jz-caption text-center">
+      <button type="button" onClick={() => setOffer(true)} className="jz-link press -my-3 inline-flex h-11 items-center align-middle">
         Save your progress
       </button>{" "}
       to keep your stars on any phone
@@ -293,13 +294,16 @@ function PracticeScreen() {
     (next: PuzzleType) => {
       unlockAudio();
       setNotice(null);
-      setPageType(next);
-      pushedPage.current = true;
-      void navigate({ ...gamePageLink(next), state: (prev: unknown) => prev as never });
+      // The tile's art flies into the page, or a short crossfade under reduced motion (Lane D, components/transitions/screenSwap.ts).
+      swapScreen(() => {
+        setPageType(next);
+        pushedPage.current = true;
+        void navigate({ ...gamePageLink(next), state: (prev: unknown) => prev as never });
+      }, { id: next, direction: "open" });
     },
     [navigate],
   );
-  const closePage = useCallback(() => {
+  const shutPage = useCallback(() => {
     setNotice(null);
     setPageType(null);
     const history = (router as { history?: { back?: () => void } }).history;
@@ -310,6 +314,8 @@ function PracticeScreen() {
     }
     void navigate({ to: "/practice", search: {}, replace: true, state: (prev: unknown) => prev as never });
   }, [navigate, router]);
+  // Back flies the art home (same helper); a page with no known game just closes.
+  const closePage = useCallback(() => (pageType ? swapScreen(shutPage, { id: pageType, direction: "close" }) : shutPage()), [shutPage, pageType]);
   // A new version reloads only on the list, never mid-run (lib/appUpdate).
   useUpdateGate(practiceUpdateGate(stage));
   // The first finished round's top-up, once back on the list (after the gate above has opened).
@@ -806,7 +812,7 @@ function PracticeScreen() {
             <>
               {/* The fresh start (10 Nov 2026): a one-time note, once per player (the server remembers it). */}
               {progressView && !progressView.noteSeen ? (
-                <p role="status" data-practice-refresh-note className="jz-panel ap-empty">
+                <p role="status" data-practice-refresh-note className="jz-panel jz-empty-line">
                   {PRACTICE_REFRESH_NOTE}
                 </p>
               ) : null}
@@ -814,7 +820,7 @@ function PracticeScreen() {
               {/* Offline practice: Add to Home Screen (iPhone Safari only, shown from <html data-offline-install>). */}
               <OfflineInstallCard />
               {notice ? (
-                <p role="status" data-practice-notice className="jz-panel ap-empty">
+                <p role="status" data-practice-notice className="jz-panel jz-empty-line">
                   {notice}
                 </p>
               ) : null}

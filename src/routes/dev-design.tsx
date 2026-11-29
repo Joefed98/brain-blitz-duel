@@ -5,6 +5,7 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { ComponentsGallery } from "@/design/ComponentsGallery";
 import { GameFxShowcase } from "@/design/GameFxShowcase";
 import { HeaderStylesShowcase } from "@/design/HeaderStylesShowcase";
+import { MotifsShowcase } from "@/design/MotifsShowcase";
 import { SoundsGallery } from "@/design/SoundsGallery";
 import {
   Button,
@@ -90,6 +91,7 @@ function DevDesign() {
         <ComponentsGallery />
         <GameFxShowcase />
         <HeaderStylesShowcase />
+        <MotifsShowcase />
         <h2 className="jz-title">More pieces</h2>
 
         <Block title="Button">
@@ -171,10 +173,10 @@ function DevDesign() {
           <Panel>
             <Row title="Plain row" sub="A second line, cut with an ellipsis when it runs long" />
             <Row as="button" title="Interactive row" sub="Hover, pressed and focus states">
-              <Icon name="chevron-right" size={20} className="ap-chevron" />
+              <Icon name="chevron-right" size={20} className="jz-chevron" />
             </Row>
             <Row as="button" title="Forced focus" data-jz-state="focus">
-              <Icon name="chevron-right" size={20} className="ap-chevron" />
+              <Icon name="chevron-right" size={20} className="jz-chevron" />
             </Row>
             <Row as="button" role="switch" aria-checked={on} aria-label="A switch row" onClick={() => setOn((v) => !v)}>
               <span className="jz-row-title flex-1">A switch row</span>

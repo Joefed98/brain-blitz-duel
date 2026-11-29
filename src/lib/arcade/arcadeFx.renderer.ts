@@ -33,6 +33,10 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { retroTextFloorFor } from "./retroScale";
 import { edgelessGame } from "./success.renderer";
+import { arcadeFeelRule, type FeelParticle } from "@/lib/feel/arcadeFeel";
+import { RUN_END_HOLD, takeRunEnd } from "@/lib/feel/runEnd";
+import { hitStopMayStart, hitStopMs } from "@/lib/feel/hitStop";
+import { feelLive } from "@/lib/feel/live";
 
 export type ArcadeWorld =
   | "retro"
@@ -580,6 +584,8 @@ interface Particle {
   size: number;
   colour: string;
   spin: number;
+  /** A feel particle (lane C): drawn in its own shape instead of the world's. */
+  shape?: FeelParticle;
 }
 
 interface Pop {
@@ -654,6 +660,14 @@ interface Memory {
   bulbsMs: number;
   bulbs: { pattern: ArcadeFxBulbs<unknown>["pattern"]; colours: readonly string[]; heat: number; step: number; strong: boolean; origin: number; level: number } | null;
   seed: number;
+  /**
+   * Hit-stop (lane C, lib/feel/hitStop.ts): the picture holds from holdAt for holdMs, drawn from holdImage (the
+   * canvas as it was on the moment's frame, taken once the world was drawn). holdTake asks for that copy this frame.
+   */
+  holdAt: number;
+  holdMs: number;
+  holdTake: boolean;
+  holdImage: CanvasImageSource | null;
 }
 
 const memories = new WeakMap<object, Map<string, Memory>>();
@@ -662,6 +676,32 @@ let clock: () => number = () =>
   typeof performance !== "undefined" && typeof performance.now === "function"
     ? performance.now()
     : Date.now();
+
+/**
+ * The world's visible part on the arena (P4, desktop size PR 1, 28 Nov 2026; lib/gameFrame/hudBands.ts): with a HUD
+ * band cut, the strip above `top` and below `bottom` (world units from the world's top and foot) is out of view, so the
+ * layer's frame effects (the flash, the edge and neon frames, the arena glow, the colour sweep, the border bulbs and the
+ * miss pulse) follow the visible edge. 0 and 0 everywhere else, where every frame effect is drawn exactly as before.
+ * Particles, rings, pops and banners keep their places. Display only.
+ */
+let visibleInset = { top: 0, bottom: 0 };
+export function withArcadeFxInset<T>(top: number, bottom: number, draw: () => T): T {
+  const previous = visibleInset;
+  visibleInset = { top: Math.max(0, top), bottom: Math.max(0, bottom) };
+  try {
+    return draw();
+  } finally {
+    visibleInset = previous;
+  }
+}
+
+/** The part of the effects' clip that is on screen (the clip itself when nothing is cut). */
+function visibleFrame(spec: { height: number }, clip: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } {
+  if (!visibleInset.top && !visibleInset.bottom) return clip;
+  const y0 = Math.max(clip.y, visibleInset.top);
+  const y1 = Math.min(clip.y + clip.h, spec.height - visibleInset.bottom);
+  return y1 > y0 ? { x: clip.x, y: y0, w: clip.w, h: y1 - y0 } : clip;
+}
 
 /** Test hook: drive the presentation clock by hand. Returns a restore function. */
 export function setArcadeFxClock(next: () => number): () => void {
@@ -720,6 +760,10 @@ function freshMemory(tick: number, counts: number[], missCounts: number[], last:
     bulbsMs: 0,
     bulbs: null,
     seed: 1,
+    holdAt: -Infinity,
+    holdMs: 0,
+    holdTake: false,
+    holdImage: null,
   };
 }
 
@@ -895,7 +939,7 @@ function spawn<S>(
     if (!(current?.strong && !strong && now - m.bulbsAt < m.bulbsMs / 2)) {
       m.bulbsAt = now;
       m.bulbsMs = ms;
-      const clip = spec.clip ?? { x: 0, y: 0, w: spec.width, h: spec.height };
+      const clip = visibleFrame(spec, spec.clip ?? { x: 0, y: 0, w: spec.width, h: spec.height });
       m.bulbs = { pattern: b.pattern, colours: b.colours, heat, step: Math.max(0, Math.floor(count)), strong, origin: borderAlong(clip, point), level: Math.max(0, Math.min(1, b.level ?? 1)) };
     }
   }
@@ -1112,6 +1156,7 @@ function observe<S extends { tick: number }>(
       if (event.minDelta !== undefined && after - before < event.minDelta) return;
       if (event.when && !event.when(state)) return;
       spawn(m!, spec, event, state, after, after - before, now, still);
+      feelSpawn(ctx, m!, spec, event, state, now, still);
     });
     (spec.misses ?? []).forEach((miss, i) => {
       const before = m!.missCounts[i] ?? 0;
@@ -1121,11 +1166,113 @@ function observe<S extends { tick: number }>(
       spawnMiss(m!, miss.at?.(state, (m!.last as S | null) ?? null), now);
     });
   }
+  feelRunEnd(ctx, m, spec.game, now, still);
   m.tick = state.tick;
   m.counts = counts;
   m.missCounts = missCounts;
   m.last = state;
   return m;
+}
+
+/** The most feel particles one moment adds (inside ARCADE_FX_MAX_PARTICLES, the shared cap). */
+export const FEEL_BURST_MAX = 16;
+
+/**
+ * The pilot games' feel on a moment (lane C, lib/feel/arcadeFeel.ts): a burst of sparks or shards. Only on a live board (lib/feel/live.ts: never a replay, reveal, demo, tile or check frame), so
+ * every one of those draws exactly as before. Display only.
+ */
+function feelSpawn<S>(
+  ctx: object,
+  m: Memory,
+  spec: ArcadeFxSpec<S>,
+  event: ArcadeFxEvent<S>,
+  state: S,
+  now: number,
+  still: boolean,
+): void {
+  const rule = arcadeFeelRule(spec.game, event.kind);
+  if (!rule || still) return;
+  const canvas = (ctx as { canvas?: unknown }).canvas;
+  if (!feelLive(canvas)) return;
+  const theme = ARCADE_WORLD_THEMES[spec.world];
+  const point = event.at?.(state) ?? { x: spec.width / 2, y: spec.height / 2 };
+  const colour = event.colour?.(state) ?? theme.highlight;
+  const seed = (m.seed = (m.seed + 1) | 0);
+  if (rule.burst) {
+    const n = Math.min(FEEL_BURST_MAX, rule.burst.n);
+    const shard = rule.burst.shape === "shard";
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 + hash(seed, i + 1201) * 0.8;
+      const speed = (shard ? 40 : 90) + hash(seed, i + 1301) * (shard ? 50 : 80);
+      m.particles.push({
+        x: point.x,
+        y: point.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (shard ? 50 : 10),
+        gravity: shard ? 260 : 90,
+        born: now,
+        life: (shard ? 760 : 460) * (0.8 + hash(seed, i + 1401) * 0.2),
+        size: shard ? 3 + hash(seed, i + 1501) * 2.5 : 5 + hash(seed, i + 1601) * 4,
+        colour: i % 3 === 0 ? "#FFFFFF" : i % 3 === 1 ? colour : theme.primary,
+        spin: hash(seed, i + 1701) * 14 - 7,
+        shape: rule.burst.shape,
+      });
+    }
+    if (m.particles.length > ARCADE_FX_MAX_PARTICLES)
+      m.particles.splice(0, m.particles.length - ARCADE_FX_MAX_PARTICLES);
+  }
+}
+
+/**
+ * The hit-stop (lib/feel/hitStop.ts), only on the frame a pilot run ends (runEnd.ts: arcadeFeedback's first `over`),
+ * when no input can matter any more; never during play. Live boards only, none under reduced motion.
+ */
+function feelRunEnd(ctx: object, m: Memory, game: string, now: number, still: boolean): void {
+  if (!takeRunEnd(game) || still) return;
+  if (!feelLive((ctx as { canvas?: unknown }).canvas) || !hitStopMayStart(now, m.holdAt)) return;
+  const ms = hitStopMs(RUN_END_HOLD, { still, lite: arcadeReducedEffects() });
+  if (ms <= 0) return;
+  m.holdAt = now;
+  m.holdMs = ms;
+  m.holdTake = true;
+}
+
+let holdCanvasFactory: (() => HTMLCanvasElement | OffscreenCanvas) | null = null;
+/** Checks: where the hit-stop's copy is made (Node has no document); null restores the page's own canvases. */
+export function setArcadeFxHoldCanvas(factory: (() => HTMLCanvasElement | OffscreenCanvas) | null): void {
+  holdCanvasFactory = factory;
+}
+
+/** One reusable copy of a canvas per canvas (the hit-stop's held picture); null where none can be made. */
+const holdCopies = new WeakMap<object, { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D }>();
+function takeHold(ctx: CanvasRenderingContext2D): CanvasImageSource | null {
+  const source = ctx.canvas as HTMLCanvasElement | OffscreenCanvas | undefined;
+  if (!source || !source.width || !source.height) return null;
+  let copy = holdCopies.get(source);
+  if (!copy) {
+    let canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
+    if (holdCanvasFactory) canvas = holdCanvasFactory();
+    else if (typeof document !== "undefined") canvas = document.createElement("canvas");
+    else if (typeof OffscreenCanvas !== "undefined") canvas = new OffscreenCanvas(1, 1);
+    const c = canvas?.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
+    if (!canvas || !c) return null;
+    copy = { canvas, ctx: c };
+    holdCopies.set(source, copy);
+  }
+  if (copy.canvas.width !== source.width) copy.canvas.width = source.width;
+  if (copy.canvas.height !== source.height) copy.canvas.height = source.height;
+  copy.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  copy.ctx.clearRect(0, 0, source.width, source.height);
+  copy.ctx.drawImage(source, 0, 0);
+  return copy.canvas;
+}
+
+/** Diagnostics for checks: whether a hit-stop is holding the picture on this canvas for one game, and its length. */
+export function arcadeFxHoldStats(ctx: object, game: string): { holding: boolean; ms: number } {
+  const m = memories.get(ctx)?.get(game);
+  if (!m) return { holding: false, ms: 0 };
+  const age = clock() - m.holdAt;
+  return { holding: age >= 0 && age < m.holdMs && m.holdImage !== null, ms: m.holdMs };
 }
 
 /** A miss: the red edge pulse, and a puff where it happened when the game names the place. */
@@ -1329,6 +1476,33 @@ function drawParticle(
   const s = p.size;
   ctx.fillStyle = p.colour;
   ctx.strokeStyle = p.colour;
+  if (p.shape === "spark") {
+    // A streak along the flight: its tail where it was a moment ago, thinning as it fades.
+    const vy = p.vy + p.gravity * age;
+    const speed = Math.hypot(p.vx, vy) || 1;
+    const len = s * 1.6;
+    ctx.lineWidth = Math.max(1, s * 0.28);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - (p.vx / speed) * len, y - (vy / speed) * len);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    return;
+  }
+  if (p.shape === "shard") {
+    // A tumbling splinter: a thin triangle turning as it falls.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(p.spin * age);
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s * 0.55, s * 0.7);
+    ctx.lineTo(-s * 0.45, s * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   switch (shape) {
     case "pixel":
       ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.ceil(s), Math.ceil(s));
@@ -1389,6 +1563,8 @@ function paint<S>(
 ): void {
   const theme = ARCADE_WORLD_THEMES[spec.world];
   const clip = spec.clip ?? { x: 0, y: 0, w: spec.width, h: spec.height };
+  // The frame effects follow the visible edge (visibleInset); everything else keeps the whole clip.
+  const frame = visibleFrame(spec, clip);
   if (m.particles.length) m.particles = m.particles.filter((p) => now - p.born < p.life);
   if (m.pops.length) m.pops = m.pops.filter((p) => now - p.born < p.life);
   if (m.rings.length) m.rings = m.rings.filter((r) => now - r.born < r.life);
@@ -1417,11 +1593,19 @@ function paint<S>(
   ctx.clip();
   ctx.shadowBlur = 0;
   ctx.setLineDash?.([]);
+  // With a band cut, the frame effects are clipped to the visible part, as the world's edge clips them elsewhere.
+  const framed = frame !== clip;
+  if (framed) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(frame.x, frame.y, frame.w, frame.h);
+    ctx.clip();
+  }
 
   if (!still && flashAge >= 0 && flashAge < 260) {
     ctx.globalAlpha = m.flashAlpha * (1 - flashAge / 260);
     ctx.fillStyle = m.flashColour;
-    ctx.fillRect(clip.x, clip.y, clip.w, clip.h);
+    ctx.fillRect(frame.x, frame.y, frame.w, frame.h);
   }
   if (edgeAge >= 0 && edgeAge < ARCADE_FX_MOMENT_MS && arcadeFxEdgeless(spec)) {
     spec.moment?.(ctx, { kind: m.edgeKind, x: m.edgeX, y: m.edgeY, colour: m.edgeColour, ageMs: edgeAge, p: edgeAge / ARCADE_FX_MOMENT_MS, still, lite });
@@ -1431,7 +1615,7 @@ function paint<S>(
     for (let i = 0; i < 2; i++) {
       ctx.globalAlpha = Math.sin(Math.PI * p) * 0.22 * (1 - i / 2);
       ctx.lineWidth = 3 + i * 4;
-      ctx.strokeRect(clip.x + 3, clip.y + 3, clip.w - 6, clip.h - 6);
+      ctx.strokeRect(frame.x + 3, frame.y + 3, frame.w - 6, frame.h - 6);
     }
   }
 
@@ -1444,10 +1628,10 @@ function paint<S>(
     ctx.strokeStyle = colour;
     ctx.globalAlpha = 0.28 * blink;
     ctx.lineWidth = 8;
-    ctx.strokeRect(clip.x + 4, clip.y + 4, clip.w - 8, clip.h - 8);
+    ctx.strokeRect(frame.x + 4, frame.y + 4, frame.w - 8, frame.h - 8);
     ctx.globalAlpha = 0.85 * blink;
     ctx.lineWidth = 2.5;
-    ctx.strokeRect(clip.x + 2, clip.y + 2, clip.w - 4, clip.h - 4);
+    ctx.strokeRect(frame.x + 2, frame.y + 2, frame.w - 4, frame.h - 4);
   }
   // Arena glow: a slight pulsing glow inside the arena's edges while a success
   // text is up, alternating its colours; under reduced motion it holds steady.
@@ -1460,28 +1644,29 @@ function paint<S>(
     for (const [inset, width, alpha] of lite ? ([[1.5, 3, 0.3]] as const) : ([[7, 14, 0.07], [4, 8, 0.12], [1.5, 3, 0.3]] as const)) {
       ctx.globalAlpha = alpha * pulse * fade;
       ctx.lineWidth = width;
-      ctx.strokeRect(clip.x + inset, clip.y + inset, clip.w - inset * 2, clip.h - inset * 2);
+      ctx.strokeRect(frame.x + inset, frame.y + inset, frame.w - inset * 2, frame.h - inset * 2);
     }
   }
   // Colour sweep: a three-colour band races left to right along the top edge
   // and right to left along the bottom edge, 5 px deep.
   if (!still && sweepAge >= 0 && sweepAge < ARCADE_FX_SWEEP_MS) {
     const p = sweepAge / ARCADE_FX_SWEEP_MS;
-    const band = clip.w * 0.45;
+    const band = frame.w * 0.45;
     const colours = [theme.primary, theme.secondary, theme.highlight];
-    const head = -band + p * (clip.w + band);
+    const head = -band + p * (frame.w + band);
     ctx.globalAlpha = 0.9 * Math.sin(Math.PI * p);
     for (let i = 0; i < colours.length; i++) {
       ctx.fillStyle = colours[i]!;
       const seg = band / colours.length;
       const x = head + i * seg;
-      ctx.fillRect(clip.x + x, clip.y, seg + 1, 5);
-      ctx.fillRect(clip.x + clip.w - x - seg, clip.y + clip.h - 5, seg + 1, 5);
+      ctx.fillRect(frame.x + x, frame.y, seg + 1, 5);
+      ctx.fillRect(frame.x + frame.w - x - seg, frame.y + frame.h - 5, seg + 1, 5);
     }
   }
 
-  paintBulbs(ctx, m, clip, now, still);
-  paintMisses(ctx, spec.world, m, clip, now, still, lite);
+  paintBulbs(ctx, m, frame, now, still);
+  paintMisses(ctx, spec.world, m, frame, now, still, lite);
+  if (framed) ctx.restore();
 
   const previous = ctx.globalCompositeOperation;
   ctx.globalCompositeOperation = "lighter";
@@ -1698,7 +1883,23 @@ export function arcadeFx<S extends { tick: number }>(
   }
   const view = viewOf(spec, size);
   const shakeAge = now - m.shakeAt;
-  if (!still && shakeAge >= 0 && shakeAge < m.shakeMs) {
+  // Hit-stop (lane C): while a hold runs, the canvas shows the moment's frame again; the game runs on underneath.
+  const holdAge = now - m.holdAt;
+  const held = m.holdImage;
+  if (!still && held && !m.holdTake && holdAge >= 0 && holdAge < m.holdMs) {
+    const c = ctx as CanvasRenderingContext2D;
+    c.save();
+    try {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+      c.drawImage(held, 0, 0);
+    } catch {
+      drawWorld();
+    } finally {
+      c.restore();
+    }
+  } else if (!still && shakeAge >= 0 && shakeAge < m.shakeMs) {
     const fade = 1 - shakeAge / m.shakeMs;
     const dx = Math.sin(shakeAge * 0.11) * ARCADE_FX_SHAKE_PX * fade * view.sx;
     const dy = Math.cos(shakeAge * 0.13) * ARCADE_FX_SHAKE_PX * fade * 0.6 * view.sy;
@@ -1710,6 +1911,16 @@ export function arcadeFx<S extends { tick: number }>(
       ctx.restore();
     }
   } else drawWorld();
+  if (m.holdTake) {
+    // The moment's frame, kept for the hold (the world only: the effects are painted live on top).
+    m.holdTake = false;
+    try {
+      m.holdImage = takeHold(ctx);
+    } catch {
+      m.holdImage = null;
+    }
+    if (!m.holdImage) m.holdMs = 0;
+  }
   ctx.save();
   try {
     ctx.translate(view.ox, view.oy);

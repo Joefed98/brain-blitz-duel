@@ -82,6 +82,7 @@ import {
   unlockAudio,
 } from "@/lib/sound";
 import { useHomeBed } from "@/lib/useScreenMusic";
+import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import {
@@ -766,6 +767,13 @@ function DuelScreen() {
   const podiumShell = useRef<HTMLDivElement>(null);
   const crashed = useRef<string | null>(null);
   const finished = duel?.status === "finished";
+  // The crowd bed (Lane D, src/lib/sound/crowd.ts): a low murmur under a started room, a busier layer for a rated match,
+  // the final round and the finish, lower during a live puzzle. It follows the room's phase only, never the scores.
+  useCrowdBed({
+    on: !!duel && (duel.status === "in_progress" || duel.status === "finished"),
+    big: !!ratedMatchId || finished || (inProgress && !!duel && duel.round_count > 0 && round >= duel.round_count),
+    live: puzzlePhase,
+  });
   useEffect(() => {
     if (!finished || !duel || duel.phase !== "winner_reveal" || phaseStart === null) return;
     if (crashed.current === duel.id) return;
@@ -1044,8 +1052,10 @@ function DuelScreen() {
       <PhoneShell skin="room" topAction={<RoomMenu items={lobbyMenu} />}>
         <RoomChatSlot.Provider value={chatButton}>
         <div className="flex flex-1 flex-col gap-5 pt-1 text-left">
-          <div className="flex items-end gap-3">
-            <div className="min-w-0 flex-1">
+          {/* The code keeps its whole width; where Copy link and Share don't fit beside it (375 px) they wrap
+              under it, never over it (28 Nov 2026). */}
+          <div className="flex flex-wrap items-end gap-3" data-lobby-code-row>
+            <div className="flex-1">
               <p className="rs-meta">Room code</p>
               <p className="rs-code mt-1.5 animate-pop-in">{duel.room_code}</p>
             </div>
