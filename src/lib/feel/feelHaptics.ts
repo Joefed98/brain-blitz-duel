@@ -4,7 +4,8 @@
  * haptics-check's CALL_SITES lists this file once.
  *
  *  - the heartbeat: once a second while a pilot's run is tense (its last life), started and stopped by `setTense`;
- *  - the charge ramp: when the play area charges past OVERLOAD and LIGHTNING (lib/feel/combo.ts's milestones).
+ *  - the charge ramp: when the play area charges past OVERLOAD and LIGHTNING (lib/feel/combo.ts's milestones);
+ *  - the last seconds' heartbeat (PR C4, components/fx/SurgePulse.tsx), through the same feelHeartbeat.
  */
 import { haptic } from "@/lib/haptics";
 import { onComboMoment } from "./combo";

@@ -6,6 +6,7 @@ import type { FxHook, GameTheme } from "@/lib/fx/theme";
 import { FX_PARTICLE_LIMIT } from "@/lib/fx/limits";
 import { installSoundCueLogger } from "@/lib/fx/soundCues";
 import { ComboCharge } from "@/components/fx/ComboCharge";
+import { SurgePulse } from "@/components/fx/SurgePulse";
 
 /** Bounded, layout-free effects; never transforms the puzzle or its hit regions. */
 export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
@@ -61,6 +62,7 @@ export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
     <>
       <div ref={layer} className="fx-layer" aria-hidden="true" />
       <ComboCharge layer={layer} />
+      <SurgePulse layer={layer} />
     </>
   );
 }
