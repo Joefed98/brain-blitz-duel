@@ -19,4 +19,6 @@ export const LANE_D_SOUNDS: readonly LaneDSound[] = [
   { group: "UI sounds", slot: "shared.ui.off", label: "switch off", what: "a switch turns off", file: "shared.ui.off.mp3", ms: 110, bytes: 1481 },
   { group: "UI sounds", slot: "shared.ui.confirm", label: "confirm", what: "a gold button", file: "shared.ui.confirm.mp3", ms: 130, bytes: 1481 },
   { group: "UI sounds", slot: "shared.ui.error", label: "error", what: "an error toast", file: "shared.ui.error.mp3", ms: 130, bytes: 1481 },
+  { group: "Brand sounds", slot: "brand.logo", label: "logo", what: "the sonic logo: a zap, a rising arpeggio, a ringing chord", file: "brand.logo.mp3", ms: 1100, bytes: 9423 },
+  { group: "Brand sounds", slot: "brand.chime", label: "chime", what: "its small version, for small brand moments", file: "brand.chime.mp3", ms: 400, bytes: 3780 },
 ];
