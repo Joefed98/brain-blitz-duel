@@ -3,13 +3,16 @@
  * here reads a sim, a grade or a score; the live figure is the one the arcade stage already publishes for the Cabinet
  * (src/lib/rated/liveScore.ts) and is only ever read.
  *
- * The bug is the compact panel in the game header's right slot (the Cabinet's score card on a computer). It shows
+ * The bug is the score in the game header's right slot (the Cabinet's score card on a computer), with no box, background or
+ * border (Joe's design "F without the bolt", 29 Nov 2026). It shows
  *
- *  - an arcade game's own live run score ("Score" over 87), with the place (room, Daily) or the best (Practice) under it; or
+ *  - an arcade game's own live run score, a large gold number with a fine gold line under it that fills towards the
+ *    score's ceiling (200) at the score's share; or
  *  - where the live figure would only repeat a number the game's own canvas HUD already draws, or the game does not
- *    publish one, the context instead: the total in a room or the Daily with the place as its label ("2nd of 6" over 412;
- *    "Total" or "Daily" where there is no place), "Best" over the best in Practice. Puzzles have no live score, so they always
- *    show the context. With nothing to show (no best yet) the block draws nothing at all (Joe, 29 Nov 2026).
+ *    publish one (and for every puzzle, which has no live score), the context in quiet text: "Best 132" in Practice, the
+ *    room place ("2nd of 6") in a room, the place (else the Daily total) in the Daily; no gold and no line.
+ *
+ * With nothing to show (no best yet) it draws nothing at all.
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -62,7 +65,6 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";
-export type ScoreSource = "run" | "total" | "best" | "daily";
 
 /** The round's mode from GameLayout's context label: "Practice", "Daily", or a room's "Round n of N". */
 export function scoreModeOf(label: unknown): ScoreMode {
@@ -75,25 +77,28 @@ export function showsLiveScore(type: PuzzleType | undefined, arcade: boolean): b
 }
 
 export interface ScoreFace {
-  source: ScoreSource;
-  /** The small label over the number. */
-  label: string;
-  /** The number is the run's live score (read from the stage), not the figure the route handed in. */
+  /** The live run score (a gold number and its line), or the context in quiet text. */
   live: boolean;
-  /**
-   * What goes under the number: the route's own note (a room's place, an opponent), a "Best n" line from the route's
-   * figure, or nothing.
-   */
-  note: "given" | "best" | "none";
-  /** The route's note, where it has one, is the label (the place over the total) and nothing is drawn under the number. */
-  placeAsLabel: boolean;
+  mode: ScoreMode;
 }
 
 export function scoreFace(o: { type: PuzzleType | undefined; arcade: boolean; mode: ScoreMode }): ScoreFace {
-  if (showsLiveScore(o.type, o.arcade)) {
-    return { source: "run", label: "Score", live: true, note: o.mode === "practice" ? "best" : "given", placeAsLabel: false };
-  }
-  if (o.mode === "practice") return { source: "best", label: "Best", live: false, note: "none", placeAsLabel: false };
-  if (o.mode === "daily") return { source: "daily", label: "Daily", live: false, note: "none", placeAsLabel: true };
-  return { source: "total", label: "Total", live: false, note: "none", placeAsLabel: true };
+  return { live: showsLiveScore(o.type, o.arcade), mode: o.mode };
+}
+
+/**
+ * The context line, from what the route hands in: Practice's best ("Best 132"), a room's place (the route's note: "2nd of 6", or
+ * a one-on-one's opponent), else its total; the Daily's place, else its total. Null: nothing to show.
+ */
+export function contextLine(mode: ScoreMode, value: number | null, note: unknown): { source: "best" | "place" | "total" | "daily"; text: unknown } | null {
+  if (mode === "practice") return value === null ? null : { source: "best", text: `Best ${value}` };
+  if (note) return { source: "place", text: note };
+  if (value === null) return null;
+  return mode === "daily" ? { source: "daily", text: `Daily ${value}` } : { source: "total", text: `Total ${value}` };
+}
+
+/** The line's fill: the score's share of its ceiling, 0 to 1 (the ceiling is 200: lib/duel/roundMax.ts SCORE_CEILING). */
+export function scoreShare(score: number, ceiling: number): number {
+  if (!(ceiling > 0) || !Number.isFinite(score)) return 0;
+  return Math.min(1, Math.max(0, score / ceiling));
 }

@@ -6,15 +6,16 @@
  *     new game that does must be added to the list);
  *  2. the games that publish a live score are exactly the stages built on ArcadeCanvasStage (src/puzzles), and the bug
  *     shows a live score only for those, never for a game whose HUD already shows it, never for a puzzle;
- *  3. the face follows the round: a live arcade game reads "Score" (the place under it in a room or Daily, "Best n" in
- *     Practice), every other game the place over the total in a room or the Daily ("Total" / "Daily" with no place), "Best" in
- *     Practice, so a number is never drawn twice on a phone; with nothing to show (no best yet) nothing is drawn; with no
- *     round context it draws what it is handed, as FrameScore did;
+ *  3. the face follows the round: a live arcade game shows its score (a gold number and its line); every other game, and a
+ *     game whose HUD already shows the score, shows the context in quiet text (Best n in Practice, the place in a room or the
+ *     Daily, else the total), so a number is never drawn twice on a phone; with nothing to show nothing is drawn; with no
+ *     round context it draws the note it is handed;
  *  4. the markup keeps what the checks and CSS read (data-frame-score, game-frame-score and its label, value and note
  *     classes), FrameScore stays the one export every route imports, GameLayout provides the round's context, the arena's
  *     panel draws the bug in its panel size and the old Cabinet run score is gone;
- *  5. no plate (no background, border, shadow or padding), the label and number on the type scale's Caption and Heading score
- *     roles, a transform-only tick when the live number changes that is a short fade under reduced motion;
+ *  5. no plate (no background, border, shadow or padding): the category stripe (3 x 26 px, in the title gap), the gold number on the
+ *     Title score role with its 2 px, 58 px line on the --jz-line track filling towards 200, the context in quiet text, a
+ *     transform-only tick when the live number changes, and under reduced motion no tick and a stepping line;
  *  6. the bug only reads the live score (it never publishes) and the stale timer text is gone from the showcase and config.
  *
  *   bun scripts/score-bug-check.tsx
@@ -26,7 +27,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ScoreBug, ScoreFrameContext, ScorePlaceContext } from "../src/components/frame/ScoreBug";
 import { FrameScore } from "../src/components/duel/GameFrame";
 import { PUZZLE_REGISTRY } from "../src/lib/duel/registry";
-import { HUD_SHOWS_SCORE, LIVE_SCORE_GAMES, scoreFace, scoreModeOf, showsLiveScore } from "../src/lib/gameFrame/scoreBug";
+import { HUD_SHOWS_SCORE, LIVE_SCORE_GAMES, contextLine, scoreFace, scoreModeOf, scoreShare, showsLiveScore } from "../src/lib/gameFrame/scoreBug";
+import { SCORE_CEILING } from "../src/lib/duel/roundMax";
 import type { PuzzleType } from "../src/lib/duel/types";
 
 const ROOT = join(import.meta.dir, "..");
@@ -87,15 +89,16 @@ check(!showsLiveScore(undefined, true), "no game, no live score");
 
 // 3. The face.
 check(scoreModeOf("Practice") === "practice" && scoreModeOf("Daily") === "daily" && scoreModeOf("Round 2 of 6") === "room" && scoreModeOf(undefined) === "room", "the mode comes from the frame's context label");
-const face = (type: PuzzleType, arcade: boolean, label: string) => scoreFace({ type, arcade, mode: scoreModeOf(label) });
-check(JSON.stringify(face("tilt", true, "Round 2 of 6")) === JSON.stringify({ source: "run", label: "Score", live: true, note: "given", placeAsLabel: false }), "a live arcade game in a room: Score, the place under it");
-check(JSON.stringify(face("tilt", true, "Daily")) === JSON.stringify({ source: "run", label: "Score", live: true, note: "given", placeAsLabel: false }), "a live arcade game in the Daily: Score, the place under it");
-check(JSON.stringify(face("tilt", true, "Practice")) === JSON.stringify({ source: "run", label: "Score", live: true, note: "best", placeAsLabel: false }), "a live arcade game in Practice: Score, Best n under it");
-check(JSON.stringify(face("flip", true, "Round 2 of 6")) === JSON.stringify({ source: "total", label: "Total", live: false, note: "none", placeAsLabel: true }), "a game whose HUD shows the score, in a room: the place over the room total");
-check(JSON.stringify(face("flip", true, "Practice")) === JSON.stringify({ source: "best", label: "Best", live: false, note: "none", placeAsLabel: false }), "a game whose HUD shows the score, in Practice: Best");
-check(JSON.stringify(face("flip", true, "Daily")) === JSON.stringify({ source: "daily", label: "Daily", live: false, note: "none", placeAsLabel: true }), "a game whose HUD shows the score, in the Daily: the place (else Daily) over the Daily total");
-check(JSON.stringify(face("equation", false, "Round 1 of 6")) === JSON.stringify({ source: "total", label: "Total", live: false, note: "none", placeAsLabel: true }), "a puzzle in a room: the place over the room total");
-check(face("equation", false, "Practice").label === "Best" && face("equation", false, "Daily").label === "Daily", "a puzzle in Practice and the Daily: Best, Daily");
+const live = (type: PuzzleType, arcade: boolean) => scoreFace({ type, arcade, mode: "room" }).live;
+check(live("tilt", true) && live("homerun", true) && !live("flip", true) && !live("equation", false) && !live("tilt", false), "the live face is a publishing arcade game whose HUD doesn't show the score");
+const ctx = (label: string, value: number | null, note?: string) => contextLine(scoreModeOf(label), value, note);
+check(JSON.stringify(ctx("Practice", 132)) === JSON.stringify({ source: "best", text: "Best 132" }), "Practice's context is Best n");
+check(ctx("Practice", null) === null, "Practice with no best yet has nothing to show");
+check(JSON.stringify(ctx("Round 2 of 6", 412, "2nd of 6")) === JSON.stringify({ source: "place", text: "2nd of 6" }), "a room's context is its place");
+check(JSON.stringify(ctx("Round 2 of 6", 412)) === JSON.stringify({ source: "total", text: "Total 412" }), "a room with no place falls back to its total");
+check(JSON.stringify(ctx("Daily", 233, "4th of 20")) === JSON.stringify({ source: "place", text: "4th of 20" }) && JSON.stringify(ctx("Daily", 233)) === JSON.stringify({ source: "daily", text: "Daily 233" }), "the Daily's context is its place, else its total");
+check(scoreShare(100, 200) === 0.5 && scoreShare(0, 200) === 0 && scoreShare(200, 200) === 1 && scoreShare(300, 200) === 1 && scoreShare(-5, 200) === 0 && scoreShare(Number.NaN, 200) === 0 && scoreShare(5, 0) === 0, "the line's fill is the score's share of the ceiling, held to 0 to 1");
+check(SCORE_CEILING === 200, "the ceiling is 200");
 
 const text = (html: string) => html.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
 const draw = (frame: { type: PuzzleType; arcade: boolean; label: string } | null, props: { label?: string; value: number | null; note?: string }, place: "header" | "panel" = "header") =>
@@ -106,32 +109,30 @@ const draw = (frame: { type: PuzzleType; arcade: boolean; label: string } | null
       </ScorePlaceContext.Provider>
     </ScoreFrameContext.Provider>,
   );
-const roomFlip = draw({ type: "flip", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
-check(/\|2nd of 6\|412\|/.test(text(roomFlip)) && !/>Score</.test(roomFlip) && !/>Total</.test(roomFlip) && !/game-frame-score-note/.test(roomFlip), "markup: Roofbound in a room shows the place over the total 412, never a second Score");
-const practiceFlip = draw({ type: "flip", arcade: true, label: "Practice" }, { label: "Best", value: 132 });
-check(/\|Best\|132\|/.test(text(practiceFlip)) && !/Best 132/.test(practiceFlip), "markup: Roofbound in Practice shows Best 132 once");
-const roomTilt = draw({ type: "tilt", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
-check(/\|Score\|0\|2nd of 6\|/.test(text(roomTilt)) && !/412/.test(roomTilt), "markup: Tilt in a room shows its live Score (0 before the first reading) and the place, not the room total");
-const practiceTilt = draw({ type: "tilt", arcade: true, label: "Practice" }, { label: "Best", value: 132 });
-check(/\|Score\|0\|Best 132\|/.test(text(practiceTilt)), "markup: Tilt in Practice shows Score and Best 132 under it");
-const roomPuzzle = draw({ type: "equation", arcade: false, label: "Round 2 of 6" }, { value: 233, note: "1st of 2" });
-check(/\|1st of 2\|233\|/.test(text(roomPuzzle)), "markup: a puzzle in a room shows the place over the total");
-const dailyPuzzle = draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233 });
-check(/\|Daily\|233\|/.test(text(dailyPuzzle)), "markup: a puzzle in the Daily with no place shows Daily over its total");
-check(/\|4th of 20\|233\|/.test(text(draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233, note: "4th of 20" }))), "markup: a puzzle in the Daily with a place shows the place over its total");
-const unbuilt = draw({ type: "breaker", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
-check(/\|2nd of 6\|412\|/.test(text(unbuilt)), "markup: a stage that publishes nothing yet shows the place over the total, not a 0");
+const tiltRoom = draw({ type: "tilt", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
+check(/data-score-source="run"/.test(tiltRoom) && /\|Score\|0\|/.test(text(tiltRoom)) && /game-frame-score-line-fill/.test(tiltRoom) && /scaleX\(0\)/.test(tiltRoom) && !/412|2nd of 6/.test(tiltRoom), "markup: a live game shows its score (0 before the first reading) and the line at that share, not the total or the place");
+const tiltPractice = draw({ type: "tilt", arcade: true, label: "Practice" }, { label: "Best", value: 132 });
+check(/data-score-source="run"/.test(tiltPractice) && !/Best 132|132/.test(tiltPractice), "markup: a live game in Practice shows its score, not the best");
+const flipRoom = draw({ type: "flip", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
+check(/data-score-source="place"/.test(flipRoom) && /\|2nd of 6\|/.test(text(flipRoom)) && !/game-frame-score-line|game-frame-score-value/.test(flipRoom), "markup: a game whose HUD shows the score shows the room place in quiet text, no number and no line");
+const flipPractice = draw({ type: "flip", arcade: true, label: "Practice" }, { label: "Best", value: 132 });
+check(/data-score-source="best"/.test(flipPractice) && /\|Best 132\|/.test(text(flipPractice)) && !/game-frame-score-line|game-frame-score-value/.test(flipPractice), "markup: a game whose HUD shows the score shows Best 132 in quiet text, no line");
+const puzzleRoom = draw({ type: "equation", arcade: false, label: "Round 2 of 6" }, { value: 233, note: "1st of 2" });
+check(/data-score-source="place"/.test(puzzleRoom) && /\|1st of 2\|/.test(text(puzzleRoom)) && !/game-frame-score-line/.test(puzzleRoom), "markup: a puzzle in a room shows the place in quiet text");
+const puzzleDaily = draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233, note: "4th of 20" });
+check(/\|4th of 20\|/.test(text(puzzleDaily)) && /\|Daily 233\|/.test(text(draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233 }))), "markup: a puzzle in the Daily shows its place, else its total");
+const tendrop = draw({ type: "tendrop", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
+check(/\|2nd of 6\|/.test(text(tendrop)) && !/game-frame-score-line/.test(tendrop), "markup: an arcade-screen game that publishes nothing shows the place, never a 0");
 const nothing = draw({ type: "equation", arcade: false, label: "Practice" }, { label: "Best", value: null });
 check(/data-score-empty/.test(nothing) && text(nothing).replace(/\|/g, "") === "" && /data-frame-score/.test(nothing), "markup: no best yet draws nothing at all (the block stays in the markup, empty)");
-check(text(draw({ type: "tilt", arcade: true, label: "Practice" }, { label: "Best", value: null })).replace(/\|/g, "") === "Score0", "markup: a live game in Practice with no best shows its Score and no best line");
 const legacy = draw(null, { value: 123, note: "x" });
-check(/\|Score\|123\|x\|/.test(text(legacy)) && /data-score-source="given"/.test(legacy), "markup: with no round context it draws what it is handed under the default label");
-for (const html of [roomFlip, roomTilt, roomPuzzle, legacy]) {
-  check(/data-frame-score/.test(html) && /class="game-frame-score"/.test(html) && /game-frame-score-label/.test(html) && /game-frame-score-value/.test(html), "markup: the hooks the checks and CSS read are kept");
+check(/\|x\|/.test(text(legacy)) && /data-score-source="legacy"/.test(legacy), "markup: with no round context it draws the note it is handed");
+for (const html of [tiltRoom, flipRoom, puzzleRoom, legacy]) {
+  check(/data-frame-score/.test(html) && /class="game-frame-score"/.test(html), "markup: the hooks the checks and CSS read are kept");
 }
-check(/data-score-place="panel"/.test(draw({ type: "tilt", arcade: true, label: "Practice" }, { value: 1 }, "panel")) && /data-score-place="header"/.test(roomTilt), "markup: the place says header or panel");
-check(/game-frame-score-note/.test(roomTilt) && !/game-frame-score-note/.test(draw({ type: "equation", arcade: false, label: "Practice" }, { label: "Best", value: 9 })), "markup: a note only where there is one");
-check(renderToStaticMarkup(<ScoreBug value={5} />).includes("Score"), "markup: ScoreBug draws with no provider at all");
+check(/data-score-place="panel"/.test(draw({ type: "tilt", arcade: true, label: "Practice" }, { value: 1 }, "panel")) && /data-score-place="header"/.test(tiltRoom), "markup: the place says header or panel");
+check(!/<svg|bolt/i.test(tiltRoom + flipRoom + puzzleRoom), "no bolt or icon in the block");
+check(renderToStaticMarkup(<ScoreBug value={5} />).includes("Score 5"), "markup: ScoreBug draws with no provider at all");
 
 // 4. The wiring.
 const shell = read("src/components/duel/PhoneShell.tsx");
@@ -147,11 +148,16 @@ const bug = read("src/components/frame/ScoreBug.tsx");
 check(/readLiveScore/.test(bug) && !/publishLiveScore/.test(bug), "the bug only reads the live score");
 const cssRaw = read("src/components/frame/score-bug.css");
 const cssRules = cssRaw.replace(/\/\*[\s\S]*?\*\//g, "");
-check(!/background|border|box-shadow|padding/.test(cssRules) && !/data-score-fit/.test(bug + cssRaw), "no plate: the block has no background, border, shadow or padding of its own");
-check(/jz-score-s/.test(bug) && /var\(--jz-size-caption\)/.test(cssRules) && /var\(--jz-size-heading\)/.test(cssRules) && /var\(--jz-width-score\)/.test(cssRules), "the label and number sit on the type scale's Caption and Heading score roles");
+const headerRules = cssRules.slice(0, cssRules.indexOf("/* The arena's panel"));
+check(!/background\s*:|border\s*:|box-shadow|padding/.test(cssRules.replace(/\.game-frame-score-line\s*\{[\s\S]*?\}/, "").replace(/\.game-frame-score-line-fill\s*\{[\s\S]*?\}/, "").replace(/\[data-round-layout\] \.game-frame-titles::before\s*\{[\s\S]*?\}/, "")), "no plate: the score has no background, border, shadow or padding of its own (the 2 px line's track and fill and the stripe aside)");
+check(/\.game-frame-score-line\s*\{[^}]*width:\s*58px;[^}]*height:\s*2px;[^}]*background:\s*var\(--jz-line\)/.test(cssRules), "the line is 2 px tall and 58 px wide on the --jz-line track");
+check(/\.game-frame-score-line-fill\s*\{[^}]*background:\s*var\(--jz-gold-ink\)/.test(cssRules) && /\.game-frame-score\[data-score-bug\] \.game-frame-score-value\s*\{[^}]*color:\s*var\(--jz-gold-ink\)/.test(cssRules), "the number and the line fill are --jz-gold-ink");
+check(/\.game-frame-score-context\s*\{[^}]*color:\s*var\(--jz-text-2\)/.test(cssRules) && !/gold/.test(/\.game-frame-score-context\s*\{[^}]*\}/.exec(cssRules)?.[0] ?? "gold"), "the context is quiet text, no gold");
+check(/\[data-round-layout\] \.game-frame-titles::before\s*\{[^}]*width:\s*3px;[^}]*height:\s*26px;[^}]*background:\s*var\(--category-accent\)/.test(cssRules) && /left:\s*-6px/.test(cssRules), "the category stripe is 3 px by 26 px in --category-accent, in the title gap (no shift)");
+check(/jz-score-m/.test(bug) && /var\(--jz-size-title\)/.test(cssRules) && /var\(--jz-width-score\)/.test(cssRules), "the number is on the Title score role");
 check(/@keyframes frame-score-tick\s*\{\s*from\s*\{\s*transform:[^}]*\}\s*to\s*\{\s*transform:\s*scale\(1\);/.test(cssRules) && !/(width|height|margin|padding|top|left)\s*:/.test(/@keyframes frame-score-tick[\s\S]*?\n\}\n/.exec(cssRules)?.[0] ?? ""), "the tick is a transform that settles to scale 1 and moves no layout");
-check(/@keyframes frame-score-fade\s*\{\s*from\s*\{\s*opacity:\s*0\.55;\s*\}\s*to\s*\{\s*opacity:\s*1;/.test(cssRules) && /prefers-reduced-motion: reduce\)\s*\{[^]*frame-score-fade/.test(cssRules), "reduced motion: the tick is a short fade that ends fully visible");
-check(/data-score-tick=\{ticks > 0 \? \(reduced \? "calm" : "tick"\)/.test(bug), "the tick runs on a change, not on the first paint, and is calm under reduced motion");
+check(/prefers-reduced-motion: reduce\)\s*\{\s*\.game-frame-score-value\[data-score-tick\]\s*\{\s*animation:\s*none/.test(cssRules) && /\[data-calm\]\s*\{\s*transition:\s*none/.test(cssRules), "reduced motion: no tick, and the line steps");
+check(/data-score-tick=\{ticks > 0 && !reduced \? ""/.test(bug), "the tick runs on a change, not on the first paint, and not under reduced motion");
 const css = read("src/components/frame/score-bug.css");
 check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")), "score-bug.css holds no raw colour");
 check(!/gold (bar|ring)|the seconds on a navy chip/.test(read("src/design/HeaderStylesShowcase.tsx") + read("src/config/gameFrameConfig.ts")), "the showcase and config no longer describe the timer as gold or with seconds");
