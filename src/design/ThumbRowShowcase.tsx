@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { ThumbRow, ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
 import { Button } from "@/design/components";
+import "./thumb-row-showcase.css";
 
 /**
  * The thumb row (/dev-design, development only; stage 2a PR 3): the frame's row at the foot of a game's column, drawn here with sample
@@ -11,8 +12,8 @@ import { Button } from "@/design/components";
 function Mock({ withButtons }: { withButtons: boolean }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   return (
-    <div data-thumb-mock={withButtons ? "filled" : "empty"} className="flex w-full max-w-[390px] flex-col gap-2 rounded-lg border border-[var(--jz-line)] bg-[var(--jz-bg)] p-3" style={{ height: 220 }}>
-      <div className="flex-1 rounded-md bg-[var(--jz-surface-2)]" aria-hidden="true" />
+    <div data-thumb-mock={withButtons ? "filled" : "empty"} className="thumb-mock">
+      <div className="thumb-mock-board" aria-hidden="true" />
       <ThumbRowContext.Provider value={host}>
         {withButtons ? (
           <ThumbRow>
