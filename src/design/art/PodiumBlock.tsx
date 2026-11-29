@@ -30,18 +30,9 @@ export function PodiumBlock({
       className={`pod-block${className ? ` ${className}` : ""}`}
       style={render ? { aspectRatio: `${render.width} / ${render.height}` } : undefined}
     >
-      {render && (
-        <img
-          src={render.href}
-          alt=""
-          aria-hidden="true"
-          width={render.width}
-          height={render.height}
-          decoding="async"
-          draggable={false}
-          className="pod-block-img"
-        />
-      )}
+      {/* A CSS background, not an <img>: the page checks hide images when they judge what text is drawn over, and the
+          name and total are drawn over this one. */}
+      {render && <span aria-hidden="true" className="pod-block-img" style={{ backgroundImage: `url(${render.href})` }} />}
       <div className="pod-panel">{panel}</div>
       {children}
     </div>

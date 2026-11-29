@@ -839,9 +839,9 @@
   min-width: 0;
 }
 .pod-block-img {
-  display: block;
-  width: 100%;
-  height: auto;
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
   pointer-events: none;
   user-select: none;
 }
