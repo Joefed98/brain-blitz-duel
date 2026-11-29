@@ -2,7 +2,7 @@
  * haptics-check (31 Oct 2026, presentation only): haptics on the main moments only
  * (src/lib/haptics.ts), with navigator.vibrate mocked in happy-dom.
  *
- *  1. The helper: six named patterns; the web Vibration API adapter plays them; a native adapter
+ *  1. The helper: nine named patterns; the web Vibration API adapter plays them; a native adapter
  *     (Capacitor later) takes the same names with no call site changed.
  *  2. Each listed moment fires its pattern through the real code: the countdown (RoundIntro: tick on
  *     3, 2, 1 and go on GO), a puzzle's correct and wrong answers (usePuzzleHaptics on the shared
@@ -96,7 +96,9 @@ const showBoard = (on: boolean) => {
 
 /* ------------------------------------------------------------ 1. the helper */
 
-check(same(Object.keys(H.HAPTIC_PATTERNS).sort(), ["celebrate", "error", "go", "impact", "success", "tick"]), "the six named patterns");
+// Changed with Joe's approval, 29 Nov 2026 (lane C, the game-feel kit): heartbeat and charge join the six; then
+// powerDown (Overcharge's end, set 2).
+check(same(Object.keys(H.HAPTIC_PATTERNS).sort(), ["celebrate", "charge", "error", "go", "heartbeat", "impact", "powerDown", "success", "tick"]), "the nine named patterns");
 for (const name of Object.keys(H.HAPTIC_PATTERNS) as (keyof typeof H.HAPTIC_PATTERNS)[]) {
   fresh();
   check(H.haptic(name) && same(calls, [pat(name)]), `${name} plays its pattern through navigator.vibrate (${JSON.stringify(calls)})`);
@@ -107,6 +109,16 @@ for (const name of Object.keys(H.HAPTIC_PATTERNS) as (keyof typeof H.HAPTIC_PATT
   const tick = H.HAPTIC_PATTERNS.tick as number;
   const go = H.HAPTIC_PATTERNS.go as number;
   check(typeof tick === "number" && typeof go === "number" && go > tick, "go is firmer than tick");
+  // The game-feel kit (lane C): the heartbeat a soft double (lub-dub), the charge a ramp of pulses that grow.
+  const beat = H.HAPTIC_PATTERNS.heartbeat;
+  check(Array.isArray(beat) && beat.length === 3 && beat[2]! > beat[0]!, "heartbeat is a soft double, the second beat fuller");
+  const charge = H.HAPTIC_PATTERNS.charge;
+  const pulses = Array.isArray(charge) ? charge.filter((_, i) => i % 2 === 0) : [];
+  check(pulses.length >= 3 && pulses.every((p, i) => i === 0 || p > pulses[i - 1]!), "charge is a ramp: three or more pulses, each longer");
+  // Overcharge's end (set 2): the charge run backwards, softer: three or more pulses, each shorter, the first under charge's longest.
+  const down = H.HAPTIC_PATTERNS.powerDown;
+  const fades = Array.isArray(down) ? down.filter((_, i) => i % 2 === 0) : [];
+  check(fades.length >= 3 && fades.every((p, i) => i === 0 || p < fades[i - 1]!) && fades[0]! <= Math.max(...pulses), "powerDown is a soft fall: three or more pulses, each shorter");
 }
 // A native adapter takes the same names; the web API is not touched while it is in.
 {
@@ -530,6 +542,9 @@ const CALL_SITES: Record<string, Record<string, number>> = {
   // Changed with Joe's approval, 28 Nov 2026 (S1, PR 1 item 5: a light haptic on every press in app chrome): the press
   // listener's one call (lib/pressFeel.ts, the light tick on a completed tap outside game art).
   "lib/pressFeel.ts": { tick: 1 },
+  // Changed with Joe's approval, 29 Nov 2026 (lane C, the game-feel kit): the feel kit's one call site, the heartbeat
+  // (tense moments, the last seconds), the charge ramp and Overcharge's power-down, through the same in-game gates.
+  "lib/feel/feelHaptics.ts": { heartbeat: 1, charge: 1, powerDown: 1 },
 };
 /**
  * gameSounds' feel() calls: the arcade moments (success: goal, home run, pot x2, Blockfall's three or four rows at
