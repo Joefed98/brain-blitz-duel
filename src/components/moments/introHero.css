@@ -1,6 +1,6 @@
 /* The round intro with the demo as the hero (lane B, PR 2, 29 Nov 2026; display only). The demo box takes every pixel the text
    and READY leave: the stale top-bar allowance is gone from the intro's height, the time limit is a chip on the score line
-   (one line where there were two) and the box's frame is a little stronger. The text still fits at 375×667 (RoundIntro steps
+   (one line where there were two) and the box's frame hugs the demo's own content exactly. The text still fits at 375×667 (RoundIntro steps
    it down, data-compact, before the box is squeezed under INTRO_VISUAL_MIN_PX). Doubled class selectors so these win over the
    earlier rules without editing them. */
 
@@ -47,10 +47,36 @@
   margin: 0;
 }
 
-/* The hero's frame: the category colour a little stronger, a soft drop under it for depth (a shadow, not a glow). */
+/* The hero's frame hugs what it frames, to the pixel: the demo's own edge carries the rounded corners and the border (the
+   category colour a little stronger, a soft drop under it for depth: a shadow, not a glow), so the tray that used to sit
+   round it is hidden; the still keeps the tray, now with no padding (IntroStage). */
+.round-intro .intro-stage > .intro-tray[data-intro-tray="demo"] {
+  display: none;
+}
+.round-intro .intro-stage .intro-demo {
+  border-radius: var(--jz-radius-sheet);
+  border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, black 32%, transparent);
+}
 .round-intro .intro-stage > .intro-tray {
   border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
   box-shadow:
     inset 0 1px 0 var(--jz-sheen),
     0 10px 28px color-mix(in srgb, black 32%, transparent);
+}
+
+/* The "Demo" tag sits on the framed demo's own corner (no empty band left to hold it): a small pill on a dark backing, so it
+   reads over any board. */
+.round-intro .intro-stage .intro-demo > span {
+  top: var(--jz-space-8);
+  right: var(--jz-space-8);
+  padding: 1px var(--jz-space-8);
+  border-radius: 999px;
+  background: color-mix(in srgb, black 58%, transparent);
+  color: var(--jz-text-2);
+  font-family: var(--jz-font);
+  font-size: 10px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 14px;
+  letter-spacing: 0.08em;
 }
