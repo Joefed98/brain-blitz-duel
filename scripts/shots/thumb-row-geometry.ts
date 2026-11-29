@@ -49,6 +49,8 @@ for (const game of GAMES) {
     await context.addInitScript(SEED_RANDOM);
     const page = await context.newPage();
     await page.clock.install({ time: new Date("2026-11-29T12:00:00Z") });
+    // Paused before the page loads: it only moves when this script steps it, so two runs reach identical states.
+    await page.clock.pauseAt(new Date("2026-11-29T12:00:01Z"));
     await page.route("**/_serverFn/**", (route) => {
       const request = route.request();
       if (/practiceGenerate/.test(serverFnName(request.url()))) {
@@ -59,10 +61,16 @@ for (const game of GAMES) {
       return route.continue();
     });
     await page.goto(practiceGameUrl(origin, game), { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: 120_000 });
-    await page.clock.pauseAt(new Date("2026-11-29T12:00:30Z"));
-    await page.getByRole("button", { name: /^Ready/ }).first().click();
-    await page.locator("[data-game-stage]").first().waitFor({ timeout: 60_000 });
+    const ready = page.getByRole("button", { name: /^Ready/ }).first();
+    for (let i = 0; i < 600 && !(await ready.count()); i++) {
+      await page.clock.runFor(250);
+      await page.waitForTimeout(100);
+    }
+    await ready.click();
+    for (let i = 0; i < 600 && !(await page.locator("[data-game-stage]").count()); i++) {
+      await page.clock.runFor(100);
+      await page.waitForTimeout(100);
+    }
     await page.clock.runFor(1500);
     await page.waitForTimeout(300);
     const boxes = await page.evaluate(() => {
