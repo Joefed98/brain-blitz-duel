@@ -412,5 +412,437 @@ if (!process.argv.includes("--no-browser")) {
   }
 }
 
+// ================================================================ Crazy Golf (lane F, desktop size PR 3b, 29 Nov 2026)
+// The landscape board for Crazy Golf: sections 6 to 10 below, appended after Meteor's (Meteor's lines are untouched). The
+// course is drawn turned; the stage's pointer reaches it already in the world's own points (ArcadeCanvasStage: arenaPointer,
+// then arcadeWorldPoint), and a pull's direction and power come from one shared function (golfAim.ts `golfPull`, what the
+// stage and this check both call); aim left and right turn the aim the same way on any orientation and up and down set a
+// power, so no key turns (the entry has no `keys`). A drag can only reach integer world points, while the recorded runs'
+// shots are keyboard and bot shots with exact directions, so section 7 plays each recorded shot's nearest drag.
+{
+  const { MINIGOLF_W, MG_INPUT_PUTT, MG_INPUT_CHIP, MG_POWER_MAX, minigolfGameFor } = await import("../src/lib/arcade/minigolf");
+  const { MINIGOLF_VIEW_H, drawMinigolfPlay, drawMinigolfCourse } = await import("../src/lib/arcade/minigolf.renderer");
+  const { decodeMinigolfRun, encodeMinigolfRun, replayMinigolfRun, minigolfCourseOf } = await import("../src/lib/duel/minigolf");
+  const { golfPull, golfAimOfKey, golfShotFields, GOLF_FULL_PULL, GOLF_MIN_PULL } = await import("../src/lib/arcade/golfAim");
+  const { arenaPointer, rotatePoint } = await import("../src/components/puzzles/tapMapping");
+  const { arcadeWorldPoint } = await import("../src/components/puzzles/tapMapping");
+  const { screenKeys } = await import("../src/lib/desktopKeys");
+  const { withArcadeFx } = await import("../src/lib/arcade/arcadeFx.renderer");
+  const { MINIGOLF_FX } = await import("../src/lib/arcade/sportsFx.renderer");
+  const { NO_LOOK } = await import("../src/lib/arcade/skins/look");
+
+  type Fields = { k: number; a: number; b: number; c: number };
+  type Pt = { x: number; y: number };
+  const KINDS = { putt: MG_INPUT_PUTT, chip: MG_INPUT_CHIP };
+  const GW = MINIGOLF_W;
+  const GH = MINIGOLF_VIEW_H;
+
+  /** The stage's pointer chain for one on-screen point: arenaPointer (the inverse turn in a rotor), then arcadeWorldPoint (the integer world point). */
+  const worldOf = (turned: boolean, box: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number): Pt => {
+    const el = { closest: (sel: string) => (turned && sel === "[data-arena-rotor]" ? {} : null), getBoundingClientRect: () => box } as unknown as Element;
+    const at = arenaPointer(el, clientX, clientY);
+    const point = arcadeWorldPoint(at.box, at.x, at.y, GW, GH, true);
+    assert.ok(point, "a point inside the arena");
+    return point;
+  };
+  /** Where a world point shows on screen for a board at `scale` placed at (left, top): upright, or turned a quarter clockwise. */
+  const screenOf = (turned: boolean, scale: number, left: number, top: number, p: Pt) => {
+    if (!turned) return { box: { left, top, width: GW * scale, height: GH * scale }, clientX: left + p.x * scale, clientY: top + p.y * scale };
+    const box = { left, top, width: GH * scale, height: GW * scale };
+    return { box, ...rotatePoint(box, p.x * scale, p.y * scale) };
+  };
+  /** The shot a player's pull (world points a to q) sends, made through the stage's own chain on a board at some scale and place. */
+  const pullShot = (turned: boolean, scale: number, left: number, top: number, a: Pt, q: Pt, chip: boolean): Fields | null => {
+    const down = screenOf(turned, scale, left, top, a);
+    const up = screenOf(turned, scale, left, top, q);
+    const anchor = worldOf(turned, down.box, down.clientX, down.clientY);
+    const end = worldOf(turned, up.box, up.clientX, up.clientY);
+    const pull = golfPull(anchor, end.x, end.y, chip);
+    return pull ? golfShotFields(pull, chip, KINDS, MG_POWER_MAX) : null;
+  };
+  /** The shot the keys send: aim from the stage's start (up, 40 %), each key through golfAimOfKey; the keys are never turned. */
+  const keyShot = (keys: readonly string[], chip: boolean): Fields => {
+    let cur: { dx: number; dy: number; power: number } = { dx: 0, dy: -1, power: 0.4 };
+    for (const key of keys) cur = golfAimOfKey(cur, rotatedKey(key, DESKTOP_MODES.minigolf.landscape!.keys ?? null)) ?? cur;
+    return golfShotFields(cur, chip, KINDS, MG_POWER_MAX);
+  };
+
+  // -------------------------------------------------------------- 6: the setting
+  {
+    assert.deepEqual(DESKTOP_MODES.minigolf.landscape, {}, "Crazy Golf offers the landscape board with no turning keys");
+    assert.equal(DESKTOP_MODES.minigolf.mode, "tall", "upright by default (mode tall)");
+    assert.ok(landscapeOffered("minigolf"), "offered");
+    setLandscape("minigolf", true);
+    assert.equal(landscapeChosen("minigolf"), true, "on once chosen");
+    assert.equal(landscapeChosen("snake"), false, "Meteor's choice is its own");
+    const raw = (globalThis as unknown as { localStorage: Storage }).localStorage.getItem(LANDSCAPE_KEY);
+    assert.equal(raw, '["minigolf"]', "kept per game on the device under duelz-landscape:v1");
+    // No key turns: aim left and right turn the aim the same way on screen, up and down set a power.
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "a", "d", "w", "s"]) {
+      assert.equal(rotatedKey(key, DESKTOP_MODES.minigolf.landscape!.keys ?? null), key, `${key} is not turned`);
+    }
+    const listed = screenKeys("minigolf" as never, true, false);
+    assert.deepEqual(screenKeys("minigolf" as never, true, true), listed, "the keys are listed the same with the board turned: ← → aim, ↑ ↓ power");
+    setLandscape("minigolf", false);
+    assert.equal(landscapeChosen("minigolf"), false, "and off again");
+    const stage = readFileSync("src/puzzles/minigolf.tsx", "utf8");
+    assert.match(stage, /const pullOf = \(x: number, y: number\) => golfPull\(anchor\.current, x, y, chipRef\.current\);/, "the stage's pull is golfPull");
+    assert.match(stage, /golfShotFields\(a, chipRef\.current, \{ putt: MG_INPUT_PUTT, chip: MG_INPUT_CHIP \}, MG_POWER_MAX\)/, "its shot is golfShotFields");
+    assert.match(stage, /const stepped = golfAimOfKey\(cur, key\);/, "its keys are golfAimOfKey");
+    assert.match(stage, /withUprightText\(ctx, turned \? UPRIGHT_ON_TURNED : 0, \(\) => drawMinigolfPlay\(ctx, s, \(\) => world\(ctx, s, size\), MINIGOLF_VIEW_H, lookRef\.current, turned\)\)/, "it draws inside the upright-text wrapper with the HUD in the panel when turned");
+    ok("Crazy Golf: offered with no turning keys, off by default, kept per game; no key is turned and the hints list the keys as before; the stage maps through golfPull, golfAimOfKey and golfShotFields");
+  }
+
+  // -------------------------------------------------------------- 7: recorded runs, the nearest drag to each shot
+  type Recorded = { source: string; puzzle: Record<string, unknown>; raw: string };
+  const recorded: Recorded[] = [];
+  {
+    const parse = (path: string) => JSON.parse(path.endsWith(".gz") ? gunzipSync(readFileSync(path)).toString("utf8") : readFileSync(path, "utf8"));
+    for (const r of parse("scripts/fixtures/replay-runs.json").runs) if (r.type === "minigolf") recorded.push({ source: `replay-runs.json "${r.label}"`, puzzle: r.puzzle, raw: r.answer });
+    for (const r of parse("scripts/fixtures/crazy-golf-demos.json").rows) recorded.push({ source: "crazy-golf-demos.json", puzzle: r.puzzle, raw: r.input_log.run });
+    for (const c of parse("scripts/fixtures/d6-levels-legacy.json.gz").cases) if (c.type === "minigolf") recorded.push({ source: `d6-levels-legacy (${c.level}, ${c.bot})`, puzzle: c.puzzle, raw: c.raw });
+    assert.ok(recorded.length >= 25, `at least 25 recorded Crazy Golf runs (${recorded.length})`);
+    const replayOf = (r: Recorded, raw: string) => {
+      const p = r.puzzle as { seed: number; pars?: number[]; golfRev?: number; holes?: number[]; level?: string };
+      return replayMinigolfRun(p.seed, raw, p.pars, p.golfRev, minigolfCourseOf(p as never));
+    };
+    let shots = 0;
+    let dragged = 0;
+    let keyboardOnly = 0;
+    const places = [[0, 0, 1], [37, 91, 1.344], [212, 14, 1.667], [5, 260, 0.959], [120, 40, 1.2]] as const;
+    for (const [i, r] of recorded.entries()) {
+      const run = decodeMinigolfRun(r.raw);
+      assert.equal(encodeMinigolfRun(run), r.raw.split("~")[0], `${r.source}: the recorded run's bytes (its encoding is canonical)`);
+      const upright = run.events.map((e) => ({ ...e }));
+      const landscape = run.events.map((e) => ({ ...e }));
+      for (const [j, e] of run.events.entries()) {
+        shots++;
+        const chip = e.k === MG_INPUT_CHIP;
+        assert.ok(e.k === MG_INPUT_PUTT || chip, `${r.source}: a shot event`);
+        const len = (e.c / MG_POWER_MAX) * GOLF_FULL_PULL;
+        if (len < GOLF_MIN_PULL) {
+          // Below a pull's shortest, a shot is keyboard-only: the same payload on any board (no mapping reaches it).
+          keyboardOnly++;
+          continue;
+        }
+        const norm = Math.hypot(e.a, e.b);
+        const anchor = { x: 195 + ((i * 7 + j * 13) % 40) - 20, y: 360 + ((i * 11 + j * 5) % 60) - 30 };
+        const q = { x: Math.round(anchor.x - (e.a / norm) * len), y: Math.round(anchor.y - (e.b / norm) * len) };
+        const [lx, ly, ls] = places[(i + j) % places.length]!;
+        const [ux, uy, us] = places[(i + j + 2) % places.length]!;
+        const up = pullShot(false, us, ux, uy, anchor, q, chip);
+        const ld = pullShot(true, ls, lx, ly, anchor, q, chip);
+        assert.ok(up && ld, `${r.source}: shot ${j}: a pull`);
+        assert.deepEqual(ld, up, `${r.source}: shot ${j}: the landscape player's shot is the upright player's, field for field`);
+        Object.assign(upright[j]!, up);
+        Object.assign(landscape[j]!, ld);
+        dragged++;
+      }
+      const a = encodeMinigolfRun({ ...run, events: upright });
+      const b = encodeMinigolfRun({ ...run, events: landscape });
+      assert.equal(b, a, `${r.source}: the landscape player's log is the upright player's, byte for byte`);
+      const ra = replayOf(r, a);
+      const rb = replayOf(r, b);
+      assert.equal(JSON.stringify(rb.state), JSON.stringify(ra.state), `${r.source}: the same end state`);
+      assert.equal(rb.score, ra.score, `${r.source}: the same score (${rb.score})`);
+      // Unchanged by this work: the recorded run still replays to what it did.
+      assert.ok(Number.isFinite(replayOf(r, r.raw).score), `${r.source}: the recorded run replays`);
+    }
+    ok(`${recorded.length} recorded Crazy Golf runs (${shots} shots: ${dragged} made as the nearest drag on boards of five sizes and places, upright and turned, ${keyboardOnly} too short for a drag so keyboard-only): the same payloads, bytes, end state and score for both players`);
+  }
+
+  // -------------------------------------------------------------- 8: the same intended moves, upright and turned
+  {
+    let rng = 20261129;
+    const next = (n: number) => {
+      rng = (Math.imul(rng ^ (rng >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+      return rng % n;
+    };
+    const rawGame = minigolfGameFor([4, 4, 4, 4, 4], 3, { holes: [209, 613, 806, 1304, 1801] });
+    let compared = 0;
+    for (let s = 0; s < 300; s++) {
+      const moves: { t: number; fields: (turned: boolean) => Fields | null }[] = [];
+      let t = 0;
+      for (let n = 0, count = 3 + next(9); n < count; n++) {
+        t += 40 + next(300);
+        const chip = next(3) === 0;
+        if (next(3) === 0) {
+          const keys = Array.from({ length: next(12) }, () => ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"][next(4)]!);
+          const fields = keyShot(keys, chip);
+          moves.push({ t, fields: () => fields });
+        } else {
+          const a = { x: 10 + next(371), y: 60 + next(600) };
+          const len = GOLF_MIN_PULL + next(200);
+          const ang = (next(3600) / 3600) * Math.PI * 2;
+          const q = { x: Math.max(0, Math.min(GW, Math.round(a.x + Math.cos(ang) * len))), y: Math.max(0, Math.min(GH, Math.round(a.y + Math.sin(ang) * len))) };
+          const scales = [0.74, 0.959, 1.344, 1.667];
+          const up = { scale: scales[next(4)]!, left: next(400), top: next(200) };
+          const ld = { scale: scales[next(4)]!, left: next(400), top: next(200) };
+          moves.push({ t, fields: (turned) => (turned ? pullShot(true, ld.scale, ld.left, ld.top, a, q, chip) : pullShot(false, up.scale, up.left, up.top, a, q, chip)) });
+        }
+      }
+      const logOf = (turned: boolean) => {
+        const events: { t: number; k: number; a: number; b: number; c: number; d: number }[] = [];
+        for (const m of moves) {
+          const f = m.fields(turned);
+          if (f) events.push({ t: m.t, ...f, d: 0 });
+        }
+        return events;
+      };
+      const upright = logOf(false);
+      const turned = logOf(true);
+      assert.deepEqual(turned, upright, `script ${s}: the turned board's shots are the upright board's`);
+      const seed = 1 + next(2_000_000_000);
+      const ea = encodeMinigolfRun({ seed, claimedScore: 0, events: upright as never });
+      const eb = encodeMinigolfRun({ seed, claimedScore: 0, events: turned as never });
+      assert.equal(eb, ea, `script ${s}: the same bytes`);
+      const ra = replayMinigolfRun(seed, ea, [4, 4, 4, 4, 4], 3, { holes: [209, 613, 806, 1304, 1801] });
+      const rb = replayMinigolfRun(seed, eb, [4, 4, 4, 4, 4], 3, { holes: [209, 613, 806, 1304, 1801] });
+      assert.equal(JSON.stringify(rb.state), JSON.stringify(ra.state), `script ${s}: the same end state`);
+      compared += upright.length;
+    }
+    void rawGame;
+    // A pull shorter than the shortest sends nothing, upright and turned alike.
+    for (const turned of [false, true]) assert.equal(pullShot(turned, 1.344, 40, 40, { x: 200, y: 300 }, { x: 200, y: 300 + GOLF_MIN_PULL - 2 }, false), null, "a short pull: nothing");
+    ok(`300 scripts of intended shots (${compared} shots by drags of every direction and length, and by the aim keys, on boards of four sizes placed anywhere): the same bytes and end state upright and turned`);
+  }
+
+  // -------------------------------------------------------------- 9: no text drawn rotated, every hole, the HUD in the panel
+  {
+    const { withHudInWorld, takeHud } = await import("../src/lib/arcade/hudPlacement");
+    const proto = Object.getPrototypeOf(createCanvas(1, 1).getContext("2d")) as Record<string, (...a: unknown[]) => unknown>;
+    const angles: { text: string; angle: number }[] = [];
+    const spy = (name: string) => {
+      const original = proto[name]!;
+      proto[name] = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        const m = this.getTransform();
+        angles.push({ text: String(a[0]), angle: Math.atan2(m.b, m.a) });
+        return original.apply(this, a);
+      };
+      return () => void (proto[name] = original);
+    };
+    const W = GW * 2;
+    const H = GH * 2;
+    const size = { width: GW, height: GH };
+    const toScreen = (angle: number) => {
+      const screen = Math.atan2(Math.sin(angle + Math.PI / 2), Math.cos(angle + Math.PI / 2));
+      return screen;
+    };
+    // Runs of the new course (golfRev 3 and 4, five holes each): the frames of every hole, with the aim pill on the aiming ones.
+    const modern = recorded.filter((r) => ((r.puzzle as { golfRev?: number }).golfRev ?? 1) >= 3);
+    const holesSeen = new Set<number>();
+    const texts = new Set<string>();
+    let frames = 0;
+    let flat = 0;
+    const undo = [spy("fillText"), spy("strokeText")];
+    try {
+      for (const r of modern.slice(0, 4)) {
+        const p = r.puzzle as { seed: number; pars: number[]; golfRev: number; holes: number[]; level?: string };
+        const game = minigolfGameFor(p.pars, p.golfRev, minigolfCourseOf(p as never));
+        const run = decodeMinigolfRun(r.raw);
+        const byTick = new Map(run.events.map((e) => [e.t, e]));
+        let state = game.init(p.seed);
+        const canvas = createCanvas(W, H);
+        for (let t = 1; t <= 5400 && !game.isOver(state); t++) {
+          state = game.step(state, (byTick.get(t) ?? null) as never);
+          if (t % 40 !== 0) continue;
+          frames++;
+          holesSeen.add(state.hole);
+          const aiming = state.phase === 0 ? { dx: 0.6, dy: -0.8, power: 0.55, turn: -Math.PI / 2 } : null;
+          const world = withArcadeFx(MINIGOLF_FX, (c, s) => drawMinigolfCourse(c, s, aiming, NO_LOOK));
+          canvas.width = W;
+          const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+          ctx.scale(2, 2);
+          const before = angles.length;
+          withHudInWorld(false, () => withUprightText(ctx, UPRIGHT_ON_TURNED, () => drawMinigolfPlay(ctx, state, () => world(ctx, state, size), GH, NO_LOOK, true)));
+          const noted = takeHud();
+          assert.deepEqual(noted.map((n) => n.label), ["Hole", "Stroke"], `hole ${state.hole}: the HUD's values go to the panel`);
+          for (const { text, angle } of angles.slice(before)) {
+            texts.add(text);
+            assert.ok(Math.abs(toScreen(angle)) < 1e-9, `tick ${t}: "${text}" drawn at ${((toScreen(angle) * 180) / Math.PI).toFixed(2)}° on screen`);
+          }
+          assert.ok(![...angles.slice(before)].some((x) => /^(Hole|Stroke) \d/.test(x.text)), "no HUD chip text in a turned world");
+          // Not turned: the wrapper draws exactly the same pixels as before it existed, and the default draws the chips.
+          if (frames % 6 === 0) {
+            const plain = createCanvas(W, H);
+            const wrapped = createCanvas(W, H);
+            const pc = plain.getContext("2d") as unknown as CanvasRenderingContext2D;
+            const wc = wrapped.getContext("2d") as unknown as CanvasRenderingContext2D;
+            pc.scale(2, 2);
+            wc.scale(2, 2);
+            const flatAim = state.phase === 0 ? { dx: 0.6, dy: -0.8, power: 0.55 } : null;
+            const flatWorld = withArcadeFx(MINIGOLF_FX, (c, s) => drawMinigolfCourse(c, s, flatAim, NO_LOOK));
+            drawMinigolfPlay(pc, state, () => flatWorld(pc, state, size), GH, NO_LOOK);
+            withUprightText(wc, 0, () => drawMinigolfPlay(wc, state, () => flatWorld(wc, state, size), GH, NO_LOOK, false));
+            assert.ok(Buffer.from(plain.getContext("2d").getImageData(0, 0, W, H).data).equals(Buffer.from(wrapped.getContext("2d").getImageData(0, 0, W, H).data)), `tick ${t}: not turned, the same pixels`);
+            flat++;
+          }
+        }
+      }
+    } finally {
+      for (const u of undo) u();
+    }
+    assert.deepEqual([...holesSeen].sort(), [0, 1, 2, 3, 4], "every one of the five holes was drawn turned");
+    assert.ok([...texts].some((x) => /%$/.test(x)), `the power pill's text was drawn (${[...texts].slice(0, 6).join(", ")})`);
+    ok(`${frames} turned frames across all five holes: every text upright on screen (${[...texts].slice(0, 6).join(", ")}), no HUD chip drawn in the world and its values noted for the panel; ${flat} unturned frames pixel-identical through the wrapper`);
+  }
+
+  // -------------------------------------------------------------- 10: the real stage
+  if (!process.argv.includes("--no-browser")) {
+    const { CHROMIUM_PATHS, fixThemeClock } = await import("./theme-screens");
+    const { startSafeAreaServer } = await import("./safe-area-server");
+    const { ONBOARDING_KEY } = await import("../src/lib/onboarding");
+    const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+    const { withSeededRandom } = await import("../src/lib/duel/random");
+    const { splitPuzzle } = await import("../src/lib/duel/secrets");
+    const chromiumPath = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
+    if (!chromiumPath) {
+      console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
+      process.exit(1);
+    }
+    const puzzles = { minigolf: splitPuzzle(withSeededRandom(41, () => generatePuzzle("minigolf" as never))).pub };
+    const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-landscape-golf", buildId: "landscape-check-golf" });
+    fixThemeClock();
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch({ executablePath: chromiumPath });
+    type Page = import("playwright").Page;
+    const open = async (o: { w: number; h: number; land: boolean; touch?: boolean }) => {
+      const context = await browser.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: Boolean(o.touch), isMobile: Boolean(o.touch) });
+      await context.addInitScript((r) => {
+        (window as unknown as Record<string, unknown>).__harness = { puzzles: r.puzzles, verdict: { isCorrect: true, score: 150 }, latencyMs: 50, submissions: [], verdictAt: null, room: null, search: { game: "minigolf" } };
+        try {
+          localStorage.setItem(r.key, "1");
+          if (r.land) localStorage.setItem("duelz-landscape:v1", '["minigolf"]');
+        } catch {
+          /* none */
+        }
+      }, { puzzles, key: ONBOARDING_KEY, land: o.land });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`${server.origin}/safe-area.html?mode=practice`, { timeout: 180_000 });
+      const ready = page.getByRole("button", { name: /^Ready/ }).first();
+      await ready.waitFor({ timeout: 60_000 });
+      await ready.click();
+      await page.locator("[data-game-stage] canvas").first().waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(1200);
+      return { context, page, errors };
+    };
+    const turned = (page: Page) => page.evaluate(() => Boolean(document.querySelector("[data-arena-rotor] [data-game-arena]")));
+    const scaleOf = (page: Page) =>
+      page.evaluate(() => {
+        const arena = document.querySelector("[data-game-arena]")!;
+        const r = arena.getBoundingClientRect();
+        const slot = document.querySelector<HTMLElement>("[data-arena-slot]")!;
+        const worldW = Number(getComputedStyle(slot).getPropertyValue("--arena-w"));
+        return (arena.closest("[data-arena-rotor]") ? r.height : r.width) / worldW;
+      });
+    /** The keys, then the same intended pulls drawn on screen where they show; the shots the stage queued, in order. */
+    const shotsOf = async (page: Page, isTurned: boolean): Promise<Fields[]> => {
+      await page.evaluate(() => ((window as unknown as Record<string, unknown>).__duelzPayloads = []));
+      for (const key of ["ArrowUp", "ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowLeft", " "]) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(90);
+      }
+      const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
+      // The arena box maps to the whole world (arcadeWorldPoint), so a world point sits at its share of the box's sides.
+      const place = (p: Pt) =>
+        isTurned
+          ? rotatePoint({ left: box.x, top: box.y, width: box.width, height: box.height }, (p.x / GW) * box.height, (p.y / GH) * box.width)
+          : { clientX: box.x + (p.x / GW) * box.width, clientY: box.y + (p.y / GH) * box.height };
+      const pulls: [Pt, Pt, boolean][] = [
+        [{ x: 195, y: 520 }, { x: 160, y: 600 }, false],
+        [{ x: 200, y: 400 }, { x: 330, y: 330 }, false],
+        [{ x: 100, y: 300 }, { x: 60, y: 120 }, true],
+        [{ x: 300, y: 300 }, { x: 301, y: 350 }, false],
+      ];
+      for (const [a, q] of pulls) {
+        const from = place(a);
+        const to = place(q);
+        await page.mouse.move(from.clientX, from.clientY);
+        await page.mouse.down();
+        await page.mouse.move(to.clientX, to.clientY, { steps: 5 });
+        await page.mouse.up();
+        await page.waitForTimeout(90);
+      }
+      return page.evaluate(() => ((window as unknown as { __duelzPayloads: Fields[] }).__duelzPayloads ?? []).map((p) => ({ k: p.k!, a: p.a, b: p.b, c: p.c })));
+    };
+    try {
+      // The reference: the upright board's shots for the same intended keys and pulls.
+      const reference = await open({ w: 1440, h: 900, land: false });
+      assert.equal(await turned(reference.page), false, "1440x900, fresh: the board upright (off by default)");
+      const want = await shotsOf(reference.page, false);
+      assert.ok(want.length >= 4, `the upright board queued the keys' shot and the pulls' (${want.length})`);
+      assert.deepEqual(want[0], keyShot(["ArrowUp", "ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowLeft"], false), "the keys' shot is golfAimOfKey's");
+      await reference.context.close();
+      {
+        const { context, page, errors } = await open({ w: 1440, h: 900, land: false });
+        await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
+        await page.waitForTimeout(400);
+        assert.equal(await turned(page), true, "the Board choice turns the board");
+        await page.getByRole("button", { name: "Upright", exact: true }).first().click();
+        await page.waitForTimeout(400);
+        assert.equal(await turned(page), false, "and back upright");
+        assert.deepEqual(errors, [], "no page errors");
+        await context.close();
+      }
+      const sizes: string[] = [];
+      for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]] as const) {
+        const upright = await open({ w, h, land: false });
+        const up = await scaleOf(upright.page);
+        await upright.page.keyboard.press("h");
+        await upright.page.waitForTimeout(400);
+        const upHidden = await scaleOf(upright.page);
+        await upright.context.close();
+        const { context, page, errors } = await open({ w, h, land: true });
+        assert.equal(await turned(page), true, `${w}x${h}, landscape on: the board turned`);
+        const on = await scaleOf(page);
+        assert.ok(on >= up - 0.005, `${w}x${h}: the turned board (scale ${on.toFixed(3)}) is never smaller than the upright one (${up.toFixed(3)})`);
+        const panel = await page.evaluate(() => {
+          const column = document.querySelector("[data-card-column]");
+          const captions = [...(column?.querySelectorAll(".cab-card > .cab-caption") ?? [])].map((c) => c.textContent?.trim().toLowerCase());
+          const board = [...document.querySelectorAll("[data-board-chooser] button")].find((b) => b.textContent?.trim() === "Upright");
+          const r = board?.getBoundingClientRect();
+          const shot = document.querySelector("[data-game-controls='shot']");
+          const s = shot?.getBoundingClientRect();
+          return {
+            captions,
+            text: column?.textContent ?? "",
+            board: r ? { top: r.top, bottom: r.bottom, right: r.right, h: r.height } : null,
+            shot: s ? { top: s.top, bottom: s.bottom, left: s.left, right: s.right, inRotor: Boolean(shot?.closest("[data-arena-rotor]")), wide: s.width > s.height } : null,
+            vh: innerHeight,
+            vw: innerWidth,
+          };
+        });
+        for (const c of ["score", "goal", "controls"]) assert.ok(panel.captions.includes(c), `${w}x${h}: the panel has its ${c} card (${panel.captions.join(", ")})`);
+        assert.ok(/Hole/.test(panel.text) && /Stroke/.test(panel.text), `${w}x${h}: the HUD's hole and stroke are in the panel`);
+        assert.ok(panel.board && panel.board.top >= 0 && panel.board.bottom <= panel.vh && panel.board.right <= panel.vw && panel.board.h >= 36, `${w}x${h}: the Upright choice is on screen and at least 36 px tall`);
+        assert.ok(panel.shot && !panel.shot.inRotor && panel.shot.wide && panel.shot.bottom <= panel.vh && panel.shot.right <= panel.vw, `${w}x${h}: the Putt / Chip switch is upright, outside the rotor and on screen (${JSON.stringify(panel.shot)})`);
+        assert.equal(await page.evaluate(() => document.querySelector("[data-arena-slot]")?.hasAttribute("data-arena-crop") ?? false), false, `${w}x${h}: no HUD band on a turned board`);
+        const got = await shotsOf(page, true);
+        assert.deepEqual(got, want, `${w}x${h}: the same intended keys and pulls, made where they show on the turned board, queue the same shots as the upright board`);
+        await page.keyboard.press("h");
+        await page.waitForTimeout(400);
+        const onHidden = await scaleOf(page);
+        assert.ok(onHidden >= upHidden - 0.005, `${w}x${h}, panels hidden: the turned board (scale ${onHidden.toFixed(3)}) is never smaller than the upright one (${upHidden.toFixed(3)})`);
+        assert.ok(/Hole\s*\d of 5/.test(await page.evaluate(() => document.body.innerText)), `${w}x${h}, panels hidden: the hole shows in the corner`);
+        assert.deepEqual(errors, [], `${w}x${h}: no page errors`);
+        sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
+        await context.close();
+      }
+      for (const o of [{ w: 390, h: 844, land: true, touch: true }, { w: 1180, h: 820, land: true, touch: true }] as const) {
+        const { context, page, errors } = await open(o);
+        assert.equal(await turned(page), false, `${o.w}x${o.h} touch, landscape stored on: never turned`);
+        assert.deepEqual(errors, [], `${o.w}x${o.h}: no page errors`);
+        await context.close();
+      }
+      ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the aim keys and four pulls drawn where they show queue the shots the upright board queues, the board is never smaller than upright, panels shown or hidden (scale ${sizes.join("; ")}); Hole and Stroke in the panel; Putt / Chip upright below the board; never turned on a phone or tablet`);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  }
+}
+
 console.log(`PASS landscape-check: ${passes} sections`);
 process.exit(0);
