@@ -5,8 +5,9 @@
  *     held (a late arrival or reload shows the right frame), the crackle only on 1; the bolt glows with its level.
  *  2. The bolt is the hero and the number sits small below it, outside the stage, never over it, and is what is announced.
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
- *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, edges
- *     only: an inset shadow, no fill, so the middle of the game stays visible), laid where the countdown's bolt and
+ *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, round
+ *     the screen's own edges with the header kept clear; an inset shadow, no fill, so the middle of the game stays
+ *     visible; one small function, goEdgeFlash.ts, to swap for lane C's shared edge layer), laid where the countdown's bolt and
  *     number were; pointer-events none, gone in under half a second, never two at once. A normal round has NO
  *     full-screen surge (the game stays visible); the final round's `surge: true` has one, and the surge refuses a
  *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
@@ -131,6 +132,11 @@ check(shadow.trim().startsWith("inset") && (shadow.match(/inset/g) ?? []).length
 check(/\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*1[^}]*transition:\s*opacity\s+\d+ms/.test(bare), "the edge flash comes in at once and out in the layer's last moments (opacity only)");
 check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*0\.\d+/.test(bare) && /prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity/.test(bare), "reduced motion: a soft green edge tint that fades");
 check(!bare.includes("go-release-ring"), "no ring leaves outward any more");
+check(/inset:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*var\(--go-header\)\)\s+0\s+0\s+0/.test(edge) && /--go-header:\s*60px/.test(bare), "the edge flash starts just below the header (60 px under the notch) and runs along the left, right and bottom of the screen");
+check(/@media \(min-width: 1024px\)\s*\{\s*\.go-release \{\s*--go-header:\s*0px/.test(bare), "on a computer's arena (no header) the band starts at the screen's top");
+const edgeSrc = readFileSync("src/components/moments/goEdgeFlash.ts", "utf8");
+check(/export function addGoEdgeFlash/.test(edgeSrc) && /lane C/.test(edgeSrc) && /go-release-edge/.test(edgeSrc), "the edge flash is one small function, noted to switch to lane C's edge API");
+check(readFileSync("src/components/moments/goRelease.ts", "utf8").includes("addGoEdgeFlash(el)"), "GO draws its edge flash only through that function");
 check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(bare), "transitions on opacity and transform only");
 
 // 6. RoundIntro's own lines are untouched.
