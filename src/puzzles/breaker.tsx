@@ -37,7 +37,7 @@ import {
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_LADDER,
+  BRK_REV_OVERCHARGE,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
@@ -56,7 +56,8 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
  * stamp's own renderer a few seconds into a fixed seed's run, the ball just launched at the full wall.
  */
 function IntroExample() {
-  const game = breakerArtGameFor(BRK_REV_LADDER);
+  // brkRev 14 (Overcharge) draws brkRev 13's world exactly, and the window opens after a quarter of the run.
+  const game = breakerArtGameFor(BRK_REV_OVERCHARGE);
   const start = game.init(7);
   return (
     <ArtStill
@@ -407,7 +408,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_LADDER }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_OVERCHARGE }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

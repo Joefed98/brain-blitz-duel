@@ -45,6 +45,7 @@ import {
   BRK_REV_STD,
   BRK_REV_CLEAR,
   BRK_REV_LADDER,
+  BRK_REV_OVERCHARGE,
   brkAllDestroyed,
   brkGoldDealt,
   BRK_V9_SKILL_MAX,
@@ -605,7 +606,10 @@ const breakerArtGameClear: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...
 /** brkRev 13 (D5's ladder): brkRev 12's wall at Normal, a level's own wall, drawn by the same art from the state. */
 const breakerArtGameLadder: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breakerGameFor(BRK_REV_LADDER), draw };
 /** The art game for a stored brkRev; one cached object per revision. */
+/** brkRev 14 (Overcharge): brkRev 13's art; the window is drawn by the shared feel layer, not the world. */
+const breakerArtGameOvercharge: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breakerGameFor(BRK_REV_OVERCHARGE), draw };
 export function breakerArtGameFor(rev?: number | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  if (rev === BRK_REV_OVERCHARGE) return breakerArtGameOvercharge;
   if (rev === BRK_REV_LADDER) return breakerArtGameLadder;
   if (rev === BRK_REV_CLEAR) return breakerArtGameClear;
   if (rev === BRK_REV_STD) return breakerArtGameStd;
