@@ -1,0 +1,142 @@
+/* The round intro's 3-2-1 and GO (lane B, 29 Nov 2026; display only). The bolt motif charges a third a second behind the
+   digit, three charge rings light in turn round it, and GO is released over the round's first moment (goRelease.ts).
+   Gold is --jz-gold-ink (the same gold on dark, darker on a light surface; DESIGN.md "Bolt motifs"). Transforms and opacity only. */
+
+.countdown-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(86vw, 62vh, 26rem);
+  aspect-ratio: 1;
+  /* The stage is decoration round a digit that announces itself (aria-live on the parent). */
+  pointer-events: none;
+}
+.countdown-stage > * {
+  grid-area: 1 / 1;
+}
+
+/* The bolt: a faint gold fill building inside a bright outline, behind the digit. */
+.countdown-bolt {
+  height: 72%;
+  aspect-ratio: 24 / 34;
+  display: flex;
+}
+.countdown-bolt > .jz-charge,
+.countdown-bolt > .jz-charge > svg {
+  width: 100%;
+  height: 100%;
+}
+.countdown-bolt .jz-charge-fill {
+  opacity: 0.22;
+}
+/* A fine outline, so the digit stays the loudest thing (the motif's own is 2 units on a 24-unit bolt). */
+.countdown-bolt .jz-charge-outline {
+  stroke-width: 0.9;
+}
+
+/* The rings: one a second, outermost first. Dim until lit, then full and in place. */
+.countdown-rings {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.countdown-ring {
+  fill: none;
+  stroke: var(--jz-gold-ink);
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.16;
+  transform: scale(0.95);
+  transition:
+    opacity var(--jz-dur-reward) var(--jz-ease),
+    transform var(--jz-dur-reward) var(--jz-ease);
+}
+.countdown-ring[data-lit] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* The digit sits over both; it keeps its own role and animation (styles.css, room-screens.css). */
+.countdown-stage > .intro-countdown-number {
+  position: relative;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------------ GO! (goRelease.ts)
+   One fixed layer on the body, made at GO and gone in under half a second, over the round's first moment. It is never
+   in the way of a tap (pointer-events none) and nothing waits for it: the round starts on the shared clock regardless.
+   Done with transitions on `data-phase`, so there is no keyframe to end hidden: 0 = ready, 1 = in, 2 = out. */
+.go-release {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.go-release > * {
+  grid-area: 1 / 1;
+}
+.go-release-word {
+  margin: 0;
+  font-family: var(--jz-font);
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-countdown);
+  font-size: min(31vw, 26vh, 12rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--jz-gold-ink);
+  /* An ink edge for legibility over any board, not a glow. */
+  text-shadow: 0 2px 0 var(--jz-bg), 0 0 1px var(--jz-bg);
+  opacity: 0;
+  transform: scale(1.6);
+}
+.go-release[data-phase="1"] .go-release-word {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 90ms ease-out,
+    transform 110ms var(--jz-ease-out);
+}
+.go-release[data-phase="2"] .go-release-word {
+  opacity: 0;
+  transform: scale(1.12);
+  transition:
+    opacity 170ms ease-in,
+    transform 170ms ease-in;
+}
+/* The rings let go: one ring leaves outward as the word lands. */
+.go-release-ring {
+  width: min(70vw, 50vh, 24rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--jz-gold-ink);
+  border-radius: 50%;
+  opacity: 0.85;
+  transform: scale(0.5);
+}
+.go-release[data-phase="1"] .go-release-ring,
+.go-release[data-phase="2"] .go-release-ring {
+  opacity: 0;
+  transform: scale(2.2);
+  transition:
+    opacity 420ms ease-in,
+    transform 420ms var(--jz-ease-out);
+}
+
+/* Reduced motion: no movement. The word fades in and out (a short transient cue that ends hidden once the round is
+   visible: it is removed with its layer; nothing is left on screen). The ring does not run. */
+@media (prefers-reduced-motion: reduce) {
+  .go-release-word {
+    transform: none !important;
+  }
+  .go-release[data-phase="1"] .go-release-word {
+    transition: opacity 80ms linear !important;
+  }
+  .go-release[data-phase="2"] .go-release-word {
+    transition: opacity 150ms linear !important;
+  }
+  .go-release-ring {
+    display: none;
+  }
+}

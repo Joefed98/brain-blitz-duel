@@ -40,6 +40,9 @@ import { useDesktop } from "@/lib/desktop";
 import { screenKeys } from "@/lib/desktopKeys";
 import { countdownStrike, goStrike } from "@/lib/fx/celebrations";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
+import { useRichMoments } from "@/components/fx/useMomentEnter";
+import { CountdownCharge } from "@/components/moments/CountdownCharge";
+import { useGoRelease } from "@/components/moments/useGoRelease";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -203,6 +206,11 @@ export function RoundIntro({
     };
   }, [counting, startedAt, celebrate]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
+  // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
+  const rich = useRichMoments();
+  useGoRelease(counting, startedAt, rich);
+
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
   useEffect(() => {
     if (practice) prepareRoundMusic(roundMusicFor(type, puzzleDef(type).category));
@@ -358,9 +366,7 @@ export function RoundIntro({
       </div>
       {counting ? (
         <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <p key={secondsLeft} className="intro-countdown-number animate-countdown-number">
-            {secondsLeft}
-          </p>
+          <CountdownCharge secondsLeft={secondsLeft} rich={rich} />
         </div>
       ) : (
         <>
