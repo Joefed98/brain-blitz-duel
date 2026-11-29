@@ -5,7 +5,8 @@
  *     held (a late arrival or reload shows the right frame), the crackle only on 1; the bolt glows with its level.
  *  2. The bolt is the hero and the number sits small below it, outside the stage, never over it, and is what is announced.
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
- *  4. GO! is one layer on the body: the bolt's burst, the leaving ring and the word, laid where the countdown's bolt and
+ *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, edges
+ *     only: an inset shadow, no fill, so the middle of the game stays visible), laid where the countdown's bolt and
  *     number were; pointer-events none, gone in under half a second, never two at once. A normal round has NO
  *     full-screen surge (the game stays visible); the final round's `surge: true` has one, and the surge refuses a
  *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
@@ -84,9 +85,9 @@ check(releaseGo({ now: t0 }), "GO is released");
 const layer = document.querySelector<HTMLElement>("[data-go-release]");
 check(!!layer && layer.getAttribute("aria-hidden") === "true" && layer.parentElement === document.body, "GO is one decorative layer on the body");
 check(layer?.querySelector(".go-release-word")?.textContent === "GO!", "the word is GO!");
-check(!!layer?.querySelector(".go-release-bolt") && !!layer?.querySelector(".go-release-ring"), "the bolt bursts and a ring leaves");
+check(!!layer?.querySelector(".go-release-bolt") && !!layer?.querySelector(".go-release-edge") && !layer?.querySelector(".go-release-ring"), "the bolt bursts and one green edge flash runs; no ring leaves");
 check(layer?.style.getPropertyValue("--go-stage") === "322px", "the burst is the countdown stage's size");
-check((layer?.querySelector(".go-release-ring") as HTMLElement | null)?.getAttribute("style")?.includes("left:187px;top:261px") === true, "the ring and the bolt are where the stage was");
+check((layer?.querySelector(".go-release-bolt") as Element | null)?.getAttribute("style")?.includes("left:187px;top:261px") === true, "the bolt's burst is where the stage was");
 check((layer?.querySelector(".go-release-word") as HTMLElement | null)?.getAttribute("style")?.includes("left:185px;top:465px") === true, "the word takes the number's place");
 check(!document.querySelector(".jz-surge"), "a normal round has no full-screen surge: the game stays visible");
 releaseGo({ now: t0 + 10 });
@@ -122,7 +123,14 @@ check(/\.countdown-bolt > \.jz-charge \{[^}]*color:\s*var\(--jz-gold-ink\)/.test
 check(/\.countdown-bolt \.jz-charge-outline \{[^}]*fill:\s*currentColor/.test(bare) && !/jz-charge-fill \{[^}]*opacity/.test(bare), "the bolt's fill is solid (no opacity on it); only the empty silhouette is faint");
 check(/\.countdown-block > \.countdown-digit \{[^}]*font-size/.test(bare), "the number is sized small in the block");
 const reduced = bare.slice(bare.indexOf("@media (prefers-reduced-motion: reduce)"));
-check(reduced.includes(".go-release-ring") && /display:\s*none/.test(reduced) && /translate\(-50%, -50%\) !important/.test(reduced) && /opacity/.test(reduced) && reduced.includes(".go-release-bolt"), "reduced motion: no movement, a fade for the word and the bolt, the ring off");
+check(/translate\(-50%, -50%\) !important/.test(reduced) && /opacity/.test(reduced) && reduced.includes(".go-release-bolt") && reduced.includes(".go-release-word"), "reduced motion: no movement, a fade for the word and the bolt");
+const edge = bare.match(/\.go-release > \.go-release-edge \{[^}]*\}/)?.[0] ?? "";
+check(/box-shadow:[^;]*inset[^;]*var\(--jz-timer-1\)/.test(edge) && !/background/.test(edge), "the edge flash is the timer's first colour, an inset shadow with no fill: edges only");
+const shadow = edge.match(/box-shadow:([^;]*);/)?.[1] ?? "";
+check(shadow.trim().startsWith("inset") && (shadow.match(/inset/g) ?? []).length === (shadow.match(/color-mix\(/g) ?? []).length, "every layer of the edge flash is inset (it never reaches the middle)");
+check(/\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*1[^}]*transition:\s*opacity\s+\d+ms/.test(bare), "the edge flash comes in at once and out in the layer's last moments (opacity only)");
+check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*0\.\d+/.test(bare) && /prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity/.test(bare), "reduced motion: a soft green edge tint that fades");
+check(!bare.includes("go-release-ring"), "no ring leaves outward any more");
 check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(bare), "transitions on opacity and transform only");
 
 // 6. RoundIntro's own lines are untouched.

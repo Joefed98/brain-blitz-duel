@@ -96,16 +96,21 @@ try {
         });
         await page.screenshot({ path: name(`count-${frame}`) });
       }
-      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120 ms and 300 ms of its life (no surge on a normal round).
+      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120 ms and 300 ms of its life (no surge on a normal round; the edge flash is the green band).
       await page.clock.runFor(705); // elapsed 33.005 s: GO fires, and its removal timers (280 and 480 ms on) have not
       if (process.env.SHOTS_DEBUG) console.log(await page.evaluate(() => ({ layers: document.querySelectorAll("[data-go-release]").length, count: document.querySelector(".intro-countdown-number")?.textContent, surge: document.querySelectorAll(".jz-surge").length, elapsed: Date.now() - Date.parse((window as unknown as { __harness: { room: { duel: { phase_started_at: string } } } }).__harness.room.duel.phase_started_at) })));
       if (rich) {
         await page.locator("[data-go-release]").waitFor({ timeout: 5_000 });
-        for (const ms of REDUCED ? [100] : [120, 300]) {
+        for (const ms of REDUCED ? [100] : [120, 300, 400]) {
+          // At 400 ms the word and the edge flash are fading out (their out transitions start at 280 ms), the bolt's burst is
+          // still on its own 380 ms transition.
+          if (ms === 400) await page.evaluate(() => document.querySelector("[data-go-release]")?.setAttribute("data-phase", "2"));
           await page.evaluate((t) => {
             for (const a of document.getAnimations()) {
               a.pause();
-              a.currentTime = t;
+              const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+              const fading = t === 400 && !!el?.matches?.(".go-release-word, .go-release-edge");
+              a.currentTime = fading ? t - 280 : t;
             }
           }, ms);
           await page.screenshot({ path: name(`go-${ms}ms`) });
