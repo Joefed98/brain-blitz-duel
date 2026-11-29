@@ -33,6 +33,9 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { retroTextFloorFor } from "./retroScale";
 import { edgelessGame } from "./success.renderer";
+import { arcadeFeelRule, feelHitStop, type FeelParticle } from "@/lib/feel/arcadeFeel";
+import { hitStopMayStart, hitStopMs } from "@/lib/feel/hitStop";
+import { feelLive } from "@/lib/feel/live";
 
 export type ArcadeWorld =
   | "retro"
@@ -580,6 +583,8 @@ interface Particle {
   size: number;
   colour: string;
   spin: number;
+  /** A feel particle (lane C): drawn in its own shape instead of the world's. */
+  shape?: FeelParticle;
 }
 
 interface Pop {
@@ -654,6 +659,14 @@ interface Memory {
   bulbsMs: number;
   bulbs: { pattern: ArcadeFxBulbs<unknown>["pattern"]; colours: readonly string[]; heat: number; step: number; strong: boolean; origin: number; level: number } | null;
   seed: number;
+  /**
+   * Hit-stop (lane C, lib/feel/hitStop.ts): the picture holds from holdAt for holdMs, drawn from holdImage (the
+   * canvas as it was on the moment's frame, taken once the world was drawn). holdTake asks for that copy this frame.
+   */
+  holdAt: number;
+  holdMs: number;
+  holdTake: boolean;
+  holdImage: CanvasImageSource | null;
 }
 
 const memories = new WeakMap<object, Map<string, Memory>>();
@@ -746,6 +759,10 @@ function freshMemory(tick: number, counts: number[], missCounts: number[], last:
     bulbsMs: 0,
     bulbs: null,
     seed: 1,
+    holdAt: -Infinity,
+    holdMs: 0,
+    holdTake: false,
+    holdImage: null,
   };
 }
 
@@ -1138,6 +1155,7 @@ function observe<S extends { tick: number }>(
       if (event.minDelta !== undefined && after - before < event.minDelta) return;
       if (event.when && !event.when(state)) return;
       spawn(m!, spec, event, state, after, after - before, now, still);
+      feelSpawn(ctx, m!, spec, event, state, after, after - before, now, still);
     });
     (spec.misses ?? []).forEach((miss, i) => {
       const before = m!.missCounts[i] ?? 0;
@@ -1152,6 +1170,107 @@ function observe<S extends { tick: number }>(
   m.missCounts = missCounts;
   m.last = state;
   return m;
+}
+
+/** The most feel particles one moment adds (inside ARCADE_FX_MAX_PARTICLES, the shared cap). */
+export const FEEL_BURST_MAX = 16;
+
+/**
+ * The pilot games' feel on a moment (lane C, lib/feel/arcadeFeel.ts): a burst of sparks or shards and, on big
+ * moments, a hit-stop. Only on a live board (lib/feel/live.ts: never a replay, reveal, demo, tile or check frame), so
+ * every one of those draws exactly as before. Display only.
+ */
+function feelSpawn<S>(
+  ctx: object,
+  m: Memory,
+  spec: ArcadeFxSpec<S>,
+  event: ArcadeFxEvent<S>,
+  state: S,
+  count: number,
+  delta: number,
+  now: number,
+  still: boolean,
+): void {
+  const rule = arcadeFeelRule(spec.game, event.kind);
+  if (!rule || still) return;
+  const canvas = (ctx as { canvas?: unknown }).canvas;
+  if (!feelLive(canvas)) return;
+  const theme = ARCADE_WORLD_THEMES[spec.world];
+  const point = event.at?.(state) ?? { x: spec.width / 2, y: spec.height / 2 };
+  const colour = event.colour?.(state) ?? theme.highlight;
+  const seed = (m.seed = (m.seed + 1) | 0);
+  const lite = arcadeReducedEffects();
+  if (rule.burst) {
+    const n = Math.min(FEEL_BURST_MAX, rule.burst.n);
+    const shard = rule.burst.shape === "shard";
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 + hash(seed, i + 1201) * 0.8;
+      const speed = (shard ? 40 : 90) + hash(seed, i + 1301) * (shard ? 50 : 80);
+      m.particles.push({
+        x: point.x,
+        y: point.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (shard ? 50 : 10),
+        gravity: shard ? 260 : 90,
+        born: now,
+        life: (shard ? 760 : 460) * (0.8 + hash(seed, i + 1401) * 0.2),
+        size: shard ? 3 + hash(seed, i + 1501) * 2.5 : 5 + hash(seed, i + 1601) * 4,
+        colour: i % 3 === 0 ? "#FFFFFF" : i % 3 === 1 ? colour : theme.primary,
+        spin: hash(seed, i + 1701) * 14 - 7,
+        shape: rule.burst.shape,
+      });
+    }
+    if (m.particles.length > ARCADE_FX_MAX_PARTICLES)
+      m.particles.splice(0, m.particles.length - ARCADE_FX_MAX_PARTICLES);
+  }
+  const label = event.label ? event.label(state, count, delta) : defaultLabel(event.kind, count, delta);
+  const size = feelHitStop(rule, state as object, { count, delta, label });
+  if (size && hitStopMayStart(now, m.holdAt)) {
+    const ms = hitStopMs(size, { still, lite });
+    if (ms > 0) {
+      m.holdAt = now;
+      m.holdMs = ms;
+      m.holdTake = true;
+    }
+  }
+}
+
+let holdCanvasFactory: (() => HTMLCanvasElement | OffscreenCanvas) | null = null;
+/** Checks: where the hit-stop's copy is made (Node has no document); null restores the page's own canvases. */
+export function setArcadeFxHoldCanvas(factory: (() => HTMLCanvasElement | OffscreenCanvas) | null): void {
+  holdCanvasFactory = factory;
+}
+
+/** One reusable copy of a canvas per canvas (the hit-stop's held picture); null where none can be made. */
+const holdCopies = new WeakMap<object, { canvas: HTMLCanvasElement | OffscreenCanvas; ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D }>();
+function takeHold(ctx: CanvasRenderingContext2D): CanvasImageSource | null {
+  const source = ctx.canvas as HTMLCanvasElement | OffscreenCanvas | undefined;
+  if (!source || !source.width || !source.height) return null;
+  let copy = holdCopies.get(source);
+  if (!copy) {
+    let canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
+    if (holdCanvasFactory) canvas = holdCanvasFactory();
+    else if (typeof document !== "undefined") canvas = document.createElement("canvas");
+    else if (typeof OffscreenCanvas !== "undefined") canvas = new OffscreenCanvas(1, 1);
+    const c = canvas?.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null | undefined;
+    if (!canvas || !c) return null;
+    copy = { canvas, ctx: c };
+    holdCopies.set(source, copy);
+  }
+  if (copy.canvas.width !== source.width) copy.canvas.width = source.width;
+  if (copy.canvas.height !== source.height) copy.canvas.height = source.height;
+  copy.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  copy.ctx.clearRect(0, 0, source.width, source.height);
+  copy.ctx.drawImage(source, 0, 0);
+  return copy.canvas;
+}
+
+/** Diagnostics for checks: whether a hit-stop is holding the picture on this canvas for one game, and its length. */
+export function arcadeFxHoldStats(ctx: object, game: string): { holding: boolean; ms: number } {
+  const m = memories.get(ctx)?.get(game);
+  if (!m) return { holding: false, ms: 0 };
+  const age = clock() - m.holdAt;
+  return { holding: age >= 0 && age < m.holdMs && m.holdImage !== null, ms: m.holdMs };
 }
 
 /** A miss: the red edge pulse, and a puff where it happened when the game names the place. */
@@ -1355,6 +1474,33 @@ function drawParticle(
   const s = p.size;
   ctx.fillStyle = p.colour;
   ctx.strokeStyle = p.colour;
+  if (p.shape === "spark") {
+    // A streak along the flight: its tail where it was a moment ago, thinning as it fades.
+    const vy = p.vy + p.gravity * age;
+    const speed = Math.hypot(p.vx, vy) || 1;
+    const len = s * 1.6;
+    ctx.lineWidth = Math.max(1, s * 0.28);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - (p.vx / speed) * len, y - (vy / speed) * len);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    return;
+  }
+  if (p.shape === "shard") {
+    // A tumbling splinter: a thin triangle turning as it falls.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(p.spin * age);
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s * 0.55, s * 0.7);
+    ctx.lineTo(-s * 0.45, s * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   switch (shape) {
     case "pixel":
       ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.ceil(s), Math.ceil(s));
@@ -1735,7 +1881,23 @@ export function arcadeFx<S extends { tick: number }>(
   }
   const view = viewOf(spec, size);
   const shakeAge = now - m.shakeAt;
-  if (!still && shakeAge >= 0 && shakeAge < m.shakeMs) {
+  // Hit-stop (lane C): while a hold runs, the canvas shows the moment's frame again; the game runs on underneath.
+  const holdAge = now - m.holdAt;
+  const held = m.holdImage;
+  if (!still && held && !m.holdTake && holdAge >= 0 && holdAge < m.holdMs) {
+    const c = ctx as CanvasRenderingContext2D;
+    c.save();
+    try {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+      c.drawImage(held, 0, 0);
+    } catch {
+      drawWorld();
+    } finally {
+      c.restore();
+    }
+  } else if (!still && shakeAge >= 0 && shakeAge < m.shakeMs) {
     const fade = 1 - shakeAge / m.shakeMs;
     const dx = Math.sin(shakeAge * 0.11) * ARCADE_FX_SHAKE_PX * fade * view.sx;
     const dy = Math.cos(shakeAge * 0.13) * ARCADE_FX_SHAKE_PX * fade * 0.6 * view.sy;
@@ -1747,6 +1909,16 @@ export function arcadeFx<S extends { tick: number }>(
       ctx.restore();
     }
   } else drawWorld();
+  if (m.holdTake) {
+    // The moment's frame, kept for the hold (the world only: the effects are painted live on top).
+    m.holdTake = false;
+    try {
+      m.holdImage = takeHold(ctx);
+    } catch {
+      m.holdImage = null;
+    }
+    if (!m.holdImage) m.holdMs = 0;
+  }
   ctx.save();
   try {
     ctx.translate(view.ox, view.oy);
