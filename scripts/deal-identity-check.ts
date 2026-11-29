@@ -176,7 +176,8 @@ tasks.push({
     // Changed with Joe's approval, 27 Nov 2026 (D6's twelve re-applied on top of D5's at D6's merge of main after #485): 72 + 12 = 84.
     // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): breakerPreOvercharge, 85.
     // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): matchupPreOvercharge, 86.
-    ok(names.size === 86, `86 era switches (${names.size})`);
+    // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13): skylinePreOvercharge, 87.
+    ok(names.size === 87, `87 era switches (${names.size})`);
   },
 });
 

@@ -185,9 +185,9 @@ ok(perfectDrop.trimRun === 0 && perfectDrop.perfects > 0, "a perfect drop restar
 /* 4. What rooms deal. */
 section("4. Rooms deal skylineRev 11");
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the next three lines read skylineRev 12.
-ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 12");
-ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V12, "LIVE_BANDS lists skylineRev 12 with its spec");
-ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V12 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is skylineRev 12's");
+ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS + 1 && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 13"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 1, "LIVE_BANDS lists skylineRev 13 with its spec"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(ARCADE_STANDARD.skyline.spec.rev === 13 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 13's (skylineRev 12's kept)"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
 ok(JSON.stringify(SKYLINE_STD_SPEC_V11.parts) === JSON.stringify(SKYLINE_STD_SPEC_V10.parts), "the parts are skylineRev 10's");
 ok(SKYLINE_STD_SPEC_V11.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts sum to 200");
 

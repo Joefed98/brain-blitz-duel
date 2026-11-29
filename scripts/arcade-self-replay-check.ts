@@ -1427,6 +1427,8 @@ const GAMES: Game[] = [
   { key: "breaker/overcharge", game: breakerGameFor(BRK_REV_OVERCHARGE), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, BRK_REV_OVERCHARGE), seedFor: (n: number) => breakerLevelDealSeed("normal", n) },
   // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): matchupRev 15, appended last.
   { key: "matchup/overcharge", game: matchupGameFor(MATCHUP_REV_OVERCHARGE), checkpoint: matchupCheckpoint, mode: "events", rate: 40, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_OVERCHARGE) },
+  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13): skylineRev 13, appended last.
+  { key: "skyline/overcharge", game: skylineGameFor(13), checkpoint: skylineCheckpoint, mode: "taps", rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 13) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

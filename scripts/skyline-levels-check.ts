@@ -103,7 +103,7 @@ const deal = (n: number, level?: SkylineLevel) => {
     ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(SKYLINE_V12_LEVEL_RULES[level]).sort()), `${level}: gameLevels.ts mirrors the sim's dealt SKYLINE_V12_LEVEL_RULES`);
     const p = deal(3, level);
     const normalDeal = deal(3);
-    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS, `${level}: the deal stamps level "${level}" on skylineRev 12`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12)
+    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 1, `${level}: the deal stamps level "${level}" on skylineRev 13`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
     ok(p.type === "skyline" && normalDeal.type === "skyline" && p.seed === normalDeal.seed, `${level}: the same seed as Normal's deal for the room seed`);
     const s = skylineGameFor(SKYLINE_REV_LIVES, level).init(p.type === "skyline" ? p.seed : 1);
     ok(s.lvl === SKYLINE_LEVEL_CODE[level] && s.lives === r.lives, `${level}: the state carries its code and ${r.lives} lives`);
