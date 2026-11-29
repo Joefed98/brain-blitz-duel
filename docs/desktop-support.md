@@ -413,6 +413,28 @@ and 16.9 ms, turned 16.7 and 16.7 ms.
 
 The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
 
+### Only the geometry turns: sprites with an obvious up stay upright (Joe, 29 Nov 2026; every turned game)
+
+A turned board turns the gameplay geometry (the course, paths, flight lines). Everything else reads upright: all text and
+numbers (`uprightText.ts`, as before) and anything with an obvious "up" that is not play geometry (characters and figures,
+icons, signs, meters, buttons, badges, HUD elements drawn in the world), which `src/lib/arcade/uprightSprites.ts` turns back
+about its own anchor (`withUprightSprites` set by the stage for one draw; `uprightSprite(ctx, cx, cy, draw)` around a
+sprite; `figureStance` for a figure that follows a line). Hit areas and play are unchanged; nothing is drawn differently
+with no turn (landscape-check section 11, which fails with the turn-back removed). Per game, what is re-oriented, and what
+is deliberately left turned:
+
+- **Crazy Golf:** re-oriented: the cup flag (pole, pennant), the castle gatehouse's roof flag and the towers' pennants and the
+  gate arch's pennant (legacy courses), the Captain (head up on screen beside the ball, mirrored for a shot to the screen's
+  left; the ball and the aim line are where they were), the power pill's backing (earlier) and every text. Left turned
+  (course geometry or no up): the course, walls, ramps and chevrons, windmill house and sails, tunnels, loops, bridges, water,
+  sand, boulders, planters, the ball and the rubber band.
+- **Meteor:** re-oriented: the CRT's scanlines (they run across the world so they stay horizontal on the turned screen; every
+  Retro screen draws them through `retroScreen`) and every text. Left turned: the comet's path and head, the stars, the
+  wormholes (symmetric), the lit rocks (their light and their 2 x 1 footprints are part of the board's geometry, and rocks
+  must agree with each other), the lanes and grid.
+- **Orbit (when built):** the fuel meter goes to the panel upright, SET CHECKPOINT is an upright button outside the rotor,
+  the rocket's flame and the planets' spheres follow the flight; to be listed here with its PR.
+
 ### Crazy Golf on the landscape board (lane F, PR 3b, 29 Nov 2026; Joe: yes, 29 Nov 2026)
 
 `minigolf: { mode: "tall", landscape: {} }`: offered with **no turning keys** (`landscape.keys` is now optional in
