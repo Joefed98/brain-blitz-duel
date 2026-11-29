@@ -379,11 +379,9 @@ export function gameFx(kind: GameFxKind, target: Element | null | undefined, opt
     if (options.delayMs) window.setTimeout(fire, options.delayMs);
     else fire();
   }
-  // The game-feel pilot (lane C, lib/feel/domFeel.ts): a pilot game's combo adds streak sparks and, on big steps, a
-  // hit-stop. Nothing outside a live pilot board (Ascend today) changes.
-  if (kind === "combo" && options.inGame !== false) {
-    domComboFeel(el, animation, clampCount(options.count), plan.variant, (at, n) => sparks(at, n, "gold", "streak"));
-  }
+  // The game-feel pilot (lane C, lib/feel/domFeel.ts): a pilot game's combo adds streak sparks. Nothing outside a
+  // live pilot board (Ascend today) changes.
+  if (kind === "combo" && options.inGame !== false) domComboFeel(el, plan.variant, (at, n) => sparks(at, n, "gold", "streak"));
   return animation;
 }
 
@@ -426,15 +424,9 @@ function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" 
     // An even spread with a fixed twist: the same call draws the same sparks.
     const angle = (i / n) * Math.PI * 2 + 0.4;
     const r = reach * (0.7 + 0.3 * ((i * 7) % 5) / 4);
-    // A streak (the game-feel pilot): a thin line pointing along its flight, flying further and faster.
+    // A streak (the game-feel pilot; its size in lib/feel/feel.css): a thin line along its flight, further and faster.
     const streak = shape === "streak";
-    if (streak) {
-      p.dataset["shape"] = "streak";
-      p.style.width = "2px";
-      p.style.height = "12px";
-      p.style.left = "-1px";
-      p.style.top = "-6px";
-    }
+    if (streak) p.dataset["shape"] = "streak";
     const turn = streak ? ` rotate(${((angle * 180) / Math.PI + 90).toFixed(1)}deg)` : "";
     const far = streak ? r * 1.35 : r;
     host.appendChild(p);

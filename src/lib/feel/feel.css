@@ -1,0 +1,12 @@
+/*
+ * The game-feel kit's styles (lane C, stage 2c; imported once from src/styles.css). Tokens only (DESIGN.md).
+ */
+
+/* A streak spark (the kit's particle layer, lib/fx/kit.ts sparks with shape "streak"): a thin line along its flight. */
+.fx-kit-spark[data-shape="streak"] {
+  left: -1px;
+  top: -6px;
+  width: 2px;
+  height: 12px;
+  border-radius: var(--jz-round);
+}

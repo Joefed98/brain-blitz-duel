@@ -6,10 +6,10 @@
  *  2. Hit-stop timing: the sizes, half on reduced effects, none under reduced motion, the gap between holds.
  *  3. The arcade layer (real arcadeFx on @napi-rs/canvas): off a live board nothing is added (no feel particles, no
  *     hold, the world drawn every frame: replays, reveals, demos and checks draw as before); on a live board a pilot's
- *     big moment holds the picture (the moment's frame, the world not drawn) for exactly its length and then draws
- *     the world again, adds its burst, never holds twice within the gap, never under reduced motion, and a game
- *     outside the pilot gets nothing; drawing never changes state.
- *  4. The page-element pilot (Ascend): the plan per variant, the play-area test, and streaks only on a live pilot board.
+ *     mid-run moment adds its burst and never holds (Joe's review, 29 Nov 2026: play never looks frozen); the run's
+ *     end, noted by the real arcadeFeedback, holds the picture (the world not drawn) for exactly its length and then
+ *     draws again; a game outside the pilot gets nothing; never under reduced motion; drawing never changes state.
+ *  4. The page-element pilot (Ascend): streaks per variant, the play-area test, only on a live pilot board, no hold.
  *
  *   bun scripts/feel-check.ts
  */
@@ -18,6 +18,8 @@ import { createCanvas } from "@napi-rs/canvas";
 
 let reduce = false;
 (globalThis as { window?: unknown }).window ??= {};
+// The real arcadeFeedback announces its moments as window events; nothing listens here.
+Object.assign(globalThis.window as object, { dispatchEvent: () => true, addEventListener() {}, removeEventListener() {} });
 (globalThis.window as { matchMedia?: unknown }).matchMedia = () => ({
   get matches() {
     return reduce;
@@ -32,6 +34,8 @@ const { FEEL_PILOT_GAMES, isFeelPilot, domPilotOf, DOM_PILOT_AREAS } = await imp
 const H = await import("../src/lib/feel/hitStop");
 const { forceFeelLive } = await import("../src/lib/feel/live");
 const D = await import("../src/lib/feel/domFeel");
+const R = await import("../src/lib/feel/runEnd");
+const { arcadeFeedback } = await import("../src/lib/fx/arcade");
 
 let failures = 0;
 function check(ok: boolean, what: string): void {
@@ -87,13 +91,20 @@ const spec = (game: string): Parameters<typeof fx.arcadeFx<S>>[1] => ({
   ],
 });
 
-/** Runs frames 16 ms apart; `shade` is the world colour drawn each frame (it changes, so a held frame shows). */
-function run(game: string, live: boolean, frames: (S & { shade: number })[]) {
+/**
+ * Runs frames 16 ms apart; `shade` is the world colour drawn each frame (it changes, so a held frame shows). With
+ * `endAt`, the game's real observer (arcadeFeedback) sees the run over from that frame, before it is drawn, as the
+ * stages call it.
+ */
+function run(game: string, live: boolean, frames: (S & { shade: number })[], endAt = Infinity) {
   forceFeelLive(live);
+  R.resetRunEndForTest();
+  const feedback = arcadeFeedback({ game });
   const canvas = createCanvas(W, HGT);
   const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
   const out: { drew: boolean; pixel: number; holding: boolean; particles: number }[] = [];
-  for (const f of frames) {
+  frames.forEach((f, i) => {
+    feedback(f, i >= endAt);
     const before = JSON.stringify(f);
     let drew = false;
     fx.arcadeFx(ctx, spec(game), f, () => {
@@ -105,42 +116,48 @@ function run(game: string, live: boolean, frames: (S & { shade: number })[]) {
     const px = (ctx as unknown as { getImageData: (x: number, y: number, w: number, h: number) => { data: Uint8ClampedArray } }).getImageData(2, 2, 1, 1).data[0]!;
     out.push({ drew, pixel: px, holding: fx.arcadeFxHoldStats(ctx, game).holding, particles: fx.arcadeFxStats(ctx, game).particles });
     now += 16;
-  }
+  });
   forceFeelLive(null);
   return out;
 }
 const frames = (rowsAt: number, wallAt = Infinity) =>
   Array.from({ length: 14 }, (_, i) => ({ tick: i + 1, rows: i >= rowsAt ? 1 : 0, walls: i >= wallAt ? 1 : 0, shade: 40 + i * 10 }));
 
-const off = run("breaker", false, frames(2));
-check(off.every((f) => f.drew && !f.holding), "off a live board: the world is drawn every frame, no hold");
+const off = run("breaker", false, frames(2), 6);
+check(off.every((f) => f.drew && !f.holding), "off a live board: the world is drawn every frame, no hold, even at the run's end");
 const offParticles = off[2]!.particles;
-const on = run("breaker", true, frames(2));
-check(on[2]!.drew && on[2]!.particles > offParticles, `live: the moment's frame drawn and its burst added (${on[2]!.particles} vs ${offParticles} particles)`);
-const heldFrames = on.slice(3).filter((f) => f.holding);
-const expectHeld = Math.ceil(H.HIT_STOP_MS.big / 16);
-check(on[2]!.holding && heldFrames.length >= expectHeld - 1 && heldFrames.length <= expectHeld, `live: holds ${heldFrames.length} frames (${H.HIT_STOP_MS.big} ms at 16 ms)`);
-check(heldFrames.every((f) => !f.drew && f.pixel === on[2]!.pixel), "while held: the world is not drawn and the moment's frame shows");
-const after = on.slice(3 + heldFrames.length);
-check(after.length > 0 && after.every((f) => f.drew && !f.holding && f.pixel !== on[2]!.pixel), "after the hold: the world is drawn again, as it now is");
+const mid = run("breaker", true, frames(2));
+check(mid.every((f) => f.drew && !f.holding), "live, mid-run: a row clear never holds the picture");
+check(mid[2]!.particles > offParticles, `live, mid-run: the row clear adds its burst (${mid[2]!.particles} vs ${offParticles} particles)`);
 
-const twice = run("breaker", true, frames(2, 4));
-check(twice.slice(3).filter((f) => f.holding).length <= expectHeld, "a second big moment inside the gap does not hold again");
+const ended = run("breaker", true, frames(Infinity, 6), 6);
+const expectHeld = Math.ceil(H.HIT_STOP_MS[R.RUN_END_HOLD] / 16);
+const heldFrames = ended.slice(7).filter((f) => f.holding);
+check(ended.slice(0, 6).every((f) => f.drew && !f.holding), "live: no hold before the run ends");
+check(ended[6]!.drew && ended[6]!.holding, "the run's end: its frame is drawn and the hold starts");
+check(heldFrames.length >= expectHeld - 1 && heldFrames.length <= expectHeld, `the run's end holds ${heldFrames.length} frames (${H.HIT_STOP_MS[R.RUN_END_HOLD]} ms at 16 ms)`);
+check(heldFrames.every((f) => !f.drew && f.pixel === ended[6]!.pixel), "while held: the world is not drawn and the end frame shows");
+const after = ended.slice(7 + heldFrames.length);
+check(after.length > 0 && after.every((f) => f.drew && !f.holding), "after the hold: the world is drawn again");
+check(ended.filter((f, i) => i > 6 && f.holding).length === heldFrames.length, "the run's end holds once");
 
-const outsider = run("rally", true, frames(2));
-check(outsider.every((f) => f.drew && !f.holding) && outsider[2]!.particles === offParticles, "a game outside the pilot: nothing added");
+const outsider = run("rally", true, frames(2), 6);
+check(outsider.every((f) => f.drew && !f.holding) && outsider[2]!.particles === offParticles, "a game outside the pilot: nothing added, no hold at its end");
+
+R.resetRunEndForTest();
+R.noteRunEnd("breaker", 1000);
+check(!R.takeRunEnd("breaker", 1000 + R.RUN_END_NOTE_MS + 1), "a stale run-end note is dropped");
 
 reduce = true;
-const calm = run("breaker", true, frames(2));
-check(calm.every((f) => f.drew && !f.holding) && calm[2]!.particles === run("breaker", false, frames(2))[2]!.particles, "reduced motion: no hold and no feel particles");
+const calm = run("breaker", true, frames(2, 6), 6);
+const calmOff = run("breaker", false, frames(2, 6), 6);
+check(calm.every((f) => f.drew && !f.holding) && calm[2]!.particles === calmOff[2]!.particles, "reduced motion: no hold and no feel particles");
 reduce = false;
 
 /* 4. the page-element pilot */
 section("4. the page-element pilot (Ascend)");
-check(D.domComboPlan(1, "full").streaks === D.DOM_COMBO_STREAKS && D.domComboPlan(1, "full").holdMs === 0, "a first combo: streaks, no hold");
-check(D.domComboPlan(D.DOM_HIT_STOP_FROM, "full").holdMs === H.HIT_STOP_DOM_MS, `from step ${D.DOM_HIT_STOP_FROM}: a ${H.HIT_STOP_DOM_MS} ms hold`);
-check(D.domComboPlan(3, "lite").streaks === Math.ceil(D.DOM_COMBO_STREAKS / 2) && D.domComboPlan(3, "lite").holdMs === Math.round(H.HIT_STOP_DOM_MS / 2), "lite: half the streaks, half the hold");
-check(["reduced", "calm"].every((v) => { const p = D.domComboPlan(3, v as "reduced"); return p.streaks === 0 && p.holdMs === 0; }), "reduced motion and calm: neither");
+check(D.domComboStreaks("full") === D.DOM_COMBO_STREAKS && D.domComboStreaks("lite") === Math.ceil(D.DOM_COMBO_STREAKS / 2), "streaks: full, lite half");
+check(D.domComboStreaks("reduced") === 0 && D.domComboStreaks("calm") === 0, "reduced motion and calm: none");
 
 const { Window } = await import("happy-dom");
 const win = new Window();
@@ -151,13 +168,13 @@ const other = doc.getElementById("other") as unknown as HTMLElement;
 check(domPilotOf(disc) === "numhunt" && domPilotOf(other) === null, "the play-area test: Ascend's arena only");
 let burst = 0;
 forceFeelLive(true);
-const played = D.domComboFeel(disc, undefined, 1, "full", (_el, n) => (burst += n));
-check(played !== null && burst === D.DOM_COMBO_STREAKS, "live Ascend combo: streaks drawn through the kit");
+check(D.domComboFeel(disc, "full", (_el, n) => (burst += n)) === D.DOM_COMBO_STREAKS && burst === D.DOM_COMBO_STREAKS, "live Ascend combo: streaks drawn through the kit");
 burst = 0;
-check(D.domComboFeel(other, undefined, 1, "full", (_el, n) => (burst += n)) === null && burst === 0, "another game's combo: nothing");
+check(D.domComboFeel(other, "full", (_el, n) => (burst += n)) === null && burst === 0, "another game's combo: nothing");
 forceFeelLive(false);
-check(D.domComboFeel(disc, undefined, 1, "full", (_el, n) => (burst += n)) === null && burst === 0, "off a live board (replay, reveal, demo): nothing");
+check(D.domComboFeel(disc, "full", (_el, n) => (burst += n)) === null && burst === 0, "off a live board (replay, reveal, demo): nothing");
 forceFeelLive(null);
+check(!("hold" in D) && !("DOM_HIT_STOP_FROM" in D), "no hold on a page-element combo");
 await win.happyDOM.close();
 
 restoreClock();

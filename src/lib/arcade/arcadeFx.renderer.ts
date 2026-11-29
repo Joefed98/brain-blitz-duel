@@ -33,7 +33,8 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { retroTextFloorFor } from "./retroScale";
 import { edgelessGame } from "./success.renderer";
-import { arcadeFeelRule, feelHitStop, type FeelParticle } from "@/lib/feel/arcadeFeel";
+import { arcadeFeelRule, type FeelParticle } from "@/lib/feel/arcadeFeel";
+import { RUN_END_HOLD, takeRunEnd } from "@/lib/feel/runEnd";
 import { hitStopMayStart, hitStopMs } from "@/lib/feel/hitStop";
 import { feelLive } from "@/lib/feel/live";
 
@@ -1155,7 +1156,7 @@ function observe<S extends { tick: number }>(
       if (event.minDelta !== undefined && after - before < event.minDelta) return;
       if (event.when && !event.when(state)) return;
       spawn(m!, spec, event, state, after, after - before, now, still);
-      feelSpawn(ctx, m!, spec, event, state, after, after - before, now, still);
+      feelSpawn(ctx, m!, spec, event, state, now, still);
     });
     (spec.misses ?? []).forEach((miss, i) => {
       const before = m!.missCounts[i] ?? 0;
@@ -1165,6 +1166,7 @@ function observe<S extends { tick: number }>(
       spawnMiss(m!, miss.at?.(state, (m!.last as S | null) ?? null), now);
     });
   }
+  feelRunEnd(ctx, m, spec.game, now, still);
   m.tick = state.tick;
   m.counts = counts;
   m.missCounts = missCounts;
@@ -1176,8 +1178,7 @@ function observe<S extends { tick: number }>(
 export const FEEL_BURST_MAX = 16;
 
 /**
- * The pilot games' feel on a moment (lane C, lib/feel/arcadeFeel.ts): a burst of sparks or shards and, on big
- * moments, a hit-stop. Only on a live board (lib/feel/live.ts: never a replay, reveal, demo, tile or check frame), so
+ * The pilot games' feel on a moment (lane C, lib/feel/arcadeFeel.ts): a burst of sparks or shards. Only on a live board (lib/feel/live.ts: never a replay, reveal, demo, tile or check frame), so
  * every one of those draws exactly as before. Display only.
  */
 function feelSpawn<S>(
@@ -1186,8 +1187,6 @@ function feelSpawn<S>(
   spec: ArcadeFxSpec<S>,
   event: ArcadeFxEvent<S>,
   state: S,
-  count: number,
-  delta: number,
   now: number,
   still: boolean,
 ): void {
@@ -1199,7 +1198,6 @@ function feelSpawn<S>(
   const point = event.at?.(state) ?? { x: spec.width / 2, y: spec.height / 2 };
   const colour = event.colour?.(state) ?? theme.highlight;
   const seed = (m.seed = (m.seed + 1) | 0);
-  const lite = arcadeReducedEffects();
   if (rule.burst) {
     const n = Math.min(FEEL_BURST_MAX, rule.burst.n);
     const shard = rule.burst.shape === "shard";
@@ -1223,16 +1221,20 @@ function feelSpawn<S>(
     if (m.particles.length > ARCADE_FX_MAX_PARTICLES)
       m.particles.splice(0, m.particles.length - ARCADE_FX_MAX_PARTICLES);
   }
-  const label = event.label ? event.label(state, count, delta) : defaultLabel(event.kind, count, delta);
-  const size = feelHitStop(rule, state as object, { count, delta, label });
-  if (size && hitStopMayStart(now, m.holdAt)) {
-    const ms = hitStopMs(size, { still, lite });
-    if (ms > 0) {
-      m.holdAt = now;
-      m.holdMs = ms;
-      m.holdTake = true;
-    }
-  }
+}
+
+/**
+ * The hit-stop (lib/feel/hitStop.ts), only on the frame a pilot run ends (runEnd.ts: arcadeFeedback's first `over`),
+ * when no input can matter any more; never during play. Live boards only, none under reduced motion.
+ */
+function feelRunEnd(ctx: object, m: Memory, game: string, now: number, still: boolean): void {
+  if (!takeRunEnd(game) || still) return;
+  if (!feelLive((ctx as { canvas?: unknown }).canvas) || !hitStopMayStart(now, m.holdAt)) return;
+  const ms = hitStopMs(RUN_END_HOLD, { still, lite: arcadeReducedEffects() });
+  if (ms <= 0) return;
+  m.holdAt = now;
+  m.holdMs = ms;
+  m.holdTake = true;
 }
 
 let holdCanvasFactory: (() => HTMLCanvasElement | OffscreenCanvas) | null = null;

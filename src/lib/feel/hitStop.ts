@@ -1,8 +1,8 @@
 /**
- * Hit-stop (lane C, PR C1, 29 Nov 2026; Joe: visual only, big moments only). On a big moment the picture holds still
- * for a few frames, then carries on from where the game now is. The game never pauses: the sim, the clock and the
- * player's inputs run on underneath, so nothing about play, a score or a replay changes. Under reduced motion there is
- * no hold; with reduced effects (a slow phone, the battery saver) it is shorter.
+ * Hit-stop (lane C, PR C1, 29 Nov 2026; Joe: visual only). The picture holds still for a few frames. Joe's review of
+ * the same day: only on the moment a run ends (runEnd.ts), when no input can matter any more; never during play. The
+ * game never pauses: the sim, the clock and the inputs run on underneath, so nothing about play, a score or a replay
+ * changes. Under reduced motion there is no hold; with reduced effects (a slow phone, the battery saver) it is shorter.
  */
 export type HitStop = "big" | "huge";
 
@@ -12,8 +12,6 @@ export const HIT_STOP_MS: Readonly<Record<HitStop, number>> = { big: 70, huge: 1
 export const HIT_STOP_LITE_SHARE = 0.5;
 /** Two holds never come closer than this (a burst of moments holds once). */
 export const HIT_STOP_GAP_MS = 450;
-/** A page-element hold (Ascend): the piece freezes at its pop's peak this long. */
-export const HIT_STOP_DOM_MS = 70;
 
 /** The hold for a moment: 0 under reduced motion, shorter on reduced effects. */
 export function hitStopMs(size: HitStop, options: { still: boolean; lite: boolean }): number {
