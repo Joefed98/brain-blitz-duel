@@ -1,0 +1,33 @@
+/*
+ * Route transitions (Lane D, stage 11, 29 Nov 2026; src/components/transitions/routeTransitions.ts): the browser's
+ * View Transitions API crossfades the page between two screens. Light on purpose: a fade of --jz-dur-page on the
+ * root, so chrome that sits still (the tab bar, the rail, the header) is drawn from identical pixels in the old and
+ * the new screen and stays put. The script sets html[data-vt] ("fade" or "calm") just before a transition starts and
+ * removes it once it is over, so nothing here applies the rest of the time.
+ *
+ * Calm (a reduced-motion player, or Battery saver): the same crossfade shortened to --jz-dur-reduced, no other
+ * movement. Every transition ends on the new screen, fully visible (DESIGN.md rule 8). There are no keyframes of
+ * our own: the browser's default fade animations are only given a duration and an easing.
+ */
+html[data-vt]::view-transition-group(root) {
+  animation-duration: var(--jz-dur-page);
+  animation-timing-function: var(--jz-ease);
+}
+html[data-vt]::view-transition-old(root),
+html[data-vt]::view-transition-new(root) {
+  animation-duration: var(--jz-dur-page);
+  animation-timing-function: var(--jz-ease);
+}
+html[data-vt="calm"]::view-transition-group(root),
+html[data-vt="calm"]::view-transition-old(root),
+html[data-vt="calm"]::view-transition-new(root) {
+  animation-duration: var(--jz-dur-reduced);
+}
+/* Belt and braces: reduced motion is always the calm crossfade, whatever the script decided. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-vt]::view-transition-group(root),
+  html[data-vt]::view-transition-old(root),
+  html[data-vt]::view-transition-new(root) {
+    animation-duration: var(--jz-dur-reduced);
+  }
+}

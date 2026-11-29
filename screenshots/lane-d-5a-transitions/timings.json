@@ -1,0 +1,194 @@
+{
+  "transitions-375x667-dark-normal": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.17
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.4
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 4.69
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.21
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 7.73
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        1.87,
+        3.44,
+        4.92,
+        6.25,
+        7.76
+      ]
+    }
+  ],
+  "transitions-375x667-dark-reduced": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.18
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.39
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 4.75
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.26
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 7.78
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        1.79,
+        3.45,
+        4.98,
+        6.3,
+        7.81
+      ]
+    }
+  ],
+  "transitions-375x667-light-normal": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.17
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.4
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 4.71
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.11
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 7.63
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        1.87,
+        3.46,
+        4.85,
+        6.15,
+        7.66
+      ]
+    }
+  ],
+  "transitions-390x844-dark-normal": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.17
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.87
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 5.22
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.63
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 8.17
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        2.16,
+        3.94,
+        5.37,
+        6.69,
+        8.19
+      ]
+    }
+  ],
+  "transitions-390x844-dark-reduced": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.18
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.32
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 4.64
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.08
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 7.62
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        1.81,
+        3.38,
+        4.81,
+        6.14,
+        7.64
+      ]
+    }
+  ],
+  "transitions-390x844-light-normal": [
+    {
+      "label": "Home -> Games",
+      "seconds": 1.17
+    },
+    {
+      "label": "open a game's page",
+      "seconds": 3.42
+    },
+    {
+      "label": "Back to Games",
+      "seconds": 4.73
+    },
+    {
+      "label": "Games -> You",
+      "seconds": 6.17
+    },
+    {
+      "label": "You -> Home",
+      "seconds": 7.72
+    },
+    {
+      "label": "view transitions start (s into the clip)",
+      "seconds": [
+        1.85,
+        3.48,
+        4.89,
+        6.24,
+        7.74
+      ]
+    }
+  ]
+}
