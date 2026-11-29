@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 42 | 0 | 910 | 952 |
+| game event | 42 | 0 | 912 | 954 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 105 | 115 |
 | success sting | 7 | 0 | 96 | 103 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 62 | 1 | 1508 | 1571 |
+| **all** | 62 | 1 | 1510 | 1573 |
 
 ## Silent and placeholder cues
 
@@ -364,6 +364,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `shared.overchargeStart` | Overcharge's 2× window opens: a short rising charge. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeStart` | 600 | game event | `shared.overchargeStart` |
+| `shared.overchargeEnd` | The 2× window closes: a soft power-down. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeEnd` | 500 | game event | `shared.overchargeEnd` |
 | `shared.signature.solve` | The signature beat starts: 1.0 s after a puzzle's solve moment (verdict solved); after a non-arcade game with no finish state ends its run on 120 or more; 1.0 s after an arcade finish game reaches its finish; 1.0 s after an open arcade game ends a run of 120 or more on the phone's sim. [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.solve` | 600 | success sting | `shared.signature.solve` |
 | `shared.signature.fast` | As shared.signature.solve, for a solve or finish with at least half the time left (the full speed part); the beat is a little bigger. Replaces the solve cue (one or the other, never both). [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.fast` | 600 | success sting | `shared.signature.fast` |
 | `shared.perfect` | The reveal shows a stored score of 150: a short gold burst on the score (puzzle and arcade reveals). [shared.md] |  | 0–1 | recorded sound | `shared.perfect` | 500 | success sting | `shared.perfect` |
@@ -2662,6 +2664,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `crowd.swell` | effects | `crowd.swell` | 2200 |
 | `shared.help.open` | effects | `shared.help.open` | 486 |
 | `shared.help.close` | effects | `shared.help.close` | 486 |
+| `shared.overchargeStart` | effects | `shared.overchargeStart` | 600 |
+| `shared.overchargeEnd` | effects | `shared.overchargeEnd` | 500 |
 | `room.prepare` | effects | `room.prepare` | 5165 |
 | `room.prepare.flash` | effects | `room.prepare.flash` | 486 |
 | `room.round.1` | effects | `room.round.1` | 1600 |

@@ -1,5 +1,5 @@
 // Usage: node gallery-shots.cjs <origin> <outdir> <tag>
-const { chromium } = require("playwright");
+const { chromium } = require(require("node:fs").existsSync(process.cwd() + "/node_modules/playwright") ? process.cwd() + "/node_modules/playwright" : "playwright");
 const [origin, out, tag, group] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
@@ -15,7 +15,7 @@ const [origin, out, tag, group] = process.argv.slice(2);
       await page.waitForTimeout(600);
       // The section lists every game's sounds (30,000 px): the top is Lane D's groups, then the November sounds.
       const box = await target.boundingBox();
-      await page.screenshot({ path: `${out}/sounds-gallery-${group ? "commentary-" : ""}${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: group ? Math.ceil(box.height) : Math.min(h, 1000) }, fullPage: true });
+      await page.screenshot({ path: `${out}/sounds-gallery-${group ? group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" : ""}${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: group ? Math.ceil(box.height) : Math.min(h, 1000) }, fullPage: true });
       await ctx.close();
     }
   }

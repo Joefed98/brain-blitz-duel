@@ -103,6 +103,7 @@ import { takePackDeal } from "@/lib/offline/packs";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
+import { swapScreen } from "@/components/transitions/screenSwap";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -293,13 +294,16 @@ function PracticeScreen() {
     (next: PuzzleType) => {
       unlockAudio();
       setNotice(null);
-      setPageType(next);
-      pushedPage.current = true;
-      void navigate({ ...gamePageLink(next), state: (prev: unknown) => prev as never });
+      // The tile's art flies into the page, or a short crossfade under reduced motion (Lane D, components/transitions/screenSwap.ts).
+      swapScreen(() => {
+        setPageType(next);
+        pushedPage.current = true;
+        void navigate({ ...gamePageLink(next), state: (prev: unknown) => prev as never });
+      }, { id: next, direction: "open" });
     },
     [navigate],
   );
-  const closePage = useCallback(() => {
+  const shutPage = useCallback(() => {
     setNotice(null);
     setPageType(null);
     const history = (router as { history?: { back?: () => void } }).history;
@@ -310,6 +314,8 @@ function PracticeScreen() {
     }
     void navigate({ to: "/practice", search: {}, replace: true, state: (prev: unknown) => prev as never });
   }, [navigate, router]);
+  // Back flies the art home (same helper); a page with no known game just closes.
+  const closePage = useCallback(() => (pageType ? swapScreen(shutPage, { id: pageType, direction: "close" }) : shutPage()), [shutPage, pageType]);
   // A new version reloads only on the list, never mid-run (lib/appUpdate).
   useUpdateGate(practiceUpdateGate(stage));
   // The first finished round's top-up, once back on the list (after the gate above has opened).

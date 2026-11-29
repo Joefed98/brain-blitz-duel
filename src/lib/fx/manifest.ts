@@ -226,6 +226,9 @@ const ENTRIES = {
   "crowd.swell": { channel: "effects", frequency: 0, ms: 2200, url: "/sounds/crowd.swell.mp3", volume: 0.6, gapMs: 4000 },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.open.mp3", volume: 0.52 },
   "shared.help.close": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.close.mp3", volume: 0.55 },
+  // Overcharge (lane C's 2x window; Lane D, 29 Nov 2026; docs/sound-cues/overcharge.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "shared.overchargeStart": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/shared.overchargeStart.mp3", volume: 0.7, gapMs: 400 },
+  "shared.overchargeEnd": { channel: "effects", frequency: 0, ms: 500, url: "/sounds/shared.overchargeEnd.mp3", volume: 0.6, gapMs: 400 },
   "room.prepare": { channel: "effects", frequency: 0, ms: 5165, url: "/sounds/room.prepare.mp3" },
   "room.prepare.flash": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/room.prepare.flash.mp3" },
   "room.round.1": { channel: "effects", frequency: 0, ms: 1600, url: "/sounds/room.round.a.mp3" },
