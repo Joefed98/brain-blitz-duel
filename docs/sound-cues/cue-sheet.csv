@@ -1525,6 +1525,8 @@ arc_sea_waves,arc_sea_waves,Stand-in for Coral Pop's waves until the slot's own 
 arc_shape_pop,arc_shape_pop,Stand-in for Wavefront's shape pop until the slot's own file decodes [sound-wiring-nov18.md],,5–40 (per move),recorded sound,arc_shape_pop,150,game event,arc_shape_pop,
 arc_space_ambience,arc_space_ambience,Stand-in for an Orbit and Spacewalk space bed until the slot's own file decodes [sound-wiring-nov18.md],,5–40 (per move),recorded sound,arc_space_ambience,loop,game event,arc_space_ambience,
 arc_thruster,arc_thruster,Stand-in for Hover's and Orbit's thrust until the slot's own file decodes [sound-wiring-nov18.md],,5–40 (per move),recorded sound,arc_thruster,160,game event,arc_thruster,
+brand.logo,brand,"The launch screen, 650 ms in as the bolt finishes charging (LaunchSplash, sound unlocked only); and a new account's ""You’re in"" screen (SignUpFlow, once as it appears). [brand.md]",,5–40 (per move),recorded sound,brand.logo,1100,game event,brand.logo,
+brand.chime,brand,"Signing back in: the ""Signed in"" screen (SignUpFlow, once as it appears). [brand.md]",,5–40 (per move),recorded sound,brand.chime,400,game event,brand.chime,
 cards.confirm,cards,"Free Cell, Mahjong, Thirteen [cards-board-elevenlabs.md]",,5–40 (per move),recorded sound,cards.confirm,200,game event,cards.confirm,
 cards.hint,cards, [cards-board-elevenlabs.md],,5–40 (per move),recorded sound,cards.hint,200,game event,cards.hint,
 cards.hintIdle,cards, [cards-board-elevenlabs.md],,5–40 (per move),recorded sound,cards.hintIdle,200,game event,cards.hintIdle,

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { LOGO_BOX, LOGO_PATHS } from "@/components/brand/logoGeometry";
 import { logoChargeSound } from "@/lib/fx/celebrations";
+import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
 /**
  * The launch screen (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026: the earlier plan's row A1 with Joe's pick, U1a
@@ -46,13 +47,18 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
       return;
     }
     logoChargeSound();
+    // The sonic logo lands as the bolt finishes charging (silent on a cold open, as the charge is).
+    const logoTimer = window.setTimeout(playBrandLogo, LOGO_SOUND_AT_MS);
     const since = typeof performance !== "undefined" ? performance.now() : SPLASH_MIN_MS;
     const wait = Math.max(0, SPLASH_MIN_MS - since);
     let timer = window.setTimeout(() => {
       setPhase("leaving");
       timer = window.setTimeout(() => setPhase("done"), SPLASH_FADE_MS);
     }, wait);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(logoTimer);
+      window.clearTimeout(timer);
+    };
   }, [hold]);
   const done = phase === "done";
   return (

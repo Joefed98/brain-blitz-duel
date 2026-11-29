@@ -214,6 +214,9 @@ const ENTRIES = {
   "shared.ui.off": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.off.mp3", volume: 0.5, gapMs: 60 },
   "shared.ui.confirm": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.confirm.mp3", volume: 0.5, gapMs: 60 },
   "shared.ui.error": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.error.mp3", volume: 0.55, gapMs: 400 },
+  // The brand sounds (Lane D, 29 Nov 2026; docs/sound-cues/brand.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "brand.logo": { channel: "effects", frequency: 0, ms: 1100, url: "/sounds/brand.logo.mp3", volume: 0.9, gapMs: 3000 },
+  "brand.chime": { channel: "effects", frequency: 0, ms: 400, url: "/sounds/brand.chime.mp3", volume: 0.8, gapMs: 1000 },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.open.mp3", volume: 0.52 },
   "shared.help.close": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.close.mp3", volume: 0.55 },
   "room.prepare": { channel: "effects", frequency: 0, ms: 5165, url: "/sounds/room.prepare.mp3" },

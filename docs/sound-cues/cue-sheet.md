@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 23 | 0 | 905 | 928 |
+| game event | 23 | 0 | 907 | 930 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 105 | 115 |
 | success sting | 1 | 0 | 96 | 97 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 37 | 1 | 1503 | 1541 |
+| **all** | 37 | 1 | 1505 | 1543 |
 
 ## Silent and placeholder cues
 
@@ -2408,6 +2408,13 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `arc_thruster` | Stand-in for Hover's and Orbit's thrust until the slot's own file decodes [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `arc_thruster` | 160 | game event | `arc_thruster` |
 
+### brand
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `brand.logo` | The launch screen, 650 ms in as the bolt finishes charging (LaunchSplash, sound unlocked only); and a new account's "You’re in" screen (SignUpFlow, once as it appears). [brand.md] |  | 5–40 (per move) | recorded sound | `brand.logo` | 1100 | game event | `brand.logo` |
+| `brand.chime` | Signing back in: the "Signed in" screen (SignUpFlow, once as it appears). [brand.md] |  | 5–40 (per move) | recorded sound | `brand.chime` | 400 | game event | `brand.chime` |
+
 ### cards
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -2610,6 +2617,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.ui.off` | effects | `shared.ui.off` | 110 |
 | `shared.ui.confirm` | effects | `shared.ui.confirm` | 130 |
 | `shared.ui.error` | effects | `shared.ui.error` | 130 |
+| `brand.logo` | effects | `brand.logo` | 1100 |
+| `brand.chime` | effects | `brand.chime` | 400 |
 | `shared.help.open` | effects | `shared.help.open` | 486 |
 | `shared.help.close` | effects | `shared.help.close` | 486 |
 | `room.prepare` | effects | `room.prepare` | 5165 |
