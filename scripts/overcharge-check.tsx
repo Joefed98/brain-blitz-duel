@@ -110,9 +110,9 @@ const layerRef = { current: document.getElementById("layer") };
 await act(async () => root.render(React.createElement(React.Fragment, null, React.createElement(ScreenEdge), React.createElement(OverchargePill, { layer: layerRef }))));
 const holds: string[] = [];
 const offHold = E.onEdgeHold((e) => holds.push(`${e.tone}:${e.mode}`));
+// Lane D's sounds go through soundCue (src/lib/fx/soundCues.ts), announced as "duelz-sound" events.
 const cues: string[] = [];
-const playCue = sound.playCueSlot;
-void playCue;
+window.addEventListener("duelz-sound", (e) => cues.push((e as CustomEvent<{ cue: string }>).detail.cue));
 
 async function run(game: string, ticks: number[], oc: { from: number; to: number } | undefined, overAt = Infinity) {
   const observe = arcadeFeedback({ game });
@@ -140,6 +140,7 @@ const pill = () => document.querySelector<HTMLElement>(".feel-oc-pill");
 check(pill()?.dataset["phase"] === "warn" && pill()?.textContent?.includes("2×") === true && pill()?.textContent?.includes("OVERCHARGE") === true, "the pill shows from the warning: 2× OVERCHARGE");
 await run("breaker", [1001, 1240], w);
 check(holds.join() === "gold:build,gold:on", "the window: the steady gold edge");
+check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart", "…and lane D's opening sound, once");
 check(document.querySelector<HTMLElement>(".feel-edge-hold")?.dataset["mode"] === "on", "…held on the shared edge");
 const bar = document.querySelector<HTMLElement>(".feel-oc-bar");
 check(bar?.style.transform === "scaleX(0.500)", `the bar drains (half the window left: ${bar?.style.transform})`);
@@ -152,6 +153,7 @@ const peaks = ending?.frames.filter((k) => k.opacity === 0.9).length ?? 0;
 check(holds.at(-1) === "gold:ending" && peaks === 3 && ending?.frames.at(-1)?.opacity === 0 && ending.options.duration === 1500, `the last 1.5 s: three slow bright–dim pulses, then off (${peaks} peaks)`);
 await run("breaker", [1481], w);
 check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && !pill(), "the end: the power-down haptic, the edge off, the pill gone");
+check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart,shared.overchargeEnd", "…and lane D's closing sound, once");
 
 fresh();
 reduced = true;
@@ -179,8 +181,9 @@ sound.hushForDemo(true);
 E.edgeHold("gold", "on");
 sound.hushForDemo(false);
 check(holds.length === 0, "an intro demo: the edge holds nothing");
-check(sound.playCueSlot("shared.overchargeStart") === false && sound.playCueSlot("shared.overchargeEnd") === false, "the sound slots are asked for and silent until lane D's files");
-void cues;
+cues.length = 0;
+await run("breaker", [800, 950, 1001, 1481], undefined);
+check(!cues.some((c) => c.startsWith("shared.overcharge")), "no Overcharge sound on a round without a window");
 
 offHold();
 forceFeelLive(null);

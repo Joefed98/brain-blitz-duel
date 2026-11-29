@@ -4,16 +4,16 @@
  * observer (lib/fx/arcade.ts) hands each frame here, and this turns the ticks into moments:
  *
  *  - 1.5 s before (OC_WARN_TICKS): the charge haptic and the shared edge's gold glow building up;
- *  - the window (8 s): the edge's steady gold glow, the start's sound slot (shared.overchargeStart, a placeholder from
- *    lane D: silent until it has a file), and the "2× OVERCHARGE" pill with a draining bar (components/fx/
+ *  - the window (8 s): the edge's steady gold glow, the opening sound (lane D's shared.overchargeStart, 0.6 s, through
+ *    soundCue: silent-safe, mute and volume respected), and the "2× OVERCHARGE" pill with a draining bar (components/fx/
  *    OverchargePill.tsx);
  *  - its last 1.5 s (OC_END_TICKS): three slow bright–dim pulses on the edge, then off (reduced motion: three gentle
- *    steps), and at the end a soft power-down haptic and shared.overchargeEnd's slot.
+ *    steps), and at the end a soft power-down haptic and the closing sound (lane D's shared.overchargeEnd, 0.5 s).
  *
  * Only on a live board (live.ts, and the haptics' and the edge's own gates): never in a demo, a replay or a reveal. It
  * reads the state and never writes it.
  */
-import { playCueSlot } from "@/lib/sound";
+import { soundCue } from "@/lib/fx/soundCues";
 import { edgeHold } from "./edge";
 import { feelCharge, feelPowerDown } from "./feelHaptics";
 import { feelLive } from "./live";
@@ -67,12 +67,12 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
         edgeHold("gold", "build");
       } else if (phase === "on") {
         edgeHold("gold", "on");
-        playCueSlot("shared.overchargeStart");
+        soundCue("shared.overchargeStart");
       } else if (phase === "ending") edgeHold("gold", "ending");
       else if (phase === "idle") {
         if (was === "ending" || was === "on") {
           feelPowerDown();
-          playCueSlot("shared.overchargeEnd");
+          soundCue("shared.overchargeEnd");
         }
         edgeHold("gold", "off");
       }
