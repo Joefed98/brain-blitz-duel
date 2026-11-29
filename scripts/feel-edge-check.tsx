@@ -75,6 +75,16 @@ check(same(E.edgeRect(R(0, 0, 375, 667), R(0, 60, 375, 607), false), { x: 0, y: 
 check(same(E.edgeRect(R(0, 0, 390, 844), null, false), { x: 0, y: 0, w: 390, h: 844 }), "no stage either: still the whole screen");
 check(same(E.edgeRect(R(0, 0, 1366, 768), R(493, 20, 420, 748), true), { x: 493, y: 20, w: 420, h: 748 }), "a computer: a full rectangle round the game column, top included");
 
+// The crackle on the top edge (over the header) keeps to the very edge.
+{
+  const X = await import("../src/lib/feel/crackle");
+  let deepest = 0;
+  for (let seed = 1; seed <= 300; seed++)
+    for (const step of [X.CRACKLE_STEPS.overload, X.CRACKLE_STEPS.lightning])
+      for (const line of X.crackleStrike(seed * 7919, 375, 667, 0, step).lines) for (const p of line) deepest = Math.max(deepest, p.y);
+  check(deepest <= X.TOP_INWARD_MAX + X.TOP_BRANCH_MAX + 6, `top-edge strikes stay within ${Math.round(deepest)} px of the top (the header reads through)`);
+}
+
 /* 2. the API, through the real layer */
 document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div data-game-stage data-box="stage"></div>`;
 const root = createRoot(document.getElementById("mount")!);
