@@ -64,7 +64,7 @@ export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
       <div ref={layer} className="fx-layer" aria-hidden="true" />
       <ComboCharge layer={layer} />
       <SurgePulse />
-      <ScreenEdge layer={layer} />
+      <ScreenEdge />
     </>
   );
 }

@@ -2,12 +2,10 @@
  * The screen edge (lane C, PR C6, Joe's change of 29 Nov 2026): one shared, fine edge glow for every edge effect: the
  * combo's charge and crackle (C2), the last ten seconds' gold flash and red beat (C4), and lane B's green GO flash.
  *
- * Where it runs (Joe's amendment, 29 Nov 2026: a full rectangle, never cut off under the header):
- *  - a phone or tablet: round the whole screen, all four edges, the top running over the header and its score (the glow
- *    is fine, about 16 px deep at most, so the header text and the score stay readable through it);
- *  - a computer (`[data-layout="desktop"]`): a full rectangle round the game column (the live round's
- *    `[data-game-stage]`): the side panels and the rail are their own UI, and a glow round the whole window would sit
- *    on them, far from the play.
+ * Where it runs (Joe's amendments, 29 Nov 2026): a full rectangle round the whole window on every device, phone, tablet
+ * and computer alike, over the header, its score, the rail and the side panels. The glow is fine, about 16 px deep at
+ * most, so their text stays readable through it. Its layer is fixed to the window (attached to the page's body), so
+ * nothing is measured and nothing in the app's layout can cut it off.
  *
  * The API (for lane B and the kit): `edgeFlash(tone, kind)`.
  *  - tone: "gold" | "green" | "red" | "cyan";
@@ -22,7 +20,6 @@ import { demoHushed, replayOnScreen } from "@/lib/sound";
 export type EdgeTone = "gold" | "green" | "red" | "cyan";
 export type EdgeKind = "flash" | "beat";
 export type EdgeBox = { x: number; y: number; w: number; h: number };
-type Rect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
 /** A flash's length, and a beat's (and its peak, as lane A's timer pulse). */
 export const EDGE_FLASH_MS = 900;
@@ -50,17 +47,10 @@ export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash"): void {
   for (const fn of listeners) fn({ tone, kind, n: count });
 }
 
-/** The edge's box in the layer's own pixels (see the header): the whole layer, or on a computer the game column. */
-export function edgeRect(layer: Rect, stage: Rect | null, desktop: boolean): EdgeBox {
-  if (desktop && stage) return { x: stage.left - layer.left, y: stage.top - layer.top, w: stage.width, h: stage.height };
-  return { x: 0, y: 0, w: layer.width, h: layer.height };
-}
-
-/** The edge's box for the page as it is, relative to `layer` (FxLayer's layer), or null with no layer. */
-export function edgeBox(layer: HTMLElement | null): EdgeBox | null {
-  if (!layer || typeof document === "undefined") return null;
-  const stage = document.querySelector("[data-game-stage]");
-  const desktop = !!(layer.closest('[data-layout="desktop"]') ?? document.querySelector('[data-layout="desktop"]'));
-  const b = edgeRect(layer.getBoundingClientRect(), stage?.getBoundingClientRect() ?? null, desktop);
-  return b.w > 20 && b.h > 20 ? b : null;
+/** The edge's box: the whole window, in the window's own pixels (the edge layer is fixed to it). */
+export function edgeBox(): EdgeBox | null {
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return w > 20 && h > 20 ? { x: 0, y: 0, w, h } : null;
 }

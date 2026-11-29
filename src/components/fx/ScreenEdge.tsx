@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { EDGE_BEAT_MS, EDGE_BEAT_PEAK, EDGE_FLASH_MS, edgeBox, onEdgeFlash, type EdgeBox, type EdgeEvent, type EdgeTone } from "@/lib/feel/edge";
 import { prefersReducedMotion } from "@/lib/motion";
 
 /**
  * The shared screen edge's flashes and beats (lane C, PR C6; lib/feel/edge.ts has the rules and the API, `edgeFlash`).
- * Mounted by FxLayer beside its layer; nothing in the markup until the first call, nor 2 s after the last. A fine edge
- * glow: a thin line and a glow about 16 px deep (a flash a little stronger), never over the middle of the screen,
- * pointer-events none.
+ * Mounted by FxLayer; drawn in a layer fixed to the window (a portal on the page's body), round the whole window on
+ * every device. Nothing in the markup until the first call, nor 2 s after the last. A fine edge glow: a thin line and a
+ * glow about 16 px deep (a flash a little stronger), never over the middle of the screen, pointer-events none.
  *
  *  - "flash": one strong flash, gone within EDGE_FLASH_MS; reduced motion a gentle fade (a soft tint).
  *  - "beat": a subtle pulse peaking EDGE_BEAT_PEAK in, gone before the next second; reduced motion a faint still glow
@@ -17,7 +18,7 @@ const STILL_HOLD_MS = 1500;
 /** With no flash or beat for this long the layer leaves the markup again. */
 export const EDGE_IDLE_MS = 2000;
 
-export function ScreenEdge({ layer }: { layer: { current: HTMLElement | null } }) {
+export function ScreenEdge() {
   const flashEl = useRef<HTMLDivElement>(null);
   const beatEl = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<EdgeBox | null>(null);
@@ -29,7 +30,7 @@ export function ScreenEdge({ layer }: { layer: { current: HTMLElement | null } }
 
   useEffect(() => {
     const off = onEdgeFlash((e: EdgeEvent) => {
-      const b = edgeBox(layer.current);
+      const b = edgeBox();
       if (!b) return;
       setBox(b);
       if (idleTimer.current) clearTimeout(idleTimer.current);
@@ -46,7 +47,7 @@ export function ScreenEdge({ layer }: { layer: { current: HTMLElement | null } }
       if (stillTimer.current) clearTimeout(stillTimer.current);
       if (idleTimer.current) clearTimeout(idleTimer.current);
     };
-  }, [layer]);
+  }, []);
 
   useEffect(() => {
     const el = flashEl.current;
@@ -65,12 +66,13 @@ export function ScreenEdge({ layer }: { layer: { current: HTMLElement | null } }
     el.animate([{ opacity: 0 }, { opacity: 0.7, offset: EDGE_BEAT_PEAK }, { opacity: 0 }], { duration: EDGE_BEAT_MS, easing: "ease-out" });
   }, [beat]);
 
-  if (!box) return null;
+  if (!box || typeof document === "undefined") return null;
   const at = { left: box.x, top: box.y, width: box.w, height: box.h };
-  return (
+  return createPortal(
     <div className="feel-edge-layer" aria-hidden="true">
       <div ref={flashEl} className="feel-edge-flash" data-tone={flash?.tone} style={at} />
       <div ref={beatEl} className="feel-edge-beat" data-tone={beat?.tone ?? still ?? undefined} data-still={still ? "" : undefined} style={at} />
-    </div>
+    </div>,
+    document.body,
   );
 }

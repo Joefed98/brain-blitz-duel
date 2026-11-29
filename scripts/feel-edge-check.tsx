@@ -2,8 +2,8 @@
  * The game-feel kit, PR C6 (lane C, 29 Nov 2026): one shared screen edge for every edge effect, and its API for lane B.
  * Presentation only (happy-dom, React, Element.animate mocked).
  *
- *  1. Where it runs (edgeRect; Joe's amendment of 29 Nov 2026): a full rectangle round the whole screen on a phone or
- *     tablet, the top over the header and its score; on a computer a full rectangle round the game column (the stage).
+ *  1. Where it runs (Joe's amendments of 29 Nov 2026): a full rectangle round the whole window on every device, over
+ *     the header, its score, the rail and the side panels; drawn in a layer fixed to the window (the page's body).
  *  2. The API: `edgeFlash(tone, kind)`, tone "gold" | "green" | "red" | "cyan", kind "flash" (default) | "beat". Lane B's
  *     green GO flash draws through the same layer; a flash is strong and gone within its second; a beat subtle, peaking
  *     18 % in; nothing in an intro demo or a replay; no markup before the first call or 2 s after the last.
@@ -37,6 +37,9 @@ let reduced = false;
 const matchMedia = (q: string) => ({ matches: q.includes("prefers-reduced-motion") ? reduced : false, media: q, addEventListener() {}, removeEventListener() {} });
 Object.defineProperty(win, "matchMedia", { configurable: true, writable: true, value: matchMedia });
 Object.defineProperty(globalThis, "matchMedia", { configurable: true, writable: true, value: matchMedia });
+// The window: 375 × 667 (the edge layer is fixed to it).
+Object.defineProperty(win, "innerWidth", { configurable: true, writable: true, value: 375 });
+Object.defineProperty(win, "innerHeight", { configurable: true, writable: true, value: 667 });
 type Played = { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions };
 const played: Played[] = [];
 Object.defineProperty((win as unknown as { Element: { prototype: object } }).Element.prototype, "animate", {
@@ -69,11 +72,13 @@ const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 
 /* 1. where it runs */
-const R = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-check(same(E.edgeRect(R(0, 0, 375, 667), R(0, 60, 375, 607), false), { x: 0, y: 0, w: 375, h: 667 }), "a phone: round the whole screen, the top over the header");
-check(same(E.edgeRect(R(0, 0, 390, 844), null, false), { x: 0, y: 0, w: 390, h: 844 }), "no stage either: still the whole screen");
-check(same(E.edgeRect(R(0, 0, 1366, 768), R(493, 20, 420, 748), true), { x: 493, y: 20, w: 420, h: 748 }), "a computer: a full rectangle round the game column, top included");
+check(same(E.edgeBox(), { x: 0, y: 0, w: 375, h: 667 }), "a phone: round the whole window");
+(win as unknown as { innerWidth: number; innerHeight: number }).innerWidth = 1366;
+(win as unknown as { innerWidth: number; innerHeight: number }).innerHeight = 768;
+check(same(E.edgeBox(), { x: 0, y: 0, w: 1366, h: 768 }), "a computer: round the whole window too (over the rail and the panels)");
+(win as unknown as { innerWidth: number; innerHeight: number }).innerWidth = 375;
+(win as unknown as { innerWidth: number; innerHeight: number }).innerHeight = 667;
 
 // The crackle on the top edge (over the header) keeps to the very edge.
 {
@@ -88,13 +93,14 @@ check(same(E.edgeRect(R(0, 0, 1366, 768), R(493, 20, 420, 748), true), { x: 493,
 /* 2. the API, through the real layer */
 document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div data-game-stage data-box="stage"></div>`;
 const root = createRoot(document.getElementById("mount")!);
-await act(async () => root.render(React.createElement(ScreenEdge, { layer: { current: document.getElementById("layer") } })));
-const mount = document.getElementById("mount")!;
+await act(async () => root.render(React.createElement(ScreenEdge)));
+// The layer is a portal on the page's body.
+const mount = { get innerHTML() { return document.querySelector(".feel-edge-layer")?.outerHTML ?? ""; }, querySelector: <T extends Element>(q: string) => document.querySelector<T>(q) };
 check(mount.innerHTML === "", "no markup before the first call");
 played.length = 0;
 await act(async () => E.edgeFlash("green"));
 const flash = mount.querySelector<HTMLElement>(".feel-edge-flash");
-check(flash?.dataset["tone"] === "green" && flash.style.top === "0px" && flash.style.height === "667px" && flash.style.width === "375px", "lane B's GO: edgeFlash(\"green\") flashes green round the whole screen");
+check(flash?.dataset["tone"] === "green" && flash.style.top === "0px" && flash.style.height === "667px" && flash.style.width === "375px" && flash.closest(".feel-edge-layer")?.parentElement === document.body, "lane B's GO: edgeFlash(\"green\") flashes green round the whole window, in the layer on the page's body");
 const f = played.find((p) => p.el === flash);
 check(!!f && f.frames.some((k) => k.opacity === 1) && f.frames.at(-1)?.opacity === 0 && (f.options.duration as number) < 1000, "a flash is strong and gone within its second");
 played.length = 0;

@@ -41,6 +41,9 @@ let reduced = false;
 const matchMedia = (query: string) => ({ matches: query.includes("prefers-reduced-motion") ? reduced : false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
 Object.defineProperty(win, "matchMedia", { configurable: true, writable: true, value: matchMedia });
 Object.defineProperty(globalThis, "matchMedia", { configurable: true, writable: true, value: matchMedia });
+// The window: 375 × 667 (the edge layer is fixed to it).
+Object.defineProperty(win, "innerWidth", { configurable: true, writable: true, value: 375 });
+Object.defineProperty(win, "innerHeight", { configurable: true, writable: true, value: 667 });
 
 // Element.animate: a recording stand-in whose animations finish when asked.
 type Played = { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions; finish: () => void };
@@ -242,12 +245,13 @@ await act(async () => C.setCombo("skyline", 3));
 check(mount.innerHTML === "", "off a live board (a demo, a replay): still no markup");
 forceFeelLive(true);
 C.resetComboForTest();
-const frameEl = () => mount.querySelector<HTMLElement>(".feel-frame");
+// The charge's edge is a portal on the page's body (round the whole window); the callout stays in the mount.
+const frameEl = () => document.querySelector<HTMLElement>(".feel-frame");
 const callouts = () => played.filter((p) => (p.el as HTMLElement).classList.contains("feel-callout"));
 played.length = 0;
 await act(async () => C.setCombo("skyline", 3));
 {
-  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === "0px" && frameEl()?.style.left === "0px" && frameEl()?.style.width === "375px" && frameEl()?.style.height === "667px", `×3: the charge glows on the shared screen edge, round the whole screen (top ${frameEl()?.style.top}, ${frameEl()?.style.width} × ${frameEl()?.style.height})`);
+  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === "0px" && frameEl()?.style.left === "0px" && frameEl()?.style.width === "375px" && frameEl()?.style.height === "667px", `×3: the charge glows on the shared screen edge, round the whole window (top ${frameEl()?.style.top}, ${frameEl()?.style.width} × ${frameEl()?.style.height})`);
   const c = mount.querySelector<HTMLElement>(".feel-callout");
   const p = calloutPlace(BOXES["arena"]!, "CHARGED", P.FEEL_PILOT_LOOK.skyline);
   check(Math.abs(parseFloat(c?.style.top ?? "0") - p.y) < 0.5, `×3: the callout at High Rise's anchor (${c?.style.top})`);
@@ -258,15 +262,15 @@ check(callouts()[0]!.frames.at(-1)?.opacity === 0 && (callouts()[0]!.options.dur
 check(mount.querySelector(".feel-callout")?.getAttribute("aria-hidden") === null && mount.querySelector(".feel-combo")?.getAttribute("aria-hidden") === "true", "hidden from screen readers");
 await act(async () => C.setCombo("skyline", 5));
 check(frameEl()?.dataset["level"] === "2" && mount.querySelector(".feel-callout-word")?.textContent === "SUPERCHARGED", "×5: SUPERCHARGED, level 2");
-check(mount.querySelectorAll(".feel-crackle").length === 0, "no crackle below its level");
+check(document.querySelectorAll(".feel-crackle").length === 0, "no crackle below its level");
 await act(async () => C.setCombo("skyline", 8));
 const strikesSeen = new Set<string>();
 const sideIds = new Set<string>();
 const sidesSeen: number[] = [];
 for (let i = 0; i < 12; i++) {
   await act(async () => new Promise((r) => setTimeout(r, 60)));
-  for (const g of mount.querySelectorAll(".feel-strike polyline.feel-strike-core")) strikesSeen.add(g.getAttribute("points") ?? "");
-  for (const g of mount.querySelectorAll<SVGGElement>(".feel-strike")) {
+  for (const g of document.querySelectorAll(".feel-strike polyline.feel-strike-core")) strikesSeen.add(g.getAttribute("points") ?? "");
+  for (const g of document.querySelectorAll<SVGGElement>(".feel-strike")) {
     const id = g.querySelector("polyline")?.getAttribute("points") ?? "";
     if (!sideIds.has(id)) {
       sideIds.add(id);
@@ -274,13 +278,13 @@ for (let i = 0; i < 12; i++) {
     }
   }
 }
-check(frameEl()?.dataset["level"] === "3" && mount.querySelector(".feel-crackle")?.getAttribute("data-tone") === null, "×8: OVERLOAD crackles in cyan");
+check(frameEl()?.dataset["level"] === "3" && document.querySelector(".feel-crackle")?.getAttribute("data-tone") === null, "×8: OVERLOAD crackles in cyan");
 check(strikesSeen.size >= 3, `×8: strikes come and go, each drawn anew (${strikesSeen.size} different in 0.7 s)`);
 check(sidesSeen.length >= 3 && sidesSeen.every((side, i) => i === 0 || side !== sidesSeen[i - 1]), `×8: each strike on another edge than the last (${sidesSeen.join(" ")})`);
-check(mount.querySelectorAll(".feel-strike").length <= X.CRACKLE_STEPS.overload.max && mount.querySelectorAll(".jz-arc").length === 0, "×8: at most its strikes at once, no zig-zag arcs");
+check(document.querySelectorAll(".feel-strike").length <= X.CRACKLE_STEPS.overload.max && document.querySelectorAll(".jz-arc").length === 0, "×8: at most its strikes at once, no zig-zag arcs");
 check(played.some((p) => (p.el as Element).classList?.contains("feel-strike") && p.frames.at(-1)?.opacity === 0), "each strike flickers and ends gone");
 await act(async () => C.setCombo("skyline", 12));
-check(frameEl()?.dataset["level"] === "4" && mount.querySelector(".feel-crackle")?.getAttribute("data-tone") === "gold" && mount.querySelector(".feel-callout-word")?.textContent === "LIGHTNING", "×12: LIGHTNING, the crackle gold");
+check(frameEl()?.dataset["level"] === "4" && document.querySelector(".feel-crackle")?.getAttribute("data-tone") === "gold" && mount.querySelector(".feel-callout-word")?.textContent === "LIGHTNING", "×12: LIGHTNING, the crackle gold");
 played.length = 0;
 await act(async () => C.setCombo("skyline", 0));
 const fizz = played.find((p) => p.el === frameEl());
@@ -302,7 +306,7 @@ C.resetComboForTest();
 await act(async () => C.setCombo("skyline", 12));
 const calm = callouts()[0];
 check(!!calm && calm.frames.every((f) => f.transform === undefined), "reduced motion: the callout is a plain fade");
-check(mount.querySelectorAll(".feel-crackle").length === 0 && frameEl()?.dataset["level"] === "4", "reduced motion: the glow steps to its level, no crackle");
+check(document.querySelectorAll(".feel-crackle").length === 0 && frameEl()?.dataset["level"] === "4", "reduced motion: the glow steps to its level, no crackle");
 played.length = 0;
 await act(async () => C.setCombo("skyline", 0));
 const calmDrain = played.find((p) => p.el === frameEl());
