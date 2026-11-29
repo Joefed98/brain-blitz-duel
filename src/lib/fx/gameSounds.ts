@@ -670,6 +670,16 @@ export function beatSounds(): GameSounds<BeatState> {
   };
 }
 
+/**
+ * Breaker's brick break climbs with the streak (the game-feel kit, lane C, C5, 29 Nov 2026): a semitone a brick of the
+ * no-touch chain (brkRev 9+, the combo the milestone callouts follow), up to an octave, so a long chain sounds as it
+ * builds; rounds without the chain keep the quick-volley rise (bricks within half a second of each other).
+ */
+export function breakerBreakRate(chain: number | undefined, volley: number): number {
+  const step = chain !== undefined ? Math.max(0, chain - 1) : volley;
+  return Math.pow(2, Math.min(step, 12) / 12);
+}
+
 export function breakerSounds(): GameSounds<BrkState> {
   let prev: BrkState | null = null;
   const start = retroStart("breaker.start");
@@ -694,7 +704,7 @@ export function breakerSounds(): GameSounds<BrkState> {
         if (broke) {
           volley = state.tick - lastBreak <= 30 ? volley + 1 : 0;
           lastBreak = state.tick;
-          effectCue("breaker.brickBreak", 40, Math.pow(2, Math.min(volley, 12) / 12));
+          effectCue("breaker.brickBreak", 40, breakerBreakRate(state.chain, volley));
         }
         // Stage 2: each hit on a gold brick rings a metallic tang; a caught power-up's icon pops with a blip.
         if (state.bricks.some((hp, i) => hp > 0 && hp < (prev!.bricks[i] ?? 0) && brkIsGold(state, i))) sfx("breaker.goldTang", "arc_retro_coin", 0.6, 1.6, true);
