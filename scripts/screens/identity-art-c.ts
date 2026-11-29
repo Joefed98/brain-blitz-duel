@@ -15,11 +15,21 @@ export default function identityArtCScreens(): ThemeScreen[] {
       name: "identity art: podium with awards, 10 players",
       mode: "room",
       // The leader takes every round with a perfect 200 (Perfectionist), the others climb and close in around it.
-      room: room("finished", "result", {
-        players: 10,
-        rounds: 6,
-        scores: (slot, round) => (slot === 1 ? 200 : slot === 2 ? 190 - round : slot === 3 ? (round < 4 ? 60 : 195) : 100 - slot * 3),
-      }),
+      // Hover's rounds (2, 4, 6) carry a near miss for one player: 9 of 10 barriers passed is one left, so So Close is earned too.
+      room: () => {
+        const fixture = room("finished", "result", {
+          players: 10,
+          rounds: 6,
+          arcadeType: "hover",
+          scores: (slot, round) => (slot === 1 ? 200 : slot === 2 ? 190 - round : slot === 3 ? (round < 4 ? 60 : 195) : 100 - slot * 3),
+        })();
+        return {
+          ...fixture,
+          results: fixture.results.map((r) =>
+            r.player_slot === 4 && r.round_number === 4 ? { ...r, extra: { gates: 9, totalGates: 10 } } : r,
+          ),
+        };
+      },
       waitMs: 3200,
     },
     {
