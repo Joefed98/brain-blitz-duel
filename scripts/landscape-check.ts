@@ -745,7 +745,11 @@ if (!process.argv.includes("--no-browser")) {
         await page.waitForTimeout(90);
       }
       const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
-      const scale = isTurned ? box.height / GW : box.width / GW;
+      // The arena box maps to the whole world (arcadeWorldPoint), so a world point sits at its share of the box's sides.
+      const place = (p: Pt) =>
+        isTurned
+          ? rotatePoint({ left: box.x, top: box.y, width: box.width, height: box.height }, (p.x / GW) * box.height, (p.y / GH) * box.width)
+          : { clientX: box.x + (p.x / GW) * box.width, clientY: box.y + (p.y / GH) * box.height };
       const pulls: [Pt, Pt, boolean][] = [
         [{ x: 195, y: 520 }, { x: 160, y: 600 }, false],
         [{ x: 200, y: 400 }, { x: 330, y: 330 }, false],
@@ -753,8 +757,8 @@ if (!process.argv.includes("--no-browser")) {
         [{ x: 300, y: 300 }, { x: 301, y: 350 }, false],
       ];
       for (const [a, q] of pulls) {
-        const from = screenOf(isTurned, scale, box.x, box.y, a);
-        const to = screenOf(isTurned, scale, box.x, box.y, q);
+        const from = place(a);
+        const to = place(q);
         await page.mouse.move(from.clientX, from.clientY);
         await page.mouse.down();
         await page.mouse.move(to.clientX, to.clientY, { steps: 5 });
