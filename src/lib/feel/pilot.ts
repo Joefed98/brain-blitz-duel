@@ -27,3 +27,35 @@ export function domPilotOf(el: Element | null | undefined): FeelPilotGame | null
   }
   return null;
 }
+
+/**
+ * Each pilot's combo look on its play area (PR C2, Joe's review of 29 Nov 2026), as shares of the play area's height
+ * (`[data-game-arena]`, the canvas or board box):
+ *  - `calloutAt`: the callout's centre, in the emptiest part of the play area, so the word reads over plain ground;
+ *  - `hudTop` / `hudBottom`: the game's own in-canvas scoreboard rows at the top and bottom, which the charging frame
+ *    and its arcs stay clear of (the frame is inset below / above them).
+ */
+export interface PilotLook {
+  calloutAt: number;
+  hudTop: number;
+  hudBottom: number;
+}
+
+export const FEEL_PILOT_LOOK: Readonly<Record<FeelPilotGame, PilotLook>> = {
+  // Breaker: the open court between the wall's lowest bricks and the paddle; the BRICKS / GOLD line on top.
+  breaker: { calloutAt: 0.62, hudTop: 0.075, hudBottom: 0 },
+  // Gemstone: the "next drops" strip above the board (the board itself is full of gems); Score / Goals on top, the
+  // goals panel (Ice, Treasure, Big lines and the six colour goals) at the foot.
+  matchup: { calloutAt: 0.075, hudTop: 0.05, hudBottom: 0.14 },
+  // High Rise: the sky below the NEXT panel; the BLOCKS / LIVES / STREAK bar on top.
+  skyline: { calloutAt: 0.3, hudTop: 0.085, hudBottom: 0 },
+  // Summit: the open felt below the stock and the discard; CLEARED / Stock / PEAKS on top.
+  tripeaks: { calloutAt: 0.9, hudTop: 0.065, hudBottom: 0 },
+  // Ascend: its discs lie anywhere on the board, so the middle (its counters sit above the board, outside it).
+  numhunt: { calloutAt: 0.5, hudTop: 0, hudBottom: 0 },
+};
+
+/** A pilot's look, or the plain one (the upper play area, nothing inset) for any other game. */
+export function pilotLook(game: string | null | undefined): PilotLook {
+  return (game && isFeelPilot(game) ? FEEL_PILOT_LOOK[game] : null) ?? { calloutAt: 0.2, hudTop: 0, hudBottom: 0 };
+}

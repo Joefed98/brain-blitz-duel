@@ -1,0 +1,45 @@
+/*
+ * The game tile's flight (Lane D, stage 11, PR 5b; src/components/transitions/screenSwap.ts, sharedElement.ts). A view
+ * transition runs only for a game's page opening or closing (the tile's art flies; the rest of the screen fades), and
+ * html[data-vt] ("fade" or "calm") is set only for its length, so nothing here applies the rest of the time.
+ *
+ * Normal: the root fades over --jz-dur-page; the named art (`game-art`) flies over --jz-dur-sheet-in, the app's movement
+ * token, on the app's easing; the two images are square, so they fill the group (never stretched) and crossfade as it
+ * moves. Calm (reduced motion, Battery saver): the root crossfades over --jz-dur-reduced and nothing is named. Every
+ * transition ends on the new screen, fully visible (DESIGN.md rule 8). There are no keyframes of our own: the browser's
+ * default animations are only given a duration and an easing.
+ */
+html[data-vt]::view-transition-group(root),
+html[data-vt]::view-transition-old(root),
+html[data-vt]::view-transition-new(root) {
+  animation-duration: var(--jz-dur-page);
+  animation-timing-function: var(--jz-ease);
+}
+html[data-vt="calm"]::view-transition-group(root),
+html[data-vt="calm"]::view-transition-old(root),
+html[data-vt="calm"]::view-transition-new(root) {
+  animation-duration: var(--jz-dur-reduced);
+}
+::view-transition-group(game-art) {
+  animation-duration: var(--jz-dur-sheet-in);
+  animation-timing-function: var(--jz-ease);
+}
+::view-transition-old(game-art),
+::view-transition-new(game-art) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation-duration: var(--jz-dur-sheet-in);
+  animation-timing-function: var(--jz-ease);
+}
+/* Belt and braces: reduced motion is always the short crossfade, whatever the script decided. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-vt]::view-transition-group(root),
+  html[data-vt]::view-transition-old(root),
+  html[data-vt]::view-transition-new(root),
+  ::view-transition-group(game-art),
+  ::view-transition-old(game-art),
+  ::view-transition-new(game-art) {
+    animation-duration: var(--jz-dur-reduced);
+  }
+}
