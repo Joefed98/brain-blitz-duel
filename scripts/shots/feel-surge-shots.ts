@@ -6,7 +6,7 @@
  *    after the timer moves to that second), every animation on the page paused at that instant so the timer's own red pulse and the edge's
  *    beat are seen together: <game>-<w>x<h>-<theme>-<tag>-s10.png, -s7.png, -s2.png;
  *  - with --video: the last eleven seconds recorded (the browser's screencast frames, encoded by the system ffmpeg):
- *    <game>-<w>x<h>-<theme>-last10.webm.
+ *    <game>-<w>x<h>-<theme>-last10.mp4.
  *
  *   bun scripts/shots/feel-surge-shots.ts [--url=<origin>] [--tag=after|before] [--out=<dir>] [--games=skyline,tripeaks]
  *     [--sizes=375x667,390x844,1366x768] [--themes=dark,light] [--reduced] [--video]
@@ -116,9 +116,9 @@ try {
             const dir = join(OUT, `frames-${name}`);
             mkdirSync(dir, { recursive: true });
             frames.forEach((buf, i) => writeFileSync(join(dir, `${String(i).padStart(4, "0")}.jpg`), buf));
-            const out = join(OUT, `${name}-last10.webm`);
+            const out = join(OUT, `${name}-last10.mp4`);
             const rate = Math.max(5, Math.round(frames.length / secs));
-            spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libvpx", "-b:v", "900k", "-pix_fmt", "yuv420p", out]);
+            spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-movflags", "+faststart", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", out]);
             rmSync(dir, { recursive: true, force: true });
             console.log(`${out}: ${frames.length} frames over ${secs.toFixed(1)} s (${rate} fps)`);
             continue;

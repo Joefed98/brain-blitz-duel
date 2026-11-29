@@ -13,7 +13,7 @@
  * "before" (run against main in a separate worktree) shoots the same screens with no combo moment to set.
  *
  * --video: instead of stills, a short recording per game: the combo set to ×8 and held for CLIP_S seconds, then to ×12
- * for as long, as <game>-<w>x<h>-<theme>-x8.webm and -x12.webm: the browser's own screencast frames (Chrome DevTools
+ * for as long, as <game>-<w>x<h>-<theme>-x8.mp4 and -x12.mp4: the browser's own screencast frames (Chrome DevTools
  * Protocol), encoded by the system ffmpeg at their measured rate (the game's frame loop stopped, as for the stills; the
  * crackle, the glow and the callout run live).
  */
@@ -153,9 +153,9 @@ try {
               const dir = join(OUT, `frames-${game}-${n}`);
               mkdirSync(dir, { recursive: true });
               frames.forEach((buf, i) => writeFileSync(join(dir, `${String(i).padStart(4, "0")}.jpg`), buf));
-              const out = join(OUT, `${game}-${size[0]}x${size[1]}-${theme}-x${n}.webm`);
+              const out = join(OUT, `${game}-${size[0]}x${size[1]}-${theme}-x${n}.mp4`);
               const rate = Math.max(5, Math.round(frames.length / secs));
-              spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libvpx", "-b:v", "900k", "-pix_fmt", "yuv420p", out]);
+              spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-movflags", "+faststart", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", out]);
               rmSync(dir, { recursive: true, force: true });
               console.log(`${out}: ${frames.length} frames over ${secs.toFixed(1)} s (${rate} fps)`);
             }
