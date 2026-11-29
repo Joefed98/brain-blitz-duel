@@ -5,7 +5,10 @@
  * real routes, network stubbed) in practice on a seeded deal, after a few moves so there is something to see.
  *
  *   bun scripts/shots/landscape-shots.ts <game id…> [--out=screenshots/desktop-size-pr3a] [--sizes=1366x768,1920x1080]
- *       [--tag=after] [--keys=ArrowUp,ArrowUp,…] [--wait=1500]
+ *       [--tag=after] [--keys=ArrowUp,ArrowUp,…] [--wait=1500] [--moments=3] [--upright-only]
+ *
+ * --moments=n takes n frames a third of a second apart for each shot (a game whose pieces move on the round clock, such
+ * as Crazy Golf's windmill sails), named -m1, -m2 and so on.
  */
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -25,6 +28,7 @@ const sizes = (flag("sizes") ?? "1366x768,1920x1080").split(",").map((s) => s.sp
 const keys = (flag("keys") ?? "ArrowUp,ArrowUp,ArrowRight,ArrowUp,ArrowUp,ArrowLeft,ArrowUp").split(",");
 const wait = Number(flag("wait") ?? 1500);
 const upright = args.includes("--upright-only");
+const moments = Number(flag("moments") ?? 1);
 mkdirSync(out, { recursive: true });
 const chromiumPath = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!chromiumPath) throw new Error("no Chromium (set PLAYWRIGHT_CHROMIUM)");
@@ -73,9 +77,12 @@ try {
         return (arena.closest("[data-arena-rotor]") ? r.height : r.width) / worldW;
       });
       console.log(`${game} ${w}x${h}${land ? " turned" : ""}${hide ? " hidden" : ""}: scale ${scale?.toFixed(3)}`);
-      const file = `${out}/${game}-${w}x${h}${land ? "-turned" : ""}${hide ? "-hidden" : ""}-${tag}.png`;
-      await page.screenshot({ path: file });
-      console.log(file);
+      for (let m = 1; m <= moments; m++) {
+        if (m > 1) await page.waitForTimeout(333);
+        const file = `${out}/${game}-${w}x${h}${land ? "-turned" : ""}${hide ? "-hidden" : ""}-${tag}${moments > 1 ? `-m${m}` : ""}.png`;
+        await page.screenshot({ path: file });
+        console.log(file);
+      }
       await context.close();
     };
     for (const [w, h] of sizes)
