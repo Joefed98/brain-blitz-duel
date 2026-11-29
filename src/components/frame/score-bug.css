@@ -1,27 +1,59 @@
 /*
- * The score bug (stage 2a PR 2, 29 Nov 2026; components/frame/ScoreBug.tsx). The header's score block becomes a compact
- * panel: a navy plate behind the same label / number / note stack, so it reads as one piece. The plate's padding is taken
- * back out of its margins (4 px in on each side, 4 px out on the left and none on the right in place of the old 4 px right
- * margin), so the block's box, its shrinking and everything beside it are exactly where they were (safe-area-screens-check
- * holds the room header's items 8 px clear of the timer). In a one-on-one room, where the opponent's avatar takes the
- * space beside the score, or where the content would not fit the plate (ScoreBug's data-score-fit), the block is drawn bare
- * as before. Colour tokens only.
+ * The score bug (stage 2a PR 2, 29 Nov 2026; Joe's review of the same day: no plate). The header's score block is plain text in
+ * the header like the rest of it: a small label above (the type scale's Caption: "Score", "Best", the place) and the number
+ * below in the Heading score role (.jz-score-s: Archivo 800, 120 % width, tabular), no background and no border. The block's
+ * box, its shrinking and its 4 px margin are game-frame.css's, exactly as they were. Nothing to show (no best yet) draws
+ * nothing. Tokens only.
  */
-.game-frame-score[data-score-bug][data-score-place="header"] {
-  margin-right: 0;
-  margin-left: -4px;
-  padding: 1px 4px;
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-surface-2);
+.game-frame-score[data-score-bug] .game-frame-score-label {
+  max-width: 88px;
+  overflow: hidden;
+  font-size: var(--jz-size-caption);
+  line-height: 16px;
+  text-overflow: ellipsis;
 }
-.game-frame-right:has([data-frame-opponent]) .game-frame-score[data-score-bug][data-score-place="header"],
-.game-frame-score[data-score-bug][data-score-place="header"][data-score-fit="tight"] {
-  margin-right: 4px;
-  margin-left: 0;
-  padding: 0;
-  background: none;
+.game-frame-score[data-score-bug] .game-frame-score-value {
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
+  font-weight: var(--jz-weight-bold);
+  font-stretch: var(--jz-width-score);
+  letter-spacing: 0;
 }
-/* The note keeps the old 88 px cap (game-frame.css), so a long opponent name still ends in an ellipsis. */
+.game-frame-score[data-score-bug][data-score-empty] {
+  margin: 0;
+}
+
+/* The live number's tick: a small scale settling, transform only, 160 ms; with reduced motion a short opacity fade instead. */
+@keyframes frame-score-tick {
+  from {
+    transform: scale(var(--score-tick-from, 1.14));
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes frame-score-fade {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.game-frame-score-value[data-score-tick="tick"] {
+  display: inline-block;
+  transform-origin: right center;
+  animation: frame-score-tick 160ms var(--jz-ease-out);
+}
+.game-frame-score-value[data-score-tick="calm"] {
+  animation: frame-score-fade 120ms var(--jz-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-frame-score-value[data-score-tick] {
+    animation: frame-score-fade 120ms var(--jz-ease-out);
+    transform: none;
+  }
+}
 
 /* The arena's panel (the Cabinet's score card, the single panel): the number large and left-aligned. */
 .game-frame-score[data-score-bug][data-score-place="panel"] {
@@ -29,12 +61,15 @@
   margin: 0;
 }
 .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-label {
+  max-width: 200px;
   font-size: 13px;
   line-height: 16px;
 }
 .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
+  --score-tick-from: 1.06;
   font-size: 40px;
   line-height: 44px;
+  transform-origin: left center;
 }
 .game-frame-score[data-score-bug][data-score-place="panel"][data-score-source="run"] .game-frame-score-value {
   font-size: 64px;

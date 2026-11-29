@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { AnimatedScore } from "@/components/duel/AnimatedScore";
 import type { PuzzleType } from "@/lib/duel/types";
 import { scoreFace, type ScoreMode } from "@/lib/gameFrame/scoreBug";
+import { useReducedMotion } from "@/lib/motion";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import "./score-bug.css";
 
@@ -24,35 +25,6 @@ export const ScoreFrameContext = createContext<ScoreFrame | null>(null);
 export type ScorePlace = "header" | "panel";
 export const ScorePlaceContext = createContext<ScorePlace>("header");
 
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/**
- * The header's plate only draws where the block's own content fits it. The plate is the bare block plus 8 px of padding taken
- * out of its margins, so it is exactly 8 px wider than the bare block; if the widest of the label, number and note is wider
- * than the bare block (a three-digit total or "Best 132" on a 360 px phone, with the menu and the avatar slot beside it),
- * `data-score-fit="tight"` draws the block bare, as it always was. Measured before paint and whenever the block, or what is in
- * it, changes size; the attribute is the DOM's alone (React never sets it), as the goal line's data-fit is.
- */
-function useFitPlate(ref: { current: HTMLDivElement | null }, on: boolean): void {
-  useIsoLayoutEffect(() => {
-    const el = ref.current;
-    if (!on || !el) return;
-    const fit = () => {
-      const tight = el.hasAttribute("data-score-fit");
-      const bare = el.getBoundingClientRect().width - (tight ? 0 : 8);
-      const inner = Math.max(0, ...Array.from(el.children, (c) => (c as HTMLElement).getBoundingClientRect().width));
-      if (inner > bare + 0.5) el.setAttribute("data-score-fit", "tight");
-      else el.removeAttribute("data-score-fit");
-    };
-    fit();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    for (const child of Array.from(el.children)) observer.observe(child);
-    return () => observer.disconnect();
-  });
-}
-
 /** The stage's live run score while `on` (published once a second; null until the first reading). Read only. */
 function useLiveRun(on: boolean): number | null {
   const [value, setValue] = useState<number | null>(null);
@@ -73,6 +45,27 @@ function useLiveRun(on: boolean): number | null {
   return value;
 }
 
+/**
+ * The live run score: the number, with a quick subtle tick each time it changes (a small scale settling, transform only; an
+ * opacity fade under reduced motion, in the app's setting or the system's). It remounts on each change so the animation runs
+ * again; the first reading and the first paint have none.
+ */
+function LiveNumber({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  const last = useRef(value);
+  const [ticks, setTicks] = useState(0);
+  useEffect(() => {
+    if (last.current === value) return;
+    last.current = value;
+    setTicks((n) => n + 1);
+  }, [value]);
+  return (
+    <span key={ticks} data-score-tick={ticks > 0 ? (reduced ? "calm" : "tick") : undefined} className="game-frame-score-value jz-score-s">
+      {value}
+    </span>
+  );
+}
+
 export function ScoreBug({
   label = "Score",
   value,
@@ -89,20 +82,28 @@ export function ScoreBug({
   const place = useContext(ScorePlaceContext);
   const face = frame ? scoreFace(frame) : null;
   const run = useLiveRun(Boolean(face?.live));
-  const root = useRef<HTMLDivElement | null>(null);
-  useFitPlate(root, place === "header");
-  const shownLabel = face ? face.label : label;
   const shownValue = face?.live ? (run ?? 0) : value;
-  const shownNote = !face ? note : face.note === "given" ? note : face.note === "best" ? (value !== null ? `Best ${value}` : null) : null;
+  // Nothing to show (no best yet): the block draws nothing at all. It stays in the markup (the header's right slot and its
+  // hooks), empty and taking no room.
+  if (shownValue === null) {
+    return (
+      <div data-frame-score data-score-bug data-score-empty data-score-place={place} className="game-frame-score">
+        {extra}
+      </div>
+    );
+  }
+  // The label: the face's own ("Score", "Best"), or in a room or the Daily the place over the total.
+  const label_ = !face ? label : face.placeAsLabel && note ? note : face.label;
+  const note_ = !face ? note : face.note === "given" ? note : face.note === "best" ? (value !== null ? `Best ${value}` : null) : null;
   return (
-    <div ref={root} data-frame-score data-score-bug data-score-source={face?.source ?? "given"} data-score-place={place} className="game-frame-score">
-      <span className="game-frame-score-label">{shownLabel}</span>
-      {shownValue === null ? (
-        <span className="game-frame-score-value">–</span>
+    <div data-frame-score data-score-bug data-score-source={face?.source ?? "given"} data-score-place={place} className="game-frame-score">
+      <span className="game-frame-score-label">{label_}</span>
+      {face?.live ? (
+        <LiveNumber value={shownValue} />
       ) : (
-        <AnimatedScore value={shownValue} quiet={face?.live ?? false} durationMs={face?.live ? 300 : 450} className="game-frame-score-value" />
+        <AnimatedScore value={shownValue} className="game-frame-score-value jz-score-s" />
       )}
-      {shownNote ? <span className="game-frame-score-note">{shownNote}</span> : null}
+      {note_ ? <span className="game-frame-score-note">{note_}</span> : null}
       {extra}
     </div>
   );

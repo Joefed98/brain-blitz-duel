@@ -5,10 +5,11 @@
  *
  * The bug is the compact panel in the game header's right slot (the Cabinet's score card on a computer). It shows
  *
- *  - an arcade game's own live run score ("Score 87"), with the place (room, Daily) or the best (Practice) under it; or
+ *  - an arcade game's own live run score ("Score" over 87), with the place (room, Daily) or the best (Practice) under it; or
  *  - where the live figure would only repeat a number the game's own canvas HUD already draws, or the game does not
- *    publish one, the context instead: the room total ("Total 412", the place under it), "Best 132" in Practice,
- *    "Daily 238" in the Daily. Puzzles have no live score, so they always show the context.
+ *    publish one, the context instead: the total in a room or the Daily with the place as its label ("2nd of 6" over 412;
+ *    "Total" or "Daily" where there is no place), "Best" over the best in Practice. Puzzles have no live score, so they always
+ *    show the context. With nothing to show (no best yet) the block draws nothing at all (Joe, 29 Nov 2026).
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -79,15 +80,20 @@ export interface ScoreFace {
   label: string;
   /** The number is the run's live score (read from the stage), not the figure the route handed in. */
   live: boolean;
-  /** The note under the number: the route's own (a room's place, an opponent), a "Best n" line from the route's figure, or none. */
+  /**
+   * What goes under the number: the route's own note (a room's place, an opponent), a "Best n" line from the route's
+   * figure, or nothing.
+   */
   note: "given" | "best" | "none";
+  /** The route's note, where it has one, is the label (the place over the total) and nothing is drawn under the number. */
+  placeAsLabel: boolean;
 }
 
 export function scoreFace(o: { type: PuzzleType | undefined; arcade: boolean; mode: ScoreMode }): ScoreFace {
   if (showsLiveScore(o.type, o.arcade)) {
-    return { source: "run", label: "Score", live: true, note: o.mode === "practice" ? "best" : "given" };
+    return { source: "run", label: "Score", live: true, note: o.mode === "practice" ? "best" : "given", placeAsLabel: false };
   }
-  if (o.mode === "practice") return { source: "best", label: "Best", live: false, note: "none" };
-  if (o.mode === "daily") return { source: "daily", label: "Daily", live: false, note: "given" };
-  return { source: "total", label: "Total", live: false, note: "given" };
+  if (o.mode === "practice") return { source: "best", label: "Best", live: false, note: "none", placeAsLabel: false };
+  if (o.mode === "daily") return { source: "daily", label: "Daily", live: false, note: "none", placeAsLabel: true };
+  return { source: "total", label: "Total", live: false, note: "none", placeAsLabel: true };
 }
