@@ -36,6 +36,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--jz-space-8);
+  white-space: nowrap;
 }
 .round-intro .round-intro-time {
   display: inline-flex;
@@ -56,9 +57,12 @@
   font: var(--jz-type-caption);
 }
 .round-intro .score-row-chips {
+  /* One line always (Joe, 29 Nov 2026): where the chips do not fit they drop their labels (fitOneLine in ScoreRow.tsx). */
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
   gap: var(--jz-space-4) 6px;
   margin: 0;
   padding: 0;
@@ -75,6 +79,9 @@
   font: var(--jz-type-caption);
   font-size: var(--jz-size-label);
   white-space: nowrap;
+}
+.round-intro .score-chip[data-bare] .score-chip-label {
+  display: none;
 }
 .round-intro .score-chip > svg {
   margin: calc(var(--jz-space-4) / -2);

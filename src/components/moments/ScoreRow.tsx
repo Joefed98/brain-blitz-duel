@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Icon } from "@/design/components";
 import type { RowEntry, ScoreKind } from "./scoreRowParse";
 
@@ -11,15 +12,46 @@ const ICON: Record<ScoreKind, "check" | "timer" | "streak" | "rewards" | "star">
 };
 
 /**
+ * Keep the chips on ONE line (Joe, 29 Nov 2026: no second line on any size). When they do not fit, chips drop their word
+ * label and keep the icon and the number, the SMALLEST parts first (the largest keep their word longest: they matter most; Joe, 29 Nov 2026), one at a time until the line fits; the full wording stays
+ * in the "?" help and is still read to a screen reader (the `sr-only` text is never dropped). Done on the DOM in a layout
+ * effect (before paint), re-run when the row's width changes; React never owns `data-bare`, so a re-render does not undo it.
+ */
+export function fitOneLine(list: HTMLElement): number {
+  const chips = [...list.querySelectorAll<HTMLElement>(".score-chip")];
+  chips.forEach((c) => c.removeAttribute("data-bare"));
+  const amountOf = (c: HTMLElement) => Number(c.querySelector(".score-chip-amount")?.textContent ?? 0);
+  // Smallest first; of equal amounts the later one in the text goes first (the earlier keeps its word).
+  const order = chips.map((c, i) => ({ c, i, a: amountOf(c) })).sort((x, y) => x.a - y.a || y.i - x.i);
+  let dropped = 0;
+  while (dropped < order.length && list.scrollWidth > list.clientWidth + 0.5) {
+    order[dropped]!.c.setAttribute("data-bare", "");
+    dropped++;
+  }
+  return dropped;
+}
+
+/**
  * The round intro's icon score row (lane B, PR 3, 29 Nov 2026; display only): how you score, as up to four chips (an icon, the
  * part's name, its amount) from the game's own score text (scoreRowParse.ts; the checked data for a Normal round). The icons are
  * decorative: each chip says "Name: up to N" to a screen reader. Where a game has more parts than four the largest show and
  * "?" has the rest.
  */
 export function ScoreChips({ entry }: { entry: RowEntry }) {
+  const list = useRef<HTMLUListElement>(null);
+  const key = entry.parts.map((p) => `${p.short}${p.amount}`).join("|");
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    fitOneLine(node);
+    const watch = new ResizeObserver(() => fitOneLine(node));
+    // The room the chips have (their parent's width), not the list itself, whose own size changes as labels drop.
+    watch.observe(node.parentElement ?? node);
+    return () => watch.disconnect();
+  }, [key]);
   if (!entry.parts.length) return null;
   return (
-    <ul className="score-row-chips" data-score-chips="" aria-label="How you score">
+    <ul ref={list} className="score-row-chips" data-score-chips="" aria-label="How you score">
       {entry.parts.map((p) => (
         <li key={p.label} className="score-chip" data-kind={p.kind}>
           <Icon name={ICON[p.kind]} size={18} />

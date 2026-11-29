@@ -6,7 +6,7 @@
  *  - READY ends between 12 px and 60 px above the bottom, nothing scrolls, nothing inside the intro overflows;
  *  - the time limit is a chip (`.round-intro-time`, a timer icon, "N s", the sentence for screen readers) beside "Up to N
  *    points" on one line, with the icon score row under it (PR 3): one to four chips, each an icon, the part's name and its
- *    amount, on at most two lines; "Up to N" is the game's real round maximum;
+ *    amount, on ONE line always (Joe, 29 Nov 2026): where they do not fit, chips drop their word (the smallest parts first, the largest keep their word longest) and keep the icon and number; "Up to N" is the game's real round maximum;
  *  - the demo's frame hugs its content (PR 2 follow-up): for the puzzle demos below, no empty band is left along any of the
  *    four edges of the framed demo (painted pixels start within 20 px of each edge: the black strip above Box Six's board and
  *    the gaps round Nucleus and Flash were 30–110 px), and the frame's corners are rounded on the demo's own edge;
@@ -70,7 +70,7 @@ function demoRow(type: PuzzleType): unknown {
 const HUG_GAMES = ["sudoku", "wordsmith", "reaction", "kakuro", "tents", "trail", "codeword", "equation", "strikeout", "numhunt"].filter((g) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(g)) as PuzzleType[];
 
 /** The demo box's least share of the screen's height at 375 × 667: 47 % is 313 px, above the best of the base intro (311 px, the
- *  rest 285). PR 2 gave 373–399; the icon score row's second line of chips costs a game or two some of that, never the gain. */
+ *  rest 285). PR 2 gave 373–399; the icon score row is one line. */
 const HALF = 0.47;
 /** The deepest empty band tolerated along a framed demo's edge (a label's line-height, a board's own margin). */
 const MAX_BAND_PX = 20;
@@ -107,6 +107,10 @@ const measure = (page: Page) =>
       topH: top?.height ?? 0,
       chips: chipEls.length,
       chipRows,
+      bare: chipEls.filter((c) => c.hasAttribute("data-bare")).length,
+      bareOk: chipEls.every((c) => !c.hasAttribute("data-bare") || (!!c.querySelector("svg") && /^\d+$/.test(c.querySelector(".score-chip-amount")?.textContent ?? "") && getComputedStyle(c.querySelector(".score-chip-label")!).display === "none")),
+      bareOrder: (() => { const a = chipEls.map((c) => ({ bare: c.hasAttribute("data-bare"), n: Number(c.querySelector(".score-chip-amount")?.textContent ?? 0) })); const bareMax = Math.max(0, ...a.filter((x) => x.bare).map((x) => x.n)); const fullMin = Math.min(Infinity, ...a.filter((x) => !x.bare).map((x) => x.n)); return !a.some((x) => x.bare) || bareMax <= fullMin; })(),
+      listFits: (() => { const l = document.querySelector(".score-row-chips") as HTMLElement | null; return !l || l.scrollWidth <= l.clientWidth + 1; })(),
       chipsInside: chipEls.every((c) => { const r = c.getBoundingClientRect(); return !!rowBox && r.left >= rowBox.left - 1 && r.right <= rowBox.right + 1; }),
       chipIcons: chipEls.every((c) => !!c.querySelector("svg")),
       chipSrs: chipEls.map((c) => c.querySelector(".sr-only")?.textContent ?? ""),
@@ -163,10 +167,21 @@ try {
         check(m.chipInRow && m.chipIcon, `${at}: the time limit is a chip with a timer icon on the score line's row`);
         check(/^\d+ s$/.test(m.chipShown) && /^You have \d+ seconds$/.test(m.chipSr), `${at}: the chip reads "N s" and says "You have N seconds" to a screen reader (${m.chipShown} / ${m.chipSr})`);
         check(m.topH > 0 && m.topH <= 26, `${at}: "Up to N points" and the time chip are one line (${m.topH.toFixed(0)} px)`);
-        check(!!m.row && m.row.h <= 70, `${at}: the score row is at most the top line and two lines of chips (${m.row?.h.toFixed(0)} px)`);
-        check(m.chips >= 1 && m.chips <= 4 && m.chipRows <= 2 && m.chipsInside && m.chipIcons, `${at}: ${m.chips} score chips on ${m.chipRows} line(s), each an icon with its name and amount, all inside the row`);
+        check(!!m.row && m.row.h <= 56, `${at}: the score row is the top line and ONE line of chips (${m.row?.h.toFixed(0)} px)`);
+        check(m.chips >= 1 && m.chips <= 4 && m.chipRows === 1 && m.chipsInside && m.chipIcons && m.listFits, `${at}: ${m.chips} score chips on ${m.chipRows} line(s) (one, always), each an icon with its amount, all inside the row (${m.bare} without their word)`);
+        check(m.bareOk && m.bareOrder, `${at}: chips that drop their word keep the icon and the number, the smallest parts first`);
         check(m.upTo === `Up to ${roundMaxFor(game as never)} points`, `${at}: the row says "${m.upTo}", the game's real maximum is ${roundMaxFor(game as never)}`);
         check(m.chipSrs.every((t) => /^[A-Z].*: (up to )?\d+$/.test(t)), `${at}: every chip names its part and amount to a screen reader (${m.chipSrs.join(" | ")})`);
+        // Squeezed hard (the row 230 px wide, the way a very narrow window or a long game name would): still one line, the chips
+        // dropping their words, the smallest parts first, every chip keeping its icon and number.
+        if (w === 375 && m.chips >= 3) {
+          await page.evaluate(() => {
+            (document.querySelector("[data-intro-score-row]") as HTMLElement).style.width = "230px";
+          });
+          await page.waitForTimeout(150);
+          const n = await measure(page);
+          check(n.chipRows === 1 && n.listFits && n.bare >= 1 && n.bareOk && n.bareOrder, `${at}: squeezed to 230 px the chips stay on one line (${n.chipRows}), ${n.bare} of ${n.chips} drop their word (smallest first), icon and number kept`);
+        }
         check(errors.length === 0, `${at}: page errors ${errors.join("; ")}`);
       } catch (e) {
         check(false, `${game} at ${w}×${h}: ${(e as Error).message.split("\n")[0]}`);
