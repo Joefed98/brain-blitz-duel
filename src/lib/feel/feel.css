@@ -67,7 +67,45 @@
   opacity: 0.8;
 }
 
-/* A milestone's callout: the word bursts across the upper play area (its place and size set per moment), see-through. */
+/* The crackle (lib/feel/crackle.ts): thin jagged strikes with a soft glow, each flickered once by the component. */
+.feel-crackle {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  color: var(--jz-cyan);
+}
+.feel-crackle[data-tone="gold"] {
+  color: var(--jz-gold);
+}
+.feel-strike {
+  opacity: 0;
+}
+.feel-strike-glow,
+.feel-strike-core {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.feel-strike-glow {
+  stroke-width: 5;
+  opacity: 0.22;
+}
+.feel-strike-glow[data-branch] {
+  stroke-width: 3;
+}
+.feel-strike-core {
+  stroke-width: 1.4;
+}
+.feel-strike-core[data-branch] {
+  stroke-width: 0.9;
+}
+
+/*
+ * A milestone's callout: the word bursts at the pilot's anchor (its place and size set per moment), see-through. Gold
+ * Joulz lettering that reads over any ground: a dark outline (eight hairline shadows), a soft dark glow, and a faint
+ * dark band behind the line, darkest at the middle and fading out at its ends.
+ */
 .feel-callout {
   position: absolute;
   left: 50%;
@@ -82,12 +120,25 @@
   opacity: 0;
   transform: translate(-50%, -50%);
 }
+.feel-callout::before {
+  content: "";
+  position: absolute;
+  inset: -0.18em -0.9em;
+  z-index: -1;
+  border-radius: var(--jz-round);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-bg) 62%, transparent), color-mix(in srgb, var(--jz-bg) 30%, transparent) 70%, transparent);
+}
 .feel-callout-times {
   font-size: 0.42em;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--jz-cyan);
-  text-shadow: 0 1px 6px var(--jz-bg);
+  text-shadow:
+    1px 1px 0 var(--jz-bg),
+    -1px 1px 0 var(--jz-bg),
+    1px -1px 0 var(--jz-bg),
+    -1px -1px 0 var(--jz-bg),
+    0 0 8px var(--jz-bg);
 }
 .feel-callout-word {
   font-size: 1em;
@@ -95,5 +146,15 @@
   font-style: italic;
   letter-spacing: 0.02em;
   color: var(--jz-gold);
-  text-shadow: 0 2px 0 var(--jz-bg), 0 0 14px color-mix(in srgb, var(--jz-gold) 55%, transparent);
+  text-shadow:
+    1.5px 0 0 var(--jz-bg),
+    -1.5px 0 0 var(--jz-bg),
+    0 1.5px 0 var(--jz-bg),
+    0 -1.5px 0 var(--jz-bg),
+    1.5px 1.5px 0 var(--jz-bg),
+    -1.5px 1.5px 0 var(--jz-bg),
+    1.5px -1.5px 0 var(--jz-bg),
+    -1.5px -1.5px 0 var(--jz-bg),
+    0 3px 0 var(--jz-bg),
+    0 0 18px color-mix(in srgb, var(--jz-bg) 85%, transparent);
 }

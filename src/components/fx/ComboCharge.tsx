@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-import { Arc } from "@/design/motifs";
 import { onComboMoment, type ComboMoment } from "@/lib/feel/combo";
+import { CRACKLE_MAX, crackleGap, crackleStrike, type Strike } from "@/lib/feel/crackle";
+import { pilotLook, type PilotLook } from "@/lib/feel/pilot";
 import { feelLive } from "@/lib/feel/live";
 import { CRACKLE_FROM_LEVEL } from "@/lib/feel/milestones";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -12,24 +13,24 @@ import { prefersReducedMotion } from "@/lib/motion";
  * FxLayer, drawn over the live round's play area (`[data-game-stage] [data-game-arena]`), never over the header, the
  * score or the thumb row, pointer-events none, and only on a live board (lib/feel/live.ts):
  *
- *  - the frame charges up: the play area's edges glow faint cyan from the first milestone, stronger at the second,
- *    and from CRACKLE_FROM_LEVEL crackle with the bolt motif's arcs; a broken combo drains it with a quick fizz;
- *  - a milestone callout: the milestone's word (lib/feel/milestones.ts) bursts across the upper part of the play area
- *    for about half a second, see-through.
+ *  - the frame charges up: the play area's edges, inset below (and above) the game's own scoreboard rows, glow faint
+ *    cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
+ *    thin, jagged, irregular strikes with a soft glow, each flickering briefly and redrawn elsewhere; gold at the top
+ *    level); a broken combo drains it with a quick fizz;
+ *  - a milestone callout: the milestone's word (lib/feel/milestones.ts) bursts for about half a second at the pilot's
+ *    own anchor, the emptiest part of its play area (lib/feel/pilot.ts FEEL_PILOT_LOOK), gold Joulz lettering with a
+ *    dark outline, a soft dark glow and a faint dark band, so it reads over any ground; see-through.
  *
- * Reduced motion: the glow steps (its opacity jumps, no flicker), no arcs, the drain a plain fade and the callout a plain
- * fade in and out. Reduced effects (a slow phone, the battery saver): no arcs, a callout without the overshoot.
+ * Reduced motion: the glow steps (its opacity jumps, no flicker), no crackle, the drain a plain fade and the callout a
+ * plain fade in and out. Reduced effects (a slow phone, the battery saver): no crackle, a callout without the overshoot.
  */
 
 /** How long a callout lasts, ms. */
 export const CALLOUT_MS = 560;
 /** The drain's fizz, ms. */
 export const DRAIN_MS = 360;
-/** The arcs re-strike this often while the frame crackles, ms. */
-export const CRACKLE_MS = 420;
-/** The callout's centre: this share down the play area, but never nearer its top than CALLOUT_TOP_MIN px (the score). */
-export const CALLOUT_AT = 0.16;
-export const CALLOUT_TOP_MIN = 64;
+/** The callout keeps this far, px, from the game's scoreboard rows and the play area's edges. */
+export const CALLOUT_CLEAR = 4;
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -48,31 +49,28 @@ function arenaBox(layer: HTMLElement | null): Box | null {
 /** Archivo 900 italic's capitals, a letter's width in ems (measured), and the burst's widest scale. */
 export const CALLOUT_EM_PER_LETTER = 0.8;
 export const CALLOUT_PEAK_SCALE = 1.12;
+/** The callout's height (the ×n line and the word) in ems of the word's size. */
+export const CALLOUT_EM_HIGH = 1.45;
 
-/** Where a callout's word sits and how big, so the longest word fits the play area on one line at the burst's peak. */
-export function calloutPlace(box: Box, word: string): { x: number; y: number; size: number } {
-  const size = Math.max(18, Math.min(46, (box.w - 32) / (word.length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE)));
-  return { x: box.x + box.w / 2, y: box.y + Math.max(CALLOUT_TOP_MIN, box.h * CALLOUT_AT), size: Math.floor(size) };
+/**
+ * Where a callout's word sits and how big: the longest word fits the play area on one line at the burst's peak, its
+ * centre at the pilot's own anchor (pilot.ts FEEL_PILOT_LOOK, the emptiest part of its play area), held clear of the
+ * game's scoreboard rows.
+ */
+export function calloutPlace(box: Box, word: string, look: PilotLook = pilotLook(null)): { x: number; y: number; size: number } {
+  const size = Math.floor(Math.max(18, Math.min(46, (box.w - 32) / (word.length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE))));
+  const half = (size * CALLOUT_EM_HIGH) / 2;
+  const top = box.y + box.h * look.hudTop + CALLOUT_CLEAR + half;
+  const bottom = box.y + box.h * (1 - look.hudBottom) - CALLOUT_CLEAR - half;
+  const y = Math.max(top, Math.min(bottom, box.y + box.h * look.calloutAt));
+  return { x: box.x + box.w / 2, y, size };
 }
 
-/** The arcs run this far inside the edge (the frame clips the rest). */
-const ARC_INSET = 8;
-
-/** The arcs along the frame's edges at a level: two from the crackle level, four at the top one; seeded points. */
-function arcsFor(box: Box, level: number, seed: number): { from: { x: number; y: number }; to: { x: number; y: number }; seed: number }[] {
-  if (level < CRACKLE_FROM_LEVEL) return [];
-  const n = level > CRACKLE_FROM_LEVEL ? 4 : 2;
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const s = seed * 7 + i * 13;
-    const f = ((s * 37) % 50) / 100 + 0.1; // 0.10–0.59 along the edge
-    const len = 0.22 + ((s * 11) % 15) / 100; // 0.22–0.36 of the edge
-    const side = (i + seed) % 4;
-    const along = (t: number) =>
-      side === 0 ? { x: box.w * t, y: ARC_INSET } : side === 1 ? { x: box.w - ARC_INSET, y: box.h * t } : side === 2 ? { x: box.w * (1 - t), y: box.h - ARC_INSET } : { x: ARC_INSET, y: box.h * (1 - t) };
-    out.push({ from: along(f), to: along(f + len), seed: s + 1 });
-  }
-  return out;
+/** The charging frame's box: the play area less the game's own scoreboard rows at its top and foot. */
+export function frameBox(box: Box, look: PilotLook = pilotLook(null)): Box {
+  const top = Math.round(box.h * look.hudTop);
+  const foot = Math.round(box.h * look.hudBottom);
+  return { x: box.x, y: box.y + top, w: box.w, h: Math.max(0, box.h - top - foot) };
 }
 
 /** The callout's keyframes: a burst; reduced effects without the overshoot; reduced motion a plain fade in and out. */
@@ -102,6 +100,72 @@ function drainFrames(still: boolean): Keyframe[] {
     : [{ opacity: 1 }, { opacity: 0.35, offset: 0.2 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0.15, offset: 0.6 }, { opacity: 0.45, offset: 0.75 }, { opacity: 0 }];
 }
 
+/** One strike on screen: its id, its lines and how long it flickers. */
+type Live = Strike & { id: number };
+
+/** A strike's flicker: on, a dip or two, gone (WAAPI on its group, so it ends hidden whatever the stylesheet says). */
+function flicker(el: SVGGElement | null, ms: number): void {
+  if (!el || typeof el.animate !== "function") return;
+  el.animate(
+    [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.35, offset: 0.3 }, { opacity: 1, offset: 0.42 }, { opacity: 0.6, offset: 0.7 }, { opacity: 0 }],
+    { duration: ms, easing: "linear", fill: "forwards" },
+  );
+}
+
+const pointsOf = (line: { x: number; y: number }[]) => line.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+/** One strike: its glow under its thin core, the branches thinner; it flickers once, when it is drawn. */
+function StrikeLines({ strike }: { strike: Live }) {
+  const g = useRef<SVGGElement>(null);
+  useEffect(() => flicker(g.current, strike.ms), [strike.ms]);
+  return (
+    <g ref={g} className="feel-strike">
+      {strike.lines.map((line, i) => (
+        <polyline key={`g${i}`} className="feel-strike-glow" points={pointsOf(line)} data-branch={i ? "" : undefined} />
+      ))}
+      {strike.lines.map((line, i) => (
+        <polyline key={`c${i}`} className="feel-strike-core" points={pointsOf(line)} data-branch={i ? "" : undefined} />
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The crackle (from CRACKLE_FROM_LEVEL): strikes drawn one after another at irregular gaps, each flickering briefly and
+ * removed, a new one elsewhere on the frame; up to CRACKLE_MAX at once. Gold at the top level.
+ */
+function Crackle({ w, h, top }: { w: number; h: number; top: boolean }) {
+  const [strikes, setStrikes] = useState<Live[]>([]);
+  useEffect(() => {
+    let n = 1;
+    let timer = 0;
+    const timers = new Set<number>();
+    const strike = () => {
+      const id = n++;
+      const s = crackleStrike(id * 7919, w, h);
+      setStrikes((list) => [...list.slice(-(CRACKLE_MAX - 1)), { ...s, id }]);
+      const gone = window.setTimeout(() => {
+        timers.delete(gone);
+        setStrikes((list) => list.filter((x) => x.id !== id));
+      }, s.ms);
+      timers.add(gone);
+      timer = window.setTimeout(strike, crackleGap(id, top));
+    };
+    strike();
+    return () => {
+      window.clearTimeout(timer);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [w, h, top]);
+  return (
+    <svg className="feel-crackle" data-tone={top ? "gold" : undefined} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
+      {strikes.map((s) => (
+        <StrikeLines key={s.id} strike={s} />
+      ))}
+    </svg>
+  );
+}
+
 /**
  * `layer` is FxLayer's own layer: this draws beside it, in the same box. It renders nothing (no markup at all) until a
  * pilot's first live combo moment, so every other screen is unchanged.
@@ -110,8 +174,8 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
   const frame = useRef<HTMLDivElement>(null);
   const callout = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
+  const [game, setGame] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
-  const [seed, setSeed] = useState(1);
   const [reduced, setReduced] = useState(false);
   /** The latest milestone and the drain, played once their elements are in the page. */
   const [burst, setBurst] = useState<{ word: string; at: number; n: number } | null>(null);
@@ -124,6 +188,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
         if (!b) return;
         setReduced(prefersReducedMotion() || arcadeReducedEffects());
         setBox(b);
+        setGame(m.game);
         if (m.kind === "drain") setDrain((n) => n + 1);
         else setLevel(m.level);
         if (m.kind === "milestone") setBurst((p) => ({ word: m.milestone.word, at: m.milestone.at, n: (p?.n ?? 0) + 1 }));
@@ -131,10 +196,12 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
     [layer],
   );
 
+  const look = pilotLook(game);
+
   useEffect(() => {
     const c = callout.current;
     if (!burst || !box || !c || typeof c.animate !== "function") return;
-    const place = calloutPlace(box, burst.word);
+    const place = calloutPlace(box, burst.word, look);
     c.style.left = `${place.x}px`;
     c.style.top = `${place.y}px`;
     c.style.fontSize = `${place.size}px`;
@@ -153,23 +220,14 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
     a.oncancel = done;
   }, [drain]);
 
-  // The crackle: the arcs re-strike while the frame is at the crackle level (never under reduced motion or effects).
-  useEffect(() => {
-    if (level < CRACKLE_FROM_LEVEL || reduced) return;
-    const id = window.setInterval(() => setSeed((n) => n + 1), CRACKLE_MS);
-    return () => window.clearInterval(id);
-  }, [level, reduced]);
-
   if (!box) return null;
-  const arcs = reduced ? [] : arcsFor(box, level, seed);
+  const f = frameBox(box, look);
   return (
     <div className="feel-combo" aria-hidden="true">
-      <div ref={frame} className="feel-frame" data-level={level} style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
+      <div ref={frame} className="feel-frame" data-level={level} style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>
         <span className="feel-frame-glow" />
         <span className="feel-frame-edge" />
-        {arcs.map((a, i) => (
-          <Arc key={`${seed}-${i}`} from={a.from} to={a.to} width={box.w} height={box.h} seed={a.seed} tone={level > CRACKLE_FROM_LEVEL ? "gold" : "cyan"} />
-        ))}
+        {level >= CRACKLE_FROM_LEVEL && !reduced ? <Crackle w={Math.round(f.w)} h={Math.round(f.h)} top={level > CRACKLE_FROM_LEVEL} /> : null}
       </div>
       <div ref={callout} className="feel-callout" data-word={burst?.word}>
         <span className="feel-callout-times">{burst ? `×${burst.at}` : ""}</span>

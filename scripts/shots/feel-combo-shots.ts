@@ -1,9 +1,10 @@
 /**
  * Game-feel C2 review shots (lane C, 29 Nov 2026; a design tool, not a check): the milestone callouts and the charging
  * frame on a live practice round, with the game's header in view. For each game and size it opens the round, sets
- * a combo to each milestone through the feel kit's own store (src/lib/feel/combo.ts) and shoots the screen with the
- * callout held at the top of its burst. The combo is set under its own name ("feel-shots"), so the running game's
- * observer, which reports its real (small) combo every frame, doesn't drain it between shots. Also records, per
+ * the pilot's combo to each milestone through the feel kit's own store (src/lib/feel/combo.ts) and shoots the screen with
+ * the callout held at the top of its burst and the crackle's strikes held lit. Before setting it, the game's frame loop
+ * is stopped (requestAnimationFrame no longer runs it), so the game's own observer, which reports its real (small)
+ * combo each frame, doesn't drain the charge between shots; the picture is the game as it was. Also records, per
  * shot, the callout's box against the play area and the header (report-<tag>.json).
  *
  *   bun scripts/shots/feel-combo-shots.ts [--url=<origin>] [--tag=after|before] [--out=<dir>]
@@ -26,7 +27,7 @@ const SIZES = (arg("sizes") ?? "375x667,390x844,1366x768").split(",").map((s) =>
 const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
 const PORT = 5262;
-const STEPS = [3, 5, 8, 12];
+const STEPS = (arg("steps") ?? "3,5,8,12").split(",").map(Number);
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = arg("url");
@@ -53,15 +54,25 @@ async function moment(page: Page, game: string, combo: number, ms: number) {
   return page.evaluate(
     async ({ game, combo, ms }) => {
       const store = (await import(/* @vite-ignore */ "/src/lib/feel/combo.ts")) as { setCombo: (g: string, n: number) => void };
-      store.setCombo("feel-shots", combo);
-      void game;
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.querySelectorAll("[data-shot-strike]").forEach((n) => n.remove());
+      store.setCombo(game, combo);
+      // At the crackle levels, until a strike is lit (at most 1 s).
+      await new Promise((r) => setTimeout(r, 160));
+      for (let i = 0; i < 25 && combo >= 8 && !document.querySelector(".feel-strike"); i++) await new Promise((r) => setTimeout(r, 40));
       const callout = document.querySelector<HTMLElement>(".feel-callout");
       for (const a of callout?.getAnimations() ?? []) {
         a.pause();
         a.currentTime = ms;
       }
-      await new Promise((r) => requestAnimationFrame(r));
+      // A strike lives for 150–270 ms and is then removed; the shot keeps a lit copy of each one on screen.
+      for (const g of document.querySelectorAll<SVGGElement>(".feel-strike")) {
+        const copy = g.cloneNode(true) as SVGGElement;
+        copy.removeAttribute("class");
+        copy.setAttribute("data-shot-strike", "");
+        copy.style.opacity = "1";
+        g.parentNode?.appendChild(copy);
+      }
+      await new Promise((r) => setTimeout(r, 50));
       const box = (el: Element | null) => {
         if (!el) return null;
         const r = el.getBoundingClientRect();
@@ -72,8 +83,9 @@ async function moment(page: Page, game: string, combo: number, ms: number) {
         word: word?.textContent ?? null,
         callout: box(word ?? null),
         arena: box(document.querySelector("[data-game-stage] [data-game-arena]")),
+        frame: box(document.querySelector(".feel-frame")),
+        strikes: document.querySelectorAll("[data-shot-strike]").length,
         level: document.querySelector<HTMLElement>(".feel-frame")?.dataset["level"] ?? null,
-        arcs: document.querySelectorAll(".feel-frame .jz-arc").length,
       };
     },
     { game, combo, ms },
@@ -106,6 +118,11 @@ try {
           await page.getByRole("button", { name: /^Ready/ }).first().click();
           await page.locator("[data-game-stage] [data-game-arena]").first().waitFor({ timeout: 30_000 });
           await page.waitForTimeout(4500); // the countdown, then a few seconds of play
+          // Stop the game's frame loop (and with it its combo observer): the shots set the combo themselves.
+          await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+          });
+          await page.waitForTimeout(100);
           if (TAG === "before") {
             await page.screenshot({ path: join(OUT, `${name}.png`) });
             console.log(name);
@@ -120,7 +137,7 @@ try {
           // The break: the drain's fizz part-way.
           await page.evaluate(async () => {
             const store = (await import(/* @vite-ignore */ "/src/lib/feel/combo.ts")) as { setCombo: (g: string, n: number) => void };
-            store.setCombo("feel-shots", 0);
+            store.setCombo(new URLSearchParams(location.search).get("game") ?? "", 0);
           });
           await page.waitForTimeout(120);
           await page.screenshot({ path: join(OUT, `${name}-break.png`) });
