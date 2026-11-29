@@ -2,8 +2,8 @@
  * Game-feel C4 review shots (lane C, 29 Nov 2026; a design tool, not a check): the last ten seconds' Surge on a live
  * practice round, the header and lane A's timer in view. For each game and size it lets the round run down and:
  *
-  *  - stills: at the 10 s mark (the gold edge flash, 160 ms in, its peak) and at 7 s and 2 s (the beat's peak, 180 ms after the timer moves
- *    to that second), every animation on the page paused at that instant so the timer's own red pulse and the edge's
+ *  - stills: at the 10 s mark (the gold edge flash at its peak, 160 ms in) and at 7 s and 2 s (the beat's peak, 180 ms
+ *    after the timer moves to that second), every animation on the page paused at that instant so the timer's own red pulse and the edge's
  *    beat are seen together: <game>-<w>x<h>-<theme>-<tag>-s10.png, -s7.png, -s2.png;
  *  - with --video: the last eleven seconds recorded (the browser's screencast frames, encoded by the system ffmpeg):
  *    <game>-<w>x<h>-<theme>-last10.webm.
