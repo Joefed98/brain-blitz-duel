@@ -97,7 +97,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
 // ---------------------------------------------------------------- 1: the setting and where it applies
 {
   const offering = Object.entries(DESKTOP_MODES).filter(([, info]) => info.landscape).map(([type]) => type);
-  assert.deepEqual(offering, ["snake"], "Meteor alone offers the landscape board today");
+  assert.deepEqual(offering, ["minigolf", "snake"], "Crazy Golf and Meteor offer the landscape board today");
   for (const type of offering) {
     assert.ok(landscapeOffered(type), `${type}: offered`);
     assert.equal(DESKTOP_MODES[type as "snake"].mode, "tall", `${type}: upright by default (mode tall)`);
