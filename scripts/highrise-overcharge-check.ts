@@ -13,8 +13,8 @@
  *     perfect drops, streak and gold are skylineRev 12's; the score is never lower; the server's replay of a skylineRev
  *     13 log scores as the sim says; the parts' line names the floors counted twice.
  *  4. skylineRev 12 and earlier are untouched: no `oc` on their states and their checksums carry nothing new.
- *  5. The intro demo keeps playing: the stop rule still accepts a demo recorded on skylineRev 11 or 12, so the live demo
- *     replays on its own stamp, with no window, while rooms deal 13 (a demo on 13 joins the rule when one is recorded).
+ *  5. The intro demo keeps playing: the stop rule accepts a demo recorded on skylineRev 12 (the live one, which replays on
+ *     its own stamp with no window) or 13 (the dealt stamp and the one before it, as every game's list).
  *  6. The words: the help and the score list name Overcharge.
  *
  *   bun scripts/highrise-overcharge-check.ts
@@ -144,7 +144,8 @@ for (const rev of [10, 11, 12]) {
 ok(skylineCheckpoint(skylineGameFor(SKYLINE_REV_OVERCHARGE).init(4242)).checksum !== skylineCheckpoint(skylineGameFor(SKYLINE_REV_FLOORS).init(4242)).checksum, "skylineRev 13's checksum carries the window");
 
 /* 5. The intro demo keeps playing */
-ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 11), "a demo recorded on skylineRev 11 or 12 plays (on its own stamp, with no window)");
+ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
+ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the list is the dealt stamp and the one before it)");
 
 /* 6. The words */
 {
