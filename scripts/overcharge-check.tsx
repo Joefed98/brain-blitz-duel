@@ -6,11 +6,13 @@
  *     nothing from a game's own stream); the doubling counts units inside the window only.
  *  2. The phases (lib/feel/overcharge.ts): build-up 1.5 s before, on, ending over its last 1.5 s, then idle.
  *  3. Through the real arcade observer on a live board (happy-dom, React): the charge haptic and the edge building at the
- *     warning; the steady gold edge and the pill (2× OVERCHARGE, its bar draining) in the window, the pill below the
- *     game's scoreboard rows; three slow pulses on the edge over the last 1.5 s (reduced motion: three gentle steps, no
- *     flashes); at the end the power-down haptic, the edge off and the pill gone; the sound slots asked for (silent
- *     until lane D's files); a run ending inside the window ends it too.
- *  4. Nothing on a game without a window, in an intro demo, a replay, or off a live board.
+ *     warning; the steady gold edge in the window; three slow pulses on the edge over the last 1.5 s (reduced motion:
+ *     three gentle steps, no flashes); at the end the power-down haptic and the edge off; a run ending inside the window
+ *     ends it too. No in-game pill (Joe, 29 Nov 2026): lane A's header reads useOvercharge() → { active, build, msLeft }
+ *     (build-up: the time until it opens; the window: the time left; tenths of a second, the same object until it
+ *     changes; idle a second after the last frame, as when the stage goes mid-window).
+ *  4. Nothing on a game without a window, in an intro demo, a replay, or off a live board (useOvercharge idle there too);
+ *     no pill mounted or styled.
  *
  *   bun scripts/overcharge-check.tsx
  */
@@ -70,7 +72,7 @@ const P = await import("../src/lib/feel/pilot");
 const sound = await import("../src/lib/sound");
 const { forceFeelLive } = await import("../src/lib/feel/live");
 const { arcadeFeedback } = await import("../src/lib/fx/arcade");
-const { OverchargePill } = await import("../src/components/fx/OverchargePill");
+const { useOvercharge } = await import("../src/lib/feel/useOvercharge");
 const { ScreenEdge } = await import("../src/components/fx/ScreenEdge");
 const React = await import("react");
 const { act } = await import("react");
@@ -107,7 +109,17 @@ check(
 document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-stage><div data-game-arena data-box="arena"></div></div>`;
 const root = createRoot(document.getElementById("mount")!);
 const layerRef = { current: document.getElementById("layer") };
-await act(async () => root.render(React.createElement(React.Fragment, null, React.createElement(ScreenEdge), React.createElement(OverchargePill, { layer: layerRef }))));
+// Lane A's header reads Overcharge through useOvercharge() (Joe, 29 Nov 2026: no in-game pill); a probe renders it.
+const seen: { active: boolean; build: boolean; msLeft: number }[] = [];
+function Probe() {
+  const v = useOvercharge();
+  seen.push(v);
+  return React.createElement("i", { id: "oc-probe", "data-active": String(v.active), "data-build": String(v.build), "data-ms": String(v.msLeft) });
+}
+void layerRef;
+await act(async () => root.render(React.createElement(React.Fragment, null, React.createElement(ScreenEdge), React.createElement(Probe))));
+const probe = () => document.getElementById("oc-probe")!.dataset;
+const idleView = () => probe()["active"] === "false" && probe()["build"] === "false" && probe()["ms"] === "0";
 const holds: string[] = [];
 const offHold = E.onEdgeHold((e) => holds.push(`${e.tone}:${e.mode}`));
 // Lane D's sounds go through soundCue (src/lib/fx/soundCues.ts), announced as "duelz-sound" events.
@@ -136,23 +148,29 @@ forceFeelLive(true);
 fresh();
 await run("breaker", [800, 950], w);
 check(count(beat("charge")) === 1 && holds.join() === "gold:build", "the warning: the charge haptic, the gold edge building");
-const pill = () => document.querySelector<HTMLElement>(".feel-oc-pill");
-check(pill()?.dataset["phase"] === "warn" && pill()?.textContent?.includes("2×") === true && pill()?.textContent?.includes("OVERCHARGE") === true, "the pill shows from the warning: 2× OVERCHARGE");
+const pill = () => document.querySelector(".feel-oc, .feel-oc-pill");
+check(probe()["build"] === "true" && probe()["active"] === "false" && probe()["ms"] === String(Math.ceil(((w.from - 950) * 1000) / 60 / 100) * 100), `useOvercharge in the build-up: build, the time until it opens (${probe()["ms"]} ms)`);
+check(!pill(), "no in-game pill (Joe, 29 Nov 2026)");
 await run("breaker", [1001, 1240], w);
 check(holds.join() === "gold:build,gold:on", "the window: the steady gold edge");
 check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart", "…and lane D's opening sound, once");
 check(document.querySelector<HTMLElement>(".feel-edge-hold")?.dataset["mode"] === "on", "…held on the shared edge");
-const bar = document.querySelector<HTMLElement>(".feel-oc-bar");
-check(bar?.style.transform === "scaleX(0.500)", `the bar drains (half the window left: ${bar?.style.transform})`);
-const look = P.FEEL_PILOT_LOOK.breaker;
-check(Math.abs(parseFloat(pill()!.style.top) - (60 + 591 * look.hudTop + 8)) < 0.5, "the pill sits just below Breaker's scoreboard row");
+check(probe()["active"] === "true" && probe()["build"] === "false" && probe()["ms"] === "4000", `useOvercharge in the window: active, the time left in it (${probe()["ms"]} ms, half the window)`);
+check(seen.every((v) => v.msLeft % 100 === 0), "msLeft moves in tenths of a second (ten renders a second at most)");
+{
+  const before = seen.length;
+  await run("breaker", [1240], w);
+  check(seen.length === before, "the same frame again: no new render (the same view object)");
+}
+check(!pill(), "…and still no pill");
+void P;
 played.length = 0;
 await run("breaker", [1391], w);
 const ending = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-hold"));
 const peaks = ending?.frames.filter((k) => k.opacity === 0.9).length ?? 0;
 check(holds.at(-1) === "gold:ending" && peaks === 3 && ending?.frames.at(-1)?.opacity === 0 && ending.options.duration === 1500, `the last 1.5 s: three slow bright–dim pulses, then off (${peaks} peaks)`);
 await run("breaker", [1481], w);
-check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && !pill(), "the end: the power-down haptic, the edge off, the pill gone");
+check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && idleView(), "the end: the power-down haptic, the edge off, useOvercharge idle");
 check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart,shared.overchargeEnd", "…and lane D's closing sound, once");
 
 fresh();
@@ -165,16 +183,26 @@ await run("matchup", [1481], w);
 
 fresh();
 await run("skyline", [800, 950, 1001, 1100], w, 1100);
-check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && !pill(), "a run ending inside the window ends it");
+check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && idleView(), "a run ending inside the window ends it (useOvercharge idle)");
+fresh();
+await run("skyline", [1001, 1100], w);
+check(probe()["active"] === "true", "mid-window…");
+await act(async () => new Promise((r) => setTimeout(r, F.OVERCHARGE_STALE_MS + 100)));
+check(idleView(), "…the stage gone (no frame for a second): useOvercharge idle");
 
 /* 4. nothing where it shouldn't be */
 fresh();
 await run("breaker", [800, 950, 1001, 1391, 1481], undefined);
-check(vibrations.length === 0 && holds.length === 0 && !pill(), "a round without a window (an older stamp): nothing");
+check(vibrations.length === 0 && holds.length === 0 && idleView(), "a round without a window (an older stamp): nothing, useOvercharge idle");
 fresh();
 forceFeelLive(false);
 await run("breaker", [800, 950, 1001], w);
-check(vibrations.length === 0 && !holds.some((h) => h !== "gold:off"), "off a live board (a demo, a replay, a reveal): no haptic, no glow");
+check(vibrations.length === 0 && !holds.some((h) => h !== "gold:off") && idleView(), "off a live board (a demo, a replay, a reveal): no haptic, no glow, useOvercharge idle");
+{
+  const fx = (await import("node:fs")).readFileSync(new URL("../src/components/duel/FxLayer.tsx", import.meta.url), "utf8");
+  const css = (await import("node:fs")).readFileSync(new URL("../src/lib/feel/feel.css", import.meta.url), "utf8");
+  check(!/OverchargePill/.test(fx) && !/\.feel-oc\b/.test(css), "nothing in the play area: no pill component mounted, no pill styles");
+}
 forceFeelLive(true);
 fresh();
 sound.hushForDemo(true);
