@@ -6,6 +6,7 @@
  */
 import { chargeLevel, milestoneCrossed, type Milestone } from "./milestones";
 import type { FeelPilotGame } from "./pilot";
+import { notePilotFrame } from "./surge";
 
 const num = (s: Record<string, unknown>, key: string): number => (typeof s[key] === "number" ? (s[key] as number) : 0);
 
@@ -88,6 +89,7 @@ export function breakCombo(game: string): void {
 
 /** The arcade observer's frame: reads a canvas pilot's combo from its state. */
 export function comboFrame(game: string, state: object, over: boolean): void {
+  notePilotFrame(game);
   const source = COMBO_SOURCES[game as FeelPilotGame];
   if (!source) return;
   setCombo(game, over ? 0 : source(state as Record<string, unknown>));

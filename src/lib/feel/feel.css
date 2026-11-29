@@ -169,3 +169,44 @@
     0 3px 0 var(--jz-bg),
     0 0 18px color-mix(in srgb, var(--jz-bg) 85%, transparent);
 }
+
+/*
+ * The last ten seconds' edge beat (PR C4; components/fx/SurgePulse.tsx): a subtle warm glow on the play area's edges
+ * (the charging frame's box) beating once a second with the timer; in the charge's own colour while the frame is
+ * charged; a faint, still glow under reduced motion.
+ */
+.feel-surge {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.feel-surge-edge {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--jz-radius-sm);
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--jz-red) 70%, transparent),
+    inset 0 0 22px 3px color-mix(in srgb, var(--jz-red) 45%, transparent);
+}
+.feel-surge-edge[data-tone="charge"] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--jz-cyan),
+    inset 0 0 26px 5px color-mix(in srgb, var(--jz-cyan) 60%, transparent);
+}
+.feel-surge-edge[data-still] {
+  opacity: 0.3;
+}
+/* The 10 s mark: one strong gold flash on the edges only; the inset glow reaches about 36 px in, the middle untouched. */
+.feel-surge-flash {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--jz-radius-sm);
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 3px var(--jz-gold),
+    inset 0 0 18px 6px color-mix(in srgb, var(--jz-gold) 80%, transparent),
+    inset 0 0 36px 10px color-mix(in srgb, var(--jz-gold) 35%, transparent);
+}
