@@ -5,11 +5,11 @@
  *     held (a late arrival or reload shows the right frame), the crackle only on 1; the bolt glows with its level.
  *  2. The bolt is the hero and the number sits small below it, outside the stage, never over it, and is what is announced.
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
- *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, round
- *     the screen's own edges with the header kept clear; an inset shadow, no fill, so the middle of the game stays
- *     visible; one small function, goEdgeFlash.ts, to swap for lane C's shared edge layer), laid where the countdown's bolt and
+ *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, a full
+ *     rectangle round the whole window, the header included; an inset shadow, no fill, so the middle of the game stays
+ *     visible; one small function, goEdgeFlash.ts, to swap for lane C's edgeFlash("green")), laid where the countdown's bolt and
  *     number were; pointer-events none, gone in under half a second, never two at once. A normal round has NO
- *     full-screen surge (the game stays visible); the final round's `surge: true` has one, and the surge refuses a
+ *     full-screen surge (the game stays visible), and the countdown's number is hidden the moment GO! appears; the final round's `surge: true` has one, and the surge refuses a
  *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
  *  5. The stylesheet has no keyframes (nothing to end hidden), no colour of its own, the word white with a gold edge
  *     (a token that does not turn dark on the light theme), a reduced-motion block (no movement, a fade, the ring off),
@@ -81,8 +81,14 @@ check(!document.querySelector("[data-go-release]"), "no GO layer before GO");
 // The countdown noted where its stage and number were; GO is laid there.
 const rect = (left: number, top: number, width: number, height: number) => ({ getBoundingClientRect: () => ({ left, top, width, height }) }) as unknown as Element;
 noteGoAnchor(rect(26, 100, 322, 322), rect(120, 430, 130, 70));
+const digitEl = document.createElement("p");
+digitEl.className = "countdown-digit";
+document.body.appendChild(digitEl);
+check(!digitEl.hasAttribute("data-go-hidden"), "the number is showing before GO");
 const t0 = Date.now();
 check(releaseGo({ now: t0 }), "GO is released");
+check(digitEl.hasAttribute("data-go-hidden"), "the countdown's number is hidden the moment GO! appears");
+digitEl.remove();
 const layer = document.querySelector<HTMLElement>("[data-go-release]");
 check(!!layer && layer.getAttribute("aria-hidden") === "true" && layer.parentElement === document.body, "GO is one decorative layer on the body");
 check(layer?.querySelector(".go-release-word")?.textContent === "GO!", "the word is GO!");
@@ -114,6 +120,7 @@ check(GO_TOTAL_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500,
 
 // 5. The stylesheet.
 check(!/@keyframes/.test(bare), "no keyframes: nothing in it can end hidden");
+check(/\.countdown-digit\[data-go-hidden\] \{[^}]*visibility:\s*hidden/.test(bare), "the hidden number takes no space and shows nothing (visibility hidden)");
 check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(bare), "no colour of its own: tokens only");
 const goBlock = bare.match(/\.go-release \{[^}]*\}/)?.[0] ?? "";
 check(/pointer-events:\s*none/.test(goBlock) && /position:\s*fixed/.test(goBlock), "the GO layer never takes a tap");
@@ -132,10 +139,10 @@ check(shadow.trim().startsWith("inset") && (shadow.match(/inset/g) ?? []).length
 check(/\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*1[^}]*transition:\s*opacity\s+\d+ms/.test(bare), "the edge flash comes in at once and out in the layer's last moments (opacity only)");
 check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*0\.\d+/.test(bare) && /prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity/.test(bare), "reduced motion: a soft green edge tint that fades");
 check(!bare.includes("go-release-ring"), "no ring leaves outward any more");
-check(/inset:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*var\(--go-header\)\)\s+0\s+0\s+0/.test(edge) && /--go-header:\s*60px/.test(bare), "the edge flash starts just below the header (60 px under the notch) and runs along the left, right and bottom of the screen");
-check(/@media \(min-width: 1024px\)\s*\{\s*\.go-release \{\s*--go-header:\s*0px/.test(bare), "on a computer's arena (no header) the band starts at the screen's top");
+check(/inset:\s*0\s*;/.test(edge) && !bare.includes("--go-header") && !/safe-area-inset-top/.test(edge), "the edge flash is a full rectangle round the whole window: inset 0, the top edge and the header included, phone or computer");
+check(/box-shadow:\s*inset 0 0 1\.5rem 0 /.test(edge) && /inset 0 0 0 2px/.test(edge), "the band is fine (a 1.5 rem soft edge and a 2 px line)");
 const edgeSrc = readFileSync("src/components/moments/goEdgeFlash.ts", "utf8");
-check(/export function addGoEdgeFlash/.test(edgeSrc) && /lane C/.test(edgeSrc) && /go-release-edge/.test(edgeSrc), "the edge flash is one small function, noted to switch to lane C's edge API");
+check(/export function addGoEdgeFlash/.test(edgeSrc) && /Lane C/.test(edgeSrc) && /edgeFlash\("green"\)/.test(edgeSrc) && /go-release-edge/.test(edgeSrc), "the edge flash is one small function, noted to switch to lane C's edgeFlash(\"green\")");
 check(readFileSync("src/components/moments/goRelease.ts", "utf8").includes("addGoEdgeFlash(el)"), "GO draws its edge flash only through that function");
 check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(bare), "transitions on opacity and transform only");
 

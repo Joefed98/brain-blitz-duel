@@ -5,8 +5,9 @@ import { addGoEdgeFlash } from "./goEdgeFlash";
  * GO! (lane B, 29 Nov 2026, Joe: "3-2-1 and GO"; display only). One fixed layer on the body, made at GO and gone in under
  * half a second, over the round's first moment: the bolt bursts where the countdown's bolt was, "GO!" takes the
  * number's place below the bolt (each laid from the anchor `noteGoAnchor` kept, so the hand-over from the countdown to
- * GO is one picture) and one green flash runs round the screen's edges (the timer's first colour, --jz-timer-1; edges
- * only, so the middle of the game stays fully visible). It outlives the intro that starts it (the round takes over exactly
+ * GO is one picture) and one green flash runs in a full rectangle round the whole window (goEdgeFlash.ts; the timer's
+ * first colour, --jz-timer-1; edges only, so the middle of the game stays fully visible). The countdown's number is hidden
+ * the moment GO! appears. It outlives the intro that starts it (the round takes over exactly
  * on the shared clock; nothing waits for this) and never takes a tap (`pointer-events: none`). Plain DOM like `surge()`:
  * no React, no frame loop.
  *
@@ -85,6 +86,8 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
     BOLT.replace("<svg ", `<svg style="${at(a.stage.cx, a.stage.cy)}" `) +
     `<p class="go-release-word" style="${at(a.digit.cx, a.digit.cy)}">GO!</p>`;
   addGoEdgeFlash(el);
+  // The number goes the moment GO! appears (it is the word's place): nothing of it shows behind.
+  document.querySelectorAll(".countdown-digit").forEach((digit) => digit.setAttribute("data-go-hidden", ""));
   document.body.appendChild(el);
   layer = el;
   void el.offsetWidth; // the first state is painted before the in-transition starts
