@@ -48,6 +48,8 @@ const React = await import("react");
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { setAccount } = await import("../src/lib/account/accountApi");
+// Changed with Joe's approval, 28 Nov 2026 (S5 PR B): the Top 500 emblem is its Blender render.
+const { top500EmblemUrl } = await import("../src/design/art/rewardArt");
 const { setLeaderboardFunctionsForChecks } = await import("../src/lib/leaderboards/leaderboardsApi");
 const screens = await import("../src/components/leaderboards/LeaderboardScreens");
 const { ProfileBoards } = await import("../src/components/leaderboards/ProfileBoards");
@@ -146,7 +148,13 @@ async function mount(ui: React.ReactElement) {
   check(rows.length === 50, `the page's rows (${rows.length})`);
   check(!!rows[0]?.querySelector('[data-medal="1"]') && !!rows[2]?.querySelector('[data-medal="3"]') && rows[5]?.textContent?.includes("6") === true, "medals for 1st–3rd, numbers after");
   check(!!rows[2]?.querySelector("[data-shared]") && !!rows[3]?.querySelector("[data-shared]"), "a shared place is marked on both rows");
-  check(rows[0]?.querySelector("[data-top500]")?.textContent === "Top 500 #1" && !!rows[0]?.querySelector('img[src="/art/emblems/top-500.svg"]'), "Top 500 #1 with its emblem");
+  // Changed with Joe's approval, 28 Nov 2026 (S5 PR B): the Top 500 emblem is its Blender render.
+  check(
+    rows[0]?.querySelector("[data-top500]")?.textContent === "Top 500 #1" &&
+      !!rows[0]?.querySelector(`img[src="${top500EmblemUrl()}"]`) &&
+      /^\/identity\/emblems\/top500\.webp\?v=[0-9a-f]{10}$/.test(top500EmblemUrl()),
+    "Top 500 #1 with its emblem (its render)",
+  );
   check(rows[1]?.hasAttribute("data-hidden-player") === true && rows[1]?.textContent?.includes("Hidden player") === true && !!rows[1]?.querySelector("[data-hidden-disc]") && rows[1]?.textContent?.includes("3,061") === true, "a hidden player in their place: “Hidden player”, a plain disc, the rating kept");
   check(rows[4]?.textContent?.includes("Sam (friend)") === true, "a friend is marked");
   const pinned = $("[data-board-pinned] li");
