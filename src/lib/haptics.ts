@@ -11,6 +11,7 @@
  *  - `celebrate` the podium, for the winner
  *  - `heartbeat` a soft double beat, once a second in a tense moment (the game-feel kit, lib/feel/feelHaptics.ts)
  *  - `charge`    a ramp of growing pulses as the play area charges up (the game-feel kit)
+ *  - `powerDown` a soft fall of shrinking pulses as Overcharge ends (the game-feel kit)
  *
  * The adapter today is the web Vibration API (Android browsers). iPhone Safari has no
  * `navigator.vibrate`, so nothing happens there, with no workaround. A native wrapper (Capacitor's
@@ -26,7 +27,7 @@ import { useSyncExternalStore } from "react";
 
 import { demoHushed, replayOnScreen } from "@/lib/sound";
 
-export type HapticPattern = "tick" | "go" | "success" | "error" | "impact" | "celebrate" | "heartbeat" | "charge";
+export type HapticPattern = "tick" | "go" | "success" | "error" | "impact" | "celebrate" | "heartbeat" | "charge" | "powerDown";
 
 /** Vibration API patterns (ms on, off, on…), short and soft. */
 export const HAPTIC_PATTERNS: Readonly<Record<HapticPattern, number | readonly number[]>> = {
@@ -39,6 +40,8 @@ export const HAPTIC_PATTERNS: Readonly<Record<HapticPattern, number | readonly n
   // The game-feel kit (lane C, 29 Nov 2026): lub-dub, the second beat fuller; and pulses that grow.
   heartbeat: [12, 90, 20],
   charge: [8, 60, 12, 50, 18, 40, 28],
+  // Overcharge's end (set 2): the charge run backwards, softer.
+  powerDown: [22, 50, 14, 60, 8],
 };
 
 /** Where patterns go: the web Vibration API today, a native plugin later. */

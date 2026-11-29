@@ -40,6 +40,33 @@ export function onEdgeFlash(fn: (e: EdgeEvent) => void): () => void {
   return () => listeners.delete(fn);
 }
 
+/**
+ * A held glow on the same edge (Overcharge, set 2; additive, edgeFlash is unchanged):
+ *  - "build": rises over EDGE_HOLD_BUILD_MS (the 1.5 s before it starts);
+ *  - "on": holds, a steady glow;
+ *  - "ending": three slow bright–dim pulses over EDGE_HOLD_END_MS, then off (reduced motion: three gentle steps down);
+ *  - "off": gone.
+ */
+export type EdgeHoldMode = "build" | "on" | "ending" | "off";
+export const EDGE_HOLD_BUILD_MS = 1500;
+export const EDGE_HOLD_END_MS = 1500;
+export interface EdgeHoldEvent {
+  tone: EdgeTone;
+  mode: EdgeHoldMode;
+}
+const holdListeners = new Set<(e: EdgeHoldEvent) => void>();
+
+export function onEdgeHold(fn: (e: EdgeHoldEvent) => void): () => void {
+  holdListeners.add(fn);
+  return () => holdListeners.delete(fn);
+}
+
+/** Holds (or builds, ends, clears) a glow round the screen edge in `tone`. Nothing in a demo or a replay. */
+export function edgeHold(tone: EdgeTone, mode: EdgeHoldMode): void {
+  if (typeof window === "undefined" || (mode !== "off" && (demoHushed() || replayOnScreen()))) return;
+  for (const fn of holdListeners) fn({ tone, mode });
+}
+
 /** Flashes (or beats) the screen edge in `tone`. Safe anywhere; does nothing in a demo, a replay or with no screen. */
 export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash"): void {
   if (typeof window === "undefined" || demoHushed() || replayOnScreen()) return;
