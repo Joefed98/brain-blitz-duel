@@ -1,4 +1,5 @@
 import { surge } from "@/design/motifs";
+import { addGoEdgeFlash } from "./goEdgeFlash";
 
 /**
  * GO! (lane B, 29 Nov 2026, Joe: "3-2-1 and GO"; display only). One fixed layer on the body, made at GO and gone in under
@@ -81,9 +82,9 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
   el.style.setProperty("--go-stage", `${a.stage.size}px`);
   const at = (cx: number, cy: number) => `left:${cx}px;top:${cy}px`;
   el.innerHTML =
-    '<span class="go-release-edge"></span>' +
     BOLT.replace("<svg ", `<svg style="${at(a.stage.cx, a.stage.cy)}" `) +
     `<p class="go-release-word" style="${at(a.digit.cx, a.digit.cy)}">GO!</p>`;
+  addGoEdgeFlash(el);
   document.body.appendChild(el);
   layer = el;
   void el.offsetWidth; // the first state is painted before the in-transition starts

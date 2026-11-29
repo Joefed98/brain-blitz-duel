@@ -114,10 +114,20 @@
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
 }
-/* The edge flash: the timer's first colour in a band along the screen's edges, nothing in the middle (an inset shadow
-   only: no fill), in at once and out over the layer's last moments. */
+/* The edge flash (goEdgeFlash.ts): the timer's first colour in a band along the screen's own edges (left, right, bottom,
+   and the top just below the header, which stays clear), nothing in the middle (an inset shadow only: no fill), in at
+   once and out over the layer's last moments. The header is the game frame's 60 px under the notch; a computer's arena
+   (1024 px and up) has none, so there the band starts at the screen's top. */
+.go-release {
+  --go-header: 60px;
+}
+@media (min-width: 1024px) {
+  .go-release {
+    --go-header: 0px;
+  }
+}
 .go-release > .go-release-edge {
-  inset: 0;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--go-header)) 0 0 0;
   transform: none;
   box-shadow:
     inset 0 0 2.25rem 0.25rem color-mix(in srgb, var(--jz-timer-1) 85%, transparent),
