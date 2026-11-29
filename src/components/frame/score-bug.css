@@ -5,11 +5,18 @@
  * margin), so the block's footprint and everything beside it are exactly where they were. Colour tokens only.
  */
 .game-frame-score[data-score-bug][data-score-place="header"] {
+  flex: none;
+  width: max-content;
   margin-right: -2px;
   margin-left: -6px;
   padding: 1px 6px;
   border-radius: var(--jz-radius-md);
   background: var(--jz-surface-2);
+}
+
+/* The plate is as wide as what is in it (a three-digit total, "Best 132"), never narrower. */
+.game-frame-score[data-score-bug][data-score-place="header"] .game-frame-score-note {
+  max-width: none;
 }
 
 /* The arena's panel (the Cabinet's score card, the single panel): the number large and left-aligned. */

@@ -4,6 +4,7 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { DEFAULT_GAME_TIMER, GAME_TIMERS, GAME_TIMER_LABEL, type GameTimer } from "@/config/gameFrameConfig";
 import { Button, Icon, SectionHeader } from "@/design/components";
+import { ScoreBugShowcase } from "@/design/ScoreBugShowcase";
 import { TimerLookContext, setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 
 /**
@@ -82,6 +83,7 @@ export function HeaderStylesShowcase() {
           </div>
         ))}
       </div>
+      <ScoreBugShowcase />
     </section>
   );
 }
