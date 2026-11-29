@@ -889,7 +889,7 @@
   min-height: 46px;
   align-items: flex-end;
   border-radius: 14px 14px 0 0;
-  background: var(--ap-panel);
+  background: var(--jz-surface);
 }
 .pod-block[data-pod-block="2"]:not([data-pod-render]) { min-height: 34px; }
 .pod-block[data-pod-block="3"]:not([data-pod-render]) { min-height: 26px; }
