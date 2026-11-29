@@ -18,6 +18,8 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { DEMO_MAX_CHARS, runSeed } from "../src/lib/arcade/introDemo";
 import { demoRevAccepted, SAME_PLAY_DEMO_REVS } from "../src/lib/duel/introDemo.functions";
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { playRevOf } from "./scoring-targets-revs";
 import { exampleDeal, FIXTURE_PATH, RETRO_DEMO_GAMES, serverScore, stampField, type RetroDemoFixture } from "./retro-demos-lib";
 
 let checks = 0;
@@ -34,17 +36,24 @@ const fixture = JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as RetroDemoFixtu
 ok(fixture.demos.map((d) => d.type).join() === RETRO_DEMO_GAMES.join(), `one demo for each Retro game, in order (${fixture.demos.map((d) => d.type).join()})`);
 
 const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+// Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
+// until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
+// against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge" };
 for (const demo of fixture.demos) {
   const t = demo.type;
-  const { full, pub } = exampleDeal(t);
+  const pin = OVERCHARGE_DEMO_PIN[t];
+  const pinned = <T,>(fn: () => T): T => (pin ? withDealOptions({ pins: [pin] }, fn) : fn());
+  const { full, pub } = pinned(() => exampleDeal(t));
   const loose = full as unknown as Record<string, unknown>;
   /* 2 */
   ok(canon(demo.puzzle) === canon(pub), `${t}: the demo's puzzle is the intro example deal exactly`);
   /* 3 */
   const field = stampField(t);
-  const dealt = (generatePuzzle(t) as unknown as Record<string, unknown>)[field];
+  const dealt = (pinned(() => generatePuzzle(t)) as unknown as Record<string, unknown>)[field];
   ok(demo.field === field && demo.rev === dealt && demo.rev === loose[field], `${t}: recorded on the dealt stamp (${field} ${demo.rev}, rooms deal ${String(dealt)})`);
-  ok(LIVE_BANDS[t as keyof typeof LIVE_BANDS]!.rev === demo.rev, `${t}: LIVE_BANDS lists the demo's stamp`);
+  const listed = LIVE_BANDS[t as keyof typeof LIVE_BANDS]!.rev;
+  ok(listed === demo.rev || (!!pin && playRevOf(t, listed) === playRevOf(t, demo.rev)), `${t}: LIVE_BANDS lists the demo's stamp${pin ? " or an Overcharge stamp on its play" : ""}`);
   ok(runSeed(demo.run) === loose["seed"], `${t}: the run is on the deal's own seed (${runSeed(demo.run)})`);
   /* 4 */
   const rule = t in SAME_PLAY_DEMO_REVS
