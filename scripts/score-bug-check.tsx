@@ -4,7 +4,7 @@
  *  1. the games whose canvas HUD already draws the run's score are exactly Gemstone, Roofbound, Five Hands and Pinball, each
  *     proved against its renderer's source, and no other renderer under src/lib/arcade draws a score-like HUD label (so a
  *     new game that does must be added to the list);
- *  2. the games that publish a live score are exactly the stages built on ArcadeCanvasStage (src/puzzles), and the bug
+ *  2. the games that publish a live score are exactly the stages built on ArcadeCanvasStage or calling useLiveScorePublisher (src/puzzles), and the bug
  *     shows a live score only for those, never for a game whose HUD already shows it, never for a puzzle;
  *  3. the face follows the round: a live arcade game shows its score (a gold number and its line); every other game, and a
  *     game whose HUD already shows the score, shows the context in quiet text (Best n in Practice, the place in a room or the
@@ -70,27 +70,29 @@ const found = walk(join(ROOT, "src/lib/arcade"), /\.renderer\.ts$/)
 check(found.every((f) => allowedScoreHud.has(f)) && [...allowedScoreHud].every((f) => found.includes(f)), `the renderers with a score-like HUD label are the known ones (found: ${found.join(", ")})`);
 
 // 2. The games that publish a live score.
-const stageFiles = walk(join(ROOT, "src/puzzles"), /\.tsx$/).filter((p) => /import[^;]*ArcadeCanvasStage|<ArcadeCanvasStage/.test(readFileSync(p, "utf8")));
+const stageFiles = walk(join(ROOT, "src/puzzles"), /\.tsx$/).filter((p) => /import[^;]*ArcadeCanvasStage|<ArcadeCanvasStage|useLiveScorePublisher\(/.test(readFileSync(p, "utf8")));
 const stageTypes = new Set<string>();
 for (const f of stageFiles) {
   const m = /\btype:\s*"([a-z0-9]+)"/.exec(readFileSync(f, "utf8"));
   if (m) stageTypes.add(m[1]!);
 }
-check(sameSet(LIVE_SCORE_GAMES, stageTypes), `the live-score games are the ArcadeCanvasStage stages (extra: ${[...LIVE_SCORE_GAMES].filter((t) => !stageTypes.has(t)).join(",")}; missing: ${[...stageTypes].filter((t) => !LIVE_SCORE_GAMES.has(t as PuzzleType)).join(",")})`);
+check(sameSet(LIVE_SCORE_GAMES, stageTypes), `the live-score games are the ArcadeCanvasStage and useLiveScorePublisher stages (extra: ${[...LIVE_SCORE_GAMES].filter((t) => !stageTypes.has(t)).join(",")}; missing: ${[...stageTypes].filter((t) => !LIVE_SCORE_GAMES.has(t as PuzzleType)).join(",")})`);
 for (const type of LIVE_SCORE_GAMES) check(type in PUZZLE_REGISTRY, `${type} is a registered game`);
 for (const type of HUD_SHOWS_SCORE) {
   check(type in PUZZLE_REGISTRY, `${type} is a registered game`);
   check(!showsLiveScore(type, true), `${type}: the bug never repeats the HUD's score`);
 }
 check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLiveScore("orbit", true), "a publishing arcade stage whose HUD has no score shows the live score");
-check(!showsLiveScore("breaker", true) && !showsLiveScore("snake", true) && !showsLiveScore("hover", true), "a stage that publishes nothing yet shows the context, never a permanent 0");
+check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
+check(!showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Pinball and Gemstone publish, but their HUD already shows the score, so the bug shows the context");
+check(!showsLiveScore("tendrop", true) && !showsLiveScore("whack", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
 check(!showsLiveScore("equation", false) && !showsLiveScore("flood", false) && !showsLiveScore("tilt", false), "a puzzle (or a frame that is not arcade) never shows a live score");
 check(!showsLiveScore(undefined, true), "no game, no live score");
 
 // 3. The face.
 check(scoreModeOf("Practice") === "practice" && scoreModeOf("Daily") === "daily" && scoreModeOf("Round 2 of 6") === "room" && scoreModeOf(undefined) === "room", "the mode comes from the frame's context label");
 const live = (type: PuzzleType, arcade: boolean) => scoreFace({ type, arcade, mode: "room" }).live;
-check(live("tilt", true) && live("homerun", true) && !live("flip", true) && !live("equation", false) && !live("tilt", false), "the live face is a publishing arcade game whose HUD doesn't show the score");
+check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("tendrop", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
 const ctx = (label: string, value: number | null, note?: string) => contextLine(scoreModeOf(label), value, note);
 check(JSON.stringify(ctx("Practice", 132)) === JSON.stringify({ source: "best", text: "Best 132" }), "Practice's context is Best n");
 check(ctx("Practice", null) === null, "Practice with no best yet has nothing to show");

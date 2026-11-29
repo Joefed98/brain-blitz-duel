@@ -25,16 +25,22 @@ import type { PuzzleType } from "@/lib/duel/types";
 export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["matchup", "flip", "fivehands", "pinball"]);
 
 /**
- * The games that publish the run's live score: the stages built on ArcadeCanvasStage (which publishes `game.score(state)`
- * once a second while something asks). The stages that run their own frame loop (Breaker, Tempo, Hover, Rally, Meteor,
- * Pinball, Spacewalk, High Rise, Coral Pop, Gemstone, Ball Tracker) publish nothing yet, so their bug shows the context
- * (never a permanent "0"). score-bug-check proves this list against src/puzzles.
+ * The games that publish the run's live score: the stages built on ArcadeCanvasStage (which publishes `game.score(state)` once
+ * a second while something asks) and the eleven that run their own frame loop (Breaker, Tempo, Hover, Rally, Meteor, Pinball,
+ * Spacewalk, High Rise, Coral Pop, Gemstone, Ball Tracker), which call `useLiveScorePublisher` (stage 2a PR 2b). A game that
+ * publishes nothing would show a permanent "0", so one is listed only once its stage publishes. score-bug-check proves this
+ * list against src/puzzles.
  */
 export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll",
+  "balltrack",
   "bastion",
+  "beat",
   "blockfall",
+  "breaker",
+  "bubble",
   "burst",
+  "cross",
   "curling",
   "fivehands",
   "flip",
@@ -43,19 +49,25 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "golfsol",
   "homerun",
   "hotfloor",
+  "hover",
   "inkbridge",
   "junction",
   "mahjong",
+  "matchup",
   "minesweeper",
   "minigolf",
   "muggins",
   "orbit",
   "pokersquares",
+  "pinball",
   "pool",
   "pyramid",
   "racing",
+  "rally",
   "ricochet",
   "rooftop",
+  "skyline",
+  "snake",
   "stroop",
   "swing",
   "tilt",
