@@ -24,6 +24,13 @@ import { AVATAR_ART, AVATAR_ART_BYTES } from "../src/design/identity/avatarArt.d
 import { AVATAR_ART_DIR, AVATARS, avatarMarkup, avatarStops } from "../src/design/identity/avatars";
 import { GEMS } from "../src/design/identity/playerCardArt.data";
 import { BLOCK, PX, REFERENCE_COLOURS, REFERENCE_PATH, blocksOf, composite } from "./identity-art-lib";
+// Changed with Joe's approval, 28 Nov 2026 (S5 PR B): the badge and emblem renders.
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { Emblem } from "../src/design/art";
+import { BADGE_ART, EMBLEM_ART, REWARD_ART_BYTES } from "../src/design/art/rewardArt.data";
+import { BADGE_ART_DIR, EMBLEM_ART_DIR, top500EmblemUrl } from "../src/design/art/rewardArt";
+import { BADGES, badgeArtUrl } from "../src/lib/badges/catalogue";
 
 let passes = 0;
 const failures: string[] = [];
@@ -163,6 +170,60 @@ const [ca, cb] = await Promise.all(
   [0, 13].map(async (c) => blocksOf(await composite(f("tint-base"), f("tint-mask"), f("tint-gloss"), avatarStops({ id: "apex", colour: c, gem: null })[1]))),
 );
 check(ca.some((v, i) => Math.abs(v - cb[i]) > 20), "the composite takes the player's colour");
+
+/* 4. the badge and emblem renders (S5 PR B; changed with Joe's approval, 28 Nov 2026) */
+{
+  const fileOk = async (dir: string, name: string, hash: string | undefined, w: number, h: number, budget: number) => {
+    const file = join("public", dir, `${name}.webp`);
+    if (!existsSync(file) || !hash) return `${dir}/${name}: missing`;
+    const bytes = readFileSync(file);
+    const im = await loadImage(bytes);
+    if (createHash("sha256").update(bytes).digest("hex").slice(0, 10) !== hash) return `${dir}/${name}: its hash isn't the URL's`;
+    if (im.width !== w || im.height !== h) return `${dir}/${name}: ${im.width}×${im.height}, not ${w}×${h}`;
+    if (bytes.length > budget) return `${dir}/${name}: ${bytes.length} bytes, over ${budget}`;
+    return null;
+  };
+  let rewardBytes = 0;
+  const rewardBad: string[] = [];
+  for (const b of BADGES) {
+    const why = await fileOk(BADGE_ART_DIR, b.slug, BADGE_ART[b.slug], 128, 128, 16 * 1024);
+    if (why) rewardBad.push(why);
+    else rewardBytes += statSync(join("public", BADGE_ART_DIR, `${b.slug}.webp`)).size;
+    if (badgeArtUrl(b.slug) !== `${BADGE_ART_DIR}/${b.slug}.webp?v=${BADGE_ART[b.slug]}`) rewardBad.push(`${b.slug}: badgeArtUrl isn't its render`);
+  }
+  check(BADGES.length === 54 && Object.keys(BADGE_ART).length === 54, `all 54 badges rendered (${Object.keys(BADGE_ART).length})`);
+  const TIERS = ["spark", "charge", "volt", "surge", "storm", "lightning"] as const;
+  for (const t of TIERS) {
+    const why = await fileOk(EMBLEM_ART_DIR, t, EMBLEM_ART[t], 503, 578, 64 * 1024);
+    if (why) rewardBad.push(why);
+    else rewardBytes += statSync(join("public", EMBLEM_ART_DIR, `${t}.webp`)).size;
+    const html = renderToStaticMarkup(createElement(Emblem, { tier: t, division: 2, size: 56 }));
+    if (!html.includes(`href="${EMBLEM_ART_DIR}/${t}.webp?v=${EMBLEM_ART[t]}"`) || !html.includes('viewBox="-10 -14 140 164"') || !html.includes('width="56"'))
+      rewardBad.push(`${t}: the Emblem doesn't draw its render in the shield's box`);
+  }
+  const top = await fileOk(EMBLEM_ART_DIR, "top500", EMBLEM_ART.top500, 64, 80, 8 * 1024);
+  if (top) rewardBad.push(top);
+  else rewardBytes += statSync(join("public", EMBLEM_ART_DIR, "top500.webp")).size;
+  check(top500EmblemUrl() === `${EMBLEM_ART_DIR}/top500.webp?v=${EMBLEM_ART.top500}`, "the Top 500 emblem is its render");
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): the large Top 500, drawn by the Emblem for Top 500 players.
+  const big = await fileOk(EMBLEM_ART_DIR, "top500-large", EMBLEM_ART["top500-large"], 503, 578, 64 * 1024);
+  if (big) rewardBad.push(big);
+  else rewardBytes += statSync(join("public", EMBLEM_ART_DIR, "top500-large.webp")).size;
+  const topHtml = renderToStaticMarkup(createElement(Emblem, { tier: "lightning", top500: true, size: 56 }));
+  check(
+    topHtml.includes(`href="${EMBLEM_ART_DIR}/top500-large.webp?v=${EMBLEM_ART["top500-large"]}"`) && topHtml.includes("data-top500-emblem"),
+    "a Top 500 player's Emblem draws the large Top 500",
+  );
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): the large Top 500 too.
+  check(Object.keys(EMBLEM_ART).sort().join() === [...TIERS, "top500", "top500-large"].sort().join(), "the six tiers, Top 500 and the large Top 500 rendered, nothing else");
+  check(rewardBytes === REWARD_ART_BYTES, `the data file's total (${REWARD_ART_BYTES}) is the files' (${rewardBytes})`);
+  const onDisk = readdirSync(join("public", BADGE_ART_DIR)).length + readdirSync(join("public", EMBLEM_ART_DIR)).length;
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): 62 with the large Top 500.
+  check(onDisk === 62, `public/identity/badges and emblems hold the 62 files and nothing else (${onDisk})`);
+  check(badgeArtUrl("not-a-badge") === "/art/badges/not-a-badge.svg", "a badge without a render keeps its approved SVG");
+  for (const why of rewardBad) check(false, why);
+  check(rewardBad.length === 0, `every badge and emblem render is in place (${rewardBad.length} problems)`);
+}
 
 console.log(`NOTE largest file ${largest} bytes; set ${(total / 1024 / 1024).toFixed(2)} MB; composite worst mean ${worstMean.toFixed(2)}, worst block ${worstBlock}`);
 for (const f of failures.slice(0, 40)) console.log(`FAIL ${f}`);

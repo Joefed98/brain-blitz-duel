@@ -25,6 +25,7 @@ export function RankEmblem({ rank, size, marker = false }: { rank: RankView; siz
       size={size}
       marker={marker}
       label={rank.label}
+      top500={rank.tier === "top500"}
     />
   );
 }

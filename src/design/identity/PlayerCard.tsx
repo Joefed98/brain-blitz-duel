@@ -19,6 +19,7 @@
 import { useId, useMemo } from "react";
 
 import { Emblem, type Tier } from "@/design/art";
+import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { ratingText, tierColour, type RankView } from "@/lib/rated/tierDisplay";
 
@@ -185,7 +186,7 @@ export function PlayerCard({
         {badges.length ? (
           <span className="pcard-badges" data-card-badges={badges.join(" ")}>
             {badges.slice(0, 3).map((slug) => (
-              <img key={slug} src={`/art/badges/${slug}.svg`} alt="" data-card-badge={slug} draggable={false} />
+              <img key={slug} src={badgeRender(slug) ?? `/art/badges/${slug}.svg`} alt="" data-card-badge={slug} draggable={false} />
             ))}
           </span>
         ) : null}
@@ -362,7 +363,7 @@ export function CardStrip({
           {badges.length ? (
             <span className="pcard-strip-badges" data-card-badges={badges.slice(0, 3).join(" ")}>
               {badges.slice(0, 3).map((slug) => (
-                <img key={slug} src={`/art/badges/${slug}.svg`} alt="" data-card-badge={slug} draggable={false} />
+                <img key={slug} src={badgeRender(slug) ?? `/art/badges/${slug}.svg`} alt="" data-card-badge={slug} draggable={false} />
               ))}
             </span>
           ) : null}
@@ -377,7 +378,7 @@ const STRIP_TIERS: readonly Tier[] = ["spark", "charge", "volt", "surge", "storm
 /** A tier's emblem at nameplate size (the Top 500's own emblem, mockup 03's art, for the Top 500). */
 function StripTier({ tier }: { tier: string }) {
   if (tier === "top500")
-    return <img className="pcard-strip-tier" data-card-tier="top500" src="/art/emblems/top-500.svg" alt="" width={16} height={20} draggable={false} />;
+    return <img className="pcard-strip-tier" data-card-tier="top500" src={top500EmblemUrl()} alt="" width={16} height={20} draggable={false} />;
   if (!(STRIP_TIERS as readonly string[]).includes(tier)) return null;
   return (
     <span className="pcard-strip-tier" data-card-tier={tier}>

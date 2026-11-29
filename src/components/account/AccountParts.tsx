@@ -6,9 +6,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { Button, Chip, Icon } from "@/design/components";
+import { badgeArtUrl } from "@/lib/badges/catalogue";
 import { usernameShapeProblem } from "@/lib/names/username";
 
-export const FOUNDING_BADGE_URL = "/art/badges/founding-player.svg";
+export const FOUNDING_BADGE_URL = badgeArtUrl("founding-player");
 
 /** "#0042": a player number as the welcome screen and settings show it. */
 export function playerNumberText(n: number): string {

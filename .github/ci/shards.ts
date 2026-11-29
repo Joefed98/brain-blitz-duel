@@ -207,8 +207,8 @@ export const SHARDS: Record<string, string[]> = {
     "six-game-scoring-check.ts",
     "tap-log-check.tsx",
     "tiles-rings-check.ts",
-    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ladder entries): the self-replay entries in thirds.
-    "arcade-self-replay-check.ts@1/3",
+    // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
+    "arcade-self-replay-check.ts@1/4",
     // Ball Tracker btRev 8's deal list: every dealt course reaches 200 (a sample at quick depth, all ~4.5 min at full), in halves.
     "balltrack-deal-check.ts@1/2",
     "puzzle-bank-check.ts@3/4",
@@ -276,8 +276,8 @@ export const SHARDS: Record<string, string[]> = {
     "swapword-check.ts",
     "tuning-b-check.ts",
     "word-game-tuning-check.ts",
-    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ladder entries): the self-replay entries in thirds.
-    "arcade-self-replay-check.ts@2/3",
+    // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
+    "arcade-self-replay-check.ts@2/4",
     // Full-depth split (10 Nov 2026): at CHECKS_FULL=1 these ran ~340 s (swing-assault), ~540 s (cards) and ~400 s
     // (orbit-fuel) whole on CI, past run-checks' 300 s; each part is well under 200 s, the parts together the whole check.
     "swing-assault-check.ts@2/3",
@@ -373,8 +373,8 @@ export const SHARDS: Record<string, string[]> = {
   d: [
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.
     "deal-identity-check.ts@3/4",
-    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ladder entries): the self-replay entries in thirds.
-    "arcade-self-replay-check.ts@3/3",
+    // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
+    "arcade-self-replay-check.ts@3/4",
     // From g's catch-all (3 Nov 2026 rebalance; ~360 s on PR #253's CI times): g ran ~31 min, d-f 6-10.
     "arcade-room-identity-check.ts",
     "flip-rev11-check.ts",
@@ -424,6 +424,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   e: [
+    // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
+    "arcade-self-replay-check.ts@4/4",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

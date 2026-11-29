@@ -2,7 +2,7 @@
  * Identity art (S5 step 2): before/after phone shots of every screen that draws the art, and the largest size it is
  * drawn at. Not a check.
  *
- *   bun scripts/shots/identity-shots.ts --tag=before|after [--out=<dir>] [--kind=avatar] [--measure]
+ *   bun scripts/shots/identity-shots.ts --tag=before|after [--out=<dir>] [--kind=avatar|reward] [--measure]
  *
  * Opens every harness screen (scripts/theme-screens.ts and the area files, dark and light; the real routes with the
  * network stubbed) and finds the art by its own markup: an avatar is an svg holding the avatar drawing's clip
@@ -41,6 +41,22 @@ function avatarBoxes(): { w: number; h: number }[] {
   return out;
 }
 
+/** In-page: every emblem and badge on the page (S5 PR B: `--kind=reward`), drawn or rendered. */
+function rewardBoxes(): { w: number; h: number }[] {
+  const out: { w: number; h: number }[] = [];
+  const els = document.querySelectorAll(
+    "[data-jz='emblem'] > svg:first-child, img[src*='/art/badges/'], img[src*='/identity/badges/'], img[src*='/art/emblems/'], img[src*='/identity/emblems/']",
+  );
+  for (const el of Array.from(els)) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    out.push({ w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+  }
+  return out;
+}
+const kind = opt("kind") ?? "avatar";
+const findBoxes = kind === "reward" ? rewardBoxes : avatarBoxes;
+
 const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) throw new Error("no Chromium");
 const dark = await allThemeScreens();
@@ -67,7 +83,7 @@ for (let i = 0; ; i++) {
     if (!page || !context) continue;
     try {
       await page.waitForTimeout(screen.waitMs ?? 400);
-      const boxes = await page.evaluate(avatarBoxes).catch(() => []);
+      const boxes = await page.evaluate(findBoxes).catch(() => []);
       if (boxes.length) {
         const w = Math.max(...boxes.map((b) => b.w));
         largest.push({ screen: screen.name, viewport: viewport.name, w });

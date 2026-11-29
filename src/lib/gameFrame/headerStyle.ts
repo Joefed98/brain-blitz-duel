@@ -64,10 +64,13 @@ export interface TimerLook {
 export const TimerLookContext = createContext<TimerLook>({ kind: "ring", place: "header" });
 export const useTimerLook = () => useContext(TimerLookContext);
 
-/** The bar shows its seconds only in the last ten (the red end); the ring and chip always show them. */
+/**
+ * Not drawn any more (stage 2a PR 1, 29 Nov 2026: every timer look is colour only, no numbers; lib/gameFrame/timerColour.ts).
+ * Kept because game-controls-check pins it; the last ten seconds are `TIMER_FINAL_MS`.
+ */
 export const BAR_SECONDS_FROM_MS = 10_000;
 
-/** m:ss for the chip. */
+/** m:ss (the rated screens' clock; the game timer's chip no longer shows it). */
 export function clockText(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
