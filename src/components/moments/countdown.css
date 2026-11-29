@@ -78,6 +78,11 @@
   transform: scale(1);
 }
 
+/* GO! hides the number the moment it appears (goRelease.ts sets the attribute), so nothing of it shows behind the word. */
+.countdown-digit[data-go-hidden] {
+  visibility: hidden;
+}
+
 /* The number: modest, below the bolt, never over it. It keeps its role and animation (styles.css, room-screens.css). */
 .countdown-block > .countdown-digit {
   font-size: clamp(3.25rem, 11vh, 5rem);
@@ -86,7 +91,7 @@
 /* ------------------------------------------------------------------ GO! (goRelease.ts)
    One fixed layer on the body, made at GO and gone in under half a second, over the round's first moment: the bolt bursts
    where it was, "GO!" takes the number's place (each laid where the countdown's own were, from the anchor it noted) and one
-   green flash runs round the screen's edges. No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
+   green flash runs round the whole window's edges. No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
    of a tap (pointer-events none) and nothing waits for it: the round starts on the shared clock regardless. Done with
    transitions on `data-phase`, so there is no keyframe to end hidden: 0 = ready, 1 = in, 2 = out. */
 .go-release {
@@ -114,24 +119,15 @@
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
 }
-/* The edge flash (goEdgeFlash.ts): the timer's first colour in a band along the screen's own edges (left, right, bottom,
-   and the top just below the header, which stays clear), nothing in the middle (an inset shadow only: no fill), in at
-   once and out over the layer's last moments. The header is the game frame's 60 px under the notch; a computer's arena
-   (1024 px and up) has none, so there the band starts at the screen's top. */
-.go-release {
-  --go-header: 60px;
-}
-@media (min-width: 1024px) {
-  .go-release {
-    --go-header: 0px;
-  }
-}
+/* The edge flash (goEdgeFlash.ts): the timer's first colour as a fine band in a full rectangle round the whole window, the
+   top edge included and running over the header, nothing in the middle (an inset shadow only: no fill), in at once and out
+   over the layer's last moments. */
 .go-release > .go-release-edge {
-  inset: calc(env(safe-area-inset-top, 0px) + var(--go-header)) 0 0 0;
+  inset: 0;
   transform: none;
   box-shadow:
-    inset 0 0 2.25rem 0.25rem color-mix(in srgb, var(--jz-timer-1) 85%, transparent),
-    inset 0 0 0 3px color-mix(in srgb, var(--jz-timer-1) 70%, transparent);
+    inset 0 0 1.5rem 0 color-mix(in srgb, var(--jz-timer-1) 80%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--jz-timer-1) 75%, transparent);
   opacity: 0;
 }
 .go-release[data-phase="1"] > .go-release-edge {

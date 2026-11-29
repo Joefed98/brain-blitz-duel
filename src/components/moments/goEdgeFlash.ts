@@ -1,12 +1,12 @@
 /**
  * GO's green edge flash (lane B, 29 Nov 2026; display only), in one small function so it can be swapped.
  *
- * Joe: the flash goes round the SCREEN's own edges (left, right, bottom, and across the top just below the header, so the
- * header and the score bug stay clear), in the timer's first colour (`--jz-timer-1`), edges only, never the middle of the
- * game. Lane C is building one shared screen-edge layer for every edge effect and will expose an API (`edgeFlash(colour,
- * kind)` or similar). UNTIL THEN this draws the flash in lane B's own layer: it adds the one element (`.go-release-edge`,
- * styled in countdown.css, its in / out driven by the GO layer's `data-phase`). When lane C's API exists, this function's
- * body becomes a call to it (colour `--jz-timer-1`, kind "go") and the element, its CSS and the phase rules go.
+ * Joe (29 Nov 2026): every edge flash goes round the WHOLE window, the top edge included and running over the header
+ * (phones and computers), in the timer's first colour (`--jz-timer-1`), a fine band, edges only, never the middle of the
+ * game. Lane C's shared screen-edge layer (#518, src/lib/feel/edge.ts) exposes `edgeFlash("green")`, whose ~0.9 s length
+ * is fine for GO. UNTIL #518 REACHES MAIN this draws the flash in lane B's own layer: it adds the one element
+ * (`.go-release-edge`, styled in countdown.css, its in / out driven by the GO layer's `data-phase`). Then this function's
+ * body becomes `edgeFlash("green")` and the element, its CSS and the phase rules go (a follow-up).
  */
 export function addGoEdgeFlash(layer: HTMLElement): void {
   const edge = document.createElement("span");
