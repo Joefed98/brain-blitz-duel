@@ -4,6 +4,7 @@
  * The game's clock, inputs and answer are untouched. Full and lite variants only: reduced motion and the celebrations
  * switch's calm variant get none. Only on a live board (live.ts).
  */
+import { breakCombo, setCombo } from "./combo";
 import { feelLive } from "./live";
 import { domPilotOf } from "./pilot";
 
@@ -25,9 +26,19 @@ export function domComboFeel(
   el: Element,
   variant: "full" | "lite" | "reduced" | "calm",
   burst: (el: Element, n: number) => void,
+  count = 1,
 ): number | null {
-  if (!domPilotOf(el) || !feelLive(el)) return null;
+  const game = domPilotOf(el);
+  if (!game || !feelLive(el)) return null;
+  // The combo the milestone callouts and the charging frame follow (PR C2; combo.ts).
+  setCombo(game, count);
   const n = domComboStreaks(variant);
   if (n > 0) burst(el, n);
   return n;
+}
+
+/** A wrong move on a page-element pilot's board breaks its combo (the charge drains). */
+export function domWrongFeel(el: Element): void {
+  const game = domPilotOf(el);
+  if (game && feelLive(el)) breakCombo(game);
 }

@@ -10,3 +10,162 @@
   height: 12px;
   border-radius: var(--jz-round);
 }
+
+/*
+ * The combo's look (PR C2; components/fx/ComboCharge.tsx), on the effects layer over the play area, pointer-events none.
+ * The frame charges up level by level: faint cyan, stronger, then the bolt motif's arcs (drawn by the component). Only
+ * opacity changes, through a short transition: under reduced motion the global rule cuts it, so the glow steps.
+ */
+.feel-combo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Over the play area, as the effects layer beside it (.fx-layer, z-index 30). */
+  z-index: 30;
+  overflow: hidden;
+}
+.feel-frame {
+  position: absolute;
+  pointer-events: none;
+  /* The arcs crackle inside the play area only: never over the header or past the thumb row. */
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  opacity: 0;
+  transition: opacity var(--jz-dur-select) var(--jz-ease);
+}
+.feel-frame-glow,
+.feel-frame-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--jz-radius-sm);
+  transition: opacity var(--jz-dur-select) var(--jz-ease);
+}
+.feel-frame-glow {
+  box-shadow: inset 0 0 26px 4px color-mix(in srgb, var(--jz-cyan) 55%, transparent);
+  opacity: 0.6;
+}
+.feel-frame-edge {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), inset 0 0 8px 1px color-mix(in srgb, var(--jz-cyan) 70%, transparent);
+  opacity: 0;
+}
+.feel-frame[data-level="1"] {
+  opacity: 0.45;
+}
+.feel-frame[data-level="2"] {
+  opacity: 0.75;
+}
+.feel-frame[data-level="2"] .feel-frame-edge {
+  opacity: 0.45;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) {
+  opacity: 1;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) .feel-frame-glow {
+  opacity: 1;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) .feel-frame-edge {
+  opacity: 0.8;
+}
+
+/*
+ * The crackle (lib/feel/crackle.ts): thin jagged strikes, bright, with a strong glow, each flickered once by the
+ * component; ×12 (gold) a touch thicker and brighter.
+ */
+.feel-crackle {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  color: var(--jz-cyan);
+}
+.feel-crackle[data-tone="gold"] {
+  color: var(--jz-gold);
+}
+.feel-strike {
+  opacity: 0;
+  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+}
+.feel-strike-glow,
+.feel-strike-core {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.feel-strike-glow {
+  stroke-width: 7;
+  opacity: 0.32;
+}
+.feel-strike-glow[data-branch] {
+  stroke-width: 4;
+}
+.feel-strike-core {
+  stroke-width: 2;
+}
+.feel-strike-core[data-branch] {
+  stroke-width: 1.3;
+}
+.feel-crackle[data-tone="gold"] .feel-strike-glow {
+  stroke-width: 9;
+  opacity: 0.38;
+}
+.feel-crackle[data-tone="gold"] .feel-strike-core {
+  stroke-width: 2.4;
+}
+
+/*
+ * A milestone's callout: the word bursts at the pilot's anchor (its place and size set per moment), see-through. Gold
+ * Joulz lettering that reads over any ground: a dark outline (eight hairline shadows), a soft dark glow, and a faint
+ * dark band behind the line, darkest at the middle and fading out at its ends.
+ */
+.feel-callout {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--jz-font);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.feel-callout::before {
+  content: "";
+  position: absolute;
+  inset: -0.18em -0.9em;
+  z-index: -1;
+  border-radius: var(--jz-round);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-bg) 62%, transparent), color-mix(in srgb, var(--jz-bg) 30%, transparent) 70%, transparent);
+}
+.feel-callout-times {
+  font-size: 0.42em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--jz-cyan);
+  text-shadow:
+    1px 1px 0 var(--jz-bg),
+    -1px 1px 0 var(--jz-bg),
+    1px -1px 0 var(--jz-bg),
+    -1px -1px 0 var(--jz-bg),
+    0 0 8px var(--jz-bg);
+}
+.feel-callout-word {
+  font-size: 1em;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: var(--jz-gold);
+  text-shadow:
+    1.5px 0 0 var(--jz-bg),
+    -1.5px 0 0 var(--jz-bg),
+    0 1.5px 0 var(--jz-bg),
+    0 -1.5px 0 var(--jz-bg),
+    1.5px 1.5px 0 var(--jz-bg),
+    -1.5px 1.5px 0 var(--jz-bg),
+    1.5px -1.5px 0 var(--jz-bg),
+    -1.5px -1.5px 0 var(--jz-bg),
+    0 3px 0 var(--jz-bg),
+    0 0 18px color-mix(in srgb, var(--jz-bg) 85%, transparent);
+}
