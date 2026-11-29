@@ -57,11 +57,12 @@ export function ScoreBugShowcase() {
         the score (Roofbound) it shows the room total or the best instead, so a number is never drawn twice.
       </p>
       <Publisher />
-      <div className="fx-header-grid">
+      <div className="flex flex-col gap-4">
         {CASES.map((c) => (
-          <div key={c.title} data-score-case={c.title} className="fx-header-option">
+          <div key={c.title} data-score-case={c.title} className="flex flex-col gap-2">
             <SectionHeader title={c.title} />
-            <div data-frame={c.arcade ? "arcade" : "puzzle"} className="fx-header-preview" data-category="logic">
+            {/* Edge to edge, as a live round's header is on a phone (an arcade play screen's runs to the screen's edges with 16 px inside). */}
+            <div data-frame="arcade" className="fx-header-preview" data-category="logic" style={{ marginInline: -16, maxWidth: "none", padding: 0 }}>
               <div data-header-style="mockup" className="game-frame-header">
                 <div className="game-frame-left">
                   <span className="game-frame-titles">
@@ -86,7 +87,7 @@ export function ScoreBugShowcase() {
             </div>
           </div>
         ))}
-        <div data-score-case="the Cabinet" className="fx-header-option">
+        <div data-score-case="the Cabinet" className="flex flex-col gap-2">
           <SectionHeader title="The Cabinet’s score card (Tilt, Practice)" />
           <div className="arena-game-score" style={{ width: 280 }}>
             <Header c={CASES[3]!} place="panel">
