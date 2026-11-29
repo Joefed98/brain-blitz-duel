@@ -405,7 +405,7 @@ def award_icon(kind, f, mat, ink):
             ia.tube("chev", f"M32 {88 + dy} L60 {64 + dy} L88 {88 + dy}", f, 0.2, 0.06, mat, flat=0.8)
     elif (name, opt) == ("close", "bolts"):
         # Two bolts pointing at each other, tip to tip on the diagonal with a small gap, and a spark jumping it.
-        sc = 0.66
+        sc = 0.52  # Joe, 29 Nov 2026: smaller, so the bolts sit inside the gold rim with clear space all round
         for ang_deg, tip in ((-35.0, (58.0, 56.2)), (145.0, (62.0, 63.8))):
             ca, sa = math.cos(math.radians(ang_deg)), math.sin(math.radians(ang_deg))
 
