@@ -1,9 +1,9 @@
 /**
- * Charge rings (lane B, 29 Nov 2026): the 3-2-1's rings round the digit, one lit a second, outermost first, all lit at 1.
+ * Charge rings (lane B, 29 Nov 2026): the 3-2-1's rings round the bolt, one lit a second, outermost first, all lit at 1.
  * Display only; decorative (the digit announces itself). Transforms and opacity only; a ring that is lit rests lit.
  * Kept here, beside the countdown, until the motifs' owner wants it in `@/design/motifs`.
  */
-const RADII = [48, 41, 34] as const;
+const RADII = [48, 43, 38] as const;
 
 /** How many of the rings are lit with `secondsLeft` on the clock (3 → 1, 2 → 2, 1 → 3). */
 export function ringsLit(secondsLeft: number, steps = RADII.length): number {

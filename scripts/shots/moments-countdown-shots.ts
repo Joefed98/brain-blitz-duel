@@ -1,7 +1,7 @@
 /**
  * Review screenshots of the round intro's 3-2-1 and GO (lane B, 29 Nov 2026; a design tool, not a check): the real room
  * intro through scripts/safe-area-harness.tsx, the page clock held so each frame is exactly where it says (3, 2, 1, then GO
- * at 120 and 300 ms, the CSS transitions and the surge set to those times). Run it in a worktree at the base commit with
+ * at 120 and 300 ms, the CSS transitions set to those times). Run it in a worktree at the base commit with
  * `--tag=before` and in the branch with `--tag=after`.
  *
  *   bun scripts/shots/moments-countdown-shots.ts --tag=after [--out=.shots/moments-countdown]
@@ -96,20 +96,16 @@ try {
         });
         await page.screenshot({ path: name(`count-${frame}`) });
       }
-      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120 ms and 300 ms of its life.
+      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120 ms and 300 ms of its life (no surge on a normal round).
       await page.clock.runFor(705); // elapsed 33.005 s: GO fires, and its removal timers (280 and 480 ms on) have not
       if (process.env.SHOTS_DEBUG) console.log(await page.evaluate(() => ({ layers: document.querySelectorAll("[data-go-release]").length, count: document.querySelector(".intro-countdown-number")?.textContent, surge: document.querySelectorAll(".jz-surge").length, elapsed: Date.now() - Date.parse((window as unknown as { __harness: { room: { duel: { phase_started_at: string } } } }).__harness.room.duel.phase_started_at) })));
       if (rich) {
         await page.locator("[data-go-release]").waitFor({ timeout: 5_000 });
-        for (const ms of REDUCED ? [100] : [120, 300, 400]) {
-          // At 400 ms the surge is at its peak and the word is already on its way out (its out transition starts at 280 ms).
-          if (ms === 400) await page.evaluate(() => document.querySelector("[data-go-release]")?.setAttribute("data-phase", "2"));
+        for (const ms of REDUCED ? [100] : [120, 300]) {
           await page.evaluate((t) => {
             for (const a of document.getAnimations()) {
               a.pause();
-              const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-              const wordOut = t === 400 && !!el?.closest?.(".go-release-word");
-              a.currentTime = wordOut ? t - 280 : t;
+              a.currentTime = t;
             }
           }, ms);
           await page.screenshot({ path: name(`go-${ms}ms`) });

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Charge } from "@/design/motifs";
 import { ChargeRings } from "./ChargeRing";
+import { noteGoAnchor } from "./goRelease";
 import "./countdown.css";
 
 /** The 3-2-1's steps: the bolt is a third fuller each second and full on 1. */
@@ -14,9 +15,11 @@ export function countdownLevel(secondsLeft: number): number {
 
 /**
  * The round intro's 3-2-1 (lane B, 29 Nov 2026; display only). `rich` is the room moments' switch (celebrations on, full
- * effects: `useRichMoments`): without it the digit is drawn exactly as before. With it a bolt charges behind the digit
- * (Charge, held at the second's level, crackling on 1) and three charge rings light in turn round it. The digit, its
- * sound, its haptic and the clock are RoundIntro's and unchanged; nothing here is timed on its own.
+ * effects: `useRichMoments`): without it the digit is drawn exactly as before. With it one big solid gold bolt is the
+ * hero (Charge, held at the second's level, glowing more as it fills, crackling when full), three charge rings light in
+ * turn round it, and the number sits small below it, never over it. The number, its sound, its haptic and the clock are
+ * RoundIntro's and unchanged; nothing here is timed on its own. Where the bolt and the number are is noted for GO!,
+ * which takes the number's place as the bolt bursts (goRelease.ts).
  */
 export function CountdownCharge({ secondsLeft, rich }: { secondsLeft: number; rich: boolean }) {
   const target = countdownLevel(secondsLeft);
@@ -28,19 +31,41 @@ export function CountdownCharge({ secondsLeft, rich }: { secondsLeft: number; ri
     return () => cancelAnimationFrame(frame);
   }, [rich, target]);
 
-  const digit = (
-    <p key={secondsLeft} className="intro-countdown-number animate-countdown-number">
-      {secondsLeft}
-    </p>
-  );
-  if (!rich) return digit;
+  const stage = useRef<HTMLDivElement>(null);
+  const digit = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!rich) return;
+    const note = () => noteGoAnchor(stage.current, digit.current);
+    note();
+    window.addEventListener("resize", note);
+    return () => window.removeEventListener("resize", note);
+  }, [rich, secondsLeft]);
+
+  if (!rich)
+    return (
+      <p key={secondsLeft} className="intro-countdown-number animate-countdown-number">
+        {secondsLeft}
+      </p>
+    );
   return (
-    <div className="countdown-stage" data-countdown-stage="" data-count={secondsLeft} data-level={target.toFixed(2)}>
-      <ChargeRings secondsLeft={secondsLeft} />
-      <span className="countdown-bolt" aria-hidden="true">
-        <Charge level={level} crackle={secondsLeft <= 1} />
-      </span>
-      {digit}
+    <div className="countdown-block" data-countdown-block="">
+      <div
+        ref={stage}
+        className="countdown-stage"
+        data-countdown-stage=""
+        data-count={secondsLeft}
+        data-level={target.toFixed(2)}
+        style={{ "--countdown-level": level } as React.CSSProperties}
+      >
+        <ChargeRings secondsLeft={secondsLeft} />
+        <span className="countdown-halo" aria-hidden="true" />
+        <span className="countdown-bolt" aria-hidden="true">
+          <Charge level={level} crackle={secondsLeft <= 1} />
+        </span>
+      </div>
+      <p ref={digit} key={secondsLeft} className="intro-countdown-number animate-countdown-number countdown-digit">
+        {secondsLeft}
+      </p>
     </div>
   );
 }
