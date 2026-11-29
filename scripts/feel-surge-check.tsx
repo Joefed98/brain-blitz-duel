@@ -3,14 +3,15 @@
  * navigator.vibrate and Element.animate mocked).
  *
  *  1. The rules: the beat from 10 s to 1 s, the heartbeat from 5 s and twice a second from 3 s; the timer's label read.
- *  2. On a pilot's live round: the timer's 10 s effect event surges the screen once (the bolt motif); each time the
- *     timer's spoken label moves to its next second the edge beats, on that same change (the render that restarts lane
- *     A's red pulse), peaking 18 % in as the timer's pulse does; ten beats in all, none at 0, then nothing in the
- *     markup; the heartbeat keeps time from 5 s (8 beats over the last five seconds); the edge sits on the charging
+ *  2. On a pilot's live round: never the full-screen surge (Joe, 29 Nov 2026); at the 10 s mark one strong gold flash
+ *     on the edges only (an inset glow on the charging frame's box: the middle untouched); then each time the timer's
+ *     spoken label moves to its next second the edge beats in red, on that same change (the render that restarts lane
+ *     A's red pulse), peaking 18 % in as the timer's pulse does; nine beats (9 s to 1 s), none at 0, then nothing in
+ *     the markup; the heartbeat keeps time from 5 s (8 beats over the last five seconds); the edge sits on the charging
  *     frame's box (below the scoreboard rows).
  *  3. It doesn't fight the charge: with the combo's frame charged the beat is in the charge's colour.
- *  4. Reduced motion: a faint, still edge (no beat), the haptic kept. Off a live board, or a game outside the pilot:
- *     no surge, no beat, no markup.
+ *  4. Reduced motion: the flash a soft edge tint, a faint, still edge (no beat), the haptic kept. Off a live board, or a
+ *     game outside the pilot: no flash, no beat, no markup.
  *
  *   bun scripts/feel-surge-check.tsx
  */
@@ -103,6 +104,7 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   const timer = document.querySelector('[role="timer"]')!;
   const surges: number[] = [];
   const pulses: Played[] = [];
+  const flashes: Played[] = [];
   await act(async () => {
     currentLabel = "10 seconds remaining";
     timer.setAttribute("aria-label", currentLabel);
@@ -119,17 +121,20 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   }
   await act(async () => wait(600));
   for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-surge-edge")) pulses.push(p);
+  for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-surge-flash")) flashes.push(p);
   const markup = document.getElementById("mount")!.innerHTML;
   await act(async () => root.unmount());
   forceFeelLive(null);
-  return { surges, pulses, markup };
+  return { surges, pulses, flashes, markup };
 }
 
 {
   const r = await round({ pilot: "skyline", live: true });
-  check(r.surges[0] === 1, "the 10 s mark surges the screen once");
-  check(r.pulses.length === 10, `the edge beats once a second from 10 to 1 (${r.pulses.length})`);
-  check(r.pulses.every((p, i) => p.atLabel === `${10 - i} seconds remaining`), "each beat on the timer's own change to its next second");
+  check(r.surges[0] === 0 && document.querySelectorAll(".jz-surge").length === 0, "never the full-screen surge during play");
+  check(r.flashes.length === 1 && r.flashes[0]!.atLabel === "10 seconds remaining", "the 10 s mark: one gold flash on the edges");
+  check((r.flashes[0]?.frames[1]?.opacity as number) === 1 && r.flashes[0]?.frames.at(-1)?.opacity === 0 && (r.flashes[0]!.options.duration as number) < 1000, "a strong flash, gone within its second");
+  check(r.pulses.length === 9, `then the red edge beats once a second from 9 to 1 (${r.pulses.length})`);
+  check(r.pulses.every((p, i) => p.atLabel === `${9 - i} seconds remaining`), "each beat on the timer's own change to its next second");
   check(r.pulses.every((p) => p.frames[1]?.offset === 0.18 && p.frames.at(-1)?.opacity === 0 && (p.options.duration as number) < 1000), "each beat peaks 18 % in and has fallen away before the next");
   check(r.pulses.every((p) => (p.frames[1]?.opacity as number) <= 0.7), "subtle (peak opacity 0.7 at most)");
   check(r.markup === "", "after 0: nothing left in the markup");
@@ -150,32 +155,36 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
 }
 {
   const r = await round({ pilot: "skyline", live: true, charged: true });
-  check(r.pulses.length === 10 && (r.pulses[0]?.el as HTMLElement).dataset["tone"] === "charge", "with the frame charged: the beat in the charge's colour, not a second border");
+  check(r.pulses.length === 9 && (r.pulses[0]?.el as HTMLElement).dataset["tone"] === "charge", "with the frame charged: the beat in the charge's colour, not a second border");
 }
 {
   const r = await round({ pilot: "numhunt", live: true });
-  check(r.surges[0] === 1 && r.pulses.length === 10, "Ascend (a page pilot) too");
+  check(r.flashes.length === 1 && r.pulses.length === 9, "Ascend (a page pilot) too");
 }
 {
   reduced = true;
   const r = await round({ pilot: "skyline", live: true, real: true });
   reduced = false;
   check(r.pulses.length === 0, "reduced motion: no beat");
+  check(r.flashes.length === 1 && r.flashes[0]!.frames.every((f) => (f.opacity as number) <= 0.4 && f.transform === undefined), "reduced motion: the flash a soft edge tint");
   check(heartbeats() === 8, "reduced motion: the heartbeat kept");
 }
 {
   const r = await round({ pilot: "skyline", live: false });
-  check(r.surges[0] === 0 && r.pulses.length === 0 && heartbeats() === 0, "off a live board (a demo, a replay): nothing");
+  check(r.flashes.length === 0 && r.pulses.length === 0 && heartbeats() === 0, "off a live board (a demo, a replay): nothing");
 }
 {
   const r = await round({ pilot: null, live: true });
-  check(r.surges[0] === 0 && r.pulses.length === 0 && heartbeats() === 0 && r.markup === "", "a game outside the pilot: nothing");
+  check(r.flashes.length === 0 && r.pulses.length === 0 && heartbeats() === 0 && r.markup === "", "a game outside the pilot: nothing");
 }
 {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/lib/feel/feel.css", import.meta.url), "utf8");
   check(/\.feel-surge-edge\[data-still\] \{[^}]*opacity:\s*0\.3/.test(css), "reduced motion's still edge ends visible (a faint glow)");
   check(/\.feel-surge \{[^}]*pointer-events:\s*none/.test(css), "pointer-events none");
+  const flashRule = /\.feel-surge-flash \{[^}]*\}/.exec(css)?.[0] ?? "";
+  const reach = [...flashRule.matchAll(/inset 0 0 (\d+)px (\d+)px/g)].map((m) => Number(m[1]) + Number(m[2]));
+  check(/box-shadow/.test(flashRule) && !/background/.test(flashRule) && reach.every((r) => r <= 48), `the flash is an edge glow only, reaching ${Math.max(...reach)} px in at most (the middle stays fully visible)`);
 }
 
 await win.happyDOM.close();

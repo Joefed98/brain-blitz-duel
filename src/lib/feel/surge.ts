@@ -1,8 +1,9 @@
 /**
  * The last ten seconds (lane C, PR C4, Joe's decisions of 29 Nov 2026; presentation only): the Surge. Feel only: the
- * timer's colour and its own pulse are lane A's. At the 10 s mark the screen surges once (the bolt motif's surge(),
- * src/design/motifs/surge.ts); then the play area's edges beat once a second on the same second boundaries as the
- * timer's red pulse, and from 5 s a heartbeat haptic keeps time (twice a second over the last three).
+ * timer's colour and its own pulse are lane A's. At the 10 s mark one strong gold flash runs round the play area's edges
+ * only (never the full-screen surge during play: Joe, 29 Nov 2026; the middle stays fully visible); then the edges beat
+ * once a second in red on the same second boundaries as the timer's red pulse, and from 5 s a heartbeat haptic keeps
+ * time (twice a second over the last three).
  *
  * The beat is the timer itself: lane A's timer rewrites its spoken label ("9 seconds remaining") on the very render
  * that restarts its red pulse, so watching that label (SurgePulse) puts the edge's beat on exactly its boundaries.
@@ -18,6 +19,8 @@ export const SURGE_HEART_FAST_S = 3;
 /** The edge pulse's length and its peak, as a share of it: lane A's timer pulse peaks 18 % into its second. */
 export const SURGE_PULSE_MS = 1000;
 export const SURGE_PULSE_PEAK = 0.18;
+/** The 10 s mark's gold edge flash, ms (within its second, before the first red beat). */
+export const SURGE_FLASH_MS = 900;
 
 /** The seconds a timer's spoken label gives ("9 seconds remaining"), or null. */
 export function labelSeconds(label: string | null | undefined): number | null {
