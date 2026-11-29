@@ -1229,16 +1229,34 @@
 /* The HUD band given back to the board (P4, desktop size PR 1; ArcadeArenaSlot `cropTop`): on the arena with the HUD's
    values in the panel, the world is sized at the largest uniform scale that fits its height less the band (--arena-crop,
    world units) and drawn that much higher, the band above the slot's clip. The world's own box (its whole drawing and its
-   pointer mapping) is unchanged; only its place and scale on screen are. */
+   pointer mapping) is unchanged; only its place and scale on screen are. On a touch arena (a sideways tablet, a
+   touch-screen laptop) it isn't rounded, as the slot's own rule (styles.css) isn't: the box is exactly the world's shape,
+   its visible part exactly the slot's height. With a mouse or trackpad (desktop.css's query) it is on whole CSS pixels as
+   desktop.css's rule is: an even width and a whole height, each rounded down from the scale (fix, 29 Nov 2026: until
+   then the whole-pixel rounding applied on touch arenas too, leaving Breaker 434 × 813 at 1280×800, 1.5 px narrower than
+   its 420:784 world). */
 [data-arena-slot][data-arena-crop] > [data-game-arena],
 [data-arcade-play] .game-column [data-arena-slot][data-arena-crop] > [data-game-arena] {
   --crop-k: min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0))));
-  width: round(down, calc(var(--crop-k) * var(--arena-w)), 2px);
-  height: round(down, calc(var(--crop-k) * var(--arena-h)), 1px);
-  margin-top: round(up, calc(-1 * var(--crop-k) * var(--arena-crop)), 1px);
-  margin-bottom: round(up, calc(-1 * var(--crop-k) * var(--arena-crop-b, 0)), 1px);
+  width: calc(var(--crop-k) * var(--arena-w));
+  height: calc(var(--crop-k) * var(--arena-h));
+  margin-top: calc(-1 * var(--crop-k) * var(--arena-crop));
+  margin-bottom: calc(-1 * var(--crop-k) * var(--arena-crop-b, 0));
 }
 [data-arena-slot][data-arena-crop]::after,
 [data-arena-slot][data-arena-crop][data-arena-centred]::before {
-  width: round(down, calc(min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0)))) * var(--arena-w)), 2px);
+  width: calc(min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0)))) * var(--arena-w));
+}
+@media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  [data-arena-slot][data-arena-crop] > [data-game-arena],
+  [data-arcade-play] .game-column [data-arena-slot][data-arena-crop] > [data-game-arena] {
+    width: round(down, calc(var(--crop-k) * var(--arena-w)), 2px);
+    height: round(down, calc(var(--crop-k) * var(--arena-h)), 1px);
+    margin-top: round(up, calc(-1 * var(--crop-k) * var(--arena-crop)), 1px);
+    margin-bottom: round(up, calc(-1 * var(--crop-k) * var(--arena-crop-b, 0)), 1px);
+  }
+  [data-arena-slot][data-arena-crop]::after,
+  [data-arena-slot][data-arena-crop][data-arena-centred]::before {
+    width: round(down, calc(min(calc(100cqw / var(--arena-w)), calc(100cqh / (var(--arena-h) - var(--arena-crop) - var(--arena-crop-b, 0)))) * var(--arena-w)), 2px);
+  }
 }

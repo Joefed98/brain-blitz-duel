@@ -120,8 +120,8 @@
     transform 380ms var(--jz-ease-out);
 }
 /* The edge flash (goEdgeFlash.ts): the timer's first colour as a fine band in a full rectangle round the whole window, the
-   top edge included and running over the header, nothing in the middle (an inset shadow only: no fill), in at once and out
-   over the layer's last moments. */
+   top edge included and running over the header, nothing in the middle (an inset shadow only: no fill), in at once and
+   out in a gentle fade of about 0.9 s (about 1.2 s in all; the word and the bolt burst are gone in under half a second). */
 .go-release > .go-release-edge {
   inset: 0;
   transform: none;
@@ -136,7 +136,7 @@
 }
 .go-release[data-phase="2"] > .go-release-edge {
   opacity: 0;
-  transition: opacity 170ms ease-in;
+  transition: opacity 900ms ease-in-out;
 }
 /* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
    fixed white (--jz-white turns dark on the light theme). */
@@ -193,6 +193,6 @@
     transition: opacity 80ms linear !important;
   }
   .go-release[data-phase="2"] > .go-release-edge {
-    transition: opacity 150ms linear !important;
+    transition: opacity 900ms linear !important;
   }
 }

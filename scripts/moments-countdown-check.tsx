@@ -8,7 +8,7 @@
  *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, a full
  *     rectangle round the whole window, the header included; an inset shadow, no fill, so the middle of the game stays
  *     visible; one small function, goEdgeFlash.ts, to swap for lane C's edgeFlash("green")), laid where the countdown's bolt and
- *     number were; pointer-events none, gone in under half a second, never two at once. A normal round has NO
+ *     number were; pointer-events none, the word and the bolt gone in under half a second and the edge flash fading gently for about 1.2 s in all (Joe, 29 Nov 2026), never two at once. A normal round has NO
  *     full-screen surge (the game stays visible), and the countdown's number is hidden the moment GO! appears; the final round's `surge: true` has one, and the surge refuses a
  *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
  *  5. The stylesheet has no keyframes (nothing to end hidden), no colour of its own, the word white with a gold edge
@@ -29,7 +29,7 @@ Object.assign(globalThis, { window: win, document: win.document, HTMLElement: wi
 
 const { CountdownCharge, countdownLevel } = await import("../src/components/moments/CountdownCharge");
 const { ringsLit } = await import("../src/components/moments/ChargeRing");
-const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS } = await import("../src/components/moments/goRelease");
+const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS, GO_WORD_MS, GO_EDGE_FADE_MS } = await import("../src/components/moments/goRelease");
 const { GO_RELEASE_GRACE_MS } = await import("../src/components/moments/useGoRelease");
 const { SURGE_MIN_GAP_MS, resetSurgeForTest } = await import("../src/design/motifs/surge");
 const { INTRO_MS, INTRO_COUNTDOWN_MS } = await import("../src/lib/duel/types");
@@ -116,7 +116,10 @@ await sleep(GO_HOLD_MS + 40);
 check(document.querySelector("[data-go-release]")?.getAttribute("data-phase") === "2", "after the hold the word goes out");
 await sleep(GO_TOTAL_MS - GO_HOLD_MS + 40);
 check(!document.querySelector("[data-go-release]"), "the layer is gone after its time");
-check(GO_TOTAL_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500, `GO! is under half a second (${GO_TOTAL_MS} ms)`);
+check(GO_WORD_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500, `the word and the bolt burst are under half a second (${GO_WORD_MS} ms)`);
+check(GO_HOLD_MS + GO_EDGE_FADE_MS >= 1100 && GO_TOTAL_MS >= 1150 && GO_TOTAL_MS <= 1300, `the edge flash lasts about 1.2 s (${GO_TOTAL_MS} ms, fade ${GO_EDGE_FADE_MS} ms)`);
+check(new RegExp(`\\.go-release\\[data-phase="2"\\] > \\.go-release-edge \\{[^}]*transition:\\s*opacity\\s+${GO_EDGE_FADE_MS}ms\\s+ease-in-out`).test(bare), "the edge flash's fade is the long, gentle one (opacity only, ease-in-out)");
+check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity\s+900ms/.test(bare), "reduced motion fades the tint as long, with no movement");
 
 // 5. The stylesheet.
 check(!/@keyframes/.test(bare), "no keyframes: nothing in it can end hidden");

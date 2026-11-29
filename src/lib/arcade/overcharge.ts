@@ -1,0 +1,46 @@
+/**
+ * Overcharge (lane C, set 2, Joe's decisions of 29 Nov 2026): one 8-second window a run in which every core unit a
+ * player earns counts twice. Shared by the games that deal it (Breaker, Gemstone, High Rise, each on its own new
+ * stamp; older stamps never read any of this).
+ *
+ * The arcade rule holds: the window is fixed at init from the room seed, the same for every player, and never depends on
+ * how a run is going. It comes from its own stream (the seed salted, drawn once here), so nothing the game itself
+ * deals from the seed (boards, pieces, bags, courses) moves: the new stamp's play is the previous stamp's exactly.
+ * Integer arithmetic only (sims rule 1).
+ *
+ * Scoring: each core unit earned inside the window adds one more unit (`ocExtra` on the state, counted by the game's own
+ * core line and capped as before by its part's maximum and the 200 total). Joe tunes the rest later.
+ */
+import { rngBelow } from "./engine";
+
+/** The window's length, ticks (8 s at 60 ticks a second). */
+export const OC_TICKS = 480;
+/** It starts in this share of the run, from its start to its end, as per cents (25 %–65 %). */
+export const OC_FROM_PCT = 25;
+export const OC_TO_PCT = 65;
+/** The salt that gives the window its own stream of the room seed. */
+export const OC_SALT = 0x0c4a7e57;
+
+/** The window: Overcharge runs on ticks `from` < tick ≤ `to`. */
+export interface OcWindow {
+  from: number;
+  to: number;
+}
+
+/** The window for a run of `runTicks` dealt from `seed` (whole ticks; the same for every player of the seed). */
+export function ocWindow(seed: number, runTicks: number): OcWindow {
+  const lo = Math.floor((runTicks * OC_FROM_PCT) / 100);
+  const hi = Math.max(lo, Math.floor((runTicks * OC_TO_PCT) / 100) - OC_TICKS);
+  const start = lo + rngBelow((seed ^ OC_SALT) | 0, hi - lo + 1).value;
+  return { from: start, to: start + OC_TICKS };
+}
+
+/** Whether `tick` is inside the window. */
+export function ocActive(window: OcWindow | undefined, tick: number): boolean {
+  return !!window && tick > window.from && tick <= window.to;
+}
+
+/** The extra units for `gained` core units earned on `tick` (as many again inside the window, none outside it). */
+export function ocBonus(window: OcWindow | undefined, tick: number, gained: number): number {
+  return gained > 0 && ocActive(window, tick) ? gained : 0;
+}
