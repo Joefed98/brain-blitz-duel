@@ -18,6 +18,13 @@ import { join } from "node:path";
 import { createCanvas, Path2D as NapiPath2D } from "@napi-rs/canvas";
 
 (globalThis as any).Path2D ??= NapiPath2D;
+// Offscreen caches (the card felt, sprites) on @napi-rs/canvas, as arcade-fx-check does.
+class Surface {
+  constructor(w: number, h: number) {
+    return createCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+  }
+}
+Object.defineProperty(globalThis, "OffscreenCanvas", { configurable: true, value: Surface });
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const OUT = arg("out") ?? ".shots/feel";
 const GAMES_WANTED = (arg("games") ?? "breaker,matchup,skyline,tripeaks").split(",");
