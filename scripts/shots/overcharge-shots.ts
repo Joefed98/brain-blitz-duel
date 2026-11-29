@@ -1,10 +1,10 @@
 /**
  * Overcharge review shots (lane C, set 2, 29 Nov 2026; a design tool, not a check): a live practice round of an
  * Overcharge game left to run until its seeded 8 s window, the whole sequence photographed from the shared feel layer's
- * own markup (the edge's held glow, `.feel-edge-hold[data-mode]`, and the pill, `.feel-oc-pill[data-phase]`):
+ * own markup (the edge's held glow, `.feel-edge-hold[data-mode]`; no in-game pill since Joe's decision of 29 Nov 2026):
  *
  *  - <game>-<w>x<h>-<theme>[-reduced]-<tag>-1-build.png   the edge building, 1.2 s into the warning (1.5 s before it)
- *  - …-2-on.png                                            the window, 2 s in: the steady gold edge and the 2× pill
+ *  - …-2-on.png                                            the window, 2 s in: the steady gold edge
  *  - …-3-end-bright.png / -4-end-dim.png                   the end's second slow pulse, bright then dim
  *  - …-5-after.png                                         1 s after it ends: nothing left
  *  - with --video: the sequence recorded (the browser's screencast, encoded by the system ffmpeg), …-overcharge.mp4
@@ -133,7 +133,7 @@ try {
           }
           const steps: [string, string, number][] = [
             ["1-build", '.feel-edge-hold[data-mode="build"]', 1200],
-            ["2-on", '.feel-oc-pill[data-phase="on"]', 2000],
+            ["2-on", '.feel-edge-hold[data-mode="on"]', 2000],
             ["3-end-bright", '.feel-edge-hold[data-mode="ending"]', 500],
             ["4-end-dim", '.feel-edge-hold[data-mode="ending"]', 750],
             ["5-after", '.feel-edge-hold[data-mode="off"]', 1000],
