@@ -49,6 +49,8 @@
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
+ *    Changed with Joe's approval, 29 Nov 2026 (routine consequence of #500's lobby fix): only "lobby3" re-recorded (the
+ *    room-code row gains flex-wrap and data-lobby-code-row, its code loses min-w-0); every other entry byte-identical.
  *
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
  */
