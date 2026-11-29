@@ -818,7 +818,7 @@ FIN = "M104 26 L120 18 L114 34 L104 42 Z"
 INK_ON = {"bronze": "#2A1608", "silver": "#151B2C", "gold": "#1A1206", "platinum": "#08202A", "pearl": "#151B2C"}
 
 
-def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75):
+def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75, falloff=2.2):
     """A soft halo behind a piece: emission fading to clear at its rim (it keeps its alpha on the transparent film)."""
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=r * frame.s, fill_type="NGON")
     ob = bpy.context.active_object
@@ -841,7 +841,7 @@ def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75):
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     pw = nt.nodes.new("ShaderNodeMath")
     pw.operation = "POWER"
-    pw.inputs[1].default_value = 2.2
+    pw.inputs[1].default_value = falloff
     mu = nt.nodes.new("ShaderNodeMath")
     mu.operation = "MULTIPLY"
     mu.inputs[1].default_value = alpha
