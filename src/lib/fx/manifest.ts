@@ -208,6 +208,12 @@ const ENTRIES = {
   "shared.celebrate.heroDance": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/sfx_streak_flourish.mp3", gapMs: 1000 },
   "shared.celebrate.heroGrand": { channel: "effects", frequency: 0, ms: 1993, url: "/sounds/sfx_streak_flourish_big.mp3", gapMs: 1000 },
   "shared.celebrate.firework": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6, gapMs: 300 },
+  // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
+  "shared.ui.tap": { channel: "effects", frequency: 0, ms: 60, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
+  "shared.ui.on": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.off": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.off.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.confirm": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.confirm.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.error": { channel: "effects", frequency: 0, ms: 130, url: "/sounds/shared.ui.error.mp3", volume: 0.55, gapMs: 400 },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.open.mp3", volume: 0.52 },
   "shared.help.close": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.close.mp3", volume: 0.55 },
   "room.prepare": { channel: "effects", frequency: 0, ms: 5165, url: "/sounds/room.prepare.mp3" },

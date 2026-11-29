@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 23 | 0 | 901 | 924 |
+| game event | 23 | 0 | 905 | 928 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 105 | 115 |
 | success sting | 1 | 0 | 96 | 97 |
 | fail sting | 1 | 0 | 76 | 77 |
-| UI tap | 1 | 0 | 59 | 60 |
+| UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 37 | 1 | 1498 | 1536 |
+| **all** | 37 | 1 | 1503 | 1541 |
 
 ## Silent and placeholder cues
 
@@ -361,6 +361,11 @@ Grouped by game or screen.
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares sfx_streak_flourish.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroDance` | 1200 | game event | `shared.celebrate.heroDance` |
 | `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with heroRun's whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares sfx_streak_flourish_big.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroGrand` | 2000 | game event | `shared.celebrate.heroGrand` |
 | `shared.celebrate.firework` | Each firework of the 200 lap as it bursts (six, 450 ms apart; one sound if two land in a frame); none under reduced motion. Shares sfx_meter_crackle_1.mp3, at 0.6. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.firework` | 450 | game event | `shared.celebrate.firework` |
+| `shared.ui.tap` | A tap on a button, link, tab, chip, segment or row that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.tap` | 60 | UI tap | `shared.ui.tap` |
+| `shared.ui.on` | A tap that turns a switch (role="switch" or "checkbox") on. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.on` | 110 | game event | `shared.ui.on` |
+| `shared.ui.off` | A tap that turns a switch off. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.off` | 110 | game event | `shared.ui.off` |
+| `shared.ui.confirm` | A tap on a gold button (data-variant="gold": Create a room, Ready, Play) that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.confirm` | 130 | game event | `shared.ui.confirm` |
+| `shared.ui.error` | An error toast appears (Toast with tone="error", src/design/components/Toast.tsx). [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.error` | 130 | game event | `shared.ui.error` |
 
 ### App-wide sounds
 
@@ -2600,6 +2605,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1200 |
 | `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 1993 |
 | `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 450 |
+| `shared.ui.tap` | effects | `shared.ui.tap` | 60 |
+| `shared.ui.on` | effects | `shared.ui.on` | 110 |
+| `shared.ui.off` | effects | `shared.ui.off` | 110 |
+| `shared.ui.confirm` | effects | `shared.ui.confirm` | 130 |
+| `shared.ui.error` | effects | `shared.ui.error` | 130 |
 | `shared.help.open` | effects | `shared.help.open` | 486 |
 | `shared.help.close` | effects | `shared.help.close` | 486 |
 | `room.prepare` | effects | `room.prepare` | 5165 |
