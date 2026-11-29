@@ -1,6 +1,7 @@
 /** Swap URLs here when the final files arrive; null music is intentionally silent. */
 import { NEW_GAME_SOUNDS } from "../../config/soundConfig";
 import { applyNewGameSounds } from "./newGameSounds";
+import { COMMENTARY_SLOTS } from "../sound/commentaryLines";
 
 interface SoundEntry {
   channel: "effects" | "voice" | "music";
@@ -217,6 +218,8 @@ const ENTRIES = {
   // The brand sounds (Lane D, 29 Nov 2026; docs/sound-cues/brand.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "brand.logo": { channel: "effects", frequency: 0, ms: 1100, url: "/sounds/brand.logo.mp3", volume: 0.9, gapMs: 3000 },
   "brand.chime": { channel: "effects", frequency: 0, ms: 400, url: "/sounds/brand.chime.mp3", volume: 0.8, gapMs: 1000 },
+  // The commentator's lines (Lane D, 29 Nov 2026; docs/sound-cues/commentary.md): voice slots with no file yet, silent until Joe's recordings.
+  ...COMMENTARY_SLOTS,
   // The crowd beds (Lane D, 29 Nov 2026; docs/sound-cues/crowd.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "crowd.murmur": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.murmur.mp3", loop: true },
   "crowd.big": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.big.mp3", loop: true },

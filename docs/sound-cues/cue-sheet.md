@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 23 | 0 | 910 | 933 |
+| game event | 42 | 0 | 910 | 952 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 105 | 115 |
-| success sting | 1 | 0 | 96 | 97 |
+| success sting | 7 | 0 | 96 | 103 |
 | fail sting | 1 | 0 | 76 | 77 |
 | UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 37 | 1 | 1508 | 1546 |
+| **all** | 62 | 1 | 1508 | 1571 |
 
 ## Silent and placeholder cues
 
@@ -205,6 +205,36 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pyramid.undo` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pyramid.undo` |
+
+### voice
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsTight.1` |
+| `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.2` |
+| `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.3` |
+| `voice.cm.standingsPull.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPull.1` |
+| `voice.cm.standingsPull.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsPull.2` |
+| `voice.cm.standingsPull.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPull.3` |
+| `voice.cm.standingsFinal.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | game event | `voice.cm.standingsFinal.1` |
+| `voice.cm.standingsFinal.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2800 | game event | `voice.cm.standingsFinal.2` |
+| `voice.cm.standingsFinal.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsFinal.3` |
+| `voice.cm.standingsClimb.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsClimb.1` |
+| `voice.cm.standingsClimb.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsClimb.2` |
+| `voice.cm.standingsSlip.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsSlip.1` |
+| `voice.cm.standingsSlip.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsSlip.2` |
+| `voice.cm.podiumComeback.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3200 | success sting | `voice.cm.podiumComeback.1` |
+| `voice.cm.podiumComeback.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumComeback.2` |
+| `voice.cm.podiumLastRound.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumLastRound.1` |
+| `voice.cm.podiumLastRound.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | success sting | `voice.cm.podiumLastRound.2` |
+| `voice.cm.podiumDominant.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | success sting | `voice.cm.podiumDominant.1` |
+| `voice.cm.podiumDominant.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | success sting | `voice.cm.podiumDominant.2` |
+| `voice.cm.duelLastRound.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelLastRound.1` |
+| `voice.cm.duelLastRound.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.duelLastRound.2` |
+| `voice.cm.duelClose.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelClose.1` |
+| `voice.cm.duelClose.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelClose.2` |
+| `voice.cm.duelDominant.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelDominant.1` |
+| `voice.cm.duelDominant.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.duelDominant.2` |
 
 ## Music by screen and game
 

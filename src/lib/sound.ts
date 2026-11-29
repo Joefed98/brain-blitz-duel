@@ -33,6 +33,7 @@ import {
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
 import { installUiSounds } from "./sound/uiSounds";
+import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
 const EVENT = SOUND_SETTINGS_EVENT;
 export const DEFAULT_MUSIC_VOLUME = 1;
@@ -1234,7 +1235,9 @@ export type VoiceId =
   | "voice.photoFinish"
   | "voice.newLeader"
   | "voice.cleanSweep"
-  | "voice.draw";
+  | "voice.draw"
+  // The commentator's lines (Lane D, 29 Nov 2026): text and moments in src/lib/sound/commentaryLines.ts, silent until recorded.
+  | CommentaryVoiceId;
 const VOICE_IDS: VoiceId[] = [
   "prepareToDuel",
   "winnerIs",
@@ -1274,6 +1277,7 @@ const VOICE_IDS: VoiceId[] = [
   "voice.newLeader",
   "voice.cleanSweep",
   "voice.draw",
+  ...COMMENTARY_VOICE_IDS,
 ];
 let voiceTimer: number | undefined;
 /** When the current (or pending) voice line ends, on Date.now()'s clock: queueVoice waits for it. */
