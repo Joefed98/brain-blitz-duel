@@ -1,6 +1,6 @@
 // Usage: node gallery-shots.cjs <origin> <outdir> <tag>
 const { chromium } = require("playwright");
-const [origin, out, tag] = process.argv.slice(2);
+const [origin, out, tag, group] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
   for (const [w, h] of [[375, 667], [390, 844]]) {
@@ -10,12 +10,12 @@ const [origin, out, tag] = process.argv.slice(2);
       await page.addInitScript(() => { try { localStorage.setItem("duelz-terms:v1", JSON.stringify({ at: "2026-11-01" })); } catch {} });
       await page.goto(`${origin}/dev-design`, { waitUntil: "networkidle", timeout: 120000 });
       await page.evaluate((s) => document.documentElement.setAttribute("data-theme", s), scheme);
-      const target = page.locator("[data-dev-sounds]");
+      const target = group ? page.locator(`[data-dev-sound-group="${group}"]`) : page.locator("[data-dev-sounds]");
       await target.scrollIntoViewIfNeeded();
       await page.waitForTimeout(600);
       // The section lists every game's sounds (30,000 px): the top is Lane D's groups, then the November sounds.
       const box = await target.boundingBox();
-      await page.screenshot({ path: `${out}/sounds-gallery-${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: Math.min(h, 1000) }, fullPage: true });
+      await page.screenshot({ path: `${out}/sounds-gallery-${group ? "commentary-" : ""}${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: group ? Math.ceil(box.height) : Math.min(h, 1000) }, fullPage: true });
       await ctx.close();
     }
   }
