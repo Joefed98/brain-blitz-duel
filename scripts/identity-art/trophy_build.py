@@ -84,6 +84,44 @@ def legend_navy():
     return m
 
 
+def polished_enamel(name, colour):
+    """A deep, glossy dark enamel: the colour under a mirror-clear coat (a finished plinth, not a flat slab)."""
+    m = ia.enamel(name, colour, 0.02)
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Roughness"].default_value = 0.3
+    p.inputs["Coat Weight"].default_value = 0.55
+    p.inputs["Coat Roughness"].default_value = 0.03
+    p.inputs["Specular IOR Level"].default_value = 0.3
+    return m
+
+
+def crackle(frame, seed, cx, cy, r, z, bolts=4):
+    """A fine, irregular crackle of cyan current close to a piece, in the bolt motif's angular style: short straight
+    runs of uneven length that turn sharply, with the odd short fork. Seeded, so the same every render."""
+    import random
+
+    rnd = random.Random(seed)
+    core = ia.glow("crackle", "#E6FDFF", 26.0)
+    halo = ia.glow("crackle-halo", ia.CYAN, 8.0)
+    for k in range(bolts):
+        a = math.radians(-165 + k * 46 + rnd.uniform(-10, 10))  # spread over the cup's upper half
+        pts = []
+        for i in range(rnd.randint(5, 7)):
+            rr = r + rnd.uniform(-5, 7)
+            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+            a += rnd.uniform(0.07, 0.26)
+        paths = [pts]
+        if k % 2 == 0:
+            j = rnd.randint(1, len(pts) - 2)
+            ang = math.atan2(pts[j][1] - cy, pts[j][0] - cx) + rnd.choice((-1, 1)) * rnd.uniform(0.5, 0.9)
+            ln = rnd.uniform(6, 11)
+            paths.append([pts[j], (pts[j][0] + ln * math.cos(ang), pts[j][1] + ln * math.sin(ang))])
+        for path in paths:
+            d = "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in path)
+            ia.tube("crackle", d, frame, z, 0.0052, core, flat=0.6)
+            ia.tube("crackle-halo", d, frame, z - 0.01, 0.0135, halo, flat=0.3)
+
+
 def white_gold(lit=0.8):
     m = ia.metal("white-gold", ("#FFFBEA", "#FFE3A0", "#E2C07A", "#FFF0C4"), "polished")
     p = m.node_tree.nodes["Principled BSDF"]
@@ -132,12 +170,16 @@ def build_trophy(kind, font):
     body = metal("body", mk)
     face_m = metal("face", mk, "brushed")
     face_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = ia.hexc(ia.METALS[mk][2])
-    plinth = navy("plinth", "#161C32")
+    plinth = polished_enamel("plinth", "#0C1226")
     plate_m = metal("nameplate", mk, "matte")
     plate_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = ia.hexc(ia.METALS[mk][2])
-    base_m = metal("base", mk, "brushed")
+    base_m = metal("base", mk, "matte")
+    base_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = tuple(
+        c * k for c, k in zip(ia.hexc(ia.METALS[mk][2])[:3], (0.5, 0.5, 0.5))) + (1.0,) if mk == "silver" else (
+        tuple(c * 0.75 for c in ia.hexc(ia.METALS[mk][2])[:3]) + (1.0,))
+    base_m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.34
     if legend:
-        plinth = legend_navy()
+        plinth = polished_enamel("plinth", "#050B26")
         face_m = legend_navy()
     bolt_m = white_gold(1.2) if legend else metal("bolt", mk)
     ink = ia.enamel("ink", "#06080F", 0.1)
@@ -153,8 +195,10 @@ def build_trophy(kind, font):
         if lvl == 2:
             ia.slab("finial", FINIAL, f, 0.0, 0.14, 0.035, body)
         else:
+            edge = ia.enamel("crown-edge", "#1A1206", 0.2)
             for x, bot, sc in ((38, 12, 0.42), (60, 8, 0.6), (82, 12, 0.42)):
-                ia.slab("crown", BOLT, f, -0.04, 0.1, 0.03, bolt_m, tx=x - 61 * sc, ty=bot - 104 * sc, sc=sc)
+                ia.slab("crown", BOLT, f, -0.04, 0.1, 0.03, body, tx=x - 61 * sc, ty=bot - 104 * sc, sc=sc)
+                ia.tube("crown-edge", BOLT, f, -0.02, 0.012, edge, tx=x - 61 * sc, ty=bot - 104 * sc, sc=sc, flat=0.6)
     # Handles.
     hw = 6 + (2 if lvl >= 2 else 0)
     for d in ("M32 30 C8 30 8 66 40 70", "M88 30 C112 30 112 66 80 70"):
@@ -169,36 +213,35 @@ def build_trophy(kind, font):
     stem = [(0, 81), (6, 82), (6, 88), (10, 89), (10, 91), (6, 92), (6, 97), (19, 98.5), (21, 100), (26, 110.5), (26.5, 112), (0, 112)]
     ia.lathe("stem", stem, f, body)
     # The plinth: navy block, a name plate, then the base slabs.
-    def box(name, x0, y0, x1, y1, z0, depth, mat, bevel=0.025):
+    def box(name, x0, y0, x1, y1, z0, depth, mat, bevel=0.025):  # noqa: E301
         return ia.slab(name, f"M{x0} {y0} H{x1} V{y1} H{x0} Z", f, z0, depth, bevel, mat)
 
+    def edged(name, x0, y0, x1, y1, z, r=0.013):
+        """The fine metal edge round a plinth's front face."""
+        ia.tube(name, f"M{x0} {y0} H{x1} V{y1} H{x0} Z", f, z, r, body, flat=0.75)
+
     if lvl == 0:
-        box("plinth", 28, 112, 92, 136, -0.3, 0.6, plinth)
+        box("plinth", 28, 112, 92, 136, -0.3, 0.6, plinth, 0.07)
+        edged("plinth-edge", 28.6, 112.6, 91.4, 135.4, 0.3)
         box("nameplate", 42, 119, 78, 129, 0.3, 0.03, plate_m, 0.012)
     elif lvl < 3:
-        box("plinth", 26, 112, 94, 134, -0.3, 0.6, plinth)
+        box("plinth", 26, 112, 94, 134, -0.3, 0.6, plinth, 0.07)
+        edged("plinth-edge", 26.6, 112.6, 93.4, 133.4, 0.3)
         box("nameplate", 40, 118, 80, 128, 0.3, 0.03, plate_m, 0.012)
         box("base", 20, 134, 100, 144, -0.32, 0.64, base_m)
     else:
-        box("plinth", 22, 112, 98, 138, -0.3, 0.6, plinth)
-        ia.tube("plinth-rim", "M22 112 H98 V138 H22 Z", f, 0.3, 0.03, body, flat=0.7)
+        box("plinth", 22, 112, 98, 138, -0.3, 0.6, plinth, 0.07)
+        edged("plinth-edge", 22.8, 112.8, 97.2, 137.2, 0.3, 0.016)
         box("nameplate", 34, 118, 86, 132, 0.3, 0.03, legend_navy(), 0.012)
         label(font, "CHAMPION", 60, 125, 8.2, white_gold(1.4), 0.33, extrude=0.02)
         box("base", 14, 138, 106, 148, -0.34, 0.68, base_m)
-        box("base2", 6, 148, 114, 160, -0.36, 0.72, navy("base2"))
+        box("base2", 6, 148, 114, 160, -0.36, 0.72, polished_enamel("base2", "#050B26"), 0.07)
+        edged("base2-edge", 6.8, 148.8, 113.2, 159.2, 0.36, 0.014)
     if legend:
-        # The Legendary look: wings, a cyan glow and thin cyan arcs round the cup, and the gold fan behind.
-        ia.glow_disc("bloom", f, 60, 56, 84, ia.CYAN, -0.5, strength=2.6, alpha=1.0, falloff=1.4)
-        for ang in range(-80, 81, 20):
-            ob = ia.slab("ray", "M55 60 L65 60 L60 -38 Z", f, -0.18, 0.04, 0.012, metal("ray", GOLD_RICH))
-            cx, cy = f.xy((60, 60))
-            ob.data.transform(Matrix.Translation((-cx, -cy, 0)))
-            ob.data.transform(Matrix.Rotation(math.radians(-ang), 4, "Z"))
-            ob.data.transform(Matrix.Translation((cx, cy, 0)))
-        for sub in (ia.transform_path(WING), ia.mirror_x(ia.transform_path(WING))):
-            ia.slab("wing", None, f, -0.02, 0.12, 0.035, body, subs=sub)
-            ia.tube("wingrim", None, f, 0.1, 0.012, body, subs=sub, flat=0.6)
-        ia.current_arcs(f, 29, 60, 46, 44, 52, 0.62, n=7, strong=False)
+        # One clean silhouette (Joe, 29 Nov 2026): no rays and no wings. A soft, tight cyan glow behind the cup, and a
+        # fine, irregular crackle of current close to it, in the bolt's angular style.
+        ia.glow_disc("bloom", f, 60, 56, 66, ia.CYAN, -0.5, strength=1.5, alpha=0.8, falloff=1.9)
+        crackle(f, 41, 60, 50, 41, 0.62)
 
 
 # ---------------------------------------------------------------------------------------------------------- medals
@@ -274,42 +317,92 @@ def build_podium(place):
 
 AWARD_RING = ia.circle(54, 60, 60)
 
+# Joe, 29 Nov 2026: each award reads instantly and differently at app size, in Joulz's language (a navy face, a fine
+# gold rim, a white-gold icon). Two or three options each, for his pick; the others are dropped after.
+AWARD_OPTIONS = {
+    "fastest": ("a", "b"),
+    "perfectionist": ("a", "b"),
+    "comeback": ("a", "b"),
+    "close": ("a", "b", "c"),
+}
+
+
+def arrow_head(f, x, y, ang, size, mat, z=0.16):
+    """A solid arrowhead with its tip at (x, y) pointing along `ang` (degrees, SVG: 0 = right, 90 = down)."""
+    a = math.radians(ang)
+    def pt(dx, dy):
+        return (x + dx * math.cos(a) - dy * math.sin(a), y + dx * math.sin(a) + dy * math.cos(a))
+    p = [pt(0, 0), pt(-size, -size * 0.62), pt(-size * 0.62, 0), pt(-size, size * 0.62)]
+    d = "M" + " L".join(f"{u:.2f} {v:.2f}" for u, v in p) + "Z"
+    ia.slab("head", d, f, z, 0.08, 0.02, mat)
+
 
 def award_icon(kind, f, mat, ink):
-    """The four award icons, simple raised shapes in white-gold on the navy face."""
-    if kind == "fastest":
-        # A stopwatch with the bolt for its hand: ring, crown, three ticks.
-        ia.tube("ring", ia.circle(24, 60, 66), f, 0.2, 0.05, mat, flat=0.8)
-        ia.slab("crown", "M54 36 H66 V42 H54 Z", f, 0.16, 0.08, 0.02, mat)
-        ia.slab("bolt", ia.BOLT, f, 0.2, 0.08, 0.02, mat, sc=0.62, about=(61, 69), tx=-1, ty=-3)
-        for dx in (-30, 30):
-            ia.tube("speed", f"M{60 + dx} 62 h{-8 if dx < 0 else 8}", f, 0.2, 0.03, mat, flat=0.8)
-    elif kind == "perfectionist":
-        # A bullseye: three rings and a centre.
-        for r in (28, 18):
-            ia.tube("ring", ia.circle(r, 60, 60), f, 0.2, 0.05, mat, flat=0.8)
-        ia.slab("centre", ia.circle(7, 60, 60), f, 0.16, 0.08, 0.025, mat)
-    elif kind == "comeback":
-        # A climb: a rising line with an arrowhead.
-        ia.tube("line", "M30 80 L50 62 L62 72 L80 46", f, 0.2, 0.055, mat, flat=0.8)
-        ia.slab("head", "M74 38 L92 36 L90 54 Z", f, 0.16, 0.08, 0.02, mat)
-    elif kind == "close":
-        # A near miss: a ring, and the dot just outside it.
-        ia.tube("ring", ia.circle(22, 54, 64), f, 0.2, 0.05, mat, flat=0.8)
-        ia.slab("dot", ia.circle(6, 90, 44), f, 0.16, 0.08, 0.025, mat)
-        ia.slab("centre", ia.circle(4, 54, 64), f, 0.16, 0.06, 0.02, mat)
+    """The award icons: bold raised shapes in white-gold on the navy face. All kinds fill about 70 % of it."""
+    name, opt = kind.split("-")
+    T = 0.075  # a bold line (tube radius, Blender units)
+    if (name, opt) == ("fastest", "a"):
+        # The bolt, running: three speed lines trail it.
+        ia.slab("bolt", ia.BOLT, f, 0.16, 0.09, 0.025, mat, sc=1.12, about=(61, 69), tx=9, ty=0)
+        for y, x0, x1 in ((46, 14, 40), (62, 8, 34), (78, 14, 38)):
+            ia.tube("speed", f"M{x0} {y} H{x1}", f, 0.2, 0.045, mat, flat=0.8)
+    elif (name, opt) == ("fastest", "b"):
+        # A stopwatch: ring, crown, a bold hand and the quarter swept.
+        ia.tube("ring", ia.circle(27, 60, 66), f, 0.2, 0.06, mat, flat=0.8)
+        ia.slab("crown", "M53 30 H67 V36 H53 Z", f, 0.16, 0.08, 0.02, mat)
+        ia.slab("stem", "M57 36 H63 V40 H57 Z", f, 0.16, 0.08, 0.02, mat)
+        ia.slab("wedge", "M60 66 L60 44 A22 22 0 0 1 82 66 Z", f, 0.15, 0.05, 0.012, mat)
+        ia.tube("hand", "M60 66 L72 46", f, 0.2, 0.055, ink, flat=0.8)
+    elif (name, opt) == ("perfectionist", "a"):
+        # A cut diamond: flawless.
+        outline = "M26 50 L42 34 L78 34 L94 50 L60 92 Z"
+        ia.slab("gem", outline, f, 0.16, 0.09, 0.03, mat)
+        for d in ("M26 50 H94", "M42 34 L52 50 L60 34 L68 50 L78 34", "M52 50 L60 92 L68 50"):
+            ia.tube("facet", d, f, 0.27, 0.012, ink, flat=0.5)
+    elif (name, opt) == ("perfectionist", "b"):
+        # A clean tick in a ring.
+        ia.tube("ring", ia.circle(36, 60, 60), f, 0.2, 0.04, mat, flat=0.8)
+        ia.tube("tick", "M40 62 L54 76 L82 44", f, 0.2, T, mat, flat=0.8)
+    elif (name, opt) == ("comeback", "a"):
+        # Climbing back: a stair up to an arrow.
+        ia.tube("line", "M30 82 H42 V70 H54 V58 H64 V50 L74 40", f, 0.2, 0.07, mat, flat=0.8)
+        arrow_head(f, 86, 28, -50, 20, mat)
+    elif (name, opt) == ("comeback", "b"):
+        # Three rising chevrons: moving up the places.
+        for dy in (0, -17, -34):
+            ia.tube("chev", f"M32 {88 + dy} L60 {64 + dy} L88 {88 + dy}", f, 0.2, 0.06, mat, flat=0.8)
+    elif (name, opt) == ("close", "a"):
+        # A chequered flag on its pole: the finish.
+        ia.tube("pole", "M30 26 V96", f, 0.2, 0.05, mat, flat=0.8)
+        cols, rows, x0, y0, w, h = 4, 3, 36, 28, 15.5, 13
+        for r in range(rows):
+            for c in range(cols):
+                if (r + c) % 2 == 0:
+                    ia.slab("sq", f"M{x0 + c * w} {y0 + r * h} h{w} v{h} h{-w} Z", f, 0.16, 0.07, 0.012, mat)
+        ia.tube("flag-edge", f"M{x0} {y0} h{cols * w} v{rows * h} h{-cols * w} Z", f, 0.2, 0.014, mat, flat=0.6)
+    elif (name, opt) == ("close", "b"):
+        # A photo finish: two bars, the lower one just short of the line.
+        ia.slab("top", "M22 42 H94 V54 H22 Z", f, 0.16, 0.08, 0.02, mat)
+        ia.slab("bottom", "M22 66 H84 V78 H22 Z", f, 0.16, 0.08, 0.02, mat)
+        ia.tube("line", "M95 30 V90", f, 0.2, 0.03, mat, flat=0.8)
+    elif (name, opt) == ("close", "c"):
+        # Two arrows, nearly touching.
+        ia.tube("l", "M18 60 H44", f, 0.2, 0.065, mat, flat=0.8)
+        arrow_head(f, 52, 60, 0, 20, mat)
+        ia.tube("r", "M102 60 H76", f, 0.2, 0.065, mat, flat=0.8)
+        arrow_head(f, 68, 60, 180, 20, mat)
 
 
 def build_award(kind):
     f = f60
     rim = metal("rim", GOLD_RICH)
     face = legend_navy()
-    mat = white_gold(0.9)
-    ink = ia.enamel("ink", ia.INK, 0.1)
-    ia.glow_disc("bloom", f, 60, 60, 66, ia.CYAN, -0.3, strength=1.8, alpha=0.8, falloff=1.2)
-    ia.slab("plate", AWARD_RING, f, 0.0, 0.12, 0.04, rim)
-    ia.tube("rim", AWARD_RING, f, 0.125, 0.07, rim, sc=0.92, about=(60, 60), flat=0.7)
-    ia.slab("face", AWARD_RING, f, 0.1, 0.05, 0.012, face, sc=0.84, about=(60, 60))
+    mat = white_gold(1.0)
+    ink = ia.enamel("ink", "#050B26", 0.1)
+    ia.glow_disc("bloom", f, 60, 60, 62, ia.CYAN, -0.3, strength=1.2, alpha=0.7, falloff=1.6)
+    ia.slab("plate", AWARD_RING, f, 0.0, 0.1, 0.035, rim)
+    ia.tube("rim", AWARD_RING, f, 0.105, 0.034, rim, sc=0.945, about=(60, 60), flat=0.7)
+    ia.slab("face", AWARD_RING, f, 0.1, 0.05, 0.012, face, sc=0.9, about=(60, 60))
     award_icon(kind, f, mat, ink)
     ortho((-6, -6, 132, 132))
 
@@ -440,7 +533,7 @@ NAMES = (
     [f"trophy-{k}" for k in TROPHY_BOX]
     + ["medal-gold", "medal-silver", "medal-bronze"]
     + ["podium-1", "podium-2", "podium-3"]
-    + ["award-fastest", "award-perfectionist", "award-comeback", "award-close"]
+    + [f"award-{k}-{o}" for k, opts in AWARD_OPTIONS.items() for o in opts]
     + ["captain-ready", "captain-win"]
 )
 
