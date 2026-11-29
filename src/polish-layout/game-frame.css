@@ -138,24 +138,8 @@
   stroke-width: 4;
   stroke-linecap: round;
 }
-/* The last ten seconds: the ring in the app's red (was the page skin's --destructive); the digits a lighter red
-   (7 Nov 2026, accessibility audit #6: --jz-red read 3.9–4.5:1 on the Number and Logic tints at 15 px; this mix
-   reads at least 5.5:1 on every category's header). */
-.game-timer.fx-timer-critical .timer-ring-fill {
-  stroke: var(--jz-red);
-}
-.game-timer.fx-timer-critical > .game-timer-seconds {
-  color: color-mix(in srgb, var(--jz-red) 70%, var(--jz-white));
-}
-.game-timer-seconds {
-  position: relative;
-  font-family: var(--jz-font);
-  font-size: 15px;
-  font-weight: var(--jz-weight-bold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--jz-text);
-}
+/* The timer's colours, its last-ten-seconds pulse and its lack of numbers are src/components/frame/timer.css (stage 2a
+   PR 1, 29 Nov 2026); the ring's colour, the digits and the critical rules that were here are gone. */
 
 .game-frame-right {
   display: flex;

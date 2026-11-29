@@ -186,16 +186,11 @@
   border-radius: var(--jz-radius-md);
 }
 
-/* Every look: gold on navy. */
-.game-timer .timer-ring-fill {
-  stroke: var(--jz-gold);
-}
-.game-timer.fx-timer-critical .timer-ring-fill {
-  stroke: var(--jz-loss);
-}
+/* Every look's colour (the timer's five, stepped, never blended) and the last ten seconds' pulse are
+   src/components/frame/timer.css (stage 2a PR 1, 29 Nov 2026); the gold ring and the red rule that were here are gone. */
 
-/* The bar (the default): the bar along the header's whole bottom edge, no number; in the last ten seconds it turns red
-   and the seconds appear in the centre column (the timer's label carries the time to screen readers throughout). */
+/* The bar (the default): the bar along the header's whole bottom edge, no number (the timer's label carries the time
+   to screen readers throughout). */
 .game-frame-header .game-timer[data-timer-look="bar"] {
   position: static;
 }
@@ -218,22 +213,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--jz-gold);
   transform-origin: left center;
 }
 .game-timer-bar-fill.is-smooth,
 .game-timer-chip-fill.is-smooth {
   transition: transform 100ms linear;
 }
-.fx-timer-critical :is(.game-timer-bar-fill, .game-timer-chip-fill) {
-  background: var(--jz-loss);
-}
-.game-timer[data-timer-look="bar"] > .game-timer-seconds {
-  font-size: 17px;
-  color: var(--jz-loss-text);
-}
 
-/* Chip: the seconds (0:52) in white on a navy pill, a gold stripe along its foot that shrinks with the time. */
+/* Chip: a plain colour chip on a navy pill, no number; its colour drains from right to left with the time. */
 .game-timer[data-timer-look="chip"] {
   width: 72px;
   height: 30px;
@@ -243,16 +230,9 @@
 }
 .game-timer-chip-fill {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
+  inset: 0;
+  height: auto;
   border-radius: 0;
-}
-.game-timer[data-timer-look="chip"] > .game-timer-seconds {
-  position: relative;
-  font-size: 15px;
-  color: var(--jz-text);
 }
 
 /* The arena's side panel draws the same choice, larger. */
@@ -261,13 +241,8 @@
   width: 100%;
   min-height: 12px;
   height: auto;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--jz-space-8);
-}
-.game-timer[data-timer-place="panel"][data-timer-look="bar"] > .game-timer-seconds {
-  font-size: 40px;
-  line-height: 44px;
 }
 .game-timer[data-timer-place="panel"][data-timer-look="bar"] > .game-timer-bar {
   position: relative;
@@ -286,19 +261,10 @@
   width: 96px;
   height: 96px;
 }
-.game-timer[data-timer-place="panel"][data-timer-look="ring"] > .game-timer-seconds {
-  font-size: 32px;
-}
 .game-timer[data-timer-place="panel"][data-timer-look="chip"] {
   width: 100%;
   height: 56px;
   border-radius: var(--jz-radius-md);
-}
-.game-timer[data-timer-place="panel"][data-timer-look="chip"] > .game-timer-seconds {
-  font-size: 32px;
-}
-.game-timer[data-timer-place="panel"][data-timer-look="chip"] > .game-timer-chip-fill {
-  height: 6px;
 }
 
 /* The shared controls' outline buttons (Box Six's Pencil and Clear, and every "font-mono uppercase" outline action
