@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { orbitDevPlanet } from "@/lib/arcade/orbitDevJump";
 import { ORBIT_CHECKPOINT_HOLD_MS } from "@/lib/arcade/orbitCheckpointHold";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
+import { useDesktopPresentation } from "@/lib/desktopPresentation";
+import { orbitCheckpointPayload, orbitKeyAction, orbitPointerPayload } from "@/lib/arcade/orbitInputs";
+import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
+import { withUprightSprites } from "@/lib/arcade/uprightSprites";
 import {
   orbitBeltPlanets,
   orbitCanSetCheckpoint,
@@ -132,6 +136,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return orbitArtGame;
   }, [devPlanet, data]);
   const xp = orbitXpRev(data?.orbitRev);
+  // The landscape board (lane F, desktop size PR 3c; lib/gameFrame/landscape.ts): the world drawn turned in the rotor. Text is
+  // drawn upright, the HUD and the fuel level go to the panel, and SET CHECKPOINT is an upright button outside the rotor
+  // (the stage's footer). Any press on the board still releases the rocket (it reads no point), Space and C are unchanged.
+  const turned = useDesktopPresentation().rotate;
+  const turnedRef = useRef(false);
+  turnedRef.current = turned;
+  const drawn = useMemo(
+    () => ({
+      ...game,
+      draw: (ctx: CanvasRenderingContext2D, state: never, size: { width: number; height: number }) =>
+        turnedRef.current
+          ? withUprightSprites(UPRIGHT_ON_TURNED, () => withUprightText(ctx, UPRIGHT_ON_TURNED, () => (game as { draw: (c: CanvasRenderingContext2D, s: never, z: typeof size) => void }).draw(ctx, state, size)))
+          : (game as { draw: (c: CanvasRenderingContext2D, s: never, z: typeof size) => void }).draw(ctx, state, size),
+    }),
+    [game],
+  ) as unknown as typeof game;
   const belts = useMemo(() => (devPlanet && data ? orbitBeltPlanets(orbitArtGame.init(data.seed)) : []), [devPlanet, data]);
   return (
     <>
@@ -153,7 +173,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={orbitXpRev(data?.orbitRev) ? orbitWorldWFor(data?.orbitRev) : ORBIT_WORLD_W}
       // orbitRev 8: the taller view (620 on every earlier revision); orbitRev 12 drawn to the screen's bottom (display only).
       worldH={orbitDrawHFor(data?.orbitRev)}
-      game={game}
+      game={drawn}
+      hudOutWhenTurned
       sounds={orbitSounds}
       checkpoint={orbitCheckpoint}
       interval={ORBIT_CHECKPOINT_INTERVAL}
@@ -175,34 +196,28 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // where nothing in play is ever drawn: 4 px in from the world's top and right edges, 44 px tall, 11 px text and
       // 12 px sides. Only the button takes a touch: a tap beside it reaches the canvas (a release). Earlier revisions
       // keep the 44 px row under the world.
-      overlay={xp ? (send) => (
+      overlay={xp && !turned ? (send) => (
         <div data-game-controls="checkpoint" data-orbit-zone="" className="pointer-events-none absolute right-1 top-1 flex h-11 items-start justify-end">
           {canSet && !locked && (
-            <CheckpointHoldButton className="pointer-events-auto" onSet={() => send({ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 })} />
+            <CheckpointHoldButton className="pointer-events-auto" onSet={() => send(orbitCheckpointPayload())} />
           )}
         </div>
       ) : undefined}
-      footer={xp ? undefined : (send) => (
+      footer={xp && !turned ? undefined : (send) => (
         // The 44 px button's row ends 16 px above the bottom of the screen, as every arcade control row; the
         // button is 44 px tall with 11 px text and 12 px sides, narrower than before (15 Oct 2026, display only).
         <div data-game-controls="checkpoint" className="flex h-11 shrink-0 items-center justify-center">
           {canSet && !locked && (
-            <CheckpointHoldButton onSet={() => send({ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 })} />
+            <CheckpointHoldButton onSet={() => send(orbitCheckpointPayload())} />
           )}
         </div>
       )}
-      pointer={(kind) => (kind === "down" ? { a: 0, b: 0, c: 0 } : null)}
+      pointer={(kind) => orbitPointerPayload(kind)}
       keys={(kind, key, send, state, event) => {
-        // Space releases the rocket (a tap); C sets a checkpoint, only while the button shows.
-        if (key === " ") {
-          if (kind === "down" && !event.repeat) send({ a: 0, b: 0, c: 0 });
-          return true;
-        }
-        if (key === "c") {
-          if (kind === "down" && !event.repeat && orbitCanSetCheckpoint(state)) send({ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 });
-          return true;
-        }
-        return false;
+        // Space releases the rocket (a tap); C sets a checkpoint, only while the button shows (orbitInputs.ts).
+        const action = orbitKeyAction(key, orbitCanSetCheckpoint(state), kind === "down", event.repeat);
+        if (action.send) send(action.send);
+        return action.handled;
       }}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
