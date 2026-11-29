@@ -46,7 +46,7 @@ export const FEEL_PILOT_LOOK: Readonly<Record<FeelPilotGame, PilotLook>> = {
   breaker: { calloutAt: 0.62, hudTop: 0.075, hudBottom: 0 },
   // Gemstone: the "next drops" strip above the board (the board itself is full of gems); Score / Goals on top, the
   // goals panel (Ice, Treasure, Big lines and the six colour goals) at the foot.
-  matchup: { calloutAt: 0.075, hudTop: 0.05, hudBottom: 0.125 },
+  matchup: { calloutAt: 0.075, hudTop: 0.05, hudBottom: 0.14 },
   // High Rise: the sky below the NEXT panel; the BLOCKS / LIVES / STREAK bar on top.
   skyline: { calloutAt: 0.3, hudTop: 0.085, hudBottom: 0 },
   // Summit: the open felt below the stock and the discard; CLEARED / Stock / PEAKS on top.

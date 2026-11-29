@@ -1,9 +1,101 @@
 {
+  "breaker-390x844-dark-reduced-after-x3": {
+    "word": "CHARGED",
+    "callout": {
+      "x": 65,
+      "y": 498,
+      "w": 259,
+      "h": 46
+    },
+    "arena": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 728
+    },
+    "frame": {
+      "x": 0,
+      "y": 115,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "1"
+  },
+  "breaker-390x844-dark-reduced-after-x5": {
+    "word": "SUPERCHARGED",
+    "callout": {
+      "x": 38,
+      "y": 502,
+      "w": 314,
+      "h": 33
+    },
+    "arena": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 728
+    },
+    "frame": {
+      "x": 0,
+      "y": 115,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "2"
+  },
+  "breaker-390x844-dark-reduced-after-x8": {
+    "word": "OVERLOAD",
+    "callout": {
+      "x": 51,
+      "y": 498,
+      "w": 288,
+      "h": 46
+    },
+    "arena": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 728
+    },
+    "frame": {
+      "x": 0,
+      "y": 115,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "3"
+  },
+  "breaker-390x844-dark-reduced-after-x12": {
+    "word": "LIGHTNING",
+    "callout": {
+      "x": 53,
+      "y": 499,
+      "w": 285,
+      "h": 44
+    },
+    "arena": {
+      "x": 0,
+      "y": 60,
+      "w": 390,
+      "h": 728
+    },
+    "frame": {
+      "x": 0,
+      "y": 115,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "4"
+  },
   "skyline-390x844-dark-reduced-after-x3": {
     "word": "CHARGED",
     "callout": {
       "x": 65,
-      "y": 164,
+      "y": 267,
       "w": 259,
       "h": 46
     },
@@ -13,14 +105,20 @@
       "w": 390,
       "h": 735
     },
-    "level": "1",
-    "arcs": 0
+    "frame": {
+      "x": 0,
+      "y": 122,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "1"
   },
   "skyline-390x844-dark-reduced-after-x5": {
     "word": "SUPERCHARGED",
     "callout": {
       "x": 38,
-      "y": 168,
+      "y": 271,
       "w": 314,
       "h": 33
     },
@@ -30,14 +128,20 @@
       "w": 390,
       "h": 735
     },
-    "level": "2",
-    "arcs": 0
+    "frame": {
+      "x": 0,
+      "y": 122,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "2"
   },
   "skyline-390x844-dark-reduced-after-x8": {
     "word": "OVERLOAD",
     "callout": {
       "x": 51,
-      "y": 164,
+      "y": 267,
       "w": 288,
       "h": 46
     },
@@ -47,14 +151,20 @@
       "w": 390,
       "h": 735
     },
-    "level": "3",
-    "arcs": 0
+    "frame": {
+      "x": 0,
+      "y": 122,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "3"
   },
   "skyline-390x844-dark-reduced-after-x12": {
     "word": "LIGHTNING",
     "callout": {
       "x": 53,
-      "y": 165,
+      "y": 268,
       "w": 285,
       "h": 44
     },
@@ -64,7 +174,13 @@
       "w": 390,
       "h": 735
     },
-    "level": "4",
-    "arcs": 0
+    "frame": {
+      "x": 0,
+      "y": 122,
+      "w": 390,
+      "h": 673
+    },
+    "strikes": 0,
+    "level": "4"
   }
 }
