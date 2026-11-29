@@ -4,14 +4,17 @@
  * observer (lib/fx/arcade.ts) hands each frame here, and this turns the ticks into moments:
  *
  *  - 1.5 s before (OC_WARN_TICKS): the charge haptic and the shared edge's gold glow building up;
- *  - the window (8 s): the edge's steady gold glow, the opening sound (lane D's shared.overchargeStart, 0.6 s, through
- *    soundCue: silent-safe, mute and volume respected), and the "2× OVERCHARGE" pill with a draining bar (components/fx/
- *    OverchargePill.tsx);
+ *  - the window (8 s): the edge's steady gold glow and the opening sound (lane D's shared.overchargeStart, 0.6 s, through
+ *    soundCue: silent-safe, mute and volume respected);
  *  - its last 1.5 s (OC_END_TICKS): three slow bright–dim pulses on the edge, then off (reduced motion: three gentle
  *    steps), and at the end a soft power-down haptic and the closing sound (lane D's shared.overchargeEnd, 0.5 s).
  *
  * Only on a live board (live.ts, and the haptics' and the edge's own gates): never in a demo, a replay or a reveal. It
  * reads the state and never writes it.
+ *
+ * No in-game pill (Joe, 29 Nov 2026: it covered play in all three games). Instead the state is exposed read-only for
+ * lane A's header: `overchargeView()` / `subscribeOvercharge(fn)` here, and `useOvercharge()` (./useOvercharge.ts), each
+ * giving `{ active, build, msLeft }` (OverchargeView below), updated from the same frames and ticks as the edge.
  */
 import { soundCue } from "@/lib/fx/soundCues";
 import { edgeHold } from "./edge";
@@ -34,17 +37,44 @@ export function ocPhase(window: { from: number; to: number } | undefined, tick: 
   return "idle";
 }
 
-/** What the pill shows: the phase and how much of the window is left (1 at its start, 0 at its end). */
-export interface OcView {
-  game: string;
-  phase: OcPhase;
-  left: number;
+/**
+ * Overcharge as lane A's header reads it (read-only):
+ *  - `build`: the build-up before the window (the gold edge rising); `msLeft` is the time until the window opens;
+ *  - `active`: the 8 s window, its end pulses included; `msLeft` is the time left in it;
+ *  - neither: `msLeft` 0.
+ * `msLeft` is whole tenths of a second (a multiple of 100), so a reader renders at most ten times a second. Always the
+ * idle view in an intro demo, a replay, a reveal or off a live game stage.
+ */
+export interface OverchargeView {
+  active: boolean;
+  build: boolean;
+  msLeft: number;
 }
-const listeners = new Set<(v: OcView) => void>();
-export function onOvercharge(fn: (v: OcView) => void): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+export const OVERCHARGE_IDLE: OverchargeView = Object.freeze({ active: false, build: false, msLeft: 0 });
+let view: OverchargeView = OVERCHARGE_IDLE;
+const subscribers = new Set<() => void>();
+/** The current view (the same object until it changes). */
+export function overchargeView(): OverchargeView {
+  return view;
 }
+/** Calls `fn` whenever the view changes; returns the unsubscribe. */
+export function subscribeOvercharge(fn: () => void): () => void {
+  subscribers.add(fn);
+  return () => subscribers.delete(fn);
+}
+function setView(next: OverchargeView): void {
+  if (next.active === view.active && next.build === view.build && next.msLeft === view.msLeft) return;
+  view = next.active || next.build ? next : OVERCHARGE_IDLE;
+  for (const fn of subscribers) fn();
+}
+/** With no game frame for this long (the stage gone mid-window, a hidden tab), the view goes idle. */
+export const OVERCHARGE_STALE_MS = 1000;
+let stale: ReturnType<typeof setTimeout> | null = null;
+function keepFresh(): void {
+  if (stale) clearTimeout(stale);
+  stale = view === OVERCHARGE_IDLE ? null : setTimeout(() => setView(OVERCHARGE_IDLE), OVERCHARGE_STALE_MS);
+}
+const tenths = (ticks: number) => Math.max(0, Math.ceil((ticks * 1000) / 60 / 100) * 100);
 
 let last: { game: string; phase: OcPhase } | null = null;
 
@@ -58,9 +88,14 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
   const tick = s.tick ?? 0;
   const phase: OcPhase = over ? "idle" : ocPhase(s.oc, tick);
   const was = last?.game === game ? last.phase : "idle";
-  const left = phase === "on" || phase === "ending" ? Math.max(0, Math.min(1, (s.oc.to - tick) / (s.oc.to - s.oc.from))) : phase === "warn" ? 1 : 0;
+  // Only on a live board (never a demo, a replay or a reveal); asked only while a window is near or open, or changing.
+  const live = (phase !== "idle" || phase !== was) && typeof document !== "undefined" && feelLive(document.querySelector("[data-game-stage]"));
+  // The header's view.
+  if (!live || phase === "idle") setView(OVERCHARGE_IDLE);
+  else if (phase === "warn") setView({ active: false, build: true, msLeft: tenths(s.oc.from - tick) });
+  else setView({ active: true, build: false, msLeft: tenths(s.oc.to - tick) });
+  keepFresh();
   if (phase !== was) {
-    const live = typeof document !== "undefined" && feelLive(document.querySelector("[data-game-stage]"));
     if (live) {
       if (phase === "warn") {
         feelCharge();
@@ -79,17 +114,18 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
     } else if (phase === "idle") edgeHold("gold", "off");
     last = { game, phase };
   }
-  if (phase !== "idle" || was !== "idle") for (const fn of listeners) fn({ game, phase, left });
 }
 
-function end(game: string, sound: boolean): void {
+function end(_game: string, sound: boolean): void {
   if (sound) feelPowerDown();
   edgeHold("gold", "off");
   last = null;
-  for (const fn of listeners) fn({ game, phase: "idle", left: 0 });
+  setView(OVERCHARGE_IDLE);
+  keepFresh();
 }
 
 /** Test hook. */
 export function resetOverchargeForTest(): void {
   last = null;
+  setView(OVERCHARGE_IDLE);
 }
