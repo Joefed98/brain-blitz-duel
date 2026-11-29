@@ -14,6 +14,7 @@ import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
 import { haptic } from "@/lib/haptics";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
+import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
 import { fx } from "@/lib/fx";
 import {
   COUNT_UP_SLIDE_MS,
@@ -214,6 +215,8 @@ export function Podium({
     if (firstShared && !sharedFirst) queueVoice("voice.draw");
     else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueVoice("voice.photoFinish");
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueVoice("voice.cleanSweep");
+    // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
+    else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400);
     // Haptics (lib/haptics.ts): the winner's phone celebrates.
     if (won) haptic("celebrate");
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps

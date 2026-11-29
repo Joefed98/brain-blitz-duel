@@ -10,6 +10,7 @@ import type { PodiumAward } from "@/lib/duel/podiumAwards";
 import { haptic } from "@/lib/haptics";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { isPhotoFinish } from "@/lib/fx/roomVoices";
+import { duelMoment, sayCommentary } from "@/lib/sound/commentary";
 import { fx } from "@/lib/fx";
 import { COUNT_UP_MS } from "@/lib/fx/celebrations";
 import { useCelebrationsOn, useTapToSkip } from "@/components/fx/useCelebration";
@@ -122,6 +123,8 @@ export function FinalResult({
     // round outright is a clean sweep.
     if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueVoice("voice.photoFinish");
     else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueVoice("voice.cleanSweep");
+    // The commentator (Lane D, lib/sound/commentary.ts): one more line when neither speaks; silent until recorded.
+    else if (outcome !== "draw") sayCommentary(duelMoment(breakdown, myTotal, opponentTotal), `duel|${myTotal}:${opponentTotal}`, 1400);
     // Haptics (lib/haptics.ts): the winner's phone celebrates (the two-player final is this room's podium).
     if (outcome === "win") haptic("celebrate");
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps

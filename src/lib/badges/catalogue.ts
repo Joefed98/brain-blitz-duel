@@ -16,6 +16,7 @@
  */
 
 import { ACTIVE_PUZZLE_TYPES } from "@/lib/duel/catalogue";
+import { badgeRender } from "@/design/art/rewardArt";
 
 export const BADGE_GROUPS = ["competitive", "mastery", "daily-and-tournaments", "challenges", "fun", "social-and-special"] as const;
 export type BadgeGroup = (typeof BADGE_GROUPS)[number];
@@ -197,9 +198,12 @@ export function badgeProgressLine(badge: BadgeDef, have: number | undefined): st
   return `${n} of ${badge.target.need} ${badge.target.unit}`;
 }
 
-/** Each badge's art (docs/art/badges/svg, copied byte for byte to public/art/badges/). */
+/**
+ * Each badge's art: its Blender render (S5 PR B, public/identity/badges/), else the approved SVG (docs/art/badges/svg,
+ * copied byte for byte to public/art/badges/).
+ */
 export function badgeArtUrl(slug: string): string {
-  return `/art/badges/${slug}.svg`;
+  return badgeRender(slug) ?? `/art/badges/${slug}.svg`;
 }
 
 /* ------------------------------------------------------------------ titles */

@@ -10,6 +10,7 @@ import type { Standing } from "@/lib/duel/scoring";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
 import { placedOf, positionChange, previousStandingOrder, shownGain, shownTotal } from "@/lib/duel/resultPresentation";
 import { isNewLeader } from "@/lib/fx/roomVoices";
+import { sayCommentary, standingsMoment } from "@/lib/sound/commentary";
 import { queueVoice } from "@/lib/sound";
 import { haptic } from "@/lib/haptics";
 import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCelebration";
@@ -132,6 +133,8 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
     if (leaderCued.current) return;
     leaderCued.current = true;
     if (isNewLeader(rows)) queueVoice("voice.newLeader", 600);
+    // The commentator (Lane D, lib/sound/commentary.ts): one more line when that one doesn't speak; silent until recorded.
+    else sayCommentary(standingsMoment(rows, mySlot, round, totalRounds), `${round}|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Haptics (lib/haptics.ts, 7 Nov 2026): the leader's phone buzzes once as 1st place lands with its gold sweep.
