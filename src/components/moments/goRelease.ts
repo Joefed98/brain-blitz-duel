@@ -2,9 +2,10 @@ import { surge } from "@/design/motifs";
 
 /**
  * GO! (lane B, 29 Nov 2026, Joe: "3-2-1 and GO"; display only). One fixed layer on the body, made at GO and gone in under
- * half a second, over the round's first moment: the bolt bursts where the countdown's bolt was, a gold ring leaves
- * outward and "GO!" takes the number's place below the bolt (each laid from the anchor `noteGoAnchor` kept, so the
- * hand-over from the countdown to GO is one picture). It outlives the intro that starts it (the round takes over exactly
+ * half a second, over the round's first moment: the bolt bursts where the countdown's bolt was, "GO!" takes the
+ * number's place below the bolt (each laid from the anchor `noteGoAnchor` kept, so the hand-over from the countdown to
+ * GO is one picture) and one green flash runs round the screen's edges (the timer's first colour, --jz-timer-1; edges
+ * only, so the middle of the game stays fully visible). It outlives the intro that starts it (the round takes over exactly
  * on the shared clock; nothing waits for this) and never takes a tap (`pointer-events: none`). Plain DOM like `surge()`:
  * no React, no frame loop.
  *
@@ -66,7 +67,7 @@ export interface GoOptions {
   now?: number;
 }
 
-/** Releases GO: the bolt's burst, the leaving ring and the word. Safe to call more than once (a second call restarts it). */
+/** Releases GO: the bolt's burst, the word and the green edge flash. Safe to call more than once (a second call restarts it). */
 export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOptions = {}): boolean {
   if (typeof document === "undefined") return false;
   clear();
@@ -80,7 +81,7 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
   el.style.setProperty("--go-stage", `${a.stage.size}px`);
   const at = (cx: number, cy: number) => `left:${cx}px;top:${cy}px`;
   el.innerHTML =
-    `<span class="go-release-ring" style="${at(a.stage.cx, a.stage.cy)}"></span>` +
+    '<span class="go-release-edge"></span>' +
     BOLT.replace("<svg ", `<svg style="${at(a.stage.cx, a.stage.cy)}" `) +
     `<p class="go-release-word" style="${at(a.digit.cx, a.digit.cy)}">GO!</p>`;
   document.body.appendChild(el);

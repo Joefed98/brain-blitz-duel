@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 H = 520
-FRAMES = ["count-3", "count-2", "count-1", "go-100ms", "go-120ms", "go-300ms"]
+FRAMES = ["count-3", "count-2", "count-1", "go-100ms", "go-120ms", "go-300ms", "go-400ms"]
 
 
 def tile(path: Path):

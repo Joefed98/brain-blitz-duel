@@ -85,8 +85,8 @@
 
 /* ------------------------------------------------------------------ GO! (goRelease.ts)
    One fixed layer on the body, made at GO and gone in under half a second, over the round's first moment: the bolt bursts
-   where it was, the ring leaves outward and "GO!" takes the number's place (each laid where the countdown's own were, from
-   the anchor it noted). No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
+   where it was, "GO!" takes the number's place (each laid where the countdown's own were, from the anchor it noted) and one
+   green flash runs round the screen's edges. No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
    of a tap (pointer-events none) and nothing waits for it: the round starts on the shared clock regardless. Done with
    transitions on `data-phase`, so there is no keyframe to end hidden: 0 = ready, 1 = in, 2 = out. */
 .go-release {
@@ -114,20 +114,23 @@
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
 }
-.go-release-ring {
-  width: calc(var(--go-stage) * 0.96);
-  aspect-ratio: 1;
-  border: 2px solid var(--jz-gold-ink);
-  border-radius: 50%;
-  opacity: 0.85;
-}
-.go-release[data-phase="1"] .go-release-ring,
-.go-release[data-phase="2"] .go-release-ring {
+/* The edge flash: the timer's first colour in a band along the screen's edges, nothing in the middle (an inset shadow
+   only: no fill), in at once and out over the layer's last moments. */
+.go-release > .go-release-edge {
+  inset: 0;
+  transform: none;
+  box-shadow:
+    inset 0 0 2.25rem 0.25rem color-mix(in srgb, var(--jz-timer-1) 85%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--jz-timer-1) 70%, transparent);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(2.2);
-  transition:
-    opacity 420ms ease-in,
-    transform 420ms var(--jz-ease-out);
+}
+.go-release[data-phase="1"] > .go-release-edge {
+  opacity: 1;
+  transition: opacity 70ms ease-out;
+}
+.go-release[data-phase="2"] > .go-release-edge {
+  opacity: 0;
+  transition: opacity 170ms ease-in;
 }
 /* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
    fixed white (--jz-white turns dark on the light theme). */
@@ -161,8 +164,8 @@
     transform 170ms ease-in;
 }
 
-/* Reduced motion: no movement. The bolt and the word fade (a short transient cue that ends hidden once the round is
-   visible: it is removed with its layer; nothing is left on screen). The ring does not run. */
+/* Reduced motion: no movement. The bolt and the word fade and the edge flash is a soft green tint that fades (a short
+   transient cue that ends hidden once the round is visible: it is removed with its layer; nothing is left on screen). */
 @media (prefers-reduced-motion: reduce) {
   .go-release-word,
   .go-release[data-phase] .go-release-bolt {
@@ -178,7 +181,12 @@
   .go-release[data-phase="2"] .go-release-bolt {
     transition: opacity 150ms linear !important;
   }
-  .go-release-ring {
-    display: none;
+  /* The edge flash becomes a soft green tint that fades. */
+  .go-release[data-phase="1"] > .go-release-edge {
+    opacity: 0.45 !important;
+    transition: opacity 80ms linear !important;
+  }
+  .go-release[data-phase="2"] > .go-release-edge {
+    transition: opacity 150ms linear !important;
   }
 }
