@@ -481,6 +481,8 @@ const SCORE_LABEL_MIN_PX = 11;
 /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
 // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
 const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
+/** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
+const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
 /** The screen edge's black (--screen-edge), every gap on an arcade play screen. */
 const EDGE_RGB = "rgb(7, 7, 9)";
 
@@ -570,7 +572,12 @@ function playScreen() {
   if (sceneEl) clips.push({ what: "scene canvas", bottom: sceneEl.getBoundingClientRect().bottom, clip: clipBottom(sceneEl) });
   for (const b of below) clips.push({ what: `control "${b.getAttribute("aria-label") ?? b.getAttribute("data-game-controls") ?? (b.textContent ?? "").trim().slice(0, 24)}"`, bottom: b.getBoundingClientRect().bottom, clip: clipBottom(b) });
   const arenaBox = arenaPanelEl ? arenaPanelEl.getBoundingClientRect() : null;
+  // The HUD band the slot declares cut on the arena (lib/gameFrame/hudBands.ts, world units), out of view by design: the world's visible part starts that far down its box and ends that far up. (Changed with Joe's approval, 29 Nov 2026)
+  const slotStyle = slot ? getComputedStyle(slot) : null; // Changed with Joe's approval, 29 Nov 2026
+  const cutK = arena ? arena.getBoundingClientRect().height / (Number(slotStyle?.getPropertyValue("--arena-h").trim()) || Infinity) : 0; // Changed with Joe's approval, 29 Nov 2026
+  const cut = { top: Number(slotStyle?.getPropertyValue("--arena-crop").trim() || 0) * cutK, bottom: Number(slotStyle?.getPropertyValue("--arena-crop-b").trim() || 0) * cutK }; // Changed with Joe's approval, 29 Nov 2026
   return {
+    cut, // Changed with Joe's approval, 29 Nov 2026
     arenaPanel: arenaBox ? { x: arenaBox.x, y: arenaBox.y, w: arenaBox.width, h: arenaBox.height } : null,
     timers: document.querySelectorAll("[role='timer']").length,
     turned,
@@ -658,6 +665,8 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
       continue;
     }
     const { slot, arena } = m;
+    // The world's visible part: its box less the declared HUD band (the whole box off the arena or with no band). (Changed with Joe's approval, 29 Nov 2026)
+    const seen = { y: arena.y + m.cut.top, h: arena.h - m.cut.top - m.cut.bottom }; // Changed with Joe's approval, 29 Nov 2026
     if (m.scroll > 0) problems.push(`${at}: page scrolls by ${m.scroll} px`);
     // Changed with Joe's approval, 15 Nov 2026 (sideways tablets get the arena): the 1280×800 touch laptop is the arena
     // (lib/gameFrame/arena.ts): no header, the one timer in the side panel, the box from the top and left of the panel.
@@ -674,7 +683,7 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     // Changed with Joe's approval, 15 Nov 2026 (turned worlds judged turned): a turned world's box starts under its
     // upright score strip (and the column's gap); it is centred in its box rather than top-anchored, its shape held to arena-world-check's
     // 2.5 px (the rotor's whole-pixel rounding) and its black fill measured on the turned box. Upright worlds as before.
-    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (ABOVE_PX[game] ?? 0);
+    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (ABOVE_PX[game] ?? 0)); // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
     if (Math.abs(slot.y - boxTop) > 0.5) problems.push(`${at}: box starts at ${slot.y.toFixed(1)} px, want ${boxTop.toFixed(1)} (${m.turned ? "under the turned world's score strip" : inArena ? "the top, no header in the arena" : "4 px under the header"}${!m.turned && ABOVE_PX[game] ? " and the game's HUD" : ""})`);
     if (inArena) {
       if (slot.x < -0.5 || slot.x + slot.w > m.arenaPanel!.x + 0.5) problems.push(`${at}: box ${slot.x.toFixed(1)}..${(slot.x + slot.w).toFixed(1)} px runs under the arena panel (from ${m.arenaPanel!.x.toFixed(1)})`);
@@ -684,12 +693,12 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     // A turned world's on-screen box has the world's aspect swapped (the rotor's 90°).
     const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
     if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
-    if (arena.w > slot.w + 0.5 || arena.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`);
-    if (arena.w < slot.w - 1 && arena.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`);
+    if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
+    if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (centred || m.turned) {
       // The play-centred fill-in games round their offset down to a whole pixel (17 Oct 2026): within 1 px.
-      if (Math.abs(arena.y - slot.y - (slot.h - arena.h) / 2) > (game === "tilt" ? 0.5 : 1)) problems.push(`${at}: arena not centred vertically in its slot`);
-    } else if (Math.abs(arena.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`);
+      if (Math.abs(seen.y - slot.y - (slot.h - seen.h) / 2) > (game === "tilt" ? 0.5 : 1)) problems.push(`${at}: arena not centred vertically in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
+    } else if (Math.abs(seen.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
     if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
