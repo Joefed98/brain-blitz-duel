@@ -95,31 +95,61 @@ def polished_enamel(name, colour):
     return m
 
 
+def _lightning(rnd, p0, p1, disp, depth, rough=0.58):
+    """A jagged line from p0 to p1 by midpoint displacement: each level moves every midpoint sideways by a random amount
+    (halved by `rough` each level), so the line breaks into short, uneven, sharply turning runs, as a real bolt does."""
+    pts = [p0, p1]
+    for _ in range(depth):
+        out = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            ln = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / ln, dx / ln
+            t = rnd.uniform(0.35, 0.65)  # the break is rarely in the middle
+            off = rnd.uniform(-1, 1) * disp
+            out.append((a[0] + dx * t + nx * off, a[1] + dy * t + ny * off))
+            out.append(b)
+        pts = out
+        disp *= rough
+    return pts
+
+
 def crackle(frame, seed, cx, cy, r, z, bolts=4):
-    """A fine, irregular crackle of cyan current close to a piece, in the bolt motif's angular style: short straight
-    runs of uneven length that turn sharply, with the odd short fork. Seeded, so the same every render."""
+    """A fine, irregular, branching crackle of cyan current close to a piece, in the bolt motif's jagged style: every
+    arc is broken into short uneven runs that turn sharply, and forks leave it at some of the breaks, each one broken
+    again and finer than its parent. Seeded, so the same every render."""
     import random
 
     rnd = random.Random(seed)
     core = ia.glow("crackle", "#E6FDFF", 26.0)
     halo = ia.glow("crackle-halo", ia.CYAN, 8.0)
+    paths = []  # (points, width scale)
+
+    def fork(pts, depth_left, scale):
+        for j in range(2, len(pts) - 2):
+            if rnd.random() < 0.3:
+                (x0, y0), (x1, y1) = pts[j - 1], pts[j + 1]
+                base = math.atan2(y1 - y0, x1 - x0) + rnd.choice((-1, 1)) * rnd.uniform(0.45, 1.0)
+                ln = rnd.uniform(6, 12) * (0.8 if depth_left == 0 else 1.0)
+                end = (pts[j][0] + ln * math.cos(base), pts[j][1] + ln * math.sin(base))
+                sub = _lightning(rnd, pts[j], end, ln * 0.28, 3)
+                paths.append((sub, scale * 0.62))
+                if depth_left > 0:
+                    fork(sub, depth_left - 1, scale * 0.62)
+
     for k in range(bolts):
-        a = math.radians(-165 + k * 46 + rnd.uniform(-10, 10))  # spread over the cup's upper half
-        pts = []
-        for i in range(rnd.randint(5, 7)):
-            rr = r + rnd.uniform(-5, 7)
-            pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-            a += rnd.uniform(0.07, 0.26)
-        paths = [pts]
-        if k % 2 == 0:
-            j = rnd.randint(1, len(pts) - 2)
-            ang = math.atan2(pts[j][1] - cy, pts[j][0] - cx) + rnd.choice((-1, 1)) * rnd.uniform(0.5, 0.9)
-            ln = rnd.uniform(6, 11)
-            paths.append([pts[j], (pts[j][0] + ln * math.cos(ang), pts[j][1] + ln * math.sin(ang))])
-        for path in paths:
-            d = "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in path)
-            ia.tube("crackle", d, frame, z, 0.0052, core, flat=0.6)
-            ia.tube("crackle-halo", d, frame, z - 0.01, 0.0135, halo, flat=0.3)
+        a0 = math.radians(-168 + k * 48 + rnd.uniform(-8, 8))  # spread over the cup's upper half
+        a1 = a0 + math.radians(rnd.uniform(34, 52))
+        rr = r + rnd.uniform(-3, 4)
+        p0 = (cx + rr * math.cos(a0), cy + rr * math.sin(a0))
+        p1 = (cx + (rr + rnd.uniform(-3, 3)) * math.cos(a1), cy + (rr + rnd.uniform(-3, 3)) * math.sin(a1))
+        pts = _lightning(rnd, p0, p1, 6.5, 4)
+        paths.append((pts, 1.0))
+        fork(pts, 1, 1.0)
+    for pts, w in paths:
+        d = "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in pts)
+        ia.tube("crackle", d, frame, z, 0.0048 * w, core, flat=0.6)
+        ia.tube("crackle-halo", d, frame, z - 0.01, 0.0125 * w, halo, flat=0.3)
 
 
 def white_gold(lit=0.8):
@@ -293,7 +323,7 @@ def build_podium(place):
     """The wide block (style sheet 2, option b) in the place's metal, taller for 1st. Drawn with a slight tilt so the
     block has depth; cropped to its alpha."""
     key = {1: "gold", 2: "silver", 3: "bronze"}[place]
-    h = {1: 62, 2: 48, 3: 36}[place]
+    h = {1: 78, 2: 66, 3: 54}[place]  # taller than the sample (62 / 48 / 36) so the panel holds a name and a total at 112 px wide
     f = ia.Frame(80, 60)
     body = metal("block", key, "brushed")
     deep = metal("deep", key, "matte")
@@ -320,10 +350,10 @@ AWARD_RING = ia.circle(54, 60, 60)
 # Joe, 29 Nov 2026: each award reads instantly and differently at app size, in Joulz's language (a navy face, a fine
 # gold rim, a white-gold icon). Two or three options each, for his pick; the others are dropped after.
 AWARD_OPTIONS = {
-    "fastest": ("a", "b"),
-    "perfectionist": ("a", "b"),
-    "comeback": ("a", "b"),
-    "close": ("a", "b", "c"),
+    "fastest": ("a",),
+    "perfectionist": ("a",),
+    "comeback": ("b",),
+    "close": ("bolts", "gauge"),
 }
 
 
@@ -371,6 +401,43 @@ def award_icon(kind, f, mat, ink):
         # Three rising chevrons: moving up the places.
         for dy in (0, -17, -34):
             ia.tube("chev", f"M32 {88 + dy} L60 {64 + dy} L88 {88 + dy}", f, 0.2, 0.06, mat, flat=0.8)
+    elif (name, opt) == ("close", "bolts"):
+        # Two bolts pointing at each other, tip to tip on the diagonal with a small gap, and a spark jumping it.
+        sc = 0.66
+        for ang_deg, tip in ((-35.0, (58.0, 56.2)), (145.0, (62.0, 63.8))):
+            ca, sa = math.cos(math.radians(ang_deg)), math.sin(math.radians(ang_deg))
+
+            def xf(q, ca=ca, sa=sa, tip=tip):
+                x, y = q[0] - 52, q[1] - 104  # the bolt's tip at the origin
+                return (tip[0] + sc * (x * ca - y * sa), tip[1] + sc * (x * sa + y * ca))
+
+            moved = [[[tuple(xf(q) for q in seg) for seg in segs], closed] for segs, closed in ia.transform_path(ia.BOLT)]
+            ia.slab("bolt", None, f, 0.16, 0.09, 0.025, mat, subs=moved)
+        spark = ia.glow("spark", "#E6FDFF", 40.0)
+        halo = ia.glow("spark-halo", ia.CYAN, 14.0)
+        ia.glow_disc("spark-glow", f, 60, 60, 11, ia.CYAN, 0.12, strength=6.0, alpha=0.9, falloff=1.2)
+        d = "M58.4 57.2 L59.8 58.6 L58.9 60.4 L61.0 59.7 L60.4 61.9 L61.6 63.0"
+        ia.tube("spark", d, f, 0.27, 0.012, spark, flat=0.7)
+        ia.tube("spark-halo", d, f, 0.25, 0.03, halo, flat=0.3)
+    elif (name, opt) == ("close", "gauge"):
+        # A small gauge: the scale sweeps the top, a bold mark ends it, and the needle stops just short of that mark.
+        cx, cy, R = 60, 64, 33
+        a_start, a_end = 225.0, -45.0  # clockwise over the top, degrees, y up
+
+        def at(deg, rad):
+            return (cx + rad * math.cos(math.radians(deg)), cy - rad * math.sin(math.radians(deg)))
+
+        pts = [at(a_start + (a_end - a_start) * i / 48, R) for i in range(49)]
+        ia.tube("scale", "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in pts), f, 0.2, 0.04, mat, flat=0.8)
+        for i in range(1, 6):
+            d0 = a_start + (a_end - a_start) * i / 6
+            (x0, y0), (x1, y1) = at(d0, R - 3), at(d0, R - 10)
+            ia.tube("tick", f"M{x0:.2f} {y0:.2f} L{x1:.2f} {y1:.2f}", f, 0.2, 0.026, mat, flat=0.8)
+        (x0, y0), (x1, y1) = at(a_end, R + 4), at(a_end, R - 14)
+        ia.tube("top", f"M{x0:.2f} {y0:.2f} L{x1:.2f} {y1:.2f}", f, 0.2, 0.05, mat, flat=0.8)
+        nx, ny = at(a_end + 34.0, R - 9)  # stops short of the top mark
+        ia.tube("needle", f"M{cx} {cy} L{nx:.2f} {ny:.2f}", f, 0.22, 0.05, mat, flat=0.8)
+        ia.slab("hub", ia.circle(5.5, cx, cy), f, 0.16, 0.09, 0.03, mat)
     elif (name, opt) == ("close", "a"):
         # A chequered flag on its pole: the finish.
         ia.tube("pole", "M30 26 V96", f, 0.2, 0.05, mat, flat=0.8)
@@ -526,7 +593,7 @@ def px_for(name, scale):
         return round(AWARD_PX * s), round(AWARD_PX * s)
     if name.startswith("captain-"):
         return round(CAPTAIN_PX[0] * s), round(CAPTAIN_PX[1] * s)
-    return round(1024 * s), round(512 * s)
+    return round(1024 * s), round(640 * s)
 
 
 NAMES = (

@@ -2,7 +2,7 @@
  * Identity art (S5 step 2): before/after phone shots of every screen that draws the art, and the largest size it is
  * drawn at. Not a check.
  *
- *   bun scripts/shots/identity-shots.ts --tag=before|after [--out=<dir>] [--kind=avatar|reward] [--measure]
+ *   bun scripts/shots/identity-shots.ts --tag=before|after [--out=<dir>] [--kind=avatar|reward|trophy|medal|podium|award|captain] [--measure]
  *
  * Opens every harness screen (scripts/theme-screens.ts and the area files, dark and light; the real routes with the
  * network stubbed) and finds the art by its own markup: an avatar is an svg holding the avatar drawing's clip
@@ -54,8 +54,29 @@ function rewardBoxes(): { w: number; h: number }[] {
   }
   return out;
 }
+/** In-page, one selector's elements (S5 lane E, PR C): their boxes, drawn or rendered, flat or Blender. */
+function boxesOf(selector: string): { w: number; h: number }[] {
+  const out: { w: number; h: number }[] = [];
+  for (const el of Array.from(document.querySelectorAll(selector))) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    out.push({ w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
+  }
+  return out;
+}
+/** PR C's kinds, each found by its own markup (the same on the base commit and on the branch). */
+const SELECTORS: Record<string, string> = {
+  trophy: "[data-jz='trophy'] > svg",
+  medal: "[data-jz='medal'][data-medal] > svg",
+  podium: "[data-podium-place], .lb-podium-step",
+  award: "[data-award]",
+  captain: "img[data-captain]",
+};
 const kind = opt("kind") ?? "avatar";
-const findBoxes = kind === "reward" ? rewardBoxes : avatarBoxes;
+const kinds = kind.split(",");
+const selector = kinds.every((k) => SELECTORS[k]) ? kinds.map((k) => SELECTORS[k]).join(", ") : undefined;
+const findBoxes = (page: import("playwright").Page) =>
+  selector ? page.evaluate(boxesOf, selector) : page.evaluate(kind === "reward" ? rewardBoxes : avatarBoxes);
 
 const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) throw new Error("no Chromium");
@@ -83,7 +104,7 @@ for (let i = 0; ; i++) {
     if (!page || !context) continue;
     try {
       await page.waitForTimeout(screen.waitMs ?? 400);
-      const boxes = await page.evaluate(findBoxes).catch(() => []);
+      const boxes = await findBoxes(page).catch(() => []);
       if (boxes.length) {
         const w = Math.max(...boxes.map((b) => b.w));
         largest.push({ screen: screen.name, viewport: viewport.name, w });

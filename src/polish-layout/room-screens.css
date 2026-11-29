@@ -815,6 +815,97 @@
   from { background-position: 100% 0; }
   to { background-position: 0% 0; }
 }
+/*
+ * The podium block (S5 lane E, PR C; Joe's option (b), 29 Nov 2026): the place's Blender render (gold, silver, bronze)
+ * with its recessed panel holding the player's name and total (`PodiumBlock`, src/design/art). The panel's place in the
+ * image is measured from each render (--pod-*, the inset from the block's edges); the ink is the metal's own, so the
+ * text reads on the panel at 4.5:1. The medal rests over the block's top edge (the column keeps 18 px clear above it).
+ * Without a render the block is today's flat step.
+ */
+.pod-column {
+  padding-top: 18px;
+}
+.pod-column[data-pod-hero] {
+  padding-top: 64px;
+}
+.podium-award-line {
+  font-size: 11px;
+  line-height: 1.15;
+}
+.pod-block {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  min-width: 0;
+}
+.pod-block-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+.pod-block[data-pod-block="1"] { --pod-ink: var(--jz-ink-gold);   --pod-l: 8%; --pod-r: 21.8%; --pod-t: 13.6%; --pod-b: 24%; }
+.pod-block[data-pod-block="2"] { --pod-ink: var(--jz-ink-silver); --pod-l: 8%; --pod-r: 21.8%; --pod-t: 15.3%; --pod-b: 27.5%; }
+.pod-block[data-pod-block="3"] { --pod-ink: var(--jz-art-edge);   --pod-l: 8%; --pod-r: 21.8%; --pod-t: 18.7%; --pod-b: 32.8%; }
+.pod-panel {
+  position: absolute;
+  top: var(--pod-t);
+  right: var(--pod-r);
+  bottom: var(--pod-b);
+  left: var(--pod-l);
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-inline: 4cqw;
+  color: var(--pod-ink);
+}
+.pod-block .pod-panel .pod-name,
+[data-skin] .pod-block .pod-panel .pod-name {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: clamp(11px, 4.4cqw, 15px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pod-block .pod-panel .pod-total,
+[data-skin] .pod-block .pod-panel .pod-total {
+  flex: 0 0 auto;
+  color: inherit;
+  font-size: clamp(14px, 6.2cqw, 22px);
+  font-weight: 800;
+  line-height: 1;
+}
+.pod-block > [data-jz="medal"] {
+  position: absolute;
+  top: -17px;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  margin-inline: auto;
+  z-index: 1;
+}
+/* No render: today's flat step, its panel a plain row in it. */
+.pod-block:not([data-pod-render]) {
+  display: flex;
+  min-height: 46px;
+  align-items: flex-end;
+  border-radius: 14px 14px 0 0;
+  background: var(--ap-panel);
+}
+.pod-block[data-pod-block="2"]:not([data-pod-render]) { min-height: 34px; }
+.pod-block[data-pod-block="3"]:not([data-pod-render]) { min-height: 26px; }
+.pod-block:not([data-pod-render]) .pod-panel {
+  position: static;
+  flex: 1;
+  padding: 0 8px 4px;
+  color: var(--jz-text);
+}
 /* The podium's medals drop onto their blocks in turn: bronze, silver, then gold. */
 [data-podium-step] > [data-jz="medal"] {
   animation: podium-medal-drop 380ms var(--jz-ease) both;
