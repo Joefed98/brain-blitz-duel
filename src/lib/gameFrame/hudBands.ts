@@ -44,7 +44,7 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   pinball: { top: 20, stamp: ["pinRev", 9] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
-  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 14] },
+  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
   // Tilt: a marble's success burst flies up to 78.6; the empty table under the disc, 190.2 from the foot.
   tilt: { top: 75, bottom: 175, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.

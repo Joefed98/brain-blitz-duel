@@ -1166,11 +1166,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A line of 5 and an L / T in one swap", detail: "makes a jackpot gem: it clears every gem of its colour plus its row and column.", helpOnly: true },
         { action: "Specials", detail: "go off when you swap them or match next to them, and set each other off.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues.", helpOnly: true },
+        // matchupRev 15 (Overcharge, 29 Nov 2026).
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gem you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
       ],
       // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core on its straight line, then fixed
       // amounts, to 200. matchupRev 13 (two-hit ice and levels): Normal's figures, the same as matchupRev 12's.
       score: scoreList([
-        { label: "Gems", how: "every gem cleared counts the same, in a line, a cascade or a blast", max: MATCHUP_V12_CORE_MAX },
+        { label: "Gems", how: "every gem cleared counts the same, in a line, a cascade or a blast, twice in Overcharge", max: MATCHUP_V12_CORE_MAX },
         { label: "Treasure", how: `${MATCHUP_V12_TREASURE_PTS} for each treasure brought down`, max: MATCHUP_V12_TREASURE_MAX },
         { label: "Goals", how: `${MATCHUP_V12_GOAL_PTS} for each of the ${MATCHUP_V12_GOALS} colour goals met`, max: MATCHUP_V12_GOALS_MAX },
         { label: "Ice", how: `${MATCHUP_V12_ICE_PTS} for each frozen cell broken`, max: MATCHUP_V12_ICE_MAX },
