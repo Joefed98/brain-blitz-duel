@@ -5,6 +5,10 @@ import { prefersReducedMotion } from "@/lib/motion";
 import type { FxHook, GameTheme } from "@/lib/fx/theme";
 import { FX_PARTICLE_LIMIT } from "@/lib/fx/limits";
 import { installSoundCueLogger } from "@/lib/fx/soundCues";
+import { ComboCharge } from "@/components/fx/ComboCharge";
+import { SurgePulse } from "@/components/fx/SurgePulse";
+import { ScreenEdge } from "@/components/fx/ScreenEdge";
+import { OverchargePill } from "@/components/fx/OverchargePill";
 
 /** Bounded, layout-free effects; never transforms the puzzle or its hit regions. */
 export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
@@ -54,5 +58,15 @@ export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
       timers.forEach(clearTimeout); nodes.forEach(node => node.remove());
     };
   }, []);
-  return <div ref={layer} className="fx-layer" aria-hidden="true" />;
+  // The game-feel kit's combo look (lane C, PR C2) beside the layer: it draws nothing until a pilot's live combo moment,
+  // so every other screen's markup is unchanged.
+  return (
+    <>
+      <div ref={layer} className="fx-layer" aria-hidden="true" />
+      <ComboCharge layer={layer} />
+      <SurgePulse />
+      <ScreenEdge />
+      <OverchargePill layer={layer} />
+    </>
+  );
 }
