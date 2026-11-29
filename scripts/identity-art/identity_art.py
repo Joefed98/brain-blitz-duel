@@ -818,7 +818,7 @@ FIN = "M104 26 L120 18 L114 34 L104 42 Z"
 INK_ON = {"bronze": "#2A1608", "silver": "#151B2C", "gold": "#1A1206", "platinum": "#08202A", "pearl": "#151B2C"}
 
 
-def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75):
+def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75, falloff=2.2):
     """A soft halo behind a piece: emission fading to clear at its rim (it keeps its alpha on the transparent film)."""
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=r * frame.s, fill_type="NGON")
     ob = bpy.context.active_object
@@ -841,7 +841,7 @@ def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75):
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     pw = nt.nodes.new("ShaderNodeMath")
     pw.operation = "POWER"
-    pw.inputs[1].default_value = 2.2
+    pw.inputs[1].default_value = falloff
     mu = nt.nodes.new("ShaderNodeMath")
     mu.operation = "MULTIPLY"
     mu.inputs[1].default_value = alpha
@@ -858,14 +858,14 @@ def glow_disc(name, frame, cx, cy, r, colour, z, strength=1.6, alpha=0.75):
     return ob
 
 
-def current_arcs(frame, seed, cx, cy, rx, ry, z, n=5, strong=False):
+def current_arcs(frame, seed, cx, cy, rx, ry, z, n=5, strong=False, colour=CYAN):
     """The live current: jagged cyan arcs crackling round a piece (a still frame of the app's animated current), from
     a seeded generator, so the same every render."""
     import random
 
     rnd = random.Random(seed)
     core = glow("arc", "#E6FDFF", 40.0 if strong else 14.0)
-    halo = glow("arc-halo", CYAN, 16.0 if strong else 5.0)
+    halo = glow("arc-halo", colour, 16.0 if strong else 5.0)
     rc, rh = (0.024, 0.06) if strong else (0.011, 0.026)
     for k in range(n):
         a0 = rnd.uniform(0, 2 * math.pi)
@@ -881,20 +881,26 @@ def current_arcs(frame, seed, cx, cy, rx, ry, z, n=5, strong=False):
         tube("archalo", d, frame, z - 0.01, rh, halo, flat=0.3)
 
 
-def build_emblem(tier):
+def build_emblem(tier, pips=True, lights=True):
+    """One tier emblem. pips=False leaves out the division pips (the app draws them under the shield); lights=False
+    leaves the lights and camera to the caller (badge_build.py frames the app's box)."""
     t = TIERS[tier]
     f = Frame(60, 72)
     obs_body = t["metal"] == "obsidian"
+    holo_body = t["metal"] == "holo"
     gold = metal("gold", METALS["gold"], "polished")
-    body = obsidian("obsidian") if obs_body else metal(t["metal"], METALS[t["metal"]], t["finish"])
-    face_m = obsidian("face") if obs_body else metal(t["metal"] + "-face", METALS[t["metal"]], t["finish"])
+    body = obsidian("obsidian") if obs_body else holographic("holo") if holo_body else metal(t["metal"], METALS[t["metal"]], t["finish"])
+    face_m = obsidian("face") if obs_body else holographic("holo-face") if holo_body else metal(t["metal"] + "-face", METALS[t["metal"]], t["finish"])
     if obs_body:
         face_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hexc("#121933")
+    elif holo_body:
+        # A deeper foil on the face, so the gold rim and the dark bolt stand out of it.
+        face_m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.3
     else:
         # The face a shade deeper than the rim (the approved art's gradient B), so the rim reads as a raised edge.
         face_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hexc(METALS[t["metal"]][2])
     wing_m = metal("platinum-w", METALS["platinum"], "polished") if t["metal"] == "platinum" else (gold if t["fins"] >= 4 else body)
-    ink = enamel("ink", INK_ON.get(t["metal"], INK), 0.08)
+    ink = enamel("ink", t.get("ink", INK_ON.get(t["metal"], INK)), t.get("ink_rough", 0.08))
 
     if t.get("rays"):
         glow_disc("glow", f, 60, 70, 78, "#F3D894", -0.3, strength=1.4, alpha=0.6)
@@ -905,6 +911,17 @@ def build_emblem(tier):
             ob.data.transform(__import__("mathutils").Matrix.Rotation(math.radians(-ang), 4, "Z"))
             ob.location.x, ob.location.y = 0.0, f.xy((60, 70))[1]
             ob.data.transform(__import__("mathutils").Matrix.Translation((0, -f.xy((60, 70))[1], 0)))
+    if t.get("laurel"):
+        # A laurel wreath round the shield's lower half (Top 500's own silhouette): gold leaves on two arcs.
+        for side in (1, -1):
+            for k in range(7):
+                a = math.radians(200 - k * 22) if side == 1 else math.radians(-20 + k * 22)
+                cx, cy = 60 + 60 * math.cos(a), 78 + 54 * math.sin(a)
+                ang = a + (math.pi / 2 if side == 1 else -math.pi / 2) + side * 0.5
+                pts = [(6.5 * (1 - u * u) * sgn, 12 * u) for sgn in (1, -1) for u in [i / 8 - 1 for i in range(17)][:: sgn]]
+                ca, sa = math.cos(ang), math.sin(ang)
+                leaf = "M" + " L".join(f"{cx + x * ca - y * sa:.2f} {cy + x * sa + y * ca:.2f}" for x, y in pts) + "Z"
+                slab("leaf", leaf, f, 0.02, 0.07, 0.025, gold)
     # Fins and wings behind the shield, growing tier by tier.
     if t["fins"] == 1:
         for sub in (transform_path(FIN), mirror_x(transform_path(FIN))):
@@ -960,7 +977,7 @@ def build_emblem(tier):
         plate = "M26 132 H94 L100 140 L94 158 H26 L20 150 Z"
         slab("plate", plate, f, 0.06, 0.12, 0.03, obsidian("plate"))
         tube("platerim", plate, f, 0.18, 0.016, gold, sc=0.94, about=(60, 145), flat=0.7)
-    else:
+    elif pips:
         # Division pips (II shown: two of three earned): faceted gold diamonds; the third an empty socket.
         for k in range(3):
             x0 = 60 + (k - 1) * 20
@@ -972,9 +989,10 @@ def build_emblem(tier):
                 tube("piprim", d, f, 0.045, 0.014, gold)
     if t.get("current"):
         current_arcs(f, 11 if tier == "lightning" else 23, 60, 70, 50, 62, 0.3, n=11 if t["current"] == "strong" else 6,
-                     strong=t["current"] == "strong")
-    studio_lights()
-    camera(3.5, tilt=4, target=(0, -0.05, 0))
+                     strong=t["current"] == "strong", colour=t.get("current_colour", CYAN))
+    if lights:
+        studio_lights()
+        camera(3.5, tilt=4, target=(0, -0.05, 0))
 
 
 def build_pin(shape, icon, rarity):

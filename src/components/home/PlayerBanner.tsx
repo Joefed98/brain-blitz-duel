@@ -229,6 +229,7 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
             marker={false}
             label={hero.label}
             className="hp-banner-emblem"
+            top500={hero.tier === "top500"}
           />
         </div>
         <div className="hp-banner-bar" role="progressbar" aria-label={hero.next} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hero.fraction * 100)}>

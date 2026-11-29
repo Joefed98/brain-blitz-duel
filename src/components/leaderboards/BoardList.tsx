@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { top500EmblemUrl } from "@/design/art/rewardArt";
 import { Medal } from "@/design/components";
 import {
   NameplateSheet,
@@ -25,8 +26,8 @@ export function rowNameplate(row: BoardRow): NameplatePlayer {
   return { kind: "plain", name: row.name ?? rowName(row), colour: row.colour };
 }
 
-/** The Top 500 emblem (mockup 03's small size, `public/art/emblems/top-500.svg`). */
-export const TOP500_EMBLEM_URL = "/art/emblems/top-500.svg";
+/** The Top 500 emblem (mockup 03's small size): its render (S5 PR B), else `public/art/emblems/top-500.svg`. */
+export const TOP500_EMBLEM_URL = top500EmblemUrl();
 
 /** "Top 500 #37" with its emblem. */
 export function Top500Line({ rank }: { rank: number }) {

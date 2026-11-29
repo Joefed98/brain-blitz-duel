@@ -33,6 +33,7 @@ import {
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
 import { installUiSounds } from "./sound/uiSounds";
+import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
 const EVENT = SOUND_SETTINGS_EVENT;
 export const DEFAULT_MUSIC_VOLUME = 1;
@@ -102,7 +103,7 @@ export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
   if (/^voice\./.test(id)) return "voice";
-  if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
+  if (/^(room\.|crowd\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
@@ -929,6 +930,27 @@ export function stopLoop(id: SoundId, fadeMs = 300): void {
   }
 }
 
+/**
+ * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: the crowd bed steps up for a final and
+ * down under a live round (Lane D, src/lib/sound/crowd.ts). Does nothing for a loop that isn't playing.
+ */
+export function setLoopLevel(id: SoundId, volume: number, rampMs = 800): void {
+  const loop = loops.get(id);
+  if (!loop || !ctx) return;
+  const now = ctx.currentTime;
+  try {
+    loop.gain.gain.cancelScheduledValues(now);
+    loop.gain.gain.setValueAtTime(Math.max(0.0001, loop.gain.gain.value), now);
+    loop.gain.gain.linearRampToValueAtTime(Math.max(0.0001, Math.max(0, Math.min(1, volume)) * entryVolume(id)), now + rampMs / 1000);
+  } catch (error) {
+    warnOnce("loop level failed", error);
+  }
+}
+/** True while a loop started by ensureLoop is playing (or fading out). */
+export function loopPlaying(id: SoundId): boolean {
+  return loops.has(id);
+}
+
 function duckMusic(durationMs: number): void {
   if (!ctx || !musicGain || !currentTrack || isMusicMuted()) return;
   const time = ctx.currentTime;
@@ -1213,7 +1235,9 @@ export type VoiceId =
   | "voice.photoFinish"
   | "voice.newLeader"
   | "voice.cleanSweep"
-  | "voice.draw";
+  | "voice.draw"
+  // The commentator's lines (Lane D, 29 Nov 2026): text and moments in src/lib/sound/commentaryLines.ts, silent until recorded.
+  | CommentaryVoiceId;
 const VOICE_IDS: VoiceId[] = [
   "prepareToDuel",
   "winnerIs",
@@ -1253,6 +1277,7 @@ const VOICE_IDS: VoiceId[] = [
   "voice.newLeader",
   "voice.cleanSweep",
   "voice.draw",
+  ...COMMENTARY_VOICE_IDS,
 ];
 let voiceTimer: number | undefined;
 /** When the current (or pending) voice line ends, on Date.now()'s clock: queueVoice waits for it. */

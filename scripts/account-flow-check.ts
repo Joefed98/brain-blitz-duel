@@ -283,7 +283,8 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     const welcome = await page.locator("[data-account-screen='welcome']").innerText();
     check(/You’re in/.test(welcome) && /Welcome,\s*Flow_Player/.test(welcome), `Welcome greets the username (${welcome.slice(0, 80).replace(/\n/g, " ")})`);
     check(/Founding Player/.test(welcome) && /#0002/.test(welcome), "a founding account shows Founding Player #0002 (numbers start at 2)");
-    check((await page.locator("[data-account-number] img").getAttribute("src")) === "/art/badges/founding-player.svg", "with the approved Founding Player badge");
+    // Changed with Joe's approval, 28 Nov 2026 (S5 PR B): the Founding Player badge is its Blender render.
+    check(/^\/identity\/badges\/founding-player\.webp\?v=[0-9a-f]{10}$/.test((await page.locator("[data-account-number] img").getAttribute("src")) ?? ""), "with the Founding Player badge's render");
 
     accountId = q(`SELECT user_id FROM public.profiles WHERE username = 'Flow_Player'`);
     check(accountId === guest, "the account is the guest's own id (nothing copied)");
