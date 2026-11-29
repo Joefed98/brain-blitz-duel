@@ -40,12 +40,13 @@
   border-radius: var(--jz-radius-sm);
   transition: opacity var(--jz-dur-select) var(--jz-ease);
 }
+/* A fine edge glow (PR C6): a thin line and a glow about 16 px deep, so it never covers anything important for long. */
 .feel-frame-glow {
-  box-shadow: inset 0 0 26px 4px color-mix(in srgb, var(--jz-cyan) 55%, transparent);
+  box-shadow: inset 0 0 14px 2px color-mix(in srgb, var(--jz-cyan) 55%, transparent);
   opacity: 0.6;
 }
 .feel-frame-edge {
-  box-shadow: inset 0 0 0 2px var(--jz-cyan), inset 0 0 8px 1px color-mix(in srgb, var(--jz-cyan) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--jz-cyan), inset 0 0 6px 1px color-mix(in srgb, var(--jz-cyan) 70%, transparent);
   opacity: 0;
 }
 .feel-frame[data-level="1"] {
@@ -171,42 +172,43 @@
 }
 
 /*
- * The last ten seconds' edge beat (PR C4; components/fx/SurgePulse.tsx): a subtle warm glow on the play area's edges
- * (the charging frame's box) beating once a second with the timer; in the charge's own colour while the frame is
- * charged; a faint, still glow under reduced motion.
+ * The shared screen edge (PR C6; lib/feel/edge.ts, components/fx/ScreenEdge.tsx): every edge flash and beat, lane B's
+ * GO included, on one box: the screen's sides and bottom and the top just below the game header (the game column on a
+ * computer). A fine glow: a thin line and a glow about 16 px deep (a flash a little stronger); the middle untouched.
  */
-.feel-surge {
+.feel-edge-layer {
   position: absolute;
   inset: 0;
   z-index: 30;
   overflow: hidden;
   pointer-events: none;
 }
-.feel-surge-edge {
+.feel-edge-flash,
+.feel-edge-beat {
+  --edge: var(--jz-red);
   position: absolute;
   pointer-events: none;
-  border-radius: var(--jz-radius-sm);
   opacity: 0;
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--jz-red) 70%, transparent),
-    inset 0 0 22px 3px color-mix(in srgb, var(--jz-red) 45%, transparent);
 }
-.feel-surge-edge[data-tone="charge"] {
-  box-shadow:
-    inset 0 0 0 1.5px var(--jz-cyan),
-    inset 0 0 26px 5px color-mix(in srgb, var(--jz-cyan) 60%, transparent);
+:is(.feel-edge-flash, .feel-edge-beat)[data-tone="gold"] {
+  --edge: var(--jz-gold);
 }
-.feel-surge-edge[data-still] {
+:is(.feel-edge-flash, .feel-edge-beat)[data-tone="green"] {
+  --edge: var(--jz-win);
+}
+:is(.feel-edge-flash, .feel-edge-beat)[data-tone="cyan"] {
+  --edge: var(--jz-cyan);
+}
+.feel-edge-flash {
+  box-shadow:
+    inset 0 0 0 2.5px var(--edge),
+    inset 0 0 16px 4px color-mix(in srgb, var(--edge) 70%, transparent);
+}
+.feel-edge-beat {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--edge) 75%, transparent),
+    inset 0 0 14px 2px color-mix(in srgb, var(--edge) 45%, transparent);
+}
+.feel-edge-beat[data-still] {
   opacity: 0.3;
-}
-/* The 10 s mark: one strong gold flash on the edges only; the inset glow reaches about 36 px in, the middle untouched. */
-.feel-surge-flash {
-  position: absolute;
-  pointer-events: none;
-  border-radius: var(--jz-radius-sm);
-  opacity: 0;
-  box-shadow:
-    inset 0 0 0 3px var(--jz-gold),
-    inset 0 0 18px 6px color-mix(in srgb, var(--jz-gold) 80%, transparent),
-    inset 0 0 36px 10px color-mix(in srgb, var(--jz-gold) 35%, transparent);
 }

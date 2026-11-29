@@ -6,8 +6,8 @@
  *     idle Gemstone or Ascend combo drains after its time, the arcade observer reads each pilot's own combo (and only
  *     the pilots'), a run's end drains, and Ascend's wrong tap breaks its combo through the kit.
  *  3. The look (Joe's review of 29 Nov 2026): every pilot's callout anchor sits in its play area, clear of the game's
- *     scoreboard rows, and every word fits on one line at the burst's peak on a 375 px phone; the frame is inset below
- *     (and above) those rows; the crackle is jagged and irregular (no saw-tooth), reaches a good way and forks often,
+ *     scoreboard rows, and every word fits on one line at the burst's peak on a 375 px phone; the charge glows on the
+ *     shared screen edge (PR C6: the screen's sides and bottom, the top just below the game header); the crackle is jagged and irregular (no saw-tooth), reaches a good way and forks often,
  *     steps up clearly at ×12, rotates round all four edges (never the same twice running) at random spots, stays
  *     inside the frame and off the callout word, flickers briefly and is redrawn at irregular gaps; the callout's gold lettering has a dark outline, a soft dark glow and a
  *     faint dark band. ComboCharge in happy-dom (React): no markup at all until a live combo moment and none off a
@@ -56,7 +56,7 @@ Object.defineProperty((win as unknown as { Element: { prototype: object } }).Ele
   },
 });
 // Boxes: the effects layer at the origin, the play area 375 × 551 at y 60 (under a 60 px header).
-const BOXES: Record<string, { x: number; y: number; w: number; h: number }> = { layer: { x: 0, y: 0, w: 375, h: 667 }, arena: { x: 0, y: 60, w: 375, h: 551 } };
+const BOXES: Record<string, { x: number; y: number; w: number; h: number }> = { layer: { x: 0, y: 0, w: 375, h: 667 }, header: { x: 0, y: 0, w: 375, h: 60 }, arena: { x: 0, y: 60, w: 375, h: 551 } };
 Object.defineProperty((win as unknown as { HTMLElement: { prototype: object } }).HTMLElement.prototype, "getBoundingClientRect", {
   configurable: true,
   writable: true,
@@ -69,7 +69,7 @@ Object.defineProperty((win as unknown as { HTMLElement: { prototype: object } })
 const M = await import("../src/lib/feel/milestones");
 const C = await import("../src/lib/feel/combo");
 const { forceFeelLive } = await import("../src/lib/feel/live");
-const { calloutPlace, frameBox, CALLOUT_CLEAR, CALLOUT_EM_HIGH, CALLOUT_EM_PER_LETTER, CALLOUT_PEAK_SCALE } = await import("../src/components/fx/ComboCharge");
+const { calloutPlace, calloutZone, CALLOUT_CLEAR, CALLOUT_EM_HIGH, CALLOUT_EM_PER_LETTER, CALLOUT_PEAK_SCALE } = await import("../src/components/fx/ComboCharge");
 const P = await import("../src/lib/feel/pilot");
 const X = await import("../src/lib/feel/crackle");
 const React = await import("react");
@@ -149,8 +149,8 @@ for (const game of P.FEEL_PILOT_GAMES) {
   const look = P.FEEL_PILOT_LOOK[game];
   const box = PHONE[game]!;
   check(look.calloutAt > look.hudTop && look.calloutAt < 1 - look.hudBottom, `${game}: its anchor (${look.calloutAt}) lies between its scoreboard rows`);
-  const f = frameBox(box, look);
-  check(Math.abs(f.y - (box.y + box.h * look.hudTop)) <= 0.5 && Math.abs(f.y + f.h - (box.y + box.h * (1 - look.hudBottom))) <= 0.5, `${game}: the frame is inset below (and above) its scoreboard rows`);
+  const f = calloutZone(box, look);
+  check(Math.abs(f.y - (box.y + box.h * look.hudTop)) <= 0.5 && Math.abs(f.y + f.h - (box.y + box.h * (1 - look.hudBottom))) <= 0.5, `${game}: the callout's zone lies between its scoreboard rows`);
   for (const word of ["CHARGED", "SUPERCHARGED", "OVERLOAD", "LIGHTNING"]) {
     const p = calloutPlace(box, word, look);
     const width = p.size * word.length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE;
@@ -229,7 +229,7 @@ check(Math.abs(calloutPlace(PHONE["skyline"]!, "CHARGED", P.FEEL_PILOT_LOOK.skyl
   check(/\.feel-callout::before \{[^}]*radial-gradient/.test(css), "the callout has a faint dark band behind the line");
 }
 
-document.body.innerHTML = `<div id="shell"><div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-stage><div data-game-arena data-box="arena"></div></div></div>`;
+document.body.innerHTML = `<div id="shell"><div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div data-game-stage><div data-game-arena data-box="arena"></div></div></div>`;
 const layerEl = document.getElementById("layer") as HTMLElement;
 const root = createRoot(document.getElementById("mount")!);
 const layerRef = { current: layerEl };
@@ -247,8 +247,7 @@ const callouts = () => played.filter((p) => (p.el as HTMLElement).classList.cont
 played.length = 0;
 await act(async () => C.setCombo("skyline", 3));
 {
-  const f = frameBox(BOXES["arena"]!, P.FEEL_PILOT_LOOK.skyline);
-  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === `${f.y}px` && frameEl()?.style.height === `${f.h}px`, `×3: the frame charges (level 1) over the play area below High Rise's scoreboard bar (top ${frameEl()?.style.top})`);
+  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === "60px" && frameEl()?.style.left === "0px" && frameEl()?.style.width === "375px" && frameEl()?.style.height === "607px", `×3: the charge glows on the shared screen edge, the top just below the header (top ${frameEl()?.style.top}, ${frameEl()?.style.width} × ${frameEl()?.style.height})`);
   const c = mount.querySelector<HTMLElement>(".feel-callout");
   const p = calloutPlace(BOXES["arena"]!, "CHARGED", P.FEEL_PILOT_LOOK.skyline);
   check(Math.abs(parseFloat(c?.style.top ?? "0") - p.y) < 0.5, `×3: the callout at High Rise's anchor (${c?.style.top})`);

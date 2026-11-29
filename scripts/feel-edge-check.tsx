@@ -1,0 +1,139 @@
+/**
+ * The game-feel kit, PR C6 (lane C, 29 Nov 2026): one shared screen edge for every edge effect, and its API for lane B.
+ * Presentation only (happy-dom, React, Element.animate mocked).
+ *
+ *  1. Where it runs (edgeRect): on a phone or tablet the screen's own edges, left, right and bottom, and the top just
+ *     below the game header (the header and its score clear); with no header, the play stage's top; on a computer the
+ *     game column (the stage's box), below the header where there is one.
+ *  2. The API: `edgeFlash(tone, kind)`, tone "gold" | "green" | "red" | "cyan", kind "flash" (default) | "beat". Lane B's
+ *     green GO flash draws through the same layer; a flash is strong and gone within its second; a beat subtle, peaking
+ *     18 % in; nothing in an intro demo or a replay; no markup before the first call or 2 s after the last.
+ *  3. A fine glow: the flash and the beat are inset box-shadows reaching at most 20 px in (the middle untouched),
+ *     pointer-events none; reduced motion: a flash a soft tint, beats a faint still glow (no beat), gone after the last.
+ *
+ *   bun scripts/feel-edge-check.tsx
+ */
+import { Window } from "happy-dom";
+import { readFileSync } from "node:fs";
+
+const failures: string[] = [];
+let passes = 0;
+function check(ok: boolean, message: string): void {
+  if (ok) passes++;
+  else failures.push(message);
+}
+
+const win = new Window({ url: "https://joulz.uk/" });
+for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "Event", "CustomEvent", "localStorage", "sessionStorage", "location", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"] as const) {
+  const value = (win as unknown as Record<string, unknown>)[key];
+  const bind = typeof value === "function" && !["HTMLElement", "Element", "Node", "Event", "CustomEvent"].includes(key);
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: bind ? (value as (...a: unknown[]) => unknown).bind(win) : value });
+}
+for (const key of Object.getOwnPropertyNames(win)) {
+  if (!/^(HTML|SVG|Mutation|Resize|Text|Comment|Document|Custom|Node|Event)/.test(key) || key in globalThis) continue;
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: (win as unknown as Record<string, unknown>)[key] });
+}
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let reduced = false;
+const matchMedia = (q: string) => ({ matches: q.includes("prefers-reduced-motion") ? reduced : false, media: q, addEventListener() {}, removeEventListener() {} });
+Object.defineProperty(win, "matchMedia", { configurable: true, writable: true, value: matchMedia });
+Object.defineProperty(globalThis, "matchMedia", { configurable: true, writable: true, value: matchMedia });
+type Played = { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions };
+const played: Played[] = [];
+Object.defineProperty((win as unknown as { Element: { prototype: object } }).Element.prototype, "animate", {
+  configurable: true,
+  writable: true,
+  value(this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+    played.push({ el: this, frames, options });
+    return { onfinish: null, oncancel: null, cancel() {}, finished: Promise.resolve() };
+  },
+});
+const BOXES: Record<string, { x: number; y: number; w: number; h: number }> = {
+  layer: { x: 0, y: 0, w: 375, h: 667 },
+  header: { x: 0, y: 0, w: 375, h: 60 },
+  stage: { x: 0, y: 60, w: 375, h: 607 },
+};
+Object.defineProperty((win as unknown as { HTMLElement: { prototype: object } }).HTMLElement.prototype, "getBoundingClientRect", {
+  configurable: true,
+  writable: true,
+  value(this: HTMLElement) {
+    const b = BOXES[this.dataset["box"] ?? ""] ?? { x: 0, y: 0, w: 0, h: 0 };
+    return { left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, x: b.x, y: b.y };
+  },
+});
+
+const E = await import("../src/lib/feel/edge");
+const sound = await import("../src/lib/sound");
+const { ScreenEdge } = await import("../src/components/fx/ScreenEdge");
+const React = await import("react");
+const { act } = await import("react");
+const { createRoot } = await import("react-dom/client");
+
+/* 1. where it runs */
+const R = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h });
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+check(same(E.edgeRect(R(0, 0, 375, 667), R(0, 0, 375, 60), R(0, 60, 375, 607), false), { x: 0, y: 60, w: 375, h: 607 }), "a phone: the screen's sides and bottom, the top just below the header");
+check(same(E.edgeRect(R(0, 0, 390, 844), null, R(0, 100, 390, 744), false), { x: 0, y: 100, w: 390, h: 744 }), "no header: the top at the play stage's top");
+check(same(E.edgeRect(R(0, 0, 1366, 768), null, R(493, 0, 420, 768), true), { x: 493, y: 0, w: 420, h: 768 }), "a computer: the game column (the stage's box), full height with no header");
+check(same(E.edgeRect(R(0, 0, 1366, 768), R(400, 0, 600, 56), R(493, 20, 420, 748), true), { x: 493, y: 56, w: 420, h: 712 }), "a computer with a header: the column below it");
+
+/* 2. the API, through the real layer */
+document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div data-game-stage data-box="stage"></div>`;
+const root = createRoot(document.getElementById("mount")!);
+await act(async () => root.render(React.createElement(ScreenEdge, { layer: { current: document.getElementById("layer") } })));
+const mount = document.getElementById("mount")!;
+check(mount.innerHTML === "", "no markup before the first call");
+played.length = 0;
+await act(async () => E.edgeFlash("green"));
+const flash = mount.querySelector<HTMLElement>(".feel-edge-flash");
+check(flash?.dataset["tone"] === "green" && flash.style.top === "60px" && flash.style.height === "607px" && flash.style.width === "375px", "lane B's GO: edgeFlash(\"green\") flashes green on the shared edge");
+const f = played.find((p) => p.el === flash);
+check(!!f && f.frames.some((k) => k.opacity === 1) && f.frames.at(-1)?.opacity === 0 && (f.options.duration as number) < 1000, "a flash is strong and gone within its second");
+played.length = 0;
+await act(async () => E.edgeFlash("red", "beat"));
+const beatEl = mount.querySelector<HTMLElement>(".feel-edge-beat");
+const b = played.find((p) => p.el === beatEl);
+check(beatEl?.dataset["tone"] === "red" && !!b && b.frames[1]?.offset === 0.18 && (b.frames[1]?.opacity as number) <= 0.7 && b.frames.at(-1)?.opacity === 0, "a beat is subtle and peaks 18 % in");
+for (const tone of ["gold", "cyan"] as const) {
+  await act(async () => E.edgeFlash(tone));
+  check(mount.querySelector<HTMLElement>(".feel-edge-flash")?.dataset["tone"] === tone, `edgeFlash("${tone}")`);
+}
+await act(async () => new Promise((r) => setTimeout(r, E.EDGE_FLASH_MS + 2100)));
+check(mount.innerHTML === "", "no markup 2 s after the last call");
+played.length = 0;
+sound.hushForDemo(true);
+await act(async () => E.edgeFlash("green"));
+sound.hushForDemo(false);
+sound.quietForReplay(true);
+await act(async () => E.edgeFlash("gold"));
+sound.quietForReplay(false);
+check(played.length === 0 && mount.innerHTML === "", "nothing in an intro demo or a replay");
+
+/* 3. a fine glow; reduced motion */
+const css = readFileSync(new URL("../src/lib/feel/feel.css", import.meta.url), "utf8");
+for (const name of ["feel-edge-flash", "feel-edge-beat"]) {
+  const rule = [...css.matchAll(new RegExp(`\\.${name} \\{[^}]*\\}`, "g"))].map((m) => m[0]).find((r) => /box-shadow/.test(r)) ?? "";
+  const reach = [...rule.matchAll(/inset 0 0 (\d+(?:\.\d+)?)px (\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]) + Number(m[2]));
+  check(/box-shadow/.test(rule) && !/background/.test(rule) && reach.length > 0 && reach.every((r) => r <= 20), `${name}: a fine edge glow, ${Math.max(...reach)} px deep at most`);
+}
+check(/\.feel-edge-layer \{[^}]*pointer-events:\s*none/.test(css), "pointer-events none");
+reduced = true;
+played.length = 0;
+await act(async () => E.edgeFlash("gold"));
+const calm = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
+check(!!calm && calm.frames.every((k) => (k.opacity as number) <= 0.4), "reduced motion: a flash is a soft tint");
+played.length = 0;
+await act(async () => E.edgeFlash("red", "beat"));
+check(played.every((p) => !(p.el as HTMLElement).classList.contains("feel-edge-beat")) && mount.querySelector(".feel-edge-beat[data-still]") !== null, "reduced motion: a beat is a faint still glow, no pulse");
+await act(async () => new Promise((r) => setTimeout(r, 1700)));
+check(mount.querySelector(".feel-edge-beat[data-still]") === null, "…gone 1.5 s after the last beat");
+reduced = false;
+await act(async () => root.unmount());
+await win.happyDOM.close();
+
+if (failures.length) {
+  console.log(`feel-edge-check: FAIL (${failures.length} of ${failures.length + passes})`);
+  for (const f2 of failures) console.log(`  FAIL ${f2}`);
+  process.exit(1);
+}
+console.log(`feel-edge-check: PASS (${passes} checks)`);

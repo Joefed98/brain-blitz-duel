@@ -52,7 +52,7 @@ Object.defineProperty((win as unknown as { Element: { prototype: object } }).Ele
     return { onfinish: null, oncancel: null, cancel() {}, finished: Promise.resolve() };
   },
 });
-const BOXES: Record<string, { x: number; y: number; w: number; h: number }> = { layer: { x: 0, y: 0, w: 375, h: 667 }, arena: { x: 31, y: 60, w: 314, h: 591 } };
+const BOXES: Record<string, { x: number; y: number; w: number; h: number }> = { layer: { x: 0, y: 0, w: 375, h: 667 }, header: { x: 0, y: 0, w: 375, h: 60 }, arena: { x: 31, y: 60, w: 314, h: 591 } };
 Object.defineProperty((win as unknown as { HTMLElement: { prototype: object } }).HTMLElement.prototype, "getBoundingClientRect", {
   configurable: true,
   writable: true,
@@ -68,8 +68,8 @@ const H = await import("../src/lib/haptics");
 const P = await import("../src/lib/feel/pilot");
 const { forceFeelLive } = await import("../src/lib/feel/live");
 const { FX_EVENT } = await import("../src/lib/fx");
-const { frameBox } = await import("../src/components/fx/ComboCharge");
 const { SurgePulse } = await import("../src/components/fx/SurgePulse");
+const { ScreenEdge } = await import("../src/components/fx/ScreenEdge");
 const { resetSurgeForTest } = await import("../src/design/motifs/surge");
 const React = await import("react");
 const { act } = await import("react");
@@ -88,7 +88,7 @@ const fire = (hook: string) => window.dispatchEvent(new CustomEvent(FX_EVENT, { 
 
 /** `real`: the last five seconds a real second apart (the heartbeat's own timing); otherwise quick. */
 async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean; charged?: boolean; real?: boolean }) {
-  document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div role="timer" class="game-timer" aria-label="12 seconds remaining"></div><div data-game-stage><div data-game-arena data-box="arena" ${opts.pilot === "numhunt" ? "data-ascend-art" : ""}></div></div>`;
+  document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div role="timer" class="game-timer" aria-label="12 seconds remaining"></div><div data-game-stage><div data-game-arena data-box="arena" ${opts.pilot === "numhunt" ? "data-ascend-art" : ""}></div></div>`;
   S.resetSurgeForTest?.();
   S.resetSurgeFeelForTest();
   C.resetComboForTest();
@@ -100,7 +100,8 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   if (opts.pilot === "skyline") S.notePilotFrame("skyline");
   if (opts.charged) C.setCombo("skyline", 5);
   const root = createRoot(document.getElementById("mount")!);
-  await act(async () => root.render(React.createElement(SurgePulse, { layer: { current: document.getElementById("layer") } })));
+  const layerRef = { current: document.getElementById("layer") };
+  await act(async () => root.render(React.createElement(React.Fragment, null, React.createElement(SurgePulse), React.createElement(ScreenEdge, { layer: layerRef }))));
   const timer = document.querySelector('[role="timer"]')!;
   const surges: number[] = [];
   const pulses: Played[] = [];
@@ -119,9 +120,9 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
       await wait(opts.real && s <= 5 && s >= 1 ? 1000 : 30);
     });
   }
-  await act(async () => wait(600));
-  for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-surge-edge")) pulses.push(p);
-  for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-surge-flash")) flashes.push(p);
+  await act(async () => wait(2200));
+  for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-edge-beat")) pulses.push(p);
+  for (const p of played) if ((p.el as HTMLElement).classList?.contains("feel-edge-flash")) flashes.push(p);
   const markup = document.getElementById("mount")!.innerHTML;
   await act(async () => root.unmount());
   forceFeelLive(null);
@@ -137,7 +138,7 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   check(r.pulses.every((p, i) => p.atLabel === `${9 - i} seconds remaining`), "each beat on the timer's own change to its next second");
   check(r.pulses.every((p) => p.frames[1]?.offset === 0.18 && p.frames.at(-1)?.opacity === 0 && (p.options.duration as number) < 1000), "each beat peaks 18 % in and has fallen away before the next");
   check(r.pulses.every((p) => (p.frames[1]?.opacity as number) <= 0.7), "subtle (peak opacity 0.7 at most)");
-  check(r.markup === "", "after 0: nothing left in the markup");
+  check(r.markup === "", "after 0 (and the edge's idle time): nothing left in the markup");
 }
 {
   const r = await round({ pilot: "skyline", live: true, real: true });
@@ -147,15 +148,15 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
 }
 {
   document.body.innerHTML = "";
-  const f = frameBox(BOXES["arena"]!, P.FEEL_PILOT_LOOK.skyline);
   const r = await round({ pilot: "skyline", live: true });
   const edge = r.pulses[0]?.el as HTMLElement | undefined;
-  check(!!edge && Math.abs(parseFloat(edge.style.top) - f.y) < 0.5 && Math.abs(parseFloat(edge.style.height) - f.h) < 0.5, "the edge sits on the charging frame's box (below High Rise's scoreboard bar)");
-  check(edge?.dataset["tone"] === "warn", "with no charge: the warm (red) beat");
+  check(!!edge && edge.style.left === "0px" && edge.style.top === "60px" && edge.style.width === "375px" && edge.style.height === "607px", "the beat runs on the shared screen edge: the screen's sides and bottom, the top just below the header");
+  check(edge?.dataset["tone"] === "red", "with no charge: the red beat");
+  check((r.flashes[0]?.el as HTMLElement | undefined)?.dataset["tone"] === "gold", "the 10 s flash is gold");
 }
 {
   const r = await round({ pilot: "skyline", live: true, charged: true });
-  check(r.pulses.length === 9 && (r.pulses[0]?.el as HTMLElement).dataset["tone"] === "charge", "with the frame charged: the beat in the charge's colour, not a second border");
+  check(r.pulses.length === 9 && (r.pulses[0]?.el as HTMLElement).dataset["tone"] === "cyan", "with the frame charged: the beat in the charge's colour, not a second border");
 }
 {
   const r = await round({ pilot: "numhunt", live: true });
@@ -180,9 +181,9 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
 {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/lib/feel/feel.css", import.meta.url), "utf8");
-  check(/\.feel-surge-edge\[data-still\] \{[^}]*opacity:\s*0\.3/.test(css), "reduced motion's still edge ends visible (a faint glow)");
-  check(/\.feel-surge \{[^}]*pointer-events:\s*none/.test(css), "pointer-events none");
-  const flashRule = /\.feel-surge-flash \{[^}]*\}/.exec(css)?.[0] ?? "";
+  check(/\.feel-edge-beat\[data-still\] \{[^}]*opacity:\s*0\.3/.test(css), "reduced motion's still edge ends visible (a faint glow)");
+  check(/\.feel-edge-layer \{[^}]*pointer-events:\s*none/.test(css), "pointer-events none");
+  const flashRule = /\.feel-edge-flash \{[^}]*\}/.exec(css)?.[0] ?? "";
   const reach = [...flashRule.matchAll(/inset 0 0 (\d+)px (\d+)px/g)].map((m) => Number(m[1]) + Number(m[2]));
   check(/box-shadow/.test(flashRule) && !/background/.test(flashRule) && reach.every((r) => r <= 48), `the flash is an edge glow only, reaching ${Math.max(...reach)} px in at most (the middle stays fully visible)`);
 }

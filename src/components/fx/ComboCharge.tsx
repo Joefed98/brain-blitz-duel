@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { onComboMoment, type ComboMoment } from "@/lib/feel/combo";
 import { CRACKLE_STEPS, crackleGap, crackleSide, crackleStrike, type Keep, type Strike } from "@/lib/feel/crackle";
 import { pilotLook, type PilotLook } from "@/lib/feel/pilot";
+import { edgeBox, type EdgeBox } from "@/lib/feel/edge";
 import { feelLive } from "@/lib/feel/live";
 import { CRACKLE_FROM_LEVEL } from "@/lib/feel/milestones";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -13,8 +14,8 @@ import { prefersReducedMotion } from "@/lib/motion";
  * FxLayer, drawn over the live round's play area (`[data-game-stage] [data-game-arena]`), never over the header, the
  * score or the thumb row, pointer-events none, and only on a live board (lib/feel/live.ts):
  *
- *  - the frame charges up: the play area's edges, inset below (and above) the game's own scoreboard rows, glow faint
- *    cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
+ *  - the frame charges up: the shared screen edge (PR C6, lib/feel/edge.ts: the screen's sides and bottom and the top
+ *    just below the header; the game column on a computer) glows, a fine glow, faint cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
  *    thin, jagged, irregular strikes with a strong glow, each on a different edge than the last, flickering briefly
  *    and redrawn; ×12 steps up to bigger, more frequent gold strikes; never over the callout word); a broken combo
  *    drains it with a quick fizz;
@@ -67,8 +68,8 @@ export function calloutPlace(box: Box, word: string, look: PilotLook = pilotLook
   return { x: box.x + box.w / 2, y, size };
 }
 
-/** The charging frame's box: the play area less the game's own scoreboard rows at its top and foot. */
-export function frameBox(box: Box, look: PilotLook = pilotLook(null)): Box {
+/** The callout's zone: the play area less the game's own scoreboard rows at its top and foot (the word stays inside). */
+export function calloutZone(box: Box, look: PilotLook = pilotLook(null)): Box {
   const top = Math.round(box.h * look.hudTop);
   const foot = Math.round(box.h * look.hudBottom);
   return { x: box.x, y: box.y + top, w: box.w, h: Math.max(0, box.h - top - foot) };
@@ -193,6 +194,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
   const frame = useRef<HTMLDivElement>(null);
   const callout = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
+  const [edge, setEdge] = useState<EdgeBox | null>(null);
   const [game, setGame] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [reduced, setReduced] = useState(false);
@@ -207,6 +209,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
         if (!b) return;
         setReduced(prefersReducedMotion() || arcadeReducedEffects());
         setBox(b);
+        setEdge(edgeBox(layer.current));
         setGame(m.game);
         if (m.kind === "drain") setDrain((n) => n + 1);
         else setLevel(m.level);
@@ -240,7 +243,8 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
   }, [drain]);
 
   if (!box) return null;
-  const f = frameBox(box, look);
+  // The charge glows on the shared screen edge (PR C6, lib/feel/edge.ts), not the play area's box.
+  const f = edge ?? box;
   return (
     <div className="feel-combo" aria-hidden="true">
       <div ref={frame} className="feel-frame" data-level={level} style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>
