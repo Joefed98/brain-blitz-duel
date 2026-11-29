@@ -46,11 +46,12 @@
  *    Changed with Joe's approval, 22 Nov 2026 (P2 hook 4, the room reveal reaching its board): only "reveal150"
  *    re-recorded with --record-off: the harness answers the round's puzzle, so it shows the Box Six board, its heading
  *    "The solution" and the Solution / Yours switch where it said "Revealing"; every other entry byte-identical.
+ *    Changed with Joe's approval, 29 Nov 2026 (routine consequence of #500's lobby fix): only "lobby3" re-recorded with
+ *    --record-off: the room-code row gains flex-wrap and data-lobby-code-row, its code loses min-w-0; every other entry
+ *    byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
- *    Changed with Joe's approval, 29 Nov 2026 (routine consequence of #500's lobby fix): only "lobby3" re-recorded (the
- *    room-code row gains flex-wrap and data-lobby-code-row, its code loses min-w-0); every other entry byte-identical.
  *
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
  */
