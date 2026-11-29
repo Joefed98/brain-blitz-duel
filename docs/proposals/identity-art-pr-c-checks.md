@@ -91,7 +91,7 @@ and, just before the final `console.log` that prints `NOTE largest file ...`, ad
   }
   for (const p of [1, 2, 3] as const) {
     const html = renderToStaticMarkup(createElement(PodiumBlock, { place: p }));
-    if (!html.includes(`src="${podiumRender(p)?.href}"`) || !html.includes("data-pod-render") || !html.includes(`aspect-ratio:640 / ${podiumH(String(p))}`))
+    if (!html.includes(`background-image:url(${podiumRender(p)?.href})`) || !html.includes("data-pod-render") || !html.includes(`aspect-ratio:640 / ${podiumH(String(p))}`))
       trophyBad.push(`${p}: the podium block doesn't draw its render at its proportions`);
   }
   // A piece without a render answers null, so its caller draws the approved flat art.
