@@ -71,6 +71,7 @@ const SELECTORS: Record<string, string> = {
   podium: "[data-podium-place], .lb-podium-step",
   award: "[data-award]",
   captain: "img[data-captain]",
+  cabinet: "[data-trophy-cabinet], [data-trophy-shelf]",
 };
 const kind = opt("kind") ?? "avatar";
 const kinds = kind.split(",");
