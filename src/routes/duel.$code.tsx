@@ -1044,8 +1044,10 @@ function DuelScreen() {
       <PhoneShell skin="room" topAction={<RoomMenu items={lobbyMenu} />}>
         <RoomChatSlot.Provider value={chatButton}>
         <div className="flex flex-1 flex-col gap-5 pt-1 text-left">
-          <div className="flex items-end gap-3">
-            <div className="min-w-0 flex-1">
+          {/* The code keeps its whole width; where Copy link and Share don't fit beside it (375 px) they wrap
+              under it, never over it (28 Nov 2026). */}
+          <div className="flex flex-wrap items-end gap-3" data-lobby-code-row>
+            <div className="flex-1">
               <p className="rs-meta">Room code</p>
               <p className="rs-code mt-1.5 animate-pop-in">{duel.room_code}</p>
             </div>

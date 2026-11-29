@@ -465,6 +465,12 @@
     max-width: 1000px;
     max-height: none;
   }
+  /* A landscape board (P4 desktop size PR 2; lib/gameFrame/landscape.ts): 1,200 px, so a turned board is never smaller
+     than the upright one at 1920x1080 (Meteor: scale 1.38 against 1.25), at 60 fps (16.7 ms a frame at DPR 1, panels shown
+     and hidden; at DPR 2 no heavier than the upright board; 28 Nov 2026). Cue Ball keeps 1,000 px. */
+  [data-layout="desktop"][data-arcade-play][data-desktop-mode="rotate"][data-landscape-board] > [data-shell-column="game"] {
+    max-width: 1200px;
+  }
   /* The scenery's soft edges: one static gradient layer over the scene (and under the column), from the
      screen edge's black at the rail and panel to clear 140 px in; a mask on the scene itself cost every frame. */
   [data-layout="desktop"][data-arcade-play] > [data-dk-fade] {

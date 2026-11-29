@@ -86,7 +86,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--jz-section-gap);
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 .cz-head {
   display: flex;
@@ -355,12 +354,14 @@
   font-size: 14px;
   line-height: 18px;
 }
+/* Sticky as the page column's last item (28 Nov 2026; it was fixed over the page, so a full-page capture or print drew
+   it mid-page over the gem row): in view at the screen's bottom while the page scrolls, resting after the last section
+   at the end. It reaches the page's edges as before (the negative margin undoes the page padding). */
 .cz-footer {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: sticky;
   bottom: 0;
   z-index: 30;
+  margin-inline: calc(-1 * var(--jz-page-pad));
   padding: var(--jz-space-12) var(--jz-page-pad) calc(var(--jz-space-12) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--jz-line);
   background: var(--jz-bg-raised);
@@ -368,6 +369,32 @@
 .cz-footer > * {
   max-width: 430px;
   margin-inline: auto;
+}
+/* Shown only with an unsaved change: hidden it keeps its place (no jump) and draws nothing; it arrives with a short
+   slide and fade up, and under reduced motion a calm fade (both end visible, DESIGN.md hard rule 8). */
+.cz-footer:not([data-shown]) {
+  visibility: hidden;
+}
+.cz-footer[data-shown] {
+  animation: cz-save-in var(--jz-base) var(--jz-ease-out) both;
+}
+@keyframes cz-save-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cz-page .cz-footer[data-shown] {
+    animation: cz-save-calm var(--jz-dur-reduced) ease-out both !important;
+  }
+}
+@keyframes cz-save-calm {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* The page scrolls under the fixed Save bar (28 Nov 2026): scrolling a row into view (keyboard focus on a gem,
+   scrollIntoView) stops above the bar, never under it. The bar is 12 + 52 + 12 px and its 1 px line, plus the inset. */
+html:has(.cz-footer) {
+  scroll-padding-bottom: calc(var(--jz-space-12) * 2 + 53px + env(safe-area-inset-bottom, 0px));
 }
 /* Gem colours (wave 2 C1a): an unlocked gem is a choice; a locked one says the stars it needs. */
 .cz-gem > span[data-unlocked] {
