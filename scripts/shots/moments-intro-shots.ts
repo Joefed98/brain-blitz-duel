@@ -94,7 +94,7 @@ try {
           (r) => {
             (window as unknown as { __harness: unknown }).__harness = r.harness;
             localStorage.setItem(r.key, "1");
-            if (r.theme === "light") document.documentElement.setAttribute("data-theme", "light");
+            if (r.theme === "light") document.documentElement?.setAttribute("data-theme", "light");
           },
           {
             key: ONBOARDING_KEY,

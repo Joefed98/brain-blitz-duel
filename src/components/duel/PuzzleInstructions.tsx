@@ -16,6 +16,9 @@ import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
 import { LEVEL_LABEL, NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { levelNote } from "@/lib/levels/levelNotes";
+import { ScoreChips } from "@/components/moments/ScoreRow";
+import { parseScoreParts } from "@/components/moments/scoreRowParse";
+import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 
@@ -69,6 +72,9 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     const goal = levelText ? levelText.goal : (shortText?.goal ?? instructions.goal);
     const first = how[0];
     const line = shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
+    // The score row (lane B, PR 3): a Normal round's parts are the checked data for the game; a level with its own score
+    // text (the Cards & Board levels, a Speed level) is read from that text, so the row is always the level's real scoring.
+    const scoreRow = own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);
     return (
       <section
         className={`round-instructions round-instructions-short flex w-full flex-col gap-2 ${beforeScore ? "min-h-0 flex-1" : "shrink-0"}`}
@@ -86,10 +92,13 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
         ) : null}
         {afterHow}
         <div className="intro-score shrink-0" data-intro-score-row="">
-          {timeLine}
-          <p data-intro-score-short="" className="intro-score-short">
-            Up to {roundMaxFor(type)} points. The rest is in “?”.
-          </p>
+          <div className="score-row-top">
+            <p data-intro-score-short="" className="intro-score-short">
+              Up to {roundMaxFor(type)} points
+            </p>
+            {timeLine}
+          </div>
+          {scoreRow ? <ScoreChips entry={scoreRow} /> : null}
         </div>
       </section>
     );

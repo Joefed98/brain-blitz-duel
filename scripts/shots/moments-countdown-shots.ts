@@ -62,7 +62,7 @@ try {
         (r) => {
           (window as unknown as { __harness: unknown }).__harness = { puzzles: {}, verdict: { isCorrect: true, score: 150 }, latencyMs: 50, submissions: [], verdictAt: null, room: r.room };
           localStorage.setItem(r.key, "1");
-          if (r.theme === "light") document.documentElement.setAttribute("data-theme", "light");
+          if (r.theme === "light") document.documentElement?.setAttribute("data-theme", "light");
         },
         { room: room(Date.now() + 600_000), key: ONBOARDING_KEY, theme },
       );
