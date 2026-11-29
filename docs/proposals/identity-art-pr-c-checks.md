@@ -31,7 +31,7 @@ import { AWARD_ART_DIR, CAPTAIN_RENDER_DIR, MEDAL_ART_DIR, TROPHY_ART_DIR, award
 import { AWARD_ART, CAPTAIN_RENDER_ART, MEDAL_ART, PODIUM_ART, PODIUM_ART_SIZE, TROPHY_ART, TROPHY_ART_BYTES } from "../src/design/art/trophyArt.data";
 ```
 
-and before the final `console.log(\`NOTE largest file ...`` line add:
+and, just before the final `console.log` that prints `NOTE largest file ...`, add:
 
 ```ts
 /* 5. the trophy, medal, podium, award and Captain Joulz renders (S5 lane E, PR C; changed with Joe's approval, <date>) */
