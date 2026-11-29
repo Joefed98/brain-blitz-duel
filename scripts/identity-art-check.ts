@@ -205,10 +205,21 @@ check(ca.some((v, i) => Math.abs(v - cb[i]) > 20), "the composite takes the play
   if (top) rewardBad.push(top);
   else rewardBytes += statSync(join("public", EMBLEM_ART_DIR, "top500.webp")).size;
   check(top500EmblemUrl() === `${EMBLEM_ART_DIR}/top500.webp?v=${EMBLEM_ART.top500}`, "the Top 500 emblem is its render");
-  check(Object.keys(EMBLEM_ART).sort().join() === [...TIERS, "top500"].sort().join(), "the six tiers and Top 500 rendered, nothing else");
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): the large Top 500, drawn by the Emblem for Top 500 players.
+  const big = await fileOk(EMBLEM_ART_DIR, "top500-large", EMBLEM_ART["top500-large"], 503, 578, 64 * 1024);
+  if (big) rewardBad.push(big);
+  else rewardBytes += statSync(join("public", EMBLEM_ART_DIR, "top500-large.webp")).size;
+  const topHtml = renderToStaticMarkup(createElement(Emblem, { tier: "lightning", top500: true, size: 56 }));
+  check(
+    topHtml.includes(`href="${EMBLEM_ART_DIR}/top500-large.webp?v=${EMBLEM_ART["top500-large"]}"`) && topHtml.includes("data-top500-emblem"),
+    "a Top 500 player's Emblem draws the large Top 500",
+  );
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): the large Top 500 too.
+  check(Object.keys(EMBLEM_ART).sort().join() === [...TIERS, "top500", "top500-large"].sort().join(), "the six tiers, Top 500 and the large Top 500 rendered, nothing else");
   check(rewardBytes === REWARD_ART_BYTES, `the data file's total (${REWARD_ART_BYTES}) is the files' (${rewardBytes})`);
   const onDisk = readdirSync(join("public", BADGE_ART_DIR)).length + readdirSync(join("public", EMBLEM_ART_DIR)).length;
-  check(onDisk === 61, `public/identity/badges and emblems hold the 61 files and nothing else (${onDisk})`);
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR B): 62 with the large Top 500.
+  check(onDisk === 62, `public/identity/badges and emblems hold the 62 files and nothing else (${onDisk})`);
   check(badgeArtUrl("not-a-badge") === "/art/badges/not-a-badge.svg", "a badge without a render keeps its approved SVG");
   for (const why of rewardBad) check(false, why);
   check(rewardBad.length === 0, `every badge and emblem render is in place (${rewardBad.length} problems)`);
