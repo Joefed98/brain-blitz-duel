@@ -175,7 +175,7 @@ export function screenKeys(type: PuzzleType, desktop: boolean, landscape = lands
   const listed = DESKTOP_KEYS[type];
   const info = DESKTOP_MODES[type];
   // A rotate game's keys always turn; a landscape-board game's (lib/gameFrame/landscape.ts) while the player has it on.
-  const turned = info?.mode === "rotate" ? Boolean(info.keys) : Boolean(landscape && info?.landscape);
+  const turned = info?.mode === "rotate" ? Boolean(info.keys) : Boolean(landscape && info?.landscape?.keys);
   if (!listed || !desktop || !turned) return listed;
   const screenArrow: Record<string, string> = { "←": "↑", "→": "↓", "↑": "→", "↓": "←" };
   return listed.map(([key, action]) => [key.replace(/[←→↑↓]/g, (a) => screenArrow[a] ?? a), action] as const);
