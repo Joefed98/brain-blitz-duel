@@ -9,6 +9,7 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { RETRO_SCREEN_MIN_PX, retroTextFloorFor } from "./retroScale";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { spriteTurn } from "./uprightSprites";
 
 export const RETRO_BLACK = "#000000";
 export const RETRO_BEZEL = "#141418";
@@ -54,20 +55,25 @@ export interface RetroFrame {
   offsetY: number;
 }
 
-const scanlines = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; layer: ArtCanvas }>();
-function cachedScanlines(ctx: CanvasRenderingContext2D, width: number, height: number): ArtCanvas | null {
+const scanlines = new WeakMap<CanvasRenderingContext2D, { width: number; height: number; ratio: number; across: boolean; layer: ArtCanvas }>();
+/**
+ * The scanline layer. `across` (a turned world, the landscape board; uprightSprites.ts): the lines run down the world, so they
+ * are still horizontal on the turned screen, as a CRT's always are.
+ */
+function cachedScanlines(ctx: CanvasRenderingContext2D, width: number, height: number, across = false): ArtCanvas | null {
   const transform = ctx.getTransform();
   const ratio = Math.min(2, Math.max(1, Math.hypot(transform.a, transform.b)));
-  const w = Math.ceil(width), h = Math.ceil(height) + 6;
+  const w = Math.ceil(width) + (across ? 6 : 0), h = Math.ceil(height) + (across ? 0 : 6);
   const old = scanlines.get(ctx);
-  if (old && old.width === w && old.height === h && old.ratio === ratio) return old.layer;
+  if (old && old.width === w && old.height === h && old.ratio === ratio && old.across === across) return old.layer;
   const layer = artCanvas(Math.ceil(w * ratio), Math.ceil(h * ratio));
   const c = layer && artContext(layer);
   if (!layer || !c) return null;
   c.scale(ratio, ratio);
   c.fillStyle = "rgba(0,0,0,0.28)";
-  for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
-  scanlines.set(ctx, { width: w, height: h, ratio, layer });
+  if (across) for (let x = 0; x < w; x += 3) c.fillRect(x, 0, 1, h);
+  else for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
+  scanlines.set(ctx, { width: w, height: h, ratio, across, layer });
   return layer;
 }
 
@@ -170,9 +176,14 @@ function retroScreenDraw(
     ctx.clip();
     ctx.fillStyle = "rgba(0,0,0,0.28)";
     const drift = Math.floor(retroClock() / 90) % 3;
-    const layer = cachedScanlines(ctx, screenW, screenH);
-    if (layer) {
+    const across = spriteTurn() !== 0;
+    const layer = cachedScanlines(ctx, screenW, screenH, across);
+    if (layer && across) {
+      ctx.drawImage(layer, offsetX + drift - 3, offsetY, Math.ceil(screenW) + 6, Math.ceil(screenH));
+    } else if (layer) {
       ctx.drawImage(layer, offsetX, offsetY + drift - 3, Math.ceil(screenW), Math.ceil(screenH) + 6);
+    } else if (across) {
+      for (let x = offsetX + drift; x < offsetX + screenW; x += 3) ctx.fillRect(Math.floor(x), offsetY, 1, screenH);
     } else {
       for (let y = offsetY + drift; y < offsetY + screenH; y += 3) ctx.fillRect(offsetX, Math.floor(y), screenW, 1);
     }

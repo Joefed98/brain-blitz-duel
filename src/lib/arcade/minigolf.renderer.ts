@@ -13,6 +13,7 @@
  */
 import { px } from "./engine";
 import { noteHud } from "./hudPlacement";
+import { figureStance, spriteTurn, uprightSprite } from "./uprightSprites";
 import { ANG_FULL } from "./trig";
 import {
   mgChipLaunch,
@@ -894,13 +895,16 @@ function paintGate(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gates"]
   ctx.moveTo(cx - along.x * half, cy - along.y * half);
   ctx.lineTo(cx + along.x * half, cy + along.y * half);
   ctx.stroke();
-  ctx.fillStyle = "#C8283A";
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + 7, cy - 4);
-  ctx.lineTo(cx, cy - 7);
-  ctx.closePath();
-  ctx.fill();
+  // The pennant has an obvious up: turned back about its foot on a turned world (uprightSprites.ts).
+  uprightSprite(ctx, cx, cy, () => {
+    ctx.fillStyle = "#C8283A";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 7, cy - 4);
+    ctx.lineTo(cx, cy - 7);
+    ctx.closePath();
+    ctx.fill();
+  });
 }
 
 /**
@@ -1521,7 +1525,7 @@ const holeCache: { key: string; canvas: HTMLCanvasElement | OffscreenCanvas | nu
 function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): CanvasImageSource | null {
   const m = ctx.getTransform();
   const scale = Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
-  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}`;
+  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}${spriteTurn() ? ":up" : ""}`;
   if (holeCache.key === key && holeCache.canvas) return holeCache.canvas;
   const w = Math.ceil(MINIGOLF_W * scale);
   const hh = Math.ceil(MINIGOLF_H * scale);
@@ -1547,6 +1551,11 @@ function drawFlag(ctx: CanvasRenderingContext2D, h: MgHole, tick: number, lowere
   const y = px(h.cup.y);
   if (L.world) neonCourseCup(ctx, x, y);
   if (lowered) return;
+  // The flag is a figure with an obvious up: on a turned world it is turned back about the cup (uprightSprites.ts).
+  uprightSprite(ctx, x, y, () => drawFlagSprite(ctx, x, y, tick));
+}
+
+function drawFlagSprite(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number): void {
   if (L.world) {
     neonCourseFlag(ctx, x, y, tick);
     return;
@@ -2091,13 +2100,15 @@ function captainImage(pose: CaptainPose): HTMLImageElement | null {
 function drawCaptain(ctx: CanvasRenderingContext2D, bx: number, by: number, dx: number, dy: number, pose: CaptainPose, alpha: number): void {
   const img = captainImage(pose);
   if (!img || alpha <= 0) return;
-  const th = Math.atan2(dy, dx);
   const k = MG_CAPTAIN_PX / 256;
-  // The sprite's +X is the shot's line and its +Y points at the ball; the ball sits at CAPTAIN_BALL in the sprite.
+  // The sprite's +X is the shot's line and its +Y points at the ball; the ball sits at CAPTAIN_BALL in the sprite. On a
+  // turned world (the landscape board) he stands head up on screen instead, beside the ball (uprightSprites.ts).
+  const stance = figureStance(spriteTurn(), dx, dy);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(bx, by);
-  ctx.rotate(th);
+  ctx.rotate(stance.angle);
+  if (stance.mirror) ctx.scale(-1, 1);
   ctx.drawImage(img, -CAPTAIN_BALL.x * k, -CAPTAIN_BALL.y * k, 256 * k, 256 * k);
   ctx.restore();
 }
@@ -2613,23 +2624,26 @@ function paintCastleV3(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gat
     // A flag on the roof.
     const fx = x0 + w / 2;
     const fy = y0 + hgt / 2;
-    ctx.strokeStyle = "#2A2420";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(fx, fy + 4);
-    ctx.lineTo(fx, fy - 16);
-    ctx.stroke();
-    ctx.fillStyle = "#C8283A";
-    ctx.beginPath();
-    ctx.moveTo(fx, fy - 16);
-    ctx.lineTo(fx + 15, fy - 11.5);
-    ctx.lineTo(fx, fy - 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#F2C75C";
-    ctx.beginPath();
-    ctx.arc(fx + 5, fy - 11.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
+    // A flag has an obvious up: turned back about its foot on a turned world (uprightSprites.ts).
+    uprightSprite(ctx, fx, fy, () => {
+      ctx.strokeStyle = "#2A2420";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy + 4);
+      ctx.lineTo(fx, fy - 16);
+      ctx.stroke();
+      ctx.fillStyle = "#C8283A";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - 16);
+      ctx.lineTo(fx + 15, fy - 11.5);
+      ctx.lineTo(fx, fy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#F2C75C";
+      ctx.beginPath();
+      ctx.arc(fx + 5, fy - 11.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
   // The gatehouse's arch over the opening, then the towers either side.
   const half = px(g.half);
@@ -2711,16 +2725,18 @@ function paintCastleV3(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gat
     ctx.beginPath();
     ctx.arc(tx, ty, rr - 1.2, Math.PI * 1.05, Math.PI * 1.45);
     ctx.stroke();
-    // The pennant on the roof's point.
-    ctx.fillStyle = "#F2C75C";
-    ctx.beginPath();
-    ctx.moveTo(apx, apy - 1);
-    ctx.lineTo(apx + 8, apy - 4);
-    ctx.lineTo(apx, apy - 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#2A2420";
-    ctx.fillRect(apx - 0.6, apy - 8, 1.2, 8);
+    // The pennant on the roof's point (upright on a turned world, about its foot; uprightSprites.ts).
+    uprightSprite(ctx, apx, apy, () => {
+      ctx.fillStyle = "#F2C75C";
+      ctx.beginPath();
+      ctx.moveTo(apx, apy - 1);
+      ctx.lineTo(apx + 8, apy - 4);
+      ctx.lineTo(apx, apy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#2A2420";
+      ctx.fillRect(apx - 0.6, apy - 8, 1.2, 8);
+    });
   }
 }
 
