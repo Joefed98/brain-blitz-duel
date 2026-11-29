@@ -39,6 +39,7 @@ import { ControlSchemeContext, useControlScheme } from "@/lib/gameControls";
 import { GameKeysOff } from "@/lib/desktop";
 import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/desktopPresentation";
 import { LevelMark } from "@/design/components/LevelMark";
+import { RaceStripSlot } from "@/components/frame/RaceStrip";
 import { levelsOf } from "@/lib/levels/gameLevels";
 import { LEVEL_LABEL, type Level } from "@/lib/levels/levels";
 
@@ -298,6 +299,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
     <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
       {header}
       {panel}
+      <RaceStripSlot type={type} />
       {!arcade && type ? (
         <GoalLine type={type}>
           {beforeGame}
