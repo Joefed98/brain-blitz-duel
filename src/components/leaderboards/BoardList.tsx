@@ -262,7 +262,7 @@ export function BoardPodium({
                   </>
                 }
               >
-                <Medal place={row.rank} shared={shared} />
+                <Medal place={row.rank} shared={shared} size="m" />
               </PodiumBlock>
             </span>
           </li>

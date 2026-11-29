@@ -286,19 +286,29 @@ button.lb-podium-card {
 }
 /* S5 PR C (Joe, 29 Nov 2026): the foot is the place's podium block (src/polish-layout/room-screens.css, .pod-block): the
    value, and the time where a board shows one, sit in its panel in the metal's own ink. The medal rests over its edge,
-   so the block keeps 18 px clear above it. On a phone the three are stacked, so the block is capped, not full width. */
+   so the block keeps 26 px clear above it. On a phone the three are stacked, so the block is capped, not full width. */
 .lb-podium-foot .pod-block {
-  width: min(100%, 184px);
-  margin-top: 18px;
+  width: min(100%, 168px);
+  margin-top: 26px;
+}
+/* The medal is the larger one here (36 px), resting over the block's edge. */
+.lb-podium-foot .pod-block > [data-jz="medal"] {
+  top: -24px;
+}
+.lb-podium-foot .pod-panel {
+  justify-content: center;
+  gap: var(--jz-space-8);
 }
 .lb-podium-foot .pod-panel .lb-time,
 .lb-podium-foot .pod-panel .lb-value {
   color: inherit;
-  font-size: clamp(14px, 6.2cqw, 20px);
   line-height: 1;
 }
+.lb-podium-foot .pod-panel .lb-value {
+  font-size: clamp(18px, 11cqw, 26px);
+}
 .lb-podium-foot .pod-panel .lb-time {
-  font-size: clamp(11px, 4.6cqw, 14px);
+  font-size: clamp(11px, 6.5cqw, 15px);
   font-weight: 700;
 }
 @media (min-width: 700px) {
