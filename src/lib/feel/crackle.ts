@@ -50,6 +50,10 @@ export function jagged(a: Pt, b: Pt, rough: number, depth: number, next: () => n
 /** The inside of the frame a strike stays in: `inset` px from each edge. */
 const INSET = 6;
 
+/** On the top edge (over the game header): how far in a strike and its forks may run, px. */
+export const TOP_INWARD_MAX = 7;
+export const TOP_BRANCH_MAX = 12;
+
 /** A box (in the frame's own pixels) a strike keeps clear of: the callout word. */
 export type Keep = { x: number; y: number; w: number; h: number };
 
@@ -109,13 +113,15 @@ export function crackleStrike(seed: number, w: number, h: number, side = 0, step
   const build = (): Pt[][] => {
     const len = edge * pick(step.reach, next());
     const start = INSET + next() * Math.max(0, edge - len - INSET * 2);
-    const inward = pick(step.inward, next());
-    const main = jagged(at(start, inward), at(start + len, inward + (next() - 0.5) * 10), 0.24, 5, next);
+    // The top edge runs over the game header (PR C6): its strikes keep to the very edge, so the header reads through.
+    const inward = Math.min(side === 0 ? TOP_INWARD_MAX : Infinity, pick(step.inward, next()));
+    const top = side === 0;
+    const main = jagged(at(start, inward), at(start + len, top ? inward : inward + (next() - 0.5) * 10), top ? 0.06 : 0.24, 5, next);
     const lines: Pt[][] = [main];
     for (let i = 0; i < step.branchesMax; i++) {
       if (next() >= step.branchChance) continue;
       const from = main[Math.floor(main.length * (0.15 + next() * 0.7))]!;
-      const reach = pick(step.branchReach, next());
+      const reach = Math.min(side === 0 ? TOP_BRANCH_MAX : Infinity, pick(step.branchReach, next()));
       const swing = (next() - 0.5) * reach;
       const into =
         side === 0 ? { x: from.x + swing, y: from.y + reach } : side === 1 ? { x: from.x - reach, y: from.y + swing } : side === 2 ? { x: from.x + swing, y: from.y - reach } : { x: from.x + reach, y: from.y + swing };
@@ -124,7 +130,7 @@ export function crackleStrike(seed: number, w: number, h: number, side = 0, step
     for (const line of lines)
       for (const p of line) {
         p.x = Math.max(1, Math.min(w - 1, p.x));
-        p.y = Math.max(1, Math.min(h - 1, p.y));
+        p.y = Math.max(1, Math.min(top ? TOP_INWARD_MAX + TOP_BRANCH_MAX : h - 1, p.y));
       }
     return lines;
   };

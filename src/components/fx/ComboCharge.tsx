@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { onComboMoment, type ComboMoment } from "@/lib/feel/combo";
 import { CRACKLE_STEPS, crackleGap, crackleSide, crackleStrike, type Keep, type Strike } from "@/lib/feel/crackle";
 import { pilotLook, type PilotLook } from "@/lib/feel/pilot";
+import { edgeBox, type EdgeBox } from "@/lib/feel/edge";
 import { feelLive } from "@/lib/feel/live";
 import { CRACKLE_FROM_LEVEL } from "@/lib/feel/milestones";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -13,8 +15,8 @@ import { prefersReducedMotion } from "@/lib/motion";
  * FxLayer, drawn over the live round's play area (`[data-game-stage] [data-game-arena]`), never over the header, the
  * score or the thumb row, pointer-events none, and only on a live board (lib/feel/live.ts):
  *
- *  - the frame charges up: the play area's edges, inset below (and above) the game's own scoreboard rows, glow faint
- *    cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
+ *  - the frame charges up: the shared screen edge (PR C6, lib/feel/edge.ts: round the whole window on every device)
+ *    glows, a fine glow, faint cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
  *    thin, jagged, irregular strikes with a strong glow, each on a different edge than the last, flickering briefly
  *    and redrawn; ×12 steps up to bigger, more frequent gold strikes; never over the callout word); a broken combo
  *    drains it with a quick fizz;
@@ -67,8 +69,8 @@ export function calloutPlace(box: Box, word: string, look: PilotLook = pilotLook
   return { x: box.x + box.w / 2, y, size };
 }
 
-/** The charging frame's box: the play area less the game's own scoreboard rows at its top and foot. */
-export function frameBox(box: Box, look: PilotLook = pilotLook(null)): Box {
+/** The callout's zone: the play area less the game's own scoreboard rows at its top and foot (the word stays inside). */
+export function calloutZone(box: Box, look: PilotLook = pilotLook(null)): Box {
   const top = Math.round(box.h * look.hudTop);
   const foot = Math.round(box.h * look.hudBottom);
   return { x: box.x, y: box.y + top, w: box.w, h: Math.max(0, box.h - top - foot) };
@@ -193,6 +195,9 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
   const frame = useRef<HTMLDivElement>(null);
   const callout = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box | null>(null);
+  const [edge, setEdge] = useState<EdgeBox | null>(null);
+  /** Where the layer sits in the window: the callout is drawn in the layer, the edge in the window. */
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [game, setGame] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [reduced, setReduced] = useState(false);
@@ -207,6 +212,9 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
         if (!b) return;
         setReduced(prefersReducedMotion() || arcadeReducedEffects());
         setBox(b);
+        setEdge(edgeBox());
+        const l = layer.current?.getBoundingClientRect();
+        setOffset({ x: l?.left ?? 0, y: l?.top ?? 0 });
         setGame(m.game);
         if (m.kind === "drain") setDrain((n) => n + 1);
         else setLevel(m.level);
@@ -239,15 +247,23 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
     a.oncancel = done;
   }, [drain]);
 
-  if (!box) return null;
-  const f = frameBox(box, look);
+  if (!box || !edge || typeof document === "undefined") return null;
+  // The charge glows on the shared screen edge (PR C6, lib/feel/edge.ts): round the whole window, in its own layer
+  // fixed to the window (a portal on the page's body); the callout stays in the play area's layer.
+  const f = edge;
+  const inWindow = { ...box, x: box.x + offset.x, y: box.y + offset.y };
   return (
     <div className="feel-combo" aria-hidden="true">
-      <div ref={frame} className="feel-frame" data-level={level} style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>
-        <span className="feel-frame-glow" />
-        <span className="feel-frame-edge" />
-        {level >= CRACKLE_FROM_LEVEL && !reduced ? <Crackle w={Math.round(f.w)} h={Math.round(f.h)} top={level > CRACKLE_FROM_LEVEL} keep={calloutKeep(box, f, look)} /> : null}
-      </div>
+      {createPortal(
+        <div className="feel-edge-layer" aria-hidden="true">
+          <div ref={frame} className="feel-frame" data-level={level} style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>
+            <span className="feel-frame-glow" />
+            <span className="feel-frame-edge" />
+            {level >= CRACKLE_FROM_LEVEL && !reduced ? <Crackle w={Math.round(f.w)} h={Math.round(f.h)} top={level > CRACKLE_FROM_LEVEL} keep={calloutKeep(inWindow, f, look)} /> : null}
+          </div>
+        </div>,
+        document.body,
+      )}
       <div ref={callout} className="feel-callout" data-word={burst?.word}>
         <span className="feel-callout-times">{burst ? `×${burst.at}` : ""}</span>
         <span className="feel-callout-word">{burst?.word ?? ""}</span>
