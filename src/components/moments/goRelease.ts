@@ -19,8 +19,12 @@ import { addGoEdgeFlash } from "./goEdgeFlash";
 export const GO_IN_MS = 110;
 export const GO_HOLD_MS = 280;
 export const GO_OUT_MS = 170;
-/** The layer is removed here: in + hold + out with a frame of slack. Under half a second. */
-export const GO_TOTAL_MS = GO_HOLD_MS + GO_OUT_MS + 30;
+/** The word and the bolt burst are gone by GO_HOLD_MS + GO_OUT_MS: under half a second. */
+export const GO_WORD_MS = GO_HOLD_MS + GO_OUT_MS;
+/** The green edge flash fades gently after the hold (Joe, 29 Nov 2026: about 1.2 s in all, like lane C's edge effects). */
+export const GO_EDGE_FADE_MS = 900;
+/** The layer is removed here: the hold, the edge's long fade and a frame or two of slack (about 1.2 s). */
+export const GO_TOTAL_MS = GO_HOLD_MS + GO_EDGE_FADE_MS + 30;
 
 /** Where the countdown's bolt stage and number are on screen (centres and the stage's side, in CSS px). */
 export interface GoAnchor {
