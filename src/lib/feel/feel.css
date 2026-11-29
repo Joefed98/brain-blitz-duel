@@ -184,19 +184,20 @@
   pointer-events: none;
 }
 .feel-edge-flash,
-.feel-edge-beat {
+.feel-edge-beat,
+.feel-edge-hold {
   --edge: var(--jz-red);
   position: absolute;
   pointer-events: none;
   opacity: 0;
 }
-:is(.feel-edge-flash, .feel-edge-beat)[data-tone="gold"] {
+:is(.feel-edge-flash, .feel-edge-beat, .feel-edge-hold)[data-tone="gold"] {
   --edge: var(--jz-gold);
 }
-:is(.feel-edge-flash, .feel-edge-beat)[data-tone="green"] {
+:is(.feel-edge-flash, .feel-edge-beat, .feel-edge-hold)[data-tone="green"] {
   --edge: var(--jz-win);
 }
-:is(.feel-edge-flash, .feel-edge-beat)[data-tone="cyan"] {
+:is(.feel-edge-flash, .feel-edge-beat, .feel-edge-hold)[data-tone="cyan"] {
   --edge: var(--jz-cyan);
 }
 .feel-edge-flash {
@@ -211,4 +212,71 @@
 }
 .feel-edge-beat[data-still] {
   opacity: 0.3;
+}
+
+/* Overcharge's held glow (edgeHold): the same fine edge, steady while it holds; its build and end are animated. */
+.feel-edge-hold {
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    inset 0 0 14px 3px color-mix(in srgb, var(--edge) 60%, transparent);
+}
+.feel-edge-hold[data-mode="on"] {
+  opacity: 0.9;
+}
+
+/*
+ * Overcharge's pill (set 2; components/fx/OverchargePill.tsx): "2× OVERCHARGE" over a draining bar, at the top of the
+ * play area just below the game's scoreboard rows; gold on a dark glass chip, pointer-events none. Its bar's length is
+ * set by the component (transform only).
+ */
+.feel-oc {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  overflow: hidden;
+  pointer-events: none;
+}
+.feel-oc-pill {
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 4px 10px 6px;
+  border-radius: var(--jz-radius-sm);
+  background: color-mix(in srgb, var(--jz-bg) 72%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 70%, transparent);
+  font-family: var(--jz-font);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.feel-oc-pill[data-phase="warn"] {
+  opacity: 0.7;
+}
+.feel-oc-times {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--jz-gold);
+}
+.feel-oc-word {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--jz-gold);
+}
+.feel-oc-track {
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-gold) 25%, transparent);
+  overflow: hidden;
+}
+.feel-oc-bar {
+  display: block;
+  height: 100%;
+  background: var(--jz-gold);
+  transform-origin: left center;
 }

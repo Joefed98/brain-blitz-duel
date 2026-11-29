@@ -5,7 +5,8 @@
  *
  *  - the heartbeat: once a second while a pilot's run is tense (its last life), started and stopped by `setTense`;
  *  - the charge ramp: when the play area charges past OVERLOAD and LIGHTNING (lib/feel/combo.ts's milestones);
- *  - the last seconds' heartbeat (PR C4, components/fx/SurgePulse.tsx), through the same feelHeartbeat.
+ *  - the last seconds' heartbeat (PR C4, components/fx/SurgePulse.tsx), through the same feelHeartbeat;
+ *  - Overcharge (set 2, lib/feel/overcharge.ts): the charge ramp as it is about to start, the power-down as it ends.
  */
 import { haptic } from "@/lib/haptics";
 import { onComboMoment } from "./combo";
@@ -21,6 +22,11 @@ export function feelHeartbeat(): boolean {
 
 export function feelCharge(): boolean {
   return haptic("charge", { inGame: true });
+}
+
+/** Overcharge's end (set 2): a soft power-down. */
+export function feelPowerDown(): boolean {
+  return haptic("powerDown", { inGame: true });
 }
 
 /** When each pilot's run is tense (its state, read structurally, never written): its last life. */

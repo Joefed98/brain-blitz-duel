@@ -6,6 +6,7 @@ import { isFeelPilot } from "@/lib/feel/pilot";
 import { noteRunEnd } from "@/lib/feel/runEnd";
 import { comboFrame } from "@/lib/feel/combo";
 import { installChargeHaptics, tenseFrame } from "@/lib/feel/feelHaptics";
+import { overchargeFrame } from "@/lib/feel/overcharge";
 
 /** HUD-only observer, called after a frame advances. Does not inspect inputs or score. */
 export function arcadeFeedback(
@@ -36,6 +37,8 @@ export function arcadeFeedback(
       comboFrame(options.game, state, over);
       // The heartbeat on a tense run's last life (lib/feel/feelHaptics.ts).
       tenseFrame(options.game, state, over);
+      // Overcharge (set 2): its build-up, window and end, on a game dealt on its Overcharge stamp (lib/feel/overcharge.ts).
+      overchargeFrame(options.game, state, over);
     }
     const tick = (state as { tick?: number }).tick ?? 0;
     if (quiet?.has("complete")) finishCueTick = tick;
