@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { onComboMoment, type ComboMoment } from "@/lib/feel/combo";
-import { CRACKLE_MAX, crackleGap, crackleStrike, type Strike } from "@/lib/feel/crackle";
+import { CRACKLE_STEPS, crackleGap, crackleSide, crackleStrike, type Keep, type Strike } from "@/lib/feel/crackle";
 import { pilotLook, type PilotLook } from "@/lib/feel/pilot";
 import { feelLive } from "@/lib/feel/live";
 import { CRACKLE_FROM_LEVEL } from "@/lib/feel/milestones";
@@ -15,8 +15,9 @@ import { prefersReducedMotion } from "@/lib/motion";
  *
  *  - the frame charges up: the play area's edges, inset below (and above) the game's own scoreboard rows, glow faint
  *    cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
- *    thin, jagged, irregular strikes with a soft glow, each flickering briefly and redrawn elsewhere; gold at the top
- *    level); a broken combo drains it with a quick fizz;
+ *    thin, jagged, irregular strikes with a strong glow, each on a different edge than the last, flickering briefly
+ *    and redrawn; ×12 steps up to bigger, more frequent gold strikes; never over the callout word); a broken combo
+ *    drains it with a quick fizz;
  *  - a milestone callout: the milestone's word (lib/feel/milestones.ts) bursts for about half a second at the pilot's
  *    own anchor, the emptiest part of its play area (lib/feel/pilot.ts FEEL_PILOT_LOOK), gold Joulz lettering with a
  *    dark outline, a soft dark glow and a faint dark band, so it reads over any ground; see-through.
@@ -100,8 +101,8 @@ function drainFrames(still: boolean): Keyframe[] {
     : [{ opacity: 1 }, { opacity: 0.35, offset: 0.2 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0.15, offset: 0.6 }, { opacity: 0.45, offset: 0.75 }, { opacity: 0 }];
 }
 
-/** One strike on screen: its id, its lines and how long it flickers. */
-type Live = Strike & { id: number };
+/** One strike on screen: its id, its edge, its lines and how long it flickers. */
+type Live = Strike & { id: number; side: number };
 
 /** A strike's flicker: on, a dip or two, gone (WAAPI on its group, so it ends hidden whatever the stylesheet says). */
 function flicker(el: SVGGElement | null, ms: number): void {
@@ -119,7 +120,7 @@ function StrikeLines({ strike }: { strike: Live }) {
   const g = useRef<SVGGElement>(null);
   useEffect(() => flicker(g.current, strike.ms), [strike.ms]);
   return (
-    <g ref={g} className="feel-strike">
+    <g ref={g} className="feel-strike" data-side={strike.side}>
       {strike.lines.map((line, i) => (
         <polyline key={`g${i}`} className="feel-strike-glow" points={pointsOf(line)} data-branch={i ? "" : undefined} />
       ))}
@@ -131,32 +132,42 @@ function StrikeLines({ strike }: { strike: Live }) {
 }
 
 /**
- * The crackle (from CRACKLE_FROM_LEVEL): strikes drawn one after another at irregular gaps, each flickering briefly and
- * removed, a new one elsewhere on the frame; up to CRACKLE_MAX at once. Gold at the top level.
+ * The crackle (from CRACKLE_FROM_LEVEL): strikes drawn one after another at irregular gaps, each on a different edge of
+ * the inset frame than the one before (top, right, bottom, left) at a random spot along it, flickering briefly and
+ * removed. ×12 (`top`) steps up: bigger, further-reaching strikes that fork more and come more often (CRACKLE_STEPS),
+ * gold. Every strike keeps clear of the callout word (`keep`). Each mount starts from a fresh seed, so the places
+ * differ every time (display only).
  */
-function Crackle({ w, h, top }: { w: number; h: number; top: boolean }) {
+function Crackle({ w, h, top, keep }: { w: number; h: number; top: boolean; keep: Keep | null }) {
   const [strikes, setStrikes] = useState<Live[]>([]);
+  const keepKey = keep ? `${Math.round(keep.x)},${Math.round(keep.y)},${Math.round(keep.w)},${Math.round(keep.h)}` : "";
   useEffect(() => {
+    const step = top ? CRACKLE_STEPS.lightning : CRACKLE_STEPS.overload;
+    const base = Math.floor(Math.random() * 0x7fffffff);
     let n = 1;
+    let side: number | null = null;
     let timer = 0;
     const timers = new Set<number>();
     const strike = () => {
       const id = n++;
-      const s = crackleStrike(id * 7919, w, h);
-      setStrikes((list) => [...list.slice(-(CRACKLE_MAX - 1)), { ...s, id }]);
+      const seed = (base + id * 7919) | 0;
+      side = crackleSide(seed, side);
+      const s = crackleStrike(seed, w, h, side, step, keep);
+      const live = { ...s, id, side };
+      setStrikes((list) => [...list.slice(-(step.max - 1)), live]);
       const gone = window.setTimeout(() => {
         timers.delete(gone);
         setStrikes((list) => list.filter((x) => x.id !== id));
       }, s.ms);
       timers.add(gone);
-      timer = window.setTimeout(strike, crackleGap(id, top));
+      timer = window.setTimeout(strike, crackleGap(seed, step));
     };
     strike();
     return () => {
       window.clearTimeout(timer);
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [w, h, top]);
+  }, [w, h, top, keepKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <svg className="feel-crackle" data-tone={top ? "gold" : undefined} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
       {strikes.map((s) => (
@@ -164,6 +175,14 @@ function Crackle({ w, h, top }: { w: number; h: number; top: boolean }) {
       ))}
     </svg>
   );
+}
+
+/** The callout word's box at the pilot's anchor, in the frame's own pixels (the crackle keeps clear of it). */
+export function calloutKeep(box: Box, f: Box, look: PilotLook): Keep {
+  const p = calloutPlace(box, "SUPERCHARGED", look);
+  const w = p.size * "SUPERCHARGED".length * CALLOUT_EM_PER_LETTER * CALLOUT_PEAK_SCALE;
+  const h = p.size * CALLOUT_EM_HIGH * CALLOUT_PEAK_SCALE;
+  return { x: p.x - w / 2 - f.x, y: p.y - h / 2 - f.y, w, h };
 }
 
 /**
@@ -227,7 +246,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
       <div ref={frame} className="feel-frame" data-level={level} style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>
         <span className="feel-frame-glow" />
         <span className="feel-frame-edge" />
-        {level >= CRACKLE_FROM_LEVEL && !reduced ? <Crackle w={Math.round(f.w)} h={Math.round(f.h)} top={level > CRACKLE_FROM_LEVEL} /> : null}
+        {level >= CRACKLE_FROM_LEVEL && !reduced ? <Crackle w={Math.round(f.w)} h={Math.round(f.h)} top={level > CRACKLE_FROM_LEVEL} keep={calloutKeep(box, f, look)} /> : null}
       </div>
       <div ref={callout} className="feel-callout" data-word={burst?.word}>
         <span className="feel-callout-times">{burst ? `×${burst.at}` : ""}</span>

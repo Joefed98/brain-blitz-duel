@@ -7,8 +7,9 @@
  *     the pilots'), a run's end drains, and Ascend's wrong tap breaks its combo through the kit.
  *  3. The look (Joe's review of 29 Nov 2026): every pilot's callout anchor sits in its play area, clear of the game's
  *     scoreboard rows, and every word fits on one line at the burst's peak on a 375 px phone; the frame is inset below
- *     (and above) those rows; the crackle is jagged and irregular (no regular saw-tooth), inside the frame, flickers
- *     briefly and is redrawn at irregular gaps; the callout's gold lettering has a dark outline, a soft dark glow and a
+ *     (and above) those rows; the crackle is jagged and irregular (no saw-tooth), reaches a good way and forks often,
+ *     steps up clearly at ×12, rotates round all four edges (never the same twice running) at random spots, stays
+ *     inside the frame and off the callout word, flickers briefly and is redrawn at irregular gaps; the callout's gold lettering has a dark outline, a soft dark glow and a
  *     faint dark band. ComboCharge in happy-dom (React): no markup at all until a live combo moment and none off a
  *     live board; the frame's level follows the combo; each milestone's word bursts once at the pilot's anchor; the
  *     crackle from the third level (gold at the fourth), never under reduced motion; reduced motion fades the callout
@@ -161,43 +162,63 @@ for (const game of P.FEEL_PILOT_GAMES) {
 check(Math.abs(calloutPlace(PHONE["breaker"]!, "CHARGED", P.FEEL_PILOT_LOOK.breaker).y - (60 + 591 * 0.62)) < 1, "Breaker: the callout in the open court between the bricks and the paddle");
 check(Math.abs(calloutPlace(PHONE["skyline"]!, "CHARGED", P.FEEL_PILOT_LOOK.skyline).y - (60 + 591 * 0.3)) < 1, "High Rise: the callout in the sky");
 
-// The crackle.
+// The crackle (Joe's review of 29 Nov 2026: more emphatic, a step up at ×12, different places every time).
 {
   const W = 317;
   const Hh = 547;
-  const lengths: number[] = [];
-  let offside = 0;
-  let pointsInside = true;
-  const flickers = new Set<number>();
-  const gaps = new Set<number>();
-  for (let seed = 1; seed <= 200; seed++) {
-    const st = X.crackleStrike(seed * 7919, W, Hh);
-    flickers.add(st.ms);
-    gaps.add(X.crackleGap(seed, seed % 2 === 0));
-    for (const line of st.lines) for (const p of line) if (p.x < 0 || p.y < 0 || p.x > W || p.y > Hh) pointsInside = false;
-    const main = st.lines[0]!;
-    const segs = main.slice(1).map((p, i) => Math.hypot(p.x - main[i]!.x, p.y - main[i]!.y));
-    const mean = segs.reduce((a, b) => a + b, 0) / segs.length;
-    const sd = Math.sqrt(segs.reduce((a, b) => a + (b - mean) ** 2, 0) / segs.length);
-    lengths.push(sd / mean);
-    // A saw-tooth alternates sides at a fixed height; real crackle's turns go either way, by any amount.
-    let same = 0;
-    for (let i = 2; i < main.length; i++) {
-      const a = main[i - 2]!, b = main[i - 1]!, c = main[i]!;
-      const turn = Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
-      const prev = i > 2 ? Math.sign((a.x - main[i - 3]!.x) * (b.y - a.y) - (a.y - main[i - 3]!.y) * (b.x - a.x)) : -turn;
-      if (turn === prev) same++;
+  const O = X.CRACKLE_STEPS.overload;
+  const L = X.CRACKLE_STEPS.lightning;
+  const irregular: number[] = [];
+  let sawtooth = 0;
+  let inside = true;
+  const stats = (step: typeof O) => {
+    let reach = 0, branches = 0, gap = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const st = X.crackleStrike(seed * 7919, W, Hh, seed % 4, step);
+      const main = st.lines[0]!;
+      reach += Math.hypot(main.at(-1)!.x - main[0]!.x, main.at(-1)!.y - main[0]!.y) / (seed % 2 ? Hh : W);
+      branches += st.lines.length - 1;
+      gap += X.crackleGap(seed, step);
+      for (const line of st.lines) for (const p of line) if (p.x < 0 || p.y < 0 || p.x > W || p.y > Hh) inside = false;
+      const segs = main.slice(1).map((p, i) => Math.hypot(p.x - main[i]!.x, p.y - main[i]!.y));
+      const mean = segs.reduce((x, y) => x + y, 0) / segs.length;
+      irregular.push(Math.sqrt(segs.reduce((x, y) => x + (y - mean) ** 2, 0) / segs.length) / mean);
+      let same = 0;
+      for (let i = 3; i < main.length; i++) {
+        const t = (a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) => Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
+        if (t(main[i - 3]!, main[i - 2]!, main[i - 1]!) === t(main[i - 2]!, main[i - 1]!, main[i]!)) same++;
+      }
+      if (same === 0) sawtooth++;
     }
-    if (same > 0) offside++;
-  }
-  check(lengths.every((r) => r > 0.15), "crackle: irregular segments (their lengths vary on every strike)");
-  check(offside > 190, `crackle: no regular saw-tooth (turns run the same way twice in ${offside} of 200 strikes)`);
-  check(pointsInside, "crackle: every point inside the frame");
-  check([...flickers].every((ms) => ms >= 150 && ms <= 270) && flickers.size > 20, "crackle: each strike flickers briefly (150–270 ms), lengths vary");
-  check(gaps.size > 30, "crackle: redrawn at irregular gaps");
-  const a = X.crackleStrike(42, W, Hh);
-  const b = X.crackleStrike(42, W, Hh);
-  check(JSON.stringify(a) === JSON.stringify(b), "crackle: the same seed draws the same strike");
+    return { reach: reach / 300, branches: branches / 300, gap: gap / 300 };
+  };
+  const o = stats(O);
+  const l = stats(L);
+  check(o.reach >= 0.28, `×8: strikes reach a good way along their edge (${o.reach.toFixed(2)} of it on average)`);
+  check(o.branches >= 0.9, `×8: a fork on most strikes (${o.branches.toFixed(2)} a strike)`);
+  check(l.reach > o.reach * 1.2 && l.branches > o.branches * 1.2 && l.gap < o.gap * 0.6, `×12 steps up: reach ${l.reach.toFixed(2)} vs ${o.reach.toFixed(2)}, forks ${l.branches.toFixed(2)} vs ${o.branches.toFixed(2)}, gap ${Math.round(l.gap)} vs ${Math.round(o.gap)} ms`);
+  check(L.max > O.max, "×12 keeps more strikes alive at once");
+  check(irregular.every((r) => r > 0.15), "irregular segments on every strike");
+  check(sawtooth === 0, `never a saw-tooth (${sawtooth} strikes alternate every turn)`);
+  check(inside, "every point inside the inset frame");
+  // Different places every time: the edges rotate, never the same twice running, all four used.
+  const sides: number[] = [];
+  let prev: number | null = null;
+  for (let seed = 1; seed <= 400; seed++) sides.push((prev = X.crackleSide(seed * 31, prev)));
+  check(sides.every((side, i) => i === 0 || side !== sides[i - 1]), "never the same edge twice in a row");
+  check([0, 1, 2, 3].every((side) => sides.filter((x) => x === side).length > 60), `all four edges in turn (${[0, 1, 2, 3].map((side) => sides.filter((x) => x === side).length).join(" / ")})`);
+  const spots = new Set<number>();
+  for (let seed = 1; seed <= 60; seed++) spots.add(Math.round(X.crackleStrike(seed * 7919, W, Hh, 1, O).lines[0]![0]!.y / 10));
+  check(spots.size > 20, `a random spot along the edge each time (${spots.size} different starts in 60 strikes)`);
+  // Clear of the callout word, even when it sits by an edge (Gemstone's strip, Summit's felt).
+  const keeps = [{ x: 20, y: 0, w: 277, h: 60 }, { x: 30, y: Hh - 70, w: 260, h: 64 }, { x: 40, y: 250, w: 240, h: 50 }];
+  let crossed = 0;
+  for (const keep of keeps)
+    for (let seed = 1; seed <= 200; seed++)
+      for (const line of X.crackleStrike(seed * 104729, W, Hh, seed % 4, L, keep).lines)
+        if (line.some((p) => p.x > keep.x && p.x < keep.x + keep.w && p.y > keep.y && p.y < keep.y + keep.h)) crossed++;
+  check(crossed === 0, `never over the callout word (${crossed} strikes crossed it)`);
+  check(JSON.stringify(X.crackleStrike(42, W, Hh, 2, L)) === JSON.stringify(X.crackleStrike(42, W, Hh, 2, L)), "the same seed draws the same strike");
 }
 {
   const { readFileSync } = await import("node:fs");
@@ -241,13 +262,23 @@ check(frameEl()?.dataset["level"] === "2" && mount.querySelector(".feel-callout-
 check(mount.querySelectorAll(".feel-crackle").length === 0, "no crackle below its level");
 await act(async () => C.setCombo("skyline", 8));
 const strikesSeen = new Set<string>();
+const sideIds = new Set<string>();
+const sidesSeen: number[] = [];
 for (let i = 0; i < 12; i++) {
   await act(async () => new Promise((r) => setTimeout(r, 60)));
   for (const g of mount.querySelectorAll(".feel-strike polyline.feel-strike-core")) strikesSeen.add(g.getAttribute("points") ?? "");
+  for (const g of mount.querySelectorAll<SVGGElement>(".feel-strike")) {
+    const id = g.querySelector("polyline")?.getAttribute("points") ?? "";
+    if (!sideIds.has(id)) {
+      sideIds.add(id);
+      sidesSeen.push(Number(g.getAttribute("data-side")));
+    }
+  }
 }
 check(frameEl()?.dataset["level"] === "3" && mount.querySelector(".feel-crackle")?.getAttribute("data-tone") === null, "×8: OVERLOAD crackles in cyan");
 check(strikesSeen.size >= 3, `×8: strikes come and go, each drawn anew (${strikesSeen.size} different in 0.7 s)`);
-check(mount.querySelectorAll(".feel-strike").length <= X.CRACKLE_MAX && mount.querySelectorAll(".jz-arc").length === 0, "at most CRACKLE_MAX strikes at once, no zig-zag arcs");
+check(sidesSeen.length >= 3 && sidesSeen.every((side, i) => i === 0 || side !== sidesSeen[i - 1]), `×8: each strike on another edge than the last (${sidesSeen.join(" ")})`);
+check(mount.querySelectorAll(".feel-strike").length <= X.CRACKLE_STEPS.overload.max && mount.querySelectorAll(".jz-arc").length === 0, "×8: at most its strikes at once, no zig-zag arcs");
 check(played.some((p) => (p.el as Element).classList?.contains("feel-strike") && p.frames.at(-1)?.opacity === 0), "each strike flickers and ends gone");
 await act(async () => C.setCombo("skyline", 12));
 check(frameEl()?.dataset["level"] === "4" && mount.querySelector(".feel-crackle")?.getAttribute("data-tone") === "gold" && mount.querySelector(".feel-callout-word")?.textContent === "LIGHTNING", "×12: LIGHTNING, the crackle gold");

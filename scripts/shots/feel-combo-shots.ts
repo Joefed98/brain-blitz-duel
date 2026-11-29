@@ -11,10 +11,16 @@
  *     [--games=breaker,skyline] [--sizes=375x667,390x844,1366x768] [--themes=dark,light] [--reduced]
  *
  * "before" (run against main in a separate worktree) shoots the same screens with no combo moment to set.
+ *
+ * --video: instead of stills, a short recording per game: the combo set to ×8 and held for CLIP_S seconds, then to ×12
+ * for as long, as <game>-<w>x<h>-<theme>-x8.webm and -x12.webm: the browser's own screencast frames (Chrome DevTools
+ * Protocol), encoded by the system ffmpeg at their measured rate (the game's frame loop stopped, as for the stills; the
+ * crackle, the glow and the callout run live).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { rmSync } from "node:fs";
 import { chromium, type Page } from "playwright";
 
 import { practiceGameUrl } from "../practice-side-lib";
@@ -26,6 +32,8 @@ const GAMES = (arg("games") ?? "breaker,skyline").split(",");
 const SIZES = (arg("sizes") ?? "375x667,390x844,1366x768").split(",").map((s) => s.split("x").map(Number) as [number, number]);
 const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
+const VIDEO = process.argv.includes("--video");
+const CLIP_S = 3.5;
 const PORT = 5262;
 const STEPS = (arg("steps") ?? "3,5,8,12").split(",").map(Number);
 
@@ -123,6 +131,36 @@ try {
             window.requestAnimationFrame = () => 0;
           });
           await page.waitForTimeout(100);
+          if (VIDEO) {
+            const cdp = await context.newCDPSession(page);
+            for (const n of [8, 12]) {
+              const frames: Buffer[] = [];
+              const onFrame = (f: { data: string; sessionId: number }) => {
+                frames.push(Buffer.from(f.data, "base64"));
+                void cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+              };
+              cdp.on("Page.screencastFrame", onFrame);
+              await cdp.send("Page.startScreencast", { format: "jpeg", quality: 85, everyNthFrame: 1 });
+              const began = Date.now();
+              await page.evaluate(async ({ game, n }) => {
+                const store = (await import(/* @vite-ignore */ "/src/lib/feel/combo.ts")) as { setCombo: (g: string, n: number) => void };
+                store.setCombo(game, n);
+              }, { game, n });
+              await page.waitForTimeout(CLIP_S * 1000);
+              await cdp.send("Page.stopScreencast");
+              cdp.off("Page.screencastFrame", onFrame);
+              const secs = (Date.now() - began) / 1000;
+              const dir = join(OUT, `frames-${game}-${n}`);
+              mkdirSync(dir, { recursive: true });
+              frames.forEach((buf, i) => writeFileSync(join(dir, `${String(i).padStart(4, "0")}.jpg`), buf));
+              const out = join(OUT, `${game}-${size[0]}x${size[1]}-${theme}-x${n}.webm`);
+              const rate = Math.max(5, Math.round(frames.length / secs));
+              spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libvpx", "-b:v", "900k", "-pix_fmt", "yuv420p", out]);
+              rmSync(dir, { recursive: true, force: true });
+              console.log(`${out}: ${frames.length} frames over ${secs.toFixed(1)} s (${rate} fps)`);
+            }
+            continue;
+          }
           if (TAG === "before") {
             await page.screenshot({ path: join(OUT, `${name}.png`) });
             console.log(name);

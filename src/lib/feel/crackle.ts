@@ -50,41 +50,100 @@ export function jagged(a: Pt, b: Pt, rough: number, depth: number, next: () => n
 /** The inside of the frame a strike stays in: `inset` px from each edge. */
 const INSET = 6;
 
-/** One strike along a stretch of the frame (w × h) from `seed`: the bolt, 0–2 inward branches, its flicker length. */
-export function crackleStrike(seed: number, w: number, h: number): Strike {
+/** A box (in the frame's own pixels) a strike keeps clear of: the callout word. */
+export type Keep = { x: number; y: number; w: number; h: number };
+
+/** The two steps (Joe, 29 Nov 2026): ×12 strikes are bigger, reach further, fork more and come more often than ×8. */
+export interface CrackleStep {
+  /** A strike's length along its edge, as a share of the edge: [from, to]. */
+  reach: [number, number];
+  /** How far in from the edge it runs, px: [from, to]. */
+  inward: [number, number];
+  /** The chance of each of up to `branchesMax` forks. */
+  branchChance: number;
+  branchesMax: number;
+  /** A fork's length, px: [from, to]. */
+  branchReach: [number, number];
+  /** How long a strike flickers, ms: [from, to]. */
+  ms: [number, number];
+  /** The wait before the next strike, ms: [from, to]. */
+  gap: [number, number];
+  /** Strikes alive at once at most. */
+  max: number;
+}
+
+export const CRACKLE_STEPS: Readonly<{ overload: CrackleStep; lightning: CrackleStep }> = {
+  overload: { reach: [0.3, 0.5], inward: [5, 12], branchChance: 0.6, branchesMax: 2, branchReach: [14, 30], ms: [170, 280], gap: [130, 300], max: 3 },
+  lightning: { reach: [0.42, 0.66], inward: [6, 16], branchChance: 0.8, branchesMax: 3, branchReach: [20, 44], ms: [200, 320], gap: [55, 150], max: 4 },
+};
+
+/** Strikes alive at once at most (the top step's). */
+export const CRACKLE_MAX = CRACKLE_STEPS.lightning.max;
+
+const pick = (r: [number, number], t: number) => r[0] + (r[1] - r[0]) * t;
+
+/**
+ * The next edge: any of the four but `prev` (never the same edge twice in a row), chosen from `seed`. 0 is the top
+ * (just below the game's scoreboard rows, the frame being inset below them), 1 the right, 2 the bottom, 3 the left.
+ */
+export function crackleSide(seed: number, prev: number | null): number {
+  const next = crackleRng(seed ^ 0x2c1b3c6d);
+  if (prev === null) return Math.floor(next() * 4);
+  return (prev + 1 + Math.floor(next() * 3)) % 4;
+}
+
+const overlaps = (line: Pt[], keep: Keep | null, pad: number) =>
+  !!keep && line.some((p) => p.x > keep.x - pad && p.x < keep.x + keep.w + pad && p.y > keep.y - pad && p.y < keep.y + keep.h + pad);
+
+/**
+ * One strike on `side` of the frame (w × h) from `seed`, at a random spot along that edge: the bolt, its forks inward,
+ * its flicker length. It keeps clear of `keep` (the callout word): a spot that would cross it is tried again further
+ * along, and a strike that still would is cut back to the part before it.
+ */
+export function crackleStrike(seed: number, w: number, h: number, side = 0, step: CrackleStep = CRACKLE_STEPS.overload, keep: Keep | null = null): Strike {
   const next = crackleRng(seed);
-  const side = Math.floor(next() * 4);
   const horizontal = side === 0 || side === 2;
   const edge = horizontal ? w : h;
-  const len = edge * (0.18 + next() * 0.22);
-  const start = INSET + next() * Math.max(0, edge - len - INSET * 2);
-  const inward = 4 + next() * 6;
   const at = (t: number, inset: number): Pt =>
     side === 0 ? { x: t, y: inset } : side === 1 ? { x: w - inset, y: t } : side === 2 ? { x: w - t, y: h - inset } : { x: inset, y: h - t };
-  const main = jagged(at(start, inward), at(start + len, inward + (next() - 0.5) * 6), 0.22, 5, next);
-  const lines: Pt[][] = [main];
-  const branches = Math.floor(next() * 3);
-  for (let i = 0; i < branches; i++) {
-    const from = main[Math.floor(main.length * (0.25 + next() * 0.5))]!;
-    const reach = 10 + next() * 18;
-    const swing = (next() - 0.5) * reach;
-    const into =
-      side === 0 ? { x: from.x + swing, y: from.y + reach } : side === 1 ? { x: from.x - reach, y: from.y + swing } : side === 2 ? { x: from.x + swing, y: from.y - reach } : { x: from.x + reach, y: from.y + swing };
-    lines.push(jagged(from, into, 0.3, 3, next));
+  const build = (): Pt[][] => {
+    const len = edge * pick(step.reach, next());
+    const start = INSET + next() * Math.max(0, edge - len - INSET * 2);
+    const inward = pick(step.inward, next());
+    const main = jagged(at(start, inward), at(start + len, inward + (next() - 0.5) * 10), 0.24, 5, next);
+    const lines: Pt[][] = [main];
+    for (let i = 0; i < step.branchesMax; i++) {
+      if (next() >= step.branchChance) continue;
+      const from = main[Math.floor(main.length * (0.15 + next() * 0.7))]!;
+      const reach = pick(step.branchReach, next());
+      const swing = (next() - 0.5) * reach;
+      const into =
+        side === 0 ? { x: from.x + swing, y: from.y + reach } : side === 1 ? { x: from.x - reach, y: from.y + swing } : side === 2 ? { x: from.x + swing, y: from.y - reach } : { x: from.x + reach, y: from.y + swing };
+      lines.push(jagged(from, into, 0.32, 3, next));
+    }
+    for (const line of lines)
+      for (const p of line) {
+        p.x = Math.max(1, Math.min(w - 1, p.x));
+        p.y = Math.max(1, Math.min(h - 1, p.y));
+      }
+    return lines;
+  };
+  let lines = build();
+  for (let tries = 0; tries < 6 && lines.some((l) => overlaps(l, keep, 6)); tries++) lines = build();
+  // Still crossing the word: keep each line only up to its first point near it (and drop forks that start there).
+  if (lines.some((l) => overlaps(l, keep, 6))) {
+    lines = lines
+      .map((l) => {
+        const cut = l.findIndex((p) => overlaps([p], keep, 6));
+        return cut < 0 ? l : l.slice(0, cut);
+      })
+      .filter((l) => l.length >= 2);
   }
-  // Every point inside the frame.
-  for (const line of lines) for (const p of line) {
-    p.x = Math.max(1, Math.min(w - 1, p.x));
-    p.y = Math.max(1, Math.min(h - 1, p.y));
-  }
-  return { lines, ms: 150 + Math.floor(next() * 120) };
+  return { lines, ms: Math.round(pick(step.ms, next())) };
 }
 
-/** The wait before the next strike, ms: irregular, quicker at the top level. */
-export function crackleGap(seed: number, top: boolean): number {
+/** The wait before the next strike, ms: irregular, by the step. */
+export function crackleGap(seed: number, step: CrackleStep = CRACKLE_STEPS.overload): number {
   const next = crackleRng(seed ^ 0x5bd1e995);
-  return top ? 70 + Math.floor(next() * 190) : 160 + Math.floor(next() * 300);
+  return Math.round(pick(step.gap, next()));
 }
-
-/** Strikes alive at once at most. */
-export const CRACKLE_MAX = 3;
