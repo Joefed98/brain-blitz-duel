@@ -15,7 +15,7 @@ const [origin, out, tag] = process.argv.slice(2);
       await page.waitForTimeout(600);
       // The section lists every game's sounds (30,000 px): the top is Lane D's groups, then the November sounds.
       const box = await target.boundingBox();
-      await page.screenshot({ path: `${out}/sounds-gallery-${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: Math.min(h, 700) }, fullPage: true });
+      await page.screenshot({ path: `${out}/sounds-gallery-${w}x${h}-${scheme}-${tag}.png`, clip: { x: 0, y: box.y + (await page.evaluate(() => window.scrollY)), width: w, height: Math.min(h, 1000) }, fullPage: true });
       await ctx.close();
     }
   }
