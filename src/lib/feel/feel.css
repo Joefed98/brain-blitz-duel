@@ -10,3 +10,90 @@
   height: 12px;
   border-radius: var(--jz-round);
 }
+
+/*
+ * The combo's look (PR C2; components/fx/ComboCharge.tsx), on the effects layer over the play area, pointer-events none.
+ * The frame charges up level by level: faint cyan, stronger, then the bolt motif's arcs (drawn by the component). Only
+ * opacity changes, through a short transition: under reduced motion the global rule cuts it, so the glow steps.
+ */
+.feel-combo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Over the play area, as the effects layer beside it (.fx-layer, z-index 30). */
+  z-index: 30;
+  overflow: hidden;
+}
+.feel-frame {
+  position: absolute;
+  pointer-events: none;
+  /* The arcs crackle inside the play area only: never over the header or past the thumb row. */
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  opacity: 0;
+  transition: opacity var(--jz-dur-select) var(--jz-ease);
+}
+.feel-frame-glow,
+.feel-frame-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--jz-radius-sm);
+  transition: opacity var(--jz-dur-select) var(--jz-ease);
+}
+.feel-frame-glow {
+  box-shadow: inset 0 0 26px 4px color-mix(in srgb, var(--jz-cyan) 55%, transparent);
+  opacity: 0.6;
+}
+.feel-frame-edge {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), inset 0 0 8px 1px color-mix(in srgb, var(--jz-cyan) 70%, transparent);
+  opacity: 0;
+}
+.feel-frame[data-level="1"] {
+  opacity: 0.45;
+}
+.feel-frame[data-level="2"] {
+  opacity: 0.75;
+}
+.feel-frame[data-level="2"] .feel-frame-edge {
+  opacity: 0.45;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) {
+  opacity: 1;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) .feel-frame-glow {
+  opacity: 1;
+}
+.feel-frame:is([data-level="3"], [data-level="4"]) .feel-frame-edge {
+  opacity: 0.8;
+}
+
+/* A milestone's callout: the word bursts across the upper play area (its place and size set per moment), see-through. */
+.feel-callout {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--jz-font);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.feel-callout-times {
+  font-size: 0.42em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--jz-cyan);
+  text-shadow: 0 1px 6px var(--jz-bg);
+}
+.feel-callout-word {
+  font-size: 1em;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: var(--jz-gold);
+  text-shadow: 0 2px 0 var(--jz-bg), 0 0 14px color-mix(in srgb, var(--jz-gold) 55%, transparent);
+}
