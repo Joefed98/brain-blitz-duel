@@ -272,7 +272,7 @@
       "w": 390,
       "h": 673
     },
-    "strikes": 3,
+    "strikes": 4,
     "level": "4"
   },
   "breaker-390x844-light-after-x3": {
@@ -364,7 +364,7 @@
       "w": 390,
       "h": 673
     },
-    "strikes": 3,
+    "strikes": 5,
     "level": "4"
   },
   "breaker-1366x768-dark-after-x3": {
@@ -548,7 +548,7 @@
       "w": 314,
       "h": 541
     },
-    "strikes": 3,
+    "strikes": 4,
     "level": "4"
   },
   "skyline-375x667-light-after-x3": {
@@ -1169,7 +1169,76 @@
       "w": 320,
       "h": 478
     },
-    "strikes": 2,
+    "strikes": 3,
     "level": "3"
+  },
+  "matchup-375x667-dark-after-x12": {
+    "word": "LIGHTNING",
+    "callout": {
+      "x": 74,
+      "y": 109,
+      "w": 228,
+      "h": 35
+    },
+    "arena": {
+      "x": 27,
+      "y": 60,
+      "w": 320,
+      "h": 591
+    },
+    "frame": {
+      "x": 27,
+      "y": 90,
+      "w": 320,
+      "h": 478
+    },
+    "strikes": 4,
+    "level": "4"
+  },
+  "tripeaks-375x667-dark-after-x12": {
+    "word": "LIGHTNING",
+    "callout": {
+      "x": 74,
+      "y": 582,
+      "w": 228,
+      "h": 35
+    },
+    "arena": {
+      "x": 29,
+      "y": 60,
+      "w": 317,
+      "h": 591
+    },
+    "frame": {
+      "x": 29,
+      "y": 98,
+      "w": 317,
+      "h": 553
+    },
+    "strikes": 4,
+    "level": "4"
+  },
+  "numhunt-375x667-dark-after-x12": {
+    "word": "LIGHTNING",
+    "callout": {
+      "x": 61,
+      "y": 401,
+      "w": 254,
+      "h": 39
+    },
+    "arena": {
+      "x": 12,
+      "y": 184,
+      "w": 351,
+      "h": 457
+    },
+    "frame": {
+      "x": 12,
+      "y": 184,
+      "w": 351,
+      "h": 457
+    },
+    "strikes": 3,
+    "level": "4"
   }
 }
