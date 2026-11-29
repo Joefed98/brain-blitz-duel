@@ -173,8 +173,7 @@
 
 /*
  * The shared screen edge (PR C6; lib/feel/edge.ts, components/fx/ScreenEdge.tsx): every edge flash and beat, lane B's
- * GO included, on one box: the screen's sides and bottom and the top just below the game header (the game column on a
- * computer). A fine glow: a thin line and a glow about 16 px deep (a flash a little stronger); the middle untouched.
+ * GO included, on one box: round the whole screen, over the header too (the game column on a computer). A fine glow: a thin line and a glow about 16 px deep (a flash a little stronger); the middle untouched.
  */
 .feel-edge-layer {
   position: absolute;

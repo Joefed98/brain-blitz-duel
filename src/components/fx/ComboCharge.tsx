@@ -14,8 +14,8 @@ import { prefersReducedMotion } from "@/lib/motion";
  * FxLayer, drawn over the live round's play area (`[data-game-stage] [data-game-arena]`), never over the header, the
  * score or the thumb row, pointer-events none, and only on a live board (lib/feel/live.ts):
  *
- *  - the frame charges up: the shared screen edge (PR C6, lib/feel/edge.ts: the screen's sides and bottom and the top
- *    just below the header; the game column on a computer) glows, a fine glow, faint cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
+ *  - the frame charges up: the shared screen edge (PR C6, lib/feel/edge.ts: round the whole screen, the game column on
+ *    a computer) glows, a fine glow, faint cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
  *    thin, jagged, irregular strikes with a strong glow, each on a different edge than the last, flickering briefly
  *    and redrawn; ×12 steps up to bigger, more frequent gold strikes; never over the callout word); a broken combo
  *    drains it with a quick fizz;

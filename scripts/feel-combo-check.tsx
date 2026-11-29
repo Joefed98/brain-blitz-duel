@@ -7,7 +7,7 @@
  *     the pilots'), a run's end drains, and Ascend's wrong tap breaks its combo through the kit.
  *  3. The look (Joe's review of 29 Nov 2026): every pilot's callout anchor sits in its play area, clear of the game's
  *     scoreboard rows, and every word fits on one line at the burst's peak on a 375 px phone; the charge glows on the
- *     shared screen edge (PR C6: the screen's sides and bottom, the top just below the game header); the crackle is jagged and irregular (no saw-tooth), reaches a good way and forks often,
+ *     shared screen edge (PR C6: round the whole screen, the top over the header); the crackle is jagged and irregular (no saw-tooth), reaches a good way and forks often,
  *     steps up clearly at ×12, rotates round all four edges (never the same twice running) at random spots, stays
  *     inside the frame and off the callout word, flickers briefly and is redrawn at irregular gaps; the callout's gold lettering has a dark outline, a soft dark glow and a
  *     faint dark band. ComboCharge in happy-dom (React): no markup at all until a live combo moment and none off a
@@ -247,7 +247,7 @@ const callouts = () => played.filter((p) => (p.el as HTMLElement).classList.cont
 played.length = 0;
 await act(async () => C.setCombo("skyline", 3));
 {
-  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === "60px" && frameEl()?.style.left === "0px" && frameEl()?.style.width === "375px" && frameEl()?.style.height === "607px", `×3: the charge glows on the shared screen edge, the top just below the header (top ${frameEl()?.style.top}, ${frameEl()?.style.width} × ${frameEl()?.style.height})`);
+  check(frameEl()?.dataset["level"] === "1" && frameEl()?.style.top === "0px" && frameEl()?.style.left === "0px" && frameEl()?.style.width === "375px" && frameEl()?.style.height === "667px", `×3: the charge glows on the shared screen edge, round the whole screen (top ${frameEl()?.style.top}, ${frameEl()?.style.width} × ${frameEl()?.style.height})`);
   const c = mount.querySelector<HTMLElement>(".feel-callout");
   const p = calloutPlace(BOXES["arena"]!, "CHARGED", P.FEEL_PILOT_LOOK.skyline);
   check(Math.abs(parseFloat(c?.style.top ?? "0") - p.y) < 0.5, `×3: the callout at High Rise's anchor (${c?.style.top})`);

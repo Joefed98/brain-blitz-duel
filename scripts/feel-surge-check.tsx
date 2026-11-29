@@ -150,7 +150,7 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   document.body.innerHTML = "";
   const r = await round({ pilot: "skyline", live: true });
   const edge = r.pulses[0]?.el as HTMLElement | undefined;
-  check(!!edge && edge.style.left === "0px" && edge.style.top === "60px" && edge.style.width === "375px" && edge.style.height === "607px", "the beat runs on the shared screen edge: the screen's sides and bottom, the top just below the header");
+  check(!!edge && edge.style.left === "0px" && edge.style.top === "0px" && edge.style.width === "375px" && edge.style.height === "667px", "the beat runs on the shared screen edge, round the whole screen");
   check(edge?.dataset["tone"] === "red", "with no charge: the red beat");
   check((r.flashes[0]?.el as HTMLElement | undefined)?.dataset["tone"] === "gold", "the 10 s flash is gold");
 }

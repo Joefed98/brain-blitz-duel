@@ -2,9 +2,8 @@
  * The game-feel kit, PR C6 (lane C, 29 Nov 2026): one shared screen edge for every edge effect, and its API for lane B.
  * Presentation only (happy-dom, React, Element.animate mocked).
  *
- *  1. Where it runs (edgeRect): on a phone or tablet the screen's own edges, left, right and bottom, and the top just
- *     below the game header (the header and its score clear); with no header, the play stage's top; on a computer the
- *     game column (the stage's box), below the header where there is one.
+ *  1. Where it runs (edgeRect; Joe's amendment of 29 Nov 2026): a full rectangle round the whole screen on a phone or
+ *     tablet, the top over the header and its score; on a computer a full rectangle round the game column (the stage).
  *  2. The API: `edgeFlash(tone, kind)`, tone "gold" | "green" | "red" | "cyan", kind "flash" (default) | "beat". Lane B's
  *     green GO flash draws through the same layer; a flash is strong and gone within its second; a beat subtle, peaking
  *     18 % in; nothing in an intro demo or a replay; no markup before the first call or 2 s after the last.
@@ -72,10 +71,9 @@ const { createRoot } = await import("react-dom/client");
 /* 1. where it runs */
 const R = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-check(same(E.edgeRect(R(0, 0, 375, 667), R(0, 0, 375, 60), R(0, 60, 375, 607), false), { x: 0, y: 60, w: 375, h: 607 }), "a phone: the screen's sides and bottom, the top just below the header");
-check(same(E.edgeRect(R(0, 0, 390, 844), null, R(0, 100, 390, 744), false), { x: 0, y: 100, w: 390, h: 744 }), "no header: the top at the play stage's top");
-check(same(E.edgeRect(R(0, 0, 1366, 768), null, R(493, 0, 420, 768), true), { x: 493, y: 0, w: 420, h: 768 }), "a computer: the game column (the stage's box), full height with no header");
-check(same(E.edgeRect(R(0, 0, 1366, 768), R(400, 0, 600, 56), R(493, 20, 420, 748), true), { x: 493, y: 56, w: 420, h: 712 }), "a computer with a header: the column below it");
+check(same(E.edgeRect(R(0, 0, 375, 667), R(0, 60, 375, 607), false), { x: 0, y: 0, w: 375, h: 667 }), "a phone: round the whole screen, the top over the header");
+check(same(E.edgeRect(R(0, 0, 390, 844), null, false), { x: 0, y: 0, w: 390, h: 844 }), "no stage either: still the whole screen");
+check(same(E.edgeRect(R(0, 0, 1366, 768), R(493, 20, 420, 748), true), { x: 493, y: 20, w: 420, h: 748 }), "a computer: a full rectangle round the game column, top included");
 
 /* 2. the API, through the real layer */
 document.body.innerHTML = `<div data-box="layer" id="layer"></div><div id="mount"></div><div data-game-frame-header data-box="header"></div><div data-game-stage data-box="stage"></div>`;
@@ -86,7 +84,7 @@ check(mount.innerHTML === "", "no markup before the first call");
 played.length = 0;
 await act(async () => E.edgeFlash("green"));
 const flash = mount.querySelector<HTMLElement>(".feel-edge-flash");
-check(flash?.dataset["tone"] === "green" && flash.style.top === "60px" && flash.style.height === "607px" && flash.style.width === "375px", "lane B's GO: edgeFlash(\"green\") flashes green on the shared edge");
+check(flash?.dataset["tone"] === "green" && flash.style.top === "0px" && flash.style.height === "667px" && flash.style.width === "375px", "lane B's GO: edgeFlash(\"green\") flashes green round the whole screen");
 const f = played.find((p) => p.el === flash);
 check(!!f && f.frames.some((k) => k.opacity === 1) && f.frames.at(-1)?.opacity === 0 && (f.options.duration as number) < 1000, "a flash is strong and gone within its second");
 played.length = 0;

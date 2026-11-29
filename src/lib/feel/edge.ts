@@ -2,12 +2,12 @@
  * The screen edge (lane C, PR C6, Joe's change of 29 Nov 2026): one shared, fine edge glow for every edge effect: the
  * combo's charge and crackle (C2), the last ten seconds' gold flash and red beat (C4), and lane B's green GO flash.
  *
- * Where it runs:
- *  - a phone or tablet: the screen's own edges, left, right and bottom, and across the top just below the game header
- *    (`[data-game-frame-header]`), so the header and its score stay clear;
- *  - a computer (`[data-layout="desktop"]`): the game column (the live round's `[data-game-stage]`), below the header
- *    where there is one: the side panels and the rail are their own UI, and a glow round the whole window would sit on
- *    them, far from the play.
+ * Where it runs (Joe's amendment, 29 Nov 2026: a full rectangle, never cut off under the header):
+ *  - a phone or tablet: round the whole screen, all four edges, the top running over the header and its score (the glow
+ *    is fine, about 16 px deep at most, so the header text and the score stay readable through it);
+ *  - a computer (`[data-layout="desktop"]`): a full rectangle round the game column (the live round's
+ *    `[data-game-stage]`): the side panels and the rail are their own UI, and a glow round the whole window would sit
+ *    on them, far from the play.
  *
  * The API (for lane B and the kit): `edgeFlash(tone, kind)`.
  *  - tone: "gold" | "green" | "red" | "cyan";
@@ -50,22 +50,17 @@ export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash"): void {
   for (const fn of listeners) fn({ tone, kind, n: count });
 }
 
-/** The edge's box in the layer's own pixels (see the header). */
-export function edgeRect(layer: Rect, header: Rect | null, stage: Rect | null, desktop: boolean): EdgeBox {
-  if (desktop && stage) {
-    const top = Math.max(stage.top, header?.bottom ?? stage.top);
-    return { x: stage.left - layer.left, y: top - layer.top, w: stage.width, h: Math.max(0, stage.bottom - top) };
-  }
-  const top = Math.max(layer.top, header?.bottom ?? stage?.top ?? layer.top);
-  return { x: 0, y: top - layer.top, w: layer.width, h: Math.max(0, layer.bottom - top) };
+/** The edge's box in the layer's own pixels (see the header): the whole layer, or on a computer the game column. */
+export function edgeRect(layer: Rect, stage: Rect | null, desktop: boolean): EdgeBox {
+  if (desktop && stage) return { x: stage.left - layer.left, y: stage.top - layer.top, w: stage.width, h: stage.height };
+  return { x: 0, y: 0, w: layer.width, h: layer.height };
 }
 
 /** The edge's box for the page as it is, relative to `layer` (FxLayer's layer), or null with no layer. */
 export function edgeBox(layer: HTMLElement | null): EdgeBox | null {
   if (!layer || typeof document === "undefined") return null;
-  const header = document.querySelector("[data-game-frame-header]");
   const stage = document.querySelector("[data-game-stage]");
   const desktop = !!(layer.closest('[data-layout="desktop"]') ?? document.querySelector('[data-layout="desktop"]'));
-  const b = edgeRect(layer.getBoundingClientRect(), header?.getBoundingClientRect() ?? null, stage?.getBoundingClientRect() ?? null, desktop);
+  const b = edgeRect(layer.getBoundingClientRect(), stage?.getBoundingClientRect() ?? null, desktop);
   return b.w > 20 && b.h > 20 ? b : null;
 }
