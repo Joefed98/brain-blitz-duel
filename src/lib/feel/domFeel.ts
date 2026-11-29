@@ -5,6 +5,7 @@
  * switch's calm variant get none. Only on a live board (live.ts).
  */
 import { breakCombo, setCombo } from "./combo";
+import { installChargeHaptics } from "./feelHaptics";
 import { feelLive } from "./live";
 import { domPilotOf } from "./pilot";
 
@@ -30,7 +31,8 @@ export function domComboFeel(
 ): number | null {
   const game = domPilotOf(el);
   if (!game || !feelLive(el)) return null;
-  // The combo the milestone callouts and the charging frame follow (PR C2; combo.ts).
+  // The combo the milestone callouts and the charging frame follow (PR C2; combo.ts), and its charge ramp (PR C3).
+  installChargeHaptics();
   setCombo(game, count);
   const n = domComboStreaks(variant);
   if (n > 0) burst(el, n);

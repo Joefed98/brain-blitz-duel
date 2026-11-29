@@ -5,6 +5,7 @@ import { signatureArcadeRunOver } from "./signature";
 import { isFeelPilot } from "@/lib/feel/pilot";
 import { noteRunEnd } from "@/lib/feel/runEnd";
 import { comboFrame } from "@/lib/feel/combo";
+import { installChargeHaptics, tenseFrame } from "@/lib/feel/feelHaptics";
 
 /** HUD-only observer, called after a frame advances. Does not inspect inputs or score. */
 export function arcadeFeedback(
@@ -17,6 +18,8 @@ export function arcadeFeedback(
   } = {},
 ) {
   const comboCue = options.combo !== false;
+  // The charge ramp on the combo's top milestones (the game-feel pilot; installed once).
+  if (options.game && isFeelPilot(options.game)) installChargeHaptics();
   let previousCombo = 0;
   let previousCascades = 0;
   let finished = false;
@@ -29,7 +32,11 @@ export function arcadeFeedback(
     // Success-effect cues first: a cue with a file may stand in for the generic combo or complete sound.
     const quiet = options.game ? momentFrame(options.game, state as { tick: number }) : null;
     // The game-feel pilot (lane C): the combo the milestone callouts and the charging frame follow (lib/feel/combo.ts).
-    if (options.game && isFeelPilot(options.game)) comboFrame(options.game, state, over);
+    if (options.game && isFeelPilot(options.game)) {
+      comboFrame(options.game, state, over);
+      // The heartbeat on a tense run's last life (lib/feel/feelHaptics.ts).
+      tenseFrame(options.game, state, over);
+    }
     const tick = (state as { tick?: number }).tick ?? 0;
     if (quiet?.has("complete")) finishCueTick = tick;
     const s = state as Record<string, unknown>;
