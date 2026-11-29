@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useReducedMotion } from "@/lib/motion";
 import { fx } from "@/lib/fx";
-import { BAR_SECONDS_FROM_MS, clockText, useTimerLook } from "@/lib/gameFrame/headerStyle";
+import { useTimerLook } from "@/lib/gameFrame/headerStyle";
+import { timerStep } from "@/lib/gameFrame/timerColour";
 import { stopWarning10, playVoice, playWarningTick } from "@/lib/sound";
+import "@/components/frame/timer.css";
 
 interface TimerBarProps {
   msRemaining: number;
@@ -32,7 +34,6 @@ export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
   const seconds = Math.ceil(remaining / 1000);
   const progress = Math.max(0, Math.min(1, (smooth ? remaining : seconds * 1000) / limit));
   const finalTen = active && remaining > 0 && remaining <= 10_000;
-  const critical = finalTen;
   const warned10 = useRef(false);
   const warnSecond = useRef<number | null>(null);
   useEffect(() => {
@@ -69,46 +70,34 @@ export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
   useEffect(() => () => stopWarning10(), []);
   // The look is the player's game timer (Settings → Appearance; lib/gameFrame/headerStyle.ts), in the header or larger
   // in the arena's side panel (TimerLookContext). The sounds, warnings, role and spoken label are the same in every look.
+  // Stage 2a PR 1 (29 Nov 2026): every look is colour only, no numbers, in the timer's five colours (lib/gameFrame/
+  // timerColour.ts); the last ten seconds pulse the fill, and with reduced motion hold a steady red (components/frame/timer.css).
   const look = useTimerLook();
+  const step = timerStep(remaining, limit);
   const fill = { transform: `scaleX(${progress})` };
-  const classes = `game-timer ${finalTen && !reduced ? "fx-timer-pulse" : ""} ${critical ? "fx-timer-critical" : ""}`;
   const label = `${seconds} seconds remaining`;
+  // The hooks every look carries: look, place, step and (live, last ten seconds, motion allowed) the pulse.
+  const pulse = finalTen && !reduced ? "" : undefined;
+  const sliding = reduced || !smooth ? "" : " is-smooth";
   if (look.kind === "bar") {
-    // The bar alone; its seconds appear in the last ten, as it turns red. The label carries the time throughout.
-    const showSeconds = remaining > 0 && remaining <= BAR_SECONDS_FROM_MS;
     return (
-      <div ref={root} data-timer-look="bar" data-timer-place={look.place} className={showSeconds && !critical ? `${classes} fx-timer-critical` : classes} aria-label={label} role="timer">
+      <div ref={root} className="game-timer" data-timer-look="bar" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">
         <span aria-hidden="true" className="game-timer-bar">
-          <span className={`game-timer-bar-fill${reduced || !smooth ? "" : " is-smooth"}`} style={fill} />
+          <span className={`game-timer-bar-fill${sliding}`} style={fill} />
         </span>
-        {showSeconds ? (
-          <span aria-hidden="true" className="game-timer-seconds">
-            {seconds}
-          </span>
-        ) : null}
       </div>
     );
   }
   if (look.kind === "chip") {
     return (
-      <div ref={root} data-timer-look="chip" data-timer-place={look.place} className={classes} aria-label={label} role="timer">
-        <span aria-hidden="true" className={`game-timer-chip-fill${reduced || !smooth ? "" : " is-smooth"}`} style={fill} />
-        <span aria-hidden="true" className="game-timer-seconds">
-          {clockText(seconds)}
-        </span>
+      <div ref={root} className="game-timer" data-timer-look="chip" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">
+        <span aria-hidden="true" className={`game-timer-chip-fill${sliding}`} style={fill} />
       </div>
     );
   }
   return (
-    <div
-      ref={root}
-      data-timer-look="ring"
-      data-timer-place={look.place}
-      className={classes}
-      aria-label={`${seconds} seconds remaining`}
-      role="timer"
-    >
-      <svg key={seconds} viewBox="0 0 48 48" className="game-timer-ring fx-timer-ring" aria-hidden="true">
+    <div ref={root} className="game-timer" data-timer-look="ring" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">
+      <svg viewBox="0 0 48 48" className="game-timer-ring" aria-hidden="true">
         <circle cx="24" cy="24" r="22" className="timer-ring-track" />
         <circle
           cx="24"
@@ -118,16 +107,9 @@ export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
           strokeDasharray="100"
           strokeDashoffset={100 - progress * 100}
           transform="rotate(-90 24 24)"
-          className={
-            reduced || !smooth
-              ? "timer-ring-fill"
-              : "timer-ring-fill transition-[stroke-dashoffset] duration-100"
-          }
+          className={`timer-ring-fill${sliding}`}
         />
       </svg>
-      <span key={`digit-${seconds}`} className="game-timer-seconds">
-        {seconds}
-      </span>
     </div>
   );
 }

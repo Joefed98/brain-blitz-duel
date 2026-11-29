@@ -53,6 +53,7 @@ export function TierLadder({ rank, rungs }: { rank: RankView | null; rungs: read
                   size={56}
                   marker={false}
                   label={r.name}
+                  top500={r.tier === "top500"}
                 />
                 <span className="rt-tier-text">
                   <span className="rt-tier-name" data-one-line>
