@@ -1,0 +1,22 @@
+/**
+ * Lane D's placeholder sounds (stage 11, docs/sound-cues/joe-sound-list.md), for the sounds gallery on /dev-design: each
+ * file with its slot, what it is, its length and its size. `scripts/ui-sounds-check.ts` proves the figures against the
+ * files and the manifest. Each PR appends its own sounds.
+ */
+export interface LaneDSound {
+  group: string;
+  slot: string;
+  label: string;
+  what: string;
+  file: string;
+  ms: number;
+  bytes: number;
+}
+
+export const LANE_D_SOUNDS: readonly LaneDSound[] = [
+  { group: "UI sounds", slot: "shared.ui.tap", label: "tap", what: "a tap on any chrome control", file: "shared.ui.tap.mp3", ms: 60, bytes: 1063 },
+  { group: "UI sounds", slot: "shared.ui.on", label: "switch on", what: "a switch turns on", file: "shared.ui.on.mp3", ms: 110, bytes: 1481 },
+  { group: "UI sounds", slot: "shared.ui.off", label: "switch off", what: "a switch turns off", file: "shared.ui.off.mp3", ms: 110, bytes: 1481 },
+  { group: "UI sounds", slot: "shared.ui.confirm", label: "confirm", what: "a gold button", file: "shared.ui.confirm.mp3", ms: 130, bytes: 1481 },
+  { group: "UI sounds", slot: "shared.ui.error", label: "error", what: "an error toast", file: "shared.ui.error.mp3", ms: 130, bytes: 1481 },
+];

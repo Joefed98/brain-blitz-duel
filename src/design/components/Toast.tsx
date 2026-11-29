@@ -1,4 +1,6 @@
-import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useEffect, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+
+import { playUiSound } from "@/lib/sound/uiSounds";
 
 /**
  * A toast (DESIGN.md section 5): a surface strip with a 3 px edge in its tone, `info` (grey), `live`
@@ -12,6 +14,10 @@ type AsButton = { as: "button"; tone?: Tone; children: ReactNode } & ButtonHTMLA
 
 export const Toast = forwardRef<HTMLElement, AsDiv | AsButton>(function Toast(props, ref) {
   const { as = "div", tone = "info", className, ...rest } = props as unknown as { as?: "div" | "button"; tone?: Tone; className?: string } & Record<string, unknown>;
+  // An error toast sounds once as it appears (the UI error sound, Lane D; silent with sound off).
+  useEffect(() => {
+    if (tone === "error") playUiSound("error");
+  }, [tone]);
   const shared = {
     "data-jz": "toast",
     "data-tone": tone,
