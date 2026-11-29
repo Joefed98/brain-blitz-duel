@@ -344,7 +344,7 @@ strip under the board given back). A long list (Gemstone's) is two columns of sm
 
 A computer setting, per game, off by default: **Board: Upright | Landscape** in the arena's Controls card (or its
 Controls tab) and **Landscape board** in the game menu, for a game whose desktop entry (`desktopModes.ts`) has a
-`landscape` field; today Meteor alone (`landscape: { keys: "all" }`). Kept on the device (`duelz-landscape:v1`, the ids
+`landscape` field; today Meteor (`landscape: { keys: "all" }`) and Crazy Golf (`landscape: {}`, no turning keys). Kept on the device (`duelz-landscape:v1`, the ids
 switched on). Computers only: PhoneShell turns a board only on the desktop layout's game screen, never a phone or a
 tablet (a sideways tablet keeps the upright arena), and only while the round is live (intros, reveals and replays stay
 upright). Allowed in every mode (practice, rooms, the Daily, challenges, rated play, tournaments): it changes nothing
@@ -412,6 +412,48 @@ and 16.9 ms, turned 16.7 and 16.7 ms.
    cards with the Upright choice on screen; a phone and a sideways tablet with landscape stored on are never turned.
 
 The brief's third proof, arcade-self-replay-check staying green, is that check's own run.
+
+### Crazy Golf on the landscape board (lane F, PR 3b, 29 Nov 2026; Joe: yes, 29 Nov 2026)
+
+`minigolf: { mode: "tall", landscape: {} }`: offered with **no turning keys** (`landscape.keys` is now optional in
+`desktopModes.ts`; `screenKeys` turns the keys listed only when the entry names some). Aim left and right turn the aim
+the same way on screen whatever the board's orientation, and up and down set a power, not a direction, so ← → aim and
+↑ ↓ power are as on the upright board. Same course, view (390 × 720), deal, rules and scoring; presentation and input
+mapping only.
+
+- **The pull:** `ArcadeCanvasStage` already hands a stage its pointer in the world's own points (`arenaPointer`, the
+  inverse turn in a rotor, then `arcadeWorldPoint`), which is `arenaDelta`'s vector part applied to both ends of the
+  drag. The stage's pull, shot fields and aim keys are one pure module, `src/lib/arcade/golfAim.ts` (`golfPull`,
+  `golfShotFields`, `golfAimOfKey`), which the stage and landscape-check both call.
+- **Text is never drawn rotated:** the stage draws inside `withUprightText`. The HUD's two chips ("Hole 1 of 5 · Par 4",
+  "Stroke 1 of 7") are never drawn in a turned world: `drawMinigolfPlay(…, hudInPanel)` notes their values (`Hole`,
+  `Stroke`) for the panel's This run card, or the corner under the timer with the panels hidden. The power pill's
+  backing is turned back about its centre (`MinigolfAim.turn`, the text by the wrapper) so it lies flat.
+- **Outside the rotor:** the Putt / Chip switch is the stage's footer, upright under the board.
+- **No HUD band:** golf has none, and a turned board may not declare one.
+- **Scale** (CSS px per world unit, upright against turned): 1366×768 0.96 → 1.34 (panels shown), 0.96 → 1.67 (hidden);
+  1440×900 1.14 → 1.45; 1920×1080 1.39 → 1.67. A phone (375×667, 0.74) is not turned.
+- **Frame times** (28 Nov 2026 session container, headless Chromium, mean frame of 6 s plays, three runs; DPR 1 first,
+  then DPR 2 where this container draws in software): 1920×1080 upright 16.6 to 16.8 ms, turned 16.7 to 17.0 ms, panels
+  shown or hidden; DPR 2 upright 16.7 to 18.7, turned 17.1 to 23.2 (the first play of a page is the slowest);
+  1440×900 DPR 1 16.6 to 17.1 both ways, DPR 2 upright 16.6 to 18.2, turned 16.7 to 19.3.
+- **Proofs** (`landscape-check` sections 6 to 10, appended after Meteor's, whose lines are untouched except the one
+  offered-games list, which needs a game added: proposal branch):
+  6. the setting, and that no key turns; 7. **29 recorded runs** (replay-runs.json, crazy-golf-demos.json,
+  d6-levels-legacy.json.gz: every revision and level there; 559 shots): a drag can only reach integer world points while
+  the recorded shots are keyboard and bot shots with exact directions, so each shot is played as its nearest drag, on
+  boards of five sizes and places, upright and turned, through the stage's own chain: identical payloads, identical log
+  bytes, end state and score for both players (81 shots too short for any drag are keyboard-only, which no turn touches);
+  8. **300 seeded scripts** of intended shots (2,143: drags of every direction and length, and aim keys): byte-identical
+  upright and turned; 9. **every one of the five holes drawn turned** (370 frames of recorded runs, with the aim pill and
+  the effects' pops): every text upright on screen, no HUD chip in the world, the unturned frames pixel-identical through
+  the wrapper; 10. the real stage in Chromium at 1440×900, 1366×768 and 1920×1080: the same keys and four pulls queue the
+  same shots as the upright board, the turned board is never smaller, the Putt / Chip switch is upright outside the
+  rotor, Hole and Stroke are in the panel (and the corner when hidden), a phone and a sideways tablet are never turned.
+  arcade-self-replay-check is that check's own run.
+- **Windmill sails** (hole 1, turned at 1366×768, a third of a second apart): `screenshots/desktop-size-pr3b/
+  minigolf-1366x768-turned-sails-1..3.webp`. Every hole's scene is the same terrace (`paintMinigolfScene`, hole-independent),
+  so there is no per-hole repaint to miss; section 9 draws all five holes turned.
 
 ## Decisions for Joe
 
