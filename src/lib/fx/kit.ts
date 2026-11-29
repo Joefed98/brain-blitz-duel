@@ -35,6 +35,7 @@ import { demoHushed, playSound } from "@/lib/sound";
 import type { SoundId } from "./manifest";
 import { celebrationsOn } from "./celebrations";
 import { arcadeReducedEffects } from "./lowEnd";
+import { domComboFeel } from "@/lib/feel/domFeel";
 
 export type GameFxKind =
   | "tap"
@@ -378,6 +379,9 @@ export function gameFx(kind: GameFxKind, target: Element | null | undefined, opt
     if (options.delayMs) window.setTimeout(fire, options.delayMs);
     else fire();
   }
+  // The game-feel pilot (lane C, lib/feel/domFeel.ts): a pilot game's combo adds streak sparks. Nothing outside a
+  // live pilot board (Ascend today) changes.
+  if (kind === "combo" && options.inGame !== false) domComboFeel(el, plan.variant, (at, n) => sparks(at, n, "gold", "streak"));
   return animation;
 }
 
@@ -404,7 +408,7 @@ function particleLayer(): HTMLDivElement {
 }
 
 /** A few sparks from an element's centre: transform and opacity only, removed when done. */
-function sparks(el: Element, count: number, tone: "gold" | "loss"): void {
+function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" | "streak" = "dot"): void {
   const room = KIT_PARTICLE_LIMIT - alive;
   if (room <= 0) return;
   const box = el.getBoundingClientRect();
@@ -420,14 +424,19 @@ function sparks(el: Element, count: number, tone: "gold" | "loss"): void {
     // An even spread with a fixed twist: the same call draws the same sparks.
     const angle = (i / n) * Math.PI * 2 + 0.4;
     const r = reach * (0.7 + 0.3 * ((i * 7) % 5) / 4);
+    // A streak (the game-feel pilot; its size in lib/feel/feel.css): a thin line along its flight, further and faster.
+    const streak = shape === "streak";
+    if (streak) p.dataset["shape"] = "streak";
+    const turn = streak ? ` rotate(${((angle * 180) / Math.PI + 90).toFixed(1)}deg)` : "";
+    const far = streak ? r * 1.35 : r;
     host.appendChild(p);
     alive += 1;
     const anim = p.animate(
       [
-        { transform: `translate(${cx}px, ${cy}px) scale(1)`, opacity: 1 },
-        { transform: `translate(${cx + Math.cos(angle) * r}px, ${cy + Math.sin(angle) * r}px) scale(0.4)`, opacity: 0 },
+        { transform: `translate(${cx}px, ${cy}px)${turn} scale(1)`, opacity: 1 },
+        { transform: `translate(${cx + Math.cos(angle) * far}px, ${cy + Math.sin(angle) * far}px)${turn} scale(${streak ? "0.3, 1" : "0.4"})`, opacity: 0 },
       ],
-      { duration: 520, easing: "cubic-bezier(.2,.9,.25,1)" },
+      { duration: streak ? 380 : 520, easing: "cubic-bezier(.2,.9,.25,1)" },
     );
     const done = () => {
       if (!p.isConnected) return;

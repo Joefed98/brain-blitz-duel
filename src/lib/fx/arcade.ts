@@ -2,6 +2,8 @@ import { completeFx, fx, visualFx } from "./index";
 import { haptic } from "@/lib/haptics";
 import { momentFrame } from "./momentCues";
 import { signatureArcadeRunOver } from "./signature";
+import { isFeelPilot } from "@/lib/feel/pilot";
+import { noteRunEnd } from "@/lib/feel/runEnd";
 
 /** HUD-only observer, called after a frame advances. Does not inspect inputs or score. */
 export function arcadeFeedback(
@@ -47,6 +49,8 @@ export function arcadeFeedback(
       if (tick - finishCueTick <= 60) visualFx("onComplete");
       else if (ownCue) completeFx(ownCue);
       else fx.onComplete();
+      // The game-feel pilot (lane C): the run's end is the one moment the picture may hold (lib/feel/runEnd.ts).
+      if (options.game && isFeelPilot(options.game)) noteRunEnd(options.game);
       // The shared signature beat: arcade finish reached, or an open run of 120+.
       signatureArcadeRunOver(state);
       // Haptics (lib/haptics.ts): the round's buzzer (only on a live board; a life lost just before plays once).
