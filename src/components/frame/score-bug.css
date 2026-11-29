@@ -1,21 +1,25 @@
 /*
  * The score bug (stage 2a PR 2, 29 Nov 2026; components/frame/ScoreBug.tsx). The header's score block becomes a compact
  * panel: a navy plate behind the same label / number / note stack, so it reads as one piece. The plate's padding is taken
- * back out of its margins (6 px in on each side, 6 px out on the left and 2 px out on the right instead of the old 4 px
- * margin), so the block's footprint and everything beside it are exactly where they were. Colour tokens only.
+ * back out of its margins (4 px in on each side, 4 px out on the left and none on the right in place of the old 4 px right
+ * margin), so the block's box, its shrinking and everything beside it are exactly where they were (safe-area-screens-check
+ * holds the room header's items 8 px clear of the timer). In a one-on-one room, where the opponent's avatar takes the
+ * space beside the score, the block is drawn bare as before. Colour tokens only.
  */
 .game-frame-score[data-score-bug][data-score-place="header"] {
-  flex: none;
-  width: max-content;
-  margin-right: -2px;
-  margin-left: -6px;
-  padding: 1px 6px;
+  margin-right: 0;
+  margin-left: -4px;
+  padding: 1px 4px;
   border-radius: var(--jz-radius-md);
   background: var(--jz-surface-2);
 }
-
-/* The plate is as wide as what is in it (a three-digit total, "Best 132"), never narrower; its note keeps the old 88 px cap
-   (game-frame.css), so a long opponent name still ends in an ellipsis and the block's footprint is what it was. */
+.game-frame-right:has([data-frame-opponent]) .game-frame-score[data-score-bug][data-score-place="header"] {
+  margin-right: 4px;
+  margin-left: 0;
+  padding: 0;
+  background: none;
+}
+/* The note keeps the old 88 px cap (game-frame.css), so a long opponent name still ends in an ellipsis. */
 
 /* The arena's panel (the Cabinet's score card, the single panel): the number large and left-aligned. */
 .game-frame-score[data-score-bug][data-score-place="panel"] {
