@@ -44,6 +44,7 @@ import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
+import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -67,7 +68,7 @@ const GO_STRIKE_GRACE_MS = 600;
  * no scrolling and the picture stays readable. The box's size comes from the text
  * alone, never from the demo, so it is the same with a demo, while one loads and without.
  */
-const INTRO_VISUAL_MIN_PX = 110;
+const INTRO_VISUAL_MIN_PX = 170;
 const INTRO_COMPACT_STEPS = 2;
 
 interface RoundIntroProps {
@@ -126,6 +127,9 @@ export function RoundIntro({
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
   const savedPuzzleDemo = usePuzzleDemo(type);
+  // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
+  const [demoAspect, setDemoAspect] = useState<number | null>(null);
+  useLayoutEffect(() => setDemoAspect(null), [type]);
   const puzzleDemo = hasIntroDemo(type) ? null : savedPuzzleDemo;
   // Engine games play their demo once a recorded one is there; until then, and for good when it is
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
@@ -380,6 +384,15 @@ export function RoundIntro({
             <PuzzleInstructions
               short
               afterHow={<DesktopKeys type={type} />}
+              timeLine={
+                // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+                // (demo-intro-check judges its box); a screen reader still hears the sentence.
+                <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+                  <Icon name="timer" size={18} />
+                  <span className="sr-only">You have {seconds} seconds</span>
+                  <span aria-hidden="true">{seconds} s</span>
+                </p>
+              }
               type={type}
               level={puzzleLevel(puzzle)}
               puzzle={puzzle}
@@ -387,7 +400,7 @@ export function RoundIntro({
                 <IntroStage
                   key={type}
                   still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? puzzleDemo.log.w / puzzleDemo.log.h : null}
+                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
                   // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
                   // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
                   demo={
@@ -396,7 +409,7 @@ export function RoundIntro({
                       : arcadeDemo
                       ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
                       : puzzleDemo
-                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} />
+                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
                         : null
                   }
                 />
@@ -407,9 +420,6 @@ export function RoundIntro({
                 {introLine}
               </p>
             ) : null}
-            <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-              You have {seconds} seconds
-            </p>
           </div>
 
           {/* The footer: in a room the chat button, then the auto-start countdown as a ring in the category

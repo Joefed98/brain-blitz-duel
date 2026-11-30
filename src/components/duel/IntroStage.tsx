@@ -46,11 +46,12 @@ export function IntroStage({
   const demoW = showDemo ? Math.min(box.w, box.h * aspect!) : 0;
   const demoH = showDemo ? demoW / aspect! : 0;
   const playing = showDemo && ready;
-  // The tray (Polish batch R) hugs what shows: the still's scaled content, or the demo's box once it plays;
+  // The tray hugs what shows, to the pixel: the still's scaled content, or the demo's box once it plays;
   // the two cross-fade (opacity only), so nothing in the layout moves.
   const [stillSize, setStillSize] = useState({ w: 0, h: 0 });
   const tray = (w: number, h: number) => {
-    const pad = 10;
+    // The frame hugs what shows exactly (lane B, PR 2 follow-up): no padding round the still or the demo.
+    const pad = 0;
     const tw = Math.min(box.w, w + pad * 2);
     const th = Math.min(box.h, h + pad * 2);
     return { left: (box.w - tw) / 2, top: (box.h - th) / 2, width: tw, height: th };
