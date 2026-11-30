@@ -10,10 +10,9 @@ export const GO_RELEASE_GRACE_MS = 600;
 /**
  * Releases GO at the countdown's end (lane B, 29 Nov 2026). Timed as RoundIntro's GO strike and haptic: a timer to
  * `INTRO_MS` on the shared clock (read at the effect, not from the screen's tick), and if the intro unmounts just before it (the round took over a moment early) the
- * release still happens. `withSurge` adds the motifs' full-screen surge: the final round's alone (PR 4); a normal round
- * keeps the game visible throughout. It only observes the clock: the round's start is untouched and nothing here delays it.
+ * release still happens. `final` (the room's last round, PR 4) gives the same GO a bigger bolt burst; no round has a full-screen surge. It only observes the clock: the round's start is untouched and nothing here delays it.
  */
-export function useGoRelease(counting: boolean, startedAt: number, on: boolean, withSurge = false): void {
+export function useGoRelease(counting: boolean, startedAt: number, on: boolean, final = false): void {
   useEffect(() => {
     if (!counting || !on) return;
     // The shared clock itself, not the screen's last tick (which can be up to a tick old): GO lands on INTRO_MS.
@@ -23,12 +22,12 @@ export function useGoRelease(counting: boolean, startedAt: number, on: boolean, 
     const fire = () => {
       if (fired) return;
       fired = true;
-      releaseGo({ surge: withSurge });
+      releaseGo({ final });
     };
     const timer = window.setTimeout(fire, delay);
     return () => {
       window.clearTimeout(timer);
       if (at - Date.now() < GO_RELEASE_GRACE_MS) fire();
     };
-  }, [counting, startedAt, on, withSurge]);
+  }, [counting, startedAt, on, final]);
 }

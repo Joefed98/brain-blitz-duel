@@ -20,8 +20,11 @@ export function countdownLevel(secondsLeft: number): number {
  * turn round it, and the number sits small below it, never over it. The number, its sound, its haptic and the clock are
  * RoundIntro's and unchanged; nothing here is timed on its own. Where the bolt and the number are is noted for GO!,
  * which takes the number's place as the bolt bursts (goRelease.ts).
+ *
+ * The final round (`final`, PR 4) is bigger: the bolt crackles from the first second, not only on 1, the rings are heavier
+ * and the halo wider. The same markup otherwise; nothing moves, nothing is timed here.
  */
-export function CountdownCharge({ secondsLeft, rich }: { secondsLeft: number; rich: boolean }) {
+export function CountdownCharge({ secondsLeft, rich, final = false }: { secondsLeft: number; rich: boolean; final?: boolean }) {
   const target = countdownLevel(secondsLeft);
   // The bolt starts empty and takes its level on the next frame, so the first number builds the fill instead of appearing full.
   const [level, setLevel] = useState(0);
@@ -48,19 +51,20 @@ export function CountdownCharge({ secondsLeft, rich }: { secondsLeft: number; ri
       </p>
     );
   return (
-    <div className="countdown-block" data-countdown-block="">
+    <div className="countdown-block" data-countdown-block="" data-final={final ? "" : undefined}>
       <div
         ref={stage}
         className="countdown-stage"
         data-countdown-stage=""
         data-count={secondsLeft}
         data-level={target.toFixed(2)}
+        data-final={final ? "" : undefined}
         style={{ "--countdown-level": level } as React.CSSProperties}
       >
         <ChargeRings secondsLeft={secondsLeft} />
         <span className="countdown-halo" aria-hidden="true" />
         <span className="countdown-bolt" aria-hidden="true">
-          <Charge level={level} crackle={secondsLeft <= 1} />
+          <Charge level={level} crackle={final || secondsLeft <= 1} />
         </span>
       </div>
       <p ref={digit} key={secondsLeft} className="intro-countdown-number animate-countdown-number countdown-digit">
