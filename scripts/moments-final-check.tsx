@@ -6,7 +6,7 @@
  *     old plain `<p>` even on the final round.
  *  2. The pip strip: one pip a round, played ones filled, this round ringed, the last pip bigger and, on the final round, gold;
  *     decorative; nothing under two rounds; static CSS (no keyframes, tokens only).
- *  3. RoundPips: the last round's pip is bigger (and only with the rich moments on).
+ *  3. RoundPips: the last round's pip is drawn bigger by a transform (never wider in the layout), only with the rich moments on.
  *  4. RoundIntro's wiring: `final` is the room's last round and never practice; the full GO surge is for it ALONE (`useGoRelease`
  *     is given `final`, a normal round's GO never surges: moments-countdown-check proves the surge itself); its header says
  *     "Final round" in the place of "Round n of N"; the round title carries the strip.
@@ -69,7 +69,7 @@ check(/\.round-strip-pip\[data-last\] \{[^}]*width:\s*16px/.test(strip(stripCss)
 // 3. RoundPips.
 const pips = renderToStaticMarkup(<RoundPips currentRound={2} outcomes={["win"]} totalRounds={6} />);
 check((pips.match(/<span /g) ?? []).length === 6, "RoundPips: one pip a round");
-check((pips.match(/h-3 w-3/g) ?? []).length === 1 && (pips.match(/h-2 w-2/g) ?? []).length === 5 && /data-final-pip=""/.test(pips), "RoundPips: only the last pip is bigger (h-3 w-3, the other five h-2 w-2)");
+check((pips.match(/scale\(1\.5\)/g) ?? []).length === 1 && (pips.match(/h-2 w-2/g) ?? []).length === 6 && /data-final-pip=""/.test(pips), "RoundPips: only the last pip is bigger, by a transform (every pip stays h-2 w-2, so the header's widths never change)");
 
 // 4. The wiring.
 const intro = read("src/components/duel/RoundIntro.tsx");

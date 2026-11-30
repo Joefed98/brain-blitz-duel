@@ -10,7 +10,7 @@ interface RoundPipsProps {
 }
 
 /**
- * One pip a round: gold for rounds won, teal for lost, outlined for the current. The last round's pip is bigger (lane B, PR 4:
+ * One pip a round: gold for rounds won, teal for lost, outlined for the current. The last round's pip is drawn bigger (a transform, 1.5×; lane B, PR 4:
  * the final round is the one to play for) and, once it is the current round, ringed in gold.
  */
 export function RoundPips({ currentRound, outcomes, totalRounds = TOTAL_ROUNDS }: RoundPipsProps) {
@@ -36,7 +36,9 @@ export function RoundPips({ currentRound, outcomes, totalRounds = TOTAL_ROUNDS }
           <span
             key={round}
             data-final-pip={last ? "" : undefined}
-            className={`${last ? "h-3 w-3" : "h-2 w-2"} rounded-full border ${cls}`}
+            className={`h-2 w-2 rounded-full border ${cls}`}
+            // Bigger by a transform, so the header's widths never change (the panel's context text is tight at 1024 px).
+            style={last ? { transform: "scale(1.5)" } : undefined}
           />
         );
       })}
