@@ -25,6 +25,7 @@ ramp). A game's own slot, once it has a file, takes over from the shared bed it 
 | `music.standings` | Round result and standings | `standings_loop` | `standings_loop` | loop |
 | `music.winner` | Winner reveal | none (drum roll and voice) | `music_winner` | 6.3 s (screen) |
 | `music.podium` | Podium / final result | `podium_loop` | `podium_loop` | loop |
+| `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track | `music_final_round` (a synthesised placeholder, 152 BPM) | `music_final_round` | 12.6 s loop |
 | `music.tension` | Tension bed (not placed) | registered, no file, never started (`startMusic` refuses it) | `tension_loop` | loop |
 
 **The home bed** (1 Nov 2026, Joe: it restarted on every page change): one app-wide player, `holdHomeBed` /
