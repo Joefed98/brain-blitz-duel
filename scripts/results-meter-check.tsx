@@ -123,6 +123,10 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const shell = read("src/components/duel/PhoneShell.tsx");
   check(/<StageBackdrop mode="spotlight" warmth=\{backdrop\} \/>/.test(shell) && /reveal && gameScreen \? <StageBackdrop mode="depth" \/>/.test(shell), "PhoneShell: the spotlight between rounds, the depth on a reveal");
   const route = read("src/routes/duel.$code.tsx");
+  // The arc fits a room's folded reveal (room-16-check proves no scroll with 16 players at 375×667): only there, down to 88.
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  check(/const fitArc = !practice && view === "room" && !open;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : fullArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
+  check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 2 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results at warmth 0.25, standings at 0.3");
 }
 

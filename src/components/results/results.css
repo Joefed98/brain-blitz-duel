@@ -96,3 +96,8 @@
   font-size: 24px;
   line-height: 26px;
 }
+/* An arcade reveal's big number inside the meter: 60 px at the full arc, smaller with an arc a room's reveal fitted down
+   (ArcadeReveal's fit), so it always sits inside the ring. */
+.arc-meter .reveal-big-score {
+  font-size: min(60px, calc(var(--arc-size, 208px) * 0.29));
+}

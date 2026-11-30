@@ -1,4 +1,4 @@
-import { createContext, type ReactNode } from "react";
+import { createContext, type CSSProperties, type ReactNode } from "react";
 
 import { METER_MARKS, meterGeometry, meterPoint, meterShare } from "@/lib/results/meter";
 
@@ -42,7 +42,7 @@ export function ArcMeter({
   const bestIn = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r - 9) : null;
   const bestOut = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r + 9) : null;
   return (
-    <div data-arc-meter="" data-arc-score={score ?? "pending"} data-compact={compact ? "" : undefined} className="arc-meter" style={{ width: size }}>
+    <div data-arc-meter="" data-arc-score={score ?? "pending"} data-compact={compact ? "" : undefined} className="arc-meter" style={{ width: size, "--arc-size": `${size}px` } as CSSProperties}>
       <div className="arc-meter-dial" style={{ height: g.height }}>
         <svg aria-hidden="true" width={size} height={g.height} viewBox={`0 0 ${size} ${g.height}`} className="arc-meter-svg">
           {ring({ className: "arc-meter-track", strokeDasharray: `${g.length} ${g.circumference}` })}
