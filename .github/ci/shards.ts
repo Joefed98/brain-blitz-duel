@@ -465,6 +465,9 @@ export const SHARDS: Record<string, string[]> = {
     "round-release-check.ts",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
+    // stakes-db-check (30 Nov 2026, stage 3 PR 3, ~5 s): the room kinds behind the stakes line's one rule (rated formats,
+    // Arena, Category Cup, Championship, ordinary rooms) on a local PostgreSQL, beside the other room checks.
+    "stakes-db-check.ts",
     // economy-check (wave 2 A1, 10 Nov 2026, ~8 s): coins and items (the catalogue against catalogue.json, the coin
     // ledger and its races, consumables, ownership, equipping, the avatar, Joe's tools) on a local PostgreSQL through
     // the server-function harness, beside accounts-check.

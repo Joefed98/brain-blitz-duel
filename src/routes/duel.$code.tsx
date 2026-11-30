@@ -48,7 +48,8 @@ import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
-import { stakesFor } from "@/lib/live/stakes";
+import { liveRoomFormat, stakesFor, stakesMode, stakesShown } from "@/lib/live/stakes";
+import { useRoomKind } from "@/lib/live/useRoomKind";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import { setFinalRound } from "@/lib/feel/finalRound";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
@@ -514,16 +515,18 @@ function DuelScreen() {
   // Everyone's colour and icon, the same on every phone (every row, left players included).
   const looks = useMemo(() => resolvePlayerLooks(players), [players]);
   // The final round's stakes line (stage 3 PR 3, src/lib/live/stakes.ts): from the stored totals through the round before
-  // the last, in the room's scoring mode; ordinary rooms only (a rated match is decided by games won). Display only.
+  // the last. One rule everywhere (Joe, 30 Nov 2026): drawn where the room is decided by total or placings points, never
+  // where it is decided by games won (rated best-of-N, tournament matches); the server says which (roomKindFn), asked once
+  // a game. Display only.
   const stakesFinal = !!duel && round > 1 && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS);
-  const stakes = useMemo(
-    () =>
-      stakesFinal && !ratedMatchId && mySlot > 0
-        ? stakesFor(standings(roomPlayers, results, round - 1, undefined, tieRounds, scoringMode), mySlot, scoringMode, roundMaxFor(roundType))
-        : null,
+  const roomKind = useRoomKind(duel?.id ?? null, String(duel?.tournament_history?.length ?? 0), duel?.status === "in_progress");
+  const stakesFormat = liveRoomFormat(roomKind, scoringMode);
+  const stakes = useMemo(() => {
+    if (!stakesFinal || mySlot <= 0 || !stakesFormat || !stakesShown(stakesFormat)) return null;
+    const mode = stakesMode(stakesFormat, scoringMode);
+    return stakesFor(standings(roomPlayers, results, round - 1, undefined, tieRounds, mode), mySlot, mode, roundMaxFor(roundType));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stakesFinal, ratedMatchId, mySlot, roomPlayers, results, round, scoringMode, roundType],
-  );
+  }, [stakesFinal, stakesFormat, mySlot, roomPlayers, results, round, scoringMode, roundType]);
   // Wave 2 E2: each player's equipped cosmetics (their win celebration and podium entrance on the final screen).
   const roomCosmetics = useCosmetics(players.map((p) => seatKey(p)));
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.

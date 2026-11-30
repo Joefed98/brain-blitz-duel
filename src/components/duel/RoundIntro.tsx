@@ -381,10 +381,13 @@ export function RoundIntro({
       {counting ? (
         final && stakes ? (
           // The final round's stakes line over the 3-2-1 (stage 3 PR 3), outside the live region, so only the number is announced.
-          <div className="flex flex-1 flex-col items-center justify-center">
-            <StakesLine stakes={stakes} place="intro" />
-            <div aria-live="polite">
-              <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+          // The 3-2-1 sits exactly where it does without the line: the line hangs above it, out of the flow.
+          <div className="flex flex-1 items-center justify-center">
+            <div className="stakes-anchor">
+              <StakesLine stakes={stakes} place="intro" />
+              <div aria-live="polite">
+                <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+              </div>
             </div>
           </div>
         ) : (

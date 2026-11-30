@@ -8,11 +8,14 @@
  *   3. Real standings: built from stored results through the round before the last with scoring.ts `standings`.
  *   4. The line in happy-dom: its words for screen readers, the gold number, its place; and its CSS: tokens only, every
  *      keyframe ending visible, a reduced-motion form.
- *   5. Wiring: RoundTitle and RoundIntro draw it only in the final round; the room route passes it outside rated rooms only.
+ *   5. Wiring: RoundTitle and RoundIntro draw it only in the final round; the room route passes it where the one rule says.
+ *   6. The one rule (Joe, 30 Nov 2026): shown where total or placings points decide, hidden where games won decide, for every
+ *      format (ordinary rooms, rated best-of-N and 4- and 8-player matches, Arena, Category Cup, Championship, Score Attack,
+ *      the Daily, friend challenges). stakes-db-check proves the server names each live room's kind.
  */
 import { readFileSync } from "node:fs";
 
-import { stakesFor, stakesParts, stakesText, type StakesRow } from "../src/lib/live/stakes";
+import { liveRoomFormat, ROOM_FORMATS, stakesFor, stakesMode, stakesParts, stakesShown, stakesText, type StakesRow } from "../src/lib/live/stakes";
 import { standings } from "../src/lib/duel/scoring";
 
 let passes = 0;
@@ -84,7 +87,8 @@ const text = (rows: StakesRow[], me: number, mode: "total" | "placings" = "total
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { StakesLine } = await import("../src/components/live/StakesLine");
   const html = renderToStaticMarkup(React.createElement(StakesLine, { stakes: stakesFor([row(1, "Ana", 600), row(2, "Sam", 612)], 1, "total", 200)!, place: "title" }));
-  check(/aria-label="You need 12 to catch Sam"/.test(html), "screen readers hear the whole line");
+  check(/role="note" aria-label="You need 12 to catch Sam"/.test(html), "screen readers hear the whole line");
+  check(/data-skin-off="" role="note"/.test(html), "it keeps the dark values in the light theme (the title and the 3-2-1 stay dark)");
   check(/<b class="stakes-number">12<\/b>/.test(html), "the number is drawn gold");
   check(/data-stakes="chase"/.test(html) && /data-stakes-place="title"/.test(html), "it carries its kind and place");
   const css = readFileSync("src/components/live/stakesLine.css", "utf8");
@@ -96,6 +100,7 @@ const text = (rows: StakesRow[], me: number, mode: "total" | "placings" = "total
   check(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: stakes-fade/.test(css), "reduced motion: a plain fade");
   check(/\.stakes-rule \{[^}]*overflow: hidden/.test(css), "the light is clipped by its rule, so it leaves at full opacity");
   check(/animation: stakes-in var\(--jz-slow\)/.test(css), "the arrival uses the motion tokens");
+  check(/\.stakes-line \{\s*position: absolute;/.test(css) && /\.round-title-lines:has\(> \.stakes-line\),\s*\.stakes-anchor \{\s*position: relative;/.test(css), "out of the flow, so the title and the 3-2-1 never move (measured by the shots)");
 }
 
 /* ------------------------------------------------------------------ 5. wiring */
@@ -104,12 +109,40 @@ const text = (rows: StakesRow[], me: number, mode: "total" | "placings" = "total
   const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(/\{final && stakes \? <StakesLine stakes=\{stakes\} place="title" \/> : null\}/.test(title), "RoundTitle draws it only in the final round");
-  check(/final && stakes \? \([\s\S]*?<StakesLine stakes=\{stakes\} place="intro" \/>\s*<div aria-live="polite">\s*<CountdownCharge/.test(intro), "RoundIntro draws it over the 3-2-1 only, in the final round, outside the live region");
+  check(/final && stakes \? \([\s\S]*?<div className="stakes-anchor">\s*<StakesLine stakes=\{stakes\} place="intro" \/>\s*<div aria-live="polite">\s*<CountdownCharge/.test(intro), "RoundIntro hangs it over the 3-2-1, only in the final round, outside the live region");
   check(/\) : \(\s*<div className="flex flex-1 items-center justify-center" aria-live="polite">\s*<CountdownCharge secondsLeft=\{secondsLeft\} rich=\{rich\} final=\{final\} \/>/.test(intro), "without a stakes line the 3-2-1's markup is exactly as before");
   check(/const final = !practice && isFinalRound\(round, totalRounds\);/.test(intro), "never in practice (Lane B's own rule)");
-  check(/stakesFinal && !ratedMatchId && mySlot > 0/.test(route), "the route asks for it only outside rated rooms, for a seated player");
-  check(/standings\(roomPlayers, results, round - 1, undefined, tieRounds, scoringMode\)/.test(route), "from the standings through the round before the last, in the room's scoring mode");
+  check(/if \(!stakesFinal \|\| mySlot <= 0 \|\| !stakesFormat \|\| !stakesShown\(stakesFormat\)\) return null;/.test(route), "the route draws it only in the final round, for a seated player, where the one rule says (unknown format: hidden)");
+  check(/standings\(roomPlayers, results, round - 1, undefined, tieRounds, mode\)/.test(route) && /const mode = stakesMode\(stakesFormat, scoringMode\);/.test(route), "from the standings through the round before the last, in the format's scoring mode");
+  check(/useRoomKind\(duel\?\.id \?\? null, String\(duel\?\.tournament_history\?\.length \?\? 0\), duel\?\.status === "in_progress"\)/.test(route), "the room's kind is asked once a game");
   check((route.match(/stakes=\{stakes\}/g) ?? []).length === 3, "passed to both round titles and the intro");
+}
+
+/* ------------------------------------------------------------------ 6. the one rule, format by format */
+{
+  const want: Record<string, boolean> = {
+    room: true,
+    room_placings: true,
+    rated_bo3: false,
+    rated_bo5: false,
+    rated_bo7: false,
+    rated_ffa4: true,
+    rated_ffa8: true,
+    arena: false,
+    category_cup: false,
+    championship: false,
+    score_attack: true,
+    daily: true,
+    challenge: true,
+  };
+  check(JSON.stringify(Object.keys(ROOM_FORMATS).sort()) === JSON.stringify(Object.keys(want).sort()), "every format is listed, and only these");
+  for (const [format, shown] of Object.entries(want)) check(stakesShown(format as never) === shown, `${format}: ${shown ? "shown (decided by points)" : "hidden (decided by games won)"}`);
+  check(!stakesShown(null) && !stakesShown(undefined), "an unknown format hides it (fails closed)");
+  check(liveRoomFormat("room", "total") === "room" && liveRoomFormat("room", "placings") === "room_placings" && liveRoomFormat("arena", "total") === "arena", "a live room's kind with its scoring mode");
+  check(liveRoomFormat("bogus", "total") === null && liveRoomFormat(null, "total") === null, "an unknown kind gives no format");
+  check(stakesMode("rated_ffa4", "total") === "placings" && stakesMode("rated_ffa8", "total") === "placings" && stakesMode("room", "total") === "total", "rated 4- and 8-player matches count placing points");
+  const ffa = [row(1, "Ana", 900, 15), row(2, "Sam", 700, 17), row(3, "Bea", 650, 8), row(4, "Kit", 600, 6)];
+  check(text(ffa, 1, stakesMode("rated_ffa4", "total")) === "You’re 2 points behind Sam", "a rated 4-player match: the gap in placing points, not score");
 }
 
 console.log(`stakes-check: ${passes} passed, ${failures.length} failed`);

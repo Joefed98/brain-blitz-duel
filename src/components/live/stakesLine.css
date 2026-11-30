@@ -5,13 +5,20 @@
  * it stays still. No glow, no gradient: the light is a solid sliver of white on a gold hairline.
  * Reduced motion: the line fades in, nothing else moves.
  */
+/* Out of the flow: the title block and the 3-2-1 keep exactly their places and sizes. */
+.round-title-lines:has(> .stakes-line),
+.stakes-anchor {
+  position: relative;
+}
 .stakes-line {
+  position: absolute;
+  left: 50%;
+  width: 320px;
+  margin-left: -160px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--jz-space-8);
-  margin: var(--jz-space-16) auto 0;
-  max-width: 320px;
   font: var(--jz-type-heading);
   font-weight: 700;
   color: var(--jz-text);
@@ -42,10 +49,14 @@
   transform: translateX(-28px);
   animation: stakes-light 700ms var(--jz-ease) 200ms both;
 }
-/* On the intro the line sits over the 3-2-1, a little tighter. */
+/* Under the title block; over the 3-2-1. */
+.stakes-line[data-stakes-place="title"] {
+  top: 100%;
+  margin-top: var(--jz-space-24);
+}
 .stakes-line[data-stakes-place="intro"] {
-  margin-top: 0;
-  margin-bottom: var(--jz-space-24);
+  bottom: 100%;
+  margin-bottom: var(--jz-space-32);
 }
 @keyframes stakes-in {
   from {
