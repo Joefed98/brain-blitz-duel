@@ -30,8 +30,8 @@ score games), final round with Overcharge, and the Ring and Chip looks.
 ## Files
 
 `sheet-a-*` (rooms, practice, the Daily: states 1–12) and `sheet-b-*` (Overcharge, final round, timer looks: 13–18), at 375×667 and 390×844, dark and
-light; single shots in `shots/` (`B-<state>-<size>-<theme>.png`). Game screens stay dark in the light theme, so the header is the same in both.
-`board-sizes.md` / `.json` is the board table at 52 px. `considered/` keeps version A (60 px) and version B at 50 px for the record.
+light; single shots in `shots/` (`B-<state>-<size>-<theme>.webp`). All images are WebP (quality 80, about 1.5 MB in all). Game screens stay dark in the light theme, so the header is the same in both.
+`board-sizes.md` / `.json` is the board table at 52 px. `considered/board-sizes-A-and-B50.md` keeps version A (60 px) and version B at 50 px as a table only (their images were dropped to keep the repo small; the tool regenerates them: `--layout=A` or `--layout=B --height=50`).
 
 ## Board sizes at 52 px
 

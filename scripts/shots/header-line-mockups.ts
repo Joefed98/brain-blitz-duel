@@ -2,9 +2,13 @@
  * The header line, every state (stage 2a, 30 Nov 2026; a design tool). Opens each live round on a running dev server, rewrites the header
  * with header-mock-lib.ts, and takes the header and the top of the world at 375×667 and 390×844, dark and light, with every measurement.
  *
- *   bun scripts/shots/header-line-mockups.ts --url=<origin> [--out=<dir>] [--only=01,02]
+ *   bun scripts/shots/header-line-mockups.ts --url=<origin> [--out=<dir>] [--only=01,02] [--layout=A|B] [--height=52] [--size=375x667]
+ *
+ * Shots are written as WebP (quality 80; Playwright takes a PNG, ffmpeg converts it), as the other review shots are.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { chromium } from "playwright";
@@ -16,6 +20,12 @@ const origin = (arg("url") ?? "").replace(/\/$/, "");
 const out = arg("out") ?? "docs/design/header-line-mockups/shots";
 const ONLY = (arg("only") ?? "").split(",").filter(Boolean);
 mkdirSync(out, { recursive: true });
+const tmp = mkdtempSync(join(tmpdir(), "header-mock-"));
+function toWebp(png: string, webp: string): void {
+  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", png, "-c:v", "libwebp", "-quality", "80", webp]);
+  if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr?.toString()}`);
+  rmSync(png);
+}
 
 type S = { id: string; title: string } & Omit<MockCfg, "theme" | "layout" | "height">;
 const STATES: S[] = [
@@ -53,7 +63,9 @@ try {
     if (!(await openGame(page, origin, s.game))) { console.log(`could not open ${s.game}`); await ctx.close(); continue; }
     const m = await applyMock(page, { ...s, theme, layout: LAYOUT, height: HEIGHT });
     await page.waitForTimeout(200);
-    await page.screenshot({ path: join(out, `${LAYOUT}-${s.id}-${w}x${h}-${theme}.png`), clip: { x: 0, y: 0, width: w, height: LAYOUT === "B" ? 120 : 130 } });
+    const shot = join(tmp, `${LAYOUT}-${s.id}-${w}x${h}-${theme}.png`);
+    await page.screenshot({ path: shot, clip: { x: 0, y: 0, width: w, height: LAYOUT === "B" ? 120 : 130 } });
+    toWebp(shot, join(out, `${LAYOUT}-${s.id}-${w}x${h}-${theme}.webp`));
     report[`${LAYOUT}:${s.id}@${w}x${h}@${theme}`] = m;
     await ctx.close();
   }
