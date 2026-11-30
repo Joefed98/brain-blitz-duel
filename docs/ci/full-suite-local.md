@@ -135,4 +135,17 @@ table says which checks were re-run and what the re-run gave ("timed out first (
 
 ## How long it takes
 
-TIMING_PLACEHOLDER
+Measured on 30 Nov 2026 on a 4-core, 16 GB Linux machine, two shards at a time (the default there), on main 98a3e81a:
+
+| Shard | Checks | Wall time |
+| --- | --- | --- |
+| `play6` | 3 | 8 min |
+| `play17` | 5 | 9 min |
+| `play-nowrap-1` (the 9 `play-nowrap-*` shards are alike) | 7 | 23 min |
+| `play21` (the big catch-all) | 20 | 37 min |
+
+All of these passed. The `play-theme-*` shards are about the size of the `play-nowrap-*` ones, and the other
+shards are mostly 8 to 15 minutes. That adds up to roughly **11 hours of shard time for all 41 shards**: about
+**5 to 6 hours at two at a time** on a 4-core machine, and roughly half that on an 8-core one (`--jobs 4`). So start it
+in the evening, or run only the shards that matter with `--only` (a subset result is labelled as such). This is an
+estimate from the shards measured above, not a complete run.
