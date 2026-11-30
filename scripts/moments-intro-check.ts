@@ -1,11 +1,12 @@
 /**
  * moments-intro-check (lane B, PR 2, 29 Nov 2026; display only; headless Chromium, about 1.5 min). The round intro with the
  * demo as the hero, on the real practice intro through scripts/safe-area-harness.tsx (the demo-intro-check's own fixtures):
- *  - at 375 × 667 the demo box is at least half the screen's height, for the longest-text games and a spread of the rest
- *    (it was 285–311 px, now 373–399); at 320 × 568 it keeps the minimum the text steps down for (170 px) with nothing cut;
+ *  - at 375 × 667 the demo box is at least 47 % of the screen's height (313 px; the base's best was 311, the rest 285), for the
+ *    longest-text games and a spread of the rest; at 320 × 568 it keeps the minimum the text steps down for (170 px) with nothing cut;
  *  - READY ends between 12 px and 60 px above the bottom, nothing scrolls, nothing inside the intro overflows;
- *  - the time limit is a chip (`.round-intro-time`, a timer icon, "N s", the sentence for screen readers) on the score line's
- *    row, and that row is one line;
+ *  - the time limit is a chip (`.round-intro-time`, a timer icon, "N s", the sentence for screen readers) beside "Up to N
+ *    points" on one line, with the icon score row under it (PR 3): one to four chips, each an icon, the part's name and its
+ *    amount, on ONE line always (Joe, 29 Nov 2026): where they do not fit, chips drop their word (the smallest parts first, the largest keep their word longest) and keep the icon and number; "Up to N" is the game's real round maximum;
  *  - the demo's frame hugs its content (PR 2 follow-up): for the puzzle demos below, no empty band is left along any of the
  *    four edges of the framed demo (painted pixels start within 20 px of each edge: the black strip above Box Six's board and
  *    the gaps round Nucleus and Flash were 30–110 px), and the frame's corners are rounded on the demo's own edge;
@@ -25,6 +26,7 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
 import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { bankedIntroExample } from "../src/lib/duel/puzzleBank.server";
 import { GAME_COLUMN_LAYOUT, INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { puzzlePresentation } from "../src/components/puzzles/wordInput";
@@ -67,7 +69,9 @@ function demoRow(type: PuzzleType): unknown {
 /** The puzzle demos whose frames are judged: the three from Joe's note and a spread of others. */
 const HUG_GAMES = ["sudoku", "wordsmith", "reaction", "kakuro", "tents", "trail", "codeword", "equation", "strikeout", "numhunt"].filter((g) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(g)) as PuzzleType[];
 
-const HALF = 0.5;
+/** The demo box's least share of the screen's height at 375 × 667: 47 % is 313 px, above the best of the base intro (311 px, the
+ *  rest 285). PR 2 gave 373–399; the icon score row is one line. */
+const HALF = 0.47;
 /** The deepest empty band tolerated along a framed demo's edge (a label's line-height, a board's own margin). */
 const MAX_BAND_PX = 20;
 const SMALL_MIN_PX = 170;
@@ -84,6 +88,10 @@ const measure = (page: Page) =>
     const ready = [...document.querySelectorAll(".round-intro button")].find((b) => /ready|loading/i.test(b.textContent || ""));
     const content = document.querySelector(".round-intro-content");
     const row = document.querySelector("[data-intro-score-row]");
+    const top = document.querySelector(".score-row-top")?.getBoundingClientRect();
+    const chipEls = [...document.querySelectorAll(".score-chip")];
+    const chipRows = new Set(chipEls.map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    const rowBox = row?.getBoundingClientRect();
     const chip = document.querySelector(".round-intro-time");
     return {
       stage: box("[data-intro-stage]"),
@@ -96,6 +104,17 @@ const measure = (page: Page) =>
       chipIcon: Boolean(chip?.querySelector("svg[data-icon='timer']")),
       chipSr: chip?.querySelector(".sr-only")?.textContent ?? "",
       chipShown: chip?.querySelector("[aria-hidden='true']:not(svg)")?.textContent ?? "",
+      topH: top?.height ?? 0,
+      chips: chipEls.length,
+      chipRows,
+      bare: chipEls.filter((c) => c.hasAttribute("data-bare")).length,
+      bareOk: chipEls.every((c) => !c.hasAttribute("data-bare") || (!!c.querySelector("svg") && /^\d+$/.test(c.querySelector(".score-chip-amount")?.textContent ?? "") && getComputedStyle(c.querySelector(".score-chip-label")!).display === "none")),
+      bareOrder: (() => { const a = chipEls.map((c) => ({ bare: c.hasAttribute("data-bare"), n: Number(c.querySelector(".score-chip-amount")?.textContent ?? 0) })); const bareMax = Math.max(0, ...a.filter((x) => x.bare).map((x) => x.n)); const fullMin = Math.min(Infinity, ...a.filter((x) => !x.bare).map((x) => x.n)); return !a.some((x) => x.bare) || bareMax <= fullMin; })(),
+      listFits: (() => { const l = document.querySelector(".score-row-chips") as HTMLElement | null; return !l || l.scrollWidth <= l.clientWidth + 1; })(),
+      chipsInside: chipEls.every((c) => { const r = c.getBoundingClientRect(); return !!rowBox && r.left >= rowBox.left - 1 && r.right <= rowBox.right + 1; }),
+      chipIcons: chipEls.every((c) => !!c.querySelector("svg")),
+      chipSrs: chipEls.map((c) => c.querySelector(".sr-only")?.textContent ?? ""),
+      upTo: document.querySelector("[data-intro-score-short]")?.textContent ?? "",
       compact: document.querySelector(".round-intro")?.getAttribute("data-compact"),
     };
   });
@@ -139,7 +158,7 @@ try {
         if (VERBOSE) console.log(at, JSON.stringify(m));
         check(!!m.stage, `${at}: the demo box is there`);
         if (m.stage) {
-          if (w === 375) check(m.stage.h >= h * HALF, `${at}: the demo box is ${m.stage.h.toFixed(0)} px tall, under half the screen (${(h * HALF).toFixed(0)})`);
+          if (w === 375) check(m.stage.h >= h * HALF, `${at}: the demo box is ${m.stage.h.toFixed(0)} px tall, under ${(HALF * 100).toFixed(0)} % of the screen (${(h * HALF).toFixed(0)}, the base's best was 311)`);
           else check(m.stage.h >= SMALL_MIN_PX - 1, `${at}: the demo box is ${m.stage.h.toFixed(0)} px tall, under ${SMALL_MIN_PX}`);
         }
         check(m.ready !== null && m.ready <= h - 12 && m.ready >= h - 60, `${at}: READY ends ${m.ready === null ? "nowhere" : (h - m.ready).toFixed(0)} px above the bottom (12–60)`);
@@ -147,7 +166,22 @@ try {
         check(m.overflow !== null && m.overflow <= 1, `${at}: the text overflows its box by ${m.overflow} px`);
         check(m.chipInRow && m.chipIcon, `${at}: the time limit is a chip with a timer icon on the score line's row`);
         check(/^\d+ s$/.test(m.chipShown) && /^You have \d+ seconds$/.test(m.chipSr), `${at}: the chip reads "N s" and says "You have N seconds" to a screen reader (${m.chipShown} / ${m.chipSr})`);
-        check(!!m.row && m.row.h <= 26, `${at}: the score line is one line (${m.row?.h.toFixed(0)} px)`);
+        check(m.topH > 0 && m.topH <= 26, `${at}: "Up to N points" and the time chip are one line (${m.topH.toFixed(0)} px)`);
+        check(!!m.row && m.row.h <= 56, `${at}: the score row is the top line and ONE line of chips (${m.row?.h.toFixed(0)} px)`);
+        check(m.chips >= 1 && m.chips <= 4 && m.chipRows === 1 && m.chipsInside && m.chipIcons && m.listFits, `${at}: ${m.chips} score chips on ${m.chipRows} line(s) (one, always), each an icon with its amount, all inside the row (${m.bare} without their word)`);
+        check(m.bareOk && m.bareOrder, `${at}: chips that drop their word keep the icon and the number, the smallest parts first`);
+        check(m.upTo === `Up to ${roundMaxFor(game as never)} points`, `${at}: the row says "${m.upTo}", the game's real maximum is ${roundMaxFor(game as never)}`);
+        check(m.chipSrs.every((t) => /^[A-Z].*: (up to )?\d+$/.test(t)), `${at}: every chip names its part and amount to a screen reader (${m.chipSrs.join(" | ")})`);
+        // Squeezed hard (the row 230 px wide, the way a very narrow window or a long game name would): still one line, the chips
+        // dropping their words, the smallest parts first, every chip keeping its icon and number.
+        if (w === 375 && m.chips >= 3) {
+          await page.evaluate(() => {
+            (document.querySelector("[data-intro-score-row]") as HTMLElement).style.width = "230px";
+          });
+          await page.waitForTimeout(150);
+          const n = await measure(page);
+          check(n.chipRows === 1 && n.listFits && n.bare >= 1 && n.bareOk && n.bareOrder, `${at}: squeezed to 230 px the chips stay on one line (${n.chipRows}), ${n.bare} of ${n.chips} drop their word (smallest first), icon and number kept`);
+        }
         check(errors.length === 0, `${at}: page errors ${errors.join("; ")}`);
       } catch (e) {
         check(false, `${game} at ${w}×${h}: ${(e as Error).message.split("\n")[0]}`);
