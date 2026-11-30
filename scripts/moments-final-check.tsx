@@ -10,6 +10,8 @@
  *  4. The wiring: `final` is the room's last round and never practice; NO round has a surge (Joe, 30 Nov 2026): the final
  *     round's GO is the same green edge flash with a bigger bolt burst (`useGoRelease` is given `final`); the intro header says
  *     "Final round" and the in-round header "FINAL ROUND" in gold, in the place of "Round n of N"; the round title carries the strip.
+ *  6. One source of truth (Joe, 30 Nov 2026): the signal feeds lane C's `setFinalRound` (room and Daily modes, on while the final
+ *     round is live, null when it ends) and lane D's `useFinalRoundSound`, in the room route and the Daily's run (AsyncRun).
  *  5. The signal other lanes hook (lastRoundSignal.ts): `isFinalRound`, `finalRoundActive` / `subscribeFinalRound` and `<html data-final-round>`,
  *     set by the room route from the final round's title through its reveal and cleared with it.
  *
@@ -106,6 +108,14 @@ const route = read("src/routes/duel.$code.tsx");
 check(/isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\) &&\s*\(phase === "round_title" \|\| phase === "intro" \|\| phase === "puzzle" \|\| phase === "reveal"\)/.test(route) && /setFinalRoundActive\(finalNow\);\s*return \(\) => setFinalRoundActive\(false\);/.test(route), "the room route sets the signal from the final round's title through its reveal and clears it on leaving");
 check(/duel\?\.status === "in_progress"/.test(route.slice(route.indexOf("const finalNow"), route.indexOf("const finalNow") + 200)), "never outside a room in progress (the lobby, the finish)");
 check(/label=\{richMoments && isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\) \? <FinalRoundTag \/> : `Round \$\{round\} of/.test(route), "the in-round header's label is the gold tag on the final round (the rich moments), else \"Round n of N\" exactly as before");
+// 6. One source of truth.
+const run = read("src/components/async/AsyncRun.tsx");
+check(/import \{ setFinalRound \} from "@\/lib\/feel\/finalRound";/.test(route) && /setFinalRound\(finalNow && phase === "puzzle" \? \{ mode: "room"/.test(route) && /return \(\) => setFinalRound\(null\);/.test(route), "the room route calls lane C's setFinalRound (room mode) while the final round is live, and clears it");
+check(/useFinalRoundSound\(finalNow\);/.test(route) && !/useFinalRoundSound\([^)]*round_count/.test(route) && (route.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the room route feeds lane D's useFinalRoundSound with the signal, once, not its own round >= round_count");
+check(/isFinalRound\(stepRound, roundCount\)/.test(run) && /setFinalRoundActive\(finalNow\);/.test(run) && /setFinalRound\(finalNow && step\.kind === "puzzle" \? \{ mode: "daily"/.test(run) && /return \(\) => setFinalRound\(null\);/.test(run), "the Daily's run extends the signal to its last round and calls setFinalRound (daily mode) while it is live");
+check(/useFinalRoundSound\(finalNow\);/.test(run) && /useCrowdBed\(\{ on: finalNow, big: finalNow/.test(run) && (run.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the Daily's run feeds lane D's hook and its crowd from the same value");
+check(!/(score|result|standing)/i.test(run.slice(run.indexOf("const finalNow"), run.indexOf("const finalNow") + 420)), "the signal reads no score, result or standing");
+
 const tagHtml = renderToStaticMarkup(<FinalRoundTag />);
 check(/>FINAL ROUND</.test(tagHtml) && tagHtml.length < 120, "the tag reads FINAL ROUND");
 const tagCss = strip(read("src/components/moments/roundStrip.css"));

@@ -48,6 +48,7 @@ import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
+import { setFinalRound } from "@/lib/feel/finalRound";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
 import { RoundHighlight } from "@/components/replay/RoundHighlight";
@@ -454,6 +455,11 @@ function DuelScreen() {
     setFinalRoundActive(finalNow);
     return () => setFinalRoundActive(false);
   }, [finalNow]);
+  // Lane C's embers and spotlight (src/lib/feel/finalRound.ts): on while the final round is live, off when it ends.
+  useEffect(() => {
+    setFinalRound(finalNow && phase === "puzzle" ? { mode: "room", ...(puzzle ? { game: puzzle.type } : {}) } : null);
+    return () => setFinalRound(null);
+  }, [finalNow, phase, puzzle?.type]);
   const richMoments = useRichMoments();
 
   // The clock starts once any puzzle preparation (sequence playback) is done.
@@ -769,7 +775,7 @@ function DuelScreen() {
     : null;
   const roundOver = puzzlePhase && (!!myResult || (musicRemaining ?? 1) <= 0);
   // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
-  useFinalRoundSound(inProgress && !!duel && duel.round_count > 0 && round >= duel.round_count);
+  useFinalRoundSound(finalNow); // lane B's signal (lastRoundSignal.ts), in place of round >= round_count
   useRoundMusic(
     {
       key: inProgress ? stateKey : "",
