@@ -256,6 +256,55 @@
   opacity: 0;
   animation: feel-callout-ember 0.9s ease-out var(--d) 1 both;
 }
+/* Level 3's fire (Joe, 30 Nov 2026): flame tongues off the letters' tops, a heat haze above, a warm glow below. */
+.feel-callout-flames {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.feel-callout-flame-defs {
+  position: absolute;
+}
+.feel-callout-flame {
+  position: absolute;
+  left: var(--x);
+  bottom: calc(100% - 0.32em);
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  overflow: visible;
+  mix-blend-mode: screen;
+  filter: blur(0.3px) drop-shadow(0 0 3px color-mix(in srgb, var(--jz-heat) 65%, transparent));
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: feel-callout-flame var(--f) ease-out var(--d) 1 both;
+}
+.feel-callout-haze {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: calc(100% - 0.3em);
+  height: 0.5em;
+  border-radius: var(--jz-round);
+  background: radial-gradient(ellipse 50% 70% at 50% 100%, color-mix(in srgb, var(--jz-heat) 34%, transparent), transparent);
+  filter: blur(3px);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  pointer-events: none;
+  animation: feel-callout-haze 0.9s ease-in-out 0.15s 1 both;
+}
+.feel-callout-underglow {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 78%;
+  height: 0.7em;
+  background: radial-gradient(ellipse 50% 50% at 50% 30%, color-mix(in srgb, var(--jz-heat) 40%, transparent), transparent);
+  filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  animation: feel-callout-underglow 1.05s ease-out 0.1s 1 both;
+}
 .feel-callout-crackle {
   position: absolute;
   left: 0;
@@ -282,6 +331,28 @@
   from { transform: skewX(-0.7deg) translateY(0.01em); }
   to { transform: skewX(0.7deg) translateY(-0.01em); }
 }
+@keyframes feel-callout-flame {
+  0% { opacity: 0; transform: rotate(var(--lean)) scale(0.6, 0.25); }
+  18% { opacity: 1; transform: rotate(var(--lean)) scale(1, 1.05); }
+  34% { transform: rotate(calc(var(--lean) * -0.6)) scale(0.85, 0.8) skewX(4deg); }
+  52% { opacity: 0.95; transform: rotate(var(--lean)) scale(1.05, 1.15) skewX(-3deg); }
+  70% { transform: rotate(calc(var(--lean) * -0.4)) scale(0.8, 0.85) skewX(3deg); }
+  100% { opacity: 0; transform: rotate(var(--lean)) translateY(-0.12em) scale(0.4, 0.5); }
+}
+@keyframes feel-callout-haze {
+  0% { opacity: 0; transform: scale(0.9, 0.6) skewX(0); }
+  25% { opacity: 1; transform: scale(1, 1) skewX(2deg); }
+  45% { transform: scale(1.02, 1.12) skewX(-2deg); }
+  65% { opacity: 0.9; transform: scale(0.98, 0.95) skewX(2deg); }
+  85% { transform: scale(1.02, 1.1) skewX(-1.5deg); }
+  100% { opacity: 0; transform: scale(1, 1.2) skewX(0); }
+}
+@keyframes feel-callout-underglow {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  75% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
 @keyframes feel-callout-ember {
   0% { opacity: 0; transform: translate(0, 0) scale(1); }
   20% { opacity: 1; }
@@ -294,6 +365,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .feel-callout-embers,
+  .feel-callout-flames,
+  .feel-callout-haze,
+  .feel-callout-underglow,
   .feel-callout-crackle,
   .feel-callout-flash,
   .feel-callout[data-level="2"] .feel-callout-word::after {
@@ -301,6 +375,9 @@
   }
   .feel-callout[data-level="3"] .feel-callout-word,
   .feel-callout-embers i,
+  .feel-callout-flame,
+  .feel-callout-haze,
+  .feel-callout-underglow,
   .feel-callout-flash {
     animation: none;
   }

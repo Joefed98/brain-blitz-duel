@@ -47,7 +47,7 @@ const AT_MS = Number(arg("at") ?? 150);
 /** --levels: one clip per game stepping through the four callout levels (×3, ×5, ×8, ×12, 1.6 s apart). */
 const LEVELS = process.argv.includes("--levels");
 const CLIP_S = 3.5;
-const PORT = 5262;
+const PORT = Number(arg("port") ?? 5262);
 const STEPS = (arg("steps") ?? "3,5,8,12").split(",").map(Number);
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {

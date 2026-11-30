@@ -5,7 +5,8 @@
  *  1. Styled by level, never by word: each callout carries its level (its place in the milestone table); every level
  *     style in feel.css is keyed on data-level and none on data-word, so renaming a word changes nothing.
  *  2. The four forms: level 1 cool cyan; level 2 white-cyan with its current shimmer; level 3 the heat colour (a
- *     molten face, the heat shimmer, embers lifting off the word, several on varied paths and paces); level 4
+ *     molten face, the heat shimmer, flame tongues licking up off the letters' tops (never over the multiplier, each
+ *     living and dying inside the callout), a heat haze above, a warm glow below, embers on varied paths); level 4
  *     yellow-white with fine crackle off the letters, redrawn while the word holds and gone after, and one quick flash.
  *  3. Timings: #531's table (the callout's 1.2 s) unchanged; placement keeps the word and its aura (embers, crackle)
  *     clear of the scoreboard rows (each pilot's bands) at every level.
@@ -119,8 +120,22 @@ check(seen[3]!.embers === C2.CALLOUT_EMBERS && seen[1]!.embers === 0 && seen[2]!
   const embers = [...callout()!.querySelectorAll<HTMLElement>(".feel-callout-embers i")];
   const vals = (k: string) => new Set(embers.map((e) => e.style.getPropertyValue(k)));
   check(vals("--x").size === embers.length && vals("--d").size > 3 && vals("--rise").size > 3 && vals("--s").size > 3, "…each on its own place, path, pace and size (few, never a shower)");
-  check(/feel-callout-ember /.test(rule(".feel-callout-embers i")) && /--jz-heat/.test(rule(".feel-callout-embers i")), "…fine warm sparks, no flames");
+  check(/feel-callout-ember /.test(rule(".feel-callout-embers i")) && /--jz-heat/.test(rule(".feel-callout-embers i")), "…fine warm sparks");
+  const flames = [...callout()!.querySelectorAll<HTMLElement>(".feel-callout-flame")];
+  const pct = (e: HTMLElement, k: string) => parseFloat(e.style.getPropertyValue(k));
+  check(flames.length === C2.CALLOUT_FLAMES, `level 3: ${flames.length} flame tongues off the letters`);
+  check(flames.every((e) => pct(e, "--x") / 100 < C2.CALLOUT_FLAME_GAP[0] || pct(e, "--x") / 100 > C2.CALLOUT_FLAME_GAP[1]), "…none over the top's middle, where the ×8 label sits");
+  check(flames.every((e) => pct(e, "--d") + pct(e, "--f") <= T.CALLOUT_TOTAL_MS), `…each living and dying inside the callout's ${T.CALLOUT_TOTAL_MS} ms`);
+  check(new Set(flames.map((e) => e.style.getPropertyValue("--h"))).size > 6 && flames.every((e) => pct(e, "--h") <= C2.CALLOUT_FLAME_EM[1]), "…short, each its own height, flicker and start");
+  const flame = css.match(/\.feel-callout-flame \{([^}]*)\}/)?.[1] ?? "";
+  const stops = [...callout()!.querySelectorAll<SVGStopElement>(".feel-callout-flame-defs stop")].map((e) => e.getAttribute("style") ?? "");
+  check(/feel-callout-flame /.test(flame) && /1 both/.test(flame) && /--jz-heat/.test(stops.join()) && /--jz-white/.test(stops.join()), "…orange-gold at the base to a near-white tip, played once");
+  check(new Set(flames.map((e) => e.getAttribute("viewBox"))).size === 1 && flames.every((e) => e.querySelectorAll("path").length === 2), "…each a tongue with its brighter core (no candles)");
+  check(!!callout()!.querySelector(".feel-callout-haze") && /feel-callout-haze /.test(rule(".feel-callout-haze")) && !!callout()!.querySelector(".feel-callout-underglow") && /--jz-heat/.test(rule(".feel-callout-underglow")), "…a heat haze rippling above and a warm glow under the word");
+  const ends = [rule(".feel-callout-haze"), rule(".feel-callout-underglow")].map((r) => r.match(/ ([\d.]+)s ease[\w-]* ([\d.]+)s/)!).map((m) => (parseFloat(m[1]!) + parseFloat(m[2]!)) * 1000);
+  check(ends.every((ms) => ms <= T.CALLOUT_TOTAL_MS), `…both gone inside the callout (${ends.join(", ")} ms)`);
 }
+check([1, 2, 4].every((l) => !document.querySelector(`.feel-callout[data-level="${l}"] .feel-callout-flames`)), "the flames are level 3's alone");
 check(/--jz-white/.test(rule('[data-level="4"] .feel-callout-word')) && /--jz-gold/.test(rule('[data-level="4"] .feel-callout-word')), "level 4: bright yellow-white");
 check(seen[4]!.sparks >= C2.CALLOUT_SPARKS && seen[4]!.flash && seen[3]!.sparks === 0 && !seen[3]!.flash, `level 4 alone: crackle off the letters (${seen[4]!.sparks} bolts and forks) and one quick flash`);
 check(/feel-callout-flash 0\.2s[^;]*1 both/.test(rule(".feel-callout-flash")), "…the flash plays once, quickly (0.2 s)");
@@ -154,6 +169,7 @@ check(C2.CALLOUT_MS === T.CALLOUT_TOTAL_MS && T.CALLOUT_TOTAL_MS === 1200, "the 
   }
   check(clear, "every level's word and aura clear of each pilot's scoreboard rows");
   check(C2.CALLOUT_AURA_EM[3]! >= 0.5 && C2.CALLOUT_AURA_EM[4]! >= C2.CALLOUT_SPARK_REACH_EM[1], "the aura covers the embers' rise and the crackle's reach");
+  check(C2.CALLOUT_FLAME_EM[1] * 1.15 - C2.CALLOUT_FLAME_SINK_EM + 0.12 <= C2.CALLOUT_AURA_EM[3]! && /bottom: calc\(100% - 0\.32em\)/.test(css) && C2.CALLOUT_FLAME_SINK_EM === 0.32 && 0.5 - 0.3 <= C2.CALLOUT_AURA_EM[3]!, "…and level 3's flames and haze above the word");
 }
 
 /* 4. reduced motion */
@@ -166,8 +182,14 @@ for (const n of [3, 5, 8, 12]) {
 }
 check(!document.querySelector(".feel-callout-embers, .feel-callout-crackle, .feel-callout-flash") && callout()!.dataset["level"] === "4", "reduced motion: each level's colours only, no embers, crackle or flash");
 {
+  await act(async () => C.setCombo("skyline", 0));
+  C.resetComboForTest();
+  await act(async () => C.setCombo("skyline", 8));
+  check(callout()!.dataset["level"] === "3" && !document.querySelector(".feel-callout-flames, .feel-callout-haze, .feel-callout-underglow, .feel-callout-embers"), "…level 3 too: no flames, haze, glow or embers, the heat colour alone");
+}
+{
   const media = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf("feel-callout-current")));
-  check(/feel-callout-embers i/.test(media) && /feel-callout-flash/.test(media) && /data-level="3"\] \.feel-callout-word/.test(media) && /data-level="2"\] \.feel-callout-word::after/.test(media), "…and every level's motion stopped in feel.css");
+  check(/feel-callout-embers i/.test(media) && /feel-callout-flame,/.test(media) && /feel-callout-haze/.test(media) && /feel-callout-flash/.test(media) && /data-level="3"\] \.feel-callout-word/.test(media) && /data-level="2"\] \.feel-callout-word::after/.test(media), "…and every level's motion stopped in feel.css");
 }
 reduced = false;
 
