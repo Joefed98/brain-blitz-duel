@@ -142,7 +142,8 @@ interface Props<S, C> {
   /**
    * The landscape board (lane F, desktop size PR 3c; lib/gameFrame/landscape.ts): the footer used in place of `footer` while the
    * world is turned, so a control that sits in the world's corner on the upright board (Orbit's SET CHECKPOINT) is an upright
-   * button outside the rotor instead. Absent: `footer` as ever.
+   * button outside the rotor instead. Drawn after `footer`, which a game gives only for revisions that never run live. Absent:
+   * nothing is added.
    */
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
@@ -559,7 +560,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         {arena}
       </ArcadeArenaSlot>
     ) : arena}
-    {(rotated && props.turnedFooter ? props.turnedFooter : props.footer)?.(push)}
+    {props.footer?.(push)}
+    {rotated && props.turnedFooter ? props.turnedFooter(push) : null}
     </>
   );
 }
