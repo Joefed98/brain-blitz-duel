@@ -79,11 +79,13 @@ figure.after figcaption { color: var(--gold); }
     <tbody>
       <tr><td class="name"><a href="#cueball">Cue Ball</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>about 25 images</td><td>+0.3 to 0.5 MB</td><td>Ball numbers must stay as clear as today at 26 px</td></tr>
       <tr><td class="name"><a href="#curl">Curl Champ</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>about 40 images</td><td>+1.0 to 1.6 MB</td><td>Darker ice and crowd lower contrast; curler needs real poses</td></tr>
-      <tr><td class="name">Home Run</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
-      <tr><td class="name">Top Bins</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
-      <tr><td class="name">Pinball</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
+      <tr><td class="name"><a href="#homerun">Home Run</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td><span class="pips" title="5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>about 60 images</td><td>+1.5 to 2.5 MB</td><td>Today's art is already rich; players would need real 3D poses</td></tr>
+      <tr><td class="name"><a href="#topbins">Top Bins</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>about 35 images</td><td>+1.2 to 2.0 MB</td><td>The camera changes every kick, so one plate per kick will not do</td></tr>
+      <tr><td class="name"><a href="#pinball">Pinball</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td>about 30 images</td><td>+0.5 to 0.9 MB</td><td>Drops the deliberate Retro pixel look: a decision for Joe</td></tr>
     </tbody>
   </table></div>
+
+  <p class="verdict" style="margin-top:28px"><strong>My overall read.</strong> Cue Ball and Top Bins are the best bets: both show a clear gain, and Top Bins' real 3D net is the most striking single piece. Curl Champ and Home Run already ship rendered stadiums and stones, so at mock-up fidelity they change the mood more than they improve the picture, and Home Run's flat players would need a full 3D set. Pinball looks classier but gives up its arcade energy, and it breaks the Retro group's pixel look on purpose, so that is a decision before it is a task. In every game the same limit applies: the players, HUD and effects here are today's own art, because rendering new characters and animation is where the real cost sits.</p>
 
   <!-- ============ CUE BALL ============ -->
   <section class="game" id="cueball">
@@ -167,9 +169,65 @@ figure.after figcaption { color: var(--gold); }
     </div>
   </section>
 
-  <section class="game" id="next">
-    <header><h2>Home Run, Top Bins and Pinball</h2><span class="chip soon">Next</span></header>
-    <p class="soon-card">These three follow, in that order. The full gallery will show them the same way, with the same notes.</p>
+  <section class="game" id="homerun">
+    <header><h2>Home Run</h2><span class="chip done">Done</span></header>
+    <p class="verdict"><strong>Not a win at this fidelity.</strong> Today's Home Run already has a detailed rendered stadium, a packed crowd, signs and a radar board. The mock-up swaps in a night stadium under floodlights with a dark seated crowd, gold-trimmed boards and a real 3D mound and plate, all through the game's own camera and view warp. The mood is more elegant, but the field is flatter and the stands less crisp than today's hand-made art. The players are today's flat art, which now looks pasted onto a 3D field. Beating today's picture would take artist-grade stadium and character work.</p>
+    <div class="device"><h3>Phone, 375×667</h3>
+      <div class="pair phone">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/homerun-phone-before.webp" alt="Home Run today on a phone" width="750" height="1334"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/homerun-phone-after.webp" alt="Home Run mock-up on a phone" width="750" height="1334"></button></figure>
+      </div></div>
+    <div class="device"><h3>Computer, 1366×768</h3>
+      <div class="pair desk">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/homerun-desktop-before.webp" alt="Home Run today on a computer" width="1600" height="899"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/homerun-desktop-after.webp" alt="Home Run mock-up on a computer" width="1600" height="899"></button></figure>
+      </div></div>
+    <div class="notes">
+      <div class="note"><h3>What changes</h3><ul><li><b>Stadium:</b> a dark bowl with navy, slate and ivory fans, floodlight banks and a gold-lit fascia.</li><li><b>Field:</b> a real mound, plate and chalk boxes; mowing stripes lit by the floodlights.</li><li><b>Signs and radar board:</b> DEEP, 450 CLUB, JOULZ and LIGHTS kept at the game's own positions in navy and gold.</li><li><b>Same game:</b> fielders, catch rings, strike zone, calls and the Contact and Power row are today's own, unmoved.</li></ul></div>
+      <div class="note"><h3>To animate in a real build</h3><ul><li><b>Batter:</b> a full swing in two weights (Contact, Power), about 16 frames each, plus a take.</li><li><b>Pitcher:</b> wind-up and release with the grip tell, about 12 frames.</li><li><b>Fielders:</b> stand, run, catch and throw poses for six players.</li><li><b>Ball:</b> a trail and a shadow on the grass; fans standing after a home run.</li></ul></div>
+      <div class="note"><h3>Art and size</h3><ul><li><b>About 60 images:</b> a stadium plate (phone and wide), 1 field plate with mound and plate, sign plates, 30 to 40 character frames.</li><li><b>Extra download:</b> about 1.5 to 2.5 MB. The wide stadium plate and the character frames are the big items.</li><li><b>Effort:</b> about 2 weeks, almost all of it character animation.</li></ul></div>
+      <div class="note risk"><h3>Risks and honest notes</h3><ul><li><b>Quality bar:</b> today's crowd and signs are crisp. A pre-rendered bowl has to beat them at 4 px a fan, which is hard.</li><li><b>Characters:</b> flat 2D players on a 3D field look wrong. The 3D set is the real cost.</li><li><b>View warp:</b> the game stretches the outfield. The mock-up applies the same warp, so any new plate must be rendered unwarped and warped in code.</li><li><b>Mock-up limits:</b> the dirt is plain and the grass has little texture.</li></ul></div>
+    </div>
+  </section>
+  <section class="game" id="topbins">
+    <header><h2>Top Bins</h2><span class="chip done">Done</span></header>
+    <p class="verdict"><strong>The most convincing upgrade after Cue Ball.</strong> A real 3D goal net with proper mesh and depth, a navy and gold arena with a seated crowd, a gold JOULZ ad ribbon, and a deep-green pitch under floodlights. It lines up with the game's camera (including the stage's 1.4× zoom): the goal frame, wall, keeper, Captain and ball are today's own art and land exactly on the net. The catch is that every kick has its own camera angle, so this look cannot be one fixed plate.</p>
+    <div class="device"><h3>Phone, 375×667</h3>
+      <div class="pair phone">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/freekick-phone-before.webp" alt="Top Bins today on a phone" width="750" height="1334"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/freekick-phone-after.webp" alt="Top Bins mock-up on a phone" width="750" height="1334"></button></figure>
+      </div></div>
+    <div class="device"><h3>Computer, 1366×768</h3>
+      <div class="pair desk">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/freekick-desktop-before.webp" alt="Top Bins today on a computer" width="1600" height="899"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/freekick-desktop-after.webp" alt="Top Bins mock-up on a computer" width="1600" height="899"></button></figure>
+      </div></div>
+    <div class="notes">
+      <div class="note"><h3>What changes</h3><ul><li><b>Goal:</b> a rendered net with depth, back and side panels behind the frame.</li><li><b>Arena:</b> a navy crowd in tiers, a gold lip and a JOULZ ribbon instead of the red and white fans.</li><li><b>Pitch:</b> darker baize with cleaner chalk lines.</li><li><b>Same game:</b> the wall, keeper, Captain, ball, HUD and the draw-the-shot aids are today's own.</li></ul></div>
+      <div class="note"><h3>To animate in a real build</h3><ul><li><b>Net bulge:</b> the net moves when a ball hits it (today it is drawn in code).</li><li><b>Keeper:</b> hands down, raise, dive left and right, about 12 frames.</li><li><b>Wall:</b> a jump pose for four players; Captain's run-up and strike (about 16 frames).</li><li><b>Ball:</b> spin and a soft trail; the crowd rising after a goal, calmly, with no flashes.</li></ul></div>
+      <div class="note"><h3>Art and size</h3><ul><li><b>About 35 images:</b> a stadium panorama strip, a pitch tile set, net renders from about 5 angles, 4 wall poses, 12 keeper frames, Captain frames, ball.</li><li><b>Extra download:</b> about 1.2 to 2.0 MB. The panorama strip and the keeper and Captain frames are the big items.</li><li><b>Effort:</b> about 1.5 to 2 weeks.</li></ul></div>
+      <div class="note risk"><h3>Risks and honest notes</h3><ul><li><b>Camera per kick:</b> each kick looks along a different line from a different spot, so the stands and net need a panorama that slides with the heading, not one image per kick.</li><li><b>Net angle:</b> a pre-rendered net only fits a few angles. The alternative is a better shaded net drawn in code.</li><li><b>Readability:</b> the darker pitch keeps the ball and chalk clear in the mock-up, but check the ball against the crowd at phone size.</li><li><b>Mock-up limits:</b> the kick ring and arc that today shows around the ball is only faint here.</li></ul></div>
+    </div>
+  </section>
+  <section class="game" id="pinball">
+    <header><h2>Pinball</h2><span class="chip done">Done</span></header>
+    <p class="verdict"><strong>A calmer, classier table, and a style decision before it is a task.</strong> Pinball is the Retro group's pixel neon table with a CRT screen on purpose. The mock-up shows it as a premium table instead: navy lacquer with gold inlay lines, steel rails, steel-and-gold pop bumpers with a cyan ring, glass ramps and a plunger. The geometry is the game's own (every collision wall, bumper, sling and ramp path is drawn where it collides), so it plays the same. It also loses most of today's arcade energy: the colour and glow are gone, the lit inserts are dim, and the pixel letters from the app sit oddly on the new table.</p>
+    <div class="device"><h3>Phone, 375×667</h3>
+      <div class="pair phone">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/pinball-phone-before.webp" alt="Pinball today on a phone" width="750" height="1334"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/pinball-phone-after.webp" alt="Pinball mock-up on a phone" width="750" height="1334"></button></figure>
+      </div></div>
+    <div class="device"><h3>Computer, 1366×768</h3>
+      <div class="pair desk">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/pinball-desktop-before.webp" alt="Pinball today on a computer" width="1600" height="899"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/pinball-desktop-after.webp" alt="Pinball mock-up on a computer" width="1600" height="899"></button></figure>
+      </div></div>
+    <div class="notes">
+      <div class="note"><h3>What changes</h3><ul><li><b>Table:</b> navy lacquer with gold lines, brushed steel rails and a lacquered finish that reflects the lamps.</li><li><b>Parts:</b> pop bumpers in steel, navy and gold with a cyan ring, slings, ramps in smoked glass on steel rails, a gold-rimmed lock.</li><li><b>Room:</b> a dark cabinet. The CRT scanlines and glow are gone.</li><li><b>Same game:</b> flippers, ball, drop targets, spinner, lit inserts and the HUD are today's own.</li></ul></div>
+      <div class="note"><h3>To animate in a real build</h3><ul><li><b>Bumpers:</b> a hit pulse (the cyan ring flares, the cap dips), about 4 frames each.</li><li><b>Slings and flippers:</b> a compress and release; flipper in 3 or 4 poses.</li><li><b>Ball:</b> a rolling highlight and a plunger spring that compresses.</li><li><b>Inserts:</b> glow strips that fade in and out for J-O-U-L-Z, the multipliers and the jackpot.</li></ul></div>
+      <div class="note"><h3>Art and size</h3><ul><li><b>About 30 images:</b> 1 table plate, 3 bumper states, 2 slings, 4 flipper poses, plunger frames, ball, insert glows, ramp tubes.</li><li><b>Extra download:</b> about 0.5 to 0.9 MB (today's table art is drawn in code).</li><li><b>Effort:</b> about 1 week.</li></ul></div>
+      <div class="note risk"><h3>Risks and honest notes</h3><ul><li><b>Identity:</b> Retro is a deliberate pixel and CRT look shared by ten games. A premium Pinball would stand apart from them.</li><li><b>Text:</b> the HUD and insets use a pixel font. They need redrawing in Archivo to match.</li><li><b>Readability:</b> the lit inserts and targets must still stand out from a richer table.</li><li><b>Performance:</b> low risk. It is a static plate plus small sprites, like today's cached table.</li></ul></div>
+    </div>
   </section>
 
   <p class="foot">Mock-ups only. Nothing here changes the app, its gameplay, scoring or stamps. Scripts and renders live on the branch <code>claude/graphics-mockups</code> under <code>scripts/graphics-mockups/</code> and <code>docs/graphics-mockups/</code>.</p>

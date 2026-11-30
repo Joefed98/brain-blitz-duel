@@ -31,7 +31,8 @@ def desktop():
     a = put_overlay(vignette(a, .3), f"{wd}/overlay.png", (GEO["dleft"] - 76) * 2, sc, GEO["wh"])
     top = -36 if game == "pinball" else 0
     o = t.copy(); o.paste(a.crop((0, -top, w, min(h, 1504 - top if top < 0 else 1504))), (152, max(0, top)))
-    for box, r in (((193, 515, 671, 672), 34), ((193, 706, 671, 1022), 34), ((0, 0, 152, 1536), 0), ((2092, 0, 2732, 1536), 0), ((0, 1504, 2732, 1536), 0)):
+    cards = ((193, 515, 671, 672), (193, 706, 671, 1022)) if game == "freekick" else ((193, 425, 671, 583), (193, 618, 671, 790), (193, 826, 671, 1113))
+    for box, r in [(b, 34) for b in cards] + [((0, 0, 152, 1536), 0), ((2092, 0, 2732, 1536), 0), ((0, 1504, 2732, 1536), 0)]:
         o.paste(t, (0, 0), rounded(t.size, box, r))
     o.save(f"{wd}/{game}-desktop-after.png"); t.save(f"{wd}/{game}-desktop-before.png")
 if which in ("phone", "both") and os.path.exists(f"{wd}/after-phone.png"): phone()

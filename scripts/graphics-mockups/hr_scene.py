@@ -74,7 +74,7 @@ def turf_tex():
     im = Image.new("RGB", (w, h), "#145A2E"); d = ImageDraw.Draw(im)
     P = lambda x, z: ((x - XR[0]) * PPF, (ZR[1] - z) * PPF)
     for k, z0 in enumerate(range(-40, 560, 20)):      # mowing bands across the field
-        d.rectangle((0, P(0, z0 + 20)[1], w, P(0, z0)[1]), fill="#176832" if k % 2 else "#12562B")
+        d.rectangle((0, P(0, z0 + 20)[1], w, P(0, z0)[1]), fill="#1B7438" if k % 2 else "#0F5026")
     dirt, dirt2 = "#6E4426", "#62391F"
     def circ(cx, cz, r, c): a = P(cx - r, cz + r); b = P(cx + r, cz - r); d.ellipse((a[0], a[1], b[0], b[1]), fill=c)
     circ(0, 60.5, 95, dirt)                                                   # the infield skin
@@ -146,25 +146,25 @@ def ring_mesh(profile, th0, th1, steps, tex_u_per_ft, tex_v, m, name, flipn=Fals
             vs = [(u0, j), (u1, j), (u1, j + 1), (u0, j + 1)] if not flipn else [(u0, j), (u0, j + 1), (u1, j + 1), (u1, j)]
             for l, (u, jj) in zip(f.loops, vs): l[uv].uv = (u * tex_u_per_ft, jj / (len(profile) - 1) * tex_v)
     bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return put(o, m)
-TH0, TH1 = -70, 70
+SPAN = float(opt.get("span", 70)); TH0, TH1 = -SPAN, SPAN; NST = int(SPAN * 2)
 wall = img_mat("wall", os.path.join(TMP, "wallpad.png") if False else turf_tex(), 0.8)  # placeholder, replaced below
 wall_m = mat("wallm", "#0C3B26", rough=0.45, coat=0.4)
-ring_mesh([(0, 0), (0, 10)], TH0, TH1, 140, 0.1, 1, wall_m, "wall")
-ring_mesh([(0, 10), (0, 10.8)], TH0, TH1, 140, 0.1, 1, mat("wtop", "#E2C07A", rough=0.3, metal=1.0), "walltop")
+ring_mesh([(0, 0), (0, 10)], TH0, TH1, NST, 0.1, 1, wall_m, "wall")
+ring_mesh([(0, 10), (0, 10.8)], TH0, TH1, NST, 0.1, 1, mat("wtop", "#E2C07A", rough=0.3, metal=1.0), "walltop")
 cm1 = img_mat("crowd1", crowd_tex(32, 22, 1), rough=0.85, ext="REPEAT")
 cm2 = img_mat("crowd2", crowd_tex(40, 26, 2), rough=0.85, ext="REPEAT")
 navy = mat("navy", "#0A1124", rough=0.5, coat=0.3)
 # lower deck: rakes up and back from just behind the wall; a fascia; the upper deck; the roof soffit
-ring_mesh([(14, 14), (74, 46)], TH0, TH1, 140, 1 / 70.0, 1, cm1, "lower")
-ring_mesh([(14, 10), (14, 14)], TH0, TH1, 140, 0.1, 1, navy, "lowerlip")
-ring_mesh([(74, 46), (74, 60)], TH0, TH1, 140, 0.1, 1, navy, "fascia")
-ring_mesh([(118, 64), (200, 118)], TH0, TH1, 140, 1 / 96.0, 1, cm2, "upper")
-ring_mesh([(74, 60), (118, 64)], TH0, TH1, 140, 0.1, 1, navy, "concourse")
-ring_mesh([(200, 118), (210, 160)], TH0, TH1, 140, 0.1, 1, navy, "backwall")
-ring_mesh([(210, 160), (60, 150), (14, 112)], TH0, TH1, 140, 0.1, 1, mat("roof", "#05080F", rough=0.8), "roof", flipn=True)
+ring_mesh([(14, 14), (74, 46)], TH0, TH1, NST, 1 / 70.0, 1, cm1, "lower")
+ring_mesh([(14, 10), (14, 14)], TH0, TH1, NST, 0.1, 1, navy, "lowerlip")
+ring_mesh([(74, 46), (74, 60)], TH0, TH1, NST, 0.1, 1, navy, "fascia")
+ring_mesh([(118, 64), (200, 118)], TH0, TH1, NST, 1 / 96.0, 1, cm2, "upper")
+ring_mesh([(74, 60), (118, 64)], TH0, TH1, NST, 0.1, 1, navy, "concourse")
+ring_mesh([(200, 118), (210, 160)], TH0, TH1, NST, 0.1, 1, navy, "backwall")
+ring_mesh([(210, 160), (60, 150), (14, 112)], TH0, TH1, NST, 0.1, 1, mat("roof", "#05080F", rough=0.8), "roof", flipn=True)
 # the gold ribbon on the fascia (a thin lit band) and a navy outfield ad ribbon on the wall
-ring_mesh([(73.6, 52), (73.6, 55)], TH0, TH1, 140, 0.1, 1, mat("ribbon", "#E2C07A", rough=0.3, emit="#E2C07A", es=1.6), "ribbon_l")
-ring_mesh([(-0.3, 4.5), (-0.3, 6.5)], TH0, TH1, 140, 0.1, 1, mat("wallband", "#0A1730", rough=0.4, coat=0.5), "wallband")
+ring_mesh([(73.6, 52), (73.6, 55)], TH0, TH1, NST, 0.1, 1, mat("ribbon", "#E2C07A", rough=0.3, emit="#E2C07A", es=1.6), "ribbon_l")
+ring_mesh([(-0.3, 4.5), (-0.3, 6.5)], TH0, TH1, NST, 0.1, 1, mat("wallband", "#0A1730", rough=0.4, coat=0.5), "wallband")
 
 # foul poles
 for sx in (-1, 1):
@@ -177,9 +177,8 @@ def board(rect, d, text, size=0.62):
     a = at_px(x0, y0, d); b = at_px(x1, y0, d); c = at_px(x1, y1, d); e = at_px(x0, y1, d)
     quad(V(*[a[0], a[1], a[2]]), V(b[0], b[1], b[2]), V(c[0], c[1], c[2]), V(e[0], e[1], e[2]), img_mat("s" + text, label(text, 240, 90, size=size), rough=0.4, emit=0.9), uv=((0, 1), (1, 1), (1, 0), (0, 0)))
 # (the stands face the plate, so a plane at constant depth d is a fair stand-in for a sign hung from the fascia)
-board((127, 105, 175, 127), 548, "DEEP"); board((70, 140, 119, 157), 468, "450 CLUB", 0.5); board((267, 142, 318, 158), 468, "JOULZ"); board((219, 38, 252, 53), 640, "LIGHTS", 0.5)
-rd = at_px(284, 38, 560), at_px(381, 38, 560), at_px(381, 77, 560), at_px(284, 77, 560)
-quad(V(*rd[0]), V(*rd[1]), V(*rd[2]), V(*rd[3]), mat("radar", "#04060C", rough=0.2, coat=1.0), uv=((0, 0), (1, 0), (1, 1), (0, 1)))
+board((127, 105, 175, 127), 548, "DEEP"); board((66, 138, 123, 159), 468, "450 CLUB", 0.42); board((267, 142, 318, 158), 468, "JOULZ"); board((219, 38, 252, 53), 640, "LIGHTS", 0.5)
+board((280, 34, 386, 80), 560, "", 0.5)
 # floodlight banks on the roof truss
 lamp = mat("lamp", "#FFF3DE", rough=0.5, emit="#FFF0D6", es=18.0)
 for px_ in (30, 110, 195, 280, 360, 440, -50, -130, 520):

@@ -21,8 +21,8 @@ try: sc.cycles.denoiser = "OPENIMAGEDENOISE"
 except Exception: pass
 sc.cycles.max_bounces = 8; sc.cycles.glossy_bounces = 6; sc.cycles.sample_clamp_indirect = 8
 sc.render.resolution_x = int(WIDE * K); sc.render.resolution_y = int(H * K)
-sc.view_settings.view_transform = "AgX" if "AgX" in [e.identifier for e in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-sc.view_settings.exposure = float(opt.get("exp", -0.4))
+sc.view_settings.view_transform = "Standard"
+sc.view_settings.exposure = float(opt.get("exp", -0.6))
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 wb = sc.world.node_tree.nodes["Background"]; wb.inputs[0].default_value = (0.01, 0.014, 0.03, 1); wb.inputs[1].default_value = 1.0
 def hexc(h, a=1.0):
@@ -55,10 +55,10 @@ def board_tex():
     SC = 3; w, h = W * SC, H * SC
     im = Image.new("RGB", (w, h), "#0A1330"); d = ImageDraw.Draw(im)
     g = Image.linear_gradient("L").resize((w, h)).rotate(0)                           # top light, bottom deep
-    im = Image.composite(Image.new("RGB", (w, h), "#07102A"), Image.new("RGB", (w, h), "#12214A"), g.point(lambda v: int(v * 0.9))); d = ImageDraw.Draw(im)
+    im = Image.composite(Image.new("RGB", (w, h), "#050C26"), Image.new("RGB", (w, h), "#0F2257"), g.point(lambda v: int(v * 0.9))); d = ImageDraw.Draw(im)
     cx, cy = 190 * SC, (228 + 120) * SC
     for r in range(60, 700, 38):                                                       # fine gold rings round the bumper cluster
-        d.ellipse((cx - r * SC / 1.0 * 0.5, cy - r * SC * 0.5, cx + r * SC * 0.5, cy + r * SC * 0.5), outline="#A8884A" if r % 76 == 60 else "#14224A", width=2 if r % 76 == 60 else 1)
+        d.ellipse((cx - r * SC / 1.0 * 0.5, cy - r * SC * 0.5, cx + r * SC * 0.5, cy + r * SC * 0.5), outline="#C9A24E" if r % 76 == 60 else "#12205A", width=2 if r % 76 == 60 else 1)
     for k in range(0, 360, 10):                                                        # sunburst rays, barely there
         a = math.radians(k); d.line((cx, cy, cx + math.cos(a) * 900 * SC, cy + math.sin(a) * 900 * SC), fill="#0F1D44", width=3)
     def plate(x, y, w_, h_, col="#E2C07A", fill="#0B1533"):
@@ -80,7 +80,7 @@ im_ = t.nodes.new("ShaderNodeTexImage"); im_.image = bpy.data.images.load(board_
 t.links.new(im_.outputs["Color"], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.28; inp(b, "Coat Weight", "Clearcoat").default_value = 0.8; inp(b, "Coat Roughness", "Clearcoat Roughness").default_value = 0.05
 put(bo, bmat)
 # the cabinet: a steel frame round the playfield and a dark room beyond
-bpy.ops.mesh.primitive_plane_add(size=1); fl = bpy.context.active_object; fl.scale = (WIDE * S * 3, H * S * 3, 1); fl.location = P(W / 2, H / 2, -3); put(fl, mat("room", "#070A14", rough=0.6))
+bpy.ops.mesh.primitive_plane_add(size=1); fl = bpy.context.active_object; fl.scale = (WIDE * S * 3, H * S * 3, 1); fl.location = P(W / 2, H / 2, -3); put(fl, mat("room", "#04060C", rough=0.9))
 outline = pts + [pts[0]]
 def rail(a, b, r, h, m, z0=0.0):
     a_, b_ = P(*a), P(*b); d = b_ - a_
@@ -118,7 +118,7 @@ R = st["bumperR"]
 for (x, y) in st["bumpers"]:
     bpy.ops.mesh.primitive_cylinder_add(radius=(R + 3) * S, depth=7 * S, vertices=48); o = bpy.context.active_object; o.location = P(x, y, 3.5); bpy.ops.object.shade_smooth(); put(o, steel)
     bpy.ops.mesh.primitive_cylinder_add(radius=(R - 3) * S, depth=9 * S, vertices=48); o = bpy.context.active_object; o.location = P(x, y, 5.5); bpy.ops.object.shade_smooth(); put(o, navy_pl)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=(R - 6) * S, segments=48, ring_count=24); o = bpy.context.active_object; o.scale.z = 0.55; o.location = P(x, y, 10.0); bpy.ops.object.shade_smooth(); put(o, gold)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=(R - 6) * S, segments=48, ring_count=24); o = bpy.context.active_object; o.scale.z = 0.55; o.location = P(x, y, 10.0); bpy.ops.object.shade_smooth(); put(o, mat("cap", "#E0BC66", rough=0.25, metal=0.6, emit="#7A5A1C", es=1.4))
     bpy.ops.mesh.primitive_torus_add(major_radius=(R - 1) * S, minor_radius=1.0 * S, major_segments=64, minor_segments=10); o = bpy.context.active_object; o.location = P(x, y, 7.2); put(o, mat("ring", "#22E4FF", rough=0.3, emit="#22E4FF", es=5.0))
 # ---------- ramps: smoked glass ribbons on steel rails, along the sim's own paths ----------
 glass = mat("glass", "#103046", rough=0.06, coat=1.0, trans=0.85)
@@ -141,7 +141,7 @@ for k in range(8):
 # ---------- lights ----------
 def area(name, loc, size, size_y, e, color=(1, 1, 1)):
     bpy.ops.object.light_add(type="AREA", location=loc); l = bpy.context.active_object; l.data.shape = "RECTANGLE"; l.data.size = size; l.data.size_y = size_y; l.data.energy = e; l.data.color = color; l.name = name; return l
-area("soft", P(W / 2, H * 0.28, 160), 90, 150, 16000, (0.9, 0.94, 1.0))
+area("soft", P(W / 2 + 140, H * 0.2, 150), 60, 120, 11000, (0.9, 0.94, 1.0))
 area("warm", P(W / 2 - 80, H * 0.62, 150), 70, 90, 6000, (1.0, 0.93, 0.82))
 for (xx, yy) in ((-40, 120), (W + 40, 120), (-40, 620), (W + 40, 620)):          # strip lights beside the table, for reflections in the steel
     area("strip", P(xx, yy, 60), 8, 70, 5000, (1.0, 0.97, 0.9))
