@@ -35,6 +35,7 @@ import { minigolfAimTick, minigolfSounds } from "@/lib/fx/gameSounds";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { golfAimOfKey, golfPull, golfShotFields } from "@/lib/arcade/golfAim";
 import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
+import { withUprightSprites } from "@/lib/arcade/uprightSprites";
 
 import { MinigolfReveal } from "./minigolfReveal";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -111,7 +112,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       draw: (ctx, s, size) => {
         const turned = turnedRef.current;
         // Turned: every text upright (uprightText.ts), and the HUD's values noted for the panel, never drawn in the world.
-        return withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () => drawMinigolfPlay(ctx, s, () => world(ctx, s, size), MINIGOLF_VIEW_H, lookRef.current, turned));
+        return withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
+          withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () => drawMinigolfPlay(ctx, s, () => world(ctx, s, size), MINIGOLF_VIEW_H, lookRef.current, turned)),
+        );
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
