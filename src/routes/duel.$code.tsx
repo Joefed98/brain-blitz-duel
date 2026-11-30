@@ -1514,10 +1514,14 @@ function DuelScreen() {
       extra={chatDot}
     />
   );
+  // The final round's gold "FINAL ROUND" replaces the header's "Round n of N" (lane B PR 4); the label below stays the one source of
+  // the round text, and this optional override comes after it.
+  const finalLabel: { label?: React.ReactNode } = richMoments && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) ? { label: <FinalRoundTag /> } : {};
   return withPanel(
     <PhoneShell constrained gameScreen play gameType={puzzle?.type}>
       <GameLayout
-        label={richMoments && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) ? <FinalRoundTag /> : `Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+        label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+        {...finalLabel}
         level={puzzle ? puzzleLevel(puzzle) : undefined}
         title={puzzle ? puzzleName(puzzle.type) : ""}
         onHelp={() => setHelpOpen(true)}
