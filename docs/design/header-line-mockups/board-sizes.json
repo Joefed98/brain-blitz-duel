@@ -1,0 +1,1276 @@
+{
+ "balltrack@375x667": {
+  "today": [
+   278,
+   555
+  ],
+  "ownRow": [
+   267,
+   533
+  ],
+  "mock": [
+   278,
+   555
+  ],
+  "headerH": 60
+ },
+ "balltrack@390x844": {
+  "today": [
+   366,
+   732
+  ],
+  "ownRow": [
+   355,
+   710
+  ],
+  "mock": [
+   366,
+   732
+  ],
+  "headerH": 60
+ },
+ "bastion@375x667": {
+  "today": [
+   320,
+   591
+  ],
+  "ownRow": [
+   308,
+   569
+  ],
+  "mock": [
+   320,
+   591
+  ],
+  "headerH": 60
+ },
+ "bastion@390x844": {
+  "today": [
+   390,
+   720
+  ],
+  "ownRow": [
+   390,
+   720
+  ],
+  "mock": [
+   390,
+   720
+  ],
+  "headerH": 60
+ },
+ "beat@375x667": {
+  "today": [
+   316,
+   591
+  ],
+  "ownRow": [
+   304,
+   569
+  ],
+  "mock": [
+   316,
+   591
+  ],
+  "headerH": 60
+ },
+ "beat@390x844": {
+  "today": [
+   390,
+   730
+  ],
+  "ownRow": [
+   390,
+   730
+  ],
+  "mock": [
+   390,
+   730
+  ],
+  "headerH": 60
+ },
+ "blockfall@375x667": {
+  "today": [
+   329,
+   591
+  ],
+  "ownRow": [
+   317,
+   569
+  ],
+  "mock": [
+   329,
+   591
+  ],
+  "headerH": 60
+ },
+ "blockfall@390x844": {
+  "today": [
+   390,
+   701
+  ],
+  "ownRow": [
+   390,
+   701
+  ],
+  "mock": [
+   390,
+   701
+  ],
+  "headerH": 60
+ },
+ "breaker@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "breaker@390x844": {
+  "today": [
+   390,
+   728
+  ],
+  "ownRow": [
+   390,
+   728
+  ],
+  "mock": [
+   390,
+   728
+  ],
+  "headerH": 60
+ },
+ "bubble@375x667": {
+  "today": [
+   316,
+   591
+  ],
+  "ownRow": [
+   304,
+   569
+  ],
+  "mock": [
+   316,
+   591
+  ],
+  "headerH": 60
+ },
+ "bubble@390x844": {
+  "today": [
+   390,
+   730
+  ],
+  "ownRow": [
+   390,
+   730
+  ],
+  "mock": [
+   390,
+   730
+  ],
+  "headerH": 60
+ },
+ "burst@375x667": {
+  "today": [
+   304,
+   507
+  ],
+  "ownRow": [
+   291,
+   485
+  ],
+  "mock": [
+   304,
+   507
+  ],
+  "headerH": 60
+ },
+ "burst@390x844": {
+  "today": [
+   390,
+   650
+  ],
+  "ownRow": [
+   390,
+   650
+  ],
+  "mock": [
+   390,
+   650
+  ],
+  "headerH": 60
+ },
+ "clayshoot@375x667": {
+  "today": [
+   299,
+   565
+  ],
+  "ownRow": [
+   287,
+   543
+  ],
+  "mock": [
+   299,
+   565
+  ],
+  "headerH": 60
+ },
+ "clayshoot@390x844": {
+  "today": [
+   390,
+   737
+  ],
+  "ownRow": [
+   381,
+   720
+  ],
+  "mock": [
+   390,
+   737
+  ],
+  "headerH": 60
+ },
+ "cross@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "cross@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "curling@375x667": {
+  "today": [
+   360,
+   591
+  ],
+  "ownRow": [
+   347,
+   569
+  ],
+  "mock": [
+   360,
+   591
+  ],
+  "headerH": 60
+ },
+ "curling@390x844": {
+  "today": [
+   390,
+   640
+  ],
+  "ownRow": [
+   390,
+   640
+  ],
+  "mock": [
+   390,
+   640
+  ],
+  "headerH": 60
+ },
+ "fivehands@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "fivehands@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "flip@375x667": {
+  "today": [
+   316,
+   591
+  ],
+  "ownRow": [
+   304,
+   569
+  ],
+  "mock": [
+   316,
+   591
+  ],
+  "headerH": 60
+ },
+ "flip@390x844": {
+  "today": [
+   390,
+   730
+  ],
+  "ownRow": [
+   390,
+   730
+  ],
+  "mock": [
+   390,
+   730
+  ],
+  "headerH": 60
+ },
+ "freecell@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "freecell@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "freekick@375x667": {
+  "today": [
+   320,
+   591
+  ],
+  "ownRow": [
+   308,
+   569
+  ],
+  "mock": [
+   320,
+   591
+  ],
+  "headerH": 60
+ },
+ "freekick@390x844": {
+  "today": [
+   390,
+   720
+  ],
+  "ownRow": [
+   390,
+   720
+  ],
+  "mock": [
+   390,
+   720
+  ],
+  "headerH": 60
+ },
+ "homerun@375x667": {
+  "today": [
+   288,
+   531
+  ],
+  "ownRow": [
+   276,
+   509
+  ],
+  "mock": [
+   288,
+   531
+  ],
+  "headerH": 60
+ },
+ "homerun@390x844": {
+  "today": [
+   384,
+   708
+  ],
+  "ownRow": [
+   372,
+   686
+  ],
+  "mock": [
+   384,
+   708
+  ],
+  "headerH": 60
+ },
+ "hover@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60,
+  "src": "stage 3"
+ },
+ "hover@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60,
+  "src": "stage 3"
+ },
+ "inkbridge@375x667": {
+  "today": [
+   310,
+   535
+  ],
+  "ownRow": [
+   297,
+   513
+  ],
+  "mock": [
+   310,
+   535
+  ],
+  "headerH": 60
+ },
+ "inkbridge@390x844": {
+  "today": [
+   390,
+   674
+  ],
+  "ownRow": [
+   390,
+   674
+  ],
+  "mock": [
+   390,
+   674
+  ],
+  "headerH": 60
+ },
+ "mahjong@375x667": {
+  "today": [
+   311,
+   531
+  ],
+  "ownRow": [
+   298,
+   509
+  ],
+  "mock": [
+   311,
+   531
+  ],
+  "headerH": 60
+ },
+ "mahjong@390x844": {
+  "today": [
+   390,
+   666
+  ],
+  "ownRow": [
+   390,
+   666
+  ],
+  "mock": [
+   390,
+   666
+  ],
+  "headerH": 60
+ },
+ "matchup@375x667": {
+  "today": [
+   320,
+   591
+  ],
+  "ownRow": [
+   308,
+   569
+  ],
+  "mock": [
+   320,
+   591
+  ],
+  "headerH": 60
+ },
+ "matchup@390x844": {
+  "today": [
+   390,
+   720
+  ],
+  "ownRow": [
+   390,
+   720
+  ],
+  "mock": [
+   390,
+   720
+  ],
+  "headerH": 60
+ },
+ "minesweeper@375x667": {
+  "today": [
+   313,
+   531
+  ],
+  "ownRow": [
+   300,
+   509
+  ],
+  "mock": [
+   313,
+   531
+  ],
+  "headerH": 60
+ },
+ "minesweeper@390x844": {
+  "today": [
+   390,
+   661
+  ],
+  "ownRow": [
+   390,
+   661
+  ],
+  "mock": [
+   390,
+   661
+  ],
+  "headerH": 60
+ },
+ "minigolf@375x667": {
+  "today": [
+   288,
+   531
+  ],
+  "ownRow": [
+   276,
+   509
+  ],
+  "mock": [
+   288,
+   531
+  ],
+  "headerH": 60
+ },
+ "minigolf@390x844": {
+  "today": [
+   384,
+   708
+  ],
+  "ownRow": [
+   372,
+   686
+  ],
+  "mock": [
+   384,
+   708
+  ],
+  "headerH": 60
+ },
+ "orbit@375x667": {
+  "today": [
+   309,
+   591
+  ],
+  "ownRow": [
+   297,
+   569
+  ],
+  "mock": [
+   309,
+   591
+  ],
+  "headerH": 60
+ },
+ "orbit@390x844": {
+  "today": [
+   390,
+   747
+  ],
+  "ownRow": [
+   389,
+   746
+  ],
+  "mock": [
+   390,
+   747
+  ],
+  "headerH": 60
+ },
+ "pinball@375x667": {
+  "today": [
+   281,
+   591
+  ],
+  "ownRow": [
+   271,
+   569
+  ],
+  "mock": [
+   281,
+   591
+  ],
+  "headerH": 60
+ },
+ "pinball@390x844": {
+  "today": [
+   365,
+   768
+  ],
+  "ownRow": [
+   355,
+   746
+  ],
+  "mock": [
+   365,
+   768
+  ],
+  "headerH": 60
+ },
+ "pool@375x667": {
+  "today": [
+   267,
+   507
+  ],
+  "ownRow": [
+   256,
+   485
+  ],
+  "mock": [
+   267,
+   507
+  ],
+  "headerH": 60
+ },
+ "pool@390x844": {
+  "today": [
+   360,
+   684
+  ],
+  "ownRow": [
+   349,
+   662
+  ],
+  "mock": [
+   360,
+   684
+  ],
+  "headerH": 60
+ },
+ "pyramid@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "pyramid@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "racing@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "racing@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "rally@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "rally@390x844": {
+  "today": [
+   390,
+   728
+  ],
+  "ownRow": [
+   390,
+   728
+  ],
+  "mock": [
+   390,
+   728
+  ],
+  "headerH": 60
+ },
+ "ricochet@375x667": {
+  "today": [
+   316,
+   591
+  ],
+  "ownRow": [
+   304,
+   569
+  ],
+  "mock": [
+   316,
+   591
+  ],
+  "headerH": 60
+ },
+ "ricochet@390x844": {
+  "today": [
+   390,
+   730
+  ],
+  "ownRow": [
+   390,
+   730
+  ],
+  "mock": [
+   390,
+   730
+  ],
+  "headerH": 60
+ },
+ "skyline@375x667": {
+  "today": [
+   314,
+   591
+  ],
+  "ownRow": [
+   302,
+   569
+  ],
+  "mock": [
+   314,
+   591
+  ],
+  "headerH": 60
+ },
+ "skyline@390x844": {
+  "today": [
+   390,
+   735
+  ],
+  "ownRow": [
+   390,
+   735
+  ],
+  "mock": [
+   390,
+   735
+  ],
+  "headerH": 60
+ },
+ "snake@375x667": {
+  "today": [
+   319,
+   591
+  ],
+  "ownRow": [
+   307,
+   569
+  ],
+  "mock": [
+   319,
+   591
+  ],
+  "headerH": 60
+ },
+ "snake@390x844": {
+  "today": [
+   390,
+   723
+  ],
+  "ownRow": [
+   390,
+   723
+  ],
+  "mock": [
+   390,
+   723
+  ],
+  "headerH": 60
+ },
+ "swing@375x667": {
+  "today": [
+   315,
+   591
+  ],
+  "ownRow": [
+   303,
+   569
+  ],
+  "mock": [
+   315,
+   591
+  ],
+  "headerH": 60
+ },
+ "swing@390x844": {
+  "today": [
+   390,
+   731
+  ],
+  "ownRow": [
+   390,
+   731
+  ],
+  "mock": [
+   390,
+   731
+  ],
+  "headerH": 60
+ },
+ "tendrop@375x667": {
+  "today": [
+   370,
+   535
+  ],
+  "ownRow": [
+   355,
+   513
+  ],
+  "mock": [
+   370,
+   535
+  ],
+  "headerH": 60
+ },
+ "tendrop@390x844": {
+  "today": [
+   390,
+   563
+  ],
+  "ownRow": [
+   390,
+   563
+  ],
+  "mock": [
+   390,
+   563
+  ],
+  "headerH": 60
+ },
+ "tilt@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "tilt@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "tripeaks@375x667": {
+  "today": [
+   317,
+   591
+  ],
+  "ownRow": [
+   305,
+   569
+  ],
+  "mock": [
+   317,
+   591
+  ],
+  "headerH": 60
+ },
+ "tripeaks@390x844": {
+  "today": [
+   390,
+   727
+  ],
+  "ownRow": [
+   390,
+   727
+  ],
+  "mock": [
+   390,
+   727
+  ],
+  "headerH": 60
+ },
+ "wavefront@375x667": {
+  "today": [
+   288,
+   591
+  ],
+  "ownRow": [
+   277,
+   569
+  ],
+  "mock": [
+   288,
+   591
+  ],
+  "headerH": 60
+ },
+ "wavefront@390x844": {
+  "today": [
+   374,
+   768
+  ],
+  "ownRow": [
+   364,
+   746
+  ],
+  "mock": [
+   374,
+   768
+  ],
+  "headerH": 60
+ },
+ "whack@375x667": {
+  "today": [
+   375,
+   375
+  ],
+  "ownRow": [
+   375,
+   375
+  ],
+  "mock": [
+   375,
+   375
+  ],
+  "headerH": 60
+ },
+ "whack@390x844": {
+  "today": [
+   390,
+   390
+  ],
+  "ownRow": [
+   390,
+   390
+  ],
+  "mock": [
+   390,
+   390
+  ],
+  "headerH": 60
+ },
+ "sudoku@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "sudoku@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "chain@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "chain@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "codeword@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "codeword@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "equation@375x667": {
+  "today": [
+   367,
+   545
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   545
+  ],
+  "headerH": 60
+ },
+ "equation@390x844": {
+  "today": [
+   382,
+   722
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   722
+  ],
+  "headerH": 60
+ },
+ "gravity@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "gravity@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "spotdiff@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "spotdiff@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "tilegrid@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "tilegrid@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ },
+ "flood@375x667": {
+  "today": [
+   367,
+   555
+  ],
+  "ownRow": null,
+  "mock": [
+   367,
+   555
+  ],
+  "headerH": 60
+ },
+ "flood@390x844": {
+  "today": [
+   382,
+   732
+  ],
+  "ownRow": null,
+  "mock": [
+   382,
+   732
+  ],
+  "headerH": 60
+ }
+}
