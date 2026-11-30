@@ -336,13 +336,13 @@ sound.leaveRoundMusic("check");
 const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
 const run = readFileSync("src/components/async/AsyncRun.tsx", "utf8");
 check((route.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the room route mounts the hook once");
-// Changed with Joe's approval pending (lane B PR 4: one signal feeds the hook, Joe 30 Nov 2026): the hook is fed lane B's signal, true from the final round's title to its reveal.
+// Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook): the hook is fed lane B's signal, true from the final round's title to its reveal.
 check(/useFinalRoundSound\(finalNow\)/.test(route) && /const finalNow =\s*duel\?\.status === "in_progress" &&\s*isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\)/.test(route), "the room route's final round is lane B's signal (the final round, in progress, title to reveal)");
-// Changed with Joe's approval pending (lane B PR 4: one signal feeds the hook, Joe 30 Nov 2026).
+// Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook).
 check((run.match(/useFinalRoundSound\(/g) ?? []).length === 1 && /useFinalRoundSound\(finalNow\)/.test(run) && /roundCount > 0 && isFinalRound\(stepRound, roundCount\)/.test(run), "the Daily's run mounts it once with lane B's signal on its round count");
-// Changed with Joe's approval pending (lane B PR 4: one signal feeds the hook, Joe 30 Nov 2026).
+// Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook).
 check(/useCrowdBed\(\{ on: finalNow, big: finalNow/.test(run), "the Daily's final round brings its own crowd bed");
-// Changed with Joe's approval pending (lane B PR 4: one signal feeds the hook, Joe 30 Nov 2026): the lines that decide it are the hook's and the signal's `finalNow` in each file.
+// Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook): the lines that decide it are the hook's and the signal's `finalNow` in each file.
 const lines = [route, run].flatMap((s) => s.split("\n").filter((l) => /useFinalRoundSound\(|finalNow =/.test(l) && !l.includes("import")));
 check(lines.length === 4 && !lines.some((l) => /score|result|standing|rank|leader/i.test(l)), "the final-round flag reads no score, result or standing");
 
