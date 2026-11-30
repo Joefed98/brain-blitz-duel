@@ -43,7 +43,10 @@
 .final-round-tag {
   color: var(--jz-gold-ink);
   font-weight: var(--jz-weight-bold);
-  letter-spacing: 0.04em;
+  /* Capitals are wider than "Round 7 of 7": a touch smaller, so the tag is no wider than the words it replaces (the frame's
+     context line is tight beside a long name; safe-area-screens-check judges that it is never cut). */
+  font-size: 0.8em;
+  letter-spacing: 0;
 }
 html[data-final-round] [data-game-frame-header],
 html[data-final-round] .round-intro > .intro-header {
