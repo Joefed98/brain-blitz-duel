@@ -91,7 +91,7 @@
 /* ------------------------------------------------------------------ GO! (goRelease.ts)
    One fixed layer on the body, made at GO and gone in under half a second, over the round's first moment: the bolt bursts
    where it was, "GO!" takes the number's place (each laid where the countdown's own were, from the anchor it noted) and one
-   green flash runs round the whole window's edges. No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
+   green flash round the whole window is lane C's shared edge layer's (goEdgeFlash.ts). No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
    of a tap (pointer-events none) and nothing waits for it: the round starts on the shared clock regardless. Done with
    transitions on `data-phase`, so there is no keyframe to end hidden: 0 = ready, 1 = in, 2 = out. */
 .go-release {
@@ -118,25 +118,6 @@
   transition:
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
-}
-/* The edge flash (goEdgeFlash.ts): the timer's first colour as a fine band in a full rectangle round the whole window, the
-   top edge included and running over the header, nothing in the middle (an inset shadow only: no fill), in at once and
-   out in a gentle fade of about 0.9 s (about 1.2 s in all; the word and the bolt burst are gone in under half a second). */
-.go-release > .go-release-edge {
-  inset: 0;
-  transform: none;
-  box-shadow:
-    inset 0 0 1.5rem 0 color-mix(in srgb, var(--jz-timer-1) 80%, transparent),
-    inset 0 0 0 2px color-mix(in srgb, var(--jz-timer-1) 75%, transparent);
-  opacity: 0;
-}
-.go-release[data-phase="1"] > .go-release-edge {
-  opacity: 1;
-  transition: opacity 70ms ease-out;
-}
-.go-release[data-phase="2"] > .go-release-edge {
-  opacity: 0;
-  transition: opacity 900ms ease-in-out;
 }
 /* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
    fixed white (--jz-white turns dark on the light theme). */
@@ -170,7 +151,7 @@
     transform 170ms ease-in;
 }
 
-/* Reduced motion: no movement. The bolt and the word fade and the edge flash is a soft green tint that fades (a short
+/* Reduced motion: no movement. The bolt and the word fade (a short
    transient cue that ends hidden once the round is visible: it is removed with its layer; nothing is left on screen). */
 @media (prefers-reduced-motion: reduce) {
   .go-release-word,
@@ -186,13 +167,5 @@
   .go-release[data-phase="1"] .go-release-bolt,
   .go-release[data-phase="2"] .go-release-bolt {
     transition: opacity 150ms linear !important;
-  }
-  /* The edge flash becomes a soft green tint that fades. */
-  .go-release[data-phase="1"] > .go-release-edge {
-    opacity: 0.45 !important;
-    transition: opacity 80ms linear !important;
-  }
-  .go-release[data-phase="2"] > .go-release-edge {
-    transition: opacity 900ms linear !important;
   }
 }
