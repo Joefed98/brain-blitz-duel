@@ -1,12 +1,12 @@
 import { surge } from "@/design/motifs";
-import { addGoEdgeFlash } from "./goEdgeFlash";
+import { goEdgeFlash } from "./goEdgeFlash";
 
 /**
  * GO! (lane B, 29 Nov 2026, Joe: "3-2-1 and GO"; display only). One fixed layer on the body, made at GO and gone in under
  * half a second, over the round's first moment: the bolt bursts where the countdown's bolt was, "GO!" takes the
  * number's place below the bolt (each laid from the anchor `noteGoAnchor` kept, so the hand-over from the countdown to
- * GO is one picture) and one green flash runs in a full rectangle round the whole window (goEdgeFlash.ts; the timer's
- * first colour, --jz-timer-1; edges only, so the middle of the game stays fully visible). The countdown's number is hidden
+ * GO is one picture) and one green flash runs round the whole window's edge (goEdgeFlash.ts: lane C's shared `edgeFlash("green")`, whose length is
+ * tuned in lib/feel/edge.ts; edges only, so the middle of the game stays fully visible). The countdown's number is hidden
  * the moment GO! appears. It outlives the intro that starts it (the round takes over exactly
  * on the shared clock; nothing waits for this) and never takes a tap (`pointer-events: none`). Plain DOM like `surge()`:
  * no React, no frame loop.
@@ -21,10 +21,9 @@ export const GO_HOLD_MS = 280;
 export const GO_OUT_MS = 170;
 /** The word and the bolt burst are gone by GO_HOLD_MS + GO_OUT_MS: under half a second. */
 export const GO_WORD_MS = GO_HOLD_MS + GO_OUT_MS;
-/** The green edge flash fades gently after the hold (Joe, 29 Nov 2026: about 1.2 s in all, like lane C's edge effects). */
-export const GO_EDGE_FADE_MS = 900;
-/** The layer is removed here: the hold, the edge's long fade and a frame or two of slack (about 1.2 s). */
-export const GO_TOTAL_MS = GO_HOLD_MS + GO_EDGE_FADE_MS + 30;
+/** The layer is removed here: in + hold + out with a frame of slack. Under half a second. The green edge flash is lane C's
+ *  shared layer's (its own length, EDGE_FLASH_MS in lib/feel/edge.ts), not this layer's. */
+export const GO_TOTAL_MS = GO_WORD_MS + 30;
 
 /** Where the countdown's bolt stage and number are on screen (centres and the stage's side, in CSS px). */
 export interface GoAnchor {
@@ -89,7 +88,7 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
   el.innerHTML =
     BOLT.replace("<svg ", `<svg style="${at(a.stage.cx, a.stage.cy)}" `) +
     `<p class="go-release-word" style="${at(a.digit.cx, a.digit.cy)}">GO!</p>`;
-  addGoEdgeFlash(el);
+  goEdgeFlash();
   // The number goes the moment GO! appears (it is the word's place): nothing of it shows behind.
   document.querySelectorAll(".countdown-digit").forEach((digit) => digit.setAttribute("data-go-hidden", ""));
   document.body.appendChild(el);

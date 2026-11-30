@@ -5,10 +5,10 @@
  *     held (a late arrival or reload shows the right frame), the crackle only on 1; the bolt glows with its level.
  *  2. The bolt is the hero and the number sits small below it, outside the stage, never over it, and is what is announced.
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
- *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (the timer's first colour, a full
+ *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (lane C's shared edgeFlash("green"), a full
  *     rectangle round the whole window, the header included; an inset shadow, no fill, so the middle of the game stays
- *     visible; one small function, goEdgeFlash.ts, to swap for lane C's edgeFlash("green")), laid where the countdown's bolt and
- *     number were; pointer-events none, the word and the bolt gone in under half a second and the edge flash fading gently for about 1.2 s in all (Joe, 29 Nov 2026), never two at once. A normal round has NO
+ *     visible; one small function, goEdgeFlash.ts, whose length is lane C's EDGE_FLASH_MS), laid where the countdown's bolt and
+ *     number were; pointer-events none, the layer gone in under half a second, never two at once. A normal round has NO
  *     full-screen surge (the game stays visible), and the countdown's number is hidden the moment GO! appears; the final round's `surge: true` has one, and the surge refuses a
  *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
  *  5. The stylesheet has no keyframes (nothing to end hidden), no colour of its own, the word white with a gold edge
@@ -29,7 +29,8 @@ Object.assign(globalThis, { window: win, document: win.document, HTMLElement: wi
 
 const { CountdownCharge, countdownLevel } = await import("../src/components/moments/CountdownCharge");
 const { ringsLit } = await import("../src/components/moments/ChargeRing");
-const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS, GO_WORD_MS, GO_EDGE_FADE_MS } = await import("../src/components/moments/goRelease");
+const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS } = await import("../src/components/moments/goRelease");
+const { onEdgeFlash, EDGE_FLASH_MS } = await import("../src/lib/feel/edge");
 const { GO_RELEASE_GRACE_MS } = await import("../src/components/moments/useGoRelease");
 const { SURGE_MIN_GAP_MS, resetSurgeForTest } = await import("../src/design/motifs/surge");
 const { INTRO_MS, INTRO_COUNTDOWN_MS } = await import("../src/lib/duel/types");
@@ -85,14 +86,17 @@ const digitEl = document.createElement("p");
 digitEl.className = "countdown-digit";
 document.body.appendChild(digitEl);
 check(!digitEl.hasAttribute("data-go-hidden"), "the number is showing before GO");
+const edgeEvents: { tone: string; kind: string }[] = [];
+const offEdge = onEdgeFlash((e) => edgeEvents.push({ tone: e.tone, kind: e.kind }));
 const t0 = Date.now();
 check(releaseGo({ now: t0 }), "GO is released");
+check(edgeEvents.length === 1 && edgeEvents[0]!.tone === "green" && edgeEvents[0]!.kind === "flash", `GO asks lane C's shared screen edge for ONE green flash (${JSON.stringify(edgeEvents)})`);
 check(digitEl.hasAttribute("data-go-hidden"), "the countdown's number is hidden the moment GO! appears");
 digitEl.remove();
 const layer = document.querySelector<HTMLElement>("[data-go-release]");
 check(!!layer && layer.getAttribute("aria-hidden") === "true" && layer.parentElement === document.body, "GO is one decorative layer on the body");
 check(layer?.querySelector(".go-release-word")?.textContent === "GO!", "the word is GO!");
-check(!!layer?.querySelector(".go-release-bolt") && !!layer?.querySelector(".go-release-edge") && !layer?.querySelector(".go-release-ring"), "the bolt bursts and one green edge flash runs; no ring leaves");
+check(!!layer?.querySelector(".go-release-bolt") && !layer?.querySelector(".go-release-edge") && !layer?.querySelector(".go-release-ring"), "the bolt bursts; the edge flash is the shared layer's, not drawn in GO's own layer; no ring leaves");
 check(layer?.style.getPropertyValue("--go-stage") === "322px", "the burst is the countdown stage's size");
 check((layer?.querySelector(".go-release-bolt") as Element | null)?.getAttribute("style")?.includes("left:187px;top:261px") === true, "the bolt's burst is where the stage was");
 check((layer?.querySelector(".go-release-word") as HTMLElement | null)?.getAttribute("style")?.includes("left:185px;top:465px") === true, "the word takes the number's place");
@@ -116,10 +120,8 @@ await sleep(GO_HOLD_MS + 40);
 check(document.querySelector("[data-go-release]")?.getAttribute("data-phase") === "2", "after the hold the word goes out");
 await sleep(GO_TOTAL_MS - GO_HOLD_MS + 40);
 check(!document.querySelector("[data-go-release]"), "the layer is gone after its time");
-check(GO_WORD_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500, `the word and the bolt burst are under half a second (${GO_WORD_MS} ms)`);
-check(GO_HOLD_MS + GO_EDGE_FADE_MS >= 1100 && GO_TOTAL_MS >= 1150 && GO_TOTAL_MS <= 1300, `the edge flash lasts about 1.2 s (${GO_TOTAL_MS} ms, fade ${GO_EDGE_FADE_MS} ms)`);
-check(new RegExp(`\\.go-release\\[data-phase="2"\\] > \\.go-release-edge \\{[^}]*transition:\\s*opacity\\s+${GO_EDGE_FADE_MS}ms\\s+ease-in-out`).test(bare), "the edge flash's fade is the long, gentle one (opacity only, ease-in-out)");
-check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity\s+900ms/.test(bare), "reduced motion fades the tint as long, with no movement");
+check(GO_TOTAL_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500, `GO! is under half a second (${GO_TOTAL_MS} ms)`);
+check(EDGE_FLASH_MS >= 600 && EDGE_FLASH_MS <= 1500, `lane C's edge flash is its own length (${EDGE_FLASH_MS} ms), tuned in lib/feel/edge.ts`);
 
 // 5. The stylesheet.
 check(!/@keyframes/.test(bare), "no keyframes: nothing in it can end hidden");
@@ -135,18 +137,11 @@ check(/\.countdown-bolt \.jz-charge-outline \{[^}]*fill:\s*currentColor/.test(ba
 check(/\.countdown-block > \.countdown-digit \{[^}]*font-size/.test(bare), "the number is sized small in the block");
 const reduced = bare.slice(bare.indexOf("@media (prefers-reduced-motion: reduce)"));
 check(/translate\(-50%, -50%\) !important/.test(reduced) && /opacity/.test(reduced) && reduced.includes(".go-release-bolt") && reduced.includes(".go-release-word"), "reduced motion: no movement, a fade for the word and the bolt");
-const edge = bare.match(/\.go-release > \.go-release-edge \{[^}]*\}/)?.[0] ?? "";
-check(/box-shadow:[^;]*inset[^;]*var\(--jz-timer-1\)/.test(edge) && !/background/.test(edge), "the edge flash is the timer's first colour, an inset shadow with no fill: edges only");
-const shadow = edge.match(/box-shadow:([^;]*);/)?.[1] ?? "";
-check(shadow.trim().startsWith("inset") && (shadow.match(/inset/g) ?? []).length === (shadow.match(/color-mix\(/g) ?? []).length, "every layer of the edge flash is inset (it never reaches the middle)");
-check(/\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*1[^}]*transition:\s*opacity\s+\d+ms/.test(bare), "the edge flash comes in at once and out in the layer's last moments (opacity only)");
-check(/prefers-reduced-motion[\s\S]*\.go-release\[data-phase="1"\] > \.go-release-edge \{[^}]*opacity:\s*0\.\d+/.test(bare) && /prefers-reduced-motion[\s\S]*\.go-release\[data-phase="2"\] > \.go-release-edge \{[^}]*transition:\s*opacity/.test(bare), "reduced motion: a soft green edge tint that fades");
-check(!bare.includes("go-release-ring"), "no ring leaves outward any more");
-check(/inset:\s*0\s*;/.test(edge) && !bare.includes("--go-header") && !/safe-area-inset-top/.test(edge), "the edge flash is a full rectangle round the whole window: inset 0, the top edge and the header included, phone or computer");
-check(/box-shadow:\s*inset 0 0 1\.5rem 0 /.test(edge) && /inset 0 0 0 2px/.test(edge), "the band is fine (a 1.5 rem soft edge and a 2 px line)");
+check(!/go-release-edge/.test(bare), "no edge-flash rules of its own in GO's stylesheet: the shared layer draws it");
 const edgeSrc = readFileSync("src/components/moments/goEdgeFlash.ts", "utf8");
-check(/export function addGoEdgeFlash/.test(edgeSrc) && /Lane C/.test(edgeSrc) && /edgeFlash\("green"\)/.test(edgeSrc) && /go-release-edge/.test(edgeSrc), "the edge flash is one small function, noted to switch to lane C's edgeFlash(\"green\")");
-check(readFileSync("src/components/moments/goRelease.ts", "utf8").includes("addGoEdgeFlash(el)"), "GO draws its edge flash only through that function");
+check(/export function goEdgeFlash/.test(edgeSrc) && /edgeFlash\("green"\)/.test(edgeSrc) && !/createElement/.test(edgeSrc), "the edge flash is one small function calling lane C's edgeFlash(\"green\")");
+check(readFileSync("src/components/moments/goRelease.ts", "utf8").includes("goEdgeFlash();"), "GO draws its edge flash only through that function");
+offEdge();
 check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(bare), "transitions on opacity and transform only");
 
 // 6. RoundIntro's own lines are untouched.
