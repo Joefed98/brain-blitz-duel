@@ -86,6 +86,7 @@ import {
 } from "@/lib/sound";
 import { useHomeBed } from "@/lib/useScreenMusic";
 import { useCrowdBed } from "@/lib/sound/useCrowdBed";
+import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import {
@@ -767,6 +768,8 @@ function DuelScreen() {
     ? roundMusicRemaining(msRemaining, runMs, clockStart, now, arcadeMsRemaining)
     : null;
   const roundOver = puzzlePhase && (!!myResult || (musicRemaining ?? 1) <= 0);
+  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
+  useFinalRoundSound(inProgress && !!duel && duel.round_count > 0 && round >= duel.round_count);
   useRoundMusic(
     {
       key: inProgress ? stateKey : "",

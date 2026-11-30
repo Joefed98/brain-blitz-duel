@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CALLOUT_TOTAL_MS, FEEL_TIMINGS } from "@/lib/feel/timings";
 import { createPortal } from "react-dom";
 
 import { onComboMoment, type ComboMoment } from "@/lib/feel/combo";
@@ -19,19 +20,20 @@ import { prefersReducedMotion } from "@/lib/motion";
  *    glows, a fine glow, faint cyan from the first milestone, stronger at the second, and from CRACKLE_FROM_LEVEL crackle (lib/feel/crackle.ts:
  *    thin, jagged, irregular strikes with a strong glow, each on a different edge than the last, flickering briefly
  *    and redrawn; ×12 steps up to bigger, more frequent gold strikes; never over the callout word); a broken combo
- *    drains it with a quick fizz;
- *  - a milestone callout: the milestone's word (lib/feel/milestones.ts) bursts for about half a second at the pilot's
+ *    drains it over about a second (FEEL_TIMINGS.comboDrainMs, lib/feel/timings.ts);
+ *  - a milestone callout: the milestone's word (lib/feel/milestones.ts) pops in, holds and fades (about 1.2 s in all,
+ *    FEEL_TIMINGS.callout; a new milestone replaces one still showing) at the pilot's
  *    own anchor, the emptiest part of its play area (lib/feel/pilot.ts FEEL_PILOT_LOOK), gold Joulz lettering with a
  *    dark outline, a soft dark glow and a faint dark band, so it reads over any ground; see-through.
  *
  * Reduced motion: the glow steps (its opacity jumps, no flicker), no crackle, the drain a plain fade and the callout a
- * plain fade in and out. Reduced effects (a slow phone, the battery saver): no crackle, a callout without the overshoot.
+ * plain fade in, hold and fade out, each as long as its full form. Reduced effects (a slow phone, the battery saver): no crackle, a callout without the overshoot.
  */
 
-/** How long a callout lasts, ms. */
-export const CALLOUT_MS = 560;
-/** The drain's fizz, ms. */
-export const DRAIN_MS = 360;
+/** How long a callout lasts, ms (FEEL_TIMINGS.callout). */
+export const CALLOUT_MS = CALLOUT_TOTAL_MS;
+/** The drain, ms (FEEL_TIMINGS.comboDrainMs). */
+export const DRAIN_MS = FEEL_TIMINGS.comboDrainMs;
 /** The callout keeps this far, px, from the game's scoreboard rows and the play area's edges. */
 export const CALLOUT_CLEAR = 4;
 
@@ -77,30 +79,34 @@ export function calloutZone(box: Box, look: PilotLook = pilotLook(null)): Box {
 }
 
 /** The callout's keyframes: a burst; reduced effects without the overshoot; reduced motion a plain fade in and out. */
-function calloutFrames(still: boolean, lite: boolean): Keyframe[] {
+export function calloutFrames(still: boolean, lite: boolean): Keyframe[] {
   const at = (scale: number) => `translate(-50%, -50%) scale(${scale})`;
-  if (still) return [{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0.9, offset: 0.7 }, { opacity: 0 }];
+  const T = FEEL_TIMINGS.callout;
+  // The pop in ends at `inAt`, the hold at `outAt`, then the soft fade (FEEL_TIMINGS.callout).
+  const inAt = T.popInMs / CALLOUT_TOTAL_MS;
+  const outAt = (T.popInMs + T.holdMs) / CALLOUT_TOTAL_MS;
+  if (still) return [{ opacity: 0 }, { opacity: 0.9, offset: inAt }, { opacity: 0.9, offset: outAt }, { opacity: 0 }];
   if (lite)
     return [
       { opacity: 0, transform: at(0.9) },
-      { opacity: 0.9, transform: at(1), offset: 0.2 },
-      { opacity: 0.85, transform: at(1), offset: 0.7 },
+      { opacity: 0.9, transform: at(1), offset: inAt },
+      { opacity: 0.85, transform: at(1), offset: outAt },
       { opacity: 0, transform: at(1.02) },
     ];
   return [
     { opacity: 0, transform: at(0.55) },
-    { opacity: 0.92, transform: at(1.12), offset: 0.18 },
-    { opacity: 0.88, transform: at(1), offset: 0.32 },
-    { opacity: 0.8, transform: at(1.03), offset: 0.72 },
-    { opacity: 0, transform: at(1.18) },
+    { opacity: 0.92, transform: at(1.12), offset: inAt },
+    { opacity: 0.88, transform: at(1), offset: inAt + 0.08 },
+    { opacity: 0.84, transform: at(1.03), offset: outAt },
+    { opacity: 0, transform: at(1.12) },
   ];
 }
 
-/** The drain's fizz: a few quick flickers down to nothing; reduced motion a plain fade. */
-function drainFrames(still: boolean): Keyframe[] {
+/** The drain: the glow running down over about a second, a flicker or two on the way; reduced motion a plain fade. */
+export function drainFrames(still: boolean): Keyframe[] {
   return still
     ? [{ opacity: 1 }, { opacity: 0 }]
-    : [{ opacity: 1 }, { opacity: 0.35, offset: 0.2 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0.15, offset: 0.6 }, { opacity: 0.45, offset: 0.75 }, { opacity: 0 }];
+    : [{ opacity: 1 }, { opacity: 0.7, offset: 0.2 }, { opacity: 0.85, offset: 0.28 }, { opacity: 0.45, offset: 0.55 }, { opacity: 0.55, offset: 0.62 }, { opacity: 0.15, offset: 0.85 }, { opacity: 0 }];
 }
 
 /** One strike on screen: its id, its edge, its lines and how long it flickers. */
@@ -242,7 +248,7 @@ export function ComboCharge({ layer }: { layer: { current: HTMLElement | null } 
     const done = () => setLevel(0);
     if (!el || typeof el.animate !== "function") return done();
     const still = prefersReducedMotion();
-    const a = el.animate(drainFrames(still), { duration: still ? 200 : DRAIN_MS, easing: "linear" });
+    const a = el.animate(drainFrames(still), { duration: DRAIN_MS, easing: still ? "ease-out" : "linear" });
     a.onfinish = done;
     a.oncancel = done;
   }, [drain]);

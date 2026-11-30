@@ -280,3 +280,22 @@
   background: var(--jz-gold);
   transform-origin: left center;
 }
+
+/*
+ * The final round's ambience (Joe, 30 Nov 2026; components/fx/FinalRoundAmbience.tsx): the spotlight and the embers,
+ * two canvases fixed to the window under the shared edge (45), pointer-events none, only during a live final round.
+ */
+.feel-final {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.feel-final-spotlight,
+.feel-final-embers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

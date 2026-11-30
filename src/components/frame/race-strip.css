@@ -1,0 +1,77 @@
+/*
+ * The race strip (stage 2a PR 4, 29 Nov 2026; DESIGN.md "Game screens"). A 22 px row under the header: a thin track on
+ * --jz-line, a chequered finish flag at its end, one dot a racer. A racer's place is a transform of the dot (container
+ * query units of the track), so nothing relays out; the ~150 ms glide matches how often a ghost is heard from, and reduced
+ * motion jumps. Your dot is larger, ringed in gold and on top, so you never rely on colour to find yourself.
+ */
+.race-strip {
+  --race-dot: 10px;
+  --race-me: 14px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 22px;
+  padding-inline: var(--jz-space-16);
+  gap: var(--jz-space-4);
+  font-family: var(--jz-font);
+}
+.race-strip-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2px;
+  background: var(--jz-line);
+  border-radius: 1px;
+  container-type: inline-size;
+}
+.race-strip-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--race-dot);
+  height: var(--race-dot);
+  margin: calc(var(--race-dot) / -2) 0 0 calc(var(--race-dot) / -2);
+  border-radius: 50%;
+  background: var(--racer-colour);
+  /* A hairline of the screen's colour keeps two dots that touch apart. */
+  box-shadow: 0 0 0 1.5px var(--jz-bg);
+  transform: translateX(calc(var(--racer-at) * 100cqw));
+  transition: transform 150ms linear;
+}
+.race-strip-dot[data-me] {
+  width: var(--race-me);
+  height: var(--race-me);
+  margin: calc(var(--race-me) / -2) 0 0 calc(var(--race-me) / -2);
+  box-shadow: 0 0 0 2px var(--jz-gold), 0 0 0 3.5px var(--jz-bg);
+}
+.race-strip-flag {
+  flex: 0 0 auto;
+  display: block;
+  margin-inline-start: var(--jz-space-4);
+}
+.race-flag-pole {
+  fill: var(--jz-text-2);
+}
+.race-flag-dark {
+  fill: var(--jz-bg);
+  stroke: var(--jz-text-3);
+  stroke-width: 0.5;
+}
+.race-flag-light {
+  fill: var(--jz-white);
+}
+@media (prefers-reduced-motion: reduce) {
+  .race-strip-dot {
+    transition: none;
+  }
+}
+
+/* /dev-design's frames: the strip as the arcade column draws it, on the game screen's colour. */
+.race-strip-demo {
+  background: var(--jz-bg);
+  border-radius: var(--jz-radius-sm);
+}
+.race-strip-demo-empty {
+  min-height: 22px;
+  border: 1px dashed var(--jz-line);
+}

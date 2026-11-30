@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { PodiumBlock } from "@/design/art";
 import { top500EmblemUrl } from "@/design/art/rewardArt";
 import { Medal } from "@/design/components";
 import {
@@ -248,12 +249,21 @@ export function BoardPodium({
                 {card}
               </span>
             )}
+            {/* S5 PR C (Joe, 29 Nov 2026): the foot is the place's podium block, the value (and time) in its panel. */}
             <span className="lb-podium-foot">
-              <Medal place={row.rank} shared={shared} />
-              {showTime && typeof row.timeMs === "number" ? (
-                <span className="lb-time">{boardTime(row.timeMs)}</span>
-              ) : null}
-              <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+              <PodiumBlock
+                place={Math.min(3, Math.max(1, row.rank)) as 1 | 2 | 3}
+                panel={
+                  <>
+                    {showTime && typeof row.timeMs === "number" ? (
+                      <span className="lb-time">{boardTime(row.timeMs)}</span>
+                    ) : null}
+                    <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+                  </>
+                }
+              >
+                <Medal place={row.rank} shared={shared} size="m" />
+              </PodiumBlock>
             </span>
           </li>
         );

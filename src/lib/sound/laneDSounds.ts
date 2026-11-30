@@ -26,4 +26,5 @@ export const LANE_D_SOUNDS: readonly LaneDSound[] = [
   { group: "Crowd beds", slot: "crowd.swell", label: "swell", what: "a one-shot cheer with claps", file: "crowd.swell.mp3", ms: 2200, bytes: 18200 },
   { group: "Overcharge (for lane C)", slot: "shared.overchargeStart", label: "start", what: "a short rising charge as the 2× window opens", file: "shared.overchargeStart.mp3", ms: 600, bytes: 5243 },
   { group: "Overcharge (for lane C)", slot: "shared.overchargeEnd", label: "end", what: "a soft power-down as the 2× window closes", file: "shared.overchargeEnd.mp3", ms: 500, bytes: 4616 },
+  { group: "Final round", slot: "music_final_round", label: "music", what: "a faster, more intense bed for the final round (152 BPM)", file: "music_final_round.mp3", ms: 12632, bytes: 152366 },
 ];

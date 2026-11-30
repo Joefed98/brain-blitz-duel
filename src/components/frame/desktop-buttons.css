@@ -1,0 +1,39 @@
+/*
+ * On-screen buttons on a computer (stage 2a PR 5, 29 Nov 2026; lib/gameFrame/desktopButtons.ts). Two rules, both only where GameLayout sets
+ * their attribute or mounts their layer, which it does for a computer alone, so phones and tablets are untouched.
+ *
+ * 1. A direction-only pad is hidden (`data-pad-hidden` on the game region): the arrow keys do the job. The pad stays mounted, so the
+ *    keys that press it keep working; only its row leaves the layout.
+ * 2. A key hint is a small badge in the layer KeyHints lays over the region (`data-key-hints`), at its button's top-right corner. It is never
+ *    on the button (a game's own `::before` / `::after` and children draw its label, which a badge there would replace), takes no taps,
+ *    and `data-key-hint` on the button has no look of its own.
+ */
+[data-pad-hidden="arrows"] [data-game-controls="arrows"],
+[data-pad-hidden="pad"] [data-game-controls="pad"] {
+  display: none;
+}
+[data-key-hints] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-key-hints] [data-key-badge] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--jz-surface-2);
+  color: var(--jz-text-2);
+  font: 600 10px/14px var(--jz-font);
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(calc(var(--badge-x, 0px) - 100% - 4px), calc(var(--badge-y, 0px) + 3px));
+}
+[data-key-hints] [data-key-badge][hidden] {
+  display: none;
+}
