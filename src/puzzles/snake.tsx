@@ -51,6 +51,7 @@ import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { arenaDelta, arenaSize } from "@/components/puzzles/tapMapping";
 import { snakeTurnOfDirection, snakeTurnOfSwipe, type SnakeTurn } from "@/lib/arcade/snakeTurns";
 import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
+import { withUprightSprites } from "@/lib/arcade/uprightSprites";
 
 /** Fixed intro still: a short trail about to reach the star, and a rock's shadow. */
 /**
@@ -208,7 +209,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context)
-        hudDraw(() => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => snakeArtGame.draw(context, state.current, size)));
+        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => snakeArtGame.draw(context, state.current, size))));
 
       frameTiming.rendered();
 

@@ -421,7 +421,7 @@ if (!process.argv.includes("--no-browser")) {
 // shots are keyboard and bot shots with exact directions, so section 7 plays each recorded shot's nearest drag.
 {
   const { MINIGOLF_W, MG_INPUT_PUTT, MG_INPUT_CHIP, MG_POWER_MAX, minigolfGameFor } = await import("../src/lib/arcade/minigolf");
-  const { MINIGOLF_VIEW_H, drawMinigolfPlay, drawMinigolfCourse } = await import("../src/lib/arcade/minigolf.renderer");
+  const { MINIGOLF_VIEW_H, drawMinigolfPlay, drawMinigolfCourse, minigolfCamera } = await import("../src/lib/arcade/minigolf.renderer");
   const { decodeMinigolfRun, encodeMinigolfRun, replayMinigolfRun, minigolfCourseOf } = await import("../src/lib/duel/minigolf");
   const { golfPull, golfAimOfKey, golfShotFields, GOLF_FULL_PULL, GOLF_MIN_PULL } = await import("../src/lib/arcade/golfAim");
   const { arenaPointer, rotatePoint } = await import("../src/components/puzzles/tapMapping");
@@ -489,7 +489,7 @@ if (!process.argv.includes("--no-browser")) {
     assert.match(stage, /const pullOf = \(x: number, y: number\) => golfPull\(anchor\.current, x, y, chipRef\.current\);/, "the stage's pull is golfPull");
     assert.match(stage, /golfShotFields\(a, chipRef\.current, \{ putt: MG_INPUT_PUTT, chip: MG_INPUT_CHIP \}, MG_POWER_MAX\)/, "its shot is golfShotFields");
     assert.match(stage, /const stepped = golfAimOfKey\(cur, key\);/, "its keys are golfAimOfKey");
-    assert.match(stage, /withUprightText\(ctx, turned \? UPRIGHT_ON_TURNED : 0, \(\) => drawMinigolfPlay\(ctx, s, \(\) => world\(ctx, s, size\), MINIGOLF_VIEW_H, lookRef\.current, turned\)\)/, "it draws inside the upright-text wrapper with the HUD in the panel when turned");
+    assert.match(stage, /withUprightSprites\(turned \? UPRIGHT_ON_TURNED : 0, \(\) =>\s*withUprightText\(ctx, turned \? UPRIGHT_ON_TURNED : 0, \(\) => drawMinigolfPlay\(ctx, s, \(\) => world\(ctx, s, size\), MINIGOLF_VIEW_H, lookRef\.current, turned\)\)/, "it draws inside the upright-sprite and upright-text wrappers with the HUD in the panel when turned");
     ok("Crazy Golf: offered with no turning keys, off by default, kept per game; no key is turned and the hints list the keys as before; the stage maps through golfPull, golfAimOfKey and golfShotFields");
   }
 
@@ -685,6 +685,136 @@ if (!process.argv.includes("--no-browser")) {
     assert.deepEqual([...holesSeen].sort(), [0, 1, 2, 3, 4], "every one of the five holes was drawn turned");
     assert.ok([...texts].some((x) => /%$/.test(x)), `the power pill's text was drawn (${[...texts].slice(0, 6).join(", ")})`);
     ok(`${frames} turned frames across all five holes: every text upright on screen (${[...texts].slice(0, 6).join(", ")}), no HUD chip drawn in the world and its values noted for the panel; ${flat} unturned frames pixel-identical through the wrapper`);
+  }
+
+  // -------------------------------------------------------------- 11: sprites with an obvious up (Joe, 29 Nov 2026)
+  // Only the gameplay geometry turns; a character, flag, sign or icon drawn in the world is turned back about its anchor
+  // (uprightSprites.ts), the CRT's scanlines stay horizontal on the turned screen.
+  {
+    const { figureStance, uprightSprite, withUprightSprites, spriteTurn } = await import("../src/lib/arcade/uprightSprites");
+    const { retroScreen } = await import("../src/lib/arcade/retro.renderer");
+    // The Captain: unchanged upright (turned to the shot's line); head up on a turned world, mirrored for a shot to the screen's left.
+    for (let deg = 0; deg < 360; deg += 5) {
+      const th = (deg * Math.PI) / 180;
+      const dx = Math.cos(th);
+      const dy = Math.sin(th);
+      const up = figureStance(0, dx, dy);
+      assert.equal(up.angle, Math.atan2(dy, dx), `${deg}°: upright, turned to the shot's line as always`);
+      assert.equal(up.mirror, false, `${deg}°: upright, never mirrored`);
+      const sx = dx * Math.cos(Math.PI / 2) - dy * Math.sin(Math.PI / 2);
+      const turned = figureStance(UPRIGHT_ON_TURNED, dx, dy);
+      assert.equal(turned.angle, UPRIGHT_ON_TURNED, `${deg}°: turned, the sprite is set head up on screen`);
+      assert.equal(turned.mirror, sx < -1e-9, `${deg}°: turned, mirrored exactly when the shot goes to the screen's left`);
+    }
+    assert.equal(spriteTurn(), 0, "no sprite turn outside a turned draw");
+    withUprightSprites(UPRIGHT_ON_TURNED, () => assert.equal(spriteTurn(), UPRIGHT_ON_TURNED, "set for the draw"));
+    assert.equal(spriteTurn(), 0, "and removed after it");
+    // The flag and the castle's pennant: drawn in a turned world, then the rotor's quarter turn, the red pixels lie as they do upright.
+    const holes = recorded.filter((r) => ((r.puzzle as { golfRev?: number }).golfRev ?? 1) >= 3).slice(0, 1);
+    const SCALE = 2;
+    const redBox = (canvas: ReturnType<typeof createCanvas>, x0: number, y0: number, x1: number, y1: number) => {
+      const data = canvas.getContext("2d").getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      let minx = 1e9, miny = 1e9, maxx = -1, maxy = -1, n = 0;
+      for (let y = 0; y < y1 - y0; y++) for (let x = 0; x < x1 - x0; x++) {
+        const i = (y * (x1 - x0) + x) * 4;
+        if (Math.abs(data[i]! - 200) < 14 && Math.abs(data[i + 1]! - 40) < 14 && Math.abs(data[i + 2]! - 58) < 14) { n++; minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+      }
+      return { n, minx: minx + x0, miny: miny + y0, maxx: maxx + x0, maxy: maxy + y0 };
+    };
+    let flags = 0;
+    for (const r of holes) {
+      const p = r.puzzle as { seed: number; pars: number[]; golfRev: number; holes: number[] };
+      const game = minigolfGameFor(p.pars, p.golfRev, minigolfCourseOf(p as never));
+      const run = decodeMinigolfRun(r.raw);
+      const byTick = new Map(run.events.map((e) => [e.t, e]));
+      let state = game.init(p.seed);
+      const seen = new Set<number>();
+      for (let t = 1; t <= 5400 && !game.isOver(state) && seen.size < 5; t++) {
+        state = game.step(state, (byTick.get(t) ?? null) as never);
+        if (state.phase !== 0 || seen.has(state.hole) || t % 30 !== 0) continue;
+        seen.add(state.hole);
+        const cup = state.course[state.hole]!.cup;
+        const cam = minigolfCamera(state, GH);
+        const cx = Math.round((cam.x + (cup.x / 256) * cam.k) * SCALE);
+        const cy = Math.round((cam.y + (cup.y / 256) * cam.k) * SCALE);
+        // Upright: the world as it is drawn on a normal board.
+        const flat = createCanvas(GW * SCALE, GH * SCALE);
+        const fc = flat.getContext("2d") as unknown as CanvasRenderingContext2D;
+        fc.scale(SCALE, SCALE);
+        drawMinigolfPlay(fc, state, () => withArcadeFx(MINIGOLF_FX, (c, s2) => drawMinigolfCourse(c, s2, null, NO_LOOK))(fc, state, { width: GW, height: GH }), GH, NO_LOOK, false);
+        // Turned: drawn inside the wrappers, then turned a quarter clockwise as the rotor does.
+        const world = createCanvas(GW * SCALE, GH * SCALE);
+        const wc = world.getContext("2d") as unknown as CanvasRenderingContext2D;
+        wc.scale(SCALE, SCALE);
+        withHudInWorld(false, () => withUprightSprites(UPRIGHT_ON_TURNED, () => withUprightText(wc, UPRIGHT_ON_TURNED, () => drawMinigolfPlay(wc, state, () => withArcadeFx(MINIGOLF_FX, (c, s2) => drawMinigolfCourse(c, s2, null, NO_LOOK))(wc, state, { width: GW, height: GH }), GH, NO_LOOK, true))));
+        const shown = createCanvas(GH * SCALE, GW * SCALE);
+        const sc = shown.getContext("2d") as unknown as CanvasRenderingContext2D;
+        sc.translate(GH * SCALE, 0);
+        sc.rotate(Math.PI / 2);
+        sc.drawImage(world as never, 0, 0);
+        // The cup on the turned screen: world (x, y) shows at (H - y, x).
+        const tx = GH * SCALE - cy;
+        const ty = cx;
+        const R = 64;
+        const a = redBox(flat, Math.max(0, cx - R), Math.max(0, cy - R), Math.min(GW * SCALE, cx + R), Math.min(GH * SCALE, cy + R));
+        const b = redBox(shown, Math.max(0, tx - R), Math.max(0, ty - R), Math.min(GH * SCALE, tx + R), Math.min(GW * SCALE, ty + R));
+        assert.ok(a.n > 8 && b.n > 8, `hole ${state.hole + 1}: the flag is drawn (${a.n} / ${b.n} red pixels)`);
+        for (const [k, u, v] of [["left", a.minx - cx, b.minx - tx], ["top", a.miny - cy, b.miny - ty], ["right", a.maxx - cx, b.maxx - tx], ["bottom", a.maxy - cy, b.maxy - ty]] as const) {
+          assert.ok(Math.abs(u - v) <= 2, `hole ${state.hole + 1}: the flag's ${k} edge lies ${v}px from the cup on the turned screen, ${u}px on the upright one`);
+        }
+        flags++;
+      }
+    }
+    assert.ok(flags >= 5, `a flag checked on each of five holes (${flags})`);
+    // uprightSprite itself: with no turn, the same call as drawing directly.
+    {
+      const c1 = createCanvas(40, 40);
+      const c2 = createCanvas(40, 40);
+      for (const [c, wrap] of [[c1, true], [c2, false]] as const) {
+        const x = c.getContext("2d") as unknown as CanvasRenderingContext2D;
+        const draw = () => { x.fillStyle = "#C8283A"; x.fillRect(20, 8, 6, 12); };
+        if (wrap) uprightSprite(x, 20, 20, draw);
+        else draw();
+      }
+      assert.ok(Buffer.from(c1.getContext("2d").getImageData(0, 0, 40, 40).data).equals(Buffer.from(c2.getContext("2d").getImageData(0, 0, 40, 40).data)), "no turn: uprightSprite draws exactly the same pixels");
+    }
+    // The scanlines of Retro screens (Meteor): horizontal on the turned screen, as on the upright one.
+    {
+      const W2 = 60;
+      const H2 = 90;
+      const lineRows = (turned: boolean) => {
+        const c = createCanvas(W2, H2);
+        const x = c.getContext("2d") as unknown as CanvasRenderingContext2D;
+        const paint = () => retroScreen(x, { width: W2, height: H2 }, W2, H2, "stretch", (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, W2, H2); });
+        if (turned) withUprightSprites(UPRIGHT_ON_TURNED, paint);
+        else paint();
+        const shown = createCanvas(turned ? H2 : W2, turned ? W2 : H2);
+        const sc = shown.getContext("2d") as unknown as CanvasRenderingContext2D;
+        if (turned) { sc.translate(H2, 0); sc.rotate(Math.PI / 2); }
+        sc.drawImage(c as never, 0, 0);
+        const w = turned ? H2 : W2;
+        const h = turned ? W2 : H2;
+        const d = sc.getImageData(0, 0, w, h).data;
+        const rows: number[] = [];
+        let acrossVariance = 0;
+        for (let y = 6; y < h - 6; y++) {
+          const vals: number[] = [];
+          for (let xx = 6; xx < w - 6; xx++) vals.push(d[(y * w + xx) * 4]!);
+          rows.push(vals.reduce((p, q) => p + q, 0) / vals.length);
+          acrossVariance = Math.max(acrossVariance, Math.max(...vals) - Math.min(...vals));
+        }
+        return { rows, acrossVariance };
+      };
+      for (const turned of [false, true]) {
+        const { rows, acrossVariance } = lineRows(turned);
+        const dark = rows.filter((v) => v < Math.max(...rows) - 10).length;
+        assert.ok(acrossVariance <= 2, `${turned ? "turned" : "upright"}: the scanlines are horizontal on the screen (a row varies ${acrossVariance} across its width)`);
+        assert.ok(dark >= rows.length / 4 && dark <= rows.length / 2.5, `${turned ? "turned" : "upright"}: about one row in three is dark (${dark} of ${rows.length})`);
+      }
+    }
+    const meteorStage = readFileSync("src/puzzles/snake.tsx", "utf8");
+    assert.match(meteorStage, /withUprightSprites\(turnedRef\.current \? UPRIGHT_ON_TURNED : 0, \(\) => withUprightText\(context, turnedRef\.current \? UPRIGHT_ON_TURNED : 0,/, "Meteor draws inside the upright-sprite wrapper too (its scanlines stay horizontal)");
+    ok(`sprites upright on turned worlds: Crazy Golf's Captain (head up, mirrored for a shot to the screen's left) at every heading, ${flags} cup flags lying on the turned screen as they do upright (castle flags and pennants through the same function), no turn drawing the same pixels, and Retro scanlines horizontal on the turned screen`);
   }
 
   // -------------------------------------------------------------- 10: the real stage
