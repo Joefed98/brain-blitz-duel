@@ -9,7 +9,7 @@ Why it fails today: the live round's header is 52 px, has no "Round n of N" cont
 | Line (main) | Before | After |
 |---|---|---|
 | 545 header size | `!near(g.header.h, 60) … want 60px at y ${top}` | `!near(g.header.h, 52) … want 52px at y ${top}` |
-| 556 context | `!F.context \|\| !F.context.text.endsWith(want) \|\| F.context.cut` → fails `context reads …: want it to end "Round n of N"` (or "FINAL ROUND") | `if (F.context)` fails (the live header draws no context line), and `c.round >= c.rounds !== F.finalTag` fails: the gold FINAL ROUND tag (`[data-final-round-tag]` in the header) is drawn in the final round and only there |
+| 554 context | `!F.context \|\| !F.context.text.endsWith(want) \|\| F.context.cut` → fails `context reads …: want it to end "Round n of N"` (or "FINAL ROUND") | `if (F.context)` fails (the live header draws no context line), and `c.round >= c.rounds !== F.finalTag` fails: the gold FINAL ROUND tag (`[data-final-round-tag]` in the header) is drawn in the final round and only there |
 | 561 arena slot | `near(g.slot.y, top + 60)` "directly under the 60px header" | `near(g.slot.y, top + 52)` "… 52px header" |
 | 564 goal line | `near(F.goal.y, g.header.y + 60)` | `near(F.goal.y, g.header.y + 52)` |
 | support | `headerGeometry` has no `finalTag`; the shot clip is `+ 60`; the doc comment and the PASS text say 60px / "Round n of N" | `finalTag: Boolean(header?.querySelector("[data-final-round-tag]"))`; clip `+ 52`; comment and PASS text say 52px and the final round's tag |
