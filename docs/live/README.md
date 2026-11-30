@@ -91,7 +91,4 @@ waits for it. The opener and the clock are injected, so the check drives it with
   - the channel wrapper against a stand-in Supabase and clock;
   - who may join and send on each topic, round by round;
   - that the existing room topics are unchanged.
-- **security-rooms-check** counts the phone's `.channel(` calls written with a template-literal topic (3). The live
-  channel's call takes its topic from `topics.ts`, so that count doesn't see it. live-channel-check proves every
-  `.channel(` call in `src/` is private. Widening security-rooms-check's pattern is a check-line proposal for Joe and
-  isn't applied here.
+- **security-rooms-check** now counts every `.channel(` call in `src/`, whatever form its topic takes: four, all private. The wider pattern and the count of four were changed with Joe's approval, 30 Nov 2026.
