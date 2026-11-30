@@ -43,7 +43,7 @@ import { countdownStrike, goStrike } from "@/lib/fx/celebrations";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import "@/components/moments/roundStrip.css";
-import { isFinalRound } from "@/components/moments/finalRound";
+import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";

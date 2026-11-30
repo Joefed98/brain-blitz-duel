@@ -47,7 +47,7 @@ import { useRatedRoom, useRatedRoomFormat } from "@/lib/rated/ratedRoom";
 import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
-import { isFinalRound, setFinalRoundActive } from "@/components/moments/finalRound";
+import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
 import { RoundHighlight } from "@/components/replay/RoundHighlight";
@@ -442,7 +442,7 @@ function DuelScreen() {
     if (!chatActive) chat.setSheetOpen(false);
   }, [chatActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The final-round signal (lane B, PR 4; components/moments/finalRound.ts, `finalRoundActive()` / `<html data-final-round>`):
+  // The final-round signal (lane B, PR 4; components/moments/lastRoundSignal.ts, `finalRoundActive()` / `<html data-final-round>`):
   // on from the final round's title through its answer reveal, off everywhere else. The room moments' rich switch only gates
   // the frame's own gold tag below; the signal itself is always set, for the other lanes' embers, spotlight and music.
   const finalNow =

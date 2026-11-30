@@ -1,4 +1,4 @@
-import { isFinalRound } from "./finalRound";
+import { isFinalRound } from "./lastRoundSignal";
 import "./roundStrip.css";
 
 /**

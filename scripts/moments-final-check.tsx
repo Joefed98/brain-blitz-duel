@@ -10,7 +10,7 @@
  *  4. The wiring: `final` is the room's last round and never practice; NO round has a surge (Joe, 30 Nov 2026): the final
  *     round's GO is the same green edge flash with a bigger bolt burst (`useGoRelease` is given `final`); the intro header says
  *     "Final round" and the in-round header "FINAL ROUND" in gold, in the place of "Round n of N"; the round title carries the strip.
- *  5. The signal other lanes hook (finalRound.ts): `isFinalRound`, `finalRoundActive` / `subscribeFinalRound` and `<html data-final-round>`,
+ *  5. The signal other lanes hook (lastRoundSignal.ts): `isFinalRound`, `finalRoundActive` / `subscribeFinalRound` and `<html data-final-round>`,
  *     set by the room route from the final round's title through its reveal and cleared with it.
  *
  *   bun scripts/moments-final-check.tsx
@@ -25,7 +25,7 @@ Object.assign(globalThis, { window: win, document: win.document, HTMLElement: wi
 const { CountdownCharge } = await import("../src/components/moments/CountdownCharge");
 const { RoundStrip } = await import("../src/components/moments/RoundStrip");
 const { RoundPips } = await import("../src/components/duel/RoundPips");
-const { isFinalRound, finalRoundActive, setFinalRoundActive, subscribeFinalRound } = await import("../src/components/moments/finalRound");
+const { isFinalRound, finalRoundActive, setFinalRoundActive, subscribeFinalRound } = await import("../src/components/moments/lastRoundSignal");
 const { FinalRoundTag } = await import("../src/components/moments/FinalRoundTag");
 
 let passes = 0;

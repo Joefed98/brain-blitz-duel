@@ -15,7 +15,7 @@ import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundStrip } from "@/components/moments/RoundStrip";
-import { isFinalRound } from "@/components/moments/finalRound";
+import { isFinalRound } from "@/components/moments/lastRoundSignal";
 
 /** Room-only, shell-free title; presentation and cues use the shared clock. */
 export function RoundTitle({

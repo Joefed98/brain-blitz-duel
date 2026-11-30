@@ -12,7 +12,7 @@ import { goEdgeFlash } from "./goEdgeFlash";
  *
  * No full-screen flash on ANY round (Joe, 29 Nov 2026: the game stays visible throughout; 30 Nov 2026: the final round's GO is
  * the same green edge flash, no surge). The final round's GO differs in one thing only: a bigger bolt burst (`final`, PR 4;
- * the intensity of the final round builds through the round instead, see finalRound.ts). Flash safety (WCAG 2.3.1):
+ * the intensity of the final round builds through the round instead, see lastRoundSignal.ts). Flash safety (WCAG 2.3.1):
  * RoundIntro's `goStrike` (lane C, a soft brightening) fires at the same instant, so a round has one soft flash.
  */
 export const GO_IN_MS = 110;

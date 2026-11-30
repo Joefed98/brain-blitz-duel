@@ -1,5 +1,5 @@
 import { useRichMoments } from "@/components/fx/useMomentEnter";
-import { isFinalRound } from "@/components/moments/finalRound";
+import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
 
 interface RoundPipsProps {
