@@ -22,7 +22,7 @@ except Exception: pass
 sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 6
 sc.render.resolution_x = int(WIDE * K); sc.render.resolution_y = int(H * K)
 sc.view_settings.view_transform = "AgX" if "AgX" in [e.identifier for e in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-sc.view_settings.exposure = float(opt.get("exp", -0.9))
+sc.view_settings.exposure = float(opt.get("exp", -0.5))
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 wb = sc.world.node_tree.nodes["Background"]; wb.inputs[0].default_value = (0.004, 0.007, 0.02, 1); wb.inputs[1].default_value = 1.0
 def hexc(h, a=1.0):
@@ -56,10 +56,10 @@ def quad(p0, p1, p2, p3, m, uv=((0, 0), (1, 0), (1, 1), (0, 1))):
 XR, ZR = (-110.0, 110.0), (-130.0, 40.0); PPM = 8
 def pitch_tex():
     w, h = int((XR[1] - XR[0]) * PPM), int((ZR[1] - ZR[0]) * PPM)
-    im = Image.new("RGB", (w, h), "#12582F"); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (w, h), "#0E4E27"); d = ImageDraw.Draw(im)
     X = lambda x: (x - XR[0]) * PPM; Z = lambda z: (ZR[1] - z) * PPM
     for k, z0 in enumerate(range(-130, 40, 5)):
-        d.rectangle((X(-34), Z(z0 + 5), X(34), Z(z0)), fill="#17663A" if k % 2 else "#13602F")
+        d.rectangle((X(-34), Z(z0 + 5), X(34), Z(z0)), fill="#146A34" if k % 2 else "#105A2B")
     d.rectangle((0, 0, X(-34), h), fill="#0E4526"); d.rectangle((X(34), 0, w, h), fill="#0E4526"); d.rectangle((0, 0, w, Z(0) if False else Z(0) - 1 if False else 0), fill="#0E4526")
     d.rectangle((X(-34), Z(0), X(34), Z(0) + (Z(-130) - Z(0)) * 0), fill=None)
     d.rectangle((0, Z(0), w, Z(-0.0)), fill=None)
@@ -137,7 +137,7 @@ except Exception: fnt = ImageFont.load_default()
 for k in range(7): rd.text((k * 585 + 60, 18), "JOULZ  ⚡  JOULZ", fill="#E2C07A", font=fnt)
 rp = os.path.join(TMP, "boards.png"); ribbon.save(rp)
 rm = img_mat("ribbon", rp, rough=0.35, emit=0.9, ext="REPEAT")
-sweep([(x, z) for x, z in plan], [(0, 0), (0, 1.0)], rm, 1 / 14.0)
+sweep([(x, z) for x, z in plan], [(0, 0), (0, 1.0)], rm, -1 / 14.0)
 sweep([(x, z) for x, z in plan], [(0, 1.0), (0.4, 1.05)], mat("lip", "#E2C07A", rough=0.3, metal=1.0), 0.1)
 # lower tier, concourse, upper tier, roof (rake in metres from the boards)
 sweep(plan, [(1.2, 1.1), (16, 9.0)], cm1, 1 / 26.0)
@@ -153,9 +153,9 @@ for (x, z) in ((-52, 14), (52, 14), (-56, -60), (56, -60), (0, 14)):
     for r in range(3):
         quad(P(x - 3, z, 33 + r * 1.4), P(x + 3, z, 33 + r * 1.4), P(x + 3, z, 34.2 + r * 1.4), P(x - 3, z, 34.2 + r * 1.4), lamp)
     bpy.ops.object.light_add(type="AREA", location=P(x * 0.9, z - 10, 36)); l = bpy.context.active_object; l.data.shape = "RECTANGLE"; l.data.size = 8; l.data.size_y = 4
-    l.data.energy = 90000; l.data.color = (1.0, 0.96, 0.9)
+    l.data.energy = 14000; l.data.color = (1.0, 0.96, 0.9)
     bpy.ops.object.empty_add(location=P(x * 0.1, -22, 0)); tc = l.constraints.new("TRACK_TO"); tc.target = bpy.context.active_object; tc.track_axis = "TRACK_NEGATIVE_Z"; tc.up_axis = "UP_Y"
-bpy.ops.object.light_add(type="AREA", location=P(0, -12, 60)); l = bpy.context.active_object; l.data.size = 70; l.data.energy = 90000
+bpy.ops.object.light_add(type="AREA", location=P(0, -12, 60)); l = bpy.context.active_object; l.data.size = 70; l.data.energy = 9000
 
 # ---------- the camera (the game's own: fkCamera + fkProject) ----------
 bpy.ops.object.camera_add(location=P(cam_["cx"], cam_["cz"], CAMH)); cam = bpy.context.active_object; sc.camera = cam

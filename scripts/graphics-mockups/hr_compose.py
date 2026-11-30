@@ -70,4 +70,5 @@ def desktop():
     for box, r in (((193, 515, 671, 672), 34), ((193, 706, 671, 1022), 34), ((770, 1405, 2030, 1512), 40), ((2146, 0, 2732, 1536), 0), ((0, 0, 152, 1536), 0)):
         o.paste(t, (0, 0), rounded(t, box, r))
     o.save(f"{wd}/homerun-desktop-after.png"); t.save(f"{wd}/homerun-desktop-before.png")
-if which in ("phone", "both"): if which in ("desktop", "both") and os.path.exists(f"{wd}/hr-after-src-wide.png"): desktop()
+if which in ("phone", "both"): phone()
+if which in ("desktop", "both") and os.path.exists(f"{wd}/hr-after-src-wide.png"): desktop()

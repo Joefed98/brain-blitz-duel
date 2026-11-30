@@ -78,7 +78,7 @@ figure.after figcaption { color: var(--gold); }
     <thead><tr><th>Game</th><th>Status</th><th>Wow</th><th>Effort</th><th>New art</th><th>Extra download</th><th>Biggest risk</th></tr></thead>
     <tbody>
       <tr><td class="name"><a href="#cueball">Cue Ball</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>about 25 images</td><td>+0.3 to 0.5 MB</td><td>Ball numbers must stay as clear as today at 26 px</td></tr>
-      <tr><td class="name"><a href="#curl">Curl Champ</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>about 40 images</td><td>+1.0 to 1.6 MB</td><td>Big full-screen backdrop and a curler who needs real poses</td></tr>
+      <tr><td class="name"><a href="#curl">Curl Champ</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>about 40 images</td><td>+1.0 to 1.6 MB</td><td>Darker ice and crowd lower contrast; curler needs real poses</td></tr>
       <tr><td class="name">Home Run</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
       <tr><td class="name">Top Bins</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
       <tr><td class="name">Pinball</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
@@ -129,7 +129,7 @@ figure.after figcaption { color: var(--gold); }
   <!-- ============ CURL CHAMP ============ -->
   <section class="game" id="curl">
     <header><h2>Curl Champ</h2><span class="chip done">Done</span></header>
-    <p class="verdict" id="curl-verdict"><strong>The biggest jump of the five.</strong> Curl Champ already has a rendered crowd and stones. The mock-up swaps the cheerful pastel stands for a darker, elegant arena and puts the sheet on glossy ice with real reflections.</p>
+    <p class="verdict" id="curl-verdict"><strong>A different mood, not yet a clear win.</strong> Today's stands and stones are already Blender renders and the sheet reads very clearly. The mock-up swaps the cheerful pastel crowd for a dark seated one under a gold-lettered ribbon board, rings the lane in cyan rail lights, and puts a pool of light on the house. It feels like a premium broadcast, in Joulz colours. The ice is softer and greyer than today's bright sheet, so the gain is atmosphere more than clarity.</p>
     <div class="device"><h3>Phone, 375×667</h3>
       <div class="pair phone">
         <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/curling-phone-before.webp" alt="Curl Champ today on a phone" width="750" height="1334"></button></figure>
@@ -140,7 +140,31 @@ figure.after figcaption { color: var(--gold); }
         <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/curling-desktop-before.webp" alt="Curl Champ today on a computer" width="1600" height="899"></button></figure>
         <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/curling-desktop-after.webp" alt="Curl Champ mock-up on a computer" width="1600" height="899"></button></figure>
       </div></div>
-    <div class="notes" id="curl-notes"></div>
+    <div class="notes">
+      <div class="note"><h3>What changes</h3><ul>
+        <li><b>Arena:</b> a dark seated crowd in muted navy, slate and ivory with a little gold, in place of the pastel one.</li>
+        <li><b>Boards:</b> navy boards with a gold JOULZ ribbon and thin cyan rail lights.</li>
+        <li><b>Ice:</b> a lit house, soft reflections and neighbouring sheets that fall into shadow.</li>
+        <li><b>Stones:</b> new 3D granite with gold handles. The curler is today's own rendered Captain, placed exactly where the game puts him.</li>
+      </ul></div>
+      <div class="note"><h3>To animate in a real build</h3><ul>
+        <li><b>Curlers:</b> the thrower (slide, release, fade, which exist today) plus two sweepers with brooms, about 6 frames each.</li>
+        <li><b>Stones:</b> a rotation strip per stone, a reflection and a contact shadow while it slides.</li>
+        <li><b>Crowd:</b> 2 or 3 slow loops (a sway, a flag wave). No flashes or sparkles.</li>
+        <li><b>Scoreboard:</b> the ribbon scrolls gently.</li>
+      </ul></div>
+      <div class="note"><h3>Art and size</h3><ul>
+        <li><b>About 40 images:</b> 1 arena plate (phone) and 1 wider one (computer), 1 ice plate with house and lines, 8 stone sprites per colour, 10 to 14 curler frames, crowd loops, 1 ribbon.</li>
+        <li><b>Extra download:</b> about 1.0 to 1.6 MB on top of today's 156 KB. The wide computer plate is the big item.</li>
+        <li><b>Effort:</b> about 5 to 7 days, mostly curler poses and the ice look.</li>
+      </ul></div>
+      <div class="note risk"><h3>Risks and honest notes</h3><ul>
+        <li><b>Readability:</b> darker crowd and grey ice lower the contrast with the house and hog lines. The mock-up needed a spotlight on the house to keep it clear.</li>
+        <li><b>Reflections:</b> real glossy ice would smear the far boards over the house, so reflections must stay faint.</li>
+        <li><b>Art direction:</b> losing the colourful crowd is Joe's call. It is cheerful today; the mock-up is calmer.</li>
+        <li><b>Performance:</b> medium. A full-screen wide backdrop is the largest image in the five games, but it is static.</li>
+      </ul></div>
+    </div>
   </section>
 
   <section class="game" id="next">

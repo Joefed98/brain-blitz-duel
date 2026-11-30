@@ -28,7 +28,7 @@ except Exception: pass
 sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 6
 sc.render.resolution_x = int(WIDE * K); sc.render.resolution_y = int(SRC_ROWS * K)
 sc.view_settings.view_transform = "AgX" if "AgX" in [e.identifier for e in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-sc.view_settings.exposure = float(opt.get("exp", -1.3))
+sc.view_settings.exposure = float(opt.get("exp", -0.3))
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 wb = sc.world.node_tree.nodes["Background"]; wb.inputs[0].default_value = (0.004, 0.007, 0.02, 1); wb.inputs[1].default_value = 1.0
 
@@ -71,14 +71,14 @@ def label(text, w, h, fg="#E2C07A", bg="#070B16", size=0.7):
 XR, ZR = (-520.0, 520.0), (-40.0, 560.0); PPF = 2.0
 def turf_tex():
     w, h = int((XR[1] - XR[0]) * PPF), int((ZR[1] - ZR[0]) * PPF)
-    im = Image.new("RGB", (w, h), "#1E6A3A"); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (w, h), "#145A2E"); d = ImageDraw.Draw(im)
     P = lambda x, z: ((x - XR[0]) * PPF, (ZR[1] - z) * PPF)
     for k, z0 in enumerate(range(-40, 560, 20)):      # mowing bands across the field
-        d.rectangle((0, P(0, z0 + 20)[1], w, P(0, z0)[1]), fill="#1F7040" if k % 2 else "#1A6034")
-    dirt, dirt2 = "#8A5A33", "#7A4C2A"
+        d.rectangle((0, P(0, z0 + 20)[1], w, P(0, z0)[1]), fill="#176832" if k % 2 else "#12562B")
+    dirt, dirt2 = "#6E4426", "#62391F"
     def circ(cx, cz, r, c): a = P(cx - r, cz + r); b = P(cx + r, cz - r); d.ellipse((a[0], a[1], b[0], b[1]), fill=c)
     circ(0, 60.5, 95, dirt)                                                   # the infield skin
-    d.polygon([P(0, 20), P(52, 63.6), P(0, 107), P(-52, 63.6)], fill="#1D6838")  # the grass inside the paths
+    d.polygon([P(0, 20), P(52, 63.6), P(0, 107), P(-52, 63.6)], fill="#146232")  # the grass inside the paths
     for bx, bz in ((63.6, 63.6), (-63.6, 63.6), (0, 127.3)): circ(bx, bz, 13, dirt)
     circ(0, 0, 14, dirt); circ(0, 60.5, 9.5, dirt2)
     for k in range(0, 360, 6):                                                  # raked texture
@@ -109,23 +109,20 @@ bpy.ops.mesh.primitive_cylinder_add(radius=9 * S, depth=0.8 * S, vertices=48); m
 bpy.ops.mesh.primitive_cube_add(); rb = bpy.context.active_object; rb.scale = (1.0 * S, 0.25 * S, 0.05 * S); rb.location = V(0, 60.5, 0.85); put(rb, mat("rubber", "#F2F0E8", rough=0.5))
 # the foul lines out to where the frame loses them
 for sx in (-1, 1):
-    bpy.ops.mesh.primitive_cube_add(); fl = bpy.context.active_object; ln = 160
-    fl.scale = (ln * S / 2, 0.3 * S, 0.01 * S); fl.rotation_euler = (0, 0, math.radians(45 * sx)); fl.location = V(sx * ln / 2 * 0.7071, ln / 2 * 0.7071, 0.03); put(fl, mat("line", "#F4F4EE", rough=0.7))
+    bpy.ops.mesh.primitive_cube_add(); fl = bpy.context.active_object; ln = 150
+    fl.scale = (ln * S / 2, 0.16 * S, 0.01 * S); fl.rotation_euler = (0, 0, math.radians(45 * sx)); fl.location = V(sx * ln / 2 * 0.7071, ln / 2 * 0.7071, 0.03); put(fl, mat("line", "#F4F4EE", rough=0.7))
 
 # ---------- the stadium ----------
-def crowd_tex(w, h, rows, seed):
-    rnd = random.Random(seed); im = Image.new("RGB", (w, h), "#070B16"); d = ImageDraw.Draw(im)
+def crowd_tex(cols, rows, seed, px=64):
+    rnd = random.Random(seed); w, h = cols * px, rows * px; im = Image.new("RGB", (w, h), "#060A15"); d = ImageDraw.Draw(im)
     pal = ["#202C48", "#2A3858", "#34415F", "#3E4B6A", "#1A2238", "#5B6580", "#D9D3C4", "#8E96A8", "#C9A24E", "#17606B", "#46526E"]
     wt = [10, 10, 9, 8, 8, 4, 2, 4, 2, 2, 5]
-    rh = h / rows; cols = int(w / (rh * 0.62))
     for r in range(rows):
-        y0 = r * rh
-        d.rectangle((0, y0 + rh * 0.78, w, y0 + rh), fill="#0B1020")            # the tread
+        y0 = r * px; d.rectangle((0, y0 + px * 0.8, w, y0 + px), fill="#0A0F1E")
         for c in range(cols):
-            x = (c + 0.5 + (0.5 if r % 2 else 0)) * (w / cols)
-            col = rnd.choices(pal, wt)[0]
-            d.rounded_rectangle((x - rh * 0.27, y0 + rh * 0.34, x + rh * 0.27, y0 + rh * 0.86), rh * 0.12, fill=col)
-            d.ellipse((x - rh * 0.14, y0 + rh * 0.12, x + rh * 0.14, y0 + rh * 0.4), fill=rnd.choice(["#5B4034", "#7C5A47", "#B08A6E", "#3A2A24", "#D1A98C"]))
+            x = (c + 0.5 + (0.5 if r % 2 else 0)) * px; col = rnd.choices(pal, wt)[0]
+            d.rounded_rectangle((x - px * 0.34, y0 + px * 0.36, x + px * 0.34, y0 + px * 0.84), px * 0.14, fill=col)
+            d.ellipse((x - px * 0.17, y0 + px * 0.1, x + px * 0.17, y0 + px * 0.42), fill=rnd.choice(["#5B4034", "#7C5A47", "#B08A6E", "#3A2A24", "#D1A98C"]))
     p = os.path.join(TMP, f"crowd{seed}.png"); im.save(p); return p
 def fence(theta):  # ft at an angle from the centre line: deepest in centre, bending to the camera past the poles
     t = abs(theta) / 12.7
@@ -154,14 +151,14 @@ wall = img_mat("wall", os.path.join(TMP, "wallpad.png") if False else turf_tex()
 wall_m = mat("wallm", "#0C3B26", rough=0.45, coat=0.4)
 ring_mesh([(0, 0), (0, 10)], TH0, TH1, 140, 0.1, 1, wall_m, "wall")
 ring_mesh([(0, 10), (0, 10.8)], TH0, TH1, 140, 0.1, 1, mat("wtop", "#E2C07A", rough=0.3, metal=1.0), "walltop")
-cm1 = img_mat("crowd1", crowd_tex(2048, 512, 12, 1), rough=0.85)
-cm2 = img_mat("crowd2", crowd_tex(2048, 640, 15, 2), rough=0.85)
+cm1 = img_mat("crowd1", crowd_tex(32, 22, 1), rough=0.85, ext="REPEAT")
+cm2 = img_mat("crowd2", crowd_tex(40, 26, 2), rough=0.85, ext="REPEAT")
 navy = mat("navy", "#0A1124", rough=0.5, coat=0.3)
 # lower deck: rakes up and back from just behind the wall; a fascia; the upper deck; the roof soffit
 ring_mesh([(14, 14), (74, 46)], TH0, TH1, 140, 1 / 70.0, 1, cm1, "lower")
 ring_mesh([(14, 10), (14, 14)], TH0, TH1, 140, 0.1, 1, navy, "lowerlip")
 ring_mesh([(74, 46), (74, 60)], TH0, TH1, 140, 0.1, 1, navy, "fascia")
-ring_mesh([(118, 64), (200, 118)], TH0, TH1, 140, 1 / 78.0, 1, cm2, "upper")
+ring_mesh([(118, 64), (200, 118)], TH0, TH1, 140, 1 / 96.0, 1, cm2, "upper")
 ring_mesh([(74, 60), (118, 64)], TH0, TH1, 140, 0.1, 1, navy, "concourse")
 ring_mesh([(200, 118), (210, 160)], TH0, TH1, 140, 0.1, 1, navy, "backwall")
 ring_mesh([(210, 160), (60, 150), (14, 112)], TH0, TH1, 140, 0.1, 1, mat("roof", "#05080F", rough=0.8), "roof", flipn=True)
@@ -175,6 +172,7 @@ for sx in (-1, 1):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.5 * S, depth=70 * S, vertices=16); pl = bpy.context.active_object; pl.location = V(bx, bz, 35); put(pl, mat("pole", "#E2C07A", rough=0.3, metal=1.0, emit="#E2C07A", es=0.4))
 # signs on the stands and the radar board, at the world rectangles the game draws them in (rows above the wall are unwarped)
 def board(rect, d, text, size=0.62):
+    d = d * 0.7
     x0, y0, x1, y1 = rect
     a = at_px(x0, y0, d); b = at_px(x1, y0, d); c = at_px(x1, y1, d); e = at_px(x0, y1, d)
     quad(V(*[a[0], a[1], a[2]]), V(b[0], b[1], b[2]), V(c[0], c[1], c[2]), V(e[0], e[1], e[2]), img_mat("s" + text, label(text, 240, 90, size=size), rough=0.4, emit=0.9), uv=((0, 1), (1, 1), (1, 0), (0, 0)))
@@ -190,11 +188,11 @@ for px_ in (30, 110, 195, 280, 360, 440, -50, -130, 520):
         quad(V(x - 14, z, y + r * 7), V(x + 14, z, y + r * 7), V(x + 14, z, y + r * 7 + 5), V(x - 14, z, y + r * 7 + 5), lamp)
     # each bank lights the field
     bpy.ops.object.light_add(type="AREA", location=V(x, z - 60, y - 6)); l = bpy.context.active_object; l.data.shape = "RECTANGLE"; l.data.size = 40 * S; l.data.size_y = 20 * S
-    l.data.energy = 9000; l.data.color = (1.0, 0.96, 0.9)
+    l.data.energy = 3500; l.data.color = (1.0, 0.96, 0.9)
     tc = l.constraints.new("TRACK_TO"); tc.track_axis = "TRACK_NEGATIVE_Z"; tc.up_axis = "UP_Y"
     bpy.ops.object.empty_add(location=V(x * 0.3, 120, 0)); tc.target = bpy.context.active_object
 # a broad soft key for the infield and the stands
-bpy.ops.object.light_add(type="AREA", location=V(0, 90, 150)); l = bpy.context.active_object; l.data.size = 260 * S; l.data.energy = 25000; l.rotation_euler = (0, 0, 0)
+bpy.ops.object.light_add(type="AREA", location=V(0, 90, 150)); l = bpy.context.active_object; l.data.size = 260 * S; l.data.energy = 6000; l.rotation_euler = (0, 0, 0)
 
 # ---------- the camera ----------
 bpy.ops.object.camera_add(location=V(CAM_X, -CAM_BACK, CAM_H)); cam = bpy.context.active_object; sc.camera = cam
