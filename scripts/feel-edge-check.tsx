@@ -108,6 +108,18 @@ await act(async () => E.edgeFlash("red", "beat"));
 const beatEl = mount.querySelector<HTMLElement>(".feel-edge-beat");
 const b = played.find((p) => p.el === beatEl);
 check(beatEl?.dataset["tone"] === "red" && !!b && b.frames[1]?.offset === 0.18 && (b.frames[1]?.opacity as number) <= 0.7 && b.frames.at(-1)?.opacity === 0, "a beat is subtle and peaks 18 % in");
+// Joe's notes (29 Nov 2026): a flash may carry its own length (the 10 s mark's 1.8 s, FEEL_TIMINGS.surgeFlashMs); the
+// default stays EDGE_FLASH_MS, so lane B's GO flash is unchanged.
+{
+  played.length = 0;
+  await act(async () => E.edgeFlash("gold", "flash", 1800));
+  const long = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
+  check(long?.options.duration === 1800 && long.frames.at(-1)?.opacity === 0, `a flash with its own length runs that long (${long?.options.duration} ms)`);
+  played.length = 0;
+  await act(async () => E.edgeFlash("green"));
+  const plain = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
+  check(plain?.options.duration === E.EDGE_FLASH_MS && E.EDGE_FLASH_MS === 900, `the default flash keeps ${E.EDGE_FLASH_MS} ms (lane B's GO)`);
+}
 for (const tone of ["gold", "cyan"] as const) {
   await act(async () => E.edgeFlash(tone));
   check(mount.querySelector<HTMLElement>(".feel-edge-flash")?.dataset["tone"] === tone, `edgeFlash("${tone}")`);
