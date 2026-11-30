@@ -224,6 +224,8 @@ const ENTRIES = {
   "crowd.murmur": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.murmur.mp3", loop: true },
   "crowd.big": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.big.mp3", loop: true },
   "crowd.swell": { channel: "effects", frequency: 0, ms: 2200, url: "/sounds/crowd.swell.mp3", volume: 0.6, gapMs: 4000 },
+  // The final round's bed (Lane D, 30 Nov 2026; docs/sound-cues/final-round.md): a faster, busier loop that plays in place of the game's own round bed. A placeholder Joe replaces.
+  music_final_round: { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_final_round.mp3" },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.open.mp3", volume: 0.52 },
   "shared.help.close": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.sheet.close.mp3", volume: 0.55 },
   // Overcharge (lane C's 2x window; Lane D, 29 Nov 2026; docs/sound-cues/overcharge.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).

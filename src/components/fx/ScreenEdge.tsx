@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { EDGE_BEAT_MS, EDGE_BEAT_PEAK, EDGE_FLASH_MS, EDGE_HOLD_BUILD_MS, EDGE_HOLD_END_MS, edgeBox, onEdgeFlash, onEdgeHold, type EdgeBox, type EdgeEvent, type EdgeHoldMode, type EdgeTone } from "@/lib/feel/edge";
+import { EDGE_BEAT_MS, EDGE_BEAT_PEAK, EDGE_FLASH_MS, EDGE_GO_MS, EDGE_HOLD_BUILD_MS, EDGE_HOLD_END_MS, edgeBox, onEdgeFlash, onEdgeHold, type EdgeBox, type EdgeEvent, type EdgeHoldMode, type EdgeTone } from "@/lib/feel/edge";
 import { prefersReducedMotion } from "@/lib/motion";
 
 /**
@@ -22,7 +22,7 @@ export function ScreenEdge() {
   const flashEl = useRef<HTMLDivElement>(null);
   const beatEl = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<EdgeBox | null>(null);
-  const [flash, setFlash] = useState<{ tone: EdgeTone; n: number; ms: number } | null>(null);
+  const [flash, setFlash] = useState<{ tone: EdgeTone; n: number; ms: number; go: boolean } | null>(null);
   const [beat, setBeat] = useState<{ tone: EdgeTone; n: number } | null>(null);
   const [still, setStill] = useState<EdgeTone | null>(null);
   const stillTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,9 +36,9 @@ export function ScreenEdge() {
       if (!b) return;
       setBox(b);
       if (idleTimer.current) clearTimeout(idleTimer.current);
-      const ms = e.ms ?? EDGE_FLASH_MS;
+      const ms = e.ms ?? (e.kind === "go" ? EDGE_GO_MS : EDGE_FLASH_MS);
       idleTimer.current = setTimeout(() => setBox(null), Math.max(EDGE_IDLE_MS, STILL_HOLD_MS + 100, ms + 300));
-      if (e.kind === "flash") setFlash({ tone: e.tone, n: e.n, ms });
+      if (e.kind === "flash" || e.kind === "go") setFlash({ tone: e.tone, n: e.n, ms, go: e.kind === "go" });
       else if (prefersReducedMotion()) {
         setStill(e.tone);
         if (stillTimer.current) clearTimeout(stillTimer.current);
@@ -71,8 +71,13 @@ export function ScreenEdge() {
     const long = flash.ms > EDGE_FLASH_MS;
     el.animate(
       prefersReducedMotion()
-        ? [{ opacity: 0 }, { opacity: 0.4, offset: long ? 0.25 : 0.5 }, { opacity: 0 }]
-        : long
+        ? flash.go
+          ? [{ opacity: 0.4 }, { opacity: 0.25, offset: 0.4 }, { opacity: 0 }]
+          : [{ opacity: 0 }, { opacity: 0.4, offset: long ? 0.25 : 0.5 }, { opacity: 0 }]
+        : flash.go
+          ? // GO: in at once, then a gentle fade.
+            [{ opacity: 1 }, { opacity: 0.85, offset: 0.15 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0.18, offset: 0.8 }, { opacity: 0 }]
+          : long
           ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0.45, offset: 0.6 }, { opacity: 0 }]
           : [{ opacity: 0 }, { opacity: 1, offset: EDGE_BEAT_PEAK }, { opacity: 0.85, offset: 0.4 }, { opacity: 0 }],
       { duration: flash.ms, easing: "ease-out" },
