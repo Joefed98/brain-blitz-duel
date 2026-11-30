@@ -92,6 +92,22 @@ export function forkTree(line: Pt[], dir: Pt, count: number, chance: number, rea
 /** The inside of the frame a strike stays in: `inset` px from each edge. */
 const INSET = 6;
 
+/**
+ * The band at the screen's edge a strike lives in (Joe, 30 Nov 2026): every point of a strike, its bolt, forks and
+ * sub-forks, at most this far in from its edge, px, so it never sits over a game's playable pieces. Forks lean along
+ * the edge, and every point passes through one soft limit (`bandDepth`), the same for the whole strike, so a fork stays
+ * joined to its bolt. The crackle round a word (crackleSparks) is not an edge strike and keeps its reach.
+ */
+export const EDGE_BAND = 16;
+/** Depths up to this are kept as they are; deeper ones ease towards EDGE_BAND without reaching past it. */
+const BAND_KNEE = 9;
+/** A point's depth `d` (px in from its edge) inside the band: unchanged to the knee, then eased, never past EDGE_BAND. */
+export function bandDepth(d: number): number {
+  if (d <= BAND_KNEE) return d;
+  const room = EDGE_BAND - BAND_KNEE;
+  return BAND_KNEE + room * (1 - Math.exp(-(d - BAND_KNEE) / room));
+}
+
 /** On the top edge (over the game header): how far in a strike and its forks may run, px. */
 export const TOP_INWARD_MAX = 7;
 export const TOP_BRANCH_MAX = 12;
@@ -163,10 +179,24 @@ export function crackleStrike(seed: number, w: number, h: number, side = 0, step
     const main = jagged(at(start, inward), at(start + len, top ? inward : inward + (next() - 0.5) * 10), top ? 0.06 : CRACKLE_LOOK.rough, CRACKLE_LOOK.depth, next);
     const lines: Pt[][] = [main];
     const into: Pt = side === 0 ? { x: 0, y: 1 } : side === 1 ? { x: -1, y: 0 } : side === 2 ? { x: 0, y: -1 } : { x: 1, y: 0 };
+    const along: Pt = horizontal ? { x: 1, y: 0 } : { x: 0, y: 1 };
     const reach: [number, number] = side === 0 ? [Math.min(step.branchReach[0], TOP_BRANCH_MAX), Math.min(step.branchReach[1], TOP_BRANCH_MAX)] : step.branchReach;
-    lines.push(...forkTree(main, into, step.branchesMax, step.branchChance, reach, next));
+    // Forks lean along the edge, half each way, slanting a little inward, so they branch in the band, not across the board.
+    const lean = (s: number): Pt => {
+      const x = along.x * s + into.x * 0.45;
+      const y = along.y * s + into.y * 0.45;
+      const n = Math.hypot(x, y);
+      return { x: x / n, y: y / n };
+    };
+    const half = Math.ceil(step.branchesMax / 2);
+    lines.push(...forkTree(main, lean(1), half, step.branchChance, reach, next), ...forkTree(main, lean(-1), step.branchesMax - half, step.branchChance, reach, next));
     for (const line of lines)
       for (const p of line) {
+        // Every point into the band at its edge (one rule for the whole strike), then onto the screen.
+        if (side === 0) p.y = bandDepth(p.y);
+        else if (side === 1) p.x = w - bandDepth(w - p.x);
+        else if (side === 2) p.y = h - bandDepth(h - p.y);
+        else p.x = bandDepth(p.x);
         p.x = Math.max(1, Math.min(w - 1, p.x));
         p.y = Math.max(1, Math.min(top ? TOP_INWARD_MAX + TOP_BRANCH_MAX : h - 1, p.y));
       }

@@ -214,6 +214,25 @@ reduced = false;
   let deepest = 0;
   for (let seed = 1; seed <= 200; seed++) for (const line of X.crackleStrike(seed * 31, 375, 667, 0, X.CRACKLE_STEPS.lightning).lines) for (const p of line) deepest = Math.max(deepest, p.y);
   check(deepest <= X.TOP_INWARD_MAX + X.TOP_BRANCH_MAX, `the top edge still keeps to the very edge (${Math.round(deepest)} px)`);
+  // The screen-edge crackle keeps to a narrow band at its edge (Joe, 30 Nov 2026): every bolt, fork and sub-fork at most
+  // EDGE_BAND (16 px) in from the screen's edge, on every side, both steps, at both phone sizes, so it never covers play.
+  {
+    let deepest = 0;
+    let lines = 0;
+    let strikes = 0;
+    for (const [w, h] of [[375, 667], [390, 844]] as const)
+      for (const step of [X.CRACKLE_STEPS.overload, X.CRACKLE_STEPS.lightning])
+        for (let side = 0; side < 4; side++)
+          for (let seed = 1; seed <= 150; seed++) {
+            const st = X.crackleStrike(seed * 104729 + side, w, h, side, step);
+            strikes++;
+            lines += st.lines.length;
+            for (const line of st.lines)
+              for (const p of line) deepest = Math.max(deepest, side === 0 ? p.y : side === 1 ? w - p.x : side === 2 ? h - p.y : p.x);
+          }
+    check(X.EDGE_BAND === 16 && deepest <= X.EDGE_BAND, `the edge crackle stays in a ${X.EDGE_BAND} px band at the screen's edge, forks and sub-forks too (deepest ${deepest.toFixed(1)} px over ${strikes} strikes)`);
+    check(lines / strikes >= 3, `…still branching inside it (${(lines / strikes).toFixed(1)} lines a strike)`);
+  }
   const sparks = X.crackleSparks(7, 200, 40, 4, [12, 20]);
   const starts = sparks.filter((l, i, all) => i === 0 || !all.slice(0, i).some((o) => o.some((p) => p.x === l[0]!.x && p.y === l[0]!.y)));
   check(starts.every((l) => l[0]!.y === 0 || l[0]!.y === 40 || l[0]!.x === 0 || l[0]!.x === 200), "level 4's bolts start on the word's outline");
