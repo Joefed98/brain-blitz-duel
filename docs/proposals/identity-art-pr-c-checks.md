@@ -147,6 +147,25 @@ import { medalRender, trophyRender } from "../src/design/art/trophyArt";
 
 **Result on the copy:** art-check 1,082 passed, 0 failed.
 
+## 3. `scripts/fixtures/celebrations-off.json`: three entries re-recorded (found when the merged tree was checked, 30 Nov 2026)
+
+**Why it fails without a change:** celebrations-check's browser pass (`scripts/celebrations-browser.ts`) compares each celebrations-off
+screen's markup with this fixture, recorded on main. PR C changes three of those screens on purpose, so they differ:
+
+- `podium`: the room's podium column now draws the place's block (`PodiumBlock`, `data-pod-block`, `data-pod-render`) with the name
+  and total in its panel, in place of the flat step.
+- `standings`: the 1st, 2nd and 3rd medals draw their render (`data-medal-render`) in the approved medal box.
+- `final2`: each award's card draws its medallion beside the title (`data-award-art`) and the line under both.
+
+Nothing else differs: `lobby3`, `reveal150` and `home` are byte-identical to what is recorded.
+
+**The change:** the same routine re-recording as earlier PRs made, `bun scripts/celebrations-browser.ts --record-off`, which rewrites
+only those three entries (3 insertions, 3 deletions in the file). Each edit would be marked in `scripts/celebrations-browser.ts`'s
+header as `Changed with Joe's approval, <date> (S5 PR C): "podium", "standings" and "final2" re-recorded with --record-off ...`.
+
+**Result on a throwaway copy of the PR C branch at d0ec8d6f:** after the re-recording, celebrations-check passes (10,958 checks,
+91 browser checks); the copy was restored afterwards. Nothing under `scripts/fixtures/` has been changed on the PR branch.
+
 ## Other checks
 
 None needs changing so far. With PR C's wiring in, these pass unchanged: first-impressions-check (the Captain's `CAPTAIN_ART`
