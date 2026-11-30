@@ -1590,6 +1590,144 @@
 .jz-gallery .jz-gallery-tabs {
   display: flex;
 }
+/* The stage backdrop's samples (stage 4 PR 4.1): a small positioned stage for each mode. */
+.jz-gallery-stage {
+  position: relative;
+  width: 160px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+}
 .jz-gallery-card {
   max-width: 360px;
+}
+
+/* ------------------------------------------------ LiveWord (stage 4 PR 4.1; DESIGN.md hard rule 5's one exception) */
+/* The word in its own colour; on top, aria-hidden copies: a band of light clipped to the letters (the one gradient
+   text in app chrome), the soft gold pulses, and Lightning's crackle. Each copy ends invisible. */
+.jz-liveword {
+  --lw-colour: var(--jz-gold-ink);
+  --lw-light-colour: var(--jz-metal-gold-1);
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--lw-colour);
+}
+/* Gold as text follows the theme (--jz-gold-ink: gold on dark, the darker ink on a light page); the light with it. */
+:root[data-theme="light"] .jz-liveword,
+.jz-liveword[data-tone="ink"] {
+  --lw-light-colour: var(--jz-gold-ledge);
+}
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) .jz-liveword:not([data-tone="ink"]) {
+  --lw-light-colour: var(--jz-metal-gold-1);
+}
+.jz-liveword[data-tone="gold"] {
+  --lw-colour: var(--jz-gold);
+  --lw-light-colour: var(--jz-metal-gold-1);
+}
+.jz-liveword-light,
+.jz-liveword-pulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.jz-liveword-light {
+  color: transparent;
+  background-image: linear-gradient(100deg, transparent 0 38%, var(--lw-light-colour) 50%, transparent 62% 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: jz-lw-light var(--lw-sweep) linear var(--lw-delay) both;
+}
+.jz-liveword-pulse {
+  color: var(--lw-light-colour);
+  opacity: 0;
+  animation: jz-lw-pulse 480ms var(--jz-ease) calc(var(--lw-delay) + var(--lw-sweep)) var(--lw-pulses) both;
+}
+.jz-liveword-crackle {
+  position: absolute;
+  left: -4px;
+  top: 2px;
+  width: calc(100% + 8px);
+  height: calc(100% - 4px);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--lw-light-colour);
+  stroke-width: 1;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  animation: jz-lw-crackle 640ms steps(1, end) calc(var(--lw-delay) + var(--lw-sweep)) 1 both;
+}
+.jz-liveword-crackle polyline {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes jz-lw-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes jz-lw-pulse {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: var(--lw-amp);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes jz-lw-crackle {
+  0% {
+    opacity: 1;
+  }
+  10% {
+    opacity: 0;
+  }
+  19% {
+    opacity: 1;
+  }
+  33% {
+    opacity: 0;
+  }
+  81% {
+    opacity: 1;
+  }
+  91% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes jz-lw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-battery-saver] .jz-liveword-crackle {
+  display: none;
+}
+/* Reduced motion: the word only fades in; no light, pulse or crackle. */
+@media (prefers-reduced-motion: reduce) {
+  .jz-liveword-light,
+  .jz-liveword-pulse,
+  .jz-liveword-crackle {
+    display: none;
+    animation: none;
+  }
+  .jz-liveword[data-play] .jz-liveword-text {
+    animation: jz-lw-fade var(--jz-dur-reduced) linear var(--lw-delay) both;
+  }
 }

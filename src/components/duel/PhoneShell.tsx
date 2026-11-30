@@ -46,6 +46,7 @@ import { GameKeysOff } from "@/lib/desktop";
 import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/desktopPresentation";
 import { LevelMark } from "@/design/components/LevelMark";
 import { RaceStripSlot } from "@/components/frame/RaceStrip";
+import { StageBackdrop } from "@/design/components/StageBackdrop";
 import { levelsOf } from "@/lib/levels/gameLevels";
 import { LEVEL_LABEL, type Level } from "@/lib/levels/levels";
 
@@ -93,6 +94,11 @@ interface PhoneShellProps {
    * room's lobby, results, standings and podium pass "room". Never set on a round's intro or game.
    */
   skin?: ThemeSkin;
+  /**
+   * The stage backdrop between rounds (stage 4 PR 4.1, StageBackdrop's spotlight at this warmth, 0–1): round results
+   * 0.25, standings 0.3. A game screen's reveal takes the backdrop's depth on its own (no prop).
+   */
+  backdrop?: number;
   /**
    * The computer layout (31 Oct 2026): a tab page's right column (PageAside), drawn beside the page
    * from 700 px wide (lib/layoutMode.ts); never on a phone.
@@ -537,7 +543,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, tabs, skin, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, tabs, skin, backdrop, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -698,7 +704,12 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       }
     >
       {railHere ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className="screen-background"><div className="screen-drift" /></div>
+      <div aria-hidden="true" className="screen-background">
+        <div className="screen-drift" />
+        {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
+            screen background, so its black home-bar strip (::after) stays on top. */}
+        {backdrop !== undefined && !gameScreen ? <StageBackdrop mode="spotlight" warmth={backdrop} /> : reveal && gameScreen ? <StageBackdrop mode="depth" /> : null}
+      </div>
       {/* Desktop arcade play (31 Oct 2026): the game's scenery fades out at the edges of the centre (one static layer over it). */}
       {/* The Cabinet carries the scenery behind both panels instead (no fade). */}
       {desktop && arcadePlay && !arenaLeft ? <div aria-hidden="true" data-dk-fade="" /> : null}

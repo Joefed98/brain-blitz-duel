@@ -1,0 +1,98 @@
+/* Stage 4's results pieces (PR 4.1): the reveal meter. Tokens only (DESIGN.md). It sits on a game's reveal gradient, so
+   its track and marks are the page text at low strength; the arc is gold, your best cyan. */
+.arc-meter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.arc-meter-dial {
+  position: relative;
+  width: 100%;
+}
+.arc-meter-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.arc-meter-track {
+  stroke: color-mix(in srgb, var(--jz-text) 22%, transparent);
+  stroke-width: 2;
+}
+.arc-meter-fill {
+  stroke: var(--jz-gold);
+  stroke-width: 3;
+}
+.arc-meter-mark {
+  stroke: color-mix(in srgb, var(--jz-text) 38%, transparent);
+  stroke-width: 1;
+}
+.arc-meter-mark-major {
+  stroke: color-mix(in srgb, var(--jz-text) 70%, transparent);
+  stroke-width: 1.5;
+}
+[data-passed] > .arc-meter-mark {
+  stroke: var(--jz-gold);
+}
+.arc-meter-star {
+  fill: color-mix(in srgb, var(--jz-text) 70%, transparent);
+}
+[data-passed] > .arc-meter-star {
+  fill: var(--jz-gold);
+}
+.arc-meter-best {
+  stroke: var(--jz-cyan);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.5 2;
+}
+.arc-meter-centre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-58%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.arc-meter-line {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-cyan) 16%, transparent);
+  color: var(--jz-cyan);
+  font: var(--jz-type-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* A puzzle reveal's stored score in the meter's centre (StoredScore inArc): the number in the score face, "points" under it. */
+.arc-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+.arc-score-number {
+  font: var(--jz-type-display);
+  font-size: 44px;
+  line-height: 46px;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+}
+.arc-score-label {
+  font: var(--jz-type-caption);
+  color: var(--reveal-text-2, var(--jz-text-2));
+}
+/* The compact meter (a short phone's puzzle reveal): beside the verdict, its number smaller. */
+.arc-meter[data-compact] {
+  flex: none;
+  margin-inline: 0;
+}
+.arc-meter[data-compact] .arc-score-number {
+  font-size: 24px;
+  line-height: 26px;
+}

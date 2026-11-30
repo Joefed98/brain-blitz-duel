@@ -1,0 +1,103 @@
+/*
+ * The stage backdrop (stage 4 PR 4.1, 30 Nov 2026; to stage 8's spec, "Backgrounds: the spec for stage 4"; DESIGN.md
+ * section 5): option A, navy depth and soft light, one shared piece for stage 4's screens between rounds and stage 8's
+ * versus, lineup and winner reveal. CSS only. Layers, back to front: 1 the base (top to bottom); 2 the light (versus:
+ * each player's colour from their own side and a faint cyan meeting wash; spotlight: one gold ellipse from above);
+ * 3 versus only, the category band; 4 the vignette (::before); 5 rated only, the fine gold edge (::after). The depth
+ * mode is layers 2 and 4 alone over a game's own reveal gradient: a soft white light, no new colour.
+ *
+ * One number moves: warmth (0–1, --bd-warmth), the spot's strength (dark 0.10 + 0.22 × warmth, light 0.18 + 0.30 ×
+ * warmth), easing over 450 ms. Nothing drifts or loops. Under reduced motion and Battery saver StageBackdrop steps it in
+ * quarters with no easing, and Battery saver drops the vignette (one gradient fewer to paint).
+ */
+@property --bd-warmth {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.jz-backdrop {
+  --bd-spot-base: 0.1;
+  --bd-spot-gain: 0.22;
+  --bd-spot: color-mix(in srgb, var(--jz-stage-spot) calc((var(--bd-spot-base) + var(--bd-spot-gain) * var(--bd-warmth)) * 100%), transparent);
+  --bd-base: linear-gradient(180deg, var(--jz-stage-top), var(--jz-stage-bottom));
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bd-base);
+  transition: --bd-warmth 450ms var(--jz-ease);
+}
+:root[data-theme="light"] .jz-backdrop {
+  --bd-spot-base: 0.18;
+  --bd-spot-gain: 0.3;
+}
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) .jz-backdrop {
+  --bd-spot-base: 0.1;
+  --bd-spot-gain: 0.22;
+}
+
+/* Layer 2, spotlight: one gold ellipse from above, 70 % × 52 % at 50 % / 26 %. */
+.jz-backdrop[data-mode="spotlight"] {
+  background: radial-gradient(ellipse 70% 52% at 50% 26%, var(--bd-spot), transparent 72%), var(--bd-base);
+}
+
+/* Layers 2 and 3, versus: the players' glows (a phone: top left and bottom right; wide: left and right), the cyan wash
+   where they meet, the category band at the arc's height. */
+.jz-backdrop[data-mode="versus"] {
+  --bd-ga: color-mix(in srgb, var(--bd-a, transparent) calc(var(--jz-stage-glow) * 100%), transparent);
+  --bd-gb: color-mix(in srgb, var(--bd-b, transparent) calc(var(--jz-stage-glow) * 100%), transparent);
+  --bd-gc: color-mix(in srgb, var(--bd-cat, transparent) calc(var(--jz-stage-band) * 100%), transparent);
+  background:
+    radial-gradient(ellipse 30% 22% at 50% 40%, color-mix(in srgb, var(--jz-cyan) 7%, transparent), transparent 80%),
+    linear-gradient(180deg, transparent 34%, var(--bd-gc) 40%, transparent 46%),
+    radial-gradient(ellipse 130% 55% at 0% 12%, var(--bd-ga), transparent 70%),
+    radial-gradient(ellipse 130% 55% at 100% 88%, var(--bd-gb), transparent 70%),
+    var(--bd-base);
+}
+.jz-backdrop[data-mode="versus"][data-wide] {
+  background:
+    radial-gradient(ellipse 30% 22% at 50% 50%, color-mix(in srgb, var(--jz-cyan) 7%, transparent), transparent 80%),
+    linear-gradient(180deg, transparent 44%, var(--bd-gc) 50%, transparent 56%),
+    radial-gradient(ellipse 60% 90% at 0% 50%, var(--bd-ga), transparent 70%),
+    radial-gradient(ellipse 60% 90% at 100% 50%, var(--bd-gb), transparent 70%),
+    var(--bd-base);
+}
+
+/* Depth (puzzle and arcade answer screens, the race lanes): the game's own gradient shows through; only a soft white
+   light and the vignette. */
+.jz-backdrop[data-mode="depth"] {
+  background: radial-gradient(ellipse 70% 52% at 50% 26%, color-mix(in srgb, var(--jz-white) 7%, transparent), transparent 72%);
+}
+
+/* Layer 4, the vignette. */
+.jz-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 120% 90% at 50% 35%, transparent 55%, var(--jz-stage-vignette) 100%);
+}
+[data-battery-saver] .jz-backdrop::before {
+  display: none;
+}
+
+/* Layer 5, rated only: a fine gold edge, 1 px at 45 % and a hairline 6 px in. */
+.jz-backdrop[data-rated]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 45%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--jz-gold) 15%, transparent);
+  outline-offset: -7px;
+}
+
+/* Reduced motion and Battery saver: no easing (StageBackdrop also steps warmth in quarters). */
+[data-battery-saver] .jz-backdrop {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jz-backdrop {
+    transition: none;
+  }
+}

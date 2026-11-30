@@ -5,12 +5,14 @@ import {
   Chip,
   GameTile,
   Icon,
+  LiveWord,
   Input,
   ModeButton,
   Panel,
   Row,
   SectionHeader,
   Segmented,
+  StageBackdrop,
   StatTile,
   SwitchKnob,
   TabBar,
@@ -200,6 +202,42 @@ export function ComponentsGallery() {
         <nav aria-label="Tab bar sample" className="jz-gallery-tabs jz-panel">
           <TabBar variant="bar" current="play" shop onOpen={() => (event) => event.preventDefault()} />
         </nav>
+      </Block>
+
+      <Block title="Live word">
+        <Cell label="Strength 1">
+          <LiveWord text="Charged" strength={1} play={false} />
+        </Cell>
+        <Cell label="Strength 2">
+          <LiveWord text="Supercharged" strength={2} play={false} />
+        </Cell>
+        <Cell label="Strength 3">
+          <LiveWord text="Overload" strength={3} play={false} />
+        </Cell>
+        <Cell label="Strength 4, crackle">
+          <LiveWord text="Lightning" strength={4} crackle play={false} />
+        </Cell>
+        <Cell label="A chip’s word">
+          <LiveWord text="New best" play={false} />
+        </Cell>
+      </Block>
+
+      <Block title="Stage backdrop">
+        <Cell label="Spotlight, warmth 0.25">
+          <div className="jz-gallery-stage" data-gallery-stage>
+            <StageBackdrop mode="spotlight" warmth={0.25} />
+          </div>
+        </Cell>
+        <Cell label="Spotlight, warmth 1">
+          <div className="jz-gallery-stage" data-gallery-stage>
+            <StageBackdrop mode="spotlight" warmth={1} />
+          </div>
+        </Cell>
+        <Cell label="Versus, rated">
+          <div className="jz-gallery-stage" data-gallery-stage>
+            <StageBackdrop mode="versus" a="var(--jz-player-0)" b="var(--jz-player-6)" category="var(--category-arcade)" rated />
+          </div>
+        </Cell>
       </Block>
 
       <Block title="Nameplate">
