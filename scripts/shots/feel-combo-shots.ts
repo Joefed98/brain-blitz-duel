@@ -17,6 +17,9 @@
  * Protocol), encoded by the system ffmpeg at their measured rate (the game's frame loop stopped, as for the stills; the
  * crackle, the glow and the callout run live).
  *
+ * --levels (30 Nov 2026): one clip per game, <game>-<w>x<h>-<theme>-<tag>-levels.mp4, of the four callout levels in turn
+ * (×3, ×5, ×8, ×12, 1.6 s apart). --at=<ms> holds each still that far into its burst.
+ *
  * --timings (29 Nov 2026, Joe's notes from the live build: the effects lengthened, lib/feel/timings.ts): one clip per game,
  * <game>-<w>x<h>-<theme>-timings.mp4, of every timing in the table, through the kit's own calls: ×3 (CHARGED, about 1.2 s),
  * ×5 then ×8 0.6 s later (OVERLOAD replacing SUPERCHARGED), the break (the drain over about a second), then the 10 s mark's
@@ -39,8 +42,12 @@ const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
 const VIDEO = process.argv.includes("--video");
 const TIMINGS = process.argv.includes("--timings");
+/** --at=<ms>: how far into the burst each still is held (150 by default; 500 shows the level effects mid-hold). */
+const AT_MS = Number(arg("at") ?? 150);
+/** --levels: one clip per game stepping through the four callout levels (×3, ×5, ×8, ×12, 1.6 s apart). */
+const LEVELS = process.argv.includes("--levels");
 const CLIP_S = 3.5;
-const PORT = 5262;
+const PORT = Number(arg("port") ?? 5262);
 const STEPS = (arg("steps") ?? "3,5,8,12").split(",").map(Number);
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
@@ -74,7 +81,8 @@ async function moment(page: Page, game: string, combo: number, ms: number) {
       await new Promise((r) => setTimeout(r, 160));
       for (let i = 0; i < 25 && combo >= 8 && !document.querySelector(".feel-strike"); i++) await new Promise((r) => setTimeout(r, 40));
       const callout = document.querySelector<HTMLElement>(".feel-callout");
-      for (const a of callout?.getAnimations() ?? []) {
+      // The callout and its level's own effects (the shimmer, the heat, the embers), all held at `ms` into the burst.
+      for (const a of callout?.getAnimations({ subtree: true }) ?? []) {
         a.pause();
         a.currentTime = ms;
       }
@@ -137,6 +145,35 @@ try {
             window.requestAnimationFrame = () => 0;
           });
           await page.waitForTimeout(100);
+          if (LEVELS) {
+            const cdp = await context.newCDPSession(page);
+            const frames: Buffer[] = [];
+            cdp.on("Page.screencastFrame", (f: { data: string; sessionId: number }) => {
+              frames.push(Buffer.from(f.data, "base64"));
+              void cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+            });
+            await cdp.send("Page.startScreencast", { format: "jpeg", quality: 88, everyNthFrame: 1 });
+            const began = Date.now();
+            await page.waitForTimeout(300);
+            for (const n of [3, 5, 8, 12]) {
+              await page.evaluate(async ({ game, n }) => {
+                const store = (await import(/* @vite-ignore */ "/src/lib/feel/combo.ts")) as { setCombo: (g: string, n: number) => void };
+                store.setCombo(game, n);
+              }, { game, n });
+              await page.waitForTimeout(1600);
+            }
+            await cdp.send("Page.stopScreencast");
+            const secs = (Date.now() - began) / 1000;
+            const dir = join(OUT, `frames-${game}-levels`);
+            mkdirSync(dir, { recursive: true });
+            frames.forEach((buf, i) => writeFileSync(join(dir, `${String(i).padStart(4, "0")}.jpg`), buf));
+            const out = join(OUT, `${game}-${size[0]}x${size[1]}-${theme}${REDUCED ? "-reduced" : ""}-${TAG}-levels.mp4`);
+            const rate = Math.max(5, Math.round(frames.length / secs));
+            spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(rate), "-i", join(dir, "%04d.jpg"), "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-movflags", "+faststart", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", out]);
+            rmSync(dir, { recursive: true, force: true });
+            console.log(`${out}: ${frames.length} frames over ${secs.toFixed(1)} s (${rate} fps)`);
+            continue;
+          }
           if (TIMINGS) {
             const cdp = await context.newCDPSession(page);
             const frames: Buffer[] = [];
@@ -218,7 +255,7 @@ try {
             continue;
           }
           for (const n of STEPS) {
-            const info = await moment(page, game, n, 150);
+            const info = await moment(page, game, n, AT_MS);
             report[`${name}-x${n}`] = info;
             await page.screenshot({ path: join(OUT, `${name}-x${n}.png`) });
             console.log(`${name} ×${n}: ${JSON.stringify(info)}`);
