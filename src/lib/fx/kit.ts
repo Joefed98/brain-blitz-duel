@@ -35,7 +35,7 @@ import { demoHushed, playSound } from "@/lib/sound";
 import type { SoundId } from "./manifest";
 import { celebrationsOn } from "./celebrations";
 import { arcadeReducedEffects } from "./lowEnd";
-import { domComboFeel } from "@/lib/feel/domFeel";
+import { domComboFeel, domWrongFeel } from "@/lib/feel/domFeel";
 
 export type GameFxKind =
   | "tap"
@@ -381,7 +381,8 @@ export function gameFx(kind: GameFxKind, target: Element | null | undefined, opt
   }
   // The game-feel pilot (lane C, lib/feel/domFeel.ts): a pilot game's combo adds streak sparks. Nothing outside a
   // live pilot board (Ascend today) changes.
-  if (kind === "combo" && options.inGame !== false) domComboFeel(el, plan.variant, (at, n) => sparks(at, n, "gold", "streak"));
+  if (kind === "combo" && options.inGame !== false) domComboFeel(el, plan.variant, (at, n) => sparks(at, n, "gold", "streak"), Math.max(1, Math.floor(options.count ?? 1)));
+  if (kind === "wrong" && options.inGame !== false) domWrongFeel(el);
   return animation;
 }
 

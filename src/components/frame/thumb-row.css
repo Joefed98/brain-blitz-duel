@@ -1,0 +1,22 @@
+/*
+ * The thumb row (stage 2a PR 3, 29 Nov 2026; components/frame/ThumbRow.tsx). At the foot of a game's column, for the games that have
+ * on-screen buttons. Empty (no game has moved its buttons in yet) it is not drawn at all, so it adds no height and no gap to any
+ * game's column. With buttons in it: one row, centred, a gap of 8 px, every button at least a 44 px target, kept clear of the
+ * screen's sides. The 16 px under the lowest control and the home bar's inset are the play screen's own (bottom.css).
+ */
+.frame-thumb-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  min-height: 44px;
+  padding-inline: var(--jz-space-12);
+}
+.frame-thumb-row:empty {
+  display: none;
+}
+.frame-thumb-row > :is(button, a, [role="button"]) {
+  min-width: 44px;
+  min-height: 44px;
+}

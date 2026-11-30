@@ -1,0 +1,111 @@
+/**
+ * The thumb row's table (stage 2a PR 3, 29 Nov 2026; Joe's decision: the frame supplies the row, games keep drawing their own
+ * buttons for now). Which games have on-screen buttons:
+ *
+ *  - `buttons`: DOM buttons under the board or world (an arrow pad, a keypad, Undo / Reset, a mode switch, a turn row...). The frame
+ *    draws a thumb row slot for these (ThumbRowHost) and a game can move its buttons into it with `<ThumbRow>` when it is ready.
+ *  - `drawn`: buttons drawn in the world's canvas (the card games' Undo / Reset / Hint). No DOM row.
+ *  - `none`: the game is played on its board or world alone (a tap, a drag, a swipe), or by dragging pieces from a tray.
+ *
+ * Every active game has a line (thumb-row-check fails on one without, and on a game whose stage has buttons marked `none`); a
+ * new game needs a line. Derived from the stages' source (`data-game-controls` rows, ArrowPad, LetterKeypad, NumberEntry, the
+ * card buttons) and confirmed by Joe in the PR; docs/design/thumb-row.md prints the table.
+ */
+import type { PuzzleType } from "@/lib/duel/types";
+
+export type ThumbRowKind = "buttons" | "drawn" | "none";
+
+export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
+  balance: "none",
+  balltrack: "none",
+  bastion: "none",
+  beat: "none",
+  blockfall: "none",
+  blockparty: "buttons",
+  bomb: "buttons",
+  breaker: "none",
+  bridges: "buttons",
+  bubble: "none",
+  burst: "buttons",
+  chain: "none",
+  checkout: "buttons",
+  clayshoot: "none",
+  codeword: "buttons",
+  countup: "buttons",
+  cross: "none",
+  curling: "buttons",
+  equation: "buttons",
+  fences: "buttons",
+  fillomino: "buttons",
+  fivehands: "drawn",
+  flip: "none",
+  flood: "buttons",
+  flow: "none",
+  freecell: "drawn",
+  freekick: "none",
+  gravity: "buttons",
+  homerun: "buttons",
+  hover: "none",
+  iceslide: "buttons",
+  inkbridge: "buttons",
+  kakuro: "buttons",
+  laser: "buttons",
+  letterwheel: "buttons",
+  lightup: "none",
+  mahjong: "buttons",
+  matchup: "none",
+  maze: "buttons",
+  measure: "buttons",
+  minesweeper: "buttons",
+  minigolf: "buttons",
+  nonogram: "none",
+  numhunt: "none",
+  numline: "buttons",
+  numpyramid: "none",
+  orbit: "buttons",
+  pairmatch: "none",
+  pinball: "none",
+  pipes: "none",
+  pool: "buttons",
+  push: "buttons",
+  pyramid: "drawn",
+  racing: "none",
+  rally: "none",
+  reaction: "none",
+  ricochet: "none",
+  safe: "buttons",
+  shikaku: "none",
+  skyline: "none",
+  snake: "none",
+  spotdiff: "buttons",
+  strikeout: "buttons",
+  sudoku: "buttons",
+  swapword: "none",
+  swing: "none",
+  symscan: "buttons",
+  target: "none",
+  tendrop: "none",
+  tents: "none",
+  tilegrid: "buttons",
+  tilt: "none",
+  tower: "buttons",
+  trail: "buttons",
+  tripeaks: "drawn",
+  tubes: "buttons",
+  unblock: "buttons",
+  wavefront: "none",
+  whack: "none",
+  wordhunt: "buttons",
+  wordsearch: "buttons",
+  wordslide: "buttons",
+  wordsmith: "buttons",
+};
+
+export function thumbRowKindOf(type: PuzzleType | string | undefined): ThumbRowKind {
+  return (type ? THUMB_ROW[type] : undefined) ?? "none";
+}
+
+/** Whether the frame draws a thumb row slot for this game (it has on-screen DOM buttons). */
+export function hasThumbRow(type: PuzzleType | string | undefined): boolean {
+  return thumbRowKindOf(type) === "buttons";
+}
