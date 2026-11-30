@@ -4,18 +4,19 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { DEFAULT_GAME_TIMER, GAME_TIMERS, GAME_TIMER_LABEL, type GameTimer } from "@/config/gameFrameConfig";
 import { Button, Icon, SectionHeader } from "@/design/components";
+import { ScoreBugShowcase } from "@/design/ScoreBugShowcase";
 import { TimerLookContext, setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 
 /**
  * The game timer's three choices side by side in the style guide's header (/dev-design, development only): each drawn
- * with the real timer at 52 s of 90 (and, below, at 7 s, the bar's red last ten) and the real score block, a
+ * with the real timer at 52 s of 90 (and, below, at 7 s, the red last ten seconds) and the real score block, a
  * one-on-one room's (an opponent) and practice's (the best). "Use in games" sets this device's choice, as Settings →
  * Appearance → Game timer does; the default for everyone is the one line in src/config/gameFrameConfig.ts.
  */
 const NAMES: Record<GameTimer, string> = {
-  bar: "Bar (default): a gold bar, seconds only at the end",
-  ring: "Ring: a gold ring round the seconds",
-  chip: "Chip: the seconds on a navy chip",
+  bar: "Bar (default): a bar in the timer's five colours, no numbers",
+  ring: "Ring: a ring in the timer's five colours, no numbers",
+  chip: "Chip: a plain colour chip that drains, no numbers",
 };
 
 function Preview({ style, room, msLeft = 52_000 }: { style: GameTimer; room: boolean; msLeft?: number }) {
@@ -82,6 +83,7 @@ export function HeaderStylesShowcase() {
           </div>
         ))}
       </div>
+      <ScoreBugShowcase />
     </section>
   );
 }

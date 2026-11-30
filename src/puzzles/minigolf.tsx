@@ -32,12 +32,12 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { MinigolfPuzzleData } from "@/lib/duel/types";
 import { minigolfAimTick, minigolfSounds } from "@/lib/fx/gameSounds";
 
+import { useDesktopPresentation } from "@/lib/desktopPresentation";
+import { golfAimOfKey, golfPull, golfShotFields } from "@/lib/arcade/golfAim";
+import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
+
 import { MinigolfReveal } from "./minigolfReveal";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
-
-/** A pull this long (world px) is full power; a shorter one than MIN_PULL is let go without a putt. */
-const FULL_PULL = 150;
-const MIN_PULL = 12;
 
 /**
  * Fixed intro still (golfRev 3, the Crazy Golf overhaul): a hole's turf with its mowing stripes bending over a mound,
@@ -85,6 +85,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const chipRef = useRef(false);
   chipRef.current = v3 && shotKind === "chip";
   const toneStep = useRef(-1);
+  // The landscape board (lane F, desktop size PR 3b; lib/gameFrame/landscape.ts): the course drawn turned in the rotor.
+  // The stage's pointer already arrives in the world's own points (ArcadeCanvasStage, tapMapping.ts arenaPointer); the
+  // text is drawn upright, the HUD goes to the panel, and the power pill's backing turns back to lie flat.
+  const turnedRef = useRef(false);
+  turnedRef.current = useDesktopPresentation().rotate;
   // The player's own equipped skin and world theme (wave 2; display only, src/lib/skins/equipped.ts).
   const [look, lookRef] = useGameLookRef("minigolf");
   const scene = useMemo(() => minigolfSceneFor(look), [look]);
@@ -95,25 +100,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // golfRev 3's rubber band reaches the finger: its point (view px) is carried into the hole's own world px here.
     const aimIn = (s: MinigolfState): MinigolfAim | null => {
       const a = aim.current;
-      if (!a || a.hx === undefined || a.hy === undefined) return a;
+      const turn = turnedRef.current ? UPRIGHT_ON_TURNED : 0;
+      if (!a || a.hx === undefined || a.hy === undefined) return a && turn ? { ...a, turn } : a;
       const cam = minigolfCamera(s);
-      return { ...a, hx: (a.hx - cam.x) / cam.k, hy: (a.hy - cam.y) / cam.k };
+      return { ...a, hx: (a.hx - cam.x) / cam.k, hy: (a.hy - cam.y) / cam.k, ...(turn ? { turn } : null) };
     };
     const world = withArcadeFx(MINIGOLF_FX, (ctx, s) => drawMinigolfCourse(ctx, s, aimIn(s), lookRef.current));
-    return { ...base, draw: (ctx, s, size) => drawMinigolfPlay(ctx, s, () => world(ctx, s, size), MINIGOLF_VIEW_H, lookRef.current) };
+    return {
+      ...base,
+      draw: (ctx, s, size) => {
+        const turned = turnedRef.current;
+        // Turned: every text upright (uprightText.ts), and the HUD's values noted for the panel, never drawn in the world.
+        return withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () => drawMinigolfPlay(ctx, s, () => world(ctx, s, size), MINIGOLF_VIEW_H, lookRef.current, turned));
+      },
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pars?.join(","), data?.golfRev, data?.holes?.join(","), data?.level]);
 
   /** The pull from the touch-down point to the finger: the putt goes the other way. */
-  const pullOf = (x: number, y: number) => {
-    const a = anchor.current;
-    if (!a) return null;
-    const dx = a.x - x;
-    const dy = a.y - y;
-    const len = Math.hypot(dx, dy);
-    if (len < MIN_PULL) return null;
-    return { dx: dx / len, dy: dy / len, power: Math.min(1, len / FULL_PULL), chip: chipRef.current, hx: x, hy: y };
-  };
+  const pullOf = (x: number, y: number) => golfPull(anchor.current, x, y, chipRef.current);
 
   /** golfRev 3: a soft tone rising with the pull's power, sounded at each twelfth of the way (presentation only). */
   const toneFor = (power: number | null) => {
@@ -127,12 +132,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // Joe's aim tick, pitched by the same steps, once its file is loaded; the synthesised tone until then.
     if (!minigolfAimTick(power)) playTone(240 + power * 620, 45, "sine", 0.05);
   };
-  const shotPayload = (a: { dx: number; dy: number; power: number }): PointerPayload => ({
-    k: chipRef.current ? MG_INPUT_CHIP : MG_INPUT_PUTT,
-    a: Math.round(a.dx * 4000),
-    b: Math.round(a.dy * 4000),
-    c: Math.max(1, Math.round(a.power * MG_POWER_MAX)),
-  });
+  const shotPayload = (a: { dx: number; dy: number; power: number }): PointerPayload =>
+    golfShotFields(a, chipRef.current, { putt: MG_INPUT_PUTT, chip: MG_INPUT_CHIP }, MG_POWER_MAX);
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind === "down") {
@@ -187,14 +188,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             aim.current = { ...cur, chip: next === "chip" };
             return true;
           }
-          const turn = (deg: number) => {
-            const r = (deg * Math.PI) / 180;
-            aim.current = { dx: cur.dx * Math.cos(r) - cur.dy * Math.sin(r), dy: cur.dx * Math.sin(r) + cur.dy * Math.cos(r), power: cur.power };
-          };
-          if (key === "ArrowLeft") turn(-3);
-          else if (key === "ArrowRight") turn(3);
-          else if (key === "ArrowUp") aim.current = { ...cur, power: Math.min(1, cur.power + 0.04) };
-          else if (key === "ArrowDown") aim.current = { ...cur, power: Math.max(0.02, cur.power - 0.04) };
+          const stepped = golfAimOfKey(cur, key);
+          if (stepped) aim.current = stepped;
           else if (key === " " && aim.current) {
             const a = aim.current;
             aim.current = null;

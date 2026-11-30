@@ -4,12 +4,14 @@
  * the player's choice, Settings → Appearance → Game timer (src/lib/gameFrame/headerStyle.ts), kept on the device. The
  * default for everyone is the one line below.
  *
- *  - "bar":  a gold time bar along the header's bottom edge, no number; in the last ten seconds it turns red and the
- *            seconds appear. Screen readers hear the time throughout (the timer's label).
- *  - "ring": a gold ring round the seconds, centred.
- *  - "chip": the seconds (0:52) on a navy chip with a gold stripe along its foot that shrinks with the time.
+ *  - "bar":  a time bar along the header's bottom edge.
+ *  - "ring": a ring, centred.
+ *  - "chip": a plain colour chip that drains with the time.
  *
- * The computer and sideways-tablet side panel (the arena) draws the same choice, larger.
+ * Every look is colour only, no numbers (28 Nov 2026, DESIGN.md "The game timer"; stage 2a PR 1): it steps through the five
+ * timer colours (lib/gameFrame/timerColour.ts) and is red, pulsing, for exactly the last ten seconds. Screen readers hear
+ * the time throughout (the timer's label). The computer and sideways-tablet side panel (the arena) draws the same
+ * choice, larger.
  */
 export type GameTimer = "bar" | "ring" | "chip";
 

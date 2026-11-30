@@ -12,6 +12,7 @@
  * the ball, the windmills' sails, the aim and the HUD chips.
  */
 import { px } from "./engine";
+import { noteHud } from "./hudPlacement";
 import { ANG_FULL } from "./trig";
 import {
   mgChipLaunch,
@@ -66,6 +67,11 @@ export interface MinigolfAim {
   /** golfRev 3: where the finger is (world px), for the rubber band; absent from the keyboard. */
   hx?: number;
   hy?: number;
+  /**
+   * The landscape board (lane F, desktop size PR 3b): the turn (radians) that lays the power pill's backing flat again on
+   * a turned world; its text is turned by the stage's upright-text wrapper. Absent everywhere else (nothing changes).
+   */
+  turn?: number;
 }
 
 export const MINIGOLF_BG = "#0B0F0C";
@@ -1649,6 +1655,7 @@ export function drawMinigolfPlay(
   drawWorld: () => void,
   viewH = MINIGOLF_VIEW_H,
   look: GameLook = NO_LOOK,
+  hudInPanel = false,
 ): void {
   const cam = minigolfCamera(s, viewH);
   paintMinigolfScene(ctx, { worldW: MINIGOLF_W, worldH: viewH, left: 0, top: 0, right: MINIGOLF_W, bottom: viewH, scale: 1 }, look);
@@ -1658,7 +1665,20 @@ export function drawMinigolfPlay(
   drawWorld();
   ctx.restore();
   if (s.rev >= 3) paintViewSideFade(ctx, viewH);
-  drawMinigolfHud(ctx, s);
+  // The landscape board (lane F, PR 3b): a turned world never draws its HUD chips; their values go to the panel.
+  if (hudInPanel) noteMinigolfHud(s);
+  else drawMinigolfHud(ctx, s);
+}
+
+/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */
+export function noteMinigolfHud(s: MinigolfState): void {
+  const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
+  const holedNow = s.holed[s.hole] === 1 && (s.phase === MG_PAUSE || s.phase === MG_DONE);
+  const par = s.pars[hole]!;
+  const strokes = holedNow ? s.taken[s.hole]! : s.strokes;
+  const limit = mgStrokeLimit(s.rev, par, s.level);
+  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}` });
+  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1 });
 }
 
 /** How far in from the view's sides golfRev 3's fade reaches (px), and its darkness at the very edge. */
@@ -1783,6 +1803,13 @@ function drawAim(ctx: CanvasRenderingContext2D, bx: number, by: number, aim: Min
   let y = by - 28;
   if (x + w > MINIGOLF_W - 4) x = bx - 12 - w;
   if (y < 30) y = by + 12;
+  // A turned world (the landscape board): the backing lies flat again about its centre; the text is turned by the stage's wrapper.
+  ctx.save();
+  if (aim.turn) {
+    ctx.translate(x + w / 2, y + 9);
+    ctx.rotate(aim.turn);
+    ctx.translate(-(x + w / 2), -(y + 9));
+  }
   ctx.fillStyle = "rgba(10,12,10,0.8)";
   ctx.beginPath();
   ctx.roundRect(x, y, w, 18, 9);
@@ -1791,6 +1818,7 @@ function drawAim(ctx: CanvasRenderingContext2D, bx: number, by: number, aim: Min
   ctx.strokeStyle = `hsl(${hue} 80% 55%)`;
   ctx.lineWidth = 1.2;
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = "#F5F5F0";
   ctx.textBaseline = "middle";
   ctx.fillText(pct, x + 6, y + 9.5);
@@ -2351,6 +2379,12 @@ function drawAimV3(ctx: CanvasRenderingContext2D, s: MinigolfState, h: MgHole, b
   let y = by - 34;
   if (x + pw > MINIGOLF_W - 4) x = bx - 14 - pw;
   if (y < 30) y = by + 14;
+  ctx.save();
+  if (aim.turn) {
+    ctx.translate(x + pw / 2, y + 10.5);
+    ctx.rotate(aim.turn);
+    ctx.translate(-(x + pw / 2), -(y + 10.5));
+  }
   ctx.fillStyle = "rgba(10,12,10,0.82)";
   ctx.beginPath();
   ctx.roundRect(x, y, pw, 21, 10.5);
@@ -2358,6 +2392,7 @@ function drawAimV3(ctx: CanvasRenderingContext2D, s: MinigolfState, h: MgHole, b
   ctx.strokeStyle = `hsl(${120 - aim.power * 120} 80% 55%)`;
   ctx.lineWidth = 1.3;
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = "#F5F5F0";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
