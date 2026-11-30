@@ -1,0 +1,38 @@
+/* The round title's pip strip and the intro header's "Final round" tag (lane B, PR 4; static, tokens only). */
+.round-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  margin-top: var(--jz-space-12);
+}
+.round-strip-pip {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--jz-text) 38%, transparent);
+}
+.round-strip-pip[data-state="done"] {
+  background: color-mix(in srgb, var(--jz-text) 55%, transparent);
+  border-color: transparent;
+}
+.round-strip-pip[data-state="now"] {
+  border-color: var(--jz-gold-ink);
+  background: color-mix(in srgb, var(--jz-gold-ink) 35%, transparent);
+}
+/* The last round's pip: bigger, so the end of the road is always in view; gold once it is the round being played. */
+.round-strip-pip[data-last] {
+  width: 16px;
+  height: 16px;
+}
+.round-strip[data-final] .round-strip-pip[data-last] {
+  border-color: var(--jz-gold-ink);
+  background: var(--jz-gold-ink);
+}
+
+/* The intro header's "Final round" in the place of "Round n of N": gold-ink and bold, no wider than the words it replaces. */
+.intro-final-tag {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}

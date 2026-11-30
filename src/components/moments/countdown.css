@@ -78,6 +78,19 @@
   transform: scale(1);
 }
 
+/* The final round (PR 4): heavier gold rings (lit ones thicker and a touch larger) and a wider, stronger halo; the bolt also
+   crackles from the first second (CountdownCharge). Static: opacity and stroke only, nothing moves. */
+.countdown-stage[data-final] .countdown-ring {
+  stroke-width: 1.4;
+}
+.countdown-stage[data-final] .countdown-ring[data-lit] {
+  transform: scale(1.03);
+}
+.countdown-stage[data-final] .countdown-halo {
+  width: 100%;
+  opacity: calc(0.35 + var(--countdown-level, 0) * 0.65);
+}
+
 /* GO! hides the number the moment it appears (goRelease.ts sets the attribute), so nothing of it shows behind the word. */
 .countdown-digit[data-go-hidden] {
   visibility: hidden;

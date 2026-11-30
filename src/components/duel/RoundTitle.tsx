@@ -14,6 +14,7 @@ import { playVoice, prepareBeatTrack, prepareRoundMusic, stopMusicExcept, type V
 import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
+import { RoundStrip } from "@/components/moments/RoundStrip";
 
 /** Room-only, shell-free title; presentation and cues use the shared clock. */
 export function RoundTitle({
@@ -114,6 +115,7 @@ export function RoundTitle({
         </h1>
         <p ref={categoryLine} className="round-title-category">
           {category.toUpperCase()}
+          {rich ? <RoundStrip round={round} totalRounds={totalRounds} /> : null}
         </p>
       </div>
     </div>

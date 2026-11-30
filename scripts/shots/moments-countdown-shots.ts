@@ -5,7 +5,10 @@
  * `--tag=before` and in the branch with `--tag=after`.
  *
  *   bun scripts/shots/moments-countdown-shots.ts --tag=after [--out=.shots/moments-countdown]
- *     [--sizes=375x667,390x844,1366x768,1920x1080] [--themes=dark,light] [--reduced]
+ *     [--sizes=375x667,390x844,1366x768,1920x1080] [--themes=dark,light] [--reduced] [--round=6] [--title]
+ *
+ * `--round=N` plays the intro of round N of 6 (6 is the final round: crackling bolt, heavier rings, the full GO surge, "Final
+ * round" in the header); `--title` shoots that round's title screen with its pip strip instead of the countdown (PR 4).
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium, type Page } from "playwright";
@@ -24,21 +27,23 @@ const OUT = `${arg("out") ?? ".shots/moments-countdown"}/${TAG}`;
 const SIZES = (arg("sizes") ?? "375x667,390x844,1366x768,1920x1080").split(",").map((s) => s.split("x").map(Number) as [number, number]);
 const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
+const ROUND = Number(arg("round") ?? 1);
+const TITLE = process.argv.includes("--title");
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 mkdirSync(OUT, { recursive: true });
 
 const PUZZLE = splitPuzzle(withSeededRandom(41, () => generatePuzzle("sudoku"))).pub as PuzzleData;
 const iso = (ms: number) => new Date(ms).toISOString();
-function room(startedAt: number) {
+function room(startedAt: number, phase: "intro" | "round_title" = "intro") {
   const player = (slot: number, name: string) => ({
-    id: `p${slot}`, duel_id: "duel-count", player_slot: slot, display_name: name, user_id: `u${slot}`, ready_round: 1,
-    intro_ready_round: 1, muted_by_host: false, last_reaction_at: null, last_seen_at: iso(startedAt), status: "active", joined_at: iso(startedAt - 60_000),
+    id: `p${slot}`, duel_id: "duel-count", player_slot: slot, display_name: name, user_id: `u${slot}`, ready_round: ROUND,
+    intro_ready_round: ROUND, muted_by_host: false, last_reaction_at: null, last_seen_at: iso(startedAt), status: "active", joined_at: iso(startedAt - 60_000),
   });
   return {
     duel: {
       id: "duel-count", room_code: "SAFE", status: "in_progress", selected_categories: [], tournament_history: [], disbanded_at: null,
-      host_user_id: "u1", max_players: 10, round_count: 6, round_order: ["sudoku"], no_maths: false, puzzles_public: [PUZZLE],
-      current_round: 1, phase: "intro", phase_started_at: iso(startedAt), round_started_at: iso(startedAt), next_duel_id: null, created_at: iso(startedAt - 60_000),
+      host_user_id: "u1", max_players: 10, round_count: 6, round_order: Array(6).fill("sudoku"), no_maths: false, puzzles_public: Array(6).fill(PUZZLE),
+      current_round: ROUND, phase, phase_started_at: iso(startedAt), round_started_at: iso(startedAt), next_duel_id: null, created_at: iso(startedAt - 60_000),
     },
     players: [player(1, "Ali"), player(2, "Jo")],
     results: [],
@@ -64,12 +69,12 @@ try {
           localStorage.setItem(r.key, "1");
           if (r.theme === "light") document.documentElement?.setAttribute("data-theme", "light");
         },
-        { room: room(Date.now() + 600_000), key: ONBOARDING_KEY, theme },
+        { room: room(Date.now() + 600_000, TITLE ? "round_title" : "intro"), key: ONBOARDING_KEY, theme },
       );
       const page = await context.newPage();
       await page.clock.install();
       await page.goto(`${server.origin}/safe-area.html?mode=room`, { timeout: 180_000 });
-      await page.locator(".round-intro").waitFor({ timeout: 120_000 });
+      await page.locator(TITLE ? ".duel-start-screen" : ".round-intro").waitFor({ timeout: 120_000 });
       if (theme === "light") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
       const now = await page.evaluate(() => Date.now());
       await page.clock.pauseAt(now + 500);
@@ -81,6 +86,21 @@ try {
         });
       }, now + 500 - 29_900);
       const name = (frame: string) => `${OUT}/${w}x${h}-${theme}${REDUCED ? "-reduced" : ""}-${frame}.png`;
+      if (TITLE) {
+        // The title (3 s from phase_started_at): shot 1.9 s in, the heading and the category line shown.
+        await page.evaluate((at) => {
+          const hh = (window as unknown as { __harness: { update: (f: (r: { duel: { phase_started_at: string } }) => void) => void } }).__harness;
+          hh.update((r) => {
+            r.duel.phase_started_at = new Date(at).toISOString();
+          });
+        }, now + 500 - 1_900);
+        await page.clock.runFor(600);
+        await page.waitForTimeout(150);
+        await page.screenshot({ path: name(`title-${ROUND}`) });
+        console.log(`${w}x${h} ${theme}${REDUCED ? " reduced" : ""}: round ${ROUND} title`);
+        await context.close();
+        continue;
+      }
       await page.clock.runFor(400); // elapsed 30.3 s: "3"
       await page.locator(".intro-countdown-number").waitFor({ timeout: 10_000 });
       const rich = await page.locator("[data-countdown-stage]").count();

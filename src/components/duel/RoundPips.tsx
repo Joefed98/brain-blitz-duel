@@ -1,3 +1,4 @@
+import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
 
 interface RoundPipsProps {
@@ -8,8 +9,13 @@ interface RoundPipsProps {
   totalRounds?: number;
 }
 
-/** Three pips: gold for rounds won, teal for lost, outlined for the current. */
+/**
+ * One pip a round: gold for rounds won, teal for lost, outlined for the current. The last round's pip is bigger (lane B, PR 4:
+ * the final round is the one to play for) and, once it is the current round, ringed in gold.
+ */
 export function RoundPips({ currentRound, outcomes, totalRounds = TOTAL_ROUNDS }: RoundPipsProps) {
+  // The bigger last pip is part of the room moments (the switch off: the pips exactly as before).
+  const rich = useRichMoments();
   return (
     <div className="flex items-center gap-1.5" aria-label="Round progress">
       {Array.from({ length: totalRounds }, (_, i) => {
@@ -25,7 +31,14 @@ export function RoundPips({ currentRound, outcomes, totalRounds = TOTAL_ROUNDS }
                 : round === currentRound
                   ? "border-primary"
                   : "border-border";
-        return <span key={round} className={`h-2 w-2 rounded-full border ${cls}`} />;
+        const last = rich && round === totalRounds && totalRounds > 1;
+        return (
+          <span
+            key={round}
+            data-final-pip={last ? "" : undefined}
+            className={`${last ? "h-3 w-3" : "h-2 w-2"} rounded-full border ${cls}`}
+          />
+        );
       })}
     </div>
   );

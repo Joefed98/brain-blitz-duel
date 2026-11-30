@@ -149,13 +149,13 @@ const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
 for (const line of ['fx.onCountdown(secondsLeft, theme)', 'haptic("tick")', 'haptic("go")', "countdownStrike(secondsLeft)", "goStrike()", "INTRO_MS - Math.max(0, now - startedAt)", "GO_STRIKE_GRACE_MS"])
   check(intro.includes(line), `RoundIntro still holds ${line}`);
 check(/aria-live="polite">\s*<CountdownCharge/.test(intro), "the number is what screen readers announce (the live region holds the countdown)");
-check(intro.includes("useGoRelease(counting, startedAt, rich)") && intro.includes("<CountdownCharge"), "RoundIntro mounts the countdown and the GO release");
+check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && intro.includes("<CountdownCharge"), "RoundIntro mounts the countdown and the GO release");
 const hook = readFileSync("src/components/moments/useGoRelease.ts", "utf8");
 check(hook.includes("INTRO_MS - Math.max(0, serverNow() - startedAt)") && hook.includes("window.setTimeout(fire, delay)"), "GO is timed to INTRO_MS on the shared clock, as the GO strike");
 check(GO_RELEASE_GRACE_MS === 600 && intro.includes("GO_STRIKE_GRACE_MS = 600"), "the same grace as the GO strike");
 check(INTRO_MS === 33_000 && INTRO_COUNTDOWN_MS === 3_000, "the intro's and the countdown's lengths are unchanged");
 check(releaseGo.constructor.name === "Function", "releasing GO is synchronous: the round waits for nothing");
-check(intro.includes("useGoRelease(counting, startedAt, rich)") && !/useGoRelease\([^)]*true\)/.test(intro), "a normal round's intro asks for no surge (the final round's is PR 4)");
+check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && !/useGoRelease\([^)]*true\)/.test(intro) && /const final = !practice && round >= totalRounds;/.test(intro), "a normal round's intro asks for no surge: only `final` (the room's last round, never practice) does (moments-final-check)");
 
 win.happyDOM.abort?.();
 console.log(`${failures.length ? "FAIL" : "PASS"} moments-countdown-check: ${passes} checks passed, ${failures.length} failed`);
