@@ -118,7 +118,15 @@ check(beatEl?.dataset["tone"] === "red" && !!b && b.frames[1]?.offset === 0.18 &
   played.length = 0;
   await act(async () => E.edgeFlash("green"));
   const plain = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
-  check(plain?.options.duration === E.EDGE_FLASH_MS && E.EDGE_FLASH_MS === 900, `the default flash keeps ${E.EDGE_FLASH_MS} ms (lane B's GO)`);
+  check(plain?.options.duration === E.EDGE_FLASH_MS && E.EDGE_FLASH_MS === 900, `the default flash keeps ${E.EDGE_FLASH_MS} ms`);
+  // GO (Joe, 30 Nov 2026): its own kind, edgeFlash("green", "go"): 1.2 s (FEEL_TIMINGS.goFlashMs), in at once, a gentle fade.
+  played.length = 0;
+  await act(async () => E.edgeFlash("green", "go"));
+  const go = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
+  const goEl = document.querySelector<HTMLElement>(".feel-edge-flash");
+  const steps = go?.frames.map((k) => k.opacity as number) ?? [];
+  check(go?.options.duration === 1200 && E.EDGE_GO_MS === 1200 && goEl?.dataset["tone"] === "green", `GO: edgeFlash("green", "go") runs ${go?.options.duration} ms, green`);
+  check(steps[0] === 1 && steps.at(-1) === 0 && steps.every((v, i) => i === 0 || v <= steps[i - 1]!), `GO: in at once, then a gentle fade with no second peak (${steps.join(" → ")})`);
 }
 for (const tone of ["gold", "cyan"] as const) {
   await act(async () => E.edgeFlash(tone));
@@ -151,6 +159,12 @@ check(!!calm && calm.frames.every((k) => (k.opacity as number) <= 0.4), "reduced
 played.length = 0;
 await act(async () => E.edgeFlash("red", "beat"));
 check(played.every((p) => !(p.el as HTMLElement).classList.contains("feel-edge-beat")) && mount.querySelector(".feel-edge-beat[data-still]") !== null, "reduced motion: a beat is a faint still glow, no pulse");
+played.length = 0;
+await act(async () => E.edgeFlash("green", "go"));
+{
+  const calmGo = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
+  check(!!calmGo && calmGo.options.duration === 1200 && calmGo.frames.every((k) => (k.opacity as number) <= 0.4), "reduced motion: GO is a soft tint over the same 1.2 s");
+}
 await act(async () => new Promise((r) => setTimeout(r, 1700)));
 check(mount.querySelector(".feel-edge-beat[data-still]") === null, "…gone 1.5 s after the last beat");
 reduced = false;
