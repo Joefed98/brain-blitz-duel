@@ -44,6 +44,8 @@ import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import "@/components/moments/roundStrip.css";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
+import { StakesLine } from "@/components/live/StakesLine";
+import type { Stakes } from "@/lib/live/stakes";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";
@@ -101,6 +103,8 @@ interface RoundIntroProps {
   autoStart?: boolean;
   /** A control in the header before the sound button (a room guest's or the daily's "⋯" menu). */
   topAction?: ReactNode;
+  /** The final round's stakes line (stage 3 PR 3): drawn over the 3-2-1 of an ordinary room's last round only. */
+  stakes?: Stakes | null;
 }
 
 export function RoundIntro({
@@ -120,6 +124,7 @@ export function RoundIntro({
   puzzle = null,
   autoStart = true,
   topAction,
+  stakes = null,
 }: RoundIntroProps) {
   // In a room, the footer's chat button (RoomChatSlot), beside the countdown and Ready.
   const chatButton = useContext(RoomChatSlot);
@@ -374,9 +379,19 @@ export function RoundIntro({
         </div>
       </div>
       {counting ? (
-        <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
-        </div>
+        final && stakes ? (
+          // The final round's stakes line over the 3-2-1 (stage 3 PR 3), outside the live region, so only the number is announced.
+          <div className="flex flex-1 flex-col items-center justify-center">
+            <StakesLine stakes={stakes} place="intro" />
+            <div aria-live="polite">
+              <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center justify-center" aria-live="polite">
+            <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
+          </div>
+        )
       ) : (
         <>
           {/* One layout for every game: GOAL, HOW, the demo box, SCORE. The box is the same size with a demo,

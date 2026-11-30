@@ -1,0 +1,95 @@
+/*
+ * The final round's stakes line (stage 3 PR 3; StakesLine.tsx). Tokens only. Motion, about 900 ms on --jz-ease: the line
+ * fades and rises 6 px into place, a short band of light runs once along the fine gold rule under it (clipped by the rule, so
+ * it leaves at full opacity and every keyframe ends visible), and the gold number takes one soft pulse (a 6 % swell). Then
+ * it stays still. No glow, no gradient: the light is a solid sliver of white on a gold hairline.
+ * Reduced motion: the line fades in, nothing else moves.
+ */
+.stakes-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin: var(--jz-space-16) auto 0;
+  max-width: 320px;
+  font: var(--jz-type-heading);
+  font-weight: 700;
+  color: var(--jz-text);
+  text-align: center;
+  text-wrap: balance;
+  animation: stakes-in var(--jz-slow) var(--jz-ease) both;
+}
+.stakes-number {
+  display: inline-block;
+  color: var(--jz-gold);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: stakes-pulse 520ms var(--jz-ease) 380ms both;
+}
+.stakes-rule {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--jz-gold);
+}
+.stakes-light {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 28px;
+  background: var(--jz-white);
+  transform: translateX(-28px);
+  animation: stakes-light 700ms var(--jz-ease) 200ms both;
+}
+/* On the intro the line sits over the 3-2-1, a little tighter. */
+.stakes-line[data-stakes-place="intro"] {
+  margin-top: 0;
+  margin-bottom: var(--jz-space-24);
+}
+@keyframes stakes-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes stakes-pulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes stakes-light {
+  from {
+    transform: translateX(-28px);
+  }
+  to {
+    transform: translateX(120px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stakes-line {
+    animation: stakes-fade var(--jz-slow) var(--jz-ease) both;
+  }
+  .stakes-number,
+  .stakes-light {
+    animation: none;
+  }
+}
+@keyframes stakes-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

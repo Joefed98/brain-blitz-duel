@@ -16,6 +16,8 @@ import { RoomMomentFx } from "./RoomMomentFx";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundStrip } from "@/components/moments/RoundStrip";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
+import { StakesLine } from "@/components/live/StakesLine";
+import type { Stakes } from "@/lib/live/stakes";
 
 /** Room-only, shell-free title; presentation and cues use the shared clock. */
 export function RoundTitle({
@@ -23,11 +25,14 @@ export function RoundTitle({
   round,
   totalRounds,
   type,
+  stakes = null,
 }: {
   startedAt: number;
   round: number;
   totalRounds: number;
   type: PuzzleType;
+  /** The final round's stakes line (stage 3 PR 3; the room route passes it for an ordinary room's last round only). */
+  stakes?: Stakes | null;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const categoryLine = useRef<HTMLParagraphElement>(null);
@@ -118,6 +123,7 @@ export function RoundTitle({
           {category.toUpperCase()}
           {rich ? <RoundStrip round={round} totalRounds={totalRounds} /> : null}
         </p>
+        {final && stakes ? <StakesLine stakes={stakes} place="title" /> : null}
       </div>
     </div>
   );

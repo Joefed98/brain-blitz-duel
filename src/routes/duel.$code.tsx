@@ -48,6 +48,8 @@ import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
+import { stakesFor } from "@/lib/live/stakes";
+import { roundMaxFor } from "@/lib/duel/roundMax";
 import { setFinalRound } from "@/lib/feel/finalRound";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
@@ -511,6 +513,17 @@ function DuelScreen() {
   const scoringMode = roomScoringMode(duel);
   // Everyone's colour and icon, the same on every phone (every row, left players included).
   const looks = useMemo(() => resolvePlayerLooks(players), [players]);
+  // The final round's stakes line (stage 3 PR 3, src/lib/live/stakes.ts): from the stored totals through the round before
+  // the last, in the room's scoring mode; ordinary rooms only (a rated match is decided by games won). Display only.
+  const stakesFinal = !!duel && round > 1 && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS);
+  const stakes = useMemo(
+    () =>
+      stakesFinal && !ratedMatchId && mySlot > 0
+        ? stakesFor(standings(roomPlayers, results, round - 1, undefined, tieRounds, scoringMode), mySlot, scoringMode, roundMaxFor(roundType))
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stakesFinal, ratedMatchId, mySlot, roomPlayers, results, round, scoringMode, roundType],
+  );
   // Wave 2 E2: each player's equipped cosmetics (their win celebration and podium entrance on the final screen).
   const roomCosmetics = useCosmetics(players.map((p) => seatKey(p)));
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
@@ -993,14 +1006,14 @@ function DuelScreen() {
     phase === "starting" ? phaseStart + DUEL_START_MS :
     phase === "round_title" ? phaseStart : null;
   if (duel.status === "in_progress" && roundType && titleStart !== null && now < titleStart + ROUND_TITLE_MS) {
-    return <RoundTitle key={`${stateKey}-${titleStart}`} startedAt={titleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} />;
+    return <RoundTitle key={`${stateKey}-${titleStart}`} startedAt={titleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} stakes={stakes} />;
   }
   // Security C1a: the title stays on its last frame until the round's puzzle has arrived (a moment after the intro
   // begins), so the intro opens complete, never without its puzzle's own lines.
   const heldTitleStart =
     titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - ROUND_TITLE_MS : null);
   if (duel.status === "in_progress" && !puzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro")) {
-    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} />;
+    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} stakes={stakes} />;
   }
 
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
@@ -1234,6 +1247,7 @@ function DuelScreen() {
         <RoomChatSlot.Provider value={chatButton}>
         <RoundIntro
           topAction={leaveAction}
+          stakes={stakes}
           round={round}
           totalRounds={duel.round_count}
           type={puzzle.type}
