@@ -3,9 +3,9 @@
  * Overcharge stamp carries its window on its state (`oc: { from, to }`, src/lib/arcade/overcharge.ts); the arcade
  * observer (lib/fx/arcade.ts) hands each frame here, and this turns the ticks into moments:
  *
- *  - 1.5 s before (OC_WARN_TICKS): the charge haptic and the shared edge's gold glow building up;
+ *  - 2.4 s before (OC_WARN_TICKS, FEEL_TIMINGS): the charge haptic and the shared edge's gold glow building up;
  *  - the window (8 s): the edge's steady gold glow and the start's sound slot (shared.overchargeStart, lane D's);
- *  - its last 1.5 s (OC_END_TICKS): three slow bright–dim pulses on the edge, then off (reduced motion: three gentle
+ *  - its last 2.4 s (OC_END_TICKS): three slow bright–dim pulses on the edge, then off (reduced motion: three gentle
  *    steps), and at the end a soft power-down haptic and shared.overchargeEnd's slot.
  *
  * Only on a live board (live.ts, and the haptics' and the edge's own gates): never in a demo, a replay or a reveal. It
@@ -15,14 +15,16 @@
  * lane A's header: `overchargeView()` / `subscribeOvercharge(fn)` here, and `useOvercharge()` (./useOvercharge.ts), each
  * giving `{ active, build, msLeft }` (OverchargeView below), updated from the same frames and ticks as the edge.
  */
+import { FEEL_TIMINGS, msToTicks } from "./timings";
 import { playCueSlot } from "@/lib/sound";
 import { edgeHold } from "./edge";
 import { feelCharge, feelPowerDown } from "./feelHaptics";
 import { feelLive } from "./live";
 
 /** 1.5 s of build-up before the window, and its last 1.5 s ending. */
-export const OC_WARN_TICKS = 90;
-export const OC_END_TICKS = 90;
+/** The build-up before the window and the end pulses inside its end, ticks (FEEL_TIMINGS.overcharge, lib/feel/timings.ts). */
+export const OC_WARN_TICKS = msToTicks(FEEL_TIMINGS.overcharge.buildMs);
+export const OC_END_TICKS = msToTicks(FEEL_TIMINGS.overcharge.endMs);
 
 export type OcPhase = "idle" | "warn" | "on" | "ending";
 

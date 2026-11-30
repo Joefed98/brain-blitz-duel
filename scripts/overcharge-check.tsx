@@ -101,8 +101,12 @@ check(!/Math\.random|Date\.|performance\./.test(src.replace(/\/\*[\s\S]*?\*\//g,
 
 /* 2. the phases */
 check(
-  [800, 911, 1000, 1001, 1390, 1391, 1480, 1481].map((t) => F.ocPhase(w, t)).join() === "idle,warn,warn,on,on,ending,ending,idle",
-  "build-up 1.5 s before, on, ending over the last 1.5 s, then idle",
+  [w.from - F.OC_WARN_TICKS, w.from - F.OC_WARN_TICKS + 1, w.from, w.from + 1, w.to - F.OC_END_TICKS, w.to - F.OC_END_TICKS + 1, w.to, w.to + 1].map((t) => F.ocPhase(w, t)).join() === "idle,warn,warn,on,on,ending,ending,idle",
+  `build-up ${F.OC_WARN_TICKS / 60} s before, on, ending over the last ${F.OC_END_TICKS / 60} s, then idle (FEEL_TIMINGS.overcharge)`,
+);
+check(
+  (await import("../src/lib/feel/timings")).FEEL_TIMINGS.overcharge.buildMs === F.OC_WARN_TICKS * (1000 / 60) && F.OC_WARN_TICKS === 144 && F.OC_END_TICKS === 144,
+  "in proportion with the lengthened effects (Joe, 29 Nov 2026): 2.4 s each, the three end pulses 0.8 s apiece",
 );
 
 /* 3. the real observer on a live board */
@@ -167,7 +171,7 @@ played.length = 0;
 await run("breaker", [1391], w);
 const ending = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-hold"));
 const peaks = ending?.frames.filter((k) => k.opacity === 0.9).length ?? 0;
-check(holds.at(-1) === "gold:ending" && peaks === 3 && ending?.frames.at(-1)?.opacity === 0 && ending.options.duration === 1500, `the last 1.5 s: three slow bright–dim pulses, then off (${peaks} peaks)`);
+check(holds.at(-1) === "gold:ending" && peaks === 3 && ending?.frames.at(-1)?.opacity === 0 && ending.options.duration === F.OC_END_TICKS * (1000 / 60), `the last ${F.OC_END_TICKS / 60} s: three slow bright–dim pulses, then off (${peaks} peaks)`);
 await run("breaker", [1481], w);
 check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && idleView(), "the end: the power-down haptic, the edge off, useOvercharge idle");
 

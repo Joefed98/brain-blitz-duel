@@ -5,7 +5,7 @@ import { comboLevel } from "@/lib/feel/combo";
 import { feelHeartbeat } from "@/lib/feel/feelHaptics";
 import { feelLive } from "@/lib/feel/live";
 import { edgeFlash } from "@/lib/feel/edge";
-import { labelSeconds, pilotOnScreen, SURGE_FROM_S, SURGE_PULSE_MS, surgeBeat } from "@/lib/feel/surge";
+import { labelSeconds, pilotOnScreen, SURGE_FLASH_MS, SURGE_FROM_S, SURGE_PULSE_MS, surgeBeat } from "@/lib/feel/surge";
 
 /**
  * The last ten seconds' Surge (lane C, PR C4, Joe's decisions of 29 Nov 2026; presentation only), mounted by FxLayer
@@ -42,7 +42,7 @@ export function SurgePulse() {
         return;
       }
       // The first second (10 s left) is the gold edge flash; the red beat takes over from the next.
-      if (seconds === SURGE_FROM_S) edgeFlash("gold", "flash");
+      if (seconds === SURGE_FROM_S) edgeFlash("gold", "flash", SURGE_FLASH_MS);
       else edgeFlash(comboLevel() > 0 ? "cyan" : "red", "beat");
       // The heartbeat on the beat (and half a second later over the last three).
       for (let i = 0; i < b.beats; i++) {

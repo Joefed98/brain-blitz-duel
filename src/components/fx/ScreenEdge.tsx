@@ -22,7 +22,7 @@ export function ScreenEdge() {
   const flashEl = useRef<HTMLDivElement>(null);
   const beatEl = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<EdgeBox | null>(null);
-  const [flash, setFlash] = useState<{ tone: EdgeTone; n: number } | null>(null);
+  const [flash, setFlash] = useState<{ tone: EdgeTone; n: number; ms: number } | null>(null);
   const [beat, setBeat] = useState<{ tone: EdgeTone; n: number } | null>(null);
   const [still, setStill] = useState<EdgeTone | null>(null);
   const stillTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,8 +36,9 @@ export function ScreenEdge() {
       if (!b) return;
       setBox(b);
       if (idleTimer.current) clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(() => setBox(null), Math.max(EDGE_IDLE_MS, STILL_HOLD_MS + 100));
-      if (e.kind === "flash") setFlash({ tone: e.tone, n: e.n });
+      const ms = e.ms ?? EDGE_FLASH_MS;
+      idleTimer.current = setTimeout(() => setBox(null), Math.max(EDGE_IDLE_MS, STILL_HOLD_MS + 100, ms + 300));
+      if (e.kind === "flash") setFlash({ tone: e.tone, n: e.n, ms });
       else if (prefersReducedMotion()) {
         setStill(e.tone);
         if (stillTimer.current) clearTimeout(stillTimer.current);
@@ -66,11 +67,15 @@ export function ScreenEdge() {
   useEffect(() => {
     const el = flashEl.current;
     if (!flash || !el || typeof el.animate !== "function") return;
+    // A longer flash (the 10 s mark's, FEEL_TIMINGS.surgeFlashMs) peaks sooner in its length and fades gently.
+    const long = flash.ms > EDGE_FLASH_MS;
     el.animate(
       prefersReducedMotion()
-        ? [{ opacity: 0 }, { opacity: 0.4 }, { opacity: 0 }]
-        : [{ opacity: 0 }, { opacity: 1, offset: EDGE_BEAT_PEAK }, { opacity: 0.85, offset: 0.4 }, { opacity: 0 }],
-      { duration: EDGE_FLASH_MS, easing: "ease-out" },
+        ? [{ opacity: 0 }, { opacity: 0.4, offset: long ? 0.25 : 0.5 }, { opacity: 0 }]
+        : long
+          ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0.45, offset: 0.6 }, { opacity: 0 }]
+          : [{ opacity: 0 }, { opacity: 1, offset: EDGE_BEAT_PEAK }, { opacity: 0.85, offset: 0.4 }, { opacity: 0 }],
+      { duration: flash.ms, easing: "ease-out" },
     );
   }, [flash]);
 
@@ -87,7 +92,8 @@ export function ScreenEdge() {
     el.getAnimations?.().forEach((a) => a.cancel());
     const still = prefersReducedMotion();
     if (hold.mode === "build")
-      el.animate(still ? [{ opacity: 0 }, { opacity: 0.45 }] : [{ opacity: 0 }, { opacity: 0.9 }], { duration: still ? 300 : EDGE_HOLD_BUILD_MS, easing: "ease-in", fill: "forwards" });
+      // Reduced motion: the same length, a calm linear rise to a softer glow.
+      el.animate(still ? [{ opacity: 0 }, { opacity: 0.45 }] : [{ opacity: 0 }, { opacity: 0.9 }], { duration: EDGE_HOLD_BUILD_MS, easing: still ? "linear" : "ease-in", fill: "forwards" });
     else if (hold.mode === "ending")
       el.animate(
         still

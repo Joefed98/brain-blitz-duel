@@ -15,6 +15,7 @@
  *  - nothing in an intro demo or a replay; drawn by components/fx/ScreenEdge.tsx (mounted by FxLayer on every game
  *    screen), pointer-events none, nothing in the markup until the first call.
  */
+import { FEEL_TIMINGS } from "./timings";
 import { demoHushed, replayOnScreen } from "@/lib/sound";
 
 export type EdgeTone = "gold" | "green" | "red" | "cyan";
@@ -30,6 +31,8 @@ export interface EdgeEvent {
   tone: EdgeTone;
   kind: EdgeKind;
   n: number;
+  /** A flash's own length, ms (default EDGE_FLASH_MS; the 10 s mark's is FEEL_TIMINGS.surgeFlashMs). */
+  ms?: number;
 }
 
 const listeners = new Set<(e: EdgeEvent) => void>();
@@ -48,8 +51,9 @@ export function onEdgeFlash(fn: (e: EdgeEvent) => void): () => void {
  *  - "off": gone.
  */
 export type EdgeHoldMode = "build" | "on" | "ending" | "off";
-export const EDGE_HOLD_BUILD_MS = 1500;
-export const EDGE_HOLD_END_MS = 1500;
+/** Overcharge's build-up and end pulses, ms (FEEL_TIMINGS.overcharge, lib/feel/timings.ts). */
+export const EDGE_HOLD_BUILD_MS = FEEL_TIMINGS.overcharge.buildMs;
+export const EDGE_HOLD_END_MS = FEEL_TIMINGS.overcharge.endMs;
 export interface EdgeHoldEvent {
   tone: EdgeTone;
   mode: EdgeHoldMode;
@@ -68,10 +72,10 @@ export function edgeHold(tone: EdgeTone, mode: EdgeHoldMode): void {
 }
 
 /** Flashes (or beats) the screen edge in `tone`. Safe anywhere; does nothing in a demo, a replay or with no screen. */
-export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash"): void {
+export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash", ms?: number): void {
   if (typeof window === "undefined" || demoHushed() || replayOnScreen()) return;
   count += 1;
-  for (const fn of listeners) fn({ tone, kind, n: count });
+  for (const fn of listeners) fn({ tone, kind, n: count, ...(ms ? { ms } : {}) });
 }
 
 /** The edge's box: the whole window, in the window's own pixels (the edge layer is fixed to it). */

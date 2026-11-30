@@ -24,6 +24,7 @@ import { clearStageState } from "@/lib/duel/stageState";
 import { hushForDemo, noteRealInput } from "@/lib/sound";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { canvasRatio } from "@/lib/battery";
+import { paintedBounds, usableBounds, type Box } from "@/components/moments/demoBounds";
 
 const POINTER_ID = 7331;
 const TRAIL_MS = 220;
@@ -60,10 +61,13 @@ const QUIET_GOAL_LINE = () => undefined;
 export function PuzzleIntroDemo({
   demo,
   onReady,
+  onAspect,
   onDemoSubmit,
 }: {
   demo: { puzzle: PuzzleData; log: PuzzleDemoLog };
   onReady?: () => void;
+  /** The demo's own width / height once it has framed its content (the empty bands cropped away): the intro's box takes it. */
+  onAspect?: (aspect: number) => void;
   /** Checks only (number-demos-check): what the demo's Stage submits. The intro never passes it. */
   onDemoSubmit?: (answer: string) => void;
 }) {
@@ -71,7 +75,7 @@ export function PuzzleIntroDemo({
   const definition = useGameDef(demo.puzzle.type);
   return (
     <div className="flex h-full w-full justify-center">
-      {definition ? <PuzzleDemoPlayer Stage={definition.Stage} puzzle={demo.puzzle} log={demo.log} onReady={onReady} onDemoSubmit={onDemoSubmit} /> : null}
+      {definition ? <PuzzleDemoPlayer Stage={definition.Stage} puzzle={demo.puzzle} log={demo.log} onReady={onReady} onAspect={onAspect} onDemoSubmit={onDemoSubmit} /> : null}
     </div>
   );
 }
@@ -81,12 +85,14 @@ function PuzzleDemoPlayer({
   puzzle,
   log,
   onReady,
+  onAspect,
   onDemoSubmit,
 }: {
   Stage: ComponentType<PuzzleStageProps>;
   puzzle: PuzzleData;
   log: PuzzleDemoLog;
   onReady?: (() => void) | undefined;
+  onAspect?: ((aspect: number) => void) | undefined;
   onDemoSubmit?: ((answer: string) => void) | undefined;
 }) {
   const events = useMemo(() => expandActions(log.actions), [log]);
@@ -95,6 +101,9 @@ function PuzzleDemoPlayer({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cursorRef = useRef<HTMLCanvasElement | null>(null);
   const [scale, setScale] = useState(0);
+  // Where the content really is (demoBounds.ts): the frame hugs it. undefined: not measured yet; null: the whole stage.
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const [crop, setCrop] = useState<Box | null | undefined>(undefined);
   const [loop, setLoop] = useState({ id: 0, start: 0 });
   const [now, setNow] = useState(() => Date.now());
   const verdictIndex = useRef(0);
@@ -118,12 +127,14 @@ function PuzzleDemoPlayer({
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const fit = () => setScale(Math.min(box.clientWidth / log.w, box.clientHeight / log.h));
+    const cw = crop?.w ?? log.w;
+    const ch = crop?.h ?? log.h;
+    const fit = () => setScale(Math.min(box.clientWidth / cw, box.clientHeight / ch));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [log.w, log.h]);
+  }, [log.w, log.h, crop]);
 
   // Real input never reaches the demo's puzzle.
   useEffect(() => {
@@ -322,13 +333,56 @@ function PuzzleDemoPlayer({
 
   useEffect(() => () => clearStageState(stateKey), [stateKey]);
 
-  // Ready as the demo's Stage mounts, before that frame paints (the intro shows its still until then),
-  // so the stage is visible before its first recorded touch is aimed at it.
+  // Ready as the demo's Stage mounts, before that frame paints (the intro shows its still until then), so the stage is
+  // visible before its first recorded touch is aimed at it. The content is measured first (demoBounds.ts): with empty
+  // bands to crop, the intro's box takes the content's shape and the demo is ready two frames later, once it has
+  // re-fitted; with none (or no layout to measure) it is ready at once, as before.
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
-  useLayoutEffect(() => {
-    if (mounted) readyRef.current?.();
-  }, [mounted]);
+  const aspectRef = useRef(onAspect);
+  aspectRef.current = onAspect;
+  const measured = useRef(false);
+  useEffect(() => {
+    if (!mounted || measured.current) return;
+    measured.current = true;
+    const outer = outerRef.current;
+    // The game's stage lays itself out over its first frames (boards measure their container), so the content is read until
+    // it holds still (two frames the same), for up to 20 frames; then the frame is settled and the demo is ready.
+    let frame = 0;
+    let last: Box | null = null;
+    let steady = 0;
+    let tries = 0;
+    const settle = (bounds: Box | null) => {
+      setCrop(bounds);
+      if (bounds) aspectRef.current?.(bounds.w / bounds.h);
+      // Two frames for the box to take its new shape and the demo to re-fit, then ready.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => readyRef.current?.());
+      });
+    };
+    const same = (a: Box, b: Box) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.w - b.w) < 1 && Math.abs(a.h - b.h) < 1;
+    const look = () => {
+      const raw = outer ? paintedBounds(outer) : null;
+      tries++;
+      if (raw && last && same(raw, last)) steady++;
+      else steady = 0;
+      last = raw;
+      if (steady >= 2) return settle(usableBounds(raw, { w: log.w, h: log.h }));
+      // No layout to measure (a test's DOM): ready at once, whole stage, as before.
+      if (!outer || !outer.getBoundingClientRect().width) {
+        setCrop(null);
+        readyRef.current?.();
+        return;
+      }
+      if (tries >= 20) return settle(null);
+      frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, [mounted, log.w, log.h]);
+
+  // The stage is centred in the box on its content's centre and scaled so the content fills the box.
+  const shift = crop ? `translate(${(log.w / 2 - (crop.x + crop.w / 2)) * scale}px, ${(log.h / 2 - (crop.y + crop.h / 2)) * scale}px) ` : "";
 
   const verdict = (fallback: DemoVerdict): Promise<DemoVerdict> => {
     const v = log.verdicts?.[verdictIndex.current++];
@@ -339,7 +393,7 @@ function PuzzleDemoPlayer({
     <div
       ref={boxRef}
       className="intro-demo relative overflow-hidden rounded-lg border border-border bg-background"
-      style={{ aspectRatio: `${log.w} / ${log.h}` }}
+      style={{ aspectRatio: crop ? `${crop.w} / ${crop.h}` : `${log.w} / ${log.h}` }}
       // A demo recorded in the game frame (PuzzleDemoLog.frame) draws its stage under the play shell's own attributes,
       // so the stage lays out as it did when the touches were recorded; older demos draw as before.
       {...(log.frame?.attrs ?? {})}
@@ -347,13 +401,16 @@ function PuzzleDemoPlayer({
     >
       {mounted && !playScreen ? (
         <div
-          ref={stageRef}
+          ref={(el) => {
+            stageRef.current = el;
+            outerRef.current = el;
+          }}
           aria-hidden="true"
           className={`absolute left-1/2 top-1/2 flex flex-col overflow-hidden ${(log.layout ?? 0) >= 1 ? "game-column" : ""} ${(log.layout ?? 0) >= 2 ? "game-column-centred" : ""} ${(log.layout ?? 0) >= GAME_COLUMN_LAYOUT ? "game-column-lifted" : ""}`}
           style={{
             width: log.w,
             height: log.h,
-            transform: `translate(-50%, -50%) scale(${scale})`,
+            transform: `translate(-50%, -50%) ${shift}scale(${scale})`,
             transformOrigin: "center center",
           }}
         >
@@ -381,6 +438,7 @@ function PuzzleDemoPlayer({
       {mounted && playScreen ? (
         // PhoneShell's surface, region and stage (the practice screen these demos were recorded on).
         <div
+          ref={outerRef}
           aria-hidden="true"
           className="game-screen absolute left-1/2 top-1/2 flex flex-col overflow-hidden bg-background"
           data-category={puzzleInfo(puzzle.type).theme.accent}
@@ -390,7 +448,7 @@ function PuzzleDemoPlayer({
           style={{
             width: log.w,
             height: log.h,
-            transform: `translate(-50%, -50%) scale(${scale})`,
+            transform: `translate(-50%, -50%) ${shift}scale(${scale})`,
             transformOrigin: "center center",
           }}
         >

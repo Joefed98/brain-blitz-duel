@@ -38,6 +38,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 
 /**
  * The intro still (the Action overhaul, 15 Nov 2026): the dealt stamp's own art, a fixed seed's tower a few floors up
@@ -76,6 +77,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<SkylineState>(skylineGame.init(seed));
+  // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
+  useLiveScorePublisher(() => skylineGame.score(state.current));
   const inputs = useRef<number[]>([]);
   const checkpoints = useRef<ReturnType<typeof skylineCheckpoint>[]>([]);
   const pending = useRef(0);
