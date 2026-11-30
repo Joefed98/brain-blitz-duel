@@ -1,24 +1,28 @@
 /**
- * Board sizes today against the header mock-up (stage 2a, 30 Nov 2026; stage 3's 72-screen method: 36 arcade games at 375×667 and 390×844).
- * For each game the world's box (`[data-arena-slot] > [data-game-arena]`) is measured three ways on the live round: today (the header as it
- * is), with the race strip as its own 22 px row under the header (what #534 draws once a room feeds it), and with the mock-up header (the
- * busiest one: 16 racers, Overcharge and the final round at once). Puzzles: the play region, today against the mock-up.
- *
- *   bun scripts/shots/header-board-sizes.ts --url=<origin> [--out=<file.json>] [--games=a,b]
+ * Board sizes today against the two header versions (stage 2a, 30 Nov 2026; stage 3's 72-screen method for the 36 arcade games, and the
+ * puzzles too). Each game's board is measured on the live round at 375×667 and 390×844: an arcade world's box
+ * (`[data-arena-slot] > [data-game-arena]`) and a puzzle's board (`boardBox` of `[data-game-arena]`, the function the frame's tray uses),
+ *   today:   the header as it is (60 px);
+ *   ownRow:  the race strip as its own 22 px row under the header (what #534 draws once a room feeds it; arcade only);
+ *   A:       the mock-up header at 60 px;
+ *   B:       the mock-up header at `--height` px (default 50).
+ *   bun scripts/shots/header-board-sizes.ts --url=<origin> --out=<file.json> --games=a,b [--height=50]
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import { chromium } from "playwright";
 
+import { boardBox } from "../../src/lib/boardBox";
 import { applyMock, openGame } from "./header-mock-lib";
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1];
 const origin = (arg("url") ?? "").replace(/\/$/, "");
 const out = arg("out") ?? "board-sizes.json";
+const HEIGHT = Number(arg("height") ?? 50);
 const ARCADE = "balltrack,bastion,beat,blockfall,breaker,bubble,burst,clayshoot,cross,curling,fivehands,flip,freecell,freekick,homerun,hover,inkbridge,mahjong,matchup,minesweeper,minigolf,orbit,pinball,pool,pyramid,racing,rally,ricochet,skyline,snake,swing,tendrop,tilt,tripeaks,wavefront,whack".split(",");
-const PUZZLES = "sudoku,chain,codeword,equation,gravity,spotdiff,tilegrid,flood".split(",");
-const GAMES = (arg("games")?.split(",") ?? [...ARCADE, ...PUZZLES]);
+const GAMES = arg("games")?.split(",") ?? [];
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
+const BOARD_BOX = boardBox.toString();
 const browser = await chromium.launch({ executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
 const result: Record<string, unknown> = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
 for (const game of GAMES) {
@@ -27,35 +31,44 @@ for (const game of GAMES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     await ctx.addInitScript(() => { try { localStorage.setItem("duelz-terms:v1", "{}"); } catch { /* none */ } });
     const page = await ctx.newPage();
+    const key = `${game}@${w}x${h}`;
     try {
-    if (!(await openGame(page, origin, game))) { result[`${game}@${w}x${h}`] = { error: "could not open" }; await ctx.close(); continue; }
-    const measure = () => page.evaluate((isArcade) => {
-      const el = (isArcade ? (document.querySelector("[data-arena-slot] > [data-game-arena]") ?? document.querySelector("[data-game-arena]")) : document.querySelector("[data-game-region]")) as HTMLElement | null;
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return [Math.round(r.width), Math.round(r.height)];
-    }, arcade);
-    const today = await measure();
-    let ownRow: number[] | null = null;
-    if (arcade) {
-      await page.evaluate(() => {
-        const header = document.querySelector(".game-frame-header")!;
-        const spacer = document.createElement("div");
-        spacer.id = "mock-own-row";
-        spacer.setAttribute("style", "height:22px;flex:none");
-        header.insertAdjacentElement("afterend", spacer);
-      });
-      await page.waitForTimeout(400);
-      ownRow = await measure();
-      await page.evaluate(() => document.getElementById("mock-own-row")?.remove());
-      await page.waitForTimeout(400);
-    }
-    const m = await applyMock(page, { game, kind: arcade ? "room-arcade" : "room-puzzle", players: 16, me: 9, overcharge: arcade, final: arcade, theme: "dark" });
-    await page.waitForTimeout(400);
-    const mock = await measure();
-    result[`${game}@${w}x${h}`] = { today, ownRow, mock, headerH: m.headerH };
+      if (!(await openGame(page, origin, game))) { result[key] = { error: "could not open" }; await ctx.close(); continue; }
+      const measure = () => page.evaluate(([isArcade, src]) => {
+        const arena = (document.querySelector("[data-arena-slot] > [data-game-arena]") ?? document.querySelector("[data-game-arena]")) as HTMLElement | null;
+        if (!arena) return null;
+        if (isArcade) {
+          const r = arena.getBoundingClientRect();
+          return [Math.round(r.width), Math.round(r.height)];
+        }
+        const fn = new Function(`return ${src as string}`)() as (e: Element) => { left: number; top: number; right: number; bottom: number };
+        const b = fn(arena);
+        return [Math.round(b.right - b.left), Math.round(b.bottom - b.top)];
+      }, [arcade, BOARD_BOX] as const);
+      const today = await measure();
+      let ownRow: number[] | null = null;
+      if (arcade) {
+        await page.evaluate(() => {
+          const header = document.querySelector(".game-frame-header")!;
+          const spacer = document.createElement("div");
+          spacer.id = "mock-own-row";
+          spacer.setAttribute("style", "height:22px;flex:none");
+          header.insertAdjacentElement("afterend", spacer);
+        });
+        await page.waitForTimeout(500);
+        ownRow = await measure();
+        await page.evaluate(() => document.getElementById("mock-own-row")?.remove());
+        await page.waitForTimeout(500);
+      }
+      const m = await applyMock(page, { game, kind: arcade ? "room-arcade" : "room-puzzle", layout: "A", players: 16, me: 9, overcharge: arcade, final: arcade, theme: "dark" });
+      await page.waitForTimeout(500);
+      const A = await measure();
+      await page.evaluate((hh) => document.querySelector<HTMLElement>(".game-frame-header")!.style.setProperty("height", `${hh}px`, "important"), HEIGHT);
+      await page.waitForTimeout(900);
+      const B = await measure();
+      result[key] = { today, ownRow, A, B, headerH: m.headerH };
     } catch (error) {
-      result[`${game}@${w}x${h}`] = { error: String((error as Error).message).split("\n")[0] };
+      result[key] = { error: String((error as Error).message).split("\n")[0] };
     }
     await ctx.close();
   }
