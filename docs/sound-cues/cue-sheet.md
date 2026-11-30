@@ -21,13 +21,13 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 |---|---|---|---|---|
 | game event | 42 | 0 | 912 | 954 |
 | room moment | 1 | 0 | 52 | 53 |
-| music | 10 | 0 | 105 | 115 |
+| music | 10 | 0 | 106 | 116 |
 | success sting | 7 | 0 | 96 | 103 |
 | fail sting | 1 | 0 | 76 | 77 |
 | UI tap | 1 | 0 | 60 | 61 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 62 | 1 | 1510 | 1573 |
+| **all** | 62 | 1 | 1511 | 1574 |
 
 ## Silent and placeholder cues
 
@@ -251,6 +251,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Round intro (rooms and practice) | screen | | intro_loop | `intro_loop` |
 | Round result and standings | screen | | standings_loop | `standings_loop` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
+| Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
 | Cryptogrid | word | yes | music_word_2 (shared) | `music_word_codeword` |
 | Forage | word | yes | music_word_2 (shared) | `music_word_wordhunt` |
 | Interlock | word | yes | music_word_3 (shared) | `music_word_tilegrid` |
@@ -484,6 +485,7 @@ Grouped by game or screen.
 | `music.intro` | Round intro (rooms and practice): intro_loop |  | loop | recorded sound | `intro_loop` | loop | music | `intro_loop` |
 | `music.standings` | Round result and standings: standings_loop |  | loop | recorded sound | `standings_loop` | loop | music | `standings_loop` |
 | `music.podium` | Podium / final result: podium_loop |  | loop | recorded sound | `podium_loop` | loop | music | `podium_loop` |
+| `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track: music_final_round (a synthesised placeholder, 152 BPM) |  | loop | recorded sound | `music_final_round` | 12600 | music | `music_final_round` |
 
 ### Replays
 
@@ -2662,6 +2664,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `crowd.murmur` | effects | `crowd.murmur` | 8000 |
 | `crowd.big` | effects | `crowd.big` | 8000 |
 | `crowd.swell` | effects | `crowd.swell` | 2200 |
+| `music_final_round` | music | `music.finalRound` | loop |
 | `shared.help.open` | effects | `shared.help.open` | 486 |
 | `shared.help.close` | effects | `shared.help.close` | 486 |
 | `shared.overchargeStart` | effects | `shared.overchargeStart` | 600 |

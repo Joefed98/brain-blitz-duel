@@ -7,10 +7,12 @@
  * most, so their text stays readable through it. Its layer is fixed to the window (attached to the page's body), so
  * nothing is measured and nothing in the app's layout can cut it off.
  *
- * The API (for lane B and the kit): `edgeFlash(tone, kind)`.
+ * The API (for lane B and the kit): `edgeFlash(tone, kind?, ms?)`.
  *  - tone: "gold" | "green" | "red" | "cyan";
- *  - kind: "flash" (the default: one strong edge flash, about 0.9 s) or "beat" (a subtle one-second pulse that peaks
- *    18 % in, as lane A's timer pulse does);
+ *  - kind: "flash" (the default: one strong edge flash, about 0.9 s), "beat" (a subtle one-second pulse that peaks
+ *    18 % in, as lane A's timer pulse does) or "go" (GO's flash, Joe 30 Nov 2026: in at once, then a gentle fade over
+ *    FEEL_TIMINGS.goFlashMs, 1.2 s: lane B calls `edgeFlash("green", "go")`);
+ *  - ms: a flash's own length (the 10 s mark's gold flash passes FEEL_TIMINGS.surgeFlashMs); else its kind's;
  *  - reduced motion: a soft tint (a flash fades gently; beats hold a faint still glow while they keep coming);
  *  - nothing in an intro demo or a replay; drawn by components/fx/ScreenEdge.tsx (mounted by FxLayer on every game
  *    screen), pointer-events none, nothing in the markup until the first call.
@@ -19,11 +21,12 @@ import { FEEL_TIMINGS } from "./timings";
 import { demoHushed, replayOnScreen } from "@/lib/sound";
 
 export type EdgeTone = "gold" | "green" | "red" | "cyan";
-export type EdgeKind = "flash" | "beat";
+export type EdgeKind = "flash" | "beat" | "go";
 export type EdgeBox = { x: number; y: number; w: number; h: number };
 
-/** A flash's length, and a beat's (and its peak, as lane A's timer pulse). */
+/** A flash's length, and a beat's (and its peak, as lane A's timer pulse). GO's is EDGE_GO_MS (FEEL_TIMINGS.goFlashMs). */
 export const EDGE_FLASH_MS = 900;
+export const EDGE_GO_MS = FEEL_TIMINGS.goFlashMs;
 export const EDGE_BEAT_MS = 960;
 export const EDGE_BEAT_PEAK = 0.18;
 

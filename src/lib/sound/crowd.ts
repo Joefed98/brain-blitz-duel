@@ -14,6 +14,8 @@
  *    held off while the music is muted or at zero, so either setting silences it.
  *  - It never reacts to scores or to who is ahead: the levels follow the room's phase and format only (no information
  *    leaks in a rated match, where the opponent's score is hidden).
+ *  - The final round (setCrowdFinal, docs/sound-cues/final-round.md): both beds a little louder, the big layer on for the
+ *    whole round and only dropped to 75 % (not half) during a live puzzle.
  *  - Faded in and out (CROWD_FADE_MS); a bed whose file isn't decoded yet starts when it is.
  * The room route mounts it with `useCrowdBed` (src/lib/sound/useCrowdBed.ts).
  */
@@ -27,6 +29,8 @@ export interface CrowdState {
   big: boolean;
   /** A live puzzle phase: both beds drop so the game leads. */
   live: boolean;
+  /** The final round of a room or the Daily (set by `setCrowdFinal`, never by the room route): a bigger crowd for the whole round. */
+  final?: boolean;
 }
 
 export const CROWD_OFF: CrowdState = { on: false, big: false, live: false };
@@ -35,8 +39,12 @@ export const CROWD_BIG = "crowd.big";
 export const CROWD_SWELL = "crowd.swell";
 /** Each bed's level (0–1) before the live-round drop, on top of its file. Placeholder levels: Joe tunes them with his files. */
 export const CROWD_LEVELS = { murmur: 0.35, big: 0.3 } as const;
+/** The final round's levels (docs/sound-cues/final-round.md): both beds up, the big layer on for the whole round. */
+export const CROWD_FINAL_LEVELS = { murmur: 0.4, big: 0.5 } as const;
 /** The share of that level kept during a live puzzle phase. */
 export const LIVE_FACTOR = 0.5;
+/** The same in the final round: a live puzzle keeps most of the crowd, so the round stays big the whole way. */
+export const FINAL_LIVE_FACTOR = 0.75;
 export const CROWD_FADE_MS = 1200;
 /** How long a level change (a final round, a live phase) takes. */
 export const CROWD_RAMP_MS = 900;
@@ -71,6 +79,7 @@ const realDriver: CrowdDriver = {
 };
 let driver: CrowdDriver = realDriver;
 let state: CrowdState = CROWD_OFF;
+let finalRound = false;
 
 /** Checks only: stand in for the sound engine (null puts the real one back). */
 export function setCrowdDriver(next: CrowdDriver | null): void {
@@ -80,6 +89,7 @@ export function setCrowdDriver(next: CrowdDriver | null): void {
 /** The level a bed should have now (0 when it should be off). Pure. */
 export function crowdLevel(bed: "murmur" | "big", s: CrowdState, audible: boolean): number {
   if (!audible || !s.on) return 0;
+  if (s.final) return CROWD_FINAL_LEVELS[bed] * (s.live ? FINAL_LIVE_FACTOR : 1);
   if (bed === "big" && !s.big) return 0;
   return CROWD_LEVELS[bed] * (s.live ? LIVE_FACTOR : 1);
 }
@@ -87,9 +97,10 @@ export function crowdLevel(bed: "murmur" | "big", s: CrowdState, audible: boolea
 /** Brings the beds to `next` (or re-checks the current state: the settings changed, a file arrived). */
 export function applyCrowd(next?: CrowdState): void {
   if (next) state = next;
+  const shown: CrowdState = finalRound ? { ...state, big: true, final: true } : state;
   const audible = driver.audible();
   for (const [bed, slot] of [["murmur", CROWD_MURMUR], ["big", CROWD_BIG]] as const) {
-    const level = crowdLevel(bed, state, audible);
+    const level = crowdLevel(bed, shown, audible);
     if (level <= 0) {
       driver.stop(slot, CROWD_FADE_MS);
       continue;
@@ -97,6 +108,16 @@ export function applyCrowd(next?: CrowdState): void {
     driver.start(slot, level, CROWD_FADE_MS);
     driver.level(slot, level, CROWD_RAMP_MS);
   }
+}
+
+/**
+ * The final round (a room's or the Daily's): both beds at their final levels and the big layer on for the whole round,
+ * whatever the room's own state says. Called by `useFinalRoundSound`; `on` still decides whether the bed plays at all.
+ */
+export function setCrowdFinal(on: boolean): void {
+  if (finalRound === on) return;
+  finalRound = on;
+  applyCrowd();
 }
 
 /** The one-shot cheer, only while the room's bed is on and audible. */
@@ -112,4 +133,5 @@ export const SWELL_PLAY_CUES: readonly string[] = ["podium_fanfare"];
 /** Checks only: forget the state. */
 export function resetCrowd(): void {
   state = CROWD_OFF;
+  finalRound = false;
 }

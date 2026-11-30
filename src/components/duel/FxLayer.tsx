@@ -8,6 +8,7 @@ import { installSoundCueLogger } from "@/lib/fx/soundCues";
 import { ComboCharge } from "@/components/fx/ComboCharge";
 import { SurgePulse } from "@/components/fx/SurgePulse";
 import { ScreenEdge } from "@/components/fx/ScreenEdge";
+import { FinalRoundAmbience } from "@/components/fx/FinalRoundAmbience";
 import { OverchargePill } from "@/components/fx/OverchargePill";
 
 /** Bounded, layout-free effects; never transforms the puzzle or its hit regions. */
@@ -66,6 +67,7 @@ export function FxLayer({ theme }: { theme?: GameTheme | undefined }) {
       <ComboCharge layer={layer} />
       <SurgePulse />
       <ScreenEdge />
+      <FinalRoundAmbience />
       <OverchargePill layer={layer} />
     </>
   );
