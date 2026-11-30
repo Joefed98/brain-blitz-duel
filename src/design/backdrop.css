@@ -22,7 +22,8 @@
   --bd-spot: color-mix(in srgb, var(--jz-stage-spot) calc((var(--bd-spot-base) + var(--bd-spot-gain) * var(--bd-warmth)) * 100%), transparent);
   --bd-base: linear-gradient(180deg, var(--jz-stage-top), var(--jz-stage-bottom));
   position: absolute;
-  inset: 0;
+  /* Stops at the home-bar inset: the strip below stays the screen's own --screen-edge black (screen-bottom-check). */
+  inset: 0 0 env(safe-area-inset-bottom, 0px) 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
