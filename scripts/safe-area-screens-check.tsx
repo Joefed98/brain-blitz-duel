@@ -331,12 +331,12 @@ function underInsets(arg: {
 /* ------------------------------------------------- the room play header (16 Oct 2026) */
 
 /**
- * The room's play header: the game frame's 60px header (Polish 2, 24 Oct 2026; until then the
+ * The room's play header: the game frame's 52px header (the header build, 30 Nov 2026; 60px from Polish 2, 24 Oct 2026; until then the
  * arcade's 44px row with RoundLabel beside the timer, 16 Oct 2026). Each case draws a room's live
- * round, arcade and puzzle, through the real room route and checks: the header is 60px at the top
+ * round, arcade and puzzle, through the real room route and checks: the header is 52px at the top
  * inset (or 0) and an arcade arena starts directly under it; the timer is exactly centred; the
- * game's name is never cut (one line, or two for a long name) and the context line reads
- * "Round n of N" whole; the left half, the timer and every right-hand item keep the grid's 8px apart
+ * game's name is never cut (one line, or two for a long name) and the header has no context line
+ * (the final round's gold tag is in the round line, and only in the final round); the left half, the timer and every right-hand item keep the grid's 8px apart
  * and stay on screen; a puzzle screen has its goal line under the header. Every box is written with
  * --geometry=<file> so a run on main and one here compare before → after.
  */
@@ -453,6 +453,7 @@ function headerGeometry() {
     name: nameEl ? { text: nameEl.textContent ?? "", cut: nameEl.scrollWidth > nameEl.clientWidth + 0.5 || nameEl.scrollHeight > nameEl.clientHeight + 1, lines: Math.round(nameEl.getBoundingClientRect().height / parseFloat(getComputedStyle(nameEl).lineHeight)), size: parseFloat(getComputedStyle(nameEl).fontSize) } : null,
     context: contextEl ? { text: (contextEl.textContent ?? "").replace(/\s+/g, " ").trim(), cut: contextEl.scrollWidth > contextEl.clientWidth + 0.5 } : null,
     goal: box(document.querySelector("[data-goal-line]")),
+    finalTag: Boolean(header?.querySelector("[data-final-round-tag]")),
   };
   return {
     playCentre,
@@ -538,11 +539,12 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
         } else {
         const g = await page.evaluate(headerGeometry);
         geometry[`${c.name} | ${size.name}`] = g;
-        if (SHOTS) await page.screenshot({ path: `${SHOTS}/room-header-${c.name.replace(/\W+/g, "-")}-${size.w}x${size.device.screenH}.png`, clip: { x: 0, y: 0, width: size.w, height: Math.max(4, size.top) + 60 } });
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/room-header-${c.name.replace(/\W+/g, "-")}-${size.w}x${size.device.screenH}.png`, clip: { x: 0, y: 0, width: size.w, height: Math.max(4, size.top) + 52 } });
         const near = (a: number, b: number, tol = 0.6) => Math.abs(a - b) <= tol;
         const top = size.top;
         const F = g.frame;
-        if (!g.header || !near(g.header.h, 60) || !near(g.header.y, top)) fails.push(`header ${JSON.stringify(g.header)}: want 60px at y ${top}`);
+        // Changed with Joe's approval, (date): the live round's header is 52px (the header build, stage 2a; was 60px).
+        if (!g.header || !near(g.header.h, 52) || !near(g.header.y, top)) fails.push(`header ${JSON.stringify(g.header)}: want 52px at y ${top}`);
         const centre = g.playCentre ?? g.width / 2;
         if (!g.timer || !near(g.timer.x + g.timer.w / 2, centre)) fails.push(`timer centre ${g.timer ? g.timer.x + g.timer.w / 2 : "?"}: want ${centre}${g.playCentre !== null ? " (the play space between the rail and the room panel)" : ""}`);
         if (g.label) fails.push("a RoundLabel drawn in the frame header");
@@ -551,17 +553,20 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
         else if (F.name.cut || F.name.lines > 2) fails.push(`name "${F.name.text}" cut (${F.name.lines} line(s), ${F.name.size}px)`);
         // Changed with Joe's approval, 30 Nov 2026: the final round's context is the gold "FINAL ROUND" tag (lane B PR 4), still judged whole and uncut.
         const want = c.round >= c.rounds ? "FINAL ROUND" : `Round ${c.round} of ${c.rounds}`;
-        if (!F.context || !F.context.text.endsWith(want) || F.context.cut) fails.push(`context reads "${F.context?.text}"${F.context?.cut ? " (cut)" : ""}: want it to end "${want}"`);
+        // Changed with Joe's approval, (date): the live header has no "Round n of N" context line any more (the header build drops it);
+        // the final round's gold "FINAL ROUND" tag stands in the round line, and only there.
+        if (F.context) fails.push(`context line "${F.context.text}" drawn in the live header: the header build drops it`);
+        if (c.round >= c.rounds !== F.finalTag) fails.push(`the "FINAL ROUND" tag is ${F.finalTag ? "drawn" : "missing"} in round ${c.round} of ${c.rounds}`);
         if (F.left && g.timer && F.left.x + F.left.w > g.timer.x - 8 + 0.5) fails.push(`left half ${(g.timer.x - F.left.x - F.left.w).toFixed(1)}px from the timer (want ≥ 8)`);
         const rightStart = Math.min(...F.right.map((r) => r.x));
         if (g.timer && F.right.length && rightStart < g.timer.x + g.timer.w + 8 - 0.5) fails.push(`right items ${(rightStart - g.timer.x - g.timer.w).toFixed(1)}px from the timer (want ≥ 8)`);
         for (const r of F.right) if (r.x < -0.5 || r.x + r.w > g.width + 0.5) fails.push(`${r.what} off screen`);
         if (c.long) {
           if (!g.arcade) fails.push("an arcade screen without data-arcade-header");
-          if (!g.slot || !near(g.slot.y, top + 60)) fails.push(`arena slot at y ${g.slot?.y}: want ${top + 60} (directly under the 60px header)`);
+          if (!g.slot || !near(g.slot.y, top + 52)) fails.push(`arena slot at y ${g.slot?.y}: want ${top + 52} (directly under the 52px header)`);
         } else {
           if (g.arcade) fails.push("a puzzle screen drew the arcade header");
-          if (!F.goal || !g.header || !near(F.goal.y, g.header.y + 60)) fails.push(`goal line at ${F.goal?.y}: want directly under the header`);
+          if (!F.goal || !g.header || !near(F.goal.y, g.header.y + 52)) fails.push(`goal line at ${F.goal?.y}: want directly under the header`);
         }
         rows.push(`| ${c.name} | ${size.name} | ${F.name?.text} (${F.name?.size}px, ${F.name?.lines} line) | ${F.context?.text} | ${F.left?.w.toFixed(0)}px |`);
         if (errors.length) fails.push(`page errors: ${[...new Set(errors)].slice(0, 2).join(" | ")}`);
@@ -759,5 +764,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: ${SCREENS.length} screens at 375x667 and 390x844 keep text and controls clear of a ${INSETS.top}px notch and a ${INSETS.bottom}px home bar${HEADER_RUN ? `; ${HEADER_CASES.length} room play-header cases at ${HEADER_SIZES.length} sizes keep the 60px frame header, a centred timer, the name and "Round n of N" whole and 8px between its parts` : ""}`,
+  `PASS: ${SCREENS.length} screens at 375x667 and 390x844 keep text and controls clear of a ${INSETS.top}px notch and a ${INSETS.bottom}px home bar${HEADER_RUN ? `; ${HEADER_CASES.length} room play-header cases at ${HEADER_SIZES.length} sizes keep the 52px frame header, a centred timer, the name and the final round\'s tag whole and 8px between its parts` : ""}`,
 );

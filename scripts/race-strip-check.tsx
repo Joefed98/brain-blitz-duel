@@ -30,8 +30,10 @@ const { RaceStrip, RaceStripSlot, RaceStripContext } = await import("../src/comp
 const { ACTIVE_PUZZLE_TYPES } = await import("../src/lib/duel/registry");
 
 // 1. Rules.
-check(rules.hasRaceStrip("racing") && !rules.hasRaceStrip("tilt") && !rules.hasRaceStrip(undefined), "only Apex has a race strip");
-check([...rules.RACE_STRIP_GAMES].every((t) => (ACTIVE_PUZZLE_TYPES as string[]).includes(t)), "every game with a strip is an active game");
+// Changed with the header build (30 Nov 2026, my own check for my own code): every arcade game in a room has a strip (stage 3 feeds it), no
+// puzzle, Practice or Daily round does (it was Apex alone).
+check(rules.hasRaceStrip(true, true) && !rules.hasRaceStrip(false, true) && !rules.hasRaceStrip(true, false) && !rules.hasRaceStrip(false, false), "a strip belongs to an arcade game in a room, never a puzzle, Practice or the Daily");
+void ACTIVE_PUZZLE_TYPES;
 check(rules.raceProgress(50, 200) === 0.25 && rules.raceProgress(-5, 200) === 0 && rules.raceProgress(900, 200) === 1 && rules.raceProgress(5, 0) === 0 && rules.raceProgress(Number.NaN, 10) === 0, "raceProgress is distance over total, clamped to 0–1, and 0 for nonsense");
 const mk = (id: string, progress: number, extra: object = {}) => ({ id, colour: "#112233", progress, ...extra });
 check(rules.raceOrder([mk("b", 0.5), mk("a", 0.5), mk("c", 0.9)]).map((r) => r.id).join("") === "cab", "racers order furthest first, ties by id");
@@ -60,12 +62,39 @@ const fin = html(createElement(RaceStrip, { racers: [mk("a", 1, { finished: true
 check(/data-finished/.test(fin), "a finished racer is marked");
 
 // 3. Players see nothing yet.
-const slot = (type: string | undefined, value?: { racers: unknown[]; reserve: boolean }) =>
-  html(value ? createElement(RaceStripContext.Provider, { value: value as never }, createElement(RaceStripSlot, { type })) : createElement(RaceStripSlot, { type }));
-check(slot("racing") === "" && slot("tilt") === "" && slot(undefined) === "", "by default the slot draws nothing for any game");
-check(slot("tilt", { racers: field, reserve: true }) === "", "a game without a strip draws nothing even when fed");
-check(/data-race-strip/.test(slot("racing", { racers: field, reserve: false })), "fed racers, Apex's slot draws the strip");
-check(/data-race-empty/.test(slot("racing", { racers: [], reserve: true })), "reserved with nobody, Apex's slot keeps its height");
+const slot = (arcade: boolean, inRoom: boolean, value?: { racers: unknown[]; reserve: boolean }) =>
+  html(value ? createElement(RaceStripContext.Provider, { value: value as never }, createElement(RaceStripSlot, { arcade, room: inRoom })) : createElement(RaceStripSlot, { arcade, room: inRoom }));
+check(slot(true, true) === "" && slot(false, true) === "" && slot(true, false) === "", "by default the slot draws nothing for any round");
+check(slot(false, true, { racers: field, reserve: true }) === "" && slot(true, false, { racers: field, reserve: true }) === "", "a puzzle, Practice or the Daily draws nothing even when fed");
+check(/data-race-strip/.test(slot(true, true, { racers: field, reserve: false })), "fed racers, an arcade room's slot draws the strip");
+check(/data-race-empty/.test(slot(true, true, { racers: [], reserve: true })), "reserved with nobody, an arcade room's slot keeps its footprint");
+{
+  // The final round (the header build): only your own dot, and one racer is enough to draw it.
+  const finalSlot = (racers: unknown[]) => html(createElement(RaceStripContext.Provider, { value: { racers, reserve: false } as never }, createElement(RaceStripSlot, { arcade: true, room: true, final: true })));
+  const own = finalSlot(field);
+  check((own.match(/data-race-dot/g) ?? []).length === 1 && /data-me/.test(own), "in the final round the strip shows your own dot only, whoever else is fed");
+  check(!/in the race/.test(own) && /Your position on the track/.test(own), "the final round's label names no places");
+  check(finalSlot([mk("a", 0.3, { me: true })]).includes("data-race-dot"), "one racer is enough for the final round's strip");
+  check(finalSlot([mk("a", 0.3), mk("b", 0.5)]) === "", "no dot of yours, nothing to draw");
+  check(html(createElement(RaceStripSlot, { arcade: false, room: true, final: true })) === "", "a puzzle has no strip even in its final round");
+}
+{
+  // The feed store (raceStripFeed.ts): stage 3's way in. Server rendering reads nothing from it (so hydration agrees); the slot reads it
+  // on the phone and it wins over a provider.
+  const { setRaceStripFeed, raceStripFeed, subscribeRaceStripFeed } = await import("../src/lib/gameFrame/raceStripFeed");
+  let heard = 0;
+  const off = subscribeRaceStripFeed(() => heard++);
+  const f = { racers: field };
+  setRaceStripFeed(f);
+  setRaceStripFeed(f);
+  check(raceStripFeed() === f && heard === 1, "the store holds what is set and tells listeners once for a change, never a repeat");
+  setRaceStripFeed(null);
+  check(raceStripFeed() === null && heard === 2, "cleared, it holds nothing");
+  off();
+  const slotSrc = read("src/components/frame/RaceStrip.tsx");
+  check(/useRaceStripFeed\(\)/.test(slotSrc) && /fed \? \{ racers: fed\.racers/.test(slotSrc), "the slot reads the store first, then a provider");
+  check(slot(true, true) === "", "server-rendered, the slot draws nothing from the store");
+}
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -85,10 +114,13 @@ const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
 check(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(code), "the strip's CSS writes no colour of its own");
 check(/translateX\(calc\(var\(--racer-at\) \* 100cqw\)\)/.test(code) && /transition: transform 150ms linear/.test(code) && !/@keyframes/.test(code), "dots move by transform only, with no keyframes");
 check(/prefers-reduced-motion: reduce\)\s*\{\s*\.race-strip-dot\s*\{\s*transition: none/.test(code), "reduced motion makes the dots jump");
-check(/height: 22px/.test(code), "the strip is 22 px tall");
+check(/height: 22px/.test(code), "the strip is 22 px tall in the Cabinet panel (its own row)");
+const lineCss = read("src/components/frame/header-line.css").replace(/\/\*[\s\S]*?\*\//g, "");
+check(/\.game-frame-line \.race-strip \{[^}]*height: 18px/.test(lineCss), "in the header's round line the strip is 18 px tall and takes no row of its own");
 check(!/<button|onClick|tabIndex/.test(read("src/components/frame/RaceStrip.tsx")), "the strip is not interactive");
 const shell = read("src/components/duel/PhoneShell.tsx");
-check((shell.match(/<RaceStripSlot\b/g) ?? []).length === 1 && /import \{ RaceStripSlot \} from "@\/components\/frame\/RaceStrip"/.test(shell), "GameLayout mounts the slot once");
+check((shell.match(/<RaceStripSlot\b/g) ?? []).length === 1 && /<HeaderLine\b/.test(shell), "GameLayout draws the strip in the header's round line (HeaderLine) and once more in the Cabinet panel, never as its own row");
+check(!/<RaceStripSlot type=/.test(shell), "no strip row after the header any more");
 const dev = read("src/routes/dev-design.tsx");
 check(/<RaceStripShowcase \/>/.test(dev), "/dev-design shows the strip");
 const show = read("src/design/RaceStripShowcase.tsx");
