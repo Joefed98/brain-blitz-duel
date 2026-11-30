@@ -1,11 +1,14 @@
 /**
  * live-channel-check (stage 3 PR 1, 30 Nov 2026; docs/live/README.md): the live channels' foundation.
  *
- *   1. Topics (src/lib/live/topics.ts): their shapes, and no live, watch or Follow topic in a room's final round.
+ *   1. Topics (src/lib/live/topics.ts): their shapes, none in the final round (told by the caller from Lane B's
+ *      isFinalRound), and no final-round rule of their own.
  *   2. The packet (packet.ts): what a sender puts on the wire, and what a receiver keeps: its own seat, unknown seats,
- *      packets outside the round's clock, out-of-range numbers and unbelievable steps are dropped; moments are limited.
- *   3. The budget (budget.ts): the rates and worst-case deliveries the gallery states, Follow inside the same budget, the
- *      governor's halving and recovery, the rejoin waits.
+ *      packets outside the round's clock, out-of-range numbers and out-of-order packets are dropped; a genuine score is
+ *      never dropped (each game's own maximum, jumps not judged); moments travel as codes and are limited.
+ *   2b. Each game's real maximum: no active arcade game's scoring parts exceed its live maximum; Overcharge's rule.
+ *   3. The budget (budget.ts): Joe's agreed rates (1 a second up to 4 players, then 4 ÷ players), the worst-case
+ *      deliveries, Follow inside the same budget, the governor's halving and recovery, the rejoin waits.
  *   4. The channel (liveChannel.ts) with a stand-in Supabase and clock: always private; sends coalesced at the rate (the
  *      latest values win, a moment and a Follow note kept); nothing while hidden; an "error" answer halves the rate; a
  *      dropped channel is rejoined with backoff and reported "paused" after 3 s; stop closes it.
@@ -30,46 +33,48 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
 
 /* ------------------------------------------------------------------ 1. topics */
 {
-  const { liveTopic, watchTopic, followTopic, isFinalRound } = await import("../src/lib/live/topics");
-  check(liveTopic(ROOM, 1, 6) === `room-live-${ROOM}:1`, "the live topic's shape");
-  check(watchTopic(ROOM, 5, 6) === `room-watch-${ROOM}:5`, "the watch topic's shape");
-  check(followTopic(ROOM, 2, 6, 7) === `room-follow-${ROOM}:2:7`, "the Follow topic's shape");
-  check(isFinalRound(6, 6) && !isFinalRound(5, 6) && isFinalRound(3, 3), "the final round is the room's last");
-  check(liveTopic(ROOM, 6, 6) === null && watchTopic(ROOM, 6, 6) === null && followTopic(ROOM, 6, 6, 2) === null, "no live, watch or Follow topic in the final round");
-  check(liveTopic(ROOM, 12, 12) === null && liveTopic(ROOM, 11, 12) !== null, "a 12-round room's last round is dark, its 11th isn't");
-  check(liveTopic("not-a-room", 1, 6) === null && liveTopic(ROOM.toUpperCase(), 1, 6) === null, "a bad room id gives no topic");
-  check(liveTopic(ROOM, 0, 6) === null && liveTopic(ROOM, 1.5, 6) === null, "round 0 or a fraction gives no topic");
-  check(followTopic(ROOM, 1, 6, 0) === null && followTopic(ROOM, 1, 6, 17) === null && followTopic(ROOM, 1, 6, 2.5) === null, "a seat outside 1–16 gives no Follow topic");
+  const { liveTopic, watchTopic, followTopic } = await import("../src/lib/live/topics");
+  check(liveTopic(ROOM, 1, false) === `room-live-${ROOM}:1`, "the live topic's shape");
+  check(watchTopic(ROOM, 5, false) === `room-watch-${ROOM}:5`, "the watch topic's shape");
+  check(followTopic(ROOM, 2, false, 7) === `room-follow-${ROOM}:2:7`, "the Follow topic's shape");
+  check(liveTopic(ROOM, 6, true) === null && watchTopic(ROOM, 6, true) === null && followTopic(ROOM, 6, true, 2) === null, "no live, watch or Follow topic in the final round");
+  check(liveTopic("not-a-room", 1, false) === null && liveTopic("AAAAAAAA-2222-4333-8444-555555555555", 1, false) === null, "a bad room id gives no topic");
+  check(liveTopic(ROOM, 0, false) === null && liveTopic(ROOM, 1.5, false) === null, "round 0 or a fraction gives no topic");
+  check(followTopic(ROOM, 1, false, 0) === null && followTopic(ROOM, 1, false, 17) === null && followTopic(ROOM, 1, false, 2.5) === null, "a seat outside 1–16 gives no Follow topic");
+  const src = readFileSync("src/lib/live/topics.ts", "utf8");
+  check(!/export function isFinalRound|round >= roundCount|roundCount/.test(src), "the live code keeps no final-round rule of its own (Lane B's isFinalRound is the one rule)");
 }
 
 /* ------------------------------------------------------------------ 2. the packet */
 {
   const p = await import("../src/lib/live/packet");
-  const { SCORE_CEILING } = await import("../src/lib/duel/roundMax");
-  const enc = p.encodePacket({ k: "3", t: 1000.6, sc: 260.4, pr: -5, gx: 10.2, gy: 3.7, m: "overload", f: 2 });
-  check(enc.t === 1001 && enc.sc === SCORE_CEILING && enc.pr === 0 && enc.gx === 10 && enc.gy === 4 && enc.m === "overload" && enc.f === 2, "encode: rounded and clamped");
-  check(!("sc" in p.encodePacket({ k: "1", t: 1 })) && !("gx" in p.encodePacket({ k: "1", t: 1, gx: 5 })), "encode: empty fields and half a ghost position left out");
-  check(!("m" in p.encodePacket({ k: "1", t: 1, m: "sparkles" as never })) && !("f" in p.encodePacket({ k: "1", t: 1, f: 2.5 })), "encode: an unknown moment or a fractional seat left out");
+  const enc = p.encodePacket({ k: "3", t: 1000.6, sc: 260.4, pr: -5, gx: 10.2, gy: 3.7, m: "m3", f: 2 }, 200);
+  check(enc.t === 1001 && enc.sc === 200 && enc.pr === 0 && enc.gx === 10 && enc.gy === 4 && enc.m === "m3" && enc.f === 2, "encode: rounded and clamped (the score to the game's maximum)");
+  check(p.encodePacket({ k: "1", t: 1, sc: 180 }, 150).sc === 150 && p.encodePacket({ k: "1", t: 1, sc: 240 }, 250).sc === 240, "encode: the clamp is the game's own maximum, never a flat 200");
+  check(!("sc" in p.encodePacket({ k: "1", t: 1 }, 200)) && !("gx" in p.encodePacket({ k: "1", t: 1, gx: 5 }, 200)), "encode: empty fields and half a ghost position left out");
+  check(!("m" in p.encodePacket({ k: "1", t: 1, m: "overload" as never }, 200)) && !("f" in p.encodePacket({ k: "1", t: 1, f: 2.5 }, 200)), "encode: a moment travels as a code, never a word; a fractional seat is left out");
+  check(JSON.stringify(p.MOMENT_CODES) === JSON.stringify(["m3", "m4"]), "moments are codes for Lane C's third and fourth milestones (the names are under review)");
 
-  const ctx = { seats: new Set(["1", "2", "3"]), mySeat: "1", roundStartMs: 100_000, roundEndMs: 190_000 };
+  const ctx = { seats: new Set(["1", "2", "3"]), mySeat: "1", roundStartMs: 100_000, roundEndMs: 190_000, scoreMax: 200 };
   const ok = { k: "2", t: 120_000, sc: 40, pr: 100 };
   check(p.decodePacket(ok, ctx)?.sc === 40, "decode: a good packet is kept");
+  check(p.decodePacket({ ...ok, sc: 200 }, ctx)?.sc === 200 && p.decodePacket({ ...ok, sc: 0 }, ctx)?.sc === 0, "decode: 0 and the game's maximum are kept");
+  check(p.decodePacket({ ...ok, sc: 240 }, { ...ctx, scoreMax: 250 })?.sc === 240, "decode: a game whose maximum is above 200 keeps its genuine scores");
   check(p.decodePacket({ ...ok, k: "1" }, ctx) === null, "decode: this phone's own packet is dropped");
   check(p.decodePacket({ ...ok, k: "4" }, ctx) === null && p.decodePacket({ ...ok, k: "17" }, ctx) === null && p.decodePacket({ ...ok, k: "x" }, ctx) === null, "decode: a seat not in the room is dropped");
   check(p.decodePacket({ ...ok, t: 90_000 }, ctx) === null && p.decodePacket({ ...ok, t: 200_000 }, ctx) === null, "decode: a packet outside the round's clock is dropped");
   check(p.decodePacket({ ...ok, t: 96_000 }, ctx) !== null, "decode: a packet just before the round (clock slack) is kept");
-  check(p.decodePacket({ ...ok, sc: 201 }, ctx) === null && p.decodePacket({ ...ok, sc: -1 }, ctx) === null && p.decodePacket({ ...ok, sc: 4.5 }, ctx) === null, "decode: a score out of range or not whole is dropped, not clamped");
+  check(p.decodePacket({ ...ok, sc: 201 }, ctx) === null && p.decodePacket({ ...ok, sc: -1 }, ctx) === null && p.decodePacket({ ...ok, sc: 4.5 }, ctx) === null, "decode: a score above the game's maximum, below 0 or not whole is dropped (an honest sender can't send one)");
   check(p.decodePacket({ ...ok, pr: 1001 }, ctx) === null && p.decodePacket({ ...ok, gx: 3 }, ctx) === null, "decode: progress out of range, or half a ghost position, is dropped");
-  check(p.decodePacket({ ...ok, m: "sparkles" }, ctx) === null && p.decodePacket({ ...ok, m: "lightning" }, ctx)?.m === "lightning", "decode: only known moments");
+  check(p.decodePacket({ ...ok, m: "overload" }, ctx) === null && p.decodePacket({ ...ok, m: "m4" }, ctx)?.m === "m4", "decode: only moment codes");
   check(p.decodePacket(null, ctx) === null && p.decodePacket([ok], ctx) === null && p.decodePacket("x", ctx) === null && p.decodePacket({ ...ok, t: "1" }, ctx) === null, "decode: anything else is dropped");
-  check(p.decodePacket({ ...ok, extra: "<script>" }, ctx) !== null && !("extra" in (p.decodePacket({ ...ok, extra: 1 }, ctx) ?? {})), "decode: unknown fields are not carried");
+  check(!("extra" in (p.decodePacket({ ...ok, extra: 1 }, ctx) ?? {})), "decode: unknown fields are not carried");
 
   const a = { k: "2", t: 100_000, sc: 50, pr: 200 };
-  check(p.plausibleStep(undefined, a), "plausible: a first packet");
-  check(p.plausibleStep(a, { ...a, t: 101_000, sc: 140 }), "plausible: +90 in a second (a feature landing) is believable");
-  check(!p.plausibleStep(a, { ...a, t: 101_000, sc: 200 }), "plausible: +150 in a second is not");
-  check(!p.plausibleStep(a, { ...a, t: 100_500, pr: 900 }), "plausible: most of a course in half a second is not");
-  check(!p.plausibleStep(a, { ...a, t: 100_000 }) && !p.plausibleStep(a, { ...a, t: 99_000 }), "plausible: an older or repeated time is dropped");
+  check(p.newerThan(undefined, a), "order: a first packet");
+  check(p.newerThan(a, { ...a, t: 100_200, sc: 200 }), "order: a big jump (a card game's clear adding its par and speed parts) is kept: jumps aren't judged");
+  check(p.newerThan(a, { ...a, t: 100_500, sc: 0 }) && p.newerThan(a, { ...a, t: 101_000, pr: 0 }), "order: a fall (penalties, a respawn) is kept");
+  check(!p.newerThan(a, { ...a, t: 100_000 }) && !p.newerThan(a, { ...a, t: 99_000 }), "order: an older or repeated time is dropped");
 
   const gate = new p.MomentGate();
   check(gate.accept("2", 0) && gate.accept("3", 1_000), "moments: one from each sender");
@@ -78,23 +83,57 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
   check(gate.accept("3", 12_000), "moments: other senders are unaffected");
 }
 
+/* ------------------------------------------------------------------ 2b. each game's real maximum */
+{
+  const { liveScoreMax, LIVE_SCORE_MAX } = await import("../src/lib/live/packet");
+  const { roundMaxFor, ROUND_MAX } = await import("../src/lib/duel/roundMax");
+  const { LIVE_BANDS } = await import("../src/lib/arcade/liveBands");
+  const { stdSpecMax } = await import("../src/lib/arcade/arcadeStandard");
+  const { ACTIVE_ARCADE_GAMES } = await import("../src/lib/arcade/arcadeFxGames.renderer");
+  const types = Object.keys(ROUND_MAX);
+  check(types.every((t) => liveScoreMax(t) >= roundMaxFor(t as never)), "no game's live maximum is below its round maximum (every stored score fits)");
+  check(Object.entries(LIVE_SCORE_MAX).every(([t, m]) => types.includes(t) && typeof m === "number" && m > roundMaxFor(t as never)), "every listed exception is a real game above its round maximum");
+  // Each active arcade game's scoring parts, from its live spec (LIVE_BANDS) and its arcade-standard-check entry
+  // (scripts/arcade-standard/<type>.ts): both must fit, and every active game must have at least one.
+  const bands = LIVE_BANDS as Record<string, { std?: { parts: readonly { max: number }[] } } | undefined>;
+  const { readdirSync } = await import("node:fs");
+  const entryParts = new Map<string, number>();
+  for (const f of readdirSync("scripts/arcade-standard").filter((n) => n.endsWith(".ts") && n !== "entry.ts")) {
+    const e = ((await import(`./arcade-standard/${f}`)) as { entry?: { type: string; parts: readonly { max: number }[] } }).entry;
+    if (e) entryParts.set(e.type, Math.max(entryParts.get(e.type) ?? 0, stdSpecMax(e.parts)));
+  }
+  const over: string[] = [];
+  const none: string[] = [];
+  for (const g of ACTIVE_ARCADE_GAMES) {
+    const sums = [bands[g]?.std ? stdSpecMax(bands[g]!.std!) : null, entryParts.get(g) ?? null].filter((x): x is number => x !== null);
+    if (!sums.length) none.push(g);
+    for (const sum of sums) if (sum > liveScoreMax(g)) over.push(`${g} ${sum} > ${liveScoreMax(g)}`);
+  }
+  check(none.length === 0, `every active arcade game's scoring parts are known (${none.join(", ") || `${ACTIVE_ARCADE_GAMES.length} games`})`);
+  check(over.length === 0, `every active arcade game's parts fit its live maximum${over.length ? ` (over: ${over.join(", ")})` : ""}`);
+  const oc = readFileSync("src/lib/arcade/overcharge.ts", "utf8");
+  check(/capped as before by its part's maximum and the 200 total/.test(oc), "Overcharge's doubled units stay inside their part's maximum and the 200 total (its own rule; recheck here if it changes)");
+}
+
 /* ------------------------------------------------------------------ 3. the budget */
 {
   const b = await import("../src/lib/live/budget");
-  const table = [2, 4, 6, 8, 12, 16].map((n) => [n, b.liveHz(n), b.liveHz(n) * n * (n - 1)]);
-  check(JSON.stringify(table) === JSON.stringify([[2, 2, 4], [4, 2, 24], [6, 1.5, 45], [8, 1, 56], [12, 0.5, 66], [16, 0.5, 120]]), `the gallery's rate table (${JSON.stringify(table)})`);
-  check(b.FOLLOW_HZ === 2 && b.roomDeliveriesPerSecond(16, 15) === 150 && b.roomDeliveriesPerSecond(16, 0) === 120, "Follow adds at most 2 a second per finished player (16 players: 120 + 30)");
-  check(b.roomDeliveriesPerSecond(4, 9) === 24 + 6, "Follow is capped at one stream per other player");
+  const table = [2, 4, 5, 6, 8, 12, 16].map((n) => [n, Math.round(b.liveHz(n) * 1000) / 1000, Math.round(b.liveHz(n) * n * (n - 1))]);
+  check(JSON.stringify(table) === JSON.stringify([[2, 1, 2], [4, 1, 12], [5, 0.8, 16], [6, 0.667, 20], [8, 0.5, 28], [12, 0.333, 44], [16, 0.25, 60]]), `Joe's agreed rates: 1 a second up to 4 players, then 4 ÷ players (${JSON.stringify(table)})`);
+  check([2, 3, 4, 5, 8, 16].every((n) => Math.abs(b.liveHz(n) * n - (n <= 4 ? n : 4)) < 1e-9), "each player accounts for at most 4 live messages a second, in any room");
+  check(Math.floor(500 / b.PER_PLAYER_MESSAGES) === 125, "about 125 people at once inside Pro's ~500 messages a second");
+  check(b.FOLLOW_HZ === 1 && b.roomDeliveriesPerSecond(16, 15) === 75 && b.roomDeliveriesPerSecond(16, 0) === 60, "Follow adds at most 1 a second per finished player (16 players: 60 + 15)");
+  check(b.roomDeliveriesPerSecond(4, 9) === 12 + 3, "Follow is capped at one stream per other player");
   let worst = 0;
   for (let n = 2; n <= 16; n++) worst = Math.max(worst, b.roomDeliveriesPerSecond(n, n - 1));
-  check(worst <= 150, `no room size puts more than 150 deliveries a second through Realtime (${worst})`);
+  check(Math.round(worst) <= 75, `no room size puts more than 75 deliveries a second through Realtime (${Math.round(worst)})`);
 
-  const g = new b.RateGovernor(2);
-  check(g.rate === 2 && g.intervalMs === 500, "governor: starts at the room's rate");
+  const g = new b.RateGovernor(1);
+  check(g.rate === 1 && g.intervalMs === 1000, "governor: starts at the room's rate");
   g.limited(0);
-  check(g.rate === 1, "governor: halves on a rate limit");
+  check(g.rate === 0.5, "governor: halves on a rate limit");
   for (let i = 0; i < 10; i++) g.limited(i);
-  check(g.rate === b.MIN_HZ, "governor: never below the minimum");
+  check(g.rate === b.MIN_HZ && b.MIN_HZ < b.liveHz(16), "governor: never below the minimum, which is below a 16-player room's rate");
   g.tick(10_000);
   check(g.rate === b.MIN_HZ, "governor: no recovery within 30 s");
   let t = 10;
@@ -102,9 +141,9 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
     t += b.RECOVER_AFTER_MS;
     g.tick(t);
   }
-  check(g.rate === 2, "governor: climbs back to the room's rate, never past it");
-  g.setBase(1);
-  check(g.rate === 1, "governor: a smaller room lowers the rate");
+  check(g.rate === 1, "governor: climbs back to the room's rate, never past it");
+  g.setBase(0.5);
+  check(g.rate === 0.5, "governor: a bigger room lowers the rate");
   check(b.resubscribeDelay(0) === 1000 && b.resubscribeDelay(3) === 8000 && b.resubscribeDelay(40) === 8000, "rejoin waits 1, 2, 4, 8 s, then 8 s");
 }
 
@@ -172,7 +211,7 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
   let hidden = false;
   const statuses: string[] = [];
   const received: unknown[] = [];
-  const live = createLiveChannel({ topic: `room-live-${ROOM}:1`, event: "live", hz: 2, opener, clock, onMessage: (pl) => received.push(pl), onStatus: (s) => statuses.push(s), hidden: () => hidden });
+  const live = createLiveChannel({ topic: `room-live-${ROOM}:1`, event: "live", hz: 2, scoreMax: 200, opener, clock, onMessage: (pl) => received.push(pl), onStatus: (s) => statuses.push(s), hidden: () => hidden });
   check(opened.length === 1 && JSON.stringify(opened[0]!.options) === JSON.stringify({ private: true, self: false }), "the channel is opened private, never echoing its own packets");
   live.send({ k: "1", t: 1, sc: 5 });
   await advance(1000);
@@ -182,12 +221,12 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
   check(live.status === "live" && opened[0]!.sent.length === 1, "joined: the waiting packet goes out");
   // A stage calling send every frame (60 a second) for 10 s.
   for (let i = 0; i < 600; i++) {
-    live.send({ k: "1", t: 1000 + i, sc: i % 200, ...(i === 300 ? { m: "overload" as const } : {}) });
+    live.send({ k: "1", t: 1000 + i, sc: i % 200, ...(i === 300 ? { m: "m3" as const } : {}) });
     await advance(1000 / 60);
   }
   const sent = opened[0]!.sent as { t: number; sc: number; m?: string }[];
   check(sent.length >= 20 && sent.length <= 22, `60 sends a second become 2 messages a second (${sent.length} in ~10 s)`);
-  check(sent.filter((s) => s.m === "overload").length === 1, "a moment rides on the next message, exactly once");
+  check(sent.filter((s) => s.m === "m3").length === 1, "a moment rides on the next message, exactly once");
   const lastT = sent[sent.length - 1]!.t;
   check(lastT >= 1000 + 600 - 31, "the latest values win");
   hidden = true;

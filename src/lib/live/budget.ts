@@ -3,23 +3,28 @@
  * Supabase's Pro plan allows about 500 Realtime messages a second across the whole project, and its docs don't say
  * whether a broadcast to 15 listeners counts once or 15 times, so every figure here budgets for the worst case (every
  * delivery counted). A sender's rate falls as the room grows; Follow streams count in the same room budget. Pure.
+ *
+ * Joe's agreed rate (planning review, 30 Nov 2026): 1 send a second per player in rooms of up to 4, stepping down as rooms
+ * grow so each player's traffic stays the same. A player sends 1 and receives (players − 1) packets for every one each
+ * other player sends, so at 4 / players sends a second each, every player in any room accounts for 4 messages a second:
+ * about 125 people at once inside Pro's ~500 a second.
  */
 
-/** Live packets a second each sender sends, by players in the room (the gallery's table). */
+/** Messages a second each player accounts for (sent and received): the budget every room size is held to. */
+export const PER_PLAYER_MESSAGES = 4;
+
+/** Live packets a second each sender sends, by players in the room: 1 up to 4 players, then 4 ÷ players. */
 export function liveHz(players: number): number {
-  if (players <= 4) return 2;
-  if (players <= 6) return 1.5;
-  if (players <= 8) return 1;
-  return 0.5;
+  return players <= PER_PLAYER_MESSAGES ? 1 : PER_PLAYER_MESSAGES / players;
 }
 
 /** A followed player sends its new inputs this often while at least one finished player follows it. */
-export const FOLLOW_BATCH_MS = 500;
+export const FOLLOW_BATCH_MS = 1_000;
 export const FOLLOW_HZ = 1000 / FOLLOW_BATCH_MS;
 /** The followed phone stops streaming this long after its last watcher goes. */
 export const FOLLOW_LINGER_MS = 5_000;
 /** A watcher plays the followed game this far behind the newest input, so it runs smoothly. */
-export const FOLLOW_BUFFER_MS = 1_000;
+export const FOLLOW_BUFFER_MS = 1_500;
 
 /**
  * The worst case a room puts through Realtime each second: every live packet delivered to every other player, plus
@@ -31,8 +36,8 @@ export function roomDeliveriesPerSecond(players: number, finished: number): numb
   return live + follow;
 }
 
-/** The slowest a sender goes after backing off. */
-export const MIN_HZ = 0.25;
+/** The slowest a sender goes after backing off (below a 16-player room's 0.25). */
+export const MIN_HZ = 0.125;
 /** After a quiet spell this long the rate climbs back a step. */
 export const RECOVER_AFTER_MS = 30_000;
 export const RECOVER_STEP = 1.25;

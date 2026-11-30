@@ -42,6 +42,8 @@ export interface LiveChannelOptions {
   event: string;
   /** Sends a second at full rate (liveHz for the room, or FOLLOW_HZ). */
   hz: number;
+  /** The round's game's maximum score (liveScoreMax): the score is clamped to it before it goes out. */
+  scoreMax: number;
   opener: ChannelOpener;
   clock?: LiveClock;
   onMessage(payload: unknown): void;
@@ -109,7 +111,7 @@ export function createLiveChannel(opts: LiveChannelOptions): LiveChannel {
       return;
     }
     governor.tick(clock.now());
-    deliver(encodePacket(pending));
+    deliver(encodePacket(pending, opts.scoreMax));
     pending = null;
     lastSentAt = clock.now();
   };
@@ -175,10 +177,13 @@ export function createLiveChannel(opts: LiveChannelOptions): LiveChannel {
   return {
     send(packet) {
       if (stopped) return;
-      const keep = pending ?? ({} as Partial<LivePacket>);
-      pending = { ...packet, m: packet.m ?? keep.m, f: packet.f ?? keep.f };
-      if (pending.m === undefined) delete pending.m;
-      if (pending.f === undefined) delete pending.f;
+      // The latest values win; a moment or a Follow note still waiting rides along until it has gone out.
+      const next: LivePacket = { ...packet };
+      const m = packet.m ?? pending?.m;
+      const f = packet.f ?? pending?.f;
+      if (m !== undefined) next.m = m;
+      if (f !== undefined) next.f = f;
+      pending = next;
       schedule();
     },
     sendNow(payload) {
