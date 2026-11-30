@@ -196,16 +196,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // where nothing in play is ever drawn: 4 px in from the world's top and right edges, 44 px tall, 11 px text and
       // 12 px sides. Only the button takes a touch: a tap beside it reaches the canvas (a release). Earlier revisions
       // keep the 44 px row under the world.
-      overlay={xp && !turned ? (send) => (
+      overlay={xp ? (send) => (
         <div data-game-controls="checkpoint" data-orbit-zone="" className="pointer-events-none absolute right-1 top-1 flex h-11 items-start justify-end">
-          {canSet && !locked && (
+          {canSet && !locked && !turned && (
             <CheckpointHoldButton className="pointer-events-auto" onSet={() => send(orbitCheckpointPayload())} />
           )}
         </div>
       ) : undefined}
-      footer={xp && !turned ? undefined : (send) => (
+      footer={xp ? undefined : (send) => (
         // The 44 px button's row ends 16 px above the bottom of the screen, as every arcade control row; the
         // button is 44 px tall with 11 px text and 12 px sides, narrower than before (15 Oct 2026, display only).
+        <div data-game-controls="checkpoint" className="flex h-11 shrink-0 items-center justify-center">
+          {canSet && !locked && (
+            <CheckpointHoldButton onSet={() => send(orbitCheckpointPayload())} />
+          )}
+        </div>
+      )}
+      // The landscape board: SET CHECKPOINT as an upright button under the turned board, outside the rotor (the same 44 px row as
+      // the footer of the earlier revisions).
+      turnedFooter={(send) => (
         <div data-game-controls="checkpoint" className="flex h-11 shrink-0 items-center justify-center">
           {canSet && !locked && (
             <CheckpointHoldButton onSet={() => send(orbitCheckpointPayload())} />

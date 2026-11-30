@@ -1036,8 +1036,8 @@ if (!process.argv.includes("--no-browser")) {
     assert.match(stage, /pointer=\{\(kind\) => orbitPointerPayload\(kind\)\}/, "the stage's press is orbitPointerPayload");
     assert.match(stage, /const action = orbitKeyAction\(key, orbitCanSetCheckpoint\(state\), kind === "down", event\.repeat\);/, "its keys are orbitKeyAction");
     assert.match(stage, /onSet=\{\(\) => send\(orbitCheckpointPayload\(\)\)\}/, "its button is orbitCheckpointPayload");
-    assert.match(stage, /overlay=\{xp && !turned \? /, "the corner overlay button is for the upright board only");
-    assert.match(stage, /footer=\{xp && !turned \? undefined : /, "a turned board's SET CHECKPOINT is the footer, outside the rotor");
+    assert.match(stage, /\{canSet && !locked && !turned && \(\s*<CheckpointHoldButton className="pointer-events-auto"/, "the corner overlay's button is for the upright board only");
+    assert.match(stage, /turnedFooter=\{\(send\) => \(/, "a turned board's SET CHECKPOINT is the turned footer, outside the rotor");
     assert.match(stage, /withUprightSprites\(UPRIGHT_ON_TURNED, \(\) => withUprightText\(ctx, UPRIGHT_ON_TURNED,/, "it draws inside the upright wrappers when turned");
     assert.match(stage, /hudOutWhenTurned/, "the HUD is kept out of a turned world");
     ok("Orbit: offered with no turning keys, off by default, kept per game; Space and C are as before and listed as before; the stage maps through orbitInputs.ts, puts SET CHECKPOINT in the footer when turned, and draws inside the upright wrappers");

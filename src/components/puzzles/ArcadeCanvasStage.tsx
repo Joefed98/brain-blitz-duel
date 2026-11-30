@@ -139,6 +139,12 @@ interface Props<S, C> {
   overlayBelowWorld?: boolean;
   /** Controls below the canvas which can enqueue the same recorded inputs as pointer gestures. */
   footer?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
+  /**
+   * The landscape board (lane F, desktop size PR 3c; lib/gameFrame/landscape.ts): the footer used in place of `footer` while the
+   * world is turned, so a control that sits in the world's corner on the upright board (Orbit's SET CHECKPOINT) is an upright
+   * button outside the rotor instead. Absent: `footer` as ever.
+   */
+  turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
@@ -553,7 +559,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         {arena}
       </ArcadeArenaSlot>
     ) : arena}
-    {props.footer?.(push)}
+    {(rotated && props.turnedFooter ? props.turnedFooter : props.footer)?.(push)}
     </>
   );
 }
