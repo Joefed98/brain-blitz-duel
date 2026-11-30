@@ -1,0 +1,154 @@
+/**
+ * On-screen buttons on a computer (stage 2a PR 5, 29 Nov 2026; src/lib/gameFrame/desktopButtons.ts, src/components/frame/KeyHints.tsx).
+ * happy-dom, ~2 s. Fails unless:
+ *  1. every game with on-screen DOM buttons (THUMB_ROW `buttons`) has a line, and only those do;
+ *  2. the pads that hide are exactly the direction-only pads: the games whose stage draws the shared ArrowPad, plus Fission's ◀ ▶; each is fully
+ *     playable from the keyboard (its key list holds the arrows), a game that hides "on a computer" (not only with the keys on) plays by dragging
+ *     on its board too, and Topsy-Turvy and Fission (mouse-only moves are the pad's) keep the pad in the Mouse scheme;
+ *  3. phones are untouched: with no scheme (a phone, a tablet, a demo) no pad hides and no hint shows;
+ *  4. every hint key is a key the game really has (its desktopKeys entry, or the stage's own key handler for the two the intro list lacks), and
+ *     a game's hints reach only buttons in a `data-game-controls` row (board cells never get one);
+ *  5. applying hints works on a real DOM: the right keys on the right buttons, none outside a controls row, removal on `clearKeyHints`;
+ *  6. the look: hint and hide rules exist, the hint is a corner badge that does not resize its button, GameLayout wires both.
+ *
+ *   bun scripts/desktop-buttons-check.tsx
+ */
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { Window } from "happy-dom";
+
+const ROOT = join(import.meta.dir, "..");
+const failures: string[] = [];
+let passes = 0;
+function check(ok: boolean, message: string): void {
+  if (ok) passes++;
+  else failures.push(message);
+}
+const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+
+const { DESKTOP_BUTTONS, desktopButtonsOf, hiddenPadFor, hintFor, keyHintsOn } = await import("../src/lib/gameFrame/desktopButtons");
+const { THUMB_ROW } = await import("../src/lib/gameFrame/thumbRow");
+const { DESKTOP_KEYS } = await import("../src/lib/desktopKeys");
+const { applyKeyHints, clearKeyHints } = await import("../src/components/frame/KeyHints");
+const { ACTIVE_PUZZLE_TYPES } = await import("../src/lib/duel/registry");
+
+// 1. Coverage.
+const wantButtons = Object.entries(THUMB_ROW).filter(([, k]) => k === "buttons").map(([t]) => t).sort();
+const have = Object.keys(DESKTOP_BUTTONS).sort();
+check(wantButtons.every((t) => have.includes(t)), `every game with on-screen buttons has a line (missing: ${wantButtons.filter((t) => !have.includes(t)).join(", ")})`);
+check(have.every((t) => wantButtons.includes(t)), `only games with on-screen buttons have a line (extra: ${have.filter((t) => !wantButtons.includes(t)).join(", ")})`);
+
+// 2. The hidden pads.
+const active = new Set(ACTIVE_PUZZLE_TYPES as string[]);
+const stageFiles = readdirSync(join(ROOT, "src/puzzles")).filter((f) => f.endsWith(".tsx"));
+const padGames = new Set<string>();
+for (const f of stageFiles) {
+  const src = read(`src/puzzles/${f}`);
+  if (!/<ArrowPad\b/.test(src)) continue;
+  for (const m of src.matchAll(/\btype:\s*"([a-z0-9]+)"/g)) if (active.has(m[1]!)) padGames.add(m[1]!);
+}
+const hiding = have.filter((t) => DESKTOP_BUTTONS[t]!.mode === "hide").sort();
+check(JSON.stringify([...padGames, "burst"].sort()) === JSON.stringify(hiding), `the hidden pads are the ArrowPad games plus Fission (hidden: ${hiding.join(", ")}; ArrowPad: ${[...padGames].sort().join(", ")})`);
+for (const type of hiding) {
+  const line = DESKTOP_BUTTONS[type]!;
+  if (line.mode !== "hide") continue;
+  const keys = (DESKTOP_KEYS as Record<string, readonly (readonly [string, string])[]>)[type] ?? [];
+  const flat = keys.map((k) => k[0]).join(" ");
+  check(type === "burst" ? /←\s*→/.test(flat) : /←\s*→\s*↑\s*↓/.test(flat), `${type}: the keyboard moves it (key list: ${flat})`);
+  check(line.how.length > 20, `${type}: says how it is played without the pad`);
+  const stage = stageFiles.map((f) => read(`src/puzzles/${f}`)).find((s) => new RegExp(`type:\\s*"${type}"`).test(s)) ?? "";
+  const drags = /useSwipe|onPointerDown/.test(stage);
+  if (line.when === "desktop") check(drags, `${type}: hides in both schemes, so the board itself must take a drag or swipe`);
+  else check(type === "burst" || type === "gravity", `${type}: only Fission and Topsy-Turvy (whose pad is the mouse's only way to move) keep the pad in the Mouse scheme`);
+}
+
+// 3. Phones.
+for (const type of Object.keys(DESKTOP_BUTTONS)) {
+  check(hiddenPadFor(type, null) === null && keyHintsOn(type, null) === false, `${type}: a phone (no scheme) hides nothing and shows no hint`);
+}
+check(hiddenPadFor("maze", "keys") === "arrows" && hiddenPadFor("maze", "mouse") === "arrows", "Labyrinth's pad hides with the keys or the mouse");
+check(hiddenPadFor("gravity", "keys") === "arrows" && hiddenPadFor("gravity", "mouse") === null, "Topsy-Turvy's pad hides with the keys and returns in the Mouse scheme");
+check(hiddenPadFor("burst", "keys") === "pad" && hiddenPadFor("burst", "mouse") === null, "Fission's pad hides with the keys and returns in the Mouse scheme");
+check(hiddenPadFor("sudoku", "keys") === null && hiddenPadFor(undefined, "keys") === null, "a choice pad never hides");
+check(keyHintsOn("sudoku", "keys") && !keyHintsOn("sudoku", "mouse") && !keyHintsOn("maze", "keys") && !keyHintsOn("sudoku", null), "hints show for a keeping game with the keys on, never in the Mouse scheme or for a hidden pad");
+
+// 4. Hints are keys the game has.
+const SOURCE_KEYS: Record<string, { key: string; file: string; pattern: RegExp }[]> = {
+  fillomino: [{ key: "0", file: "src/puzzles/fillomino.tsx", pattern: /key === "0"/ }],
+  letterwheel: [{ key: "Esc", file: "src/puzzles/letterWheel.tsx", pattern: /key === "Escape"/ }],
+};
+function backed(type: string, key: string): boolean {
+  const entry = (DESKTOP_KEYS as Record<string, readonly (readonly [string, string])[]>)[type] ?? [];
+  const flat = entry.map((k) => k[0]).join(" ");
+  if (key === "⌫") return /Backspace|Delete/.test(flat);
+  if (key === "WASD") return /W A S D/.test(flat);
+  if (/^[0-9]$/.test(key)) {
+    for (const m of flat.matchAll(/(\d)–(\d)/g)) if (Number(key) >= Number(m[1]) && Number(key) <= Number(m[2])) return true;
+    if (flat.includes(key)) return true;
+  } else if (flat.split(/[\s/,]+/).includes(key) || flat.includes(key)) return true;
+  const alt = SOURCE_KEYS[type]?.find((s) => s.key === key);
+  return Boolean(alt && alt.pattern.test(read(alt.file)));
+}
+const SAMPLE_TEXT: Record<string, string[]> = {
+  curling: ["↻ In", "↺ Out", "Throw"], homerun: ["Contact", "Power"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
+  mahjong: ["↶ Undo", "⤺ Reset", "⟳ Shuffle −5"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
+  bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
+  minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
+  tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], equation: ["+", "−", "×", "÷", "Next"], kakuro: ["8", "Pencil", "Clear"],
+  measure: ["Fill", "Empty", "Reset"], numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Undo", "Reset"], unblock: ["Undo", "Reset"],
+  letterwheel: ["Submit", "Clear letters", "Shuffle letters"], strikeout: ["Delete", "Solve"], tilegrid: ["Done"], wordhunt: ["Submit"],
+  wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
+};
+for (const [type, texts] of Object.entries(SAMPLE_TEXT)) {
+  const line = desktopButtonsOf(type);
+  check(line?.mode === "keep", `${type}: keeps its pad`);
+  for (const text of texts) {
+    const row = /^[0-9]$/.test(text) || text === "Pencil" || text === "Clear" || text === "Eraser" || text === "⌫" ? (type === "countup" ? "input" : "numbers") : /^[+−×÷]$/.test(text) ? "operators" : "actions";
+    const key = hintFor(type, text, row, 0);
+    if (key) check(backed(type, key), `${type}: the hint "${key}" on "${text}" is a key the game has`);
+  }
+}
+check(hintFor("flood", "Magenta", "colours", 2) === "3" && hintFor("flood", "Blue", "tower", 2) === null, "Colour Flood's pots are hinted 1–5 by place, only in the colours row");
+check(hintFor("sudoku", "4", "numbers", 3) === "4" && hintFor("sudoku", "4", "", 3) === null, "a digit gets its own digit, only in the numbers row (a board cell with the same text gets none)");
+check(hintFor("codeword", "Q", "keypad", 0) === null && hintFor("strikeout", "Q", "keypad", 0) === null, "letter keypads get no hint (the key is the letter)");
+check(hintFor("bridges", "Undo", "actions", 0) === null && hintFor("fences", "Reset", "actions", 1) === null, "buttons with no key get no hint (Island Link, Loopline)");
+
+// 5. On a real DOM.
+const win = new Window();
+const doc = win.document;
+doc.body.innerHTML = `
+  <div id="region">
+    <div data-game-controls="numbers"><button>4</button><button>Pencil</button><button>Clear</button></div>
+    <div data-game-controls="actions"><button>Undo</button><button>Reset</button></div>
+    <div class="board"><button>4</button><button aria-label="Row 1 column 2">Pencil</button></div>
+  </div>`;
+const region = doc.getElementById("region")! as unknown as ParentNode;
+const n = applyKeyHints(region, "sudoku");
+const hints = [...doc.querySelectorAll("[data-key-hint]")].map((b) => `${b.textContent}=${b.getAttribute("data-key-hint")}`).join(" ");
+check(n === 3 && hints === "4=4 Pencil=P Clear=⌫", `sudoku hints land on the numbers row only (${hints})`);
+check(doc.querySelectorAll(".board [data-key-hint]").length === 0 && doc.querySelectorAll('[data-game-controls="actions"] [data-key-hint]').length === 0, "board buttons and Undo / Reset (no key in Box Six) get no hint");
+applyKeyHints(region, "sudoku");
+check(doc.querySelectorAll("[data-key-hint]").length === 3, "applying twice changes nothing");
+clearKeyHints(region);
+check(doc.querySelectorAll("[data-key-hint]").length === 0, "clearKeyHints removes every hint");
+check(applyKeyHints(region, "maze") === 0, "a game with a hidden pad gets no hints");
+doc.body.innerHTML = `<div id="r2"><button data-game-controls="actions">Submit</button><button data-game-controls="actions" disabled>Try</button></div>`;
+const r2 = doc.getElementById("r2")! as unknown as ParentNode;
+check(applyKeyHints(r2, "symscan") === 1 && doc.querySelector("button")!.getAttribute("data-key-hint") === "Enter", "a controls row that is itself a button (Eagle Eye's Submit) gets its hint");
+check(applyKeyHints(r2, "safe") === 1 && doc.querySelectorAll("button")[1]!.getAttribute("data-key-hint") === "Enter", "Safe Cracker's Try (a button that is the row) is hinted Enter");
+
+// 6. The look and the wiring.
+const css = read("src/components/frame/desktop-buttons.css").replace(/\/\*[\s\S]*?\*\//g, "");
+check(/\[data-pad-hidden="arrows"\] \[data-game-controls="arrows"\]/.test(css) && /\[data-pad-hidden="pad"\] \[data-game-controls="pad"\]/.test(css) && /display: none/.test(css), "the hide rules name the arrows pad and Fission's pad only (never an Undo / Reset row)");
+check(/::after/.test(css) && /position: absolute/.test(css) && /pointer-events: none/.test(css) && !/width:|height:|padding:\s*\d+px \d+px 0/.test(css.split("::after")[0] ?? ""), "the hint is an absolute corner badge that takes no taps and gives its button no size");
+check(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(css), "the CSS writes no colour of its own");
+const shell = read("src/components/duel/PhoneShell.tsx");
+check(/hiddenPadFor\(type, scheme\)/.test(shell) && /useKeyHints\(regionRef, type, /.test(shell) && /data-pad-hidden=\{padHidden \?\? undefined\}/.test(shell), "GameLayout wires the hide attribute and the hints from the control scheme");
+
+if (failures.length) {
+  console.error(`FAIL desktop-buttons-check: ${failures.length} failed, ${passes} passed`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`PASS desktop-buttons-check: ${passes} of ${passes} assertions`);

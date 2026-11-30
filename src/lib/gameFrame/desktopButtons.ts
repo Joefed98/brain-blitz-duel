@@ -1,0 +1,116 @@
+/**
+ * On-screen buttons on a computer (stage 2a PR 5, 29 Nov 2026; Joe's decision). Phones and tablets never change: everything here
+ * is gated on the live round's control scheme, which is null outside a computer (GameLayout).
+ *
+ *  - `hide`: a direction-only pad (the four-arrow pad, Fission's ◀ ▶). On a computer the arrow keys (and WASD) do the job, so the
+ *    pad is hidden, but only where the game stays fully playable: `when: "keys"` hides it while the keys are on (the default
+ *    "Keyboard" scheme); in the "Mouse" scheme, which turns the keys off, a game the mouse cannot move alone keeps its pad. `when:
+ *    "desktop"` hides it in both schemes because dragging on the board already moves (Labyrinth, Skid, Heave).
+ *  - `keep`: a choice pad (numbers, Pencil / Clear, Undo / Reset, Putt / Chip...). It stays under the board, unchanged for the mouse,
+ *    and each button the keyboard can press gets a small key hint (a corner badge; the button keeps its size). A button with no key
+ *    gets no hint: input mapping is lib/desktopKeys.ts's, never invented here.
+ *
+ * Every game with on-screen DOM buttons (THUMB_ROW `buttons`) has a line (desktop-buttons-check fails on one without); the table is
+ * printed in docs/design/desktop-buttons.md for Joe. The card games' Undo / Reset / Hint are drawn in the canvas (THUMB_ROW `drawn`)
+ * and are not DOM buttons, so they are out of this list.
+ */
+import type { ControlScheme } from "@/lib/gameControls";
+
+export interface HintRule {
+  /** Matches the button's text or its aria-label. */
+  match?: RegExp;
+  /** The key shown. */
+  key: string;
+  /** Only buttons inside this `data-game-controls` row (every hint is limited to a controls row; board cells never get one). */
+  row?: string;
+  /** The key is the button's place in its row, 1-based (Colour Flood's pots are 1–5 left to right). */
+  nth?: boolean;
+}
+
+export type DesktopButtons =
+  | { mode: "hide"; pad: "arrows" | "pad"; when: "keys" | "desktop"; how: string }
+  | { mode: "keep"; hints: readonly HintRule[]; note?: string };
+
+const Z = { match: /^undo$/i, key: "Z" } as const;
+const R = { match: /^reset$/i, key: "R" } as const;
+const ENTER = (re: RegExp): HintRule => ({ match: re, key: "Enter" });
+/** A digit button's key is its own digit (an empty `key` means "the button's own text", see `hintFor`). */
+const DIGIT = (row: string): HintRule => ({ match: /^[0-9]$/, key: "", row });
+const BACK = (re: RegExp): HintRule => ({ match: re, key: "⌫" });
+
+export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
+  // Direction-only pads: hidden on a computer.
+  burst: { mode: "hide", pad: "pad", when: "keys", how: "← → / A D hold to move, Space fires; the mouse clicks the arena to fire but moves only with the pad, so the Mouse scheme (keys off) keeps it" },
+  maze: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD move; or drag on the board" },
+  gravity: { mode: "hide", pad: "arrows", when: "keys", how: "← → ↑ ↓ / WASD tilt; the pad was its only mouse control, so the Mouse scheme (keys off) keeps it" },
+  iceslide: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD slide; or drag-flick on the board" },
+  push: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD step; or drag-flick on the board" },
+  // Choice pads: kept, with key hints.
+  curling: { mode: "keep", hints: [{ match: /\bIn$/, key: "I" }, { match: /\bOut$/, key: "O" }, ENTER(/^throw$/i)] },
+  homerun: { mode: "keep", hints: [{ match: /^contact/i, key: "C" }, { match: /^power/i, key: "P" }], note: "Contact / Power exist on homerunRev 3 only" },
+  inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, ENTER(/^release$/i), { match: /^drop again$/i, key: "D" }] },
+  mahjong: { mode: "keep", hints: [{ match: /undo$/i, key: "Z" }, { match: /reset$/i, key: "R" }, { match: /shuffle/i, key: "S" }] },
+  minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
+  orbit: { mode: "keep", hints: [{ match: /checkpoint/i, key: "C" }] },
+  pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }] },
+  bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },
+  countup: { mode: "keep", hints: [DIGIT("input"), BACK(/^(delete|⌫|backspace)$/i), ENTER(/^enter$/i)] },
+  spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },
+  symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
+  bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  fillomino: { mode: "keep", hints: [DIGIT("numbers"), { match: /^eraser$/i, key: "0" }] },
+  flood: { mode: "keep", hints: [{ row: "colours", key: "", nth: true }] },
+  minesweeper: { mode: "keep", hints: [{ match: /reveal|flag/i, key: "F" }], note: "F switches between Reveal and Flag" },
+  safe: { mode: "keep", hints: [ENTER(/^try$/i)], note: "the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it" },
+  sudoku: { mode: "keep", hints: [DIGIT("numbers"), { match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)] },
+  tower: { mode: "keep", hints: [Z, R] },
+  trail: { mode: "keep", hints: [Z, R] },
+  tubes: { mode: "keep", hints: [Z, R] },
+  checkout: { mode: "keep", hints: [Z, ENTER(/^throw$/i)] },
+  equation: { mode: "keep", hints: [{ match: /^[+−×÷]$/, key: "" , row: "operators" }, ENTER(/^(next|submit)$/i)] },
+  kakuro: { mode: "keep", hints: [DIGIT("numbers"), { match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)] },
+  measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
+  numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
+  blockparty: { mode: "keep", hints: [Z, R] },
+  laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, Z, R] },
+  unblock: { mode: "keep", hints: [Z, R] },
+  codeword: { mode: "keep", hints: [], note: "the keypad's keys are the letters themselves" },
+  letterwheel: { mode: "keep", hints: [ENTER(/^submit$/i), { match: /^clear/i, key: "Esc" }, { match: /^shuffle/i, key: "Space" }] },
+  strikeout: { mode: "keep", hints: [BACK(/^delete$/i), ENTER(/^solve$/i)], note: "the keypad's keys are the letters themselves" },
+  tilegrid: { mode: "keep", hints: [ENTER(/^done$/i)] },
+  wordhunt: { mode: "keep", hints: [ENTER(/^submit$/i)] },
+  wordsearch: { mode: "keep", hints: [ENTER(/^done$/i)] },
+  wordslide: { mode: "keep", hints: [Z, R] },
+  wordsmith: { mode: "keep", hints: [ENTER(/^enter$/i), { match: /^clear$/i, key: "Esc" }] },
+};
+
+export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {
+  return type ? (DESKTOP_BUTTONS[type] ?? null) : null;
+}
+
+/** The pad to hide for this game under this scheme, or null. `scheme` is null off a computer (phones, tablets, demos). */
+export function hiddenPadFor(type: string | undefined, scheme: ControlScheme | null): "arrows" | "pad" | null {
+  if (!scheme) return null;
+  const line = desktopButtonsOf(type);
+  if (!line || line.mode !== "hide") return null;
+  if (line.when === "keys" && scheme !== "keys") return null;
+  return line.pad;
+}
+
+/** Whether key hints show: a computer with the keys on. */
+export function keyHintsOn(type: string | undefined, scheme: ControlScheme | null): boolean {
+  return scheme === "keys" && desktopButtonsOf(type)?.mode === "keep";
+}
+
+/** The key for one button, or null. `text` is its text or aria-label, `row` its `data-game-controls` row, `index` its place in that row. */
+export function hintFor(type: string | undefined, text: string, row: string, index: number): string | null {
+  const line = desktopButtonsOf(type);
+  if (!line || line.mode !== "keep") return null;
+  for (const rule of line.hints) {
+    if (rule.row !== undefined && rule.row !== row) continue;
+    if (rule.nth) return String(index + 1);
+    if (rule.match && rule.match.test(text)) return rule.key === "" ? text : rule.key;
+  }
+  return null;
+}
