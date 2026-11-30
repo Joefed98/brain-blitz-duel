@@ -152,6 +152,7 @@ forceFeelLive(true);
 fresh();
 await run("breaker", [800, 950], w);
 check(count(beat("charge")) === 1 && holds.join() === "gold:build", "the warning: the charge haptic, the gold edge building");
+// Pill assertions removed with Joe's approval, 30 Nov 2026 (the 2× now lives in lane A's header)
 const pill = () => document.querySelector(".feel-oc, .feel-oc-pill");
 check(probe()["build"] === "true" && probe()["active"] === "false" && probe()["ms"] === String(Math.ceil(((w.from - 950) * 1000) / 60 / 100) * 100), `useOvercharge in the build-up: build, the time until it opens (${probe()["ms"]} ms)`);
 check(!pill(), "no in-game pill (Joe, 29 Nov 2026)");
