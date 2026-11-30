@@ -69,8 +69,9 @@
 }
 
 /*
- * The crackle (lib/feel/crackle.ts): thin jagged strikes, bright, with a strong glow, each flickered once by the
- * component; ×12 (gold) a touch thicker and brighter.
+ * The crackle (lib/feel/crackle.ts), the one for the whole app: matched to the Championship trophy's (30 Nov 2026, Joe):
+ * fine, jagged, branching strikes with a bright near-white core in a tight glow of their colour; each flickered once by
+ * the component; ×12 (gold) a touch brighter.
  */
 .feel-crackle {
   position: absolute;
@@ -83,34 +84,35 @@
 }
 .feel-strike {
   opacity: 0;
-  filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor);
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
 }
 .feel-strike-glow,
 .feel-strike-core {
   fill: none;
-  stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .feel-strike-glow {
-  stroke-width: 7;
-  opacity: 0.32;
+  stroke: currentColor;
+  stroke-width: 4;
+  opacity: 0.4;
 }
 .feel-strike-glow[data-branch] {
-  stroke-width: 4;
+  stroke-width: 2.6;
 }
 .feel-strike-core {
-  stroke-width: 2;
+  stroke: color-mix(in srgb, var(--jz-white) 82%, currentColor);
+  stroke-width: 1.5;
 }
 .feel-strike-core[data-branch] {
-  stroke-width: 1.3;
+  stroke-width: 1;
 }
 .feel-crackle[data-tone="gold"] .feel-strike-glow {
-  stroke-width: 9;
-  opacity: 0.38;
+  stroke-width: 5;
+  opacity: 0.45;
 }
 .feel-crackle[data-tone="gold"] .feel-strike-core {
-  stroke-width: 2.4;
+  stroke-width: 1.8;
 }
 
 /*
@@ -169,6 +171,139 @@
     -1.5px -1.5px 0 var(--jz-bg),
     0 3px 0 var(--jz-bg),
     0 0 18px color-mix(in srgb, var(--jz-bg) 85%, transparent);
+}
+
+/*
+ * The callouts by level (Joe, 30 Nov 2026): a rising energy scale, classy, never cartoonish; styled by level, never by
+ * word (the words may be renamed). The dark outline above stays on every level, so each reads over any board.
+ *  1. cool cyan, a soft glow, calm;
+ *  2. bright white-cyan, a faint shimmer of current running once along the letters;
+ *  3. hot orange-gold, overheating: a molten gradient, a gentle heat shimmer, a few embers lifting off the word;
+ *  4. bright yellow-white, fine branching crackle off the letters (lib/feel/crackle.ts, the trophy's look) and one
+ *     quick flash.
+ * Reduced motion: each level's colours only, nothing moves.
+ */
+.feel-callout-word {
+  position: relative;
+}
+.feel-callout[data-level="1"] .feel-callout-word {
+  color: var(--jz-cyan);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--jz-cyan) 45%, transparent));
+}
+.feel-callout[data-level="2"] .feel-callout-word {
+  color: color-mix(in srgb, var(--jz-white) 72%, var(--jz-cyan));
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--jz-cyan) 60%, transparent));
+}
+.feel-callout[data-level="2"] .feel-callout-word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(100deg, transparent 38%, color-mix(in srgb, var(--jz-white) 90%, transparent) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: feel-callout-current 0.8s ease-in-out 0.15s 1 both;
+}
+.feel-callout[data-level="3"] .feel-callout-word {
+  color: var(--jz-heat);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--jz-heat) 70%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--jz-red) 35%, transparent));
+  animation: feel-callout-heat 0.42s ease-in-out 0.15s 2 alternate both;
+}
+.feel-callout[data-level="3"] .feel-callout-word::after {
+  /* The molten face: white-hot at the top, gold, then orange into a red glow at the foot. */
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-white) 70%, var(--jz-gold)) 8%, var(--jz-gold) 38%, var(--jz-heat) 70%, color-mix(in srgb, var(--jz-heat) 65%, var(--jz-red)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.feel-callout[data-level="4"] .feel-callout-word {
+  color: color-mix(in srgb, var(--jz-white) 45%, var(--jz-gold));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--jz-white) 70%, transparent)) drop-shadow(0 0 10px color-mix(in srgb, var(--jz-gold) 80%, transparent)) drop-shadow(0 0 22px color-mix(in srgb, var(--jz-gold) 40%, transparent));
+}
+.feel-callout[data-level="4"] .feel-callout-word::after {
+  /* The charged face: a white-hot band through the middle of the letters, bright yellow above and below. */
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-white) 30%, var(--jz-gold)) 8%, var(--jz-white) 46%, var(--jz-white) 56%, color-mix(in srgb, var(--jz-white) 20%, var(--jz-gold)) 94%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+}
+.feel-callout-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.feel-callout-embers i {
+  position: absolute;
+  left: var(--x);
+  top: 0.1em;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--jz-white) 85%, var(--jz-gold)) 0 30%, var(--jz-heat) 55%, transparent 72%);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--jz-heat) 80%, transparent);
+  opacity: 0;
+  animation: feel-callout-ember 0.9s ease-out var(--d) 1 both;
+}
+.feel-callout-crackle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--jz-gold);
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
+}
+.feel-callout-flash {
+  position: absolute;
+  inset: -0.35em -0.6em;
+  border-radius: var(--jz-round);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-white) 75%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: feel-callout-flash 0.2s ease-out 0.1s 1 both;
+}
+@keyframes feel-callout-current {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@keyframes feel-callout-heat {
+  from { transform: skewX(-0.7deg) translateY(0.01em); }
+  to { transform: skewX(0.7deg) translateY(-0.01em); }
+}
+@keyframes feel-callout-ember {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), calc(-1 * var(--rise))) scale(0.6); }
+}
+@keyframes feel-callout-flash {
+  0% { opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feel-callout-embers,
+  .feel-callout-crackle,
+  .feel-callout-flash,
+  .feel-callout[data-level="2"] .feel-callout-word::after {
+    display: none;
+  }
+  .feel-callout[data-level="3"] .feel-callout-word,
+  .feel-callout-embers i,
+  .feel-callout-flash {
+    animation: none;
+  }
 }
 
 /*
