@@ -22,6 +22,8 @@ import { SeasonNotice } from "@/components/seasons/SeasonNotice";
 import type { ThemeSkin } from "@/lib/theme";
 import { OfflineBanner } from "@/components/offline/OfflineBanner";
 import { AppRail } from "@/components/app/AppRail";
+import { ScoreFrameContext } from "@/components/frame/ScoreBug";
+import { scoreModeOf } from "@/lib/gameFrame/scoreBug";
 import { ArenaGamePanel, FrameMe, PhoneStatus } from "./ArenaGamePanel";
 import { ArenaScreenTools } from "./ArenaScreenTools";
 import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
@@ -307,23 +309,27 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
           arenaMount.mount,
         )
       : null;
+  // The score bug (stage 2a PR 2; components/frame/ScoreBug.tsx): the round's game and mode, for the header's block and the arena panel's.
+  const scoreFrame = useMemo(() => (frame ? { type, arcade, mode: scoreModeOf(label) } : null), [frame, type, arcade, label]);
   return (
-    <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
-      {header}
-      {panel}
-      {!arcade && type ? (
-        <GoalLine type={type}>
-          {beforeGame}
-          {stage}
-        </GoalLine>
-      ) : (
-        <>
-          {beforeGame}
-          {stage}
-        </>
-      )}
-      <GameLayoutDevOverlay />
-    </div>
+    <ScoreFrameContext.Provider value={scoreFrame}>
+      <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
+        {header}
+        {panel}
+        {!arcade && type ? (
+          <GoalLine type={type}>
+            {beforeGame}
+            {stage}
+          </GoalLine>
+        ) : (
+          <>
+            {beforeGame}
+            {stage}
+          </>
+        )}
+        <GameLayoutDevOverlay />
+      </div>
+    </ScoreFrameContext.Provider>
   );
 }
 
