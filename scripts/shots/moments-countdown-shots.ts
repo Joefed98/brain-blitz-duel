@@ -96,12 +96,12 @@ try {
         });
         await page.screenshot({ path: name(`count-${frame}`) });
       }
-      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120, 300 and 700 ms of its life (no surge on a normal round; the edge flash is the green band).
+      // GO: elapsed 33.0 s. The release's timer fires; its layer is shot at 120, 300, 700 and 1000 ms of its life (no surge on a normal round; the edge flash is the green band).
       await page.clock.runFor(705); // elapsed 33.005 s: GO fires, and its removal timers (280 and 480 ms on) have not
       if (process.env.SHOTS_DEBUG) console.log(await page.evaluate(() => ({ layers: document.querySelectorAll("[data-go-release]").length, count: document.querySelector(".intro-countdown-number")?.textContent, surge: document.querySelectorAll(".jz-surge").length, elapsed: Date.now() - Date.parse((window as unknown as { __harness: { room: { duel: { phase_started_at: string } } } }).__harness.room.duel.phase_started_at) })));
       if (rich) {
         await page.locator("[data-go-release]").waitFor({ timeout: 5_000 });
-        for (const ms of REDUCED ? [100] : [120, 300, 700]) {
+        for (const ms of REDUCED ? [100] : [120, 300, 700, 1000]) {
           // From 700 ms the word is gone and lane C's green edge flash (its own WAAPI animation, started at GO) is half faded (the word's out transition starts at
           // 280 ms), the bolt's burst is long finished.
           if (ms >= 700) await page.evaluate(() => document.querySelector("[data-go-release]")?.setAttribute("data-phase", "2"));
