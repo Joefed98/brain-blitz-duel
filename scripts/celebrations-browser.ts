@@ -49,6 +49,10 @@
  *    Changed with Joe's approval, 29 Nov 2026 (routine consequence of #500's lobby fix): only "lobby3" re-recorded with
  *    --record-off: the room-code row gains flex-wrap and data-lobby-code-row, its code loses min-w-0; every other entry
  *    byte-identical.
+ *    Changed with Joe's approval, 30 Nov 2026 (S5 lane E, PR C): "podium", "standings" and "final2" re-recorded with
+ *    --record-off: the podium draws each place's Blender block with the total alone in its panel (data-pod-block,
+ *    data-pod-render), the standings' 1st, 2nd and 3rd medals draw their render (data-medal-render) and each award's
+ *    card draws its medallion (data-award-art); "lobby3", "reveal150" and "home" are byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.

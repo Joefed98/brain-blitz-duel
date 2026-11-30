@@ -2,3 +2,4 @@
 export { Badge, BADGE_NAMES, Emblem, emblemLabel, MedalArt, TIER_NAMES, Trophy, TROPHY_NAMES, TROPHY_SIZES } from "./Art";
 export type { BadgeKind, MedalMetal, Metal, Tier, TrophyKind } from "./markup";
 export { Captain, CAPTAIN_ART, type CaptainPose } from "./Captain";
+export { PodiumBlock } from "./PodiumBlock";
