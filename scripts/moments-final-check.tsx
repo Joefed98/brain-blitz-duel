@@ -7,9 +7,11 @@
  *  2. The pip strip: one pip a round, played ones filled, this round ringed, the last pip bigger and, on the final round, gold;
  *     decorative; nothing under two rounds; static CSS (no keyframes, tokens only).
  *  3. RoundPips: the last round's pip is drawn bigger by a transform (never wider in the layout), only with the rich moments on.
- *  4. RoundIntro's wiring: `final` is the room's last round and never practice; the full GO surge is for it ALONE (`useGoRelease`
- *     is given `final`, a normal round's GO never surges: moments-countdown-check proves the surge itself); its header says
- *     "Final round" in the place of "Round n of N"; the round title carries the strip.
+ *  4. The wiring: `final` is the room's last round and never practice; NO round has a surge (Joe, 30 Nov 2026): the final
+ *     round's GO is the same green edge flash with a bigger bolt burst (`useGoRelease` is given `final`); the intro header says
+ *     "Final round" and the in-round header "FINAL ROUND" in gold, in the place of "Round n of N"; the round title carries the strip.
+ *  5. The signal other lanes hook (finalRound.ts): `isFinalRound`, `finalRoundActive` / `subscribeFinalRound` and `<html data-final-round>`,
+ *     set by the room route from the final round's title through its reveal and cleared with it.
  *
  *   bun scripts/moments-final-check.tsx
  */
@@ -23,6 +25,8 @@ Object.assign(globalThis, { window: win, document: win.document, HTMLElement: wi
 const { CountdownCharge } = await import("../src/components/moments/CountdownCharge");
 const { RoundStrip } = await import("../src/components/moments/RoundStrip");
 const { RoundPips } = await import("../src/components/duel/RoundPips");
+const { isFinalRound, finalRoundActive, setFinalRoundActive, subscribeFinalRound } = await import("../src/components/moments/finalRound");
+const { FinalRoundTag } = await import("../src/components/moments/FinalRoundTag");
 
 let passes = 0;
 const failures: string[] = [];
@@ -73,13 +77,40 @@ check((pips.match(/scale\(1\.5\)/g) ?? []).length === 1 && (pips.match(/h-2 w-2/
 
 // 4. The wiring.
 const intro = read("src/components/duel/RoundIntro.tsx");
-check(/const final = !practice && round >= totalRounds;/.test(intro), "the final round is the room's last round, never practice");
-check(/useGoRelease\(counting, startedAt, rich, final\)/.test(intro), "the full GO surge is given to the final round alone");
+check(/const final = !practice && isFinalRound\(round, totalRounds\);/.test(intro), "the final round is the room's last round, never practice");
+check(/useGoRelease\(counting, startedAt, rich, final\)/.test(intro), "the final round alone is told to make GO's bolt burst bigger");
 check(/<CountdownCharge secondsLeft=\{secondsLeft\} rich=\{rich\} final=\{final\} \/>/.test(intro), "the countdown is told it is the final round");
 check(/final && rich \? <span className="intro-final-tag"[^>]*>Final round<\/span> : `Round \$\{round\} of \$\{totalRounds\}`/.test(intro), "the intro header says \"Final round\" in the place of \"Round n of N\"");
 const go = read("src/components/moments/useGoRelease.ts");
-check(/releaseGo\(\{ surge: withSurge \}\)/.test(go) && /withSurge = false/.test(go), "a release surges only when asked (the default is no surge)");
+check(/releaseGo\(\{ final \}\)/.test(go) && /final = false/.test(go) && !/surge/.test(go.replace(/\/\*[\s\S]*?\*\//g, "")), "a release enlarges the burst only when asked, and nothing in it surges");
+const goSrc = read("src/components/moments/goRelease.ts").replace(/\/\*[\s\S]*?\*\//g, "");
+check(!/surge|@\/design\/motifs/.test(goSrc), "GO's code has no surge at all");
 check(/\{rich \? <RoundStrip round=\{round\} totalRounds=\{totalRounds\} \/> : null\}/.test(read("src/components/duel/RoundTitle.tsx")), "the round title draws the strip with the rich moments");
+
+// 5. The signal.
+check(isFinalRound(6, 6) && isFinalRound(7, 6) && !isFinalRound(5, 6) && !isFinalRound(0, 6) && isFinalRound(1, 1) && !isFinalRound(1, 0), "isFinalRound: true on the last round (and past it), false before it, never on round 0");
+let heard = 0;
+const off = subscribeFinalRound(() => heard++);
+check(!finalRoundActive() && !document.documentElement.hasAttribute("data-final-round"), "the signal starts off, with no attribute");
+setFinalRoundActive(true);
+check(finalRoundActive() && document.documentElement.hasAttribute("data-final-round") && heard === 1, "on: the signal, <html data-final-round> and one notice");
+setFinalRoundActive(true);
+check(heard === 1, "a repeat is not heard again");
+setFinalRoundActive(false);
+check(!finalRoundActive() && !document.documentElement.hasAttribute("data-final-round") && heard === 2, "off: the signal, the attribute and one notice");
+off();
+setFinalRoundActive(true);
+check(heard === 2, "an unsubscribed listener hears nothing");
+setFinalRoundActive(false);
+const route = read("src/routes/duel.$code.tsx");
+check(/isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\) &&\s*\(phase === "round_title" \|\| phase === "intro" \|\| phase === "puzzle" \|\| phase === "reveal"\)/.test(route) && /setFinalRoundActive\(finalNow\);\s*return \(\) => setFinalRoundActive\(false\);/.test(route), "the room route sets the signal from the final round's title through its reveal and clears it on leaving");
+check(/duel\?\.status === "in_progress"/.test(route.slice(route.indexOf("const finalNow"), route.indexOf("const finalNow") + 200)), "never outside a room in progress (the lobby, the finish)");
+check(/label=\{richMoments && isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\) \? <FinalRoundTag \/> : `Round \$\{round\} of/.test(route), "the in-round header's label is the gold tag on the final round (the rich moments), else \"Round n of N\" exactly as before");
+const tagHtml = renderToStaticMarkup(<FinalRoundTag />);
+check(/>FINAL ROUND</.test(tagHtml) && tagHtml.length < 120, "the tag reads FINAL ROUND");
+const tagCss = strip(read("src/components/moments/roundStrip.css"));
+check(/\.final-round-tag \{[^}]*--jz-gold-ink[^}]*\}/.test(tagCss), "FINAL ROUND is gold");
+check(/html\[data-final-round\] \[data-game-frame-header\][^{]*\{[^}]*box-shadow:\s*0 1px 0 /.test(tagCss), "a fine gold line under the header for the whole round: a box-shadow, so no layout moves");
 
 console.log(`${failures.length ? "FAIL" : "PASS"} moments-final-check: ${passes} checks passed, ${failures.length} failed`);
 process.exit(failures.length ? 1 : 0);

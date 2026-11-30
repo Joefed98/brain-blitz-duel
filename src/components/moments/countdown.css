@@ -132,6 +132,11 @@
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
 }
+/* The final round's GO (PR 4): the same GO, the bolt bursting bigger (and the same 380 ms). No surge, the same green edge. */
+.go-release[data-final][data-phase="1"] .go-release-bolt,
+.go-release[data-final][data-phase="2"] .go-release-bolt {
+  transform: translate(-50%, -50%) scale(2.6);
+}
 /* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
    fixed white (--jz-white turns dark on the light theme). */
 .go-release-word {

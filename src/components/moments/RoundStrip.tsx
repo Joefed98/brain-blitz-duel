@@ -1,3 +1,4 @@
+import { isFinalRound } from "./finalRound";
 import "./roundStrip.css";
 
 /**
@@ -9,7 +10,7 @@ import "./roundStrip.css";
 export function RoundStrip({ round, totalRounds }: { round: number; totalRounds: number }) {
   if (totalRounds < 2) return null;
   return (
-    <span className="round-strip" data-round-strip="" data-final={round >= totalRounds ? "" : undefined} aria-hidden="true">
+    <span className="round-strip" data-round-strip="" data-final={isFinalRound(round, totalRounds) ? "" : undefined} aria-hidden="true">
       {Array.from({ length: totalRounds }, (_, i) => {
         const n = i + 1;
         const state = n < round ? "done" : n === round ? "now" : "next";

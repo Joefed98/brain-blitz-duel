@@ -1,4 +1,5 @@
 import { useRichMoments } from "@/components/fx/useMomentEnter";
+import { isFinalRound } from "@/components/moments/finalRound";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
 
 interface RoundPipsProps {
@@ -31,7 +32,7 @@ export function RoundPips({ currentRound, outcomes, totalRounds = TOTAL_ROUNDS }
                 : round === currentRound
                   ? "border-primary"
                   : "border-border";
-        const last = rich && round === totalRounds && totalRounds > 1;
+        const last = rich && round === totalRounds && isFinalRound(round, totalRounds) && totalRounds > 1;
         return (
           <span
             key={round}

@@ -36,3 +36,16 @@
   color: var(--jz-gold-ink);
   font-weight: var(--jz-weight-bold);
 }
+
+/* The in-round header (the game frame's context line, FinalRoundTag): gold and bold, and a fine gold line under the header for
+   the whole final round (lane B's own css reaching the frame's header by its attribute: a box-shadow, so no layout moves;
+   `html[data-final-round]` is set while the room plays its final round, finalRound.ts). */
+.final-round-tag {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.04em;
+}
+html[data-final-round] [data-game-frame-header],
+html[data-final-round] .round-intro > .intro-header {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--jz-gold-ink) 70%, transparent);
+}

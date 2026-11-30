@@ -43,6 +43,7 @@ import { countdownStrike, goStrike } from "@/lib/fx/celebrations";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import "@/components/moments/roundStrip.css";
+import { isFinalRound } from "@/components/moments/finalRound";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";
@@ -216,7 +217,7 @@ export function RoundIntro({
   // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
   const rich = useRichMoments();
   // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
-  const final = !practice && round >= totalRounds;
+  const final = !practice && isFinalRound(round, totalRounds);
   useGoRelease(counting, startedAt, rich, final);
 
   // Rooms preload in starting/round_title; practice keeps its existing entry point.

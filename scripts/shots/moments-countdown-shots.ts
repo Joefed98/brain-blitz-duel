@@ -5,10 +5,11 @@
  * `--tag=before` and in the branch with `--tag=after`.
  *
  *   bun scripts/shots/moments-countdown-shots.ts --tag=after [--out=.shots/moments-countdown]
- *     [--sizes=375x667,390x844,1366x768,1920x1080] [--themes=dark,light] [--reduced] [--round=6] [--title]
+ *     [--sizes=375x667,390x844,1366x768,1920x1080] [--themes=dark,light] [--reduced] [--round=6] [--title|--play]
  *
  * `--round=N` plays the intro of round N of 6 (6 is the final round: crackling bolt, heavier rings, the full GO surge, "Final
- * round" in the header); `--title` shoots that round's title screen with its pip strip instead of the countdown (PR 4).
+ * round" in the header); `--title` shoots that round's title screen with its pip strip, and `--play` its live round (the in-round header: gold
+ * "FINAL ROUND" and the fine gold line on the final round), instead of the countdown (PR 4).
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium, type Page } from "playwright";
@@ -29,12 +30,13 @@ const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
 const ROUND = Number(arg("round") ?? 1);
 const TITLE = process.argv.includes("--title");
+const PLAY = process.argv.includes("--play");
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 mkdirSync(OUT, { recursive: true });
 
 const PUZZLE = splitPuzzle(withSeededRandom(41, () => generatePuzzle("sudoku"))).pub as PuzzleData;
 const iso = (ms: number) => new Date(ms).toISOString();
-function room(startedAt: number, phase: "intro" | "round_title" = "intro") {
+function room(startedAt: number, phase: "intro" | "round_title" | "puzzle" = "intro") {
   const player = (slot: number, name: string) => ({
     id: `p${slot}`, duel_id: "duel-count", player_slot: slot, display_name: name, user_id: `u${slot}`, ready_round: ROUND,
     intro_ready_round: ROUND, muted_by_host: false, last_reaction_at: null, last_seen_at: iso(startedAt), status: "active", joined_at: iso(startedAt - 60_000),
@@ -69,12 +71,12 @@ try {
           localStorage.setItem(r.key, "1");
           if (r.theme === "light") document.documentElement?.setAttribute("data-theme", "light");
         },
-        { room: room(Date.now() + 600_000, TITLE ? "round_title" : "intro"), key: ONBOARDING_KEY, theme },
+        { room: room(Date.now() + 600_000, TITLE ? "round_title" : PLAY ? "puzzle" : "intro"), key: ONBOARDING_KEY, theme },
       );
       const page = await context.newPage();
       await page.clock.install();
       await page.goto(`${server.origin}/safe-area.html?mode=room`, { timeout: 180_000 });
-      await page.locator(TITLE ? ".duel-start-screen" : ".round-intro").waitFor({ timeout: 120_000 });
+      await page.locator(TITLE ? ".duel-start-screen" : PLAY ? "[data-game-region]" : ".round-intro").waitFor({ timeout: 120_000 });
       if (theme === "light") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
       const now = await page.evaluate(() => Date.now());
       await page.clock.pauseAt(now + 500);
@@ -86,6 +88,21 @@ try {
         });
       }, now + 500 - 29_900);
       const name = (frame: string) => `${OUT}/${w}x${h}-${theme}${REDUCED ? "-reduced" : ""}-${frame}.png`;
+      if (PLAY) {
+        // The live round, 6 s in: the frame's header (the gold tag and the line on the final round).
+        await page.evaluate((at) => {
+          const hh = (window as unknown as { __harness: { update: (f: (r: { duel: { phase_started_at: string } }) => void) => void } }).__harness;
+          hh.update((r) => {
+            r.duel.phase_started_at = new Date(at).toISOString();
+          });
+        }, now + 500 - 6_000);
+        await page.clock.runFor(600);
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: name(`play-${ROUND}`) });
+        console.log(`${w}x${h} ${theme}${REDUCED ? " reduced" : ""}: round ${ROUND} play`);
+        await context.close();
+        continue;
+      }
       if (TITLE) {
         // The title (3 s from phase_started_at): shot 1.9 s in, the heading and the category line shown.
         await page.evaluate((at) => {

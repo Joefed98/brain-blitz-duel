@@ -1,4 +1,3 @@
-import { surge } from "@/design/motifs";
 import { goEdgeFlash } from "./goEdgeFlash";
 
 /**
@@ -11,10 +10,10 @@ import { goEdgeFlash } from "./goEdgeFlash";
  * on the shared clock; nothing waits for this) and never takes a tap (`pointer-events: none`). Plain DOM like `surge()`:
  * no React, no frame loop.
  *
- * No full-screen flash on a normal round (Joe, 29 Nov 2026: the game stays visible throughout). The motifs' gold surge
- * is the final round's alone (`releaseGo({ surge: true })`, PR 4), so that moment is bigger. Flash safety (WCAG 2.3.1):
- * RoundIntro's `goStrike` (lane C, a soft brightening) fires at the same instant, and the surge refuses a second flash
- * within a second, so a round has at most one flash.
+ * No full-screen flash on ANY round (Joe, 29 Nov 2026: the game stays visible throughout; 30 Nov 2026: the final round's GO is
+ * the same green edge flash, no surge). The final round's GO differs in one thing only: a bigger bolt burst (`final`, PR 4;
+ * the intensity of the final round builds through the round instead, see finalRound.ts). Flash safety (WCAG 2.3.1):
+ * RoundIntro's `goStrike` (lane C, a soft brightening) fires at the same instant, so a round has one soft flash.
  */
 export const GO_IN_MS = 110;
 export const GO_HOLD_MS = 280;
@@ -66,14 +65,12 @@ function clear() {
 }
 
 export interface GoOptions {
-  /** The motifs' full-screen gold surge: the final round's alone (default: none, the game stays visible). */
-  surge?: boolean;
-  /** The clock `surge()` reads (tests). */
-  now?: number;
+  /** The room's final round: the same GO with a bigger bolt burst (no surge, the same green edge flash). */
+  final?: boolean;
 }
 
 /** Releases GO: the bolt's burst, the word and the green edge flash. Safe to call more than once (a second call restarts it). */
-export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOptions = {}): boolean {
+export function releaseGo({ final = false }: GoOptions = {}): boolean {
   if (typeof document === "undefined") return false;
   clear();
   const a = anchor ?? fallbackAnchor();
@@ -83,6 +80,7 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
   el.setAttribute("aria-hidden", "true");
   el.setAttribute("data-go-release", "");
   el.setAttribute("data-phase", "0");
+  if (final) el.setAttribute("data-final", "");
   el.style.setProperty("--go-stage", `${a.stage.size}px`);
   const at = (cx: number, cy: number) => `left:${cx}px;top:${cy}px`;
   el.innerHTML =
@@ -99,7 +97,6 @@ export function releaseGo({ surge: withSurge = false, now = Date.now() }: GoOpti
     setTimeout(() => el.setAttribute("data-phase", "2"), GO_HOLD_MS),
     setTimeout(clear, GO_TOTAL_MS),
   );
-  if (withSurge) surge(now);
   return true;
 }
 

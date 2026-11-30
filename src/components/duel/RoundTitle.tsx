@@ -15,6 +15,7 @@ import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundStrip } from "@/components/moments/RoundStrip";
+import { isFinalRound } from "@/components/moments/finalRound";
 
 /** Room-only, shell-free title; presentation and cues use the shared clock. */
 export function RoundTitle({
@@ -32,7 +33,7 @@ export function RoundTitle({
   const categoryLine = useRef<HTMLParagraphElement>(null);
   // Registry category is the draw category, independent of engine implementation.
   const category = puzzleDef(type).category;
-  const final = round >= totalRounds;
+  const final = isFinalRound(round, totalRounds);
   const moment = useMemo(() => roundMomentSpec(round, totalRounds), [round, totalRounds]);
   const elapsed = useMomentElapsed(startedAt);
   // The effects pass (15 Nov 2026): the round's numeral, large and faint behind the title (decorative; the title says it).
