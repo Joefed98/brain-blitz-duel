@@ -78,6 +78,19 @@
   transform: scale(1);
 }
 
+/* The final round (PR 4): heavier gold rings (lit ones thicker and a touch larger) and a wider, stronger halo; the bolt also
+   crackles from the first second (CountdownCharge). Static: opacity and stroke only, nothing moves. */
+.countdown-stage[data-final] .countdown-ring {
+  stroke-width: 1.4;
+}
+.countdown-stage[data-final] .countdown-ring[data-lit] {
+  transform: scale(1.03);
+}
+.countdown-stage[data-final] .countdown-halo {
+  width: 100%;
+  opacity: calc(0.35 + var(--countdown-level, 0) * 0.65);
+}
+
 /* GO! hides the number the moment it appears (goRelease.ts sets the attribute), so nothing of it shows behind the word. */
 .countdown-digit[data-go-hidden] {
   visibility: hidden;
@@ -118,6 +131,11 @@
   transition:
     opacity 380ms ease-in,
     transform 380ms var(--jz-ease-out);
+}
+/* The final round's GO (PR 4): the same GO, the bolt bursting bigger (and the same 380 ms). No surge, the same green edge. */
+.go-release[data-final][data-phase="1"] .go-release-bolt,
+.go-release[data-final][data-phase="2"] .go-release-bolt {
+  transform: translate(-50%, -50%) scale(2.6);
 }
 /* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
    fixed white (--jz-white turns dark on the light theme). */
