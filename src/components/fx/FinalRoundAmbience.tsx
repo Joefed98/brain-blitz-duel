@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { arenaFrame, canvasRatio, cancelArenaFrame } from "@/lib/battery";
-import { emberAt, emberCap, emberGap, finalRound, inClear, newEmber, subscribeFinalRound, type Ember, type Rect } from "@/lib/feel/finalRound";
+import { emberAt, emberCap, emberGap, emberLanes, finalRound, inClear, newEmber, subscribeFinalRound, type Ember, type EmberLanes, type Rect } from "@/lib/feel/finalRound";
 import { feelLive } from "@/lib/feel/live";
 import { pilotLook } from "@/lib/feel/pilot";
 import { FEEL_TIMINGS } from "@/lib/feel/timings";
@@ -13,9 +13,10 @@ import { prefersReducedMotion } from "@/lib/motion";
  * The final round's ambience (lane C, Joe 30 Nov 2026; lib/feel/finalRound.ts has the rules and lane B's signal): two
  * fixed canvases over the window, pointer-events none, in the markup only while a live final round is on screen.
  *
- *  - The spotlight: the scrim's colour at FEEL_TIMINGS.finalRound.spotlightDark at the scene's outer corners, easing to
- *    nothing towards the play area, with the play area itself (every `[data-game-arena]`, softened over
- *    spotlightFeatherPx) and the header cut out: no play element is ever darkened. Painted once per size, never per frame.
+ *  - The spotlight: everything outside the play area falls away to FEEL_TIMINGS.finalRound.spotlightSurround of the
+ *    scrim, deepening to spotlightDark at the scene's outer corners, with the play area itself (every
+ *    `[data-game-arena]`, its edge softened outwards over spotlightFeatherPx) and the header cut out: no play element is
+ *    ever darkened. Painted once per size, never per frame.
  *  - The embers: a few soft gold sparks rising from the screen's bottom edge on the battery-aware frame loop
  *    (lib/battery.ts arenaFrame), at most emberCap at once, never drawn over the header or the game's own scoreboard rows.
  *    Reduced motion: a few still, faint glints, drawn once.
@@ -54,9 +55,11 @@ function emberSprite(): HTMLCanvasElement | null {
   const gold = token("--jz-gold") || "gold";
   const core = token("--jz-white") || "white";
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  // A warm halo that reads against dark boards: a hot centre into gold, a long soft gold falloff.
   grad.addColorStop(0, core);
-  grad.addColorStop(0.12, gold);
-  grad.addColorStop(0.35, gold);
+  grad.addColorStop(0.1, gold);
+  grad.addColorStop(0.3, gold);
+  grad.addColorStop(0.62, "transparent");
   grad.addColorStop(1, "transparent");
   g.fillStyle = grad;
   g.globalAlpha = 1;
@@ -92,19 +95,30 @@ export function paintSpotlight(c: HTMLCanvasElement): void {
         return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
       })
     : stage;
+  // The scene is everything below the header, to the window's bottom edge (the strip under the stage included).
+  const header0 = boxOf(document.querySelector("[data-game-frame-header]"));
+  const top = header0 ? header0.y + header0.h : stage.y;
+  const scene: Box = { x: 0, y: top, w: window.innerWidth, h: window.innerHeight - top };
   const cx = play.x + play.w / 2;
   const cy = play.y + play.h / 2;
   const inner = Math.min(play.w, play.h) / 2;
-  const outer = Math.hypot(Math.max(cx - stage.x, stage.x + stage.w - cx), Math.max(cy - stage.y, stage.y + stage.h - cy));
-  const grad = ctx.createRadialGradient(cx, cy, inner, cx, cy, Math.max(inner + 1, outer));
+  const outer = Math.hypot(Math.max(cx - scene.x, scene.x + scene.w - cx), Math.max(cy - scene.y, scene.y + scene.h - cy));
   const scrim = token("--jz-scrim") || "black";
+  // The surround: the whole scene outside the play area falls away evenly (so even narrow margins read)…
+  ctx.save();
+  ctx.globalAlpha = T.spotlightSurround;
+  ctx.fillStyle = scrim;
+  ctx.fillRect(scene.x, scene.y, scene.w, scene.h);
+  ctx.restore();
+  // …and deepens towards the scene's outer corners, like stadium lights on the pitch.
+  const grad = ctx.createRadialGradient(cx, cy, inner, cx, cy, Math.max(inner + 1, outer));
   grad.addColorStop(0, "transparent");
-  grad.addColorStop(0.55, "transparent");
+  grad.addColorStop(0.35, "transparent");
   grad.addColorStop(1, scrim);
   ctx.save();
   ctx.globalAlpha = T.spotlightDark;
   ctx.fillStyle = grad;
-  ctx.fillRect(stage.x, stage.y, stage.w, stage.h);
+  ctx.fillRect(scene.x, scene.y, scene.w, scene.h);
   ctx.restore();
   // The play area (and the header) cut out, the play area's edge softened outwards only: no play element is darkened.
   ctx.save();
@@ -155,8 +169,11 @@ export function FinalRoundAmbience() {
     const game = state?.game;
     const still = prefersReducedMotion();
     let clear = clearRects(game);
+    const lanesNow = (): EmberLanes => emberLanes(window.innerWidth, window.innerHeight, boxOf(document.querySelector("[data-game-stage] [data-game-arena]")), pilotLook(game ?? null).embersIn === "margins");
+    let lanes = lanesNow();
     const remeasure = () => {
       clear = clearRects(game);
+      lanes = lanesNow();
     };
     window.addEventListener("resize", remeasure);
     const gold = token("--jz-gold") || "gold";
@@ -177,8 +194,8 @@ export function FinalRoundAmbience() {
         ctx.lineTo(from.x, from.y);
         ctx.stroke();
       }
-      const d = size * 6.5;
-      ctx.globalAlpha = e.alpha * 0.6;
+      const d = size * FEEL_TIMINGS.finalRound.emberHalo;
+      ctx.globalAlpha = e.alpha * FEEL_TIMINGS.finalRound.emberHaloAlpha;
       ctx.drawImage(sprite, e.x - d / 2, e.y - d / 2, d, d);
       ctx.globalAlpha = e.alpha * 0.8;
       ctx.fillStyle = gold;
@@ -197,7 +214,7 @@ export function FinalRoundAmbience() {
       if (ctx) {
         const h = window.innerHeight;
         for (let i = 0; i < FEEL_TIMINGS.finalRound.stillGlints; i++) {
-          const e = newEmber(0, window.innerWidth, h, r);
+          const e = newEmber(0, window.innerWidth, h, r, lanes);
           draw({ x: e.x, y: h - 10 - r() * h * 0.12, alpha: e.peak * 0.45 }, e.size, ctx);
         }
       }
@@ -214,7 +231,7 @@ export function FinalRoundAmbience() {
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
       if (now >= next && embers.length < emberCap(arcadeReducedEffects())) {
-        embers.push(newEmber(now, w, h, r));
+        embers.push(newEmber(now, w, h, r, lanes));
         next = now + emberGap(r);
       }
       for (let i = embers.length - 1; i >= 0; i--) {

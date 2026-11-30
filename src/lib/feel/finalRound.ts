@@ -61,19 +61,56 @@ export interface Ember {
 
 const between = (r: () => number, [a, b]: readonly [number, number]) => a + (b - a) * r();
 
-/** A new ember for a screen of `w` × `h` at `now`, from the random source `r` (0–1). */
-export function newEmber(now: number, w: number, h: number, r: () => number): Ember {
+/**
+ * Where embers may rise: the whole width, or (a game whose board fills the screen, pilot.ts `embersIn: "margins"`) the
+ * side margins beside the play area, plus the strip under it, where an ember stops before the play area's foot.
+ */
+export interface EmberLanes {
+  /** Ranges of x (CSS px) to rise through, with how far an ember there may rise at most (px; Infinity: its own rise). */
+  lanes: { from: number; to: number; maxRise: number }[];
+}
+
+/** The lanes for a screen of `w` × `h`: the whole width, or the margins and the strip under `play`. */
+export function emberLanes(w: number, h: number, play: Rect | null, margins: boolean): EmberLanes {
+  if (!margins || !play) return { lanes: [{ from: 8, to: Math.max(9, w - 8), maxRise: Infinity }] };
+  const lanes: EmberLanes["lanes"] = [];
+  if (play.x >= 8) lanes.push({ from: 3, to: play.x - 3, maxRise: Infinity });
+  if (w - (play.x + play.w) >= 8) lanes.push({ from: play.x + play.w + 3, to: w - 3, maxRise: Infinity });
+  const strip = h - (play.y + play.h);
+  if (strip >= 10) lanes.push({ from: play.x + 6, to: play.x + play.w - 6, maxRise: strip - 4 });
+  return lanes.length ? { lanes } : { lanes: [{ from: 8, to: Math.max(9, w - 8), maxRise: Infinity }] };
+}
+
+/** A new ember for a screen of `w` × `h` at `now`, from the random source `r` (0–1), in one of `lanes`. */
+export function newEmber(now: number, w: number, h: number, r: () => number, lanes?: EmberLanes): Ember {
   const T = FEEL_TIMINGS.finalRound;
-  // Smaller embers are commoner and slower to fade; a larger one now and then.
-  const sizeShare = r() ** 1.8;
+  // Smaller embers are commoner; a larger one now and then.
+  const sizeShare = r() ** 1.6;
+  // A lane in proportion to its width; the short strip under a board counts a quarter (most embers rise up the margins).
+  const list = lanes?.lanes ?? [{ from: 8, to: Math.max(9, w - 8), maxRise: Infinity }];
+  const weight = (l: (typeof list)[number]) => Math.max(1, l.to - l.from) * (l.maxRise === Infinity ? 1 : 0.25);
+  const total = list.reduce((n, l) => n + weight(l), 0);
+  let pick = r() * total;
+  let lane = list[0]!;
+  for (const l of list) {
+    pick -= weight(l);
+    if (pick <= 0) {
+      lane = l;
+      break;
+    }
+  }
+  const rise = Math.min(h * between(r, T.emberRise), lane.maxRise);
+  const x = lane.from + r() * Math.max(1, lane.to - lane.from);
+  // Its sway stays inside its lane (a margin beside a board is never crossed).
+  const room = lanes ? Math.max(0, Math.min(x - lane.from, lane.to - x)) : Infinity;
   return {
     born: now,
-    x: 8 + r() * Math.max(1, w - 16),
-    life: between(r, T.emberLifeMs),
-    rise: h * between(r, T.emberRise),
+    x,
+    life: between(r, T.emberLifeMs) * (rise < h * T.emberRise[0] ? 0.6 : 1),
+    rise,
     size: T.emberSizePx[0] + (T.emberSizePx[1] - T.emberSizePx[0]) * sizeShare,
     peak: between(r, T.emberPeak),
-    sway: 3 + r() * 11,
+    sway: Math.min(room, lane.maxRise === Infinity ? 3 + r() * 11 : 2 + r() * 6),
     swayMs: 2600 + r() * 2600,
     phase: r() * Math.PI * 2,
   };
@@ -98,10 +135,9 @@ export function emberGap(r: () => number): number {
   return between(r, FEEL_TIMINGS.finalRound.emberEveryMs);
 }
 
-/** At most this many embers at once (half with reduced effects: a slow phone, the battery saver). */
+/** At most this many embers at once (fewer with reduced effects: a slow phone, the battery saver). */
 export function emberCap(lite: boolean): number {
-  const n = FEEL_TIMINGS.finalRound.emberMax;
-  return lite ? Math.ceil(n / 2) : n;
+  return lite ? FEEL_TIMINGS.finalRound.emberMaxLite : FEEL_TIMINGS.finalRound.emberMax;
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };

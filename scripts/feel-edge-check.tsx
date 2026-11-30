@@ -118,7 +118,7 @@ check(beatEl?.dataset["tone"] === "red" && !!b && b.frames[1]?.offset === 0.18 &
   played.length = 0;
   await act(async () => E.edgeFlash("green"));
   const plain = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-flash"));
-  check(plain?.options.duration === E.EDGE_FLASH_MS && E.EDGE_FLASH_MS === 900, `the default flash keeps ${E.EDGE_FLASH_MS} ms`);
+  check(plain?.options.duration === E.EDGE_FLASH_MS && E.EDGE_FLASH_MS === 900, `the default flash keeps ${E.EDGE_FLASH_MS} ms`); // Changed with Joe's approval, 30 Nov 2026
   // GO (Joe, 30 Nov 2026): its own kind, edgeFlash("green", "go"): 1.2 s (FEEL_TIMINGS.goFlashMs), in at once, a gentle fade.
   played.length = 0;
   await act(async () => E.edgeFlash("green", "go"));

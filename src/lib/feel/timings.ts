@@ -20,20 +20,27 @@ export const FEEL_TIMINGS = {
   overcharge: { buildMs: 2400, endMs: 2400 },
   goFlashMs: 1200,
   finalRound: {
-    /** A new ember every this many ms (a random gap between the two), at most `emberMax` at once (half on reduced effects). */
-    emberEveryMs: [520, 980],
-    emberMax: 9,
-    /** Each ember's life, ms, and how far it rises, as a share of the screen's height (it fades before it gets there). */
-    emberLifeMs: [3800, 6800],
-    emberRise: [0.18, 0.34],
-    /** The glowing core's radius, CSS px, and its peak opacity. */
-    emberSizePx: [0.9, 2.5],
-    emberPeak: [0.55, 0.9],
+    /** A new ember every this many ms (a random gap between the two), at most `emberMax` at once (`emberMaxLite` on
+     *  reduced effects: a slow phone, the battery saver). Joe's review of #541 (30 Nov 2026): more present. */
+    emberEveryMs: [300, 600],
+    emberMax: 14,
+    emberMaxLite: 8,
+    /** Each ember's life, ms, and how far it rises, as a share of the screen's height: through the lower third. */
+    emberLifeMs: [3600, 6200],
+    emberRise: [0.3, 0.44],
+    /** The glowing core's radius, CSS px, its peak opacity, and the warm halo's size (× the core) and strength. */
+    emberSizePx: [1.2, 3],
+    emberPeak: [0.75, 1],
+    emberHalo: 10,
+    emberHaloAlpha: 0.85,
     /** Reduced motion: this many still, faint glints. */
     stillGlints: 3,
-    /** The spotlight: the scene's darkness at its outer edge (0–1 of the scrim) and how softly it meets the play area, px. */
-    spotlightDark: 0.42,
-    spotlightFeatherPx: 18,
+    /** The spotlight (Joe's review of #541: clearly visible): everything outside the play area falls away to
+     *  `spotlightSurround` of the scrim, deepening to `spotlightDark` at the scene's outer corners; its edge meets the play
+     *  area softly over spotlightFeatherPx, outwards only. */
+    spotlightSurround: 0.85,
+    spotlightDark: 1,
+    spotlightFeatherPx: 22,
   },
 } as const;
 

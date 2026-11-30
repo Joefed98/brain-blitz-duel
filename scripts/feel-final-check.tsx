@@ -6,12 +6,13 @@
  *     ends it.
  *  2. Where: in the markup only during a live final round (live.ts): never in an intro demo, a replay or a reveal, and
  *     gone when the round ends; pointer-events none, under the shared edge.
- *  3. The embers' rules (FEEL_TIMINGS.finalRound): sparse (at most 9 at once, 5 with reduced effects, a new one every
- *     0.52–0.98 s: never a shower, well inside the particle budget), fine and varied (size and speed), each fading in and
- *     then gently out to nothing, rising from the bottom edge and never past its share of the screen.
+ *  3. The embers' rules (FEEL_TIMINGS.finalRound; Joe's review of #541, 30 Nov 2026: more present): at most 14 at once
+ *     (8 with reduced effects), a new one every 0.3–0.6 s (never a shower, well inside the particle budget), fine and
+ *     varied (size and speed), each fading in and then gently out, rising from the bottom edge through the lower third;
+ *     on a board that fills the screen (Gemstone) only beside it and in the strip under it, never over it.
  *  4. Drawn: over a second of frames, never inside the header or the game's own scoreboard rows, never more than the cap.
  *  5. Reduced motion: a few still, faint glints drawn once, no loop.
- *  6. The spotlight: darkens the scene with the scrim at the outer edge, then cuts out every play area
+ *  6. The spotlight: clearly visible: the surround falls away, deepening to the corners, then it cuts out every play area
  *     (`[data-game-arena]`) and the header: no play element is ever darkened; painted once per size, not per frame.
  *
  *   bun scripts/feel-final-check.tsx
@@ -134,11 +135,12 @@ check(/pointer-events:\s*none/.test(rule) && /z-index:\s*40/.test(rule), "pointe
 /* 6. the spotlight (painted on mount) */
 {
   const fills = calls.filter((c) => c.op === "fillRect");
-  const dark = fills.find((c) => c.comp === "source-over");
+  const darks = fills.filter((c) => c.comp === "source-over");
+  const dark = darks[0];
   const cuts = fills.filter((c) => c.comp === "destination-out").map((c) => (c.args as number[]).join(","));
   const a = BOXES["arena"]!;
   const h = BOXES["header"]!;
-  check(!!dark && dark.alpha === FEEL_TIMINGS.finalRound.spotlightDark && dark.alpha <= 0.5, `the scene darkens slightly at its edge (${dark?.alpha} of the scrim)`);
+  check(darks.length >= 2 && dark!.alpha === FEEL_TIMINGS.finalRound.spotlightSurround && dark!.alpha >= 0.5 && darks[1]!.alpha === FEEL_TIMINGS.finalRound.spotlightDark && darks[1]!.alpha > dark!.alpha, `clearly visible (Joe, 30 Nov 2026): the surround falls away (${dark?.alpha} of the scrim), deepening to the corners (${darks[1]?.alpha})`);
   check(cuts.includes([a.x, a.y, a.w, a.h].join(",")), "the play area is cut out whole: no play element is darkened");
   check(cuts.includes([a.x - 20000, a.y, a.w, a.h].join(",")), "…its edge softened outwards only (the feather lies outside it)");
   check(cuts.includes([h.x, h.y, h.w, h.h].join(",")), "the header is cut out too");
@@ -154,14 +156,33 @@ check(/pointer-events:\s*none/.test(rule) && /z-index:\s*40/.test(rule), "pointe
   const speeds = list.map((e) => e.rise / e.life);
   check(sizes.every((s) => s >= T.emberSizePx[0] && s <= T.emberSizePx[1]) && Math.max(...sizes) - Math.min(...sizes) > 1, "fine and varied in size");
   check(Math.max(...speeds) / Math.min(...speeds) > 1.8, "varied in speed");
-  check(F.emberCap(false) === T.emberMax && T.emberMax <= 10 && F.emberCap(true) <= 5, `sparse: at most ${F.emberCap(false)} at once (${F.emberCap(true)} with reduced effects)`);
+  check(F.emberCap(false) === 14 && F.emberCap(true) === 8, `present, still never a shower: at most ${F.emberCap(false)} at once (${F.emberCap(true)} with reduced effects; Joe, 30 Nov 2026)`);
   const gaps = Array.from({ length: 200 }, () => F.emberGap(r));
-  check(gaps.every((g) => g >= 500 && g <= 1000), "a new ember every half-second to a second: never a shower");
+  check(gaps.every((g) => g >= 300 && g <= 600), "a new ember every 0.3–0.6 s");
+  check(list.every((x) => x.rise >= 667 * 0.28) && list.some((x) => x.rise >= 667 * 0.4), "rising through the lower third of the screen");
   const e = list[0]!;
   const at = (t: number) => F.emberAt(e, t * e.life, 667);
   check(at(0.02)!.alpha < at(0.2)!.alpha && at(0.95)!.alpha < at(0.5)!.alpha && at(0.999)!.alpha < 0.05 && F.emberAt(e, e.life, 667) === null, "each fades in, then gently out to nothing");
   check(at(0)!.y >= 667 && at(0.5)!.y < at(0.1)!.y && list.every((x) => x.rise <= 667 * T.emberRise[1]), "rising from the bottom edge, never past its share of the screen");
   check(F.inClear(10, 10, [BOXES["header"]!]) && !F.inClear(100, 400, [BOXES["header"]!]), "the kept-clear test");
+  // A board that fills the screen (Gemstone, pilot.ts embersIn "margins"): the side margins and the strip under it only.
+  const play = { x: 26, y: 120, w: 323, h: 500 };
+  const lanes = F.emberLanes(375, 667, play, true);
+  let overBoard = 0;
+  let inStrip = 0;
+  for (let i = 0; i < 600; i++) {
+    const e = F.newEmber(0, 375, 667, r, lanes);
+    for (let k = 0; k <= 20; k++) {
+      const p = F.emberAt(e, (k / 20) * e.life * 0.999, 667);
+      if (!p) continue;
+      if (p.x > play.x && p.x < play.x + play.w && p.y < play.y + play.h) overBoard++;
+      if (p.y > play.y + play.h && p.x > play.x && p.x < play.x + play.w) inStrip++;
+    }
+  }
+  check(overBoard === 0 && inStrip > 0, `Gemstone: embers rise beside the board and in the strip under it, never over it (${overBoard} over, ${inStrip} in the strip)`);
+  check(F.emberLanes(375, 667, play, false).lanes.length === 1, "every other game: the whole width");
+  const P = await import("../src/lib/feel/pilot");
+  check(P.FEEL_PILOT_LOOK.matchup.embersIn === "margins" && P.FEEL_PILOT_LOOK.breaker.embersIn === undefined, "Gemstone uses the margins; Breaker the whole width");
 }
 
 /* 4. drawn over a second of frames */
