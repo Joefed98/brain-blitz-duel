@@ -10,7 +10,6 @@ src = re.sub(r'from "\.\./', 'from "../../../src/lib/', src)
 a = src.index("  const layer = staticLayer(ctx, v);"); b = src.index("  const startX = v.rev >= 2")
 src = src[:a] + src[b:]
 src = src.replace("  for (const k of order) stone(ctx, s.x[k]! / CU, s.y[k]! / CU, s.team[k] === TEAM_MINE, k * 7919 + s.seed, s.vx[k] !== 0 || s.vy[k] !== 0, v);", "  void order;")
-src = src.replace("  if (aim) captain(ctx, s, startX, v, aim.broomX);", "")
 src = src.replace("    stone(ctx, startX, HOG_NEAR, true, s.thrown * 31 + s.seed, false, v);", "")
 open(f"{out}/curling.overlay.renderer.ts", "w").write(src)
 print("patched copy written")

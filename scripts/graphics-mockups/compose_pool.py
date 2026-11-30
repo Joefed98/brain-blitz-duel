@@ -63,7 +63,12 @@ def desktop():
     t = Image.open(f"{wd}/today2/pool-1366x768-play-today.png").convert("RGB")
     x0, y0, w, h = 152, 0, 1940, 1218
     t2 = t.copy(); t2.paste(im.resize((w, h), Image.LANCZOS), (x0, y0))
-    chip = t.crop((640, 0, 1190, 70)); t2.paste(chip, (640, 0))
+    # the parquet strip below the table is today's; darken it to meet the new floor without a seam
+    strip = t2.crop((152, 1218, 2092, 1504)); dim = Image.new("RGB", strip.size, (6, 4, 3))
+    grad = Image.linear_gradient("L").resize(strip.size).rotate(180)  # 255 at the top -> 0 at the bottom
+    mix = grad.point(lambda v: int(60 + v * 0.33)); t2.paste(Image.composite(dim, strip, mix), (152, 1218))
+    m = Image.new("L", t.size, 0); ImageDraw.Draw(m).rounded_rectangle((653, -40, 1180, 66), 30, fill=255)
+    t2.paste(t, (0, 0), m)
     t2.save(f"{wd}/pool-desktop-after.png"); t.save(f"{wd}/pool-desktop-before.png")
 
 phone()

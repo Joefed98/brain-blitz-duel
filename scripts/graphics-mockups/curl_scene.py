@@ -25,7 +25,7 @@ except Exception: pass
 sc.cycles.glossy_bounces = 6; sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 8
 sc.render.resolution_x = int(WIDE * K); sc.render.resolution_y = int(H * K)
 sc.view_settings.view_transform = "AgX" if "AgX" in [e.identifier for e in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
-sc.view_settings.exposure = -0.8
+sc.view_settings.exposure = -0.3
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
 bgn = sc.world.node_tree.nodes["Background"]; bgn.inputs[0].default_value = (0.006, 0.008, 0.016, 1); bgn.inputs[1].default_value = 1.0
 
@@ -57,7 +57,7 @@ def box(x0, y0, x1, y1, z0, z1, m, bevel=0.0):  # sheet cm
 PITCH = 555.0; Y0, Y1 = -360.0, 3400.0; PPCM = 1.4
 def ice_tex():
     w, h = int(PITCH * PPCM), int((Y1 - Y0) * PPCM)
-    im = Image.new("RGB", (w, h), "#BCCFE0"); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (w, h), "#B9CEE0"); d = ImageDraw.Draw(im)
     cx = w / 2
     px = lambda x: cx + x * PPCM; py = lambda y: (y - Y0) * PPCM
     def line(y, wd, col): d.rectangle((0, py(y - wd / 2), w, py(y + wd / 2)), fill=col)
@@ -65,7 +65,7 @@ def ice_tex():
         for r, c in ((183, "#1F5CB8"), (122, "#DCE7F2"), (61, "#C8262B"), (15, "#DCE7F2")):
             d.ellipse((px(-r), py(ty - r), px(r), py(ty + r)), fill=c)
     # far house at y = 0, near house at y = 3475 (only its top shows)
-    d.rectangle((px(-237.5) - 2, 0, px(237.5) + 2, h), fill="#BCCFE0")
+    d.rectangle((px(-237.5) - 2, 0, px(237.5) + 2, h), fill="#B9CEE0")
     house(0); house(3475)
     line(0, 2, "#9AA7B8"); line(-183, 2, "#9AA7B8"); line(640, 30, "#C8262B"); line(2835, 30, "#C8262B"); line(3475, 2, "#9AA7B8")
     d.rectangle((px(-1), 0, px(1), h), fill="#B7C3D2")
@@ -77,7 +77,7 @@ m_ice = bpy.data.materials.new("ice"); m_ice.use_nodes = True; t = m_ice.node_tr
 tc = t.nodes.new("ShaderNodeTexCoord"); mp = t.nodes.new("ShaderNodeMapping")
 img = t.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(ice_img); img.extension = "REPEAT"; img.interpolation = "Cubic"
 t.links.new(tc.outputs["UV"], mp.inputs["Vector"]); t.links.new(mp.outputs["Vector"], img.inputs["Vector"]); t.links.new(img.outputs["Color"], b.inputs["Base Color"])
-b.inputs["Roughness"].default_value = 0.3; inp(b, "Coat Weight", "Clearcoat").default_value = 0.3; inp(b, "Coat Roughness", "Clearcoat Roughness").default_value = 0.12
+b.inputs["Roughness"].default_value = 0.2; inp(b, "Coat Weight", "Clearcoat").default_value = 0.14; inp(b, "Coat Roughness", "Clearcoat Roughness").default_value = 0.07
 nz = t.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 900; nz.inputs["Detail"].default_value = 4
 bm = t.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value = 0.05; bm.inputs["Distance"].default_value = 0.001
 t.links.new(nz.outputs["Fac"], bm.inputs["Height"]); t.links.new(bm.outputs["Normal"], inp(b, "Coat Normal") or b.inputs["Normal"])
@@ -96,7 +96,7 @@ for i in range(-NX, NX + 1):
 
 # ---------- boards, rails, neon ----------
 navy = mat("navy", "#0B1428", rough=0.35, coat=0.6, coat_r=0.1)
-cyan = mat("cyan", "#22E4FF", rough=0.3, emit="#22E4FF", es=9.0)
+cyan = mat("cyan", "#22E4FF", rough=0.3, emit="#22E4FF", es=3.5)
 gold = mat("gold", "#D8B25A", rough=0.22, metal=1.0)
 BH = 34.0
 for i in range(-NX, NX + 1):
@@ -113,7 +113,7 @@ for k in range(8):
 rpath = os.path.join(TMP, "ribbon.png"); ribbon.save(rpath)
 m_rib = bpy.data.materials.new("ribbon"); m_rib.use_nodes = True; tt = m_rib.node_tree; bb = tt.nodes["Principled BSDF"]
 ri = tt.nodes.new("ShaderNodeTexImage"); ri.image = bpy.data.images.load(rpath)
-tt.links.new(ri.outputs["Color"], bb.inputs["Base Color"]); tt.links.new(ri.outputs["Color"], inp(bb, "Emission Color", "Emission")); inp(bb, "Emission Strength").default_value = 1.4; bb.inputs["Roughness"].default_value = 0.4
+tt.links.new(ri.outputs["Color"], bb.inputs["Base Color"]); tt.links.new(ri.outputs["Color"], inp(bb, "Emission Color", "Emission")); inp(bb, "Emission Strength").default_value = 0.9; bb.inputs["Roughness"].default_value = 0.4
 FAR = -344.0
 box(-2000, FAR - 6, 2000, FAR, 0, 95, navy, bevel=1)
 bpy.ops.mesh.primitive_plane_add(size=1); rb = bpy.context.active_object; rb.name = "ribbon"
@@ -155,7 +155,7 @@ crowd.data.materials.append(mcr)
 box(-2200, FAR - 70 - ROWS * 88 - 40, 2200, FAR - 70 - ROWS * 88 - 20, 0, 2600, mat("wall", "#050914", rough=0.8))
 bpy.ops.mesh.primitive_plane_add(size=1); rf = bpy.context.active_object; rf.scale = (60, 120, 1); rf.location = (0, P(0, 1500).y, 14); put(rf, mat("roof", "#04070F", rough=0.9))
 # roof lights: emissive panels whose reflections fall along the ice
-lm = mat("lamp", "#FFF4E2", rough=0.5, emit="#FFF1DA", es=30.0)
+lm = mat("lamp", "#FFF4E2", rough=0.5, emit="#FFF1DA", es=10.0)
 for yy in (-250, 300, 900, 1500, 2100, 2700, 3300):
     for xx in (-600, 0, 600):
         bpy.ops.mesh.primitive_plane_add(size=1); l = bpy.context.active_object; l.scale = (1.8, 0.55, 1); l.location = (xx * S, P(0, yy).y, 11.0)
@@ -163,12 +163,14 @@ for yy in (-250, 300, 900, 1500, 2100, 2700, 3300):
 # soft fill from the front for the stands and stones
 def area(name, loc, rot, size, e, color=(1, 1, 1), shape="RECTANGLE"):
     bpy.ops.object.light_add(type="AREA", location=loc, rotation=rot); l = bpy.context.active_object; l.data.shape = shape; l.data.size = size; l.data.energy = e; l.data.color = color; l.name = name
-area("stands", P(0, FAR + 400, 700), (math.radians(115), 0, 0), 14, 5000, (0.9, 0.93, 1.0))
-area("stone", P(300, 3000, 900), (math.radians(20), 0, math.radians(15)), 8, 9000, (1.0, 0.97, 0.92))
+area("stands", P(0, FAR + 400, 700), (math.radians(115), 0, 0), 14, 9000, (0.9, 0.93, 1.0))
+area("stone", P(300, 3000, 900), (math.radians(20), 0, math.radians(15)), 8, 2200, (1.0, 0.97, 0.92))
 
 bpy.ops.object.light_add(type="SPOT", location=P(0, 1800, 1000)); sp_ = bpy.context.active_object
-sp_.data.energy = 3.5e4; sp_.data.spot_size = math.radians(80); sp_.data.spot_blend = 1.0; sp_.data.color = (1.0, 0.97, 0.92)
+sp_.data.energy = 6e3; sp_.data.spot_size = math.radians(80); sp_.data.spot_blend = 1.0; sp_.data.color = (1.0, 0.97, 0.92)
 sp_.rotation_euler = (math.radians(0), 0, 0)
+bpy.ops.object.light_add(type="SPOT", location=P(0, 200, 800)); sp2 = bpy.context.active_object   # a pool of light on the house
+sp2.data.energy = 7e4; sp2.data.spot_size = math.radians(42); sp2.data.spot_blend = 0.9; sp2.data.color = (1.0, 0.98, 0.95)
 # ---------- stones ----------
 def lathe(profile, segs=64):
     me = bpy.data.meshes.new("lathe"); bm_ = bmesh.new()
@@ -200,34 +202,7 @@ for s_ in st["stones"]:
     if s_["live"] and s_["y"] < 3000: stone(s_["x"], s_["y"], s_["mine"])
 stone(0, st["hogNear"], True)   # the waiting stone on the near hog line
 
-# ---------- the curler (Captain Joulz in a delivery lunge; drawn from simple solids; an approximation of the pose) ----------
-suit = mat("suit", "#0A1330", rough=0.4, coat=0.5, coat_r=0.15); gcape = mat("cape", "#C9A24E", rough=0.45, metal=0.7)
-def limb(a, b, r0, r1, m):
-    r0 *= 1.45; r1 *= 1.45
-    a, b = Vector(a) * S, Vector(b) * S; d = b - a
-    bpy.ops.mesh.primitive_cone_add(radius1=r0 * S, radius2=r1 * S, depth=d.length, vertices=24); o = bpy.context.active_object
-    o.location = (a + b) / 2; o.rotation_euler = Vector((0, 0, 1)).rotation_difference(d).to_euler(); bpy.ops.object.shade_smooth(); put(o, m)
-    for p, r in ((a, r0), (b, r1)):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * S, location=p); bpy.ops.object.shade_smooth(); put(bpy.context.active_object, m)
-def Cv(x, y, z): return P(x, y, z) / S   # cm scene coords for limb()
-cxp, cyp = -26.0, st["hogNear"] + 6   # beside the stone, a little behind it
-def Q(dx, dy, z): return tuple(Cv(cxp + dx, cyp + dy, z))
-limb(Q(0, 2, 34), Q(-8, -6, 66), 14, 11, suit)        # torso, leaning forward-left
-limb(Q(-8, -4, 62), Q(-14, -10, 82), 9, 6.5, suit)    # shoulders to neck
-limb(Q(0, 0, 30), Q(-6, 38, 14), 7, 5.5, suit)        # trailing leg, sliding foot
-limb(Q(-6, 38, 14), Q(-8, 50, 5), 5.5, 5.5, gcape)    # gold boot
-limb(Q(0, 0, 30), Q(10, -26, 26), 8, 6, suit)         # leading leg
-limb(Q(10, -26, 26), Q(18, -26, 3), 6, 5.5, suit)
-limb(Q(-8, -4, 66), Q(8, -16, 44), 5.5, 4.5, suit)    # arm to the stone's handle
-limb(Q(8, -16, 44), Q(26, -22, 20), 4.5, 4.5, suit)
-bpy.ops.mesh.primitive_uv_sphere_add(radius=11 * S, location=Vector(Q(-16, -12, 94)) * S); h = bpy.context.active_object; bpy.ops.object.shade_smooth(); put(h, mat("helmet", "#0B1736", rough=0.12, coat=1.0, coat_r=0.03))
-bpy.ops.mesh.primitive_torus_add(major_radius=11.4 * S, minor_radius=1.2 * S, location=Vector(Q(-16, -12, 96)) * S); put(bpy.context.active_object, gold)
-# cape: a gold sheet swept back from the shoulders
-bpy.ops.mesh.primitive_plane_add(size=1, location=Vector(Q(-8, 12, 48)) * S); cp = bpy.context.active_object
-cp.scale = (38 * S, 54 * S, 1); cp.rotation_euler = (math.radians(70), 0, math.radians(8)); put(cp, gcape)
-sm = cp.modifiers.new("s", "SUBSURF"); sm.levels = 2
-# brush
-limb(Q(26, -22, 20), Q(70, -26, 2), 1.3, 1.3, mat("brush", "#2C2C30", rough=0.4)); 
+# (the curler is today's rendered Captain sprite, composited on top by compose_curl.py)
 
 # ---------- camera (the game's own) ----------
 bpy.ops.object.camera_add(location=(0, 0, HC * S)); cam = bpy.context.active_object; sc.camera = cam
@@ -235,6 +210,6 @@ cam.rotation_euler = (math.pi / 2, 0, 0)
 cam.data.sensor_fit = "HORIZONTAL"; cam.data.sensor_width = 36.0 * WIDE / W; cam.data.lens = FOCAL / W * 36.0
 cam.data.shift_y = -(H / 2 - HOR) / WIDE
 cam.data.shift_x = -((LEFT + W / 2) - WIDE / 2) / WIDE
-cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 3100 * S; cam.data.dof.aperture_fstop = 13
+cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 4400 * S; cam.data.dof.aperture_fstop = 20
 sc.render.filepath = OUT; sc.render.image_settings.file_format = "PNG"
 bpy.ops.render.render(write_still=True); print("rendered", OUT)

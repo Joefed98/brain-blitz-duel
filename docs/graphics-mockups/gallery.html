@@ -1,0 +1,165 @@
+<title>Joulz Graphics Mock-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+<style>
+/* Layout: a dark editorial gallery. Header and summary table first, then one section per game: phone pair, computer pair, four notes. */
+:root {
+  --bg: #070A12; --panel: #0D1322; --panel-2: #131C33; --line: #202C48;
+  --text: #EDEAE0; --muted: #9DA8C0; --gold: #E2C07A; --cyan: #22E4FF; --good: #6FD39A; --warn: #E8B15A; --risk: #F08A7A;
+  --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.eyebrow { color: var(--gold); font-weight: 800; letter-spacing: .16em; font-size: 12px; text-transform: uppercase; margin: 0 0 12px; }
+h1 { font-size: clamp(30px, 5vw, 52px); line-height: 1.05; font-weight: 800; margin: 0 0 16px; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(24px, 3.2vw, 34px); line-height: 1.1; font-weight: 800; margin: 0; text-wrap: balance; }
+h3 { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+.lede { max-width: 66ch; color: var(--muted); font-size: 18px; }
+.lede strong { color: var(--text); font-weight: 600; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 28px 0 8px; }
+.how div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.how b { color: var(--text); display: block; margin-bottom: 4px; }
+.tablewrap { overflow-x: auto; margin: 32px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+tr:last-child td { border-bottom: 0; }
+td.name { font-weight: 800; white-space: nowrap; }
+td.name a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--gold); }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pips i { width: 10px; height: 10px; border-radius: 2px; background: #26324F; display: block; }
+.pips i.on { background: var(--gold); }
+.chip { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.chip.done { color: var(--good); border-color: #2C5D45; }
+.chip.soon { color: var(--warn); border-color: #5E4A26; }
+.game { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); }
+.game header { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-bottom: 10px; }
+.verdict { max-width: 72ch; color: var(--muted); font-size: 17px; margin-bottom: 22px; }
+.verdict strong { color: var(--text); font-weight: 600; }
+.device { margin: 26px 0 8px; }
+.device > h3 { margin-bottom: 12px; }
+.pair { display: grid; gap: 16px; }
+.pair.phone { grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: start; }
+.pair.desk { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+figure { margin: 0; min-width: 0; }
+figure button { all: unset; display: block; cursor: zoom-in; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+figure button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+figure.after figcaption { color: var(--gold); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 28px; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.note ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.note li { margin-bottom: 6px; }
+.note li b { color: var(--text); font-weight: 600; }
+.note.risk h3 { color: var(--risk); }
+.soon-card { background: var(--panel); border: 1px dashed var(--line); border-radius: 10px; padding: 18px 20px; color: var(--muted); max-width: 72ch; }
+#lightbox { position: fixed; inset: 0; background: rgba(3, 5, 10, .94); display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px; overflow: auto; cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 8px; }
+.foot { margin-top: 56px; color: var(--muted); font-size: 13px; max-width: 80ch; }
+@media (max-width: 560px) { .pair.phone { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">Joulz · Graphics mock-ups · Sports</p>
+  <h1>Five sports games with console-style pre-rendered 3D</h1>
+  <p class="lede">Each game is shown twice at the same moment: <strong>Today</strong> is a real screenshot of the app, and <strong>After</strong> is the same screen with a Blender render of the table, lane or pitch composited in. Every ball, stone and control sits where it does today, so it is still the same game. Tap any picture to enlarge it.</p>
+  <div class="how">
+    <div><b>Today</b>Screenshots from the live code at 375×667 (phone) and 1366×768 (computer), taken at a normal aiming moment.</div>
+    <div><b>After</b>Rendered in Blender (Cycles) with the game's own camera and ball or stone positions. The score bar, power bar, buttons and side panels are today's own.</div>
+    <div><b>Direction</b>Classy and orderly: polished wood, brass, deep baize, glossy ice, navy and gold. No sparkles and no rainbow.</div>
+  </div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Game</th><th>Status</th><th>Wow</th><th>Effort</th><th>New art</th><th>Extra download</th><th>Biggest risk</th></tr></thead>
+    <tbody>
+      <tr><td class="name"><a href="#cueball">Cue Ball</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td><td><span class="pips" title="2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>about 25 images</td><td>+0.3 to 0.5 MB</td><td>Ball numbers must stay as clear as today at 26 px</td></tr>
+      <tr><td class="name"><a href="#curl">Curl Champ</a></td><td><span class="chip done">Done</span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="pips" title="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></td><td>about 40 images</td><td>+1.0 to 1.6 MB</td><td>Big full-screen backdrop and a curler who needs real poses</td></tr>
+      <tr><td class="name">Home Run</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
+      <tr><td class="name">Top Bins</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
+      <tr><td class="name">Pinball</td><td><span class="chip soon">Next</span></td><td colspan="5">Coming in the full gallery.</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ============ CUE BALL ============ -->
+  <section class="game" id="cueball">
+    <header><h2>Cue Ball</h2><span class="chip done">Done</span></header>
+    <p class="verdict"><strong>A clear step up in feel, a smaller step in drama.</strong> Today's table is already a rendered layer, so the gain here is light, depth and finish: deep mahogany rails with a polished sheen, pearl sights, brass pocket rings, glossy numbered balls with soft contact shadows, and a darker, calmer room around the table. It looks more expensive; it does not look like a different game.</p>
+    <div class="device"><h3>Phone, 375×667</h3>
+      <div class="pair phone">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/pool-phone-before.webp" alt="Cue Ball today on a phone" width="750" height="1334"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/pool-phone-after.webp" alt="Cue Ball mock-up on a phone" width="750" height="1334"></button></figure>
+      </div></div>
+    <div class="device"><h3>Computer, 1366×768 (the table turns on its side here)</h3>
+      <div class="pair desk">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/pool-desktop-before.webp" alt="Cue Ball today on a computer" width="1600" height="899"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/pool-desktop-after.webp" alt="Cue Ball mock-up on a computer" width="1600" height="899"></button></figure>
+      </div></div>
+    <div class="notes">
+      <div class="note"><h3>What changes</h3><ul>
+        <li><b>Rails:</b> polished mahogany, pearl diamond sights, brass pocket rings.</li>
+        <li><b>Balls:</b> glossy phenolic with a clear coat, bolder numbers, soft shadows.</li>
+        <li><b>Room:</b> a quiet dark parquet and a pool of light on the baize.</li>
+        <li><b>Cue:</b> a turned wooden cue with a brass joint and blue chalk tip.</li>
+      </ul></div>
+      <div class="note"><h3>To animate in a real build</h3><ul>
+        <li><b>Ball spin:</b> slide the number patch across a shaded ball, or use 8-frame spin strips.</li>
+        <li><b>Pocket drop:</b> a ball shrinks and darkens into the hole, with a ring flash.</li>
+        <li><b>Cue strike:</b> the cue slides forward and the tip chalk puffs. It already moves today.</li>
+        <li>No characters or crowd.</li>
+      </ul></div>
+      <div class="note"><h3>Art and size</h3><ul>
+        <li><b>About 25 images:</b> 1 table plate, 1 floor, 16 balls, 3 shared ball layers (shade, shine, shadow), 1 cue, 1 chalk, 1 pocket-drop strip.</li>
+        <li><b>Extra download:</b> about 0.3 to 0.5 MB on top of today's 112 KB of pool art. The mock-up's table and balls came to 34 KB as one WebP; sprites with shadows and spin strips make up the rest.</li>
+        <li><b>Effort:</b> about 2 to 3 days, mostly the ball set and tuning.</li>
+      </ul></div>
+      <div class="note risk"><h3>Risks and honest notes</h3><ul>
+        <li><b>Readability:</b> numbers and stripes must stay at least as clear as today's. In this mock-up they read well at phone size but are less crisp than today's drawn labels.</li>
+        <li><b>Performance:</b> low risk. It is still a static table image plus small sprites.</li>
+        <li><b>Mock-up limits:</b> the cue is thin and faint, the cushions look like flat strips, and the cloth has less visible nap than today's. All fixable.</li>
+        <li><b>Seam:</b> on the computer the parquet strip under the table is today's, darkened to blend. A real build would render it too.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ CURL CHAMP ============ -->
+  <section class="game" id="curl">
+    <header><h2>Curl Champ</h2><span class="chip done">Done</span></header>
+    <p class="verdict" id="curl-verdict"><strong>The biggest jump of the five.</strong> Curl Champ already has a rendered crowd and stones. The mock-up swaps the cheerful pastel stands for a darker, elegant arena and puts the sheet on glossy ice with real reflections.</p>
+    <div class="device"><h3>Phone, 375×667</h3>
+      <div class="pair phone">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/curling-phone-before.webp" alt="Curl Champ today on a phone" width="750" height="1334"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/curling-phone-after.webp" alt="Curl Champ mock-up on a phone" width="750" height="1334"></button></figure>
+      </div></div>
+    <div class="device"><h3>Computer, 1366×768</h3>
+      <div class="pair desk">
+        <figure><figcaption>Today</figcaption><button type="button" data-zoom><img src="renders/curling-desktop-before.webp" alt="Curl Champ today on a computer" width="1600" height="899"></button></figure>
+        <figure class="after"><figcaption>After</figcaption><button type="button" data-zoom><img src="renders/curling-desktop-after.webp" alt="Curl Champ mock-up on a computer" width="1600" height="899"></button></figure>
+      </div></div>
+    <div class="notes" id="curl-notes"></div>
+  </section>
+
+  <section class="game" id="next">
+    <header><h2>Home Run, Top Bins and Pinball</h2><span class="chip soon">Next</span></header>
+    <p class="soon-card">These three follow, in that order. The full gallery will show them the same way, with the same notes.</p>
+  </section>
+
+  <p class="foot">Mock-ups only. Nothing here changes the app, its gameplay, scoring or stamps. Scripts and renders live on the branch <code>claude/graphics-mockups</code> under <code>scripts/graphics-mockups/</code> and <code>docs/graphics-mockups/</code>.</p>
+</div>
+
+<div id="lightbox" role="dialog" aria-label="Enlarged picture"><img alt=""></div>
+<script>
+(function () {
+  var lb = document.getElementById("lightbox"), big = lb.querySelector("img");
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-zoom]");
+    if (b) { big.src = b.querySelector("img").src; big.alt = b.querySelector("img").alt; lb.classList.add("open"); return; }
+    if (lb.classList.contains("open")) lb.classList.remove("open");
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") lb.classList.remove("open"); });
+})();
+</script>
