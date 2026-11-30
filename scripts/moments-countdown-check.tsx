@@ -5,9 +5,10 @@
  *     held (a late arrival or reload shows the right frame), the crackle only on 1; the bolt glows with its level.
  *  2. The bolt is the hero and the number sits small below it, outside the stage, never over it, and is what is announced.
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
- *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (lane C's shared edgeFlash("green"), a full
+ *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (lane C's shared edgeFlash("green", "go"), 1.2 s, a full
  *     rectangle round the whole window, the header included; an inset shadow, no fill, so the middle of the game stays
- *     visible; one small function, goEdgeFlash.ts, whose length is lane C's EDGE_FLASH_MS), laid where the countdown's bolt and
+ *     visible; one small function, goEdgeFlash.ts, whose length is lane C's EDGE_GO_MS, 1200 ms; the lines marked "Changed with Joe's
+ *     approval, 30 Nov 2026" are this check's rewrite for "go"), laid where the countdown's bolt and
  *     number were; pointer-events none, the layer gone in under half a second, never two at once. NO round has a
  *     full-screen surge (the game stays visible; the final round's GO is the same, with a bigger bolt burst), and the countdown's
  *     number is hidden the moment GO! appears.
@@ -30,7 +31,7 @@ Object.assign(globalThis, { window: win, document: win.document, HTMLElement: wi
 const { CountdownCharge, countdownLevel } = await import("../src/components/moments/CountdownCharge");
 const { ringsLit } = await import("../src/components/moments/ChargeRing");
 const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS } = await import("../src/components/moments/goRelease");
-const { onEdgeFlash, EDGE_FLASH_MS } = await import("../src/lib/feel/edge");
+const { onEdgeFlash, EDGE_GO_MS } = await import("../src/lib/feel/edge"); // Changed with Joe's approval, 30 Nov 2026: EDGE_GO_MS in place of EDGE_FLASH_MS
 const { GO_RELEASE_GRACE_MS } = await import("../src/components/moments/useGoRelease");
 const { INTRO_MS, INTRO_COUNTDOWN_MS } = await import("../src/lib/duel/types");
 
@@ -88,7 +89,7 @@ const edgeEvents: { tone: string; kind: string }[] = [];
 const offEdge = onEdgeFlash((e) => edgeEvents.push({ tone: e.tone, kind: e.kind }));
 const t0 = Date.now();
 check(releaseGo({ now: t0 }), "GO is released");
-check(edgeEvents.length === 1 && edgeEvents[0]!.tone === "green" && edgeEvents[0]!.kind === "flash", `GO asks lane C's shared screen edge for ONE green flash (${JSON.stringify(edgeEvents)})`);
+check(edgeEvents.length === 1 && edgeEvents[0]!.tone === "green" && edgeEvents[0]!.kind === "go", `GO asks lane C's shared screen edge for ONE green "go" flash (${JSON.stringify(edgeEvents)})`); // Changed with Joe's approval, 30 Nov 2026: kind "go" in place of "flash"
 check(digitEl.hasAttribute("data-go-hidden"), "the countdown's number is hidden the moment GO! appears");
 digitEl.remove();
 const layer = document.querySelector<HTMLElement>("[data-go-release]");
@@ -107,7 +108,7 @@ resetGoForTest();
 const edgeBefore = edgeEvents.length;
 releaseGo({ final: true });
 check(document.querySelector("[data-go-release]")?.hasAttribute("data-final") === true && !document.querySelector(".jz-surge"), "the final round's GO is marked for the bigger bolt burst, with NO surge");
-check(edgeEvents.length === edgeBefore + 1 && edgeEvents.at(-1)!.tone === "green" && edgeEvents.at(-1)!.kind === "flash", "the final round's GO asks for the same single green edge flash");
+check(edgeEvents.length === edgeBefore + 1 && edgeEvents.at(-1)!.tone === "green" && edgeEvents.at(-1)!.kind === "go", "the final round's GO asks for the same single green \"go\" edge flash"); // Changed with Joe's approval, 30 Nov 2026: kind "go" in place of "flash"
 check(/\.go-release\[data-final\]\[data-phase="1"\] \.go-release-bolt[^{]*\{[^}]*scale\(2\.6\)/.test(bare) && /scale\(1\.8\)/.test(bare), "the final burst is bigger (2.6×, a normal round's 1.8×)");
 resetGoForTest();
 releaseGo();
@@ -117,7 +118,7 @@ check(document.querySelector("[data-go-release]")?.getAttribute("data-phase") ==
 await sleep(GO_TOTAL_MS - GO_HOLD_MS + 40);
 check(!document.querySelector("[data-go-release]"), "the layer is gone after its time");
 check(GO_TOTAL_MS < 500 && GO_IN_MS + (GO_HOLD_MS - GO_IN_MS) + GO_OUT_MS < 500, `GO! is under half a second (${GO_TOTAL_MS} ms)`);
-check(EDGE_FLASH_MS >= 600 && EDGE_FLASH_MS <= 1500, `lane C's edge flash is its own length (${EDGE_FLASH_MS} ms), tuned in lib/feel/edge.ts`);
+check(EDGE_GO_MS === 1200, `GO's edge flash is 1.2 s (${EDGE_GO_MS} ms), lane C's FEEL_TIMINGS.goFlashMs`); // Changed with Joe's approval, 30 Nov 2026: 1200 ms in place of a 600–1500 ms range
 
 // 5. The stylesheet.
 check(!/@keyframes/.test(bare), "no keyframes: nothing in it can end hidden");
@@ -135,7 +136,7 @@ const reduced = bare.slice(bare.indexOf("@media (prefers-reduced-motion: reduce)
 check(/translate\(-50%, -50%\) !important/.test(reduced) && /opacity/.test(reduced) && reduced.includes(".go-release-bolt") && reduced.includes(".go-release-word"), "reduced motion: no movement, a fade for the word and the bolt");
 check(!/go-release-edge/.test(bare), "no edge-flash rules of its own in GO's stylesheet: the shared layer draws it");
 const edgeSrc = readFileSync("src/components/moments/goEdgeFlash.ts", "utf8");
-check(/export function goEdgeFlash/.test(edgeSrc) && /edgeFlash\("green"\)/.test(edgeSrc) && !/createElement/.test(edgeSrc), "the edge flash is one small function calling lane C's edgeFlash(\"green\")");
+check(/export function goEdgeFlash/.test(edgeSrc) && /edgeFlash\("green", "go"\)/.test(edgeSrc) && !/createElement/.test(edgeSrc), "the edge flash is one small function calling lane C's edgeFlash(\"green\", \"go\")"); // Changed with Joe's approval, 30 Nov 2026: "go" in place of the default flash
 check(readFileSync("src/components/moments/goRelease.ts", "utf8").includes("goEdgeFlash();"), "GO draws its edge flash only through that function");
 offEdge();
 check(!/transition[^;]*(width|height|top|left|margin|box-shadow|filter)/.test(bare), "transitions on opacity and transform only");
