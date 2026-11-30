@@ -79,6 +79,7 @@ const React = await import("react");
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { ComboCharge } = await import("../src/components/fx/ComboCharge");
+const C2 = await import("../src/components/fx/ComboCharge");
 
 /* 1. the table */
 check(JSON.stringify(M.COMBO_MILESTONES) === JSON.stringify([{ at: 3, word: "CHARGED" }, { at: 5, word: "SUPERCHARGED" }, { at: 8, word: "OVERLOAD" }, { at: 12, word: "LIGHTNING" }]), "the milestones: ×3 CHARGED, ×5 SUPERCHARGED, ×8 OVERLOAD, ×12 LIGHTNING");
@@ -258,7 +259,18 @@ await act(async () => C.setCombo("skyline", 3));
 }
 check(mount.querySelector(".feel-callout-word")?.textContent === "CHARGED" && mount.querySelector(".feel-callout-times")?.textContent === "×3", "×3: CHARGED bursts");
 check(callouts().length === 1 && callouts()[0]!.frames.some((f) => typeof f.transform === "string" && f.transform.includes("scale")), "the callout bursts (scale and fade) once");
-check(callouts()[0]!.frames.at(-1)?.opacity === 0 && (callouts()[0]!.options.duration as number) <= 600, "…and is gone within about half a second");
+// Joe's notes from the live build (29 Nov 2026): about 1.2 s in all, a quick pop in, about 0.8 s held, then a soft fade
+// (FEEL_TIMINGS.callout, lib/feel/timings.ts).
+{
+  const T = (await import("../src/lib/feel/timings")).FEEL_TIMINGS.callout;
+  const f = callouts()[0]!;
+  const ms = f.options.duration as number;
+  const at = (k: Keyframe) => (k.offset as number) * ms;
+  const shown = f.frames.filter((k) => typeof k.offset === "number" && (k.opacity as number) >= 0.8);
+  check(f.frames.at(-1)?.opacity === 0 && ms >= 1100 && ms <= 1300, `…held about 1.2 s in all, then gone (${ms} ms)`);
+  check(shown.length >= 2 && at(shown[0]!) <= 200 && at(shown.at(-1)!) - at(shown[0]!) >= 700 && ms - at(shown.at(-1)!) >= 150, `…a quick pop in (${Math.round(at(shown[0]!))} ms), about 0.8 s held (${Math.round(at(shown.at(-1)!) - at(shown[0]!))} ms), a soft fade (${Math.round(ms - at(shown.at(-1)!))} ms)`);
+  check(T.popInMs + T.holdMs + T.fadeMs === ms, "…its lengths come from the one timings table");
+}
 check(mount.querySelector(".feel-callout")?.getAttribute("aria-hidden") === null && mount.querySelector(".feel-combo")?.getAttribute("aria-hidden") === "true", "hidden from screen readers");
 await act(async () => C.setCombo("skyline", 5));
 check(frameEl()?.dataset["level"] === "2" && mount.querySelector(".feel-callout-word")?.textContent === "SUPERCHARGED", "×5: SUPERCHARGED, level 2");
@@ -288,7 +300,8 @@ check(frameEl()?.dataset["level"] === "4" && document.querySelector(".feel-crack
 played.length = 0;
 await act(async () => C.setCombo("skyline", 0));
 const fizz = played.find((p) => p.el === frameEl());
-check(!!fizz && fizz.frames.length > 2 && fizz.frames.at(-1)?.opacity === 0, "a break: the charge drains with a fizz");
+check(!!fizz && fizz.frames.length > 2 && fizz.frames.at(-1)?.opacity === 0, "a break: the charge drains, a flicker or two on the way");
+check(!!fizz && (fizz.options.duration as number) >= 900 && (fizz.options.duration as number) <= 1100, `…over about a second, not a quick fizz (${fizz?.options.duration} ms; Joe, 29 Nov 2026)`);
 await act(async () => fizz?.finish());
 check(frameEl()?.dataset["level"] === "0", "…to level 0");
 
@@ -306,11 +319,20 @@ C.resetComboForTest();
 await act(async () => C.setCombo("skyline", 12));
 const calm = callouts()[0];
 check(!!calm && calm.frames.every((f) => f.transform === undefined), "reduced motion: the callout is a plain fade");
+check(!!calm && calm.options.duration === C2.CALLOUT_MS && calm.frames.filter((f) => (f.opacity as number) >= 0.8).length >= 2 && calm.frames.at(-1)?.opacity === 0, "reduced motion: as long as the full callout, fade in, held, fade out");
+// A new milestone while one shows replaces it: the one callout element, its running burst cancelled, the new word shown.
+{
+  C.resetComboForTest();
+  await act(async () => C.setCombo("skyline", 3));
+  await act(async () => C.setCombo("skyline", 5));
+  check(mount.querySelectorAll(".feel-callout").length === 1 && mount.querySelector(".feel-callout-word")?.textContent === "SUPERCHARGED", "a new milestone while one shows replaces it");
+  await act(async () => C.setCombo("skyline", 12));
+}
 check(document.querySelectorAll(".feel-crackle").length === 0 && frameEl()?.dataset["level"] === "4", "reduced motion: the glow steps to its level, no crackle");
 played.length = 0;
 await act(async () => C.setCombo("skyline", 0));
 const calmDrain = played.find((p) => p.el === frameEl());
-check(!!calmDrain && calmDrain.frames.length === 2, "reduced motion: the drain is a plain fade");
+check(!!calmDrain && calmDrain.frames.length === 2 && calmDrain.options.duration === C2.DRAIN_MS, "reduced motion: the drain is a plain fade, as long as the full drain");
 reduced = false;
 forceFeelLive(null);
 await act(async () => root.unmount());
