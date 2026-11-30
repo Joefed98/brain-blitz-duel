@@ -9,12 +9,39 @@
  *  - comboDrainMs: the combo glow draining when a combo breaks.
  *  - overcharge: the gold edge building up before the window and its three slow end pulses (in proportion: each lengthened
  *    as the rest were, the three pulses as long as the callout's hold).
+ *  - goFlashMs: GO's green edge flash (Joe, 30 Nov 2026): in at once, then a gentle fade (`edgeFlash("green", "go")`).
+ *  - finalRound: the final round's ambience (Joe, 30 Nov 2026; lib/feel/finalRound.ts): the embers' pace, count, life,
+ *    rise and size, and the spotlight's darkness and soft edge.
  */
 export const FEEL_TIMINGS = {
   callout: { popInMs: 150, holdMs: 800, fadeMs: 250 },
   surgeFlashMs: 1800,
   comboDrainMs: 1000,
   overcharge: { buildMs: 2400, endMs: 2400 },
+  goFlashMs: 1200,
+  finalRound: {
+    /** A new ember every this many ms (a random gap between the two), at most `emberMax` at once (`emberMaxLite` on
+     *  reduced effects: a slow phone, the battery saver). Joe's review of #541 (30 Nov 2026): more present. */
+    emberEveryMs: [300, 600],
+    emberMax: 14,
+    emberMaxLite: 8,
+    /** Each ember's life, ms, and how far it rises, as a share of the screen's height: through the lower third. */
+    emberLifeMs: [3600, 6200],
+    emberRise: [0.3, 0.44],
+    /** The glowing core's radius, CSS px, its peak opacity, and the warm halo's size (× the core) and strength. */
+    emberSizePx: [1.2, 3],
+    emberPeak: [0.75, 1],
+    emberHalo: 10,
+    emberHaloAlpha: 0.85,
+    /** Reduced motion: this many still, faint glints. */
+    stillGlints: 3,
+    /** The spotlight (Joe's review of #541: clearly visible): everything outside the play area falls away to
+     *  `spotlightSurround` of the scrim, deepening to `spotlightDark` at the scene's outer corners; its edge meets the play
+     *  area softly over spotlightFeatherPx, outwards only. */
+    spotlightSurround: 0.85,
+    spotlightDark: 1,
+    spotlightFeatherPx: 22,
+  },
 } as const;
 
 /** A callout's whole length, ms (pop in + hold + fade). */
