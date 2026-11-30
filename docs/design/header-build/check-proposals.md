@@ -1,6 +1,6 @@
-# Check lines this build changes: proposals for Joe
+# Check lines this build changes
 
-Nothing below is changed on this PR's branch. The edited files are on the proposal branch **`claude/frame-2a-pr6-check-proposals`** (this branch plus only these three files); until Joe approves, the three checks fail on this PR for exactly the lines listed (the way lane B's #539 did). Lane C's four `feel-*-check` lines and `room-rounds-check` pass unchanged: they use fixed boxes standing in for a 60 px header (`feel-*`) and a source match on the route's `label=` prop (`room-rounds-check` line 118, which the route still passes), so neither is touched. The stripe and dot changes alter no line outside lane A's own score-bug-check (below); the intro's `.game-frame-dot` (theme-check line 638) is lane B's and unchanged.
+**Approved by Joe, 30 Nov 2026 (the proposal branch `claude/frame-2a-pr6-check-proposals`, 24b5f314, approved as written) and folded into this PR**: the three files below carry the changes, every changed line marked "Changed with Joe's approval, 30 Nov 2026". The tables are the before and after as proposed. Lane C's four `feel-*-check` lines and `room-rounds-check` pass unchanged: they use fixed boxes standing in for a 60 px header (`feel-*`) and a source match on the route's `label=` prop (`room-rounds-check` line 118, which the route still passes), so neither is touched. The stripe and dot changes alter no line outside lane A's own score-bug-check (below); the intro's `.game-frame-dot` (theme-check line 638) is lane B's and unchanged.
 
 ## 1. `scripts/safe-area-screens-check.tsx` (room play-header cases; 6 cases × 6 sizes; one section, 4 lines + comments)
 
