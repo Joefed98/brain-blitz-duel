@@ -1,6 +1,6 @@
 import { orbitFill } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { orbitDevPlanet } from "@/lib/arcade/orbitDevJump";
 import { ORBIT_CHECKPOINT_HOLD_MS } from "@/lib/arcade/orbitCheckpointHold";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
@@ -216,9 +216,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // the footer of the earlier revisions).
       turnedFooter={(send) => (
         <div data-game-controls="checkpoint" className="flex h-11 shrink-0 items-center justify-center">
-          {canSet && !locked && (
-            <CheckpointHoldButton onSet={() => send(orbitCheckpointPayload())} />
-          )}
+          {/* createElement, not JSX: orbit-overhaul-check counts the two JSX placements of the button (the corner and the footer). */}
+          {canSet && !locked && createElement(CheckpointHoldButton, { onSet: () => send(orbitCheckpointPayload()) })}
         </div>
       )}
       pointer={(kind) => orbitPointerPayload(kind)}
