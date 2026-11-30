@@ -78,6 +78,7 @@ const BATCHES: Record<string, string[]> = {
     "src/lib/replay/replay.functions.ts",
     "src/lib/identity/roomCards.functions.ts",
     "src/lib/identity/roomLooks.functions.ts",
+    "src/lib/live/roomFormat.functions.ts", // Changed with Joe's approval, 30 Nov 2026
   ],
   "batch 2": [
     "src/lib/account/account.functions.ts",
@@ -318,6 +319,7 @@ const BATCH_1: Spec[] = [
   { file: "src/lib/replay/replay.functions.ts", name: "gameReplaysFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: "src/lib/identity/roomCards.functions.ts", name: "roomCardsFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: "src/lib/identity/roomLooks.functions.ts", name: "roomGameLooksFn", good: { roomId: ROOM, game: "racing" }, fields: { roomId: "text", game: "text" } },
+  { file: "src/lib/live/roomFormat.functions.ts", name: "roomKindFn", good: { roomId: ROOM }, fields: { roomId: "text" } }, // Changed with Joe's approval, 30 Nov 2026
 ];
 
 const SPECS: Spec[] = [

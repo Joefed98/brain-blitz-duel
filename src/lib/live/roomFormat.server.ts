@@ -11,24 +11,50 @@ import { readMatchByRoom as readEventMatchByRoom } from "@/lib/data/tournamentEv
 
 import type { RoomKind } from "./stakes";
 
-/** "room" for an ordinary room (the phone adds its scoring mode), a stakes.ts format otherwise, null when not seated. */
+/** A rated match's W3b format as a stakes.ts kind (an unknown format answers nothing: the line stays hidden). */
 const RATED: Record<string, RoomKind> = { bo3: "rated_bo3", bo5: "rated_bo5", bo7: "rated_bo7", ffa4: "rated_ffa4", ffa8: "rated_ffa8" };
 
+type DbError = { code?: string; message?: string } | null | undefined;
+
+/** True only for the error PostgREST gives for a table that isn't there (an older database, before that wave's migration). */
+export function isMissingTable(error: DbError): boolean {
+  if (!error) return false;
+  if (error.code === "42P01" || error.code === "PGRST205") return true;
+  return /does not exist|schema cache/.test(error.message ?? "") && /relation|table/.test(error.message ?? "");
+}
+
+type Lookup<T> = { found: T } | "none" | "failed";
+
+/**
+ * One table's answer: a row, "none" (no row, or the table genuinely missing on an older database), or "failed" (any other
+ * error, or a throw). Fail closed (Joe, 30 Nov 2026): a failed read must never let a rated or tournament room read as an
+ * ordinary room, so it hides the line.
+ */
+async function lookup<T>(read: () => Promise<{ data: T | null; error?: DbError }>): Promise<Lookup<T>> {
+  try {
+    const { data, error } = await read();
+    if (error) return isMissingTable(error) ? "none" : "failed";
+    return data ? { found: data } : "none";
+  } catch {
+    return "failed";
+  }
+}
+
+/**
+ * "room" for an ordinary room (the phone adds its scoring mode), a stakes.ts kind otherwise; null when the caller isn't
+ * seated, or when any read fails (then the line is hidden).
+ */
 export async function roomKindFor(client: Db, roomId: string, userId: string): Promise<RoomKind | null> {
-  const { data: seat } = await readPlayer(client, roomId, userId);
-  if (!seat) return null;
-  // A table missing on an older database reads as "not this kind" (the tournament and rated tables came later).
-  const safe = async <T>(read: () => Promise<{ data: T | null }>): Promise<T | null> => {
-    try {
-      return (await read()).data;
-    } catch {
-      return null;
-    }
-  };
-  const rated = await safe(() => readRatedMatchByRoom(client, roomId));
-  if (rated) return RATED[rated.format] ?? "rated_bo3";
-  if (await safe(() => readArenaDuelByRoom(client, roomId))) return "arena";
-  const event = await safe(() => readEventMatchByRoom(client, roomId));
-  if (event) return event.stage === "knockout" ? "championship" : "category_cup";
+  const seat = await lookup(() => readPlayer(client, roomId, userId));
+  if (seat === "none" || seat === "failed") return null;
+  const rated = await lookup(() => readRatedMatchByRoom(client, roomId));
+  if (rated === "failed") return null;
+  if (rated !== "none") return RATED[rated.found.format] ?? null;
+  const arena = await lookup(() => readArenaDuelByRoom(client, roomId));
+  if (arena === "failed") return null;
+  if (arena !== "none") return "arena";
+  const event = await lookup(() => readEventMatchByRoom(client, roomId));
+  if (event === "failed") return null;
+  if (event !== "none") return event.found.stage === "knockout" ? "championship" : event.found.stage === "swiss" ? "category_cup" : null;
   return "room";
 }
