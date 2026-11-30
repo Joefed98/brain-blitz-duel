@@ -850,29 +850,27 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 4px;
-  padding-inline: 4cqw;
+  padding-inline: 2cqw;
   color: var(--pod-ink);
 }
-.pod-block .pod-panel .pod-name,
-[data-skin] .pod-block .pod-panel .pod-name {
+/* Joe, 30 Nov 2026: the panel holds the total alone, large and centred (the name is on the player's card above the
+   podium). The size is each panel's own height and width: a 5-character total (1,240) fits the panel's 70 % width. */
+.pod-block .pod-panel .pod-total,
+[data-skin] .pod-block .pod-panel .pod-total {
   min-width: 0;
   overflow: hidden;
   color: inherit;
-  font-size: clamp(11px, 4.4cqw, 15px);
-  font-weight: 700;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pod-block .pod-panel .pod-total,
-[data-skin] .pod-block .pod-panel .pod-total {
-  flex: 0 0 auto;
-  color: inherit;
-  font-size: clamp(14px, 6.2cqw, 22px);
+  font-size: clamp(16px, 17cqw, 34px);
   font-weight: 800;
   line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+.pod-block[data-pod-block="3"] .pod-panel .pod-total,
+[data-skin] .pod-block[data-pod-block="3"] .pod-panel .pod-total {
+  font-size: clamp(14px, 14.5cqw, 30px);
 }
 .pod-block > [data-jz="medal"] {
   position: absolute;

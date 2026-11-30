@@ -86,17 +86,21 @@ function Plinth({
       )}
       {/* In a room the top three are drawn as full cards above the plinths (PodiumCards); elsewhere (a friend
           challenge's podium) the plinth keeps the player's colour and initial above the block. */}
-      {inRoom ? null : <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />}
-      {/* Joe, 29 Nov 2026 (option b): the player's name and total sit in the block's recessed panel. */}
+      {inRoom ? null : (
+        <>
+          <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
+          {/* No card here, so the name keeps its place above the block (the panel holds the total alone). */}
+          <span className="jz-name max-w-full truncate jz-text-caption font-semibold text-foreground">{standing.name}</span>
+        </>
+      )}
+      {/* Joe, 30 Nov 2026: only the total sits in the block's recessed panel, large and centred; in a room the name
+          is on the player's card above the podium. */}
       <PodiumBlock
         place={place as 1 | 2 | 3}
         data-podium-step={celebrate ? place : undefined}
         className="mt-1 w-full animate-pop-in"
         panel={
           <>
-            <span className="pod-name" data-ellipsis="">
-              {standing.name}
-            </span>
             <AnimatedScore
               value={shownTotal(standing)}
               from={celebrate ? shownCountFrom(standing) : 0}
