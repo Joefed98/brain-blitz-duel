@@ -105,6 +105,81 @@ table says which checks were re-run and what the re-run gave ("timed out first (
 | `--full` | Full depth for the slow checks, as the workflow's manual "full" box (much slower). |
 | `--keep` | Keeps the temporary worktrees afterwards, to look at a failure. |
 
+## Choosing `--jobs` (how many shards at once)
+
+You normally don't need to: with no `--jobs` the script chooses for you and prints the choice ("Safe default: 2
+shard(s) at a time"). The rule it uses is **one shard per 2 cores and per 4 GB of memory, whichever gives fewer**
+(at least 1, at most 8), because CI gives each shard a 2-core, 16 GB machine.
+
+To work it out yourself, in the Ubuntu window:
+
+```bash
+nproc
+free -g
+```
+
+`nproc` is the cores Linux can use. In the `free -g` output, the number on the `Mem:` line under `total` is the memory
+Linux can use. **That is the number that counts, not your PC's RAM**: WSL by default gives Linux half the PC's memory.
+(To give it more, create or edit `C:\Users\<you>\.wslconfig` with `[wsl2]` and `memory=24GB`, then run
+`wsl --shutdown` in PowerShell and open Ubuntu again.)
+
+| Linux sees | `--jobs` | Roughly |
+| --- | --- | --- |
+| 4 cores, 8 GB | 2 | about 5 to 6 hours for everything |
+| 8 cores, 16 GB | 4 | about 3 hours |
+| 12 cores, 32 GB | 6 | about 2 hours |
+| 16 cores, 32 GB | 8 | about 1.5 hours (the most it will run) |
+
+(The times are estimates from the measurements below, not runs.) Going above the safe default is allowed
+(`--jobs 3` on a machine that chose 2) but it prints a note: the frame-rate checks (`arcade-play-check`,
+`arcade-lowend-check`, `battery-check`) can then fail from load alone. If that is all that fails, run just that shard
+again by itself, e.g. `--only play5 --jobs 1`. Going below it only makes the run slower and gentler: use `--jobs 1`
+when you need the PC for something else.
+
+## Running several PRs as one batch
+
+The suite runs **one commit**, so a batch of several PRs is run by giving it the one commit that contains them all.
+Don't build that commit yourself and never push anything for it: the merge captain makes the combined commit and
+tells you its id (or the branch it is on). Then:
+
+```bash
+bash scripts/full-suite-local.sh <the captain's commit id or branch name> --dry-run
+bash scripts/full-suite-local.sh <the captain's commit id or branch name>
+```
+
+If your clone doesn't have that commit yet, the script fetches from GitHub to find it. Prefer the commit id to a
+branch name: it is exactly one commit, where a branch name could match an old copy in your clone. The
+result is saved under that commit's id (`~/.joulz/full-suite/<id>.txt`), and its first lines say which commit it
+ran, so send the whole table back and the captain can match it to the batch. A pass on the combined commit is a pass
+for exactly those PRs together; if one more PR is added, the commit changes and the suite must be run again on the new
+one. If it fails, the table names the checks, and the captain decides which PR to pull out.
+
+## If WSL refuses the private networks
+
+On the "Private network for each shard" step the script tests that it can give each shard its own network. If it can't,
+it prints `not available here: <the reason>`, runs **one shard at a time** and carries on. That is safe, only slow
+(about 11 hours for everything, so use `--only` for the shards that matter, or start it overnight). To get the faster
+parallel run, go through these in order, running the script again after each:
+
+1. **`ip` or `unshare` missing**: the script's first sudo line (`sudo apt-get update && sudo apt-get install -y …`)
+   includes `iproute2` / `util-linux` when they are missing; paste it and run again.
+2. **"Operation not permitted" or "unshare failed" on Ubuntu 24.04**: Ubuntu blocks ordinary users from making private
+   networks. Allow it until the next restart of Ubuntu:
+
+   ```bash
+   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+   ```
+
+   To keep it, put the line `kernel.apparmor_restrict_unprivileged_userns=0` in a new file
+   `/etc/sysctl.d/60-userns.conf` (`sudo nano /etc/sysctl.d/60-userns.conf`), then `sudo sysctl --system`.
+3. **WSL 1 instead of WSL 2**: private networks need WSL 2. In PowerShell, `wsl -l -v` shows a VERSION column; if your
+   Ubuntu says 1, `wsl --set-version Ubuntu 2` (use the name shown) converts it. `wsl --update` also fixes an old WSL kernel.
+4. **"Chromium reports no network inside the private network"**: the kernel can't make the virtual network cable
+   (`veth`). `wsl --update` usually fixes it. Until then the script runs one at a time.
+
+I could not try these on a WSL machine, so if one of them doesn't clear the message, send the captain the exact
+`not available here:` line.
+
 ## How it works (for the curious)
 
 * The commit is checked out into separate **git worktrees** under `~/.joulz/full-suite/work`, one per shard running at
@@ -129,8 +204,8 @@ table says which checks were re-run and what the re-run gave ("timed out first (
 | `could not fetch pull request` | The number is wrong, or this clone is not signed in to GitHub. Try the commit's id instead. |
 | `the Chromium download failed` | Network trouble; run it again. |
 | Only a frame-rate check (`arcade-play-check`, `arcade-lowend-check`, `battery-check`) failed, and other things were running | Run just that shard alone: `bash scripts/full-suite-local.sh 531 --only play5 --jobs 1`. |
-| Several things timed out and the computer was slow | Run with fewer at once: `--jobs 1`. |
-| `not available here` under "Private network" | The script runs one shard at a time (slow). On Ubuntu 24.04 you can allow it with `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` and run again. |
+| Several things timed out and the computer was slow | Run with fewer at once: `--jobs 1` (see "Choosing `--jobs`"). |
+| `not available here` under "Private network" | It runs one shard at a time (slow). See "If WSL refuses the private networks" above. |
 | The run stopped (window closed, power cut) | Run it again; a leftover worktree is harmless (`git worktree prune` clears it). |
 
 ## How long it takes
