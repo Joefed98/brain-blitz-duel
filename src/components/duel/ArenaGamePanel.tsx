@@ -41,6 +41,7 @@ export function ArenaGamePanel({
   arcade,
   name,
   context,
+  strip = null,
   ping,
   timer,
   score,
@@ -55,6 +56,8 @@ export function ArenaGamePanel({
   arcade: boolean;
   name: ReactNode;
   context: ReactNode;
+  /** The race strip (a room's arcade round): on a computer it sits under the game's name in the panel, 22 px, in its own row. */
+  strip?: ReactNode;
   ping: ReactNode;
   timer: ReactNode;
   score: ReactNode;
@@ -76,16 +79,19 @@ export function ArenaGamePanel({
   const keysOn = useControlScheme(type) === "keys";
   const goal = type ? (arcade ? puzzleGoal(type).replace(/\.$/, "") : puzzleFrameGoal) : null;
   const head = (
-    <div className="arena-game-head">
-      <span className="game-frame-avatar">
-        <FrameMe size={44} />
-      </span>
-      <span className="arena-game-titles">
-        {name}
-        {context}
-      </span>
-      <span className="arena-game-menu">{menu}</span>
-    </div>
+    <>
+      <div className="arena-game-head">
+        <span className="game-frame-avatar">
+          <FrameMe size={44} />
+        </span>
+        <span className="arena-game-titles">
+          {name}
+          {context}
+        </span>
+        <span className="arena-game-menu">{menu}</span>
+      </div>
+      {strip ? <div data-arena-strip className="arena-game-strip">{strip}</div> : null}
+    </>
   );
   const pingNode = ping ? <div className="arena-game-ping">{ping}</div> : null;
   // With the panels hidden (screenMode.ts) the timer moves to the corner tools (ArenaScreenTools), once, never twice.

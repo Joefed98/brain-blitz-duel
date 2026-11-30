@@ -24,7 +24,7 @@ import { OfflineBanner } from "@/components/offline/OfflineBanner";
 import { AppRail } from "@/components/app/AppRail";
 import { ScoreFrameContext } from "@/components/frame/ScoreBug";
 import { scoreModeOf } from "@/lib/gameFrame/scoreBug";
-import { ArenaGamePanel, FrameMe, PhoneStatus } from "./ArenaGamePanel";
+import { ArenaGamePanel, PhoneStatus } from "./ArenaGamePanel";
 import { ArenaScreenTools } from "./ArenaScreenTools";
 import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
 import { useKeyHints } from "@/components/frame/KeyHints";
@@ -45,7 +45,10 @@ import { ControlSchemeContext, useControlScheme } from "@/lib/gameControls";
 import { GameKeysOff } from "@/lib/desktop";
 import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/desktopPresentation";
 import { LevelMark } from "@/design/components/LevelMark";
+import { FrameLabel } from "@/components/frame/FrameLabel";
+import { HeaderLine } from "@/components/frame/HeaderLine";
 import { RaceStripSlot } from "@/components/frame/RaceStrip";
+import { useFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { levelsOf } from "@/lib/levels/gameLevels";
 import { LEVEL_LABEL, type Level } from "@/lib/levels/levels";
 
@@ -243,27 +246,28 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       {progress ? <span data-frame-pips className="game-frame-pips">{progress}</span> : null}
     </span>
   );
+  // The round's mode, and the final round (lane B's signal; a room only): "FINAL ROUND" stands ahead of the strip in the round line.
+  const mode = scoreModeOf(label);
+  const room = mode === "room";
+  const final = useFinalRoundActive() && room;
+  // The live round's header (the header build, 30 Nov 2026; header-line.css): the game's name as a quiet label, the round line under it
+  // (the race strip, FINAL ROUND), the score and the menu on the right, the timer in the middle; 52 px. No player card, no difficulty
+  // mark, no "Round n of N": the round title says it, and the final round keeps FINAL ROUND.
   const header = inArena ? null : (
     <div
       data-round-heading
       data-game-topbar
       data-game-frame-header
       data-header-style="mockup"
+      data-header-layout="label"
       data-game-timer={gameTimer}
       data-arcade-header={arcade ? "" : undefined}
       className="game-frame-header"
       style={NO_SELECT_STYLE}
     >
       <div data-header-left className="game-frame-left">
-        {avatars ? (
-          <span data-frame-me className="game-frame-avatar">
-            <FrameMe />
-          </span>
-        ) : null}
-        <span className="game-frame-titles">
-          {nameNode}
-          {contextNode}
-        </span>
+        <FrameLabel type={type} title={title} />
+        <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
       <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} className="game-frame-timer">
@@ -271,14 +275,6 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
       <div data-header-right className="game-frame-right">
         {score}
-        {/* The "?" button's old 36 px: the opponent's avatar in the avatar styles, else kept empty so nothing moves. */}
-        {avatars && opponent ? (
-          <span data-frame-opponent className="game-frame-avatar game-frame-slot">
-            {opponent}
-          </span>
-        ) : (
-          <span data-frame-slot aria-hidden="true" className="game-frame-slot" />
-        )}
         {frame?.topAction}
         <GameMenu type={type} onHelp={onHelp} />
       </div>
@@ -292,6 +288,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
             arcade={arcade}
             name={nameNode}
             context={contextNode}
+            strip={arcade && room ? <RaceStripSlot arcade={arcade} room={room} /> : null}
             ping={ping}
             timer={timer ? <TimerLookContext.Provider value={{ kind: gameTimer, place: "panel" }}>{timer}</TimerLookContext.Provider> : null}
             score={score}
@@ -311,13 +308,12 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         )
       : null;
   // The score bug (stage 2a PR 2; components/frame/ScoreBug.tsx): the round's game and mode, for the header's block and the arena panel's.
-  const scoreFrame = useMemo(() => (frame ? { type, arcade, mode: scoreModeOf(label) } : null), [frame, type, arcade, label]);
+  const scoreFrame = useMemo(() => (frame ? { type, arcade, mode } : null), [frame, type, arcade, mode]);
   return (
     <ScoreFrameContext.Provider value={scoreFrame}>
       <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
         {header}
         {panel}
-        <RaceStripSlot type={type} />
         {!arcade && type ? (
           <GoalLine type={type}>
             {beforeGame}

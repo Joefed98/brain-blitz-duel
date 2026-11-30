@@ -9,8 +9,8 @@
  *  - an arcade game's own live run score, a large gold number with a fine gold line under it that fills towards the
  *    score's ceiling (200) at the score's share; or
  *  - where the live figure would only repeat a number the game's own canvas HUD already draws, or the game does not
- *    publish one (and for every puzzle, which has no live score), the context in quiet text: "Best 132" in Practice, the
- *    room place ("2nd of 6") in a room, the place (else the Daily total) in the Daily; no gold and no line.
+ *    publish one (and for every puzzle, which has no live score), the context in quiet text (see `contextLine`: Practice's best, a
+ *    room puzzle's place); no gold and no line.
  *
  * With nothing to show (no best yet) it draws nothing at all.
  */
@@ -99,14 +99,21 @@ export function scoreFace(o: { type: PuzzleType | undefined; arcade: boolean; mo
 }
 
 /**
- * The context line, from what the route hands in: Practice's best ("Best 132"), a room's place (the route's note: "2nd of 6", or
- * a one-on-one's opponent), else its total; the Daily's place, else its total. Null: nothing to show.
+ * The context line (the header build, 30 Nov 2026; Joe's choice of version B): quiet text where the bug has no live number to carry
+ * the figure. Practice says your best ("Best 132") for a puzzle, or a game whose canvas HUD already draws the run's score; a
+ * room puzzle says the room place (the route's note, "2nd of 6"); nothing else says anything: a room's arcade round has its race
+ * strip, the Daily has no context, and a live number has nothing under it. In arcade Practice a live number marks your best with a
+ * cyan tick on its fine line instead (ScoreBug). Null: nothing to show.
  */
-export function contextLine(mode: ScoreMode, value: number | null, note: unknown): { source: "best" | "place" | "total" | "daily"; text: unknown } | null {
+export function contextLine(mode: ScoreMode, value: number | null, note: unknown, arcade = false): { source: "best" | "place"; text: unknown } | null {
   if (mode === "practice") return value === null ? null : { source: "best", text: `Best ${value}` };
-  if (note) return { source: "place", text: note };
-  if (value === null) return null;
-  return mode === "daily" ? { source: "daily", text: `Daily ${value}` } : { source: "total", text: `Total ${value}` };
+  if (mode === "room" && !arcade && note) return { source: "place", text: note };
+  return null;
+}
+
+/** Overcharge's sub-line (lane C's window, 8 s): "Double points · 6s", counting down in whole seconds (the second it is in). */
+export function overchargeLine(msLeft: number): string {
+  return `Double points · ${Math.max(1, Math.ceil(msLeft / 1000))}s`;
 }
 
 /** The line's fill: the score's share of its ceiling, 0 to 1 (the ceiling is 200: lib/duel/roundMax.ts SCORE_CEILING). */
