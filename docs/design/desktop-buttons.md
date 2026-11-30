@@ -21,7 +21,7 @@ The card games draw Undo / Reset / Hint in their canvas (not DOM buttons), so th
 
 ## Keep with key hints (37 games)
 
-A hint is a small corner badge on the button; the button keeps its size and the mouse plays exactly as before. A button with no key shows none.
+A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).
 
 | Game | Category | Hints (button → key) | Note |
 |---|---|---|---|
@@ -33,22 +33,22 @@ A hint is a small corner badge on the button; the button keeps its size and the 
 | Orbit (`orbit`) | arcade | checkpoint → C |  |
 | Cue Ball (`pool`) | arcade | spin → WASD |  |
 | Bomb Defusal (`bomb`) | attention | defuse → Enter; reset → R | the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint |
-| Tally (`countup`) | attention | [0-9] → own digit / sign; (delete|\u232B|backspace) → ⌫; enter → Enter |  |
+| Tally (`countup`) | attention | none | every key is the label on its button (0–9, ⌫, Enter): no hint |
 | Double Take (`spotdiff`) | attention | next → N |  |
 | Eagle Eye (`symscan`) | attention | submit → Enter |  |
 | Island Link (`bridges`) | logic | none | Undo / Reset have no key (mouse only) |
 | Loopline (`fences`) | logic | none | Undo / Reset have no key (mouse only) |
-| Regions (`fillomino`) | logic | [0-9] → own digit / sign; eraser → 0 |  |
+| Regions (`fillomino`) | logic | eraser → 0 | 1–9 are the labels on their buttons: no hint |
 | Colour Flood (`flood`) | logic | pots → 1–5 |  |
 | Minefield (`minesweeper`) | logic | reveal|flag → F | F switches between Reveal and Flag |
 | Safe Cracker (`safe`) | logic | try → Enter | the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it |
-| Box Six (`sudoku`) | logic | [0-9] → own digit / sign; pencil → P; clear → ⌫ |  |
+| Box Six (`sudoku`) | logic | pencil → P; clear → ⌫ | 1–6 are the labels on their buttons: no hint |
 | Hanoi (`tower`) | logic | undo → Z; reset → R |  |
 | Trail (`trail`) | logic | undo → Z; reset → R |  |
 | Polypotions (`tubes`) | logic | undo → Z; reset → R |  |
 | Checkout (`checkout`) | number | undo → Z; throw → Enter |  |
-| Operator (`equation`) | number | [+\u2212\u00D7\u00F7] → own digit / sign; (next|submit) → Enter |  |
-| Kakuro (`kakuro`) | number | [0-9] → own digit / sign; pencil → P; clear → ⌫ |  |
+| Operator (`equation`) | number | (next|submit) → Enter | + − × ÷ are the labels on their buttons: no hint |
+| Kakuro (`kakuro`) | number | pencil → P; clear → ⌫ | 1–9 are the labels on their buttons: no hint |
 | Brimful (`measure`) | number | fill → F; empty → E; reset → R |  |
 | Ballpark (`numline`) | number | place → Enter |  |
 | Tessellate (`blockparty`) | pattern | undo → Z; reset → R |  |
@@ -61,10 +61,11 @@ A hint is a small corner badge on the button; the button keeps its size and the 
 | Forage (`wordhunt`) | word | submit → Enter |  |
 | Lookout (`wordsearch`) | word | done → Enter |  |
 | Slider (`wordslide`) | word | undo → Z; reset → R |  |
-| Nucleus (`wordsmith`) | word | enter → Enter; clear → Esc |  |
+| Nucleus (`wordsmith`) | word | clear → Esc | Enter is the label on its button: no hint |
 
 ## Decided (Joe, 30 Nov 2026)
 
 1. Topsy-Turvy and Fission hide with the Keyboard scheme (the default on a computer) and come back only in the Mouse scheme.
 2. Letter keypads (Cryptogrid, Strikeout) get no hint: the key is the letter on the button. Digits get their own digit.
 3. Button sizes are unchanged on a computer for now; the hints are corner badges only.
+4. (Joe, 30 Nov 2026) A button keeps its own label: Pencil and Clear still read "Pencil" and "Clear" with the key as a badge, and no badge where the key is the label (digits, operators, Enter, ⌫, the letter keypads).

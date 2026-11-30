@@ -30,7 +30,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const { DESKTOP_BUTTONS, desktopButtonsOf, hiddenPadFor, hintFor, keyHintsOn } = await import("../src/lib/gameFrame/desktopButtons");
 const { THUMB_ROW } = await import("../src/lib/gameFrame/thumbRow");
 const { DESKTOP_KEYS } = await import("../src/lib/desktopKeys");
-const { applyKeyHints, clearKeyHints } = await import("../src/components/frame/KeyHints");
+const { applyKeyHints, clearKeyHints, syncBadges } = await import("../src/components/frame/KeyHints");
 const { ACTIVE_PUZZLE_TYPES } = await import("../src/lib/duel/registry");
 
 // 1. Coverage.
@@ -110,7 +110,8 @@ for (const [type, texts] of Object.entries(SAMPLE_TEXT)) {
   }
 }
 check(hintFor("flood", "Magenta", "colours", 2) === "3" && hintFor("flood", "Blue", "tower", 2) === null, "Colour Flood's pots are hinted 1–5 by place, only in the colours row");
-check(hintFor("sudoku", "4", "numbers", 3) === "4" && hintFor("sudoku", "4", "", 3) === null, "a digit gets its own digit, only in the numbers row (a board cell with the same text gets none)");
+check(hintFor("sudoku", "4", "numbers", 3) === null && hintFor("kakuro", "7", "numbers", 6) === null && hintFor("countup", "Enter", "input", 0) === null && hintFor("countup", "⌫", "input", 0) === null && hintFor("equation", "+", "operators", 0) === null && hintFor("wordsmith", "Enter", "actions", 2) === null, "no badge where the key is the button's own label (digits, operators, Enter, ⌫), Joe 30 Nov 2026");
+check(hintFor("sudoku", "Pencil", "numbers", 6) === "P" && hintFor("sudoku", "Clear", "numbers", 7) === "⌫" && hintFor("kakuro", "Pencil", "numbers", 5) === "P", "Pencil and Clear are hinted P and ⌫: a badge beside the label, never instead of it");
 check(hintFor("codeword", "Q", "keypad", 0) === null && hintFor("strikeout", "Q", "keypad", 0) === null, "letter keypads get no hint (the key is the letter)");
 check(hintFor("bridges", "Undo", "actions", 0) === null && hintFor("fences", "Reset", "actions", 1) === null, "buttons with no key get no hint (Island Link, Loopline)");
 
@@ -126,10 +127,26 @@ doc.body.innerHTML = `
 const region = doc.getElementById("region")! as unknown as ParentNode;
 const n = applyKeyHints(region, "sudoku");
 const hints = [...doc.querySelectorAll("[data-key-hint]")].map((b) => `${b.textContent}=${b.getAttribute("data-key-hint")}`).join(" ");
-check(n === 3 && hints === "4=4 Pencil=P Clear=⌫", `sudoku hints land on the numbers row only (${hints})`);
+check(n === 2 && hints === "Pencil=P Clear=⌫", `sudoku hints land on the numbers row only, and not on a digit that is its own key (${hints})`);
 check(doc.querySelectorAll(".board [data-key-hint]").length === 0 && doc.querySelectorAll('[data-game-controls="actions"] [data-key-hint]').length === 0, "board buttons and Undo / Reset (no key in Box Six) get no hint");
 applyKeyHints(region, "sudoku");
-check(doc.querySelectorAll("[data-key-hint]").length === 3, "applying twice changes nothing");
+check(doc.querySelectorAll("[data-key-hint]").length === 2, "applying twice changes nothing");
+// The badges live in a layer, never in a button.
+{
+  applyKeyHints(region, "sudoku");
+  const rootEl = doc.getElementById("region")! as unknown as HTMLElement;
+  const before = [...doc.querySelectorAll("button")].map((b) => b.innerHTML).join("|");
+  const layer = doc.createElement("div") as unknown as HTMLElement;
+  rootEl.appendChild(layer);
+  const made = syncBadges(rootEl, layer);
+  const after = [...doc.querySelectorAll("button")].map((b) => b.innerHTML).join("|");
+  const badges = [...layer.children].map((c) => c.textContent).join(" ");
+  check(made === 2 && badges === "P ⌫" && [...layer.children].every((c) => c.getAttribute("aria-hidden") === "true" && c.hasAttribute("data-key-badge")), `the layer holds one aria-hidden badge a hinted button (${badges})`);
+  check(before === after && !/data-key-badge/.test(after), "drawing the badges changes no button's content: its own label stays");
+  check(doc.querySelectorAll("[data-key-hint]").length === 2 && [...doc.querySelectorAll("[data-key-hint]")].every((b) => !layer.contains(b)), "no button is inside the badge layer");
+  clearKeyHints(region);
+  layer.remove();
+}
 clearKeyHints(region);
 check(doc.querySelectorAll("[data-key-hint]").length === 0, "clearKeyHints removes every hint");
 check(applyKeyHints(region, "maze") === 0, "a game with a hidden pad gets no hints");
@@ -141,8 +158,17 @@ check(applyKeyHints(r2, "safe") === 1 && doc.querySelectorAll("button")[1]!.getA
 // 6. The look and the wiring.
 const css = read("src/components/frame/desktop-buttons.css").replace(/\/\*[\s\S]*?\*\//g, "");
 check(/\[data-pad-hidden="arrows"\] \[data-game-controls="arrows"\]/.test(css) && /\[data-pad-hidden="pad"\] \[data-game-controls="pad"\]/.test(css) && /display: none/.test(css), "the hide rules name the arrows pad and Fission's pad only (never an Undo / Reset row)");
-check(/::after/.test(css) && /position: absolute/.test(css) && /pointer-events: none/.test(css) && !/width:|height:|padding:\s*\d+px \d+px 0/.test(css.split("::after")[0] ?? ""), "the hint is an absolute corner badge that takes no taps and gives its button no size");
+check(/\[data-key-hints\]\s*\{[^}]*pointer-events: none/.test(css) && /\[data-key-badge\]\s*\{[^}]*position: absolute/.test(css), "the badges sit in an absolute layer that takes no taps");
+check(!/::(after|before)/.test(css) && !/\[data-key-hint\]/.test(css), "no rule touches a button's own pseudo-elements or the hinted attribute (a game draws its label with them)");
 check(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(css), "the CSS writes no colour of its own");
+// No keep-game hint replaces or repeats its label.
+for (const [t, line] of Object.entries(DESKTOP_BUTTONS)) {
+  if (line.mode !== "keep") continue;
+  for (const text of SAMPLE_TEXT[t] ?? []) {
+    const k = hintFor(t, text, /^[0-9]$/.test(text) ? "numbers" : "actions", 0);
+    check(k === null || k.toLowerCase() !== text.toLowerCase(), `${t}: "${text}" never gets a badge that repeats its label`);
+  }
+}
 const shell = read("src/components/duel/PhoneShell.tsx");
 check(/hiddenPadFor\(type, scheme\)/.test(shell) && /useKeyHints\(regionRef, type, /.test(shell) && /data-pad-hidden=\{padHidden \?\? undefined\}/.test(shell), "GameLayout wires the hide attribute and the hints from the control scheme");
 

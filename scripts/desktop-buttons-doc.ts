@@ -21,16 +21,16 @@ for (const t of hide) {
   if (l.mode !== "hide") continue;
   lines.push(`| ${name(t)} | ${cat(t)} | ${l.when === "keys" ? "with the keys on (Keyboard scheme)" : "always on a computer"} | ${l.how} |`);
 }
-lines.push("", `## Keep with key hints (${keep.length} games)`, "", "A hint is a small corner badge on the button; the button keeps its size and the mouse plays exactly as before. A button with no key shows none.", "", "| Game | Category | Hints (button → key) | Note |", "|---|---|---|---|");
+lines.push("", `## Keep with key hints (${keep.length} games)`, "", "A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).", "", "| Game | Category | Hints (button → key) | Note |", "|---|---|---|---|");
 const SAMPLES: Record<string, [string, string, string][]> = {};
 for (const t of keep) {
   const l = DESKTOP_BUTTONS[t]!;
   if (l.mode !== "keep") continue;
-  const hints = l.hints.map((h) => (h.nth ? "pots → 1–5" : `${String(h.match).replace(/^\/\^?|\$?\/i?$/g, "").replace(/\\b/g, "")} → ${h.key === "" ? "own digit / sign" : h.key}`));
+  const hints = l.hints.map((h) => (h.nth ? "pots → 1–5" : `${String(h.match).replace(/^\/\^?|\$?\/i?$/g, "").replace(/\\b/g, "")} → ${h.key}`));
   lines.push(`| ${name(t)} | ${cat(t)} | ${hints.length ? hints.join("; ") : "none"} | ${l.note ?? ""} |`);
 }
 void SAMPLES;
-lines.push("", "## Decided (Joe, 30 Nov 2026)", "", "1. Topsy-Turvy and Fission hide with the Keyboard scheme (the default on a computer) and come back only in the Mouse scheme.", "2. Letter keypads (Cryptogrid, Strikeout) get no hint: the key is the letter on the button. Digits get their own digit.", "3. Button sizes are unchanged on a computer for now; the hints are corner badges only.", "");
+lines.push("", "## Decided (Joe, 30 Nov 2026)", "", "1. Topsy-Turvy and Fission hide with the Keyboard scheme (the default on a computer) and come back only in the Mouse scheme.", "2. Letter keypads (Cryptogrid, Strikeout) get no hint: the key is the letter on the button. Digits get their own digit.", "3. Button sizes are unchanged on a computer for now; the hints are corner badges only.", "4. (Joe, 30 Nov 2026) A button keeps its own label: Pencil and Clear still read \"Pencil\" and \"Clear\" with the key as a badge, and no badge where the key is the label (digits, operators, Enter, ⌫, the letter keypads).", "");
 const out = lines.join("\n");
 const path = join(import.meta.dir, "..", "docs/design/desktop-buttons.md");
 if (process.argv.includes("--check")) {

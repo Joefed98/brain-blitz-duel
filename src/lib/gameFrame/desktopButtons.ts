@@ -7,8 +7,9 @@
  *    "Keyboard" scheme); in the "Mouse" scheme, which turns the keys off, a game the mouse cannot move alone keeps its pad. `when:
  *    "desktop"` hides it in both schemes because dragging on the board already moves (Labyrinth, Skid, Heave).
  *  - `keep`: a choice pad (numbers, Pencil / Clear, Undo / Reset, Putt / Chip...). It stays under the board, unchanged for the mouse,
- *    and each button the keyboard can press gets a small key hint (a corner badge; the button keeps its size). A button with no key
- *    gets no hint: input mapping is lib/desktopKeys.ts's, never invented here.
+ *    and each button the keyboard can press gets a small key hint, a corner badge drawn in a layer OVER the button (KeyHints), so the
+ *    button keeps its own label, size and markup. A button with no key gets no hint (input mapping is lib/desktopKeys.ts's, never
+ *    invented here), and neither does one whose label already is the key (the digits, the operators, Enter).
  *
  * Every game with on-screen DOM buttons (THUMB_ROW `buttons`) has a line (desktop-buttons-check fails on one without); the table is
  * printed in docs/design/desktop-buttons.md for Joe. The card games' Undo / Reset / Hint are drawn in the canvas (THUMB_ROW `drawn`)
@@ -34,8 +35,6 @@ export type DesktopButtons =
 const Z = { match: /^undo$/i, key: "Z" } as const;
 const R = { match: /^reset$/i, key: "R" } as const;
 const ENTER = (re: RegExp): HintRule => ({ match: re, key: "Enter" });
-/** A digit button's key is its own digit (an empty `key` means "the button's own text", see `hintFor`). */
-const DIGIT = (row: string): HintRule => ({ match: /^[0-9]$/, key: "", row });
 const BACK = (re: RegExp): HintRule => ({ match: re, key: "⌫" });
 
 export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
@@ -54,22 +53,22 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   orbit: { mode: "keep", hints: [{ match: /checkpoint/i, key: "C" }] },
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }] },
   bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },
-  countup: { mode: "keep", hints: [DIGIT("input"), BACK(/^(delete|⌫|backspace)$/i), ENTER(/^enter$/i)] },
+  countup: { mode: "keep", hints: [], note: "every key is the label on its button (0–9, ⌫, Enter): no hint" },
   spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },
   symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
-  fillomino: { mode: "keep", hints: [DIGIT("numbers"), { match: /^eraser$/i, key: "0" }] },
+  fillomino: { mode: "keep", hints: [{ match: /^eraser$/i, key: "0" }], note: "1–9 are the labels on their buttons: no hint" },
   flood: { mode: "keep", hints: [{ row: "colours", key: "", nth: true }] },
   minesweeper: { mode: "keep", hints: [{ match: /reveal|flag/i, key: "F" }], note: "F switches between Reveal and Flag" },
   safe: { mode: "keep", hints: [ENTER(/^try$/i)], note: "the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it" },
-  sudoku: { mode: "keep", hints: [DIGIT("numbers"), { match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)] },
+  sudoku: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–6 are the labels on their buttons: no hint" },
   tower: { mode: "keep", hints: [Z, R] },
   trail: { mode: "keep", hints: [Z, R] },
   tubes: { mode: "keep", hints: [Z, R] },
   checkout: { mode: "keep", hints: [Z, ENTER(/^throw$/i)] },
-  equation: { mode: "keep", hints: [{ match: /^[+−×÷]$/, key: "" , row: "operators" }, ENTER(/^(next|submit)$/i)] },
-  kakuro: { mode: "keep", hints: [DIGIT("numbers"), { match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)] },
+  equation: { mode: "keep", hints: [ENTER(/^(next|submit)$/i)], note: "+ − × ÷ are the labels on their buttons: no hint" },
+  kakuro: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–9 are the labels on their buttons: no hint" },
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
   blockparty: { mode: "keep", hints: [Z, R] },
@@ -82,7 +81,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordhunt: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   wordsearch: { mode: "keep", hints: [ENTER(/^done$/i)] },
   wordslide: { mode: "keep", hints: [Z, R] },
-  wordsmith: { mode: "keep", hints: [ENTER(/^enter$/i), { match: /^clear$/i, key: "Esc" }] },
+  wordsmith: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {
@@ -109,8 +108,10 @@ export function hintFor(type: string | undefined, text: string, row: string, ind
   if (!line || line.mode !== "keep") return null;
   for (const rule of line.hints) {
     if (rule.row !== undefined && rule.row !== row) continue;
-    if (rule.nth) return String(index + 1);
-    if (rule.match && rule.match.test(text)) return rule.key === "" ? text : rule.key;
+    const key = rule.nth ? String(index + 1) : rule.match && rule.match.test(text) ? rule.key : null;
+    if (key === null) continue;
+    // Joe, 30 Nov 2026: no badge where the key is what the button already says (a "1" button, an "Enter" button).
+    return key.trim().toLowerCase() === text.trim().toLowerCase() ? null : key;
   }
   return null;
 }
