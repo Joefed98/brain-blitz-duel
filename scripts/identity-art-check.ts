@@ -31,6 +31,12 @@ import { Emblem } from "../src/design/art";
 import { BADGE_ART, EMBLEM_ART, REWARD_ART_BYTES } from "../src/design/art/rewardArt.data";
 import { BADGE_ART_DIR, EMBLEM_ART_DIR, top500EmblemUrl } from "../src/design/art/rewardArt";
 import { BADGES, badgeArtUrl } from "../src/lib/badges/catalogue";
+// Changed with Joe's approval, 29 Nov 2026 (S5 PR C): the trophy, medal, podium, award and Captain Joulz renders.
+import { Captain, MedalArt, PodiumBlock, Trophy } from "../src/design/art";
+import { MEDAL_BOX, TROPHY_BOX } from "../src/design/art/markup";
+import { PODIUM_ART_DIR, podiumRender } from "../src/design/art/podiumArt";
+import { AWARD_ART_DIR, CAPTAIN_RENDER_DIR, MEDAL_ART_DIR, TROPHY_ART_DIR, awardRender, captainRender, medalRender, trophyRender } from "../src/design/art/trophyArt";
+import { AWARD_ART, CAPTAIN_RENDER_ART, MEDAL_ART, PODIUM_ART, PODIUM_ART_SIZE, TROPHY_ART, TROPHY_ART_BYTES } from "../src/design/art/trophyArt.data";
 
 let passes = 0;
 const failures: string[] = [];
@@ -223,6 +229,72 @@ check(ca.some((v, i) => Math.abs(v - cb[i]) > 20), "the composite takes the play
   check(badgeArtUrl("not-a-badge") === "/art/badges/not-a-badge.svg", "a badge without a render keeps its approved SVG");
   for (const why of rewardBad) check(false, why);
   check(rewardBad.length === 0, `every badge and emblem render is in place (${rewardBad.length} problems)`);
+}
+
+/* 5. the trophy, medal, podium, award and Captain Joulz renders (S5 lane E, PR C; changed with Joe's approval, 29 Nov 2026) */
+{
+  const fileOk = async (dir: string, name: string, hash: string | undefined, w: number, h: number, budget: number) => {
+    const file = join("public", dir, `${name}.webp`);
+    if (!existsSync(file) || !hash) return `${dir}/${name}: missing`;
+    const bytes = readFileSync(file);
+    const im = await loadImage(bytes);
+    if (createHash("sha256").update(bytes).digest("hex").slice(0, 10) !== hash) return `${dir}/${name}: its hash isn't the URL's`;
+    if (im.width !== w || im.height !== h) return `${dir}/${name}: ${im.width}×${im.height}, not ${w}×${h}`;
+    if (bytes.length > budget) return `${dir}/${name}: ${bytes.length} bytes, over ${budget}`;
+    return null;
+  };
+  const KB = 1024;
+  const podiumH = (p: string) => PODIUM_ART_SIZE[p]?.[1] ?? 0;
+  // Each folder: the table the app reads, and every file with its pixel size and byte budget (2x the largest draw).
+  const PIECES: { dir: string; table: Record<string, string>; files: Record<string, [number, number, number]> }[] = [
+    { dir: TROPHY_ART_DIR, table: TROPHY_ART, files: { bronze: [160, 192, 16 * KB], silver: [188, 238, 16 * KB], gold: [224, 317, 24 * KB], championship: [352, 430, 40 * KB] } },
+    { dir: MEDAL_ART_DIR, table: MEDAL_ART, files: { gold: [128, 149, 12 * KB], silver: [128, 149, 12 * KB], bronze: [128, 149, 12 * KB] } },
+    { dir: PODIUM_ART_DIR, table: PODIUM_ART, files: { "1": [640, podiumH("1"), 24 * KB], "2": [640, podiumH("2"), 24 * KB], "3": [640, podiumH("3"), 24 * KB] } },
+    { dir: AWARD_ART_DIR, table: AWARD_ART, files: { fastest: [96, 96, 8 * KB], perfect: [96, 96, 8 * KB], comeback: [96, 96, 8 * KB], close: [96, 96, 8 * KB] } },
+    { dir: CAPTAIN_RENDER_DIR, table: CAPTAIN_RENDER_ART, files: { ready: [300, 400, 32 * KB], win: [300, 400, 32 * KB] } },
+  ];
+  let trophyBytes = 0;
+  let trophyFiles = 0;
+  const trophyBad: string[] = [];
+  for (const { dir, table, files } of PIECES) {
+    for (const [name, [w, h, budget]] of Object.entries(files)) {
+      const why = await fileOk(dir, name, table[name], w, h, budget);
+      if (why) trophyBad.push(why);
+      else trophyBytes += statSync(join("public", dir, `${name}.webp`)).size;
+    }
+    check(Object.keys(table).sort().join() === Object.keys(files).sort().join(), `${dir} renders exactly ${Object.keys(files).sort().join(", ")}, nothing else`);
+    check(readdirSync(join("public", dir)).length === Object.keys(files).length, `${dir} holds exactly its ${Object.keys(files).length} files`);
+    trophyFiles += Object.keys(files).length;
+  }
+  check(trophyBytes === TROPHY_ART_BYTES, `the data file's total (${TROPHY_ART_BYTES}) is the files' (${trophyBytes})`);
+  check(podiumH("1") > podiumH("2") && podiumH("2") > podiumH("3"), "the podium blocks step down: 1st taller than 2nd taller than 3rd");
+  // Each component draws its render in the approved drawing's own box and width, so nothing in a layout moves.
+  const boxOf = (b: { x: number; y: number; w: number; h: number }) => `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`;
+  for (const k of ["bronze", "silver", "gold", "championship"] as const) {
+    const html = renderToStaticMarkup(createElement(Trophy, { kind: k, size: 80 }));
+    if (!html.includes(`href="${TROPHY_ART_DIR}/${k}.webp?v=${TROPHY_ART[k]}"`) || !html.includes(boxOf(TROPHY_BOX[k])) || !html.includes('width="80"') || !html.includes("data-trophy-render"))
+      trophyBad.push(`${k}: the Trophy doesn't draw its render in the approved box`);
+  }
+  for (const [m, label] of [["gold", "1st"], ["silver", "2nd"], ["bronze", "3rd"]] as const) {
+    const html = renderToStaticMarkup(createElement(MedalArt, { metal: m, size: 64 }));
+    if (!html.includes(`href="${MEDAL_ART_DIR}/${m}.webp?v=${MEDAL_ART[m]}"`) || !html.includes(boxOf(MEDAL_BOX)) || !html.includes('width="64"') || !html.includes("data-medal-render"))
+      trophyBad.push(`${label}: the medal art doesn't draw its render in the approved box`);
+  }
+  for (const pose of ["ready", "win"] as const) {
+    const html = renderToStaticMarkup(createElement(Captain, { pose, size: 150 }));
+    if (!html.includes(`src="${CAPTAIN_RENDER_DIR}/${pose}.webp?v=${CAPTAIN_RENDER_ART[pose]}"`) || !html.includes('width="150"') || !html.includes('height="200"'))
+      trophyBad.push(`${pose}: Captain doesn't draw its render at the approved proportions`);
+    check(existsSync(join("public", "art", `captain-joulz-${pose}.svg`)), `the approved Captain ${pose} SVG stays in place`);
+  }
+  for (const p of [1, 2, 3] as const) {
+    const html = renderToStaticMarkup(createElement(PodiumBlock, { place: p }));
+    if (!html.includes(`background-image:url(${podiumRender(p)?.href})`) || !html.includes("data-pod-render") || !html.includes(`aspect-ratio:640 / ${podiumH(String(p))}`))
+      trophyBad.push(`${p}: the podium block doesn't draw its render at its proportions`);
+  }
+  // A piece without a render answers null, so its caller draws the approved flat art.
+  check([trophyRender("none"), medalRender("none"), captainRender("none"), awardRender("none"), podiumRender(4)].every((v) => v === null), "a piece without a render answers null");
+  for (const why of trophyBad) check(false, why);
+  check(trophyBad.length === 0, `every trophy, medal, podium, award and Captain render is in place (${trophyFiles} files, ${trophyBad.length} problems)`);
 }
 
 console.log(`NOTE largest file ${largest} bytes; set ${(total / 1024 / 1024).toFixed(2)} MB; composite worst mean ${worstMean.toFixed(2)}, worst block ${worstBlock}`);
