@@ -6,16 +6,18 @@
   gap: var(--jz-space-8);
   margin-top: var(--jz-space-12);
 }
-/* The round title screen is dark in BOTH themes (it paints --background, which the light theme leaves alone), so the strip uses
-   fixed, theme-independent colours: --jz-art-sheen (white) and --jz-gold (champagne). --jz-text and --jz-gold-ink turn dark
-   in the light theme, which left the pips dark on dark (Joe, 1 Dec 2026). Every pip is at least 3:1 on the title's dark
-   (roundStrip contrast, proved in moments-final-check). */
+/* The round title's backdrop is dark behind the final round and in the dark theme, but a mid grey (about #BCB9B5 to #9A9A9C at
+   the strip) behind rounds 1–5 in the light theme. --jz-text and --jz-gold-ink turn dark in the light theme, which left the
+   final round's pips dark on dark (Joe, 1 Dec 2026), so the strip uses fixed, theme-independent colours, --jz-art-sheen (white)
+   and --jz-gold (champagne), and every pip carries a fine dark ring (a box-shadow, so no layout moves) so that it also reads
+   on the grey. Each pip is at least 3:1 against every backdrop through its fill or its ring (proved in moments-final-check). */
 .round-strip-pip {
   width: 10px;
   height: 10px;
   box-sizing: border-box;
   border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--jz-art-sheen) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, black 60%, transparent);
 }
 .round-strip-pip[data-state="done"] {
   background: color-mix(in srgb, var(--jz-art-sheen) 72%, transparent);

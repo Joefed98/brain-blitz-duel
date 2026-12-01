@@ -122,8 +122,10 @@ const tagCss = strip(read("src/components/moments/roundStrip.css"));
 check(/\.final-round-tag \{[^}]*--jz-gold-ink[^}]*\}/.test(tagCss), "FINAL ROUND is gold");
 check(/html\[data-final-round\] \[data-game-frame-header\][^{]*\{[^}]*box-shadow:\s*0 1px 0 /.test(tagCss), "a fine gold line under the header for the whole round: a box-shadow, so no layout moves");
 
-// 7. The pip strip's contrast in BOTH themes (Joe, 1 Dec 2026: dark on dark in the light theme). The title screen is dark whatever
-// the theme (--background #0B0B0F), so the strip uses fixed tokens only, and every pip must be at least 3:1 (WCAG 1.4.11) on it.
+// 7. The pip strip's contrast (Joe, 1 Dec 2026: the final round's pips were dark on dark in the light theme). The title's backdrop is
+// near-black behind the final round and in the dark theme (--background #0B0B0F, up to #1F232F at the strip in a lit round) and a
+// mid grey in the light theme's rounds 1–5 (measured at the strip: #BCB9B5 to #9A9A9C). The strip uses fixed tokens only, plus a
+// fine dark ring on every pip; each pip must be at least 3:1 against every one of those backdrops through its fill or its ring (WCAG 1.4.11).
 {
   const tokens = read("src/design/tokens.css");
   const hex = (name: string) => tokens.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`))![1]!;
@@ -137,15 +139,21 @@ check(/html\[data-final-round\] \[data-game-frame-header\][^{]*\{[^}]*box-shadow
     return (hi + 0.05) / (lo + 0.05);
   };
   const over = (fg: number[], alpha: number, bg: number[]) => fg.map((v, i) => Math.round(v * alpha + bg[i]! * (1 - alpha)));
-  const dark = rgb("#0B0B0F");
   const sheen = rgb(hex("jz-art-sheen"));
   const gold = rgb(hex("jz-gold"));
+  const black = [0, 0, 0];
   const css = strip(stripCss);
   check(!/--jz-text\b|--jz-gold-ink|--jz-white\b/.test(css.slice(css.indexOf(".round-strip-pip {"), css.indexOf(".intro-final-tag"))), "the strip uses no token that turns dark in the light theme (--jz-text, --jz-gold-ink, --jz-white)");
   check(/--jz-art-sheen: #FFFFFF/i.test(tokens) && !/jz-art-sheen:/.test(tokens.slice(tokens.indexOf(':root[data-theme="light"]'))), "--jz-art-sheen stays white in the light theme");
-  check(ratio(over(sheen, 0.6, dark), dark) >= 3, `an unplayed pip's outline (white 60 %) is at least 3:1 on the title (${ratio(over(sheen, 0.6, dark), dark).toFixed(1)}:1)`);
-  check(ratio(over(sheen, 0.72, dark), dark) >= 3, `a played pip (white 72 %) is at least 3:1 on the title (${ratio(over(sheen, 0.72, dark), dark).toFixed(1)}:1)`);
-  check(ratio(gold, dark) >= 3, `this round's pip and the final pip (gold) are at least 3:1 on the title (${ratio(gold, dark).toFixed(1)}:1)`);
+  check(/\.round-strip-pip \{[^}]*box-shadow:\s*0 0 0 1px color-mix\(in srgb, black 60%, transparent\)/.test(css), "every pip has the fine dark ring (a box-shadow: nothing moves)");
+  const backdrops: [string, number[]][] = [["near-black (the final round, the dark theme)", rgb("#0B0B0F")], ["lit navy (a dark-theme round)", rgb("#1F232F")], ["light-theme grey, lightest", rgb("#BCB9B5")], ["light-theme grey, darkest", rgb("#9A9A9C")]];
+  const pips: [string, number[], number][] = [["an unplayed pip (white outline 60 %)", sheen, 0.6], ["a played pip (white 72 %)", sheen, 0.72], ["this round's pip and the final pip (gold)", gold, 1]];
+  for (const [bn, bg] of backdrops)
+    for (const [pn, fg, a] of pips) {
+      const fill = ratio(over(fg, a, bg), bg);
+      const ring = ratio(over(black, 0.6, bg), bg);
+      check(Math.max(fill, ring) >= 3, `${pn} on ${bn}: ${Math.max(fill, ring).toFixed(1)}:1 (fill ${fill.toFixed(1)}, ring ${ring.toFixed(1)})`);
+    }
 }
 
 console.log(`${failures.length ? "FAIL" : "PASS"} moments-final-check: ${passes} checks passed, ${failures.length} failed`);
