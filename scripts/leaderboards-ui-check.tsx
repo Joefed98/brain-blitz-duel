@@ -142,7 +142,7 @@ async function mount(ui: React.ReactElement) {
 
 /* ------------------------------------------------------------------ 1. the rating boards */
 {
-  // Proposal (Stage 7 PR 1, needs Joe's approval): an account's board now opens on Friends (Joe, 27 and 30 Nov 2026), so
+  // Changed with Joe's approval, 1 Dec 2026 (Stage 7 PR 1): an account's board now opens on Friends (Joe, 27 and 30 Nov 2026), so
   // this section asks for Global, which its rows and pinned row are about. leaderboards-around-ui-check proves the new default.
   const root = await mount(React.createElement(screens.RatingBoardsScreen, { onBack: () => {}, isAccount: true, initial: { scope: "global" } }));
   check(calls.some((c) => c.fn === "rating" && c.data["board"] === "joulz" && c.data["scope"] === "global" && c.data["period"] === "season"), "opens on the Joulz Rating, global, this season");

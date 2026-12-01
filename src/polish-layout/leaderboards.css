@@ -26,9 +26,17 @@
 }
 .lb-filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--jz-space-8);
+  gap: var(--jz-space-4) var(--jz-space-8);
+}
+/* Never past the right edge (Joe, 1 Dec 2026, 390 x 844): when the scopes and "This season" don't fit on one line,
+   "This season" drops to the next line on the right, and a long country name wraps the scopes themselves. */
+.lb-filters > .lb-chips {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  row-gap: var(--jz-space-4);
 }
 .lb-chips {
   display: flex;
@@ -49,6 +57,7 @@
 .lb-period {
   min-height: 44px;
   flex: 0 0 auto;
+  margin-left: auto;
   padding: 0 var(--jz-space-4);
   color: var(--jz-text-2);
   font-size: var(--jz-size-label);
