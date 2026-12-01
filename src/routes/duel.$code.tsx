@@ -567,14 +567,16 @@ function DuelScreen() {
   }, [ghostRound, duel?.id]);
   // The race strip's racers (stage 3 PR 2, src/lib/live/raceFeed.ts): every arcade game in a room, while it plays; your own
   // live score and the others' from the room's live channel, at the room's budget. In the final round your own dot alone.
+  // A racer's dot in its player's colour (the wheel's first swatch if a look is missing; never a literal colour here).
+  const racerColour = (index: number | undefined) => (PLAYER_COLOURS[index ?? 0] ?? PLAYER_COLOURS[0]!).hex;
   const raceInput: RaceFeedInput | null =
     duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && phaseStart !== null
       ? {
           roomId: duel.id,
           round,
           roundCount: duel.round_count ?? TOTAL_ROUNDS,
-          me: { key: String(mySlot), colour: PLAYER_COLOURS[looks.get(mySlot)?.colour ?? 0]?.hex ?? "#C9CCD6" },
-          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: PLAYER_COLOURS[looks.get(p.player_slot)?.colour ?? 0]?.hex ?? "#C9CCD6" })),
+          me: { key: String(mySlot), colour: racerColour(looks.get(mySlot)?.colour) },
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour) })),
           scoreMax: liveScoreMax(puzzle.type),
           roundStartMs: phaseStart,
           roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle),
