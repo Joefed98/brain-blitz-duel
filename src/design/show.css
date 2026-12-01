@@ -1,0 +1,157 @@
+/*
+ * Stage 8's show kit (PR 1; Joe's plan v5, 30 Nov 2026): the gold rule, the card arc and the card slot. Timings match
+ * src/lib/fx/showTimings.ts. Classy and orderly: arrivals slide or drop and settle 2 px, never bounce. Every animation
+ * ends visible; under reduced motion each is a fade in place.
+ */
+
+/* ------------------------------------------------------------------ the gold rule: a hairline drawn from its centre */
+.jz-gold-rule {
+  height: 2px;
+  width: 100%;
+  background: var(--jz-gold-ink);
+  opacity: 0.9;
+  transform-origin: 50% 50%;
+}
+.jz-gold-rule[data-play] {
+  animation: jz-show-rule 280ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-rule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ------------------------------------------------------------------ the card arc: stage 1's Arc, struck once */
+.jz-card-arc {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.jz-card-arc[data-play] {
+  animation: jz-show-arc-dim 600ms var(--jz-ease) var(--show-dim-at, 1320ms) both;
+}
+.jz-card-arc .jz-arc-bolt {
+  animation-delay: var(--show-delay, 0ms);
+}
+.jz-card-arc[data-play] .jz-arc-bolt {
+  /* The strike only: no flicker afterwards (the moment's one beat is VS landing). */
+  animation: jz-arc-strike 200ms var(--jz-ease-out) var(--show-delay, 0ms) both;
+}
+.jz-card-arc:not([data-play]) {
+  opacity: 0.35;
+}
+.jz-card-arc:not([data-play]) .jz-arc-bolt {
+  animation: none;
+}
+@keyframes jz-show-arc-dim {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+[data-battery-saver] .jz-card-arc[data-play] {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ the card slot: where a player card stands */
+.jz-card-slot {
+  position: relative;
+  --show-from-x: 0px;
+  --show-from-y: 0px;
+  --show-past-x: 0px;
+  --show-past-y: 0px;
+  --show-ms: 420ms;
+}
+.jz-card-slot[data-arrive="left"] {
+  --show-from-x: -110%;
+  --show-past-x: 2px;
+}
+.jz-card-slot[data-arrive="right"] {
+  --show-from-x: 110%;
+  --show-past-x: -2px;
+}
+.jz-card-slot[data-arrive="drop"] {
+  --show-from-y: -20px;
+  --show-past-y: 2px;
+  --show-ms: 340ms;
+}
+.jz-card-slot[data-play] {
+  animation: jz-show-arrive var(--show-ms) linear var(--show-delay, 0ms) both;
+}
+/* Travel on the one curve, carry 2 px past, come back: a settle, never a bounce. */
+@keyframes jz-show-arrive {
+  0% {
+    transform: translate(var(--show-from-x), var(--show-from-y));
+    opacity: 0;
+    animation-timing-function: var(--jz-ease);
+  }
+  12% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(var(--show-past-x), var(--show-past-y));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+}
+
+/* The blank (stage 6's MiniPlayerCard, blank) under a card that lands on it: the blank fades as the card lands, so
+   nothing of it shows. Both are the same size and shape. A transition, not an animation: the blank element is kept
+   from the blank state. */
+.jz-card-slot-blank {
+  transition: opacity 360ms var(--jz-ease);
+}
+.jz-card-slot:not([data-blank]) .jz-card-slot-blank {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.jz-card-slot-card {
+  position: relative;
+}
+
+/* ------------------------------------------------------------------ reduced motion: fades in place */
+@media (prefers-reduced-motion: reduce) {
+  .jz-gold-rule[data-play],
+  .jz-card-slot[data-play] {
+    animation: jz-show-fade var(--jz-dur-reduced) ease-out var(--show-delay, 0ms) both !important;
+  }
+  .jz-card-arc[data-play] {
+    animation: none !important;
+  }
+}
+@keyframes jz-show-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ the components sheet's show kit cells (/dev-design) */
+.jz-gallery-show-rule {
+  width: 200px;
+  padding: var(--jz-space-12) 0;
+}
+.jz-gallery-show-versus {
+  position: relative;
+  width: 240px;
+  height: 170px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+}
+.jz-gallery-show-versus > .jz-card-slot {
+  position: absolute;
+}
+.jz-gallery-show-a {
+  top: var(--jz-space-12);
+  left: var(--jz-space-12);
+}
+.jz-gallery-show-b {
+  bottom: var(--jz-space-12);
+  right: var(--jz-space-12);
+}
+.jz-gallery-show-mid {
+  position: absolute;
+  left: var(--jz-space-12);
+  right: var(--jz-space-12);
+  top: 84px;
+  width: auto;
+}

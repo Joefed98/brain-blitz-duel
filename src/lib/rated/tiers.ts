@@ -12,6 +12,7 @@
  */
 
 import type { Division, TierId, TierLadderRung, TierView } from "@/lib/data/ratings";
+import { RATING_TIER_WORDS } from "@/lib/words/tiers";
 
 export const CAPS_FROM_PLAYERS = 1000;
 export const STORM_TOP_SHARE = 0.03;
@@ -26,25 +27,18 @@ interface TierDef {
 }
 
 export const TIER_DEFS: readonly TierDef[] = [
-  { tier: "spark", name: "Spark", at: [100, 300, 500] },
-  { tier: "charge", name: "Charge", at: [700, 850, 1000] },
-  { tier: "volt", name: "Volt", at: [1100, 1250, 1400] },
-  { tier: "surge", name: "Surge", at: [1500, 1650, 1800] },
-  { tier: "storm", name: "Storm", at: [1900, 2050, 2200] },
-  { tier: "lightning", name: "Lightning", at: [2400, 2550, 2700] },
+  { tier: "spark", name: RATING_TIER_WORDS.spark, at: [100, 300, 500] },
+  { tier: "charge", name: RATING_TIER_WORDS.charge, at: [700, 850, 1000] },
+  { tier: "volt", name: RATING_TIER_WORDS.volt, at: [1100, 1250, 1400] },
+  { tier: "surge", name: RATING_TIER_WORDS.surge, at: [1500, 1650, 1800] },
+  { tier: "storm", name: RATING_TIER_WORDS.storm, at: [1900, 2050, 2200] },
+  { tier: "lightning", name: RATING_TIER_WORDS.lightning, at: [2400, 2550, 2700] },
 ];
 
 const DIVISIONS: readonly Division[] = ["III", "II", "I"];
 
-export const TIER_NAME: Record<TierId, string> = {
-  spark: "Spark",
-  charge: "Charge",
-  volt: "Volt",
-  surge: "Surge",
-  storm: "Storm",
-  lightning: "Lightning",
-  top500: "Top 500",
-};
+/** The tiers' names, from the one tier-words file (src/lib/words/tiers.ts, stage 8 PR 1). */
+export const TIER_NAME: Record<TierId, string> = { ...RATING_TIER_WORDS };
 
 /** A tier's order (spark 0 … lightning 5, top500 6), for "reached at least". */
 export function tierRank(tier: TierId): number {
