@@ -43,7 +43,7 @@ export const DEFAULT_LOOK: CardLook = { cardArt: DEFAULT_CARD_ART, frame: DEFAUL
 
 /* One <style> for every card on the page (the chrome and the items' motion), added once. */
 const STYLE_ID = "jz-player-card-css";
-function ensureCardStyles(): void {
+export function ensureCardStyles(): void {
   if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
   const el = document.createElement("style");
   el.id = STYLE_ID;
@@ -57,7 +57,7 @@ export function playerNumberLabel(n: number): string {
 }
 
 /** Fills a piece's id prefix (and the Founding frame's number) for one card. */
-function fill(markup: string, prefix: string, founder: string): string {
+export function fill(markup: string, prefix: string, founder: string): string {
   return markup.replaceAll("{{p}}", prefix).replaceAll("{{founder}}", founder);
 }
 
