@@ -1,5 +1,16 @@
 # Running the full browser suite on your own PC (draft, 30 Nov 2026)
 
+> **Status (1 Dec 2026, updated at each step; newest first)**
+>
+> * **Step 1.** Joe's laptop run of `--only play6` on `f4ff7927` (5.8 GB Linux, 8 GB swap, heap limit 2816 MB, guard on)
+>   **FAILED**: `screen-bottom-check` and `touch-highlight-check` passed (4 min 18 s and 2 min 30 s, about twice the
+>   time of the 6 GB test here); `bottom-clearance-check@1/8` timed out (limit 20 min), and its one re-run alone failed
+>   after 7 min 54 s with 9 of 11 games measured: `wordsmith` and `symscan` (the first two games) hit the check's own
+>   90 s wait. **No dev server stopped** (the guard logged no restart, the lean config applied), so this is not the
+>   out-of-memory death the draft fixed; it is the server being too slow, most likely its cold start on a slower machine.
+>   Cause not yet proved; being reproduced with a CPU limit. The settings below are unproven on a machine this slow.
+
+
 **Status: a draft.** It exists only while GitHub Actions is locked (billing). When Actions runs again, the **Full suite**
 workflow (`.github/workflows/full-suite.yml`) is the only way again, and the `ready-to-merge` label starts it.
 
