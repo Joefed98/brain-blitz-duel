@@ -1,0 +1,257 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+
+import { StageBackdrop } from "@/design/components";
+import { miniWidthFor, type CardPlayer } from "@/design/identity/card";
+import { useCelebrationsOn } from "@/components/fx/useCelebration";
+import { puzzleInfo, puzzleName } from "@/lib/duel/catalogue";
+import { serverNow } from "@/lib/duel/clock";
+import { pickLabel } from "@/lib/duel/roomSettings";
+import type { PuzzleType } from "@/lib/duel/types";
+import { useMomentElapsed, useRoomMomentCues } from "@/lib/fx/useRoomMoments";
+import { LINEUP, SHOW_LINEUP_SPEC, SHOW_VERSUS_SPEC, VERSUS, gameStartsInSeconds, lineupCardHeight } from "@/lib/fx/showTimings";
+import type { RatedMatch } from "@/lib/rated/backend";
+import { backendNow } from "@/lib/rated/ratedApi";
+import { bestOfLabel, headToHeadLine } from "@/lib/rated/rules";
+import { useLayoutMode } from "@/lib/layoutMode";
+
+import { CardArc } from "./CardArc";
+import { CardSlot } from "./CardSlot";
+import { GoldRule } from "./GoldRule";
+
+/**
+ * Stage 8 PR 2 (Joe's plan v5, 30 Nov 2026): Prepare to Duel's six seconds as the versus screen (rooms of two, rated
+ * duels included) or the lineup (three or more), on stage 4's StageBackdrop and the show kit, every player as stage 6's
+ * card. Display only: the phase's length (DUEL_START_MS, 6.0 s), the voice at 2.0 s and everything after are unchanged.
+ * Timed on the shared clock from `startedAt`, so a late arrival or a reload sees the same frame. With the celebrations
+ * switch off the room draws today's Prepare to Duel exactly as before (`useShowPrepareOn`).
+ */
+export function useShowPrepareOn(): boolean {
+  return useCelebrationsOn();
+}
+
+export interface ShowSeat {
+  slot: number;
+  /** Stage 6's card (an account) or the guest's colour and initial. */
+  player: CardPlayer;
+  /** This phone's own seat. */
+  me: boolean;
+  /** The seat's colour token for the versus glows (`var(--jz-player-N)`). */
+  colour: string;
+}
+
+export interface ShowPrepareProps {
+  startedAt: number;
+  /** The players still in the room, in seat order. */
+  seats: readonly ShowSeat[];
+  roomCode: string;
+  rounds: number;
+  /** "Mixed", or the picks ("Logic, Pattern, Retro"). */
+  picks: string;
+  /** Round 1's game. */
+  firstGame: PuzzleType | undefined;
+  /** A rated duel's match id: the gold edge, its head line and, once the server answers, the stakes and the record. */
+  ratedMatchId?: string | null;
+}
+
+/** The screen's box in CSS pixels (inside the safe area), measured before paint and on resize. */
+function useBox(): [React.RefObject<HTMLDivElement | null>, { w: number; h: number } | null] {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      setBox((b) => (b && b.w === Math.round(r.width) && b.h === Math.round(r.height) ? b : { w: Math.round(r.width), h: Math.round(r.height) }));
+    };
+    read();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  return [ref, box];
+}
+
+/** The shared clock's elapsed time, stepped every 250 ms (the countdown line and the closing fade). */
+function useTicking(startedAt: number): number {
+  const [now, setNow] = useState(() => serverNow() - startedAt);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(serverNow() - startedAt), 250);
+    return () => window.clearInterval(id);
+  }, [startedAt]);
+  return now;
+}
+
+function categoryLine(type: PuzzleType | undefined): string | null {
+  if (!type) return null;
+  const cat = puzzleInfo(type).category;
+  const label = cat === "arcade" ? "Arcade" : pickLabel(cat as never);
+  return `${label ?? "Arcade"} · ${puzzleName(type)}`;
+}
+
+export function ShowPrepare(props: ShowPrepareProps) {
+  const duel = props.seats.length === 2;
+  return duel ? <ShowVersus {...props} /> : <ShowLineup {...props} />;
+}
+
+/* ------------------------------------------------------------------ versus (rooms of two, rated duels) */
+
+function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, ratedMatchId }: ShowPrepareProps) {
+  const elapsed = useMomentElapsed(startedAt);
+  const now = useTicking(startedAt);
+  useRoomMomentCues(SHOW_VERSUS_SPEC, startedAt);
+  const [boxRef, box] = useBox();
+  const desktop = useLayoutMode() !== "phone";
+  const rated = !!ratedMatchId;
+  const [match, setMatch] = useState<RatedMatch | null>(null);
+  useEffect(() => {
+    if (!ratedMatchId) return;
+    let on = true;
+    void backendNow().then(async (b) => {
+      const m = b ? await b.match(ratedMatchId).catch(() => null) : null;
+      if (on) setMatch(m);
+    });
+    return () => {
+      on = false;
+    };
+  }, [ratedMatchId]);
+
+  // You first (top left on a phone, left on a computer), then your rival.
+  const me = seats.find((s) => s.me) ?? seats[0]!;
+  const them = seats.find((s) => s !== me)!;
+  const at = (ms: number) => ms - elapsed;
+  const line = (ms: number) => ({ "--show-delay": `${at(ms)}ms` }) as CSSProperties;
+  const category = firstGame ? `var(--category-${puzzleInfo(firstGame).category})` : undefined;
+  const head = rated
+    ? [match ? `Rated duel · ${bestOfLabel(match.bestOf)}` : "Rated duel", categoryLine(firstGame)]
+    : [`Room ${roomCode}`, `${rounds} ${rounds === 1 ? "round" : "rounds"} · ${picks}`];
+  const record = match ? headToHeadLine(match.headToHead, match.them.username) : null;
+  const stakes = match?.stakes ?? null;
+  const bottom = rated ? `Game 1 starts in ${gameStartsInSeconds(now)} s` : `Round 1 of ${rounds} next`;
+
+  const view = box ? versusLayout(box.w, box.h, rated, desktop) : null;
+  return (
+    <div className="jz-show-screen" data-show="versus" data-rated={rated ? "" : undefined} aria-label="Duel starting">
+      <div className="jz-show-stage">
+        <StageBackdrop mode="versus" a={me.colour} b={them.colour} {...(category ? { category } : {})} wide={desktop} rated={rated} />
+      </div>
+      <div ref={boxRef} className="jz-show-safe">
+        {view ? (
+          <>
+            <div className="jz-show-head jz-show-line" style={{ ...line(VERSUS.chipsAt), top: view.headY }}>
+              {head.map((t, i) => (t ? <p key={i} className={i ? "jz-show-head2" : "jz-show-head1"} data-one-line>{t}</p> : null))}
+            </div>
+            <CardSlot className="jz-show-pos" style={{ left: view.a.x, top: view.a.y }} player={me.player} height={view.cardH} arrive="left" delayMs={at(VERSUS.cardsAt)} />
+            <CardSlot className="jz-show-pos" style={{ left: view.b.x, top: view.b.y }} player={them.player} height={view.cardH} arrive="right" delayMs={at(VERSUS.cardsAt)} />
+            {rated && stakes ? (
+              <div className="jz-show-pos jz-show-line jz-show-stakes" data-stakes-chips style={{ ...line(VERSUS.linesAt[1]), left: view.under.a.x, top: view.under.a.y }}>
+                <span className="jz-show-chip" data-win>+{stakes.win} win</span>
+                <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
+              </div>
+            ) : null}
+            {rated && record ? (
+              <p className="jz-show-pos jz-show-line jz-show-note" data-head-to-head data-one-line style={{ ...line(VERSUS.linesAt[2]), ...view.under.b }}>
+                {record}
+              </p>
+            ) : null}
+            <CardArc from={view.arc.from} to={view.arc.to} width={box!.w} height={box!.h} delayMs={at(VERSUS.arcAt)} dimAtMs={at(VERSUS.arcDimAt)} />
+            <GoldRule className="jz-show-pos" style={view.rule} delayMs={at(VERSUS.ruleAt)} />
+            <span className="jz-show-pos jz-show-vs" aria-hidden="true" style={{ "--show-delay": `${at(VERSUS.vsAt)}ms`, left: view.vs.x, top: view.vs.y } as CSSProperties}>
+              VS
+            </span>
+            <div className="jz-show-foot jz-show-line" style={line(VERSUS.countdownAt)}>
+              <p className="jz-show-note" data-show-next data-one-line>{bottom}</p>
+              <span className="jz-show-bar" aria-hidden="true">
+                <span style={{ "--show-delay": `${at(VERSUS.countdownAt)}ms` } as CSSProperties} />
+              </span>
+            </div>
+            <span className="jz-show-edge" aria-hidden="true" style={{ "--show-delay": `${at(VERSUS.vsAt)}ms` } as CSSProperties} />
+          </>
+        ) : null}
+      </div>
+      <span className="jz-show-out" data-on={now >= VERSUS.fadeOutAt ? "" : undefined} aria-hidden="true" />
+    </div>
+  );
+}
+
+/** Where everything stands, from the box (the gallery's phone and computer layouts). */
+function versusLayout(w: number, h: number, rated: boolean, desktop: boolean) {
+  if (desktop && w > 700) {
+    const cardH = 120;
+    const cw = miniWidthFor(cardH);
+    const y = Math.round(h * 0.28);
+    const ax = Math.round(w / 2 - 80 - cw);
+    const bx = Math.round(w / 2 + 80);
+    return {
+      headY: 40,
+      cardH,
+      a: { x: ax, y },
+      b: { x: bx, y },
+      under: { a: { x: ax + 16, y: y + cardH + 14 }, b: { left: bx, width: cw - 16, top: y + cardH + 14, textAlign: "right" as const } },
+      arc: { from: { x: ax + cw, y: y + cardH / 2 }, to: { x: bx, y: y + cardH / 2 } },
+      rule: { left: ax, width: bx + cw - ax, top: y - 40 },
+      vs: { x: Math.round(w / 2), y: Math.round(y + cardH / 2 - 26) },
+    };
+  }
+  const cardH = h >= 760 ? 112 : 96;
+  const cw = miniWidthFor(cardH);
+  const yA = Math.round(h * 0.11);
+  const yB = Math.round(h * (rated ? 0.6 : 0.56));
+  const yV = Math.round(h * (rated ? 0.43 : 0.4));
+  const ax = Math.max(16, Math.min(20, w - cw - 16));
+  const bx = Math.max(16, w - cw - 20);
+  return {
+    headY: Math.round(h * 0.02),
+    cardH,
+    a: { x: ax, y: yA },
+    b: { x: bx, y: yB },
+    under: { a: { x: ax + 16, y: yA + cardH + 12 }, b: { left: bx, width: cw - 16, top: yB + cardH + 12, textAlign: "right" as const } },
+    arc: { from: { x: w / 2, y: yA + cardH + (rated ? 52 : 6) }, to: { x: w / 2, y: yB - 6 } },
+    rule: { left: 20, width: w - 40, top: yV },
+    vs: { x: Math.round(w / 2), y: yV - 30 },
+  };
+}
+
+/* ------------------------------------------------------------------ the lineup (three or more) */
+
+function ShowLineup({ startedAt, seats, roomCode, rounds, firstGame }: ShowPrepareProps) {
+  const elapsed = useMomentElapsed(startedAt);
+  const now = useTicking(startedAt);
+  useRoomMomentCues(SHOW_LINEUP_SPEC, startedAt);
+  const mode = useLayoutMode();
+  const wide = mode !== "phone";
+  const h = lineupCardHeight(seats.length, wide);
+  const at = (ms: number) => ms - elapsed;
+  const line = (ms: number) => ({ "--show-delay": `${at(ms)}ms` }) as CSSProperties;
+  return (
+    <div className="jz-show-screen" data-show="lineup" aria-label="Duel starting">
+      <div className="jz-show-stage">
+        <StageBackdrop
+          mode="versus"
+          a={(seats.find((s) => s.me) ?? seats[0])!.colour}
+          {...(firstGame ? { b: `var(--category-${puzzleInfo(firstGame).category})` } : {})}
+          wide={wide}
+        />
+      </div>
+      <div className="jz-show-safe jz-show-lineup" style={{ "--lineup-cols": wide ? 3 : 2, "--lineup-card-w": `${miniWidthFor(h)}px` } as CSSProperties}>
+        <div className="jz-show-line jz-show-lineup-head" style={line(LINEUP.headAt)}>
+          <p className="jz-show-head1" data-one-line>Room {roomCode}</p>
+          <p className="jz-show-title" data-one-line>
+            {seats.length} players · {rounds} {rounds === 1 ? "round" : "rounds"}
+          </p>
+        </div>
+        <GoldRule className="jz-show-lineup-rule" delayMs={at(LINEUP.ruleAt)} />
+        <div className="jz-show-lineup-grid" data-lineup-count={seats.length}>
+          {seats.map((s, i) => (
+            <CardSlot key={s.slot} player={s.player} height={h} arrive="left" delayMs={at(LINEUP.cardsAt + i * LINEUP.gapMs)} />
+          ))}
+        </div>
+        <p className="jz-show-line jz-show-note" data-show-next data-one-line style={line(LINEUP.nextAt)}>
+          Round 1 of {rounds} next
+        </p>
+      </div>
+      <span className="jz-show-out" data-on={now >= LINEUP.fadeOutAt ? "" : undefined} aria-hidden="true" />
+    </div>
+  );
+}
+
