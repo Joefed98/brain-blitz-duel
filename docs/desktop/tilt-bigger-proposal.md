@@ -1,6 +1,6 @@
 # Tilt upright and bigger on a computer: proposal (lane F, PR 3d, 1 Dec 2026)
 
-**Status (1 Dec 2026):** done: measured at the 130 band, exact lines below. Next: nothing built until Joe and lane A agree. Head: the commit that adds this file on `polish/f-desktop-3d` (from main f81799f3). Proposal only; no code changed.
+**Status (1 Dec 2026):** Joe chose the full version (band top 130, panels shown and hidden, the Tilt-only 960 px column, the burst clamp), with one change: hud-bands-check keeps its third-of-the-world rule for every game and gets a Tilt-only allowance (step D below). Next: build only after #548 (lane A's header build) merges; Joe will say when. Then the PR shows every changed existing check line as exact before and after, the unchanged-pixels proof and one `arcade-play-check --desktop tilt` run at 896 px. Head: the commit that adds this note on `polish/f-desktop-3d`. Nothing built yet.
 
 Joe (29 and 30 Nov 2026): Tilt stays upright but is drawn bigger on a computer, by trimming the empty table round the disc (the whole maze is always visible, so it is fair), without cutting the disc, rim, gates or anything the player needs, text pops kept visible (so a smaller top band, about 130).
 
@@ -75,7 +75,7 @@ and the HUD stays out of the world whenever a cut applies, even with the panels 
 ```
 Frame time of the 896 px disc is not measured yet: `arcade-play-check --desktop tilt` (once) before the PR.
 
-**D. Check-line proposals (scripts/hud-bands-check.ts)**
+**D. Check-line proposals (scripts/hud-bands-check.ts); the cap line is now a Tilt-only allowance, not a rule change for all games**
 ```diff
  // line 80 (the slot's crop line, now with the panels-hidden argument)
 -  assert.match(slot, /const \{ top: crop, bottom: cropB \} = hudCut\(arenaOn && ARENA_HUD_IN_PANEL && !panelsHidden, hudBand, height\);/, "the slot crops only on the arena with the HUD in the panel, the panels showing and a band");
@@ -86,9 +86,12 @@ Frame time of the 896 px disc is not measured yet: `arcade-play-check --desktop 
  // line 93 (the own-loop stages)
 -  assert.match(own, /const cut = hudCut\(Boolean\(onArena && ARENA_HUD_IN_PANEL\) && !arenaPanelsHidden\(\), hudBandRef\.current\);/, ...
 +  assert.match(own, /const cut = hudCut\(Boolean\(onArena && ARENA_HUD_IN_PANEL\), hudBandRef\.current, Infinity, arenaPanelsHidden\(\)\);/, ...
- // line 216 (a band may cut at most 40 % of the world, was a third)
+ // line 216: the third of the world stays the rule for every game; Tilt alone has an explicit allowance (Joe, 1 Dec 2026)
++  // Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer): the rule stays a third of the world for every game; a game may be listed here with its own, larger combined share, and Tilt alone is (130 + 175 of 820 is 37.2 %).
++  const COMBINED_CAP_EXCEPTIONS: Readonly<Record<string, number>> = { tilt: 0.4 };
 -    assert.ok(band.top + (band.bottom ?? 0) <= seen.worldH / 3, `...leaves more than two thirds of its ...`);
-+    assert.ok(band.top + (band.bottom ?? 0) <= seen.worldH * 0.4, `...leaves less than three fifths of its ...`);
++    assert.ok(band.top + (band.bottom ?? 0) <= seen.worldH * (COMBINED_CAP_EXCEPTIONS[type] ?? 1 / 3), `...leaves more of its ... than its allowance`);
++ // and one new assertion: no game other than Tilt is listed in COMBINED_CAP_EXCEPTIONS (Object.keys deepEqual ["tilt"]), so a second exception needs its own approval
  // two assertions added (new lines): hudCut(true, {...band, hidden: true}, 600, true) cuts the band; hudCut(true, band, 600, true) cuts nothing.
 ```
 hudCut's own cap (a third of the world per side) is unchanged; Tilt's sides are 130 and 175 of 820 (273 allowed each).
