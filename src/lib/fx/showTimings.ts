@@ -3,8 +3,8 @@
  * dropped the same day). Pure and display only: nothing here reaches a score, a grade, a rating or a deal.
  *
  *  - the versus screen and the lineup, inside today's Prepare to Duel phase (DUEL_START_MS, 6.0 s, unchanged);
- *  - the kit's arrivals: a card sliding in or dropping with a 2 px settle (never a bounce), a name dropping onto a blank
- *    card, a medal swinging in on its ribbon;
+ *  - the kit's arrivals: a card sliding in or dropping with a 2 px settle (never a bounce), a medal swinging in on its
+ *    ribbon (a name landing on a blank card is stage 6's own landing);
  *  - the winner reveal and podium as one scene, names last: `scenePlan` and `winnerRevealMs`.
  *
  * PR 1 only defines the plan. Nothing reads `winnerRevealMs` yet: the server and the room still use WINNER_REVEAL_MS
@@ -18,9 +18,7 @@ export const SHOW_SETTLE_PX = 2;
 export const SHOW_SLIDE_MS = 420;
 export const SHOW_DROP_MS = 340;
 export const SHOW_DROP_FROM_PX = 20;
-/** A name dropping onto a blank card (the winner's, then 2nd's). */
-export const SHOW_NAME_MS = 360;
-export const SHOW_NAME_FROM_PX = 10;
+/* A name landing on a blank card is stage 6's own landing (MiniPlayerCard `landing`, card.css): its timing lives there. */
 /** A medal swinging in on its ribbon: from −26°, 5° past, at rest. */
 export const SHOW_MEDAL_MS = 460;
 export const SHOW_MEDAL_FROM_DEG = -26;

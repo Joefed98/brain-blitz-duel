@@ -95,45 +95,9 @@
   }
 }
 
-/* The blank card: the card's outline only (no name, avatar or player colour), drawn as the dark player card is. */
-.jz-card-slot-blank {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--jz-space-12);
-  height: 100%;
-  min-height: 40px;
-  padding: 0 var(--jz-space-12);
-  background: var(--jz-surface);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-}
-.jz-card-slot-blank-face {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--jz-round);
-  background: var(--jz-surface-2);
-}
-.jz-card-slot-blank-lines {
-  flex: 1;
-  display: grid;
-  gap: 6px;
-}
-.jz-card-slot-blank-lines > span {
-  display: block;
-  height: 6px;
-  width: 60%;
-  border-radius: var(--jz-round);
-  background: var(--jz-surface-2);
-}
-.jz-card-slot-blank-lines > span + span {
-  width: 38%;
-  height: 5px;
-  opacity: 0.7;
-}
-/* A blank with its card dropped onto it: the blank fades as the card lands, so nothing of it shows past the card's
-   cut corners or under a lighter card. A transition, not an animation: the blank element is kept from the blank state. */
+/* The blank (stage 6's MiniPlayerCard, blank) under a card that lands on it: the blank fades as the card lands, so
+   nothing of it shows. Both are the same size and shape. A transition, not an animation: the blank element is kept
+   from the blank state. */
 .jz-card-slot-blank {
   transition: opacity 360ms var(--jz-ease);
 }
@@ -145,23 +109,12 @@
 .jz-card-slot-card {
   position: relative;
 }
-.jz-card-slot-card[data-name-drop] {
-  animation: jz-show-name 360ms var(--jz-ease) both;
-}
-@keyframes jz-show-name {
-  from { transform: translateY(-10px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
 
 /* ------------------------------------------------------------------ reduced motion: fades in place */
 @media (prefers-reduced-motion: reduce) {
   .jz-gold-rule[data-play],
-  .jz-card-slot[data-play],
-  .jz-card-slot-card[data-name-drop] {
+  .jz-card-slot[data-play] {
     animation: jz-show-fade var(--jz-dur-reduced) ease-out var(--show-delay, 0ms) both !important;
-  }
-  .jz-card-slot-card[data-name-drop] {
-    animation-delay: 0ms !important;
   }
   .jz-card-arc[data-play] {
     animation: none !important;
@@ -186,14 +139,14 @@
 }
 .jz-gallery-show-versus > .jz-card-slot {
   position: absolute;
-  left: var(--jz-space-12);
-  right: var(--jz-space-12);
 }
 .jz-gallery-show-a {
   top: var(--jz-space-12);
+  left: var(--jz-space-12);
 }
 .jz-gallery-show-b {
   bottom: var(--jz-space-12);
+  right: var(--jz-space-12);
 }
 .jz-gallery-show-mid {
   position: absolute;
@@ -201,7 +154,4 @@
   right: var(--jz-space-12);
   top: 84px;
   width: auto;
-}
-.jz-gallery-show-slot {
-  width: 220px;
 }

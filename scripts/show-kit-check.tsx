@@ -8,7 +8,8 @@
  *  2. nothing reads winnerRevealMs yet (PR 3 wires it): the server and the room still end the reveal on WINNER_REVEAL_MS;
  *  3. the kit draws: GoldRule a decorative hairline; CardArc stage 1's Arc, unchanged, struck once; CardSlot carrying
  *     its child, its arrival on the slot (never the card's insides), a blank slot with no name, avatar or colour and a
- *     label for screen readers, a name dropping onto a blank with the blank kept underneath, and no arrival at rest;
+ *     label for screen readers (stage 6's MiniPlayerCard and its blank state), a card landing on a blank of exactly
+ *     its size with the blank kept underneath, and no arrival or landing at rest;
  *  4. show.css: every keyframe ends visible, each animated rule has a reduced-motion fade, the arrival carries 2 px past
  *     and comes back (no bounce: one overshoot), colours only through tokens;
  *  5. every tier word lives in src/lib/words/tiers.ts with today's values, and lane C's combo milestones and W3a's rating
@@ -84,29 +85,33 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
   check(!/data-play/.test(renderToStaticMarkup(createElement(GoldRule, { play: false }))), "GoldRule at rest: no arrival");
   const arc = renderToStaticMarkup(createElement(CardArc, { from: { x: 10, y: 10 }, to: { x: 10, y: 90 }, width: 100, height: 100, delayMs: 1080 }));
   check(/class="jz-motif jz-arc"/.test(arc) && /--show-delay:1080ms/.test(arc) && /--show-dim-at:2400ms/.test(arc), "CardArc: stage 1's Arc, struck at its delay, dimming 1.32 s later");
-  const card = createElement("span", { className: "the-card" }, "Sam");
-  const slot = renderToStaticMarkup(createElement(CardSlot, { arrive: "left", delayMs: 300 }, card));
-  check(/data-arrive="left"/.test(slot) && /data-play=""/.test(slot) && /<span class="the-card">Sam<\/span>/.test(slot), "CardSlot: the card inside, unchanged; the arrival on the slot");
-  check(!/data-play/.test(renderToStaticMarkup(createElement(CardSlot, { arrive: "drop", play: false }, card))) && !/data-play/.test(renderToStaticMarkup(createElement(CardSlot, {}, card))), "CardSlot: no arrival at rest or with arrive none");
-  const blank = renderToStaticMarkup(createElement(CardSlot, { blank: true, label: "Second place, name to come" }, card));
-  check(!/Sam/.test(blank) && !/the-card/.test(blank) && /role="img"/.test(blank) && /aria-label="Second place, name to come"/.test(blank) && !/--jz-player|background:/.test(blank), "a blank slot: no name, avatar or colour; labelled for screen readers");
-  check(/class="jz-card-slot-blank pcard"/.test(blank), "a blank card drawn as the dark player card is (in either theme)");
-  const named = renderToStaticMarkup(createElement(CardSlot, { nameDrop: true }, card));
-  check(/jz-card-slot-blank pcard" aria-hidden="true"/.test(named) && /data-name-drop=""/.test(named) && /the-card/.test(named), "a name dropping onto a blank: the card drops in, the blank kept underneath and hidden from screen readers");
-  check(!/data-name-drop/.test(renderToStaticMarkup(createElement(CardSlot, { nameDrop: true, play: false }, card))), "a reopened screen: the name at rest");
+  const sam = { kind: "card", name: "Sam", look: null, playerNumber: 12 } as const;
+  const slot = renderToStaticMarkup(createElement(CardSlot, { player: sam, height: 72, arrive: "left", delayMs: 300 }));
+  check(/data-arrive="left"/.test(slot) && /data-play=""/.test(slot) && /class="jzcard jzcard-mini/.test(slot) && /Sam/.test(slot), "CardSlot: stage 6's mini card inside; the arrival on the slot");
+  check(/width:193px;height:72px/.test(slot) && /data-card-height="72"/.test(slot), "CardSlot: the slot is exactly the mini card's size (72 px tall, 193 px wide)");
+  check(!/data-play/.test(renderToStaticMarkup(createElement(CardSlot, { player: sam, arrive: "drop", play: false }))) && !/data-play/.test(renderToStaticMarkup(createElement(CardSlot, { player: sam }))), "CardSlot: no arrival at rest or with arrive none");
+  const blank = renderToStaticMarkup(createElement(CardSlot, { player: sam, blank: true, label: "Second place, name to come" }));
+  check(!/Sam/.test(blank) && /data-card-blank=""/.test(blank) && /role="img" aria-label="Second place, name to come"/.test(blank) && !/--jz-player/.test(blank), "a blank slot: stage 6's blank card, no name, avatar or colour; labelled for screen readers");
+  check((blank.match(/class="jzcard jzcard-mini/g) ?? []).length === 1, "a blank slot draws the blank alone, never the player's card underneath");
+  const named = renderToStaticMarkup(createElement(CardSlot, { player: sam, height: 72, nameDrop: true }));
+  const blankAt = named.indexOf("data-card-blank");
+  const cardAt = named.indexOf("jzcard-landing");
+  check(/class="jz-card-slot-blank" aria-hidden="true"/.test(named) && blankAt > 0 && cardAt > blankAt && /Sam/.test(named), "a name landing: stage 6's landing card over the blank, the blank kept underneath and hidden from screen readers");
+  check((named.match(/data-card-height="72"/g) ?? []).length === 1 && (named.match(/width:193px;height:72px/g) ?? []).length === 3, "the blank and the landed card are the same size and shape (nothing can peek out)");
+  check(!/jzcard-landing/.test(renderToStaticMarkup(createElement(CardSlot, { player: sam, nameDrop: true, play: false }))), "a reopened screen: the card at rest, no landing");
 }
 
 /* 4. show.css. */
 {
   const css = read("src/design/show.css");
   const frames = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)];
-  check(frames.length >= 5, "show.css has its keyframes");
+  check(frames.length >= 4, "show.css has its keyframes (rule, arc dim, arrival, reduced-motion fade)");
   for (const [, name, body] of frames) {
     const last = body!.trim().split(/\n\s*(?=(?:to|100%)\s*\{)/).pop() ?? "";
     check(!/opacity:\s*0[;\s}]/.test(last), `@keyframes ${name} ends visible`);
   }
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  for (const sel of [".jz-gold-rule[data-play]", ".jz-card-slot[data-play]", ".jz-card-slot-card[data-name-drop]", ".jz-card-arc[data-play]"]) check(reduced.includes(sel), `reduced motion covers ${sel}`);
+  for (const sel of [".jz-gold-rule[data-play]", ".jz-card-slot[data-play]", ".jz-card-arc[data-play]"]) check(reduced.includes(sel), `reduced motion covers ${sel}`);
   check(/72% \{\s*transform: translate\(var\(--show-past-x\), var\(--show-past-y\)\);/.test(css) && /--show-past-x: 2px;/.test(css) && /--show-past-x: -2px;/.test(css) && /--show-past-y: 2px;/.test(css), "the arrival carries 2 px past its place, once, and comes back");
   check(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css), "show.css: colours through tokens only");
   check(/\.jz-card-slot:not\(\[data-blank\]\) \.jz-card-slot-blank \{[^}]*opacity: 0;/.test(css) && /\.jz-card-slot-blank \{\s*transition: opacity 360ms/.test(css), "a blank fades out as its card drops on (a transition, so no animation ends hidden)");

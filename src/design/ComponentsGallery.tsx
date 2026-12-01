@@ -20,6 +20,7 @@ import {
 } from "@/design/components";
 import { MiniCard, NameplateStrip, PlayerCard, DEFAULT_LOOK, type NameplatePlayer } from "@/design/identity";
 import { CardArc, CardSlot, GoldRule } from "@/components/moments/show";
+import type { CardPlayer } from "@/design/identity/card";
 import { RESULT_TIER_WORDS } from "@/lib/words/tiers";
 
 /**
@@ -39,6 +40,16 @@ const forced = (state: State) =>
       : state === "default"
         ? {}
         : { "data-jz-state": state === "pressed" ? "pressed" : state };
+
+/* The show kit's players: stage 6's card for an account, and a guest. */
+const SHOW_NOVA: CardPlayer = {
+  kind: "card",
+  name: "Nova",
+  look: { cardArt: "card-art.tier.lightning", frame: "frame.s1-lightning", nameColour: null, avatar: { id: "meteor", colour: 5, gem: null } },
+  playerNumber: 3,
+  title: "Season 1 Lightning",
+};
+const SHOW_SAM: CardPlayer = { kind: "guest", name: "Sam", guestColour: 6 };
 
 const CARD_PLAYER: NameplatePlayer = {
   kind: "card",
@@ -251,26 +262,20 @@ export function ComponentsGallery() {
         <Cell label="Versus: two slots, the rule, the arc">
           <div className="jz-gallery-show-versus" data-gallery-show>
             <StageBackdrop mode="versus" a="var(--jz-player-0)" b="var(--jz-player-6)" category="var(--category-number)" rated />
-            <CardSlot arrive="left" play={false} className="jz-gallery-show-a">
-              <NameplateStrip player={CARD_PLAYER} />
-            </CardSlot>
+            <CardSlot player={SHOW_NOVA} height={56} arrive="left" play={false} className="jz-gallery-show-a" />
             <GoldRule play={false} className="jz-gallery-show-mid" />
             <CardArc from={{ x: 120, y: 58 }} to={{ x: 120, y: 112 }} width={240} height={170} play={false} />
-            <CardSlot arrive="right" play={false} className="jz-gallery-show-b">
-              <NameplateStrip player={{ kind: "plain", name: "Sam", colour: 6 }} />
-            </CardSlot>
+            <CardSlot player={SHOW_SAM} height={56} arrive="right" play={false} className="jz-gallery-show-b" />
           </div>
         </Cell>
         <Cell label="A blank card (names last)">
           <div className="jz-gallery-show-slot" data-gallery-show>
-            <CardSlot blank label="Second place, name to come" />
+            <CardSlot blank height={72} label="Second place, name to come" />
           </div>
         </Cell>
         <Cell label="Its name dropped on">
           <div className="jz-gallery-show-slot" data-gallery-show>
-            <CardSlot nameDrop play={false}>
-              <PlayerCard look={DEFAULT_LOOK} name="Sam" playerNumber={null} />
-            </CardSlot>
+            <CardSlot player={SHOW_NOVA} height={72} nameDrop play={false} />
           </div>
         </Cell>
       </Block>
