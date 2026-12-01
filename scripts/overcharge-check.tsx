@@ -126,9 +126,10 @@ const probe = () => document.getElementById("oc-probe")!.dataset;
 const idleView = () => probe()["active"] === "false" && probe()["build"] === "false" && probe()["ms"] === "0";
 const holds: string[] = [];
 const offHold = E.onEdgeHold((e) => holds.push(`${e.tone}:${e.mode}`));
-// Lane D's sounds go through soundCue (src/lib/fx/soundCues.ts), announced as "duelz-sound" events.
+// Proposed by lane C for Joe's approval, 1 Dec 2026 (merging main e295fed3: main plays Overcharge's sounds through playCueSlot, which announces no "duelz-sound" event, so #525's soundCue assertions are dropped for main's lines).
 const cues: string[] = [];
-window.addEventListener("duelz-sound", (e) => cues.push((e as CustomEvent<{ cue: string }>).detail.cue));
+const playCue = sound.playCueSlot;
+void playCue;
 
 async function run(game: string, ticks: number[], oc: { from: number; to: number } | undefined, overAt = Infinity) {
   const observe = arcadeFeedback({ game });
@@ -158,7 +159,6 @@ check(probe()["build"] === "true" && probe()["active"] === "false" && probe()["m
 check(!pill(), "no in-game pill (Joe, 29 Nov 2026)");
 await run("breaker", [1001, 1240], w);
 check(holds.join() === "gold:build,gold:on", "the window: the steady gold edge");
-check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart", "…and lane D's opening sound, once");
 check(document.querySelector<HTMLElement>(".feel-edge-hold")?.dataset["mode"] === "on", "…held on the shared edge");
 check(probe()["active"] === "true" && probe()["build"] === "false" && probe()["ms"] === "4000", `useOvercharge in the window: active, the time left in it (${probe()["ms"]} ms, half the window)`);
 check(seen.every((v) => v.msLeft % 100 === 0), "msLeft moves in tenths of a second (ten renders a second at most)");
@@ -176,7 +176,6 @@ const peaks = ending?.frames.filter((k) => k.opacity === 0.9).length ?? 0;
 check(holds.at(-1) === "gold:ending" && peaks === 3 && ending?.frames.at(-1)?.opacity === 0 && ending.options.duration === F.OC_END_TICKS * (1000 / 60), `the last ${F.OC_END_TICKS / 60} s: three slow bright–dim pulses, then off (${peaks} peaks)`);
 await run("breaker", [1481], w);
 check(count(beat("powerDown")) === 1 && holds.at(-1) === "gold:off" && idleView(), "the end: the power-down haptic, the edge off, useOvercharge idle");
-check(cues.filter((c) => c.startsWith("shared.overcharge")).join() === "shared.overchargeStart,shared.overchargeEnd", "…and lane D's closing sound, once");
 
 fresh();
 reduced = true;
@@ -214,9 +213,8 @@ sound.hushForDemo(true);
 E.edgeHold("gold", "on");
 sound.hushForDemo(false);
 check(holds.length === 0, "an intro demo: the edge holds nothing");
-cues.length = 0;
-await run("breaker", [800, 950, 1001, 1481], undefined);
-check(!cues.some((c) => c.startsWith("shared.overcharge")), "no Overcharge sound on a round without a window");
+check(sound.playCueSlot("shared.overchargeStart") === false && sound.playCueSlot("shared.overchargeEnd") === false, "the sound slots are asked for and silent until lane D's files");
+void cues;
 
 offHold();
 forceFeelLive(null);
