@@ -11,6 +11,9 @@
  *  4. past JOULZ_VITE_RESTARTS the guard gives up, exits and the port is refused;
  *  5. SIGTERM stops vite and the guard and frees the port, as a check's own proc.kill() does;
  *  6. the npx shim turns `npx vite dev …` into the guard and passes every other call to the real npx;
+ *  8. the warm-up: before the check's connections are let in, the guard opens /practice?game=<game> on vite's PRIVATE port
+ *     in a browser of its own (a stand-in Playwright here) and holds the check until the Ready button shows; a warm-up
+ *     that fails, or no Playwright, or JOULZ_VITE_WARM_GAME=off, lets the check in cold with a line in guard.log;
  *  7. the lean config: vite is started with `--config <wrapper>`, which loads the project's own config (an object or a
  *     function) and drops TanStack Start's import-protection plugins however deeply they nest, and nothing else; it is
  *     left out when JOULZ_VITE_LEAN=off or the check names its own --config; guard.log says what it did.
@@ -71,6 +74,21 @@ async function until<T>(f: () => Promise<T | false>, ms: number): Promise<T | fa
     await sleep(100);
   }
   return false;
+}
+/** Resolves once something accepts a TCP connection on the port (the guard has bound it; it may still be holding requests). */
+async function listening(port: number): Promise<boolean> {
+  const { connect } = await import("node:net");
+  return (
+    (await until(
+      () =>
+        new Promise<boolean>((res) => {
+          const c = connect(port, "127.0.0.1");
+          c.once("connect", () => (c.destroy(), res(true)));
+          c.once("error", () => res(false));
+        }),
+      10000,
+    )) === true
+  );
 }
 const alive = (pid: number) => {
   try {
@@ -267,6 +285,85 @@ try {
       return typeof r === "string" ? false : r;
     }, 20000);
     check(none !== false && !none.args.includes("--config"), "no project config: no wrapper");
+    gNone.kill("SIGTERM");
+    await sleep(500);
+  }
+
+  // 8: the warm-up, with a stand-in Playwright in the project: launch() records itself, page.goto() takes a while and
+  // fails on the first try when told to, getByRole(...).first().waitFor() takes a while, close() records itself.
+  {
+    const project = join(dir, "warm-project");
+    mkdirSync(join(project, "node_modules/playwright"), { recursive: true });
+    const trace = join(dir, "warm-trace.txt");
+    writeFileSync(
+      join(project, "node_modules/playwright/index.js"),
+      `const fs = require("node:fs"); const t = ${JSON.stringify(trace)}; const log = (l) => fs.appendFileSync(t, l + "\\n");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let tries = 0;
+exports.chromium = { launch: async (o) => { log("launch " + JSON.stringify(o || {})); return {
+  newContext: async () => ({ newPage: async () => ({
+    goto: async (url) => { log("goto " + url); tries++; await sleep(1200); if (process.env.FAKE_WARM_FAIL === "1") throw new Error("net::ERR_FAKE"); if (process.env.FAKE_WARM_FAIL === "once" && tries === 1) throw new Error("page reloaded"); },
+    getByRole: (role, o) => ({ first: () => ({ waitFor: async () => { log("waitFor " + role + " " + o.name); await sleep(1200); } }) }),
+  }) }),
+  close: async () => log("close"),
+}; } };`,
+    );
+    const lines = () => (existsSync(trace) ? readFileSync(trace, "utf8").trim().split("\n") : []);
+    // an HTTP request made at once is HELD until the warm-up has finished (it takes ~2.4 s) and then answered
+    const port = await freePort();
+    rmSync(join(logDir, "guard.log"), { force: true });
+    const g = startGuard(port, { JOULZ_VITE_HEAP_MB: "3072", PLAYWRIGHT_CHROMIUM: "/fake/chromium", JOULZ_VITE_LEAN: "off" }, [], project);
+    await listening(port);
+    const t0 = Date.now();
+    const a = await ask(port, 60000);
+    const took = Date.now() - t0;
+    check(typeof a !== "string" && took >= 2200, `the check's first request is held until the warm-up is done (${took} ms)`);
+    const l = lines();
+    check(l[0] === 'launch {"executablePath":"/fake/chromium"}', `the warm-up browser is PLAYWRIGHT_CHROMIUM (${l[0]})`);
+    check(typeof a !== "string" && l.some((x) => x === `goto http://127.0.0.1:${a.port}/practice?game=wordsmith`), `it opens the game's intro on vite's private port, not the check's (${l.find((x) => x.startsWith("goto"))})`);
+    check(l.some((x) => /^waitFor button /.test(x)) && l[l.length - 1] === "close", "it waits for the Ready button and closes its browser before the check comes in");
+    await until(async () => (/warm-up: wordsmith's first deal ready after [\d.]+ s/.test(guardLog()) ? true : false), 5000);
+    check(/warm-up: wordsmith's first deal ready after [\d.]+ s/.test(guardLog()), "guard.log says how long the first deal took");
+    g.kill("SIGTERM");
+    await sleep(500);
+
+    // a first try that fails (vite reloading the page) is tried again
+    rmSync(trace, { force: true });
+    const portRetry = await freePort();
+    const gRetry = startGuard(portRetry, { FAKE_WARM_FAIL: "once", PLAYWRIGHT_CHROMIUM: "/fake/chromium", JOULZ_VITE_LEAN: "off" }, [], project);
+    await listening(portRetry);
+    const r = await ask(portRetry, 60000);
+    check(typeof r !== "string" && lines().filter((x) => x.startsWith("goto")).length === 2, "a warm-up page that fails once is opened again");
+    gRetry.kill("SIGTERM");
+    await sleep(500);
+
+    // a warm-up that cannot succeed lets the check in, cold, and says so
+    rmSync(trace, { force: true });
+    rmSync(join(logDir, "guard.log"), { force: true });
+    const portFail = await freePort();
+    const gFail = startGuard(portFail, { FAKE_WARM_FAIL: "1", PLAYWRIGHT_CHROMIUM: "/fake/chromium", JOULZ_VITE_LEAN: "off" }, [], project);
+    await listening(portFail);
+    const f = await ask(portFail, 60000);
+    check(typeof f !== "string", "a warm-up that fails does not keep the check out");
+    check(/warm-up: NOT warmed after [\d.]+ s \(net::ERR_FAKE\); the check goes ahead cold/.test(guardLog()), "guard.log says it was not warmed, and why");
+    check(lines()[lines().length - 1] === "close", "and its browser is still closed");
+    gFail.kill("SIGTERM");
+    await sleep(500);
+
+    // switched off, and a project with no Playwright: no browser, the check is let in at once
+    rmSync(trace, { force: true });
+    rmSync(join(logDir, "guard.log"), { force: true });
+    const portOff = await freePort();
+    const gOff = startGuard(portOff, { JOULZ_VITE_WARM_GAME: "off", JOULZ_VITE_LEAN: "off" }, [], project);
+    await listening(portOff);
+    const o = await ask(portOff, 20000);
+    check(typeof o !== "string" && lines().length === 0 && /warm-up: warm-up off/.test(guardLog()), "JOULZ_VITE_WARM_GAME=off: no browser is started");
+    gOff.kill("SIGTERM");
+    const portNone = await freePort();
+    const gNone = startGuard(portNone, { JOULZ_VITE_LEAN: "off" }, [], dir); // dir has no node_modules/playwright
+    await listening(portNone);
+    const n = await ask(portNone, 20000);
+    check(typeof n !== "string" && /warm-up: no Playwright in this project: not warmed/.test(guardLog()), "a project with no Playwright is let in, with a line saying so");
     gNone.kill("SIGTERM");
     await sleep(500);
   }

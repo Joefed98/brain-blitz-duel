@@ -18,7 +18,13 @@
  *      2 GB). What they do is refuse a client import of a server file, which the production build (`bun run build`, the
  *      CI build job) refuses just the same and no check here asserts; JOULZ_VITE_LEAN=off keeps them;
  *   3. owns the port the check uses and passes every connection through, byte for byte, to vite on a private port;
- *   4. if vite stops without being asked to (killed for memory, a fatal heap error), starts it again on the same
+ *   4. WARMS the server before it lets the check in: a fresh dev server compiles its whole generator graph on its first
+ *      practice deal (about 40 s on a quick machine, over 2 minutes on a slow one: measured 1 Dec 2026), and
+ *      bottom-clearance-check warms up only the Practice list, so on a slow laptop that compile fell inside game 1's
+ *      fixed 90 s wait and games 1 and 2 timed out. The guard opens the first game's intro in a headless Chromium of its
+ *      own, on vite's private port, and holds the check's connections until the Ready button shows; the compile is
+ *      the same work the check would have paid for itself, done first. No browser or no Playwright: it says so and goes on;
+ *   5. if vite stops without being asked to (killed for memory, a fatal heap error), starts it again on the same
  *      private port and HOLDS new connections until it answers, so the check's next page load waits instead of being
  *      refused; and it writes one line about it to $DUELZ_DEV_SERVER_LOG_DIR/guard.log, which the runner reports
  *      (and uses for its one infrastructure re-run).
@@ -27,7 +33,9 @@
  *
  * Environment: JOULZ_VITE_HEAP_MB (the heap cap; none set: no cap), JOULZ_VITE_RESTARTS (restarts allowed per server,
  * default 6), JOULZ_VITE_HOLD_S (how long a connection is held while vite restarts, default 240), JOULZ_VITE_LEAN
- * (on by default; "off" keeps the import-protection plugins).
+ * (on by default; "off" keeps the import-protection plugins), JOULZ_VITE_WARM_GAME (the game whose intro warms the
+ * server; default wordsmith; "off" = no warm-up) and JOULZ_VITE_WARM_S (the most seconds the warm-up may take, default
+ * 420). The warm-up uses the project's own Playwright and PLAYWRIGHT_CHROMIUM.
  */
 "use strict";
 
@@ -193,9 +201,12 @@ function startVite() {
 function probe(mine) {
   if (mine !== child || stopping) return;
   const s = net.connect(innerPort, "127.0.0.1");
-  s.once("connect", () => {
+  s.once("connect", async () => {
     s.destroy();
     if (mine !== child) return;
+    const warmed = await warmUp(mine);
+    if (mine !== child || stopping) return;
+    note(`warm-up: ${warmed}`);
     ready = true;
     if (!leanReported && leanFile) {
       leanReported = true;
@@ -214,6 +225,50 @@ function probe(mine) {
     s.destroy();
     setTimeout(() => probe(mine), 250);
   });
+}
+
+// ---------------------------------------------------------------- the warm-up
+const warmGame = process.env.JOULZ_VITE_WARM_GAME === undefined ? "wordsmith" : process.env.JOULZ_VITE_WARM_GAME;
+const warmMs = (Number(process.env.JOULZ_VITE_WARM_S) || 420) * 1000;
+let warmBrowser = null;
+
+/** Opens the first game's intro, as the checks do, so the server has compiled what a first deal needs. Resolves to a sentence for the log. */
+async function warmUp(mine) {
+  if (!warmGame || warmGame === "off") return "warm-up off";
+  let pw;
+  try {
+    pw = require(path.join(process.cwd(), "node_modules", "playwright"));
+  } catch {
+    return "no Playwright in this project: not warmed";
+  }
+  const started = Date.now();
+  const left = () => Math.max(1000, warmMs - (Date.now() - started));
+  try {
+    const exe = process.env.PLAYWRIGHT_CHROMIUM;
+    warmBrowser = await pw.chromium.launch(exe ? { executablePath: exe } : {});
+    const context = await warmBrowser.newContext({ viewport: { width: 375, height: 667 } });
+    const page = await context.newPage();
+    const url = `http://127.0.0.1:${innerPort}/practice?game=${encodeURIComponent(warmGame)}`;
+    let lastError = "";
+    // vite may reload the page once while it optimises dependencies it has just found: try again
+    for (let attempt = 1; attempt <= 3 && Date.now() - started < warmMs; attempt++) {
+      if (mine !== child || stopping) return "stopped while warming";
+      try {
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: left() });
+        await page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: left() });
+        return `${warmGame}'s first deal ready after ${((Date.now() - started) / 1000).toFixed(1)} s`;
+      } catch (e) {
+        lastError = String((e && e.message) || e).split("\n")[0];
+      }
+    }
+    return `NOT warmed after ${((Date.now() - started) / 1000).toFixed(1)} s (${lastError || "out of time"}); the check goes ahead cold`;
+  } catch (e) {
+    return `NOT warmed (${String((e && e.message) || e).split("\n")[0]})`;
+  } finally {
+    const b = warmBrowser;
+    warmBrowser = null;
+    if (b) await b.close().catch(() => {});
+  }
 }
 
 // ---------------------------------------------------------------- the public port: pass-through, holding while vite is down
@@ -281,6 +336,7 @@ function finish(code) {
 }
 function stop() {
   stopping = true;
+  if (warmBrowser) warmBrowser.close().catch(() => {});
   if (child && child.exitCode === null && child.signalCode === null) {
     child.kill("SIGTERM");
     setTimeout(() => {

@@ -2,6 +2,13 @@
 
 > **Status (1 Dec 2026, updated at each step; newest first)**
 >
+> * **Step 3: fix written, not yet proved on a slow machine.** The guard now warms each fresh dev server before it lets
+>   the check in: it opens `/practice?game=wordsmith` in a headless Chromium of its own, on vite's private port, and holds
+>   the check's connections until the Ready button shows, so the cold first deal is paid *before* the check's 90 s waits
+>   start (same work, done first; no check line changes). It says how long it took in `guard.log`
+>   (`warm-up: wordsmith's first deal ready after N s`), and if it cannot (no browser, a failure) it lets the check in
+>   cold and says so. `vite-guard-check` covers it (stand-in Playwright). Next: prove it with `--only play6` in a 6 GB
+>   cgroup *and* a CPU limit slow enough to reproduce the laptop.
 > * **Step 2: cause found and reproduced.** Not memory and not a stopped server: the **cold first deal**. A fresh dev server
 >   compiles its whole generator graph on the first practice deal; `bottom-clearance-check` warms up only the Practice
 >   *list*, so that compile lands in game 1's fixed 90 s wait. Timed on a guarded lean server, 6 GB: 4 cores, no limit:
@@ -215,6 +222,11 @@ under 12 GB. It prints both on its `Machine:` and `Servers:` lines, and on a big
    * starts vite **without the two import-protection plugins** (a generated wrapper config, `--config`, around the
      project's own `vite.config.ts`; no file in the repository changes). Measured the same way, the server then holds
      about 2 GB instead of 3 GB+ and the same check passes all 11 games; `JOULZ_VITE_LEAN=off` keeps the plugins;
+   * **warms the server before the check comes in**: a fresh dev server compiles its whole generator graph on its first
+     practice deal (40 s on a quick machine, over 2 minutes on a slow one), and `bottom-clearance-check` warms up only the
+     Practice list, so on a slow machine that compile fell inside game 1's fixed 90 s wait and games 1 and 2 timed out
+     (the laptop's failure). The guard opens `/practice?game=wordsmith` in a headless Chromium of its own, on vite's
+     private port, and holds the check's connections until the Ready button shows. It logs how long that took;
    * owns the port N and passes every connection straight to vite on a private port;
    * if vite is stopped anyway (killed for memory, a heap error), starts it again on the same private port and **holds**
      new connections until it answers, so the check's next page load waits instead of being refused. Every stop is one
@@ -236,6 +248,8 @@ heap limit and the guard saved it.
 | `JOULZ_VITE_GUARD=off` | No guard and no lean config (the heap limit still applies). `on` forces them on a big machine. The default, `auto`, is on under 12 GB. |
 | `JOULZ_VITE_LEAN=off` | Keep the import-protection plugins, with the rest of the guard. |
 | `JOULZ_VITE_RESTARTS=6` | Restarts the guard allows one server. |
+| `JOULZ_VITE_WARM_GAME=off` | Game whose intro warms each server (default `wordsmith`); `off` = no warm-up. |
+| `JOULZ_VITE_WARM_S=420` | The most seconds a warm-up may take; after that the check is let in cold. |
 
 **Give Linux the memory you can spare.** The script is the same on a bigger WSL, which is faster and safer: in
 `C:\Users\<you>\.wslconfig` put `[wsl2]`, `memory=8GB` and `swap=8GB`, then `wsl --shutdown` in PowerShell and open
