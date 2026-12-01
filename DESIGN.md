@@ -260,6 +260,24 @@ docs/art/svg/ byte for byte. Captain Joulz is canvas art (`src/lib/arcade/hero.r
 On app screens (empty, error and onboarding screens) Captain Joulz is the approved SVG itself, drawn by `Captain`
 (`@/design/art`, `pose` `ready` or `win`) from byte-for-byte copies in `public/art/` (first-impressions-check); only
 the approved poses exist, so a screen whose mockup shows another pose uses the closest one.
+
+**The player card** (stage 6, approved by Joe on 30 Nov 2026; `@/design/identity`, `src/design/identity/card/`):
+- **Sizes.**
+  - `FullCard`: a portrait trading card, 240–343 px wide.
+  - `MiniPlayerCard`: landscape, 40–150 px tall. It drops layers below 96 px: the Title line, signature line and
+    pill go first; one pin shows from 96 px and two from 112 px. A phone fits it only up to (width − 32) × 112 / 300
+    px tall.
+  - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone).
+- **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
+  never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
+- **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
+  the rules, the lit stars and the pins; the tier emblem keeps its own metal as the one second tone.
+- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off
+  except the name's ellipsis.
+- **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
+- **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
+  motion and Battery saver use one crossfade instead.
+- **Checks.** player-card-check and card-art-fit-check prove it.
 ---
 
 ## 6. Icons
