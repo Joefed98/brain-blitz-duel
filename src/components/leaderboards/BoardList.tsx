@@ -332,6 +332,20 @@ function playerDiscStyle(colour: number): { background: string } {
   return style;
 }
 
+/**
+ * A slim row's place: the medal art for 1st to 3rd, then the number with thousands commas ("12,313"; a board opened on
+ * you reaches places far past the top 500), a shared place marked "=".
+ */
+function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
+  if (rank <= 3) return <Place rank={rank} shared={shared} />;
+  const n = rank.toLocaleString("en-GB");
+  return (
+    <span className="lb-place lb-slim-place" data-shared={shared ? "" : undefined} aria-label={shared ? `Joint ${n}` : undefined}>
+      {shared ? `=${n}` : n}
+    </span>
+  );
+}
+
 /** A row's tier emblem, small, beside the name (visible, placed players only). */
 function RowTier({ tier }: { tier: string | null | undefined }) {
   const src = tier ? emblemRender(tier) : null;
@@ -359,7 +373,7 @@ export function SlimRow({
   const gapText = row.isMe ? gapLine(gap) : null;
   const parts = (
     <>
-      <Place rank={row.rank} shared={shared} />
+      <SlimPlace rank={row.rank} shared={shared} />
       <RowChip row={row} />
       <span className="lb-slim-who">
         <span className="lb-slim-name">
