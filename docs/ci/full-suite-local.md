@@ -92,8 +92,13 @@ Some checks occasionally time out only because the computer was busy. So, once a
 * an `arcade-self-replay-check` part that **timed out together with other checks, with no failing assertion**
   gets one re-run, alone, too.
 
+* on a machine with **under 12 GB** (see "Small machines" below): a check that did **not pass** in a shard where a
+  dev server **stopped and was restarted** gets **one** re-run, alone. The server was lost, not an assertion, and the
+  table says so.
+
 Nothing else is ever re-run: a check that failed, or that timed out after printing a `FAIL` line, stays failed. The
-table says which checks were re-run and what the re-run gave ("timed out first (5.0 min), re-run alone: pass").
+table says which checks were re-run and what the re-run gave ("timed out first (5.0 min), re-run alone: pass"). A check
+that fails again on its re-run stays failed.
 
 ## Options
 
@@ -135,6 +140,76 @@ Linux can use. **That is the number that counts, not your PC's RAM**: WSL by def
 `arcade-lowend-check`, `battery-check`) can then fail from load alone. If that is all that fails, run just that shard
 again by itself, e.g. `--only play5 --jobs 1`. Going below it only makes the run slower and gentler: use `--jobs 1`
 when you need the PC for something else.
+
+## Small machines (under 12 GB): a 6 GB WSL
+
+*Added 1 Dec 2026.* About a dozen of the 56 browser checks start their own `vite dev` server (all of `bottom-clearance-check`,
+`arcade-play-check`, `arcade-device-bottom-check`, `arcade-fill-check`, `arcade-lowend-check`, `replay-play-check`,
+`app-shell-check`, `play-tab-shift-check`, `room-e2e-check`, `nav-check` and the others of `play21`); the rest run vite
+in the check's own process on a small stand-in (theme, no-wrap, goal-line, demo-intro …), or build the app once
+(`standard-live-check`, `offline-check`).
+
+**What went wrong on a 6 GB machine** (reproduced here with `bottom-clearance-check` part 1/8 in a 6 GB memory cgroup):
+the dev server grew to **5.3 GB** within a minute of the check's first games and the Linux out-of-memory killer ended it.
+The check then saw `Target crashed` (its page) and `ERR_CONNECTION_REFUSED` for every later game: "0 of 11 measured". The
+check was fine; the server was gone. Two things made it that big:
+
+1. **TanStack Start's import-protection plugin keeps a Babel syntax tree of every module it has ever transformed**, for as
+   long as the server runs (its "transform cache", emptied only when a file changes). V8's sampling heap profiler, run
+   on the server while this check drove it, showed 1.8 GB of the 2.7 GB of live memory was `@babel/parser` nodes, 1.7 GB
+   of it from `import-protection-plugin/plugin.js` → `buildImportAnalysis`. The big generated banks and data files make
+   it worse (a dozen files of 400 to 950 KB, each parsed once per environment). What the plugin does is refuse a client import of a
+   server file; the production build (`bun run build`, the CI "build (production)" job) refuses it the same way, and no
+   check here asserts it.
+2. **The workflow's 8 GB heap limit.** Node does not collect hard until the heap nears its limit, so with 8 GB the server
+   simply never tried: 4.4 GB of heap, 5.3 GB resident. On a 16 GB runner that is harmless; on 6 GB it is fatal.
+
+Not the cause: **file watchers** (`fs.inotify.max_user_watches` is 128,412 here and the server's log has no `ENOSPC`; the
+script's worktrees are on Linux's own disk, never `/mnt/c`) and a bug in any check.
+
+**What the script does now** when the memory Linux can use (the PC's, or a container's or cgroup's, whichever is less) is
+under 12 GB. It prints both on its `Machine:` and `Servers:` lines, and on a bigger machine nothing at all changes:
+
+1. **A heap limit sized to the memory**: half of what one shard may use, never under 2.5 GB (3 GB on a 6 GB WSL; the
+   workflow's 8 GB stays where there is the memory for it). Checks that set a bigger limit for their own server
+   (`arcade-play-check`: 8 GB; `app-shell-check`, `nav-check` and others: 4 GB) are capped the same way.
+2. **A guard in front of every dev server** (`scripts/full-suite-local/`: `npx` and `vite-guard.cjs`). The checks start
+   their server with `npx vite dev --port N …`; on a small machine the script puts that folder first on `PATH`, so that
+   one call starts the guard instead, and any other `npx` call is the real `npx`. The guard
+   * starts vite **without the two import-protection plugins** (a generated wrapper config, `--config`, around the
+     project's own `vite.config.ts`; no file in the repository changes). Measured the same way, the server then holds
+     about 2 GB instead of 3 GB+ and the same check passes all 11 games; `JOULZ_VITE_LEAN=off` keeps the plugins;
+   * owns the port N and passes every connection straight to vite on a private port;
+   * if vite is stopped anyway (killed for memory, a heap error), starts it again on the same private port and **holds**
+     new connections until it answers, so the check's next page load waits instead of being refused. Every stop is one
+     line in `logs/<shard>/dev-server/guard.log`; after six restarts of one server the guard gives up (the check then fails
+     as it always did).
+   `scripts/vite-guard-check.ts` proves all of it with a stand-in vite (about 12 s, no browser).
+3. **One re-run** of a check that did not pass in a shard whose dev server was restarted (the standing re-run rule,
+   above), because the failure was a lost server, not an assertion.
+
+The shard line says when a server was restarted ("a dev server was stopped … and restarted 1 time(s)") and the table
+repeats it under the totals. If you see that line, tell the captain: it means 6 GB was not enough for something, and the
+heap limit and the guard saved it.
+
+**Settings** (environment variables for the one command; none are needed normally):
+
+| Variable | What it does |
+| --- | --- |
+| `JOULZ_DEV_HEAP_MB=2816` | The dev servers' heap limit in MB (at least 1024). Lower it if a shard is still killed; raise it if a server reports "JavaScript heap out of memory" (`report.*.json` in `logs/<shard>/dev-server/`). |
+| `JOULZ_VITE_GUARD=off` | No guard and no lean config (the heap limit still applies). `on` forces them on a big machine. The default, `auto`, is on under 12 GB. |
+| `JOULZ_VITE_LEAN=off` | Keep the import-protection plugins, with the rest of the guard. |
+| `JOULZ_VITE_RESTARTS=6` | Restarts the guard allows one server. |
+
+**Give Linux the memory you can spare.** The script is the same on a bigger WSL, which is faster and safer: in
+`C:\Users\<you>\.wslconfig` put `[wsl2]`, `memory=8GB` and `swap=8GB`, then `wsl --shutdown` in PowerShell and open
+Ubuntu again. Swap is a safety net (a server that spills into it gets slow, and the checks' own timeouts then apply), not
+a plan. Only one shard runs at a time on a machine this size (`--jobs 1`, which the script chooses itself).
+
+**To try a small machine on a bigger one**: run the script under any memory cgroup limit (a container started with
+`--memory=6g --memory-swap=6g`, or `systemd-run --scope -p MemoryMax=6G -p MemorySwapMax=0` on a systemd Linux). The script
+reads the limit and prints it on the `Machine:` line ("limited to 6.0 GB by its container"), sizes the heap and starts
+the guard. That is how this was proved (6 GB, no swap, one shard at a time).
 
 ## Running several PRs as one batch
 
@@ -194,7 +269,8 @@ I could not try these on a WSL machine, so if one of them doesn't clear the mess
   each shard has a machine of its own. Here every shard running at once gets **its own worktree and its own private
   network** (a Linux network namespace with only a loopback), so nothing clashes. If a machine does not allow that, the
   script says so and runs one shard at a time instead.
-* No check, shard list or workflow file is changed by this script.
+* On a machine with under 12 GB the dev servers' heap limit is sized to the memory and a guard keeps each one alive
+  ("Small machines" above). Even then no check, shard list or workflow file is changed by this script.
 
 ## If something goes wrong
 
@@ -205,6 +281,7 @@ I could not try these on a WSL machine, so if one of them doesn't clear the mess
 | `the Chromium download failed` | Network trouble; run it again. |
 | Only a frame-rate check (`arcade-play-check`, `arcade-lowend-check`, `battery-check`) failed, and other things were running | Run just that shard alone: `bash scripts/full-suite-local.sh 531 --only play5 --jobs 1`. |
 | Several things timed out and the computer was slow | Run with fewer at once: `--jobs 1` (see "Choosing `--jobs`"). |
+| `Target crashed`, then `ERR_CONNECTION_REFUSED` for every game of a check | The check's dev server was killed (memory). See "Small machines". Look in `~/.joulz/full-suite/<commit>/logs/<shard>/dev-server/` : `guard.log` says whether the guard restarted it, `vite-*.log` ends with its last memory samples. Then run with a lower heap: `JOULZ_DEV_HEAP_MB=2560 bash scripts/full-suite-local.sh <commit> --only play6`. |
 | `not available here` under "Private network" | It runs one shard at a time (slow). See "If WSL refuses the private networks" above. |
 | The run stopped (window closed, power cut) | Run it again; a leftover worktree is harmless (`git worktree prune` clears it). |
 
