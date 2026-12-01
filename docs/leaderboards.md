@@ -6,8 +6,8 @@ No gameplay, scoring, stamp, rating or deal change.
 
 ## What there is
 
-- **Rating boards** (`/leaderboards`, Profile → Leaderboards): Joulz Rating, Puzzles and Arcade; Global, your country
-  (`profiles.country`) and Friends (B1's `friendships`, ranked among themselves); this season or each player's all-time
+- **Rating boards** (`/leaderboards`, Profile → Leaderboards): Joulz Rating, Puzzles and Arcade; Friends, your country
+  (`profiles.country`) and Global (that order since Stage 7; the board opens on you, see "Opening on you") (B1's `friendships`, ranked among themselves); this season or each player's all-time
   peak. Pages of 50 up to the top 500; your own row is pinned below (gold edge) when it isn't in view. The Top 500 shows
   "Top 500 #37" with mockup 03's emblem (`public/art/emblems/top-500.svg`, the 28 px art byte for byte) on this
   season's Joulz Rating board, from W3a's tier (`top500`).
@@ -32,6 +32,37 @@ No gameplay, scoring, stamp, rating or deal change.
 - **Badges** (C2's `badge_award` through `syncBadges`): Daily Champion (first on a final Daily board of **100+**
   counted players) and Daily Top 100 (top 100 on a final board of **500+**) are earnable (`daily_board_badge_facts`;
   field sizes `DAILY_CHAMPION_FIELD` / `DAILY_TOP100_FIELD` in `src/lib/leaderboards/boards.ts`).
+
+## Opening on you (Stage 7, PR 1, 1 Dec 2026)
+
+Plan and gallery approved by Joe on 30 Nov 2026 (https://claude.ai/artifact/LEp5NsEgTVgUcS6trHpSPx).
+
+- **The board opens on you**: your row with 5 above and 5 below (`AROUND_SPAN`), the window shifted at the top and the
+  end of the board so it stays full, never cut at the top 500. Your row says the gap to the next place: "13 to pass
+  8th" (the place above's rating less yours, plus one; a place you share is skipped to the one above it; none at 1st).
+- **A small top 3** sits above (medal, chip, name, value). **"Top of the board"** is the board as it was before: the
+  full-card podium and pages of 50 up to the top 500, your row pinned below; **"Back to you"** returns.
+- **Scopes in the order Friends, Country, Global** (`SCOPE_ORDER`): an account opens on Friends, a guest on Global; the
+  scope never changes on its own. A friends board of three or fewer (you included), or an empty one, shows a "Bring
+  your friends" panel with Add friends (the Friends screen).
+- **Slim 46 px rows** (your own 58 px, with the gold edge and the gap line): place, the player's chip, name and tier
+  emblem, value, on the board's solid panel; a tap on a visible player opens their full card, a hidden player opens
+  nothing. The chip is today's avatar (the card's avatar; a row with no card, its colour token and initial; a hidden
+  player, the plain disc) until stage 6's chip (the avatar ringed in its frame's metal) is on main: `RowChip` in
+  `BoardList.tsx` is the one place it swaps in. Likewise the page keeps today's background until stage 4's
+  StageBackdrop is on main (Joe, 30 Nov 2026: ship and swap in with a small follow-up).
+- **With no row of your own** on the board (a guest, still in placement, not rated) the board opens at the top; so does
+  a server without this migration (the opened-on-you read is refused).
+- **Server**: `aroundBoardFn` → `aroundBoard` (`leaderboards.server.ts`) → `readAroundBoard` → `public.leaderboard_around`
+  (`supabase/migrations/20261201100000_leaderboard_around.sql`, with `leaderboards.scope_rows`): one read-only (STABLE)
+  function over the stored snapshot, service role only. Global reads one range on the position index; country and
+  friends number only their own subset. Privacy, cards and ids exactly as the top pages (`row_json`, `nameplatesFor`,
+  ids removed before the page leaves the server). It records `leaderboard_viewed`; "Top of the board" is a view of its
+  own.
+- **Checks**: leaderboards-around-check (PostgreSQL, shard `e`: the window at the middle, top, end and past 500, ties,
+  the gap, country, friends, privacy, no ids, refusals, rights, events, agreement with the top pages) and
+  leaderboards-around-ui-check (happy-dom); the screens in `scripts/screens/leaderboards-s7.ts` (theme-check,
+  no-wrap-check, dark and light at every size).
 
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)
 

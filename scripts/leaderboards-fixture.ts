@@ -4,7 +4,7 @@
  * window.__harnessBoards). Longest names (16 characters), four-digit ratings, a shared place, hidden players, the
  * Top 500 line and a pinned row far down the board, so every single-line text is drawn at its widest.
  */
-import type { BoardRow, BoardVisibility, DailyBoardPage, RatingBoardPage } from "../src/lib/leaderboards/boards";
+import type { AroundBoardPage, BoardRow, BoardVisibility, DailyBoardPage, RatingBoardPage } from "../src/lib/leaderboards/boards";
 
 export interface HarnessBoards {
   rating: RatingBoardPage;
@@ -12,6 +12,11 @@ export interface HarnessBoards {
   category: RatingBoardPage;
   daily: DailyBoardPage;
   visibility: BoardVisibility;
+  /**
+   * Stage 7 (PR 1): the board opened on you, served by the harness's aroundBoardFn. Absent, that read is refused and the
+   * board opens at the top (the screens drawn before Stage 7 keep their draws).
+   */
+  around?: AroundBoardPage;
 }
 
 const LONG = ["Quintessential_1", "Thunderstruck_22", "Lightning_Bolt_7", "MegaVoltage_2026", "Supercalifragil_", "Electromagnetic9"];
@@ -48,6 +53,46 @@ function row(rank: number, value: number, i: number, extra: Partial<BoardRow> = 
     colour: hidden ? null : (i * 3) % 32,
     playerNumber: hidden ? null : 1000 + i,
     ...extra,
+  };
+}
+
+/**
+ * Stage 7 (PR 1): the board opened on you, at its widest: 16-character names, a shared place, hidden players, your own
+ * row with the gap line, five-digit places. `friends` gives a small friends board (you and n − 1 friends).
+ */
+export function aroundFixture(opts: { friends?: number } = {}): AroundBoardPage {
+  if (opts.friends !== undefined) {
+    const rows = [
+      row(1, 1388, 1, { isFriend: true }),
+      row(2, 1278, 5, { isMe: true, name: "Electromagnetic9" }),
+      row(3, 1230, 2, { isFriend: true }),
+    ];
+    const mine = opts.friends <= 1 ? [row(1, 1278, 5, { isMe: true, name: "Electromagnetic9" })] : rows.slice(0, opts.friends);
+    const me = mine.find((r) => r.isMe) ?? null;
+    return { ready: true, rows: mine, top: mine.slice(0, 3), me, gap: me && me.rank > 1 ? { points: 111, rank: 1 } : null, total: mine.length, country: "GB" };
+  }
+  const rows: BoardRow[] = [
+    row(12_313, 1340, 0),
+    row(12_314, 1322, 1),
+    row(12_315, 1301, 2, { hidden: true }),
+    row(12_316, 1295, 3),
+    row(12_317, 1290, 4, { isFriend: true }),
+    row(12_318, 1278, 5, { isMe: true, name: "Electromagnetic9" }),
+    row(12_319, 1261, 0),
+    row(12_320, 1244, 1),
+    row(12_320, 1244, 2),
+    row(12_322, 1205, 3, { hidden: true }),
+    row(12_323, 1199, 4),
+  ];
+  return {
+    ready: true,
+    rows,
+    top: [row(1, 3104, 0, { top500: 1 }), row(2, 3061, 1, { top500: 2, hidden: true }), row(3, 2987, 2, { top500: 3 })],
+    me: rows[5]!,
+    gap: { points: 13, rank: 12_317 },
+    total: 41_208,
+    country: "GB",
+    refreshedAt: "2026-10-26T12:00:00.000Z",
   };
 }
 
