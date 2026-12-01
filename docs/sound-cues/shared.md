@@ -45,3 +45,15 @@ target length with a 15 ms fade, mono 44.1 kHz 112 kbps, levelled to sfx_joulz_z
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares `sfx_streak_flourish.mp3`. | 1.2 s |
 | `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with `heroRun`'s whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares `sfx_streak_flourish_big.mp3`. | 2.0 s |
 | `shared.celebrate.firework` | Each firework of the 200 lap as it bursts (six, 450 ms apart; one sound if two land in a frame); none under reduced motion. Shares `sfx_meter_crackle_1.mp3`, at 0.6. | 0.45 s |
+
+## Reveal tiers (stage 4 PR 4.3, 1 Dec 2026)
+
+A sting as each win tier arrives on the reveal's arc (`src/lib/results/timings.ts`, played by `useRevealSequence` and,
+for the top tier only, the puzzle reveal's opening beat). Silent until Joe's recordings: each slot is `url: null`.
+
+| Cue | Trigger | Length |
+|---|---|---|
+| `shared.tier.charged` | The arc passes 150: Charged lands (arcade reveals; on a puzzle reveal only when it is the top tier, as the word lands). | 0.6 s |
+| `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. | 0.7 s |
+| `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. | 0.9 s |
+| `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. | 1.2 s |

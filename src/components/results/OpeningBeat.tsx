@@ -9,6 +9,7 @@ import { sequencePlan, valueAt } from "@/lib/results/timings";
 import { topTier } from "@/lib/results/tiers";
 
 import { checkOverride } from "@/lib/checkOverride";
+import { playCueSlot } from "@/lib/sound";
 
 import "./results.css";
 
@@ -64,12 +65,19 @@ export function OpeningBeat({
 
   useEffect(() => {
     let frame = 0;
+    let stung = false;
     const start = performance.now();
     const tick = () => {
       if (done.current) return;
       // A check or a frame shot holds the beat at a chosen time (never read in a production build).
       const held = checkOverride<number>("__DUELZ_REVEAL_BEAT_AT__");
       const now = typeof held === "number" ? held : performance.now() - start;
+      // The top tier's sting as its word lands (silent until its file is set: manifest.ts shared.tier.*).
+      if (!stung && now >= BEAT.tierAtMs) {
+        stung = true;
+        const top = topTier(score);
+        if (top) playCueSlot(`shared.tier.${top.word.toLowerCase()}`);
+      }
       if (now >= BEAT.glideFromMs && !glided.current) {
         glided.current = true;
         // The dial's ring, measured as the glide starts (the row is settled by now): the inline drawing's 100-unit box

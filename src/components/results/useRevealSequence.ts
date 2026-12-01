@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { checkOverride } from "@/lib/checkOverride";
+import { playCueSlot } from "@/lib/sound";
 import { fireTierGlow } from "@/lib/results/tierGlow";
 import { sequencePlan, tierAt, valueAt, type SequencePlan, type SequenceSurface, type TierArrival } from "@/lib/results/timings";
 
@@ -38,6 +39,7 @@ export function useRevealSequence(enabled: boolean, score: number | null, surfac
     glowed.current = false;
     let frame = 0;
     let over = false;
+    let stung = 0;
     const start = performance.now();
     const finish = () => {
       if (over) return;
@@ -50,6 +52,11 @@ export function useRevealSequence(enabled: boolean, score: number | null, surfac
     const tick = () => {
       const held = checkOverride<number>("__DUELZ_REVEAL_BEAT_AT__");
       const now = typeof held === "number" ? held : performance.now() - start;
+      // Each tier's sting as it arrives (silent until its file is set: manifest.ts shared.tier.*).
+      while (stung < plan.tiers.length && now >= plan.tiers[stung]!.at) {
+        playCueSlot(`shared.tier.${plan.tiers[stung]!.tier.word.toLowerCase()}`);
+        stung += 1;
+      }
       if (plan.top && !glowed.current && now >= plan.top.at) {
         glowed.current = true;
         stopGlow.current = fireTierGlow(plan.top.tier);

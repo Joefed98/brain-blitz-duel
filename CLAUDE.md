@@ -3034,6 +3034,24 @@ outside the repo.
   PhoneShell draws it inside `.screen-background` (so the home-bar strip stays on top): the spotlight from its `backdrop`
   prop (round results 0.25, standings 0.3, set in the room route) and the depth on every answer reveal. Stage 8 reuses
   both. results-meter-check (~1 s).
+- **Stage 4 PR 4.3: the reveal sequence, tiers and living words, with the puzzle reveal's opening beat** (1 Dec 2026;
+  display and sound slots only, no stamps, no server change; the gallery's playable reveal and Joe's approved frames).
+  ONE timeline table, `src/lib/results/timings.ts` (`sequencePlan(score, surface)`, `valueAt`, `tierAt`): arcade reveals
+  charge the arc from 200 ms over min(1,400, 600 + score × 4) ms, holding 140 ms at each tier mark passed below the
+  score, then settle (1.03 → 1) and glide the chip in 260 ms after the landing; puzzle answer reveals are its puzzle row
+  (550 ms with 70 ms holds, the word at 550, the glide 750–1,050). Tiers in one file, `src/lib/results/tiers.ts`
+  (Charged 150, Supercharged 175, Overload 190, Lightning 200); the top tier's glow from lane C's pieces only
+  (`tierGlow.ts`: `edgeFlash`, `edgeHold`, the Surge motif); stings `shared.tier.*` (manifest, `url: null` until Joe's
+  files). The arcade reveal plays it through `useRevealSequence` (`ArcadeReveal` `sequence`); the puzzle reveal through
+  the fixed overlay `OpeningBeat.tsx` (`openingBeat.ts`), which glides into #547's dial while the board rises at its
+  full size (`data-beat` on the reveal: opacity only until the glide, so the board lays out at its final size from the
+  first frame; answer-board-size-check unchanged). One decision in `AnswerReveal`: celebrations on, a fresh reveal (not
+  reopened), no reduced motion or Battery saver, not under automation unless the page sets
+  `__DUELZ_ALLOW_REVEAL_BEAT__`, and in a room the landing (arcade) or the whole beat (puzzle) plus a second left; a tap
+  skips. The Captain's run and dance give way to the tier moment on a reveal that plays it (his 200 lap stays, after it).
+  `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
+  Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
+  ticking up arrive with 4.2.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
