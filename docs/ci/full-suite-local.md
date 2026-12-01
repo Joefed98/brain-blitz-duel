@@ -2,7 +2,17 @@
 
 > **Status (1 Dec 2026, updated at each step; newest first)**
 >
-> * **Step 3: fix written, not yet proved on a slow machine.** The guard now warms each fresh dev server before it lets
+> * **Step 4: proved on a slow machine here; the laptop re-run is the last test.** `--only play6`, 6 GB memory cgroup and the
+>   CPU limited to 80 % of one core, the same commit, the only difference the warm-up. **Warm-up off** (what `f4ff7927`
+>   did): `bottom-clearance-check@1/8` **FAIL**, 448.7 s, `wordsmith: waitFor: Timeout 90000ms exceeded`, 10 of 11 games
+>   measured. **Warm-up on**: `bottom-clearance-check@1/8` **pass**, 477.2 s (the guard's warm-up took 199.2 s, logged in
+>   `guard.log`); the same check also passed at 60 % CPU twice (649 s and 658 s, warm-up 270 s). (A first attempt to
+>   reproduce on `f4ff7927` used today's guard, because the runner and guard are always read from the clone you start
+>   the script in, not from the commit under test; the warm-up switch is what isolates it.) Nothing else changed in
+>   play6: `touch-highlight-check` pass at every setting. **A second risk, not fixed (a proposal, see "Proposals for Joe"):
+>   `screen-bottom-check` hit run-checks' 300 s limit in all four slow runs here, and took 258.5 s on the laptop.**
+>   Joe: please re-run `bash scripts/full-suite-local.sh <this PR's head> --only play6` and send the same report.
+> * **Step 3: fix written.** The guard now warms each fresh dev server before it lets
 >   the check in: it opens `/practice?game=wordsmith` in a headless Chromium of its own, on vite's private port, and holds
 >   the check's connections until the Ready button shows, so the cold first deal is paid *before* the check's 90 s waits
 >   start (same work, done first; no check line changes). It says how long it took in `guard.log`
@@ -139,6 +149,25 @@ They are on Joe's clean-up list. If either one passes, or a **different** check 
 | `first-impressions-screens-check.ts` | `FAIL offline, play (…): Captain Joulz's picture loaded` at 390×844, 414×896 (home-screen app), 375×667 and desktop 1440×900: 4 of 425 screen checks. |
 
 A shard with only these two failing is not a reason to re-run it: the standing re-run rule never re-runs a plain failure.
+
+## Proposals for Joe (not applied)
+
+*1 Dec 2026.* `scripts/run-checks.ts` is shared with CI, so these are written out, not changed.
+
+1. **`screen-bottom-check.tsx` is close to the 300 s default on a slow machine.** It took 128 s here, **258.5 s on the laptop**
+   and over 300 s (killed, "timeout") in four runs here with the CPU limited to 60–80 % of one core. A timeout is re-run
+   once alone by the standing rule, which runs just as slowly, so on a slower night it would fail twice. Proposal, in
+   `scripts/run-checks.ts`, `TIMEOUT_OVERRIDES` (after the `theme-check.tsx` line):
+
+   ```diff
+   +  // 1 Dec 2026: 128 s on a quick machine, 258 s on a slow laptop; the default 300 s left no room (local full suite).
+   +  "screen-bottom-check.tsx": 600_000,
+   ```
+
+   The other default-timeout browser checks that run close to 300 s on a quick machine (`touch-highlight-check`, 72 s on
+   the quick machine and 150 s on the laptop, is fine) were not all measured on the laptop; Joe's report from the run
+   tomorrow will show them. A one-line alternative for every check: `DEFAULT_TIMEOUT_MS * (Number(process.env.JOULZ_TIMEOUT_SCALE) || 1)`
+   with the local runner setting the scale to 2 on a small machine.
 
 ## Options
 
