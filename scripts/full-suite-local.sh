@@ -114,6 +114,27 @@ if [ -n "$PRETEND" ]; then RUNNER+=(--pretend-timeout "$PRETEND"); fi
 # Machine: the suite was sized for 2-core runners with 16 GB, one shard each.
 CORES="$(nproc 2>/dev/null || echo 2)"
 MEM_MB="$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8192)"
+# Memory this run may use is the least of the machine's and any container's or cgroup's limit (v2 memory.max, v1
+# memory.limit_in_bytes, on this process's cgroup or any parent); /proc/meminfo alone does not show a limit like that.
+CG_MB=""
+while IFS=: read -r _ controllers cgpath; do
+  [ -n "${cgpath:-}" ] || continue
+  if [ -z "$controllers" ]; then root=/sys/fs/cgroup; file=memory.max
+  elif [[ ",$controllers," == *,memory,* ]]; then root=/sys/fs/cgroup/memory; file=memory.limit_in_bytes
+  else continue; fi
+  d="$cgpath"
+  while :; do
+    if [ -r "$root$d/$file" ]; then
+      v="$(cat "$root$d/$file" 2>/dev/null || true)"
+      if [[ "$v" =~ ^[0-9]+$ ]] && [ "${#v}" -lt 16 ]; then
+        v=$(( v / 1048576 )); { [ -z "$CG_MB" ] || [ "$v" -lt "$CG_MB" ]; } && CG_MB="$v"
+      fi
+    fi
+    [ "$d" = "/" ] || [ "$d" = "." ] || [ -z "$d" ] && break
+    d="$(dirname "$d")"
+  done
+done < /proc/self/cgroup
+if [ -n "$CG_MB" ] && [ "$CG_MB" -lt "$MEM_MB" ]; then echo "A container or cgroup limits this run to $((CG_MB / 1024)) GB of the $((MEM_MB / 1024)) GB the machine has."; MEM_MB="$CG_MB"; fi
 AUTO=$(( CORES / 2 )); MEM_JOBS=$(( MEM_MB / 4096 ))
 [ "$MEM_JOBS" -lt "$AUTO" ] && AUTO="$MEM_JOBS"
 [ "$AUTO" -lt 1 ] && AUTO=1

@@ -19,13 +19,24 @@
  * ONE re-run, alone (nothing else running), and the table says so. A timeout after a FAIL line, or a plain failure,
  * is never re-run.
  *
+ * Small machines (1 Dec 2026, docs/ci/full-suite-local.md "Small machines"): the workflow's dev servers get an 8 GB
+ * heap limit, which on a runner with 16 GB is harmless but on a 6 GB WSL lets vite dev grow past 5 GB before V8
+ * collects, so the kernel kills it and every later game of the check fails with ERR_CONNECTION_REFUSED. Below 12 GB of
+ * usable memory (the machine's, or its container's or cgroup's, whichever is less) the runner therefore (1) sizes the
+ * dev servers' heap limit to the memory (half of it for one shard at a time, at least 2.5 GB), and (2) puts
+ * scripts/full-suite-local/ first on PATH, whose `npx vite dev` is a guard (vite-guard.cjs) that caps the heap limit
+ * even where a check sets its own, holds the check's port and restarts the server if it is stopped anyway, logging
+ * each restart. A check that did not pass in a shard whose server was restarted gets one re-run alone, reported as
+ * such. On a machine with the memory the suite was written for, none of this applies and nothing changes.
+ *
  * Called by the shell script; not meant to be run by hand:
  *   bun scripts/full-suite-local.ts --sha <sha> --jobs <n> --slots <dir,dir…> --out <dir> [--pr <n>] [--chromium <path>]
  *        [--full] [--only <shard,…>] [--isolate on|off] [--dry-run] [--probe]
  */
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cpus, totalmem, release } from "node:os";
 
 type Status = "pass" | "fail" | "timeout";
@@ -101,6 +112,60 @@ const chromium = opt("chromium") ?? "";
 const full = flag("full");
 const dry = flag("dry-run");
 const isolate = (opt("isolate") ?? "on") === "on";
+
+// ------------------------------------------------------------------ memory: what this run may use
+/** The memory limit of this process's own cgroup (v2 or v1) or of any ancestor, in MB; null when there is none. */
+function cgroupLimitMb(): number | null {
+  let own = "";
+  try {
+    own = readFileSync("/proc/self/cgroup", "utf8");
+  } catch {
+    return null;
+  }
+  const candidates: { root: string; file: string; path: string }[] = [];
+  for (const line of own.split("\n")) {
+    const [, controllers, path] = line.split(":");
+    if (path === undefined) continue;
+    if (controllers === "") candidates.push({ root: "/sys/fs/cgroup", file: "memory.max", path });
+    else if (controllers!.split(",").includes("memory")) candidates.push({ root: "/sys/fs/cgroup/memory", file: "memory.limit_in_bytes", path });
+  }
+  let best: number | null = null;
+  for (const c of candidates) {
+    for (let dir = c.path; ; dir = dirname(dir)) {
+      const f = join(c.root, dir, c.file);
+      if (existsSync(f)) {
+        const text = readFileSync(f, "utf8").trim();
+        const bytes = Number(text);
+        if (text !== "max" && Number.isFinite(bytes) && bytes > 0 && bytes < 2 ** 50) best = Math.min(best ?? Infinity, Math.floor(bytes / 1048576));
+      }
+      if (dir === "/" || dir === ".") break;
+    }
+  }
+  return best;
+}
+const totalMb = Math.round(totalmem() / 1048576);
+const cgroupMb = cgroupLimitMb();
+/** Memory this run can really use: the machine's, or its container's / cgroup's if that is less. */
+const availableMb = Math.min(totalMb, cgroupMb ?? Infinity);
+/** Below this much usable memory the dev servers are sized to the machine and guarded (see the header). */
+const SMALL_MACHINE_MB = 12 * 1024;
+const guardOpt = process.env["JOULZ_VITE_GUARD"] ?? "auto"; // auto | on | off
+const small = availableMb < SMALL_MACHINE_MB;
+const guardOn = guardOpt === "on" || (guardOpt === "auto" && small);
+/**
+ * The heap limit of every dev server (MB). The workflow's 8 GB where there is the memory it was written for. On a small
+ * machine half of the memory a shard may use (a Chromium, the check's own process and the shard's other tools need the
+ * rest), never under 2.5 GB, never over 8 GB, in steps of 256 MB. JOULZ_DEV_HEAP_MB sets it by hand.
+ */
+function devHeapMb(jobsNow: number): number {
+  const set = Number(process.env["JOULZ_DEV_HEAP_MB"]);
+  if (Number.isFinite(set) && set >= 1024) return Math.floor(set);
+  if (!small) return 8192;
+  const share = availableMb / Math.max(1, jobsNow) / 2;
+  return Math.min(8192, Math.max(2560, Math.floor(share / 256) * 256));
+}
+const SHIM_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "full-suite-local");
+
 const only = (opt("only") ?? "").split(",").filter(Boolean);
 if (!sha || slots.length === 0 || !out) {
   console.error("usage: see the header of scripts/full-suite-local.ts (the shell script calls it)");
@@ -157,7 +222,8 @@ function header(): string[] {
     `Commit:   ${sha}`,
     `Depth:    ${depth}`,
     `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
-    `Machine:  ${cpus().length} cores, ${Math.round(totalmem() / 1048576 / 1024)} GB RAM, kernel ${release()}`,
+    `Machine:  ${cpus().length} cores, ${Math.round(totalMb / 1024)} GB RAM${cgroupMb !== null && cgroupMb < totalMb ? `, limited to ${(cgroupMb / 1024).toFixed(1)} GB by its container` : ""}, kernel ${release()}`,
+    `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: a dev server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
     ...warnings.map((w) => `Note:     ${w}`),
   ];
 }
@@ -194,9 +260,15 @@ function envFor(slot: string): NodeJS.ProcessEnv {
     ...process.env,
     CI: "true", // as on a runner: checks that need PostgreSQL fail instead of skipping
     DUELZ_DEV_SERVER_LOG_DIR: dev,
-    // The workflow's NODE_OPTIONS: the dev-server capture and an 8 GB heap for every check's vite dev server.
-    NODE_OPTIONS: `--require ${join(slot, ".github/ci/dev-server-log.cjs")} --report-on-fatalerror --report-directory=${dev} --max-old-space-size=8192`,
+    // The workflow's NODE_OPTIONS: the dev-server capture and an 8 GB heap for every check's vite dev server (less on a
+    // machine without the memory for that: devHeapMb).
+    NODE_OPTIONS: `--require ${join(slot, ".github/ci/dev-server-log.cjs")} --report-on-fatalerror --report-directory=${dev} --max-old-space-size=${devHeapMb(jobs)}`,
   };
+  if (guardOn) {
+    // `npx vite dev` becomes the guard (scripts/full-suite-local/npx); every other npx call is the real one.
+    env["PATH"] = `${SHIM_DIR}:${process.env["PATH"] ?? ""}`;
+    env["JOULZ_VITE_HEAP_MB"] = String(devHeapMb(jobs));
+  }
   if (chromium) env["PLAYWRIGHT_CHROMIUM"] = chromium;
   if (full) env["CHECKS_FULL"] = "1";
   else delete env["CHECKS_FULL"];
@@ -269,6 +341,13 @@ const mins = (ms: number) => (ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${S
 const started = Date.now();
 
 const rows: Row[] = [];
+const serverRestarts = new Map<string, string[]>(); // shard → the guard's "DEV SERVER STOPPED" lines (one per restart)
+/** The dev-server stops the guard recorded in this slot's ci-results since the shard began. */
+function serverStops(slot: string): string[] {
+  const f = join(slot, "ci-results/dev-server/guard.log");
+  if (!existsSync(f)) return [];
+  return readFileSync(f, "utf8").split("\n").filter((l) => l.includes("DEV SERVER STOPPED"));
+}
 const shardWall: { shard: string; ms: number; slot: number }[] = [];
 const firstResults = new Map<string, CheckResult[]>(); // shard → results of the first run (kept for the re-run rule)
 let finishedShards = 0;
@@ -289,6 +368,11 @@ async function worker(slotIndex: number) {
     const results = readResults(slot, next.shard);
     keepArtifacts(slot, next.shard);
     firstResults.set(next.shard, results);
+    const stops = serverStops(slot);
+    if (stops.length) {
+      serverRestarts.set(next.shard, stops);
+      console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard}: a dev server was stopped (memory?) and restarted ${stops.length} time(s); the guard held the check's connections meanwhile (${join(out, "logs", next.shard, "dev-server", "guard.log")})`);
+    }
     shardWall.push({ shard: next.shard, ms, slot: slotIndex + 1 });
     finishedShards++;
     const bad = next.entries.filter((e) => results.find((r) => r.file === e)?.status !== "pass").length;
@@ -314,15 +398,26 @@ if (pretend)
     }
   }
 
-type Retry = { shard: string; entry: string; reason: string };
+type Retry = { shard: string; entry: string; reason: string; first: Status };
 const timeouts: { shard: string; r: CheckResult }[] = [];
 for (const [shard, results] of firstResults) for (const r of results) if (r.status === "timeout") timeouts.push({ shard, r });
 const retries: Retry[] = [];
 for (const { shard, r } of timeouts) {
   if (hasFailLine(r.output)) continue;
-  if (!hasAssertionLine(r.output)) retries.push({ shard, entry: r.file, reason: "timed out before any assertion ran" });
+  if (!hasAssertionLine(r.output)) retries.push({ shard, entry: r.file, first: "timeout", reason: "timed out before any assertion ran" });
   else if (r.file.startsWith("arcade-self-replay-check.ts") && timeouts.length >= 2)
-    retries.push({ shard, entry: r.file, reason: `arcade-self-replay-check part timed out with ${timeouts.length - 1} other timeout(s) and no failing assertion` });
+    retries.push({ shard, entry: r.file, first: "timeout", reason: `arcade-self-replay-check part timed out with ${timeouts.length - 1} other timeout(s) and no failing assertion` });
+}
+// Added 1 Dec 2026 (small machines): a check that did not pass in a shard whose dev server had to be restarted (the guard's
+// log) lost a server mid-check, not an assertion, so it gets the same one re-run, alone. A server that is restarted
+// leaves a line in the table either way; a check that fails again on the re-run stays failed.
+for (const [shard, results] of firstResults) {
+  const stops = serverRestarts.get(shard);
+  if (!stops?.length) continue;
+  for (const r of results) {
+    if (r.status === "pass" || retries.some((x) => x.shard === shard && x.entry === r.file)) continue;
+    retries.push({ shard, entry: r.file, first: r.status, reason: `the dev server was stopped and restarted ${stops.length} time(s) during the shard` });
+  }
 }
 
 const reran = new Map<string, { first: Status; second: CheckResult; reason: string }>(); // "shard|entry"
@@ -339,7 +434,7 @@ if (retries.length) {
     await run(slot, ["bun", "scripts/run-checks.ts", `--json=ci-results/${name}.json`, rt.entry], join(out, "logs", `${rt.shard}.rerun-${n}.log`), `re-run of ${rt.entry}`);
     const second = readResults(slot, name).find((r) => r.file === rt.entry) ?? { file: rt.entry, status: "fail" as Status, ms: Date.now() - t0 };
     keepArtifacts(slot, name);
-    reran.set(`${rt.shard}|${rt.entry}`, { first: "timeout", second, reason: rt.reason });
+    reran.set(`${rt.shard}|${rt.entry}`, { first: rt.first, second, reason: rt.reason });
     console.log(`[${clock()}] ${rt.entry}: re-run ${second.status} in ${mins(second.ms)}`);
   }
 }
@@ -356,7 +451,7 @@ for (const p of toRun) {
         check: entry,
         status: again.second.status,
         ms: (r?.ms ?? 0) + again.second.ms,
-        note: `timed out first (${mins(r?.ms ?? 0)}), re-run alone: ${again.second.status} in ${mins(again.second.ms)} — ${again.reason}`,
+        note: `${again.first === "timeout" ? "timed out" : again.first === "fail" ? "failed" : String(again.first)} first (${mins(r?.ms ?? 0)}), re-run alone: ${again.second.status} in ${mins(again.second.ms)} — ${again.reason}`,
       });
     } else if (!r) rows.push({ shard: p.shard, check: entry, status: "not run", ms: 0, note: "the shard stopped before this check" });
     else rows.push({ shard: p.shard, check: entry, status: r.status, ms: r.ms, note: "" });
@@ -375,6 +470,8 @@ lines.push("", "Shards (wall time, slot):");
 for (const s of [...shardWall].sort((a, b) => b.ms - a.ms)) lines.push(`  ${w(14, s.shard)} ${mins(s.ms)}  (slot ${s.slot})`);
 const sumMs = shardWall.reduce((n, s) => n + s.ms, 0);
 lines.push("", `Total: ${mins(wallMs)} wall, ${mins(sumMs)} of shard time, ${jobs} at a time.`);
+for (const [shard, stops] of serverRestarts)
+  lines.push(`Dev server: restarted ${stops.length} time(s) in ${shard} after it stopped (the guard's log: ${join(out, "logs", shard, "dev-server", "guard.log")}).`);
 if (reran.size)
   lines.push(`Re-run rule applied to ${reran.size} check(s): ${[...reran.keys()].map((k) => k.split("|")[1]).join(", ")} (see the notes above; each was re-run once, alone).`);
 lines.push(`Logs: ${join(out, "logs")}`, "");
