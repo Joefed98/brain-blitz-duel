@@ -248,8 +248,7 @@ const TIMEOUT_OVERRIDES: Record<string, number> = {
   "pattern-overhaul-push-levels-check.ts": 600_000,
 ```
 
-It already sits in shard g's catch-all (`.github/ci/shards.ts`, moved there on 21 Nov); the shard's own 45-minute job limit has room
-for the extra 5 minutes it could add in the worst case. ci-shards-check does not read these timeouts.
+It sits in shard f (`.github/ci/shards.ts`, listed there since the 21 Nov rebalance, which measured it at ~436 s on a Checks run: so on CI it can already run past 300 s, not only on a slow laptop). A longer limit only matters when it is needed; whether shard f's 45-minute job limit has room for the extra minutes in the worst case is not measured here and should be looked at in the next run's per-check times. ci-shards-check does not read these timeouts.
 
 **Option B (more work, no limit change): split by `--part=k/n`.** The three levels' bank loops (`for (const level of LEVELS)` in
 section 2) are independent: part 1 = easy + sections 1, 3–7, part 2 = hard, part 3 = expert, each ~60–80 s here, listed as
