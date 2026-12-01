@@ -67,6 +67,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 
 /** The run's end: the first goal ticks off this long after the buzzer, the rest this far apart. */
 const GOAL_TICK_FROM_MS = 400;
@@ -110,6 +111,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const state = useRef<MatchupState>(matchupGame.init(seed));
+  // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
+  useLiveScorePublisher(() => matchupGame.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof matchupCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);

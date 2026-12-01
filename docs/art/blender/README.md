@@ -30,3 +30,30 @@ Reproduce:
 
     python -m venv <dir>/bpyvenv && <dir>/bpyvenv/bin/pip install bpy pillow
     <dir>/bpyvenv/bin/python scripts/identity-art/identity_art.py --out=<dir>/renders --size=768 --samples=96
+
+## Trophies, medals, the podium, awards and Captain Joulz (PR C, 29 Nov 2026)
+
+Joe's approvals of 29 Nov 2026: the medals, Captain Joulz (ready and win), the bronze, silver and gold trophies on
+finished plinths (polished dark enamel, a bevelled edge, a fine edge line in the cup's metal; silver's base a deeper steel),
+the Championship in Joulz's own language (near-black navy shield with the white-gold bolt, thick polished gold, polished-gold
+crown bolts, a soft tight cyan glow and a fine, jagged, branching current close to the cup; no rays or wings), the podium
+block per place (gold, silver, bronze), and the awards Fastest Finger (a bolt with speed lines), Perfectionist (a cut
+diamond) and Comeback Kid (three rising chevrons). So Close was redrawn twice (a chequered flag, two bars and two arrows
+were declined); the two options now are two bolts tip to tip with a spark across the gap and a gauge whose needle stops
+short of the top mark.
+
+- `scripts/identity-art/trophy_build.py <out> [piece…] --font=<Archivo 900 ttf> --samples=64 --ss=2 [--scale=1]` renders
+  `trophy-<kind>`, `medal-<metal>`, `podium-<place>`, `award-<id>-<option>` and `captain-<pose>` at the shipped sizes (an
+  orthographic camera over each approved box, as the emblems: the render drops into the drawing's place and nothing in a
+  layout moves; the podium blocks are cropped to their alpha). The geometry is read from `markup.ts` / `gen.py` and the
+  approved Captain SVGs, extruded and lit in the studio of the other identity art. `_lightning` (midpoint displacement
+  with forks) draws the Championship's current.
+- `scripts/identity-art/publish_trophies.py <renders> [--close=bolts|gauge] [--check]` writes
+  `public/identity/{trophies,medals,podium,awards,captain}/<name>.webp` (quality 88; podium blocks 640 px wide) and
+  `src/design/art/trophyArt.data.ts` (each file's hash, the podium sizes, the total). `--check` rebuilds in memory.
+- The app: `src/design/art/trophyArt.ts` and `podiumArt.ts` answer a render's URL (`?v=<hash>`) or null; `Trophy`,
+  `MedalArt` and `Captain` draw it in the approved box, else the approved SVG; `PodiumBlock` (the room's podium and the
+  leaderboard's top three) draws the place's block with the name and total (or value and time) in its recessed panel, else
+  today's flat step; `PodiumAwards` shows each award's medallion. The approved SVGs and `public/art/captain-joulz-*.svg`
+  stay in place.
+- Shots: `bun scripts/shots/identity-shots.ts --tag=before|after --kind=trophy,medal,podium,award,captain`.

@@ -33,6 +33,7 @@ import {
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
 import { installUiSounds } from "./sound/uiSounds";
+import { finalRoundTrack } from "./sound/finalRound";
 import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
 const EVENT = SOUND_SETTINGS_EVENT;
@@ -1944,8 +1945,9 @@ function releaseRoundBuffer(id: SoundId): void {
 }
 
 /** Rooms prepare in starting/title; practice prepares in intro, even while muted. */
-export function prepareRoundMusic(id: SoundId | null | undefined): void {
-  pendingRoundMusic = id ?? null;
+export function prepareRoundMusic(wanted: SoundId | null | undefined): void {
+  const id = roundBedFor(wanted ?? null);
+  pendingRoundMusic = id;
   if (!id || SOUND_MANIFEST[id]?.channel !== "music" || !ctx) return;
   pendingRoundMusic = null;
   if (!roundBuffers.includes(id)) {
@@ -2029,7 +2031,17 @@ let roundDone = false;
 let wantedRound: SoundId | null = null;
 const awaitingLoad = new Set<SoundId>();
 
-export function syncRoundMusic(next: RoundMusicPlan): void {
+/** The final round (a room's or the Daily's): its bed replaces the game's own (src/lib/sound/finalRound.ts). */
+let finalRoundBed = false;
+export function setFinalRoundBed(on: boolean): void {
+  finalRoundBed = on;
+}
+function roundBedFor(track: SoundId | null): SoundId | null {
+  return finalRoundTrack(track, finalRoundBed, !!SOUND_MANIFEST.music_final_round?.url);
+}
+
+export function syncRoundMusic(request: RoundMusicPlan): void {
+  const next = { ...request, track: roundBedFor(request.track) };
   if (next.key !== plan.key) {
     haltRoundMusic("next-round");
     roundBegan = false;
