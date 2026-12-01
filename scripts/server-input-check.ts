@@ -465,6 +465,13 @@ const SPECS: Spec[] = [
     good: { board: "joulz", scope: "global", period: "season", offset: 0 },
     fields: { board: "text", scope: "text", period: "text", offset: "num" },
   },
+  // Stage 7 PR 1 (1 Dec 2026): the board opened on you.
+  {
+    file: LB,
+    name: "aroundBoardFn",
+    good: { board: "joulz", scope: "global", period: "season" },
+    fields: { board: "text", scope: "text", period: "text" },
+  },
   {
     file: LB,
     name: "dailyTopBoardFn",
