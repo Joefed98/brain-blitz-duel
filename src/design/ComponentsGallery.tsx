@@ -19,6 +19,8 @@ import {
   Toast,
 } from "@/design/components";
 import { MiniCard, NameplateStrip, PlayerCard, DEFAULT_LOOK, type NameplatePlayer } from "@/design/identity";
+import { CardArc, CardSlot, GoldRule } from "@/components/moments/show";
+import { RESULT_TIER_WORDS } from "@/lib/words/tiers";
 
 /**
  * The components sheet (phase 2 step 2, 14 Nov 2026; docs/design/style-guide/components.png): every shared component
@@ -206,16 +208,16 @@ export function ComponentsGallery() {
 
       <Block title="Live word">
         <Cell label="Strength 1">
-          <LiveWord text="Charged" strength={1} play={false} />
+          <LiveWord text={RESULT_TIER_WORDS[0]} strength={1} play={false} />
         </Cell>
         <Cell label="Strength 2">
-          <LiveWord text="Supercharged" strength={2} play={false} />
+          <LiveWord text={RESULT_TIER_WORDS[1]} strength={2} play={false} />
         </Cell>
         <Cell label="Strength 3">
-          <LiveWord text="Overload" strength={3} play={false} />
+          <LiveWord text={RESULT_TIER_WORDS[2]} strength={3} play={false} />
         </Cell>
         <Cell label="Strength 4, crackle">
-          <LiveWord text="Lightning" strength={4} crackle play={false} />
+          <LiveWord text={RESULT_TIER_WORDS[3]} strength={4} crackle play={false} />
         </Cell>
         <Cell label="A chip’s word">
           <LiveWord text="New best" play={false} />
@@ -236,6 +238,39 @@ export function ComponentsGallery() {
         <Cell label="Versus, rated">
           <div className="jz-gallery-stage" data-gallery-stage>
             <StageBackdrop mode="versus" a="var(--jz-player-0)" b="var(--jz-player-6)" category="var(--category-arcade)" rated />
+          </div>
+        </Cell>
+      </Block>
+
+      <Block title="Show kit (stage 8)">
+        <Cell label="Gold rule">
+          <div className="jz-gallery-show-rule" data-gallery-show>
+            <GoldRule play={false} />
+          </div>
+        </Cell>
+        <Cell label="Versus: two slots, the rule, the arc">
+          <div className="jz-gallery-show-versus" data-gallery-show>
+            <StageBackdrop mode="versus" a="var(--jz-player-0)" b="var(--jz-player-6)" category="var(--category-number)" rated />
+            <CardSlot arrive="left" play={false} className="jz-gallery-show-a">
+              <NameplateStrip player={CARD_PLAYER} />
+            </CardSlot>
+            <GoldRule play={false} className="jz-gallery-show-mid" />
+            <CardArc from={{ x: 120, y: 58 }} to={{ x: 120, y: 112 }} width={240} height={170} play={false} />
+            <CardSlot arrive="right" play={false} className="jz-gallery-show-b">
+              <NameplateStrip player={{ kind: "plain", name: "Sam", colour: 6 }} />
+            </CardSlot>
+          </div>
+        </Cell>
+        <Cell label="A blank card (names last)">
+          <div className="jz-gallery-show-slot" data-gallery-show>
+            <CardSlot blank label="Second place, name to come" />
+          </div>
+        </Cell>
+        <Cell label="Its name dropped on">
+          <div className="jz-gallery-show-slot" data-gallery-show>
+            <CardSlot nameDrop play={false}>
+              <NameplateStrip player={{ kind: "plain", name: "Sam", colour: 6 }} />
+            </CardSlot>
           </div>
         </Cell>
       </Block>
