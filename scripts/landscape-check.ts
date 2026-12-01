@@ -97,7 +97,8 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
 // ---------------------------------------------------------------- 1: the setting and where it applies
 {
   const offering = Object.entries(DESKTOP_MODES).filter(([, info]) => info.landscape).map(([type]) => type);
-  assert.deepEqual(offering, ["minigolf", "snake"], "Crazy Golf and Meteor offer the landscape board today");
+  // Orbit added (PR 3c; the offering list is an exact list: Joe's approval, 29 Nov 2026, "the offering line in the PR with its dated note").
+  assert.deepEqual(offering, ["minigolf", "orbit", "snake"], "Crazy Golf, Orbit and Meteor offer the landscape board today");
   for (const type of offering) {
     assert.ok(landscapeOffered(type), `${type}: offered`);
     assert.equal(DESKTOP_MODES[type as "snake"].mode, "tall", `${type}: upright by default (mode tall)`);
@@ -967,6 +968,382 @@ if (!process.argv.includes("--no-browser")) {
         await context.close();
       }
       ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 the aim keys and four pulls drawn where they show queue the shots the upright board queues, the board is never smaller than upright, panels shown or hidden (scale ${sizes.join("; ")}); Hole and Stroke in the panel; Putt / Chip upright below the board; never turned on a phone or tablet`);
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  }
+}
+
+// ================================================================ Orbit (lane F, desktop size PR 3c, 29 Nov 2026)
+// The landscape board for Orbit: sections 12 to 16. Orbit's inputs carry no direction (a press anywhere on the board releases
+// the rocket, Space the same, C or the held SET CHECKPOINT button a checkpoint), so a turned board changes none of them: the
+// pointer's world point is never read. The proofs here are that the stage's input functions (orbitInputs.ts) make the recorded
+// events from every gesture a landscape player has, that the turned board draws its text upright and leaves the fuel meter and
+// the HUD out of the world, and (in Chromium) that the real stage queues the same inputs upright and turned, with SET CHECKPOINT
+// an upright button outside the rotor.
+{
+  const { orbitPointerPayload, orbitKeyAction, orbitCheckpointPayload } = await import("../src/lib/arcade/orbitInputs");
+  const { screenKeys } = await import("../src/lib/desktopKeys");
+  const { ORBIT_INPUT_TAP, ORBIT_INPUT_CHECKPOINT } = await import("../src/lib/arcade/orbit");
+  const { decodeOrbitRun, encodeOrbitRun, replayOrbitRun } = await import("../src/lib/duel/orbit");
+  const { arenaPointer, rotatePoint } = await import("../src/components/puzzles/tapMapping");
+  const { orbitRev3ArtGame, orbitDrawHFor } = await import("../src/lib/arcade/orbit.renderer");
+  const { orbitWorldWFor } = await import("../src/lib/arcade/orbitRev3");
+  const { withHudInWorld, takeHud } = await import("../src/lib/arcade/hudPlacement");
+  const { withUprightSprites } = await import("../src/lib/arcade/uprightSprites");
+
+  type Fields = { k: number; a: number; b: number; c: number };
+  type Gesture = "press" | "space" | "c" | "button";
+  const fieldsOf = (p: { k?: number; a: number; b: number; c: number }): Fields => ({ k: p.k ?? ORBIT_INPUT_TAP, a: p.a, b: p.b, c: p.c });
+  /** What a player's gesture sends, through the stage's own functions; `turned` places the press on a turned board's box. */
+  const sentBy = (gesture: Gesture, turned: boolean, at: { x: number; y: number }): Fields | null => {
+    if (gesture === "press") {
+      // The stage maps the pointer first (arenaPointer, inverse turn in a rotor), then asks for the payload by kind: it reads no point.
+      const box = turned ? { left: 40, top: 30, width: 520, height: 300 } : { left: 40, top: 30, width: 300, height: 520 };
+      const el = { closest: (sel: string) => (turned && sel === "[data-arena-rotor]" ? {} : null), getBoundingClientRect: () => box } as unknown as Element;
+      arenaPointer(el, box.left + at.x, box.top + at.y);
+      const p = orbitPointerPayload("down");
+      return p ? fieldsOf(p) : null;
+    }
+    if (gesture === "space") {
+      const a = orbitKeyAction(" ", true, true, false);
+      return a.send ? fieldsOf(a.send) : null;
+    }
+    if (gesture === "c") {
+      const a = orbitKeyAction("c", true, true, false);
+      return a.send ? fieldsOf(a.send) : null;
+    }
+    return fieldsOf(orbitCheckpointPayload());
+  };
+
+  // -------------------------------------------------------------- 12: the setting
+  {
+    assert.deepEqual(DESKTOP_MODES.orbit.landscape, {}, "Orbit offers the landscape board with no turning keys");
+    assert.equal(DESKTOP_MODES.orbit.mode, "tall", "upright by default (mode tall)");
+    assert.ok(landscapeOffered("orbit"), "offered");
+    setLandscape("orbit", true);
+    assert.equal(landscapeChosen("orbit"), true, "on once chosen");
+    assert.equal(landscapeChosen("snake"), false, "Meteor's choice is its own");
+    setLandscape("orbit", false);
+    for (const key of [" ", "c", "ArrowLeft", "ArrowUp", "w"]) assert.equal(rotatedKey(key, DESKTOP_MODES.orbit.landscape!.keys ?? null), key, `${key} is not turned`);
+    assert.deepEqual(screenKeys("orbit" as never, true, true), screenKeys("orbit" as never, true, false), "Space and C are listed the same with the board turned");
+    assert.equal(orbitKeyAction("x", true, true, false).handled, false, "no other key is Orbit's");
+    assert.equal(orbitKeyAction("c", false, true, false).send, null, "C sends nothing while a checkpoint can't be set");
+    assert.equal(orbitKeyAction(" ", true, true, true).send, null, "a held Space doesn't repeat");
+    assert.equal(orbitPointerPayload("move"), null, "a move sends nothing");
+    const stage = readFileSync("src/puzzles/orbit.tsx", "utf8");
+    assert.match(stage, /pointer=\{\(kind\) => orbitPointerPayload\(kind\)\}/, "the stage's press is orbitPointerPayload");
+    assert.match(stage, /const action = orbitKeyAction\(key, orbitCanSetCheckpoint\(state\), kind === "down", event\.repeat\);/, "its keys are orbitKeyAction");
+    assert.match(stage, /onSet=\{\(\) => send\(orbitCheckpointPayload\(\)\)\}/, "its button is orbitCheckpointPayload");
+    assert.match(stage, /\{canSet && !locked && !turned && \(\s*<CheckpointHoldButton className="pointer-events-auto"/, "the corner overlay's button is for the upright board only");
+    assert.match(stage, /turnedFooter=\{\(send\) => \(/, "a turned board's SET CHECKPOINT is the turned footer, outside the rotor");
+    assert.match(stage, /withUprightSprites\(UPRIGHT_ON_TURNED, \(\) => withUprightText\(ctx, UPRIGHT_ON_TURNED,/, "it draws inside the upright wrappers when turned");
+    assert.match(stage, /hudOutWhenTurned/, "the HUD is kept out of a turned world");
+    ok("Orbit: offered with no turning keys, off by default, kept per game; Space and C are as before and listed as before; the stage maps through orbitInputs.ts, puts SET CHECKPOINT in the footer when turned, and draws inside the upright wrappers");
+  }
+
+  // -------------------------------------------------------------- 13: recorded runs, every gesture a landscape player has
+  const recordedOrbit: { source: string; puzzle: Record<string, unknown>; raw: string; score?: number }[] = [];
+  {
+    const parse = (path: string) => JSON.parse(path.endsWith(".gz") ? gunzipSync(readFileSync(path)).toString("utf8") : readFileSync(path, "utf8"));
+    for (const r of parse("scripts/fixtures/replay-runs.json").runs) if (r.type === "orbit") recordedOrbit.push({ source: `replay-runs.json "${r.label}"`, puzzle: r.puzzle, raw: r.answer, score: r.score });
+    for (const r of parse("scripts/fixtures/d5-levels-legacy.json.gz")) if (r.game === "orbit") recordedOrbit.push({ source: `d5-levels-legacy (${r.level}, ${r.who})`, puzzle: r.puzzle, raw: r.answer });
+    assert.ok(recordedOrbit.length >= 30, `at least 30 recorded Orbit runs (${recordedOrbit.length})`);
+    const replayOf = (r: (typeof recordedOrbit)[number], raw: string) => {
+      const p = r.puzzle as { seed: number; orbitRev: number; planets?: never; holes?: never; extras?: never; level?: unknown };
+      return replayOrbitRun(p.seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
+    };
+    const gestures: Gesture[][] = [["press", "space"], ["c", "button"]];
+    let taps = 0;
+    let checkpoints = 0;
+    for (const [i, r] of recordedOrbit.entries()) {
+      const run = decodeOrbitRun(r.raw);
+      assert.equal(encodeOrbitRun(run), r.raw.split("~")[0], `${r.source}: the recorded run's bytes (its encoding is canonical)`);
+      const events = run.events.map((e, j) => {
+        assert.ok((e.k === ORBIT_INPUT_TAP || e.k === ORBIT_INPUT_CHECKPOINT) && e.a === 0 && e.b === 0 && e.c === 0 && e.d === 0, `${r.source}: a tap or a checkpoint, with no point in it`);
+        const kind = e.k === ORBIT_INPUT_CHECKPOINT ? 1 : 0;
+        if (kind) checkpoints++;
+        else taps++;
+        const gesture = gestures[kind]![(i + j) % 2]!;
+        // A turned board's press anywhere (corners, edges, centre) sends the same.
+        const spots = [{ x: 0, y: 0 }, { x: 519, y: 299 }, { x: 260, y: 150 }, { x: 5, y: 290 }];
+        const sent = sentBy(gesture, true, spots[(i * 3 + j) % 4]!);
+        assert.ok(sent, `${r.source}: the gesture sends`);
+        return { ...e, k: sent!.k, a: sent!.a, b: sent!.b, c: sent!.c };
+      });
+      const again = encodeOrbitRun({ ...run, events });
+      assert.equal(again, encodeOrbitRun(run), `${r.source}: the landscape player's log is the recorded log, byte for byte`);
+      const original = replayOf(r, r.raw);
+      const mine = replayOf(r, again);
+      assert.equal(JSON.stringify(mine.state), JSON.stringify(original.state), `${r.source}: the same end state`);
+      assert.equal(mine.score, original.score, `${r.source}: the same score (${mine.score})`);
+      if (r.score !== undefined) assert.equal(mine.score, r.score, `${r.source}: the stored score`);
+    }
+    ok(`${recordedOrbit.length} recorded Orbit runs (${taps} taps, ${checkpoints} checkpoints), each made as a landscape player would (a press anywhere on the turned board or Space; C or the held button): the same bytes, end state and score`);
+  }
+
+  // -------------------------------------------------------------- 14: the same intended moves, upright and turned
+  {
+    let rng = 20261129;
+    const next = (n: number) => {
+      rng = (Math.imul(rng ^ (rng >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+      return rng % n;
+    };
+    let compared = 0;
+    for (let s = 0; s < 300; s++) {
+      const intents: { t: number; checkpoint: boolean; g: number; x: number; y: number }[] = [];
+      let t = 0;
+      for (let n = 0, count = 4 + next(40); n < count; n++) {
+        t += 1 + next(120);
+        intents.push({ t, checkpoint: next(5) === 0, g: next(2), x: next(520), y: next(520) });
+      }
+      const log = (turned: boolean) =>
+        intents.map((i) => {
+          const f = sentBy(gestures13(i.checkpoint)[i.g]!, turned, { x: i.x % (turned ? 520 : 300), y: i.y % (turned ? 300 : 520) })!;
+          return { t: i.t, ...f, d: 0 };
+        });
+      const up = log(false);
+      const ld = log(true);
+      assert.deepEqual(ld, up, `script ${s}: the turned board's inputs are the upright board's`);
+      const seed = 1 + next(2_000_000_000);
+      const ea = encodeOrbitRun({ seed, claimedScore: 0, events: up as never, endTick: 0 } as never);
+      const eb = encodeOrbitRun({ seed, claimedScore: 0, events: ld as never, endTick: 0 } as never);
+      assert.equal(eb, ea, `script ${s}: the same bytes`);
+      compared += up.length;
+    }
+    ok(`300 scripts of intended inputs (${compared} taps and checkpoints by presses at any point, Space, C and the held button): the same bytes upright and turned`);
+  }
+  function gestures13(checkpoint: boolean): Gesture[] {
+    return checkpoint ? ["c", "button"] : ["press", "space"];
+  }
+
+  // -------------------------------------------------------------- 15: text upright, the fuel meter and the HUD out of the world
+  {
+    const proto = Object.getPrototypeOf(createCanvas(1, 1).getContext("2d")) as Record<string, (...a: unknown[]) => unknown>;
+    const angles: { text: string; angle: number }[] = [];
+    const spy = (name: string) => {
+      const original = proto[name]!;
+      proto[name] = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        const m = this.getTransform();
+        angles.push({ text: String(a[0]), angle: Math.atan2(m.b, m.a) });
+        return original.apply(this, a);
+      };
+      return () => void (proto[name] = original);
+    };
+    // The newest course's runs (orbitRev 17 and the level cases), states at a few ticks each.
+    const modern = recordedOrbit.filter((r) => ((r.puzzle as { orbitRev?: number }).orbitRev ?? 0) >= 14).slice(0, 3);
+    let frames = 0;
+    let fuelRows = 0;
+    const texts = new Set<string>();
+    const undo = [spy("fillText"), spy("strokeText")];
+    try {
+      for (const r of modern) {
+        const p = r.puzzle as { seed: number; orbitRev: number; planets?: never; holes?: never; extras?: never; level?: unknown };
+        const W = orbitWorldWFor(p.orbitRev);
+        const H = orbitDrawHFor(p.orbitRev);
+        const states: { tick: number }[] = [];
+        replayOrbitRun(p.seed, r.raw, p.orbitRev, p.planets, p.holes, p.extras, (st) => { if (st.tick % 45 === 0) states.push(structuredClone(st)); }, p.level);
+        for (const st of states.slice(0, 60)) {
+          const canvas = createCanvas(W * 2, H * 2);
+          const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+          ctx.scale(2, 2);
+          const before = angles.length;
+          withHudInWorld(false, () => withUprightSprites(UPRIGHT_ON_TURNED, () => withUprightText(ctx, UPRIGHT_ON_TURNED, () => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: unknown, z: unknown) => void }).draw(ctx, st, { width: W, height: H }))));
+          const noted = takeHud();
+          frames++;
+          const fuel = noted.find((n) => n.label === "Fuel");
+          if (fuel) {
+            fuelRows++;
+            assert.match(fuel.value, /^\d+%$/, "the fuel level reads as a percentage in the panel");
+          }
+          for (const { text, angle } of angles.slice(before)) {
+            texts.add(text);
+            const screen = Math.atan2(Math.sin(angle + Math.PI / 2), Math.cos(angle + Math.PI / 2));
+            assert.ok(Math.abs(screen) < 1e-9, `tick ${st.tick}: "${text}" drawn at ${((screen * 180) / Math.PI).toFixed(2)}° on screen`);
+          }
+          assert.ok(!angles.slice(before).some((x) => x.text === "FUEL"), "no fuel meter label drawn in a turned world");
+        }
+      }
+    } finally {
+      for (const u of undo) u();
+    }
+    assert.ok(fuelRows >= 3, `the fuel level was noted for the panel (${fuelRows} of ${frames} frames)`);
+    assert.ok(texts.size >= 1, `some of the game's own texts were drawn and checked (${[...texts].slice(0, 8).join(", ")})`);
+    // Not turned: the meter is drawn in the world exactly as before (its label is text), nothing noted for the panel by it.
+    {
+      const r = modern[0]!;
+      const p = r.puzzle as { seed: number; orbitRev: number; planets?: never; holes?: never; extras?: never; level?: unknown };
+      const W = orbitWorldWFor(p.orbitRev);
+      const H = orbitDrawHFor(p.orbitRev);
+      let state: { tick: number } | null = null;
+      replayOrbitRun(p.seed, r.raw, p.orbitRev, p.planets, p.holes, p.extras, (st) => { if (st.tick === 480) state = structuredClone(st); }, p.level);
+      const canvas = createCanvas(W, H);
+      const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+      const seen: string[] = [];
+      const fill = proto.fillText!;
+      proto.fillText = function (this: unknown, ...a: unknown[]) { seen.push(String(a[0])); return fill.apply(this, a); };
+      try {
+        withHudInWorld(true, () => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: unknown, z: unknown) => void }).draw(ctx, state, { width: W, height: H }));
+      } finally {
+        proto.fillText = fill;
+      }
+      assert.ok(seen.includes("FUEL"), "not turned: the fuel meter is drawn in the world as it always was");
+      assert.ok(!takeHud().some((n) => n.label === "Fuel"), "not turned: the meter does not also go to the panel");
+    }
+    ok(`${frames} turned frames of recorded runs: every text upright on screen (${[...texts].slice(0, 6).join(", ")}), the fuel level noted for the panel (${fuelRows} frames) and no fuel meter drawn in the world; not turned, the meter is drawn as before`);
+  }
+
+  // -------------------------------------------------------------- 16: the real stage
+  if (!process.argv.includes("--no-browser")) {
+    const { CHROMIUM_PATHS, fixThemeClock } = await import("./theme-screens");
+    const { startSafeAreaServer } = await import("./safe-area-server");
+    const { ONBOARDING_KEY } = await import("../src/lib/onboarding");
+    const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+    const { withSeededRandom } = await import("../src/lib/duel/random");
+    const { splitPuzzle } = await import("../src/lib/duel/secrets");
+    const chromiumPath = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
+    if (!chromiumPath) {
+      console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
+      process.exit(1);
+    }
+    const puzzles = { orbit: splitPuzzle(withSeededRandom(41, () => generatePuzzle("orbit" as never))).pub };
+    const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-landscape-orbit", buildId: "landscape-check-orbit" });
+    fixThemeClock();
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch({ executablePath: chromiumPath });
+    type Page = import("playwright").Page;
+    const open = async (o: { w: number; h: number; land: boolean; touch?: boolean }) => {
+      const context = await browser.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: Boolean(o.touch), isMobile: Boolean(o.touch) });
+      await context.addInitScript((r) => {
+        (window as unknown as Record<string, unknown>).__harness = { puzzles: r.puzzles, verdict: { isCorrect: true, score: 150 }, latencyMs: 50, submissions: [], verdictAt: null, room: null, search: { game: "orbit" } };
+        try {
+          localStorage.setItem(r.key, "1");
+          if (r.land) localStorage.setItem("duelz-landscape:v1", '["orbit"]');
+        } catch {
+          /* none */
+        }
+      }, { puzzles, key: ONBOARDING_KEY, land: o.land });
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`${server.origin}/safe-area.html?mode=practice`, { timeout: 180_000 });
+      const ready = page.getByRole("button", { name: /^Ready/ }).first();
+      await ready.waitFor({ timeout: 60_000 });
+      await ready.click();
+      await page.locator("[data-game-stage] canvas").first().waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(1200);
+      return { context, page, errors };
+    };
+    const turned = (page: Page) => page.evaluate(() => Boolean(document.querySelector("[data-arena-rotor] [data-game-arena]")));
+    const scaleOf = (page: Page) =>
+      page.evaluate(() => {
+        const arena = document.querySelector("[data-game-arena]")!;
+        const r = arena.getBoundingClientRect();
+        const slot = document.querySelector<HTMLElement>("[data-arena-slot]")!;
+        const worldW = Number(getComputedStyle(slot).getPropertyValue("--arena-w"));
+        return (arena.closest("[data-arena-rotor]") ? r.height : r.width) / worldW;
+      });
+    const reset = (page: Page) => page.evaluate(() => ((window as unknown as Record<string, unknown>).__duelzPayloads = []));
+    const queued = (page: Page) => page.evaluate(() => ((window as unknown as { __duelzPayloads: Fields[] }).__duelzPayloads ?? []).map((p) => ({ k: p.k ?? 0, a: p.a, b: p.b, c: p.c })));
+    /** One page's inputs: presses at four spots on the board, Space, then the held SET CHECKPOINT button (held past its 450 ms). */
+    const pressesAndButton = async (page: Page): Promise<Fields[]> => {
+      await reset(page);
+      const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
+      for (const [fx, fy] of [[0.1, 0.1], [0.9, 0.12], [0.5, 0.5], [0.12, 0.9]] as const) {
+        await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+        await page.waitForTimeout(90);
+      }
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(90);
+      const button = page.locator("[data-game-controls='checkpoint'] button").first();
+      await button.waitFor({ timeout: 10_000 });
+      const b = (await button.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+      await page.waitForTimeout(150);
+      return queued(page);
+    };
+    try {
+      const reference = await open({ w: 1440, h: 900, land: false });
+      assert.equal(await turned(reference.page), false, "1440x900, fresh: the board upright (off by default)");
+      const want = await pressesAndButton(reference.page);
+      assert.deepEqual(want.map((w) => w.k), [0, 0, 0, 0, 0, ORBIT_INPUT_CHECKPOINT], "upright: four presses and Space release, the held button sets a checkpoint");
+      await reference.context.close();
+      {
+        const { context, page } = await open({ w: 1440, h: 900, land: false });
+        await reset(page);
+        await page.keyboard.press("c");
+        await page.waitForTimeout(150);
+        assert.deepEqual(await queued(page), [{ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 }], "upright: C sets a checkpoint");
+        await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
+        await page.waitForTimeout(400);
+        assert.equal(await turned(page), true, "the Board choice turns the board");
+        await page.getByRole("button", { name: "Upright", exact: true }).first().click();
+        await page.waitForTimeout(400);
+        assert.equal(await turned(page), false, "and back upright");
+        await context.close();
+      }
+      const sizes: string[] = [];
+      for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]] as const) {
+        const upright = await open({ w, h, land: false });
+        const up = await scaleOf(upright.page);
+        await upright.page.keyboard.press("h");
+        await upright.page.waitForTimeout(400);
+        const upHidden = await scaleOf(upright.page);
+        await upright.context.close();
+        const { context, page, errors } = await open({ w, h, land: true });
+        assert.equal(await turned(page), true, `${w}x${h}, landscape on: the board turned`);
+        const on = await scaleOf(page);
+        assert.ok(on >= up - 0.005, `${w}x${h}: the turned board (scale ${on.toFixed(3)}) is never smaller than the upright one (${up.toFixed(3)})`);
+        const panel = await page.evaluate(() => {
+          const column = document.querySelector("[data-card-column]");
+          const captions = [...(column?.querySelectorAll(".cab-card > .cab-caption") ?? [])].map((c) => c.textContent?.trim().toLowerCase());
+          const board = [...document.querySelectorAll("[data-board-chooser] button")].find((b) => b.textContent?.trim() === "Upright");
+          const r = board?.getBoundingClientRect();
+          const btn = document.querySelector("[data-game-controls='checkpoint'] button");
+          const s = btn?.getBoundingClientRect();
+          return {
+            captions,
+            text: column?.textContent ?? "",
+            board: r ? { top: r.top, bottom: r.bottom, right: r.right, h: r.height } : null,
+            button: s ? { top: s.top, bottom: s.bottom, left: s.left, right: s.right, inRotor: Boolean(btn?.closest("[data-arena-rotor]")), wide: s.width > s.height, inZone: Boolean(btn?.closest("[data-orbit-zone]")) } : null,
+            vh: innerHeight,
+            vw: innerWidth,
+          };
+        });
+        for (const c of ["score", "goal", "controls"]) assert.ok(panel.captions.includes(c), `${w}x${h}: the panel has its ${c} card (${panel.captions.join(", ")})`);
+        assert.match(panel.text, /Fuel\s*\d+%/, `${w}x${h}: the fuel level is in the panel`);
+        assert.ok(panel.board && panel.board.top >= 0 && panel.board.bottom <= panel.vh && panel.board.right <= panel.vw && panel.board.h >= 36, `${w}x${h}: the Upright choice is on screen and at least 36 px tall`);
+        assert.ok(panel.button && !panel.button.inRotor && !panel.button.inZone && panel.button.wide && panel.button.bottom <= panel.vh && panel.button.right <= panel.vw, `${w}x${h}: SET CHECKPOINT is an upright button outside the rotor and on screen (${JSON.stringify(panel.button)})`);
+        assert.equal(await page.evaluate(() => document.querySelector("[data-arena-slot]")?.hasAttribute("data-arena-crop") ?? false), false, `${w}x${h}: no HUD band on a turned board`);
+        assert.deepEqual(await pressesAndButton(page), want, `${w}x${h}: presses anywhere on the turned board, Space and the held button queue the inputs the upright board queues`);
+        await page.keyboard.press("h");
+        await page.waitForTimeout(400);
+        const onHidden = await scaleOf(page);
+        assert.ok(onHidden >= upHidden - 0.005, `${w}x${h}, panels hidden: the turned board (scale ${onHidden.toFixed(3)}) is never smaller than the upright one (${upHidden.toFixed(3)})`);
+        assert.ok(/Fuel\s*\d+%/.test(await page.evaluate(() => document.body.innerText)), `${w}x${h}, panels hidden: the fuel level shows in the corner`);
+        assert.deepEqual(errors, [], `${w}x${h}: no page errors`);
+        sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
+        await context.close();
+      }
+      {
+        const { context, page } = await open({ w: 1440, h: 900, land: true });
+        await reset(page);
+        await page.keyboard.press("c");
+        await page.waitForTimeout(150);
+        assert.deepEqual(await queued(page), [{ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 }], "turned: C sets a checkpoint, as upright");
+        await context.close();
+      }
+      for (const o of [{ w: 390, h: 844, land: true, touch: true }, { w: 1180, h: 820, land: true, touch: true }] as const) {
+        const { context, page, errors } = await open(o);
+        assert.equal(await turned(page), false, `${o.w}x${o.h} touch, landscape stored on: never turned`);
+        assert.deepEqual(errors, [], `${o.w}x${o.h}: no page errors`);
+        await context.close();
+      }
+      ok(`the real stage: off by default; the Board choice turns it and back; turned at 1440x900, 1366x768 and 1920x1080 four presses anywhere on the board, Space and the held SET CHECKPOINT button queue the inputs the upright board queues, C sets a checkpoint, the board is never smaller than upright, panels shown or hidden (scale ${sizes.join("; ")}); the fuel level is in the panel (the corner when hidden); SET CHECKPOINT is upright below the board, outside the rotor; never turned on a phone or tablet`);
     } finally {
       await browser.close();
       await server.close();

@@ -344,7 +344,7 @@ strip under the board given back). A long list (Gemstone's) is two columns of sm
 
 A computer setting, per game, off by default: **Board: Upright | Landscape** in the arena's Controls card (or its
 Controls tab) and **Landscape board** in the game menu, for a game whose desktop entry (`desktopModes.ts`) has a
-`landscape` field; today Meteor (`landscape: { keys: "all" }`) and Crazy Golf (`landscape: {}`, no turning keys). Kept on the device (`duelz-landscape:v1`, the ids
+`landscape` field; today Meteor (`landscape: { keys: "all" }`), Crazy Golf and Orbit (`landscape: {}`, no turning keys). Kept on the device (`duelz-landscape:v1`, the ids
 switched on). Computers only: PhoneShell turns a board only on the desktop layout's game screen, never a phone or a
 tablet (a sideways tablet keeps the upright arena), and only while the round is live (intros, reveals and replays stay
 upright). Allowed in every mode (practice, rooms, the Daily, challenges, rated play, tournaments): it changes nothing
@@ -432,8 +432,42 @@ is deliberately left turned:
   Retro screen draws them through `retroScreen`) and every text. Left turned: the comet's path and head, the stars, the
   wormholes (symmetric), the lit rocks (their light and their 2 x 1 footprints are part of the board's geometry, and rocks
   must agree with each other), the lanes and grid.
-- **Orbit (when built):** the fuel meter goes to the panel upright, SET CHECKPOINT is an upright button outside the rotor,
-  the rocket's flame and the planets' spheres follow the flight; to be listed here with its PR.
+- **Orbit (PR 3c):** re-oriented: the fuel meter (not drawn in the world; its level is the panel's Fuel row, the corner
+  under the timer with the panels hidden), the canvas HUD pills (the panel), SET CHECKPOINT (an upright button under the board,
+  outside the rotor), and every text ("PERFECT ORBIT", "RESPAWN", the pops). Left turned (the flight's geometry): the planets
+  and their orbit rings, the rocket with its flame and trail (they follow the flight), stardust, belts' rocks, black holes,
+  moons, the starfield.
+
+### Orbit on the landscape board (lane F, PR 3c, 29 Nov 2026; Joe: yes, 29 Nov 2026)
+
+`orbit: { mode: "tall", landscape: {} }`: offered with **no turning keys**. Orbit's inputs carry no direction: any press on the
+board releases the rocket (the pointer's point is never read), Space the same, C or the held SET CHECKPOINT button (450 ms) a
+checkpoint, so Space and C are as before. Same course, view (450 × 862), deal, rules and scoring; presentation and input mapping only.
+
+- **Inputs:** one pure module, `src/lib/arcade/orbitInputs.ts` (`orbitPointerPayload`, `orbitKeyAction`, `orbitCheckpointPayload`),
+  called by the stage and landscape-check.
+- **SET CHECKPOINT:** the stage's new `turnedFooter` prop (ArcadeCanvasStage, used only while the world is turned) draws it as
+  the usual 44 px upright button row under the board, outside the rotor; the corner overlay's button is for the upright board.
+- **Fuel:** `drawFuelMeter` draws nothing in a turned world (`spriteTurn() !== 0`); its level is noted for the panel (`Fuel 42%`,
+  gold at a quarter or less; `noteHud`), the words of a dry tank are drawn as ever. A graphical bar in the panel (as the phone's
+  meter) is a lane A line, proposed separately: a `bar` field on the HUD item and a few lines in ArenaGamePanel's `HudRows`.
+- **The HUD** is never drawn in a turned world, even with the panels hidden (ArcadeCanvasStage `hudOutWhenTurned`, opt-in; its
+  values go to the panel or the corner). **Text** is drawn upright (`withUprightText`, `withUprightSprites` set for the draw).
+- **No HUD band:** Orbit has none.
+- **Scale** (CSS px per world unit, upright to turned): 1366×768 0.87 to 1.12 (panels shown), 0.87 to 1.39 (hidden); 1440×900
+  1.04 to 1.20 in the proof's run; 1920×1080 1.23 to 1.39. A phone (375×667, 0.69) is not turned.
+- **Frame times** (29 Nov 2026, this container, headless Chromium, mean frame of 6 s plays, three runs): DPR 1 upright 16.6 ms,
+  turned 16.6 to 16.8 ms at 1920×1080 and 1440×900, panels shown or hidden; DPR 2 (software here) upright 16.6 to 18.0,
+  turned 16.6 to 18.9.
+- **Proofs** (`landscape-check` sections 12 to 16): 12. the setting, and that Space and C are listed and sent as before;
+  13. **34 recorded runs** (replay-runs.json, d5-levels-legacy.json.gz: every revision and level there; 981 taps, 33
+  checkpoints), each event made as a landscape player would (a press at any point of the turned board, or Space; C or the held
+  button): the same bytes, end state and score; 14. **300 seeded scripts** of intended inputs (6,958): byte-identical upright and
+  turned; 15. turned frames of recorded runs: every text upright on screen, the fuel level noted for the panel and no meter
+  drawn in the world, and, not turned, the meter drawn as before; 16. the real stage in Chromium at 1440×900, 1366×768 and
+  1920×1080: four presses anywhere, Space and the held button queue the same inputs as the upright board, C sets a checkpoint, the
+  turned board is never smaller, Fuel is in the panel (the corner when hidden), SET CHECKPOINT is an upright button outside the
+  rotor, a phone and a sideways tablet are never turned. arcade-self-replay-check is that check's own run.
 
 ### Crazy Golf on the landscape board (lane F, PR 3b, 29 Nov 2026; Joe: yes, 29 Nov 2026)
 
