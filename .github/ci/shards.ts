@@ -465,6 +465,9 @@ export const SHARDS: Record<string, string[]> = {
     "round-release-check.ts",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
+    // live-channel-check (30 Nov 2026, stage 3 PR 1): the live channels' topics, packet, budget and channel wrapper, and
+    // who may join and send on each live topic on a local PostgreSQL, beside the other room-channel checks.
+    "live-channel-check.ts",
     // economy-check (wave 2 A1, 10 Nov 2026, ~8 s): coins and items (the catalogue against catalogue.json, the coin
     // ledger and its races, consumables, ownership, equipping, the avatar, Joe's tools) on a local PostgreSQL through
     // the server-function harness, beside accounts-check.
