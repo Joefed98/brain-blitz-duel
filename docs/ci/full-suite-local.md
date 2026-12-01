@@ -2,6 +2,12 @@
 
 > **Status (1 Dec 2026, updated at each step; newest first)**
 >
+> * **Step 5: timeout scale (option B), approved by Joe, 1 Dec 2026.** `scripts/run-checks.ts`: the default per-check limit
+>   is now `DEFAULT_TIMEOUT_MS * (Number(process.env.JOULZ_TIMEOUT_SCALE) || 1)` (300 s x scale); checks with their own
+>   entry in `TIMEOUT_OVERRIDES` keep it. `full-suite-local` sets `JOULZ_TIMEOUT_SCALE=2` on a machine with under 12 GB
+>   usable and prints it on a `Timeouts:` line of the header; it sets nothing elsewhere, so **CI and bigger machines are
+>   unchanged** (unset = 1). Checked: default 300000 ms, 600000 ms with the scale at 2, 300000 ms for a bad value.
+>   Laptop re-run of `--only play6` on `72899920` (warm-up, no timeout scale) is with Joe.
 > * **Step 4: proved on a slow machine here; the laptop re-run is the last test.** `--only play6`, 6 GB memory cgroup and the
 >   CPU limited to 80 % of one core, the same commit, the only difference the warm-up. **Warm-up off** (what `f4ff7927`
 >   did): `bottom-clearance-check@1/8` **FAIL**, 448.7 s, `wordsmith: waitFor: Timeout 90000ms exceeded`, 10 of 11 games
@@ -150,24 +156,17 @@ They are on Joe's clean-up list. If either one passes, or a **different** check 
 
 A shard with only these two failing is not a reason to re-run it: the standing re-run rule never re-runs a plain failure.
 
-## Proposals for Joe (not applied)
+## Proposals for Joe
 
-*1 Dec 2026.* `scripts/run-checks.ts` is shared with CI, so these are written out, not changed.
+*1 Dec 2026.* `scripts/run-checks.ts` is shared with CI, so changes to it are written out first.
 
 1. **`screen-bottom-check.tsx` is close to the 300 s default on a slow machine.** It took 128 s here, **258.5 s on the laptop**
    and over 300 s (killed, "timeout") in four runs here with the CPU limited to 60–80 % of one core. A timeout is re-run
-   once alone by the standing rule, which runs just as slowly, so on a slower night it would fail twice. Proposal, in
-   `scripts/run-checks.ts`, `TIMEOUT_OVERRIDES` (after the `theme-check.tsx` line):
-
-   ```diff
-   +  // 1 Dec 2026: 128 s on a quick machine, 258 s on a slow laptop; the default 300 s left no room (local full suite).
-   +  "screen-bottom-check.tsx": 600_000,
-   ```
-
-   The other default-timeout browser checks that run close to 300 s on a quick machine (`touch-highlight-check`, 72 s on
-   the quick machine and 150 s on the laptop, is fine) were not all measured on the laptop; Joe's report from the run
-   tomorrow will show them. A one-line alternative for every check: `DEFAULT_TIMEOUT_MS * (Number(process.env.JOULZ_TIMEOUT_SCALE) || 1)`
-   with the local runner setting the scale to 2 on a small machine.
+   once alone by the standing rule, which runs just as slowly, so on a slower night it would fail twice.
+   **Done, option B, approved by Joe on 1 Dec 2026** ("Changed with Joe's approval, 1 Dec 2026" in the file): the default
+   limit is `DEFAULT_TIMEOUT_MS * (Number(process.env.JOULZ_TIMEOUT_SCALE) || 1)`, and `full-suite-local` sets
+   `JOULZ_TIMEOUT_SCALE=2` on machines with under 12 GB usable (printed in the header). Checks with their own limit in
+   `TIMEOUT_OVERRIDES` are not scaled. CI never sets it.
 
 ## Options
 
@@ -276,6 +275,7 @@ heap limit and the guard saved it.
 | `JOULZ_DEV_HEAP_MB=2816` | The dev servers' heap limit in MB (at least 1024). Lower it if a shard is still killed; raise it if a server reports "JavaScript heap out of memory" (`report.*.json` in `logs/<shard>/dev-server/`). |
 | `JOULZ_VITE_GUARD=off` | No guard and no lean config (the heap limit still applies). `on` forces them on a big machine. The default, `auto`, is on under 12 GB. |
 | `JOULZ_VITE_LEAN=off` | Keep the import-protection plugins, with the rest of the guard. |
+| `JOULZ_TIMEOUT_SCALE=2` | Factor on run-checks' default 300 s limit per check (checks with their own limit keep it). Default: 2 under 12 GB, 1 otherwise. |
 | `JOULZ_VITE_RESTARTS=6` | Restarts the guard allows one server. |
 | `JOULZ_VITE_WARM_GAME=off` | Game whose intro warms each server (default `wordsmith`); `off` = no warm-up. |
 | `JOULZ_VITE_WARM_S=420` | The most seconds a warm-up may take; after that the check is let in cold. |

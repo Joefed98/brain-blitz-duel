@@ -165,6 +165,16 @@ function devHeapMb(jobsNow: number): number {
   return Math.min(8192, Math.max(2560, Math.floor(share / 256) * 256));
 }
 const SHIM_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "full-suite-local");
+/**
+ * Changed with Joe's approval, 1 Dec 2026 (option B): the factor on run-checks' default per-check limit (300 s). 2 on a
+ * machine with under 12 GB usable (a slow laptop took 258 s for a check that takes 128 s on a quick machine); 1, as CI,
+ * elsewhere. JOULZ_TIMEOUT_SCALE sets it by hand. Checks with their own limit keep it.
+ */
+const timeoutScale = (() => {
+  const set = Number(process.env["JOULZ_TIMEOUT_SCALE"]);
+  if (Number.isFinite(set) && set > 0) return set;
+  return small ? 2 : 1;
+})();
 
 const only = (opt("only") ?? "").split(",").filter(Boolean);
 if (!sha || slots.length === 0 || !out) {
@@ -223,6 +233,7 @@ function header(): string[] {
     `Depth:    ${depth}`,
     `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
     `Machine:  ${cpus().length} cores, ${Math.round(totalMb / 1024)} GB RAM${cgroupMb !== null && cgroupMb < totalMb ? `, limited to ${(cgroupMb / 1024).toFixed(1)} GB by its container` : ""}, kernel ${release()}`,
+    ...(timeoutScale !== 1 ? [`Timeouts: every check's default limit x${timeoutScale} (300 s -> ${300 * timeoutScale} s; JOULZ_TIMEOUT_SCALE=${timeoutScale}, ${small ? "this machine has under 12 GB" : "set by hand"}); checks with their own limit keep it`] : []),
     `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: lean dev servers without TanStack Start's import-protection cache, a server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
     ...warnings.map((w) => `Note:     ${w}`),
   ];
@@ -264,6 +275,7 @@ function envFor(slot: string): NodeJS.ProcessEnv {
     // machine without the memory for that: devHeapMb).
     NODE_OPTIONS: `--require ${join(slot, ".github/ci/dev-server-log.cjs")} --report-on-fatalerror --report-directory=${dev} --max-old-space-size=${devHeapMb(jobs)}`,
   };
+  if (timeoutScale !== 1) env["JOULZ_TIMEOUT_SCALE"] = String(timeoutScale);
   if (guardOn) {
     // `npx vite dev` becomes the guard (scripts/full-suite-local/npx); every other npx call is the real one.
     env["PATH"] = `${SHIM_DIR}:${process.env["PATH"] ?? ""}`;
