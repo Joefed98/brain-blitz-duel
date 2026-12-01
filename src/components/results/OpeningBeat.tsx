@@ -1,0 +1,162 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
+
+import { LiveWord } from "@/design/components";
+import { ArcMeter } from "@/components/results/ArcMeter";
+import { INLINE_METER_MARGIN, INLINE_METER_SIZE, meterGeometry, meterPoint } from "@/lib/results/meter";
+import {
+  BEAT,
+  BEAT_ARC_SIZE,
+  beatGlide,
+  beatGlideAt,
+  beatScoreAt,
+  beatTier,
+  beatTierOpacityAt,
+  type Ring,
+} from "@/lib/results/openingBeat";
+
+import { checkOverride } from "@/lib/checkOverride";
+
+import "./results.css";
+
+/** The tier mark's one glow, from the landing (ms). */
+const GLOW_MS = 400;
+
+/**
+ * The puzzle reveal's opening beat (src/lib/results/openingBeat.ts has the rules and times): a fixed overlay, outside the
+ * reveal's layout, drawn over the screen. The full arc charges centred on the answer stage (`anchor`), the tier word
+ * lands and fades, then the arc glides onto the verdict row's dial (`dial`, measured as the glide starts), and
+ * `onDone` hands over to the settled screen. A tap anywhere does the same at once.
+ */
+export function OpeningBeat({
+  score,
+  best,
+  stars,
+  anchor,
+  dial,
+  onGlide,
+  onDone,
+}: {
+  score: number;
+  best: number | null;
+  stars: boolean;
+  anchor: RefObject<HTMLElement | null>;
+  dial: RefObject<HTMLElement | null>;
+  /** The glide begins: the board rises and the lines under the row fade in. */
+  onGlide: () => void;
+  onDone: () => void;
+}) {
+  const [t, setT] = useState(0);
+  const [from, setFrom] = useState<{ ring: Ring; size: number } | null>(null);
+  const [to, setTo] = useState<Ring | null>(null);
+  const done = useRef(false);
+  const glided = useRef(false);
+  const finish = useRef(onDone);
+  finish.current = onDone;
+  const glide = useRef(onGlide);
+  glide.current = onGlide;
+
+  // Where the full arc stands: centred on the answer stage, at most BEAT_ARC_SIZE and 72 % of its width.
+  useLayoutEffect(() => {
+    const box = anchor.current?.getBoundingClientRect();
+    const vw = typeof window === "undefined" ? 390 : window.innerWidth;
+    const vh = typeof window === "undefined" ? 844 : window.innerHeight;
+    const w = box && box.width > 0 ? box.width : vw;
+    const size = Math.round(Math.min(BEAT_ARC_SIZE, w * 0.72));
+    const cx = box && box.width > 0 ? box.left + box.width / 2 : vw / 2;
+    const top = box && box.height > 0 ? box.top : vh * 0.3;
+    const cy = top + Math.min(size * 0.62, (box?.height ?? size) / 2);
+    setFrom({ ring: { cx, cy, r: meterGeometry(size).r }, size });
+  }, [anchor]);
+
+  useEffect(() => {
+    let frame = 0;
+    const start = performance.now();
+    const tick = () => {
+      if (done.current) return;
+      // A check or a frame shot holds the beat at a chosen time (never read in a production build).
+      const held = checkOverride<number>("__DUELZ_REVEAL_BEAT_AT__");
+      const now = typeof held === "number" ? held : performance.now() - start;
+      if (now >= BEAT.glideFromMs && !glided.current) {
+        glided.current = true;
+        // The dial's ring, measured as the glide starts (the row is settled by now): the inline drawing's 100-unit box
+        // scaled to its height, the ring at (50, 50) with radius 50 - margin.
+        const r = dial.current?.getBoundingClientRect();
+        if (r && r.height > 0) {
+          const k = r.height / meterGeometry(INLINE_METER_SIZE, INLINE_METER_MARGIN).height;
+          setTo({ cx: r.left + 50 * k, cy: r.top + 50 * k, r: (INLINE_METER_SIZE / 2 - INLINE_METER_MARGIN) * k });
+        }
+        glide.current();
+      }
+      if (now >= BEAT.endMs) {
+        done.current = true;
+        finish.current();
+        return;
+      }
+      setT(now);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [dial]);
+
+  const skip = () => {
+    if (done.current) return;
+    done.current = true;
+    if (!glided.current) {
+      glided.current = true;
+      glide.current();
+    }
+    finish.current();
+  };
+
+  if (typeof document === "undefined" || !from) return null;
+  const tier = beatTier(score);
+  const p = beatGlideAt(t);
+  const g = to ? beatGlide(from.ring, to, p) : { dx: 0, dy: 0, scale: 1 };
+  const { size } = from;
+  const left = from.ring.cx - size / 2;
+  const top = from.ring.cy - size / 2;
+  const shown = beatScoreAt(score, t);
+  const glow = tier && t >= BEAT.tierAtMs && t < BEAT.tierAtMs + GLOW_MS ? 1 - (t - BEAT.tierAtMs) / GLOW_MS : 0;
+  const glowAt = tier ? meterPoint(size, tier.at, meterGeometry(size).r) : null;
+  const tierOpacity = tier ? beatTierOpacityAt(t) : 0;
+
+  return createPortal(
+    <div data-opening-beat="" data-beat-t={Math.round(t)} className="jz-opening-beat" onPointerDown={skip} aria-hidden="true">
+      <div
+        data-beat-arc=""
+        data-gliding={p > 0 ? "" : undefined}
+        className="jz-opening-beat-arc"
+        style={
+          {
+            left,
+            top,
+            width: size,
+            transformOrigin: `${size / 2}px ${size / 2}px`,
+            transform: `translate(${g.dx}px, ${g.dy}px) scale(${g.scale})`,
+            "--beat-glide": p,
+          } as CSSProperties
+        }
+      >
+        <ArcMeter score={shown} best={best} stars={stars} size={size}>
+          <span className="jz-opening-beat-number" style={{ opacity: 1 - p }}>
+            {shown}
+            <span className="jz-opening-beat-points">points</span>
+          </span>
+        </ArcMeter>
+        {glowAt && glow > 0 ? (
+          <svg className="jz-opening-beat-glow" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+            <circle cx={glowAt.x} cy={glowAt.y} r={9 + (1 - glow) * 4} fill="none" strokeWidth={2} style={{ opacity: glow * 0.6 }} />
+          </svg>
+        ) : null}
+      </div>
+      {tier && t >= BEAT.tierAtMs && tierOpacity > 0 ? (
+        <div className="jz-opening-beat-tier" style={{ top: from.ring.cy + size * 0.44, opacity: tierOpacity }}>
+          <LiveWord text={tier.word} strength={tier.strength} crackle={tier.crackle} seed={score} />
+        </div>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}

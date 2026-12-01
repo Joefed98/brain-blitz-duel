@@ -60,6 +60,10 @@ import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
 import { MetaChips } from "@/components/app/MetaChips";
 import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
+import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
+import { prefersReducedMotion } from "@/lib/motion";
+import { batterySaverOn } from "@/lib/battery";
 
 interface AnswerRevealProps {
   round: number;
@@ -865,6 +869,12 @@ function LiveAnswerReveal({
   const trayRef = useRef<HTMLDivElement>(null);
   useRevealFit(solvedBoard, revealCard, trayRef);
   useRevealMore(solvedBoard);
+  // The opening beat (src/lib/results/openingBeat.ts, Joe 1 Dec 2026): puzzle reveals only, once per round. The cues,
+  // the announcer and the hero wait for it (BEAT.endMs) on a round that plays it.
+  const arcadeBranch = Boolean(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  const beatKey = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
+  const beatFor = useRef<string | null>(null);
+  const beatWait = () => (beatFor.current === beatKey ? BEAT.endMs : 0);
 
   useEffect(() => {
     if (myScore === null || cued.current === round) return;
@@ -879,7 +889,7 @@ function LiveAnswerReveal({
       fx.onWrong(undefined, def.theme);
     }
     const score = myScore;
-    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS);
+    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS + beatWait());
   }, [round, myCorrect, myScore, puzzle.type, def.category]);
   useEffect(() => () => window.clearTimeout(scoreCue.current), []);
   // The announcer (src/lib/fx/announcer.ts): one line for this player's own stored score of 175 or more, just after
@@ -887,7 +897,7 @@ function LiveAnswerReveal({
   useEffect(() => {
     if (myScore === null) return;
     const key = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
-    const said = announceRoundResult(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS + ANNOUNCER_AFTER_STING_MS);
+    const said = announceRoundResult(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS + ANNOUNCER_AFTER_STING_MS + beatWait());
     return () => said?.cancel();
   }, [myScore, round, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -899,6 +909,33 @@ function LiveAnswerReveal({
   const celebrate = useCelebrationsOn();
   const scope = useCelebrationScope();
   const revealRoot = useRef<HTMLDivElement>(null);
+  const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
+  const dialRef = useRef<HTMLElement | null>(null);
+  // Decided before the first paint the score lands in, so the settled screen never flashes first. Rooms play it only
+  // with the beat's time and a second to spare left in the reveal; practice has no countdown.
+  useIsoLayoutEffect(() => {
+    if (arcadeBranch || myScore === null || beatFor.current === beatKey) return;
+    const leftMs = practice ? Infinity : puzzleRevealMs(puzzle) - Math.max(0, now - startedAt);
+    const allowed =
+      leftMs >= BEAT.endMs + 1000 &&
+      beatAllowed({
+        celebrate,
+        fresh: heroRunAllowed,
+        reducedMotion: prefersReducedMotion(),
+        batterySaver: batterySaverOn(),
+        automated: beatAutomated(),
+        score: myScore,
+      });
+    if (!allowed) return;
+    beatFor.current = beatKey;
+    dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-verdict-row] .arc-meter[data-inline]") ?? null;
+    setBeat("run");
+  }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (beat !== "settle") return;
+    const id = window.setTimeout(() => setBeat("off"), 200);
+    return () => window.clearTimeout(id);
+  }, [beat]);
   /** The hero's reserved strip (above the score), shown only when this score earns a hero moment. */
   const heroSpot = celebrate && heroRunAllowed && heroRunEarned(myScore);
   // Practice: the account's best for the game on its level (the server's; read once the score has landed and been counted).
@@ -933,7 +970,7 @@ function LiveAnswerReveal({
       if (!lasts) return;
       window.addEventListener("pointerdown", skip, { capture: true, passive: true });
       skipTimer = window.setTimeout(stopListening, lasts);
-    }, REVEAL_SCORE_DELAY_MS + 250);
+    }, REVEAL_SCORE_DELAY_MS + 250 + beatWait());
     return () => {
       window.clearTimeout(timer);
       stopListening();
@@ -983,7 +1020,18 @@ function LiveAnswerReveal({
       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
     ) : null;
   return (
-    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
+    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
+      {(beat === "run" || beat === "glide") && myScore !== null ? (
+        <OpeningBeat
+          score={myScore}
+          best={practice ? best : null}
+          stars={practice}
+          anchor={solvedBoard}
+          dial={dialRef}
+          onGlide={() => setBeat("glide")}
+          onDone={() => setBeat("settle")}
+        />
+      ) : null}
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) ? (
