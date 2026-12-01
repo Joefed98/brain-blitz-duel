@@ -135,9 +135,10 @@ check(/data-score-source="place"/.test(puzzleRoom) && /\|1st of 2\|/.test(text(p
 const puzzleDaily = draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233, note: "4th of 20" });
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 check(/data-score-empty/.test(puzzleDaily) && !/4th of 20/.test(puzzleDaily) && /data-score-empty/.test(draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233 })), "markup: a puzzle in the Daily shows nothing under the score");
-const tendrop = draw({ type: "tendrop", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
+const silent = draw({ type: "snip", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
-check(/data-score-empty/.test(tendrop) && !/game-frame-score-line|\|0\|/.test(tendrop), "markup: an arcade-screen game that publishes nothing shows nothing in a room, never a 0");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2): the game that publishes nothing is now Scrumper.
+check(/data-score-empty/.test(silent) && !/game-frame-score-line|\|0\|/.test(silent), "markup: an arcade-screen game that publishes nothing shows nothing in a room, never a 0");
 const nothing = draw({ type: "equation", arcade: false, label: "Practice" }, { label: "Best", value: null });
 check(/data-score-empty/.test(nothing) && text(nothing).replace(/\|/g, "") === "" && /data-frame-score/.test(nothing), "markup: no best yet draws nothing at all (the block stays in the markup, empty)");
 const legacy = draw(null, { value: 123, note: "x" });
