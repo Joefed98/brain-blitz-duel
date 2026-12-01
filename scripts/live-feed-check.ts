@@ -221,16 +221,15 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
 /* ------------------------------------------------------------------ 4. wiring */
 {
   // The strip is fed only for a game whose stage publishes its live score: Lane A's LIVE_SCORE_GAMES, which score-bug-check
-  // proves against the stages. The arcade screens outside it draw no strip (no stuck dots). Today that is Tenfall, Bonk and
-  // Pull!: adding a publisher to them (and to the list) is a proposal for Joe and Lane A, since it also shows their live score
-  // in the score bug.
+  // proves against the stages. An arcade screen outside it would draw no strip (no stuck dots). Since Bonk, Tenfall and Pull!
+  // publish (Joe's approval, 1 Dec 2026), there are none.
   const { ACTIVE_PUZZLE_TYPES, puzzleDef } = await import("../src/lib/duel/registry");
   const { LIVE_SCORE_GAMES } = await import("../src/lib/gameFrame/scoreBug");
   const outside = (ACTIVE_PUZZLE_TYPES as string[]).filter((t) => {
     const d = puzzleDef(t as never) as { category: string; arcadeRun?: unknown };
     return (d.arcadeRun || d.category === "arcade") && !LIVE_SCORE_GAMES.has(t as never);
   });
-  check(JSON.stringify(outside.sort()) === JSON.stringify(["clayshoot", "tendrop", "whack"]), `the arcade screens with no live score are exactly Pull!, Tenfall and Bonk (${outside.join(", ")})`);
+  check(outside.length === 0, `every arcade screen publishes a live score, so every one draws the strip (${outside.join(", ") || "none without"})`);
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(/duel\?\.status === "in_progress" && me && me\.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType\(puzzle\.type\) && LIVE_SCORE_GAMES\.has\(puzzle\.type\) && phaseStart !== null/.test(route), "the route feeds the strip only in a room's live arcade round of a game that publishes its score, for a player still in it");
   check(/scoreMax: liveScoreMax\(puzzle\.type\)/.test(route) && /quietFromMs: ratedMatchId \? ghostQuietFrom\(phaseStart, puzzleTimeLimitMs\(puzzle\)\) : null/.test(route), "each game's own maximum, and a rated game's hidden final 20 %");

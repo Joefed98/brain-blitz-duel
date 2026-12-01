@@ -54,6 +54,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
@@ -223,6 +224,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<TenDropState>(tenDropInit(seed, scoreRev, levelStages));
+  // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2: the race strip).
+  useLiveScorePublisher(() => tenDropGame.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof tenDropCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);

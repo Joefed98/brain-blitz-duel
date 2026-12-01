@@ -87,14 +87,17 @@ for (const type of HUD_SHOWS_SCORE) {
 check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLiveScore("orbit", true), "a publishing arcade stage whose HUD has no score shows the live score");
 check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
 check(!showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Pinball and Gemstone publish, but their HUD already shows the score, so the bug shows the context");
-check(!showsLiveScore("tendrop", true) && !showsLiveScore("whack", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
+check(!showsLiveScore("snip", true) && !showsLiveScore("bintoss", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
+check(showsLiveScore("whack", true) && showsLiveScore("tendrop", true) && showsLiveScore("clayshoot", true), "Bonk, Tenfall and Pull! publish and their HUDs don't show the score, so the bug shows the live score");
 check(!showsLiveScore("equation", false) && !showsLiveScore("flood", false) && !showsLiveScore("tilt", false), "a puzzle (or a frame that is not arcade) never shows a live score");
 check(!showsLiveScore(undefined, true), "no game, no live score");
 
 // 3. The face.
 check(scoreModeOf("Practice") === "practice" && scoreModeOf("Daily") === "daily" && scoreModeOf("Round 2 of 6") === "room" && scoreModeOf(undefined) === "room", "the mode comes from the frame's context label");
 const live = (type: PuzzleType, arcade: boolean) => scoreFace({ type, arcade, mode: "room" }).live;
-check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("tendrop", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
+check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("snip", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 const ctx = (label: string, value: number | null, note?: string, arcade = false) => contextLine(scoreModeOf(label), value, note, arcade);
 check(JSON.stringify(ctx("Practice", 132)) === JSON.stringify({ source: "best", text: "Best 132" }) && JSON.stringify(ctx("Practice", 132, undefined, true)) === JSON.stringify({ source: "best", text: "Best 132" }), "Practice's context is Best n");
