@@ -70,7 +70,7 @@ check(renderToStaticMarkup(<RoundStrip round={1} totalRounds={1} />) === "", "a 
 const stripCss = read("src/components/moments/roundStrip.css");
 check(!/@keyframes|animation|transition/.test(strip(stripCss)), "the strip is static: no keyframe, animation or transition to end hidden");
 check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(strip(stripCss)), "the strip's stylesheet is tokens only");
-check(/\.round-strip-pip\[data-last\] \{[^}]*width:\s*16px/.test(strip(stripCss)) && /\.round-strip\[data-final\] \.round-strip-pip\[data-last\] \{[^}]*--jz-gold\b/.test(strip(stripCss)), "the last pip is bigger, gold on the final round"); // my own line, changed with the contrast fix (1 Dec 2026): --jz-gold, the champagne that stays light in the light theme, in place of --jz-gold-ink
+check(/\.round-strip-pip\[data-last\] \{[^}]*width:\s*16px/.test(strip(stripCss)) && /\.round-strip\[data-final\] \.round-strip-pip\[data-last\] \{[^}]*--jz-gold\b/.test(strip(stripCss)), "the last pip is bigger, gold on the final round"); // Changed with Joe's approval, 1 Dec 2026: --jz-gold, the champagne that stays light in the light theme, in place of --jz-gold-ink (the contrast fix)
 
 // 3. RoundPips.
 const pips = renderToStaticMarkup(<RoundPips currentRound={2} outcomes={["win"]} totalRounds={6} />);
