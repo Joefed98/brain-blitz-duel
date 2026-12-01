@@ -174,14 +174,20 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   );
 }
 
-/** Where everything stands, from the box (the gallery's phone and computer layouts). */
-function versusLayout(w: number, h: number, rated: boolean, desktop: boolean) {
+/**
+ * Where everything stands, from the box (the gallery's phone and computer layouts; Joe, 1 Dec 2026: the cards larger
+ * and nearer the centre, so the pair fills the screen). On a phone each card is as wide as the screen allows (12 px
+ * from one edge, 28 from the other, so they still sit corner to corner) and the pair stands as one block centred on the
+ * screen, the rule and VS between them; on a computer the two face each other across the middle at the card's full
+ * 150 px height.
+ */
+export function versusLayout(w: number, h: number, rated: boolean, desktop: boolean) {
   if (desktop && w > 700) {
-    const cardH = 120;
+    const cardH = 150;
     const cw = miniWidthFor(cardH);
-    const y = Math.round(h * 0.28);
-    const ax = Math.round(w / 2 - 80 - cw);
-    const bx = Math.round(w / 2 + 80);
+    const y = Math.round((h - cardH) / 2);
+    const ax = Math.round(w / 2 - 60 - cw);
+    const bx = Math.round(w / 2 + 60);
     return {
       headY: 40,
       cardH,
@@ -193,20 +199,24 @@ function versusLayout(w: number, h: number, rated: boolean, desktop: boolean) {
       vs: { x: Math.round(w / 2), y: Math.round(y + cardH / 2 - 26) },
     };
   }
-  const cardH = h >= 760 ? 112 : 96;
+  const cardH = Math.min(150, Math.floor(((w - 40) * 112) / 300));
   const cw = miniWidthFor(cardH);
-  const yA = Math.round(h * 0.11);
-  const yB = Math.round(h * (rated ? 0.6 : 0.56));
-  const yV = Math.round(h * (rated ? 0.43 : 0.4));
-  const ax = Math.max(16, Math.min(20, w - cw - 16));
-  const bx = Math.max(16, w - cw - 20);
+  // The gap round the rule grows with the screen; a rated duel's stakes chips sit under your card, above the rule.
+  const gap = Math.round(Math.max(44, Math.min(64, h * 0.07)));
+  const gapA = rated ? gap + 34 : gap;
+  const block = 2 * cardH + gapA + gap;
+  const yA = Math.max(56, Math.round((h - block) / 2) - 8);
+  const yV = yA + cardH + gapA;
+  const yB = yV + gap;
+  const ax = 12;
+  const bx = Math.max(12, w - cw - 12);
   return {
     headY: Math.round(h * 0.02),
     cardH,
     a: { x: ax, y: yA },
     b: { x: bx, y: yB },
-    under: { a: { x: ax + 16, y: yA + cardH + 12 }, b: { left: bx, width: cw - 16, top: yB + cardH + 12, textAlign: "right" as const } },
-    arc: { from: { x: w / 2, y: yA + cardH + (rated ? 52 : 6) }, to: { x: w / 2, y: yB - 6 } },
+    under: { a: { x: ax + 16, y: yA + cardH + 10 }, b: { left: bx, width: cw - 16, top: yB + cardH + 12, textAlign: "right" as const } },
+    arc: { from: { x: w / 2, y: yA + cardH + (rated ? 40 : 6) }, to: { x: w / 2, y: yB - 6 } },
     rule: { left: 20, width: w - 40, top: yV },
     vs: { x: Math.round(w / 2), y: yV - 30 },
   };

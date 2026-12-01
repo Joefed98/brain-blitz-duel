@@ -39,6 +39,8 @@ import {
 } from "../src/lib/fx/showTimings";
 import { CardArc, CardSlot, GoldRule } from "../src/components/moments/show";
 import { PREPARE_SPEC } from "../src/lib/fx/roomMoments";
+import { versusLayout } from "../src/components/moments/show/ShowPrepare";
+import { miniWidthFor } from "../src/design/identity/card";
 import { DUEL_START_MS, DUEL_START_VOICE_MS } from "../src/lib/duel/startPresentation";
 import { COMBO_WORDS, RATING_TIER_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { COMBO_MILESTONES } from "../src/lib/feel/milestones";
@@ -170,6 +172,23 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
   check(/useRoomShowPlayer\(\)/.test(room) && /ratedMatchId,\n\s*\}\}/.test(room), "the room passes every seat as stage 6's card and the rated match");
   const vs = read("src/components/rated/RatedMatchScreens.tsx");
   check(/<VsSide player=\{match\.me\} side="me" under=\{<StakesChips/.test(vs) && /data-head-to-head/.test(vs.slice(vs.indexOf('side="them"'))) , "rated VS: the stakes under your card, the record under your rival's");
+}
+
+/* 7. PR 2 follow-up (Joe, 1 Dec 2026): the versus cards large and near the centre. */
+{
+  for (const [w, h] of [[375, 627], [390, 760], [430, 860]] as const)
+    for (const rated of [false, true]) {
+      const v = versusLayout(w, h, rated, false);
+      const cw = miniWidthFor(v.cardH);
+      const top = v.a.y;
+      const bottom = v.b.y + v.cardH;
+      check(v.cardH >= 125 && v.a.x >= 12 && v.b.x + cw <= w - 12 && cw >= w - 44, `${w}×${h}${rated ? " rated" : ""}: each card nearly the screen's width (${v.cardH} px tall, ${cw} wide)`);
+      check(Math.abs((top + bottom) / 2 - h / 2) <= 24, `${w}×${h}${rated ? " rated" : ""}: the pair centred on the screen`);
+      check(v.a.y + v.cardH < v.rule.top - 20 && v.rule.top + 20 < v.b.y, `${w}×${h}${rated ? " rated" : ""}: the rule and VS between the cards`);
+      check(v.a.y >= 56 && v.under.b.top + 18 <= h - 70, `${w}×${h}${rated ? " rated" : ""}: clear of the head line and the bar`);
+    }
+  const d = versusLayout(1440, 860, true, true);
+  check(d.cardH === 150 && d.b.x - (d.a.x + miniWidthFor(150)) === 120, "computer: full-height cards facing across the middle");
 }
 
 if (failures.length) {
