@@ -33,6 +33,7 @@ FULL=0
 KEEP=0
 ONLY=""
 PRETEND=""
+PRETEND_STOP=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --jobs) [ $# -ge 2 ] || fail "--jobs needs a number"; JOBS="$2"; shift 2;;
@@ -41,6 +42,7 @@ while [ $# -gt 0 ]; do
     --full) FULL=1; shift;;
     --keep) KEEP=1; shift;;
     --pretend-timeout) [ $# -ge 2 ] || fail "--pretend-timeout needs a check entry"; PRETEND="$2"; shift 2;;  # test only: exercises the re-run rule
+    --pretend-server-stop) [ $# -ge 2 ] || fail "--pretend-server-stop needs a check entry"; PRETEND_STOP="$2"; shift 2;;  # test only: the small-machine re-run rule
     --only) [ $# -ge 2 ] || fail "--only needs shard names, e.g. --only play5,play6"; ONLY="$2"; shift 2;;
     --only=*) ONLY="${1#--only=}"; shift;;
     -h|--help) sed -n 2,17p "$0"; exit 0;;
@@ -110,6 +112,7 @@ RUNNER=(bun "$ROOT/scripts/full-suite-local.ts")
 if [ -n "$ONLY" ]; then RUNNER+=(--only "$ONLY"); fi
 if [ "$FULL" = 1 ]; then RUNNER+=(--full); fi
 if [ -n "$PRETEND" ]; then RUNNER+=(--pretend-timeout "$PRETEND"); fi
+if [ -n "$PRETEND_STOP" ]; then RUNNER+=(--pretend-server-stop "$PRETEND_STOP"); fi
 
 # Machine: the suite was sized for 2-core runners with 16 GB, one shard each.
 CORES="$(nproc 2>/dev/null || echo 2)"
