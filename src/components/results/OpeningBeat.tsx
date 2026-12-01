@@ -7,6 +7,7 @@ import { INLINE_METER_MARGIN, INLINE_METER_SIZE, meterGeometry, meterPoint } fro
 import { BEAT, BEAT_ARC_SIZE, beatGlide, beatGlideAt, beatTierOpacityAt, type Ring } from "@/lib/results/openingBeat";
 import { sequencePlan, valueAt } from "@/lib/results/timings";
 import { topTier } from "@/lib/results/tiers";
+import { tierHaptic } from "@/lib/results/tierGlow";
 
 import { checkOverride } from "@/lib/checkOverride";
 import { playCueSlot } from "@/lib/sound";
@@ -76,7 +77,10 @@ export function OpeningBeat({
       if (!stung && now >= BEAT.tierAtMs) {
         stung = true;
         const top = topTier(score);
-        if (top) playCueSlot(`shared.tier.${top.word.toLowerCase()}`);
+        if (top) {
+          playCueSlot(`shared.tier.${top.word.toLowerCase()}`);
+          tierHaptic(top);
+        }
       }
       if (now >= BEAT.glideFromMs && !glided.current) {
         glided.current = true;
