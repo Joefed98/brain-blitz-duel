@@ -8,6 +8,34 @@ The gallery (private artifact, notes per game): https://claude.ai/artifact/WqpCf
 `docs/graphics-mockups/gallery.html` with the pictures in `renders/`. `README.md` explains the method. This file is what a
 fresh session needs to start.
 
+## Status in one page (parked, 1 Dec 2026)
+
+**What is approved**
+- The gallery as the answer to Joe's question. It is finished and is the reference; no further mock-up work is approved.
+- Parking the 2.5D upgrade for a later stage, to be picked up by a fresh session from this branch (no PR).
+- **Cue Ball is the first candidate** when it resumes. It has no characters, so a better background is the whole upgrade. Its balls
+  must stay as crisp as today's drawn ones.
+
+**What is still to do (nothing is started in the app)**
+1. Cue Ball: turn the mock-up into production art (table plate, floor, 16 balls, shade / shine / shadow layers, cue, chalk,
+   pocket-drop strip; about 25 images, +0.3 to 0.5 MB). Fix the weak spots listed below (cue too faint, cushions flat, less felt
+   nap than today, seam under the table on desktop). Check the numbers at phone size against today's labels before anything else.
+2. Decide whether anything beyond Cue Ball is worth doing. Top Bins is modest without new players; Curl Champ's house spotlight is
+   good but its crowd is worse than today's; Home Run and Pinball are not worth doing as they stand.
+3. The "FIFA feel" needs **players and animation, not just backgrounds**. If the upgrade goes past Cue Ball, plan the character
+   poses and frame sequences first (wall, keeper, Captain, batter, pitcher, fielders, curlers) and the backgrounds second.
+4. Nothing here has been measured on a phone. Joe does all device testing.
+
+**Where the files are** (all on the branch `claude/graphics-mockups`, nothing outside these two folders)
+- `docs/graphics-mockups/gallery.html`: the published gallery's source (artifact: https://claude.ai/artifact/WqpCfdxenFiK578FBgrfRy).
+- `docs/graphics-mockups/renders/`: the 20 before and after pictures as WebP (about 1.7 MB in all).
+- `docs/graphics-mockups/README.md`: the method in short. This file: the detail below.
+- `scripts/graphics-mockups/`: every script (`*_prep.py`, `*_state.ts`, `*_scene.py`, `compose_*.py` / `hr_compose.py`, `export.py`,
+  `build_gallery.py`, `gallery_text.json`, `capture_wait.ts`, `example_seeds.ts`). The renderer copies under
+  `scripts/graphics-mockups/.gen/` are git-ignored and are rebuilt by the `*_prep.py` scripts.
+- Raw Blender renders and the working textures were kept outside the repo (scratch space, not durable). Re-render from the scripts;
+  the table below says how.
+
 ## The main lesson
 
 **The "FIFA" feel comes from players and animation, not backgrounds.** Every background I rendered (tables, ice, stadiums,
