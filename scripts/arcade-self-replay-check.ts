@@ -71,7 +71,7 @@ import { crossCheckpoint, crossGame, crossGameFor, CROSS_REV, CROSS_REV2 } from 
 import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
-import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15)
+import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
@@ -231,7 +231,7 @@ import { crossLevelDealSeed } from "@/lib/duel/crossLevelDeals.server"; // Chang
 // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17 ladder banks, brkRev 13, pinRev 9, skylineRev 12's and flipRev 14's level deals: the entries appended at the end of the list).
 import { ORBIT_LADDER_BANKS } from "@/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026
 import { BRK_REV_LADDER } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 27 Nov 2026
-import { BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker"; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14)
+import { BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
 import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball9For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026
@@ -1423,9 +1423,9 @@ const GAMES: Game[] = [
     encode: encodeMinigolfRun,
     replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV4(seed)),
   },
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): brkRev 14, appended last.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): brkRev 14, appended last.
   { key: "breaker/overcharge", game: breakerGameFor(BRK_REV_OVERCHARGE), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, BRK_REV_OVERCHARGE), seedFor: (n: number) => breakerLevelDealSeed("normal", n) },
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): matchupRev 15, appended last.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): matchupRev 15, appended last.
   { key: "matchup/overcharge", game: matchupGameFor(MATCHUP_REV_OVERCHARGE), checkpoint: matchupCheckpoint, mode: "events", rate: 40, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_OVERCHARGE) },
 ];
 

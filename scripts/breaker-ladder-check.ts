@@ -109,7 +109,7 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
   for (const level of LEVELS) {
     for (const n of [0, 7, 31, 88]) {
       const opts = level === "normal" ? {} : { level };
-      // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): brkRev 13's deals are read under breakerPreOvercharge (rooms deal brkRev 14 on the same seed; breaker-overcharge-check).
+      // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): brkRev 13's deals are read under breakerPreOvercharge (rooms deal brkRev 14 on the same seed; breaker-overcharge-check).
       const p = withSeededRandom(7000 + n, () => withDealOptions({ pins: ["breakerPreOvercharge"] }, () => generatePuzzle("breaker", opts as never))) as any;
       ok(p.brkRev === BRK_REV_LADDER && (level === "normal" ? p.level === undefined : p.level === level), `${level} deal ${n}: brkRev 13 at ${p.level ?? "normal"}`);
       ok(BREAKER_LEVEL_DEALS[level].includes(p.seed), `${level} deal ${n}: the seed ${p.seed} is on the level's proved list`);
@@ -125,7 +125,7 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
     const b = withSeededRandom(seed, () => generatePuzzle("breaker", { bankSeed: seed, level: "normal" }));
     ok(JSON.stringify(a) === JSON.stringify(b), `seed ${seed}: a Normal deal is byte for byte the deal with no level asked`);
   }
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
   ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 1 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 14 and brkRev 13's core line");
   ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 1, "the practice definition deals brkRev 14");
   ok(/breakerArtGameFor\(BRK_REV_OVERCHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 14");
@@ -245,7 +245,7 @@ section("the recorded 96-deal table, and a live re-play of it");
 {
   // The recorded 96-deal figures are reported, not targets (Joe, 27 Nov 2026: sessions don't decide difficulty), so this
   // check no longer holds them to the ladder test; it re-plays a sample to show the figures are today's game.
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): the table was recorded on brkRev 13, so it is re-played there.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): the table was recorded on brkRev 13, so it is re-played there.
   const was = setDealPin("breakerPreOvercharge", true);
   for (const [cond, label] of await replaySample("breaker", 2)) ok(cond, label);
   setDealPin("breakerPreOvercharge", was);

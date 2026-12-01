@@ -121,9 +121,9 @@ export const RETRO_STAGE3_REVS: Partial<Record<LiveBandGame, readonly [rev: numb
 export const D5_LADDER_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [13, 12], pinball: [9, 8] };
 
 /** Overcharge (lane C, set 2, 29 Nov 2026): each stamp keeps the stamp below's play (only a seeded 8 s window of double core). */
-export const OVERCHARGE_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [14, 13], matchup: [15, 14] }; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14; matchupRev 15)
+export const OVERCHARGE_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [14, 13], matchup: [15, 14] }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14; matchupRev 15)
 export function playRevOf(type: string, rev: number | undefined | null): number | undefined | null {
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14).
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14).
   const oc = OVERCHARGE_REVS[type as LiveBandGame];
   if (oc && rev === oc[0]) return playRevOf(type, oc[1]);
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13 and pinRev 9).

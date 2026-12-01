@@ -20,7 +20,7 @@ import { DEMOS_FIXTURE, STRATEGY_DEMO_TYPES, exampleDeal, type DemoEntry } from 
 import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { playRevOf } from "./scoring-targets-revs";
 
-// Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
+// Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
 const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge" };

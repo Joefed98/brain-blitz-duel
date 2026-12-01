@@ -174,8 +174,8 @@ tasks.push({
     // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); D6's nine (23 and 27 Nov 2026) re-applied on top at D6's merge of main, 27 Nov 2026, 66.
     // Changed with Joe's approval, 27 Nov 2026 (D6: balltrackPreD6, inkPreD6, minigolfPreD6), 69.
     // Changed with Joe's approval, 27 Nov 2026 (D6's twelve re-applied on top of D5's at D6's merge of main after #485): 72 + 12 = 84.
-    // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): breakerPreOvercharge, 85.
-    // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's matchupRev 15): matchupPreOvercharge, 86.
+    // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): breakerPreOvercharge, 85.
+    // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): matchupPreOvercharge, 86.
     ok(names.size === 86, `86 era switches (${names.size})`);
   },
 });
