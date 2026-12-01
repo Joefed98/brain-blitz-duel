@@ -12,6 +12,8 @@
  * the ball, the windmills' sails, the aim and the HUD chips.
  */
 import { px } from "./engine";
+import { noteHud } from "./hudPlacement";
+import { figureStance, spriteTurn, uprightSprite } from "./uprightSprites";
 import { ANG_FULL } from "./trig";
 import {
   mgChipLaunch,
@@ -66,6 +68,11 @@ export interface MinigolfAim {
   /** golfRev 3: where the finger is (world px), for the rubber band; absent from the keyboard. */
   hx?: number;
   hy?: number;
+  /**
+   * The landscape board (lane F, desktop size PR 3b): the turn (radians) that lays the power pill's backing flat again on
+   * a turned world; its text is turned by the stage's upright-text wrapper. Absent everywhere else (nothing changes).
+   */
+  turn?: number;
 }
 
 export const MINIGOLF_BG = "#0B0F0C";
@@ -888,13 +895,16 @@ function paintGate(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gates"]
   ctx.moveTo(cx - along.x * half, cy - along.y * half);
   ctx.lineTo(cx + along.x * half, cy + along.y * half);
   ctx.stroke();
-  ctx.fillStyle = "#C8283A";
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + 7, cy - 4);
-  ctx.lineTo(cx, cy - 7);
-  ctx.closePath();
-  ctx.fill();
+  // The pennant has an obvious up: turned back about its foot on a turned world (uprightSprites.ts).
+  uprightSprite(ctx, cx, cy, () => {
+    ctx.fillStyle = "#C8283A";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 7, cy - 4);
+    ctx.lineTo(cx, cy - 7);
+    ctx.closePath();
+    ctx.fill();
+  });
 }
 
 /**
@@ -1515,7 +1525,7 @@ const holeCache: { key: string; canvas: HTMLCanvasElement | OffscreenCanvas | nu
 function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): CanvasImageSource | null {
   const m = ctx.getTransform();
   const scale = Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
-  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}`;
+  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}${spriteTurn() ? ":up" : ""}`;
   if (holeCache.key === key && holeCache.canvas) return holeCache.canvas;
   const w = Math.ceil(MINIGOLF_W * scale);
   const hh = Math.ceil(MINIGOLF_H * scale);
@@ -1541,6 +1551,11 @@ function drawFlag(ctx: CanvasRenderingContext2D, h: MgHole, tick: number, lowere
   const y = px(h.cup.y);
   if (L.world) neonCourseCup(ctx, x, y);
   if (lowered) return;
+  // The flag is a figure with an obvious up: on a turned world it is turned back about the cup (uprightSprites.ts).
+  uprightSprite(ctx, x, y, () => drawFlagSprite(ctx, x, y, tick));
+}
+
+function drawFlagSprite(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number): void {
   if (L.world) {
     neonCourseFlag(ctx, x, y, tick);
     return;
@@ -1649,6 +1664,7 @@ export function drawMinigolfPlay(
   drawWorld: () => void,
   viewH = MINIGOLF_VIEW_H,
   look: GameLook = NO_LOOK,
+  hudInPanel = false,
 ): void {
   const cam = minigolfCamera(s, viewH);
   paintMinigolfScene(ctx, { worldW: MINIGOLF_W, worldH: viewH, left: 0, top: 0, right: MINIGOLF_W, bottom: viewH, scale: 1 }, look);
@@ -1658,7 +1674,20 @@ export function drawMinigolfPlay(
   drawWorld();
   ctx.restore();
   if (s.rev >= 3) paintViewSideFade(ctx, viewH);
-  drawMinigolfHud(ctx, s);
+  // The landscape board (lane F, PR 3b): a turned world never draws its HUD chips; their values go to the panel.
+  if (hudInPanel) noteMinigolfHud(s);
+  else drawMinigolfHud(ctx, s);
+}
+
+/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */
+export function noteMinigolfHud(s: MinigolfState): void {
+  const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
+  const holedNow = s.holed[s.hole] === 1 && (s.phase === MG_PAUSE || s.phase === MG_DONE);
+  const par = s.pars[hole]!;
+  const strokes = holedNow ? s.taken[s.hole]! : s.strokes;
+  const limit = mgStrokeLimit(s.rev, par, s.level);
+  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}` });
+  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1 });
 }
 
 /** How far in from the view's sides golfRev 3's fade reaches (px), and its darkness at the very edge. */
@@ -1783,6 +1812,13 @@ function drawAim(ctx: CanvasRenderingContext2D, bx: number, by: number, aim: Min
   let y = by - 28;
   if (x + w > MINIGOLF_W - 4) x = bx - 12 - w;
   if (y < 30) y = by + 12;
+  // A turned world (the landscape board): the backing lies flat again about its centre; the text is turned by the stage's wrapper.
+  ctx.save();
+  if (aim.turn) {
+    ctx.translate(x + w / 2, y + 9);
+    ctx.rotate(aim.turn);
+    ctx.translate(-(x + w / 2), -(y + 9));
+  }
   ctx.fillStyle = "rgba(10,12,10,0.8)";
   ctx.beginPath();
   ctx.roundRect(x, y, w, 18, 9);
@@ -1791,6 +1827,7 @@ function drawAim(ctx: CanvasRenderingContext2D, bx: number, by: number, aim: Min
   ctx.strokeStyle = `hsl(${hue} 80% 55%)`;
   ctx.lineWidth = 1.2;
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = "#F5F5F0";
   ctx.textBaseline = "middle";
   ctx.fillText(pct, x + 6, y + 9.5);
@@ -2063,13 +2100,15 @@ function captainImage(pose: CaptainPose): HTMLImageElement | null {
 function drawCaptain(ctx: CanvasRenderingContext2D, bx: number, by: number, dx: number, dy: number, pose: CaptainPose, alpha: number): void {
   const img = captainImage(pose);
   if (!img || alpha <= 0) return;
-  const th = Math.atan2(dy, dx);
   const k = MG_CAPTAIN_PX / 256;
-  // The sprite's +X is the shot's line and its +Y points at the ball; the ball sits at CAPTAIN_BALL in the sprite.
+  // The sprite's +X is the shot's line and its +Y points at the ball; the ball sits at CAPTAIN_BALL in the sprite. On a
+  // turned world (the landscape board) he stands head up on screen instead, beside the ball (uprightSprites.ts).
+  const stance = figureStance(spriteTurn(), dx, dy);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(bx, by);
-  ctx.rotate(th);
+  ctx.rotate(stance.angle);
+  if (stance.mirror) ctx.scale(-1, 1);
   ctx.drawImage(img, -CAPTAIN_BALL.x * k, -CAPTAIN_BALL.y * k, 256 * k, 256 * k);
   ctx.restore();
 }
@@ -2351,6 +2390,12 @@ function drawAimV3(ctx: CanvasRenderingContext2D, s: MinigolfState, h: MgHole, b
   let y = by - 34;
   if (x + pw > MINIGOLF_W - 4) x = bx - 14 - pw;
   if (y < 30) y = by + 14;
+  ctx.save();
+  if (aim.turn) {
+    ctx.translate(x + pw / 2, y + 10.5);
+    ctx.rotate(aim.turn);
+    ctx.translate(-(x + pw / 2), -(y + 10.5));
+  }
   ctx.fillStyle = "rgba(10,12,10,0.82)";
   ctx.beginPath();
   ctx.roundRect(x, y, pw, 21, 10.5);
@@ -2358,6 +2403,7 @@ function drawAimV3(ctx: CanvasRenderingContext2D, s: MinigolfState, h: MgHole, b
   ctx.strokeStyle = `hsl(${120 - aim.power * 120} 80% 55%)`;
   ctx.lineWidth = 1.3;
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = "#F5F5F0";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -2578,23 +2624,26 @@ function paintCastleV3(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gat
     // A flag on the roof.
     const fx = x0 + w / 2;
     const fy = y0 + hgt / 2;
-    ctx.strokeStyle = "#2A2420";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(fx, fy + 4);
-    ctx.lineTo(fx, fy - 16);
-    ctx.stroke();
-    ctx.fillStyle = "#C8283A";
-    ctx.beginPath();
-    ctx.moveTo(fx, fy - 16);
-    ctx.lineTo(fx + 15, fy - 11.5);
-    ctx.lineTo(fx, fy - 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#F2C75C";
-    ctx.beginPath();
-    ctx.arc(fx + 5, fy - 11.5, 1.8, 0, Math.PI * 2);
-    ctx.fill();
+    // A flag has an obvious up: turned back about its foot on a turned world (uprightSprites.ts).
+    uprightSprite(ctx, fx, fy, () => {
+      ctx.strokeStyle = "#2A2420";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy + 4);
+      ctx.lineTo(fx, fy - 16);
+      ctx.stroke();
+      ctx.fillStyle = "#C8283A";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - 16);
+      ctx.lineTo(fx + 15, fy - 11.5);
+      ctx.lineTo(fx, fy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#F2C75C";
+      ctx.beginPath();
+      ctx.arc(fx + 5, fy - 11.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
   // The gatehouse's arch over the opening, then the towers either side.
   const half = px(g.half);
@@ -2676,16 +2725,18 @@ function paintCastleV3(ctx: CanvasRenderingContext2D, g: NonNullable<MgHole["gat
     ctx.beginPath();
     ctx.arc(tx, ty, rr - 1.2, Math.PI * 1.05, Math.PI * 1.45);
     ctx.stroke();
-    // The pennant on the roof's point.
-    ctx.fillStyle = "#F2C75C";
-    ctx.beginPath();
-    ctx.moveTo(apx, apy - 1);
-    ctx.lineTo(apx + 8, apy - 4);
-    ctx.lineTo(apx, apy - 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#2A2420";
-    ctx.fillRect(apx - 0.6, apy - 8, 1.2, 8);
+    // The pennant on the roof's point (upright on a turned world, about its foot; uprightSprites.ts).
+    uprightSprite(ctx, apx, apy, () => {
+      ctx.fillStyle = "#F2C75C";
+      ctx.beginPath();
+      ctx.moveTo(apx, apy - 1);
+      ctx.lineTo(apx + 8, apy - 4);
+      ctx.lineTo(apx, apy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#2A2420";
+      ctx.fillRect(apx - 0.6, apy - 8, 1.2, 8);
+    });
   }
 }
 

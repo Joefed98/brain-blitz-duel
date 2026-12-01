@@ -43,10 +43,8 @@ import { PodiumCards, useInRoom, useOpenRoomCard, useRoomNameplate } from "./Roo
 import { NameplateStrip, nameplateOpens } from "@/design/identity";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
+import { PodiumBlock } from "@/design/art";
 import { Button, Icon } from "@/design/components";
-
-/** The steps: flat panels, the top one tallest, each with its medal (Polish batch R: a compact podium). */
-const STEP_HEIGHT = ["h-[46px]", "h-[34px]", "h-[26px]"];
 
 /** Every total on the podium counts up from 0 over this long (celebrations: from the round before). */
 const COUNT_UP_MS = 1200;
@@ -70,10 +68,15 @@ function Plinth({
 }) {
   const inRoom = useInRoom();
   if (!standing) return <div className="flex-1" />;
-  const height = STEP_HEIGHT[place - 1];
-  if (!height) return null;
+  if (place < 1 || place > 3) return null;
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5" data-podium-place={place}>
+    // The medal rests over the block's top edge, so the column keeps 18 px clear above it; the winner's keeps the
+    // hero's 60 px (PODIUM_HERO_H) when the celebrations are on, as the name and total above the old step did (S5 PR C).
+    <div
+      className="pod-column relative flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5"
+      data-podium-place={place}
+      data-pod-hero={place === 1 && celebrate ? "" : undefined}
+    >
       {place === 1 && (
         // The winner moment: one confetti burst over the gold block (outside
         // the block's pop-in scale, so the canvas measures its full size).
@@ -81,34 +84,37 @@ function Plinth({
           <ConfettiBurst world="gem" />
         </div>
       )}
-      {/* The winner's name and total keep to the step's left part, so the hero on its right end is clear. */}
-      <div className={`flex w-full min-w-0 flex-col items-center gap-0.5 ${place === 1 && celebrate ? "pr-9" : ""}`}>
-        {/* In a room the top three are drawn as full cards above the plinths (PodiumCards); elsewhere (a friend
-            challenge's podium) the plinth keeps the player's colour, initial and name. */}
-        {inRoom ? null : (
-          <>
-            <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
-            <span className="jz-name max-w-full truncate jz-text-caption font-semibold text-foreground">
-              {standing.name}
-            </span>
-          </>
-        )}
-        <AnimatedScore
-          value={shownTotal(standing)}
-          from={celebrate ? shownCountFrom(standing) : 0}
-          durationMs={COUNT_UP_MS}
-          quiet
-          skip={skip}
-          countSound={celebrate}
-          className="jz-score jz-text-heading tabular-nums text-foreground"
-        />
-      </div>
-      <div
+      {/* In a room the top three are drawn as full cards above the plinths (PodiumCards); elsewhere (a friend
+          challenge's podium) the plinth keeps the player's colour and initial above the block. */}
+      {inRoom ? null : (
+        <>
+          <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
+          {/* No card here, so the name keeps its place above the block (the panel holds the total alone). */}
+          <span className="jz-name max-w-full truncate jz-text-caption font-semibold text-foreground">{standing.name}</span>
+        </>
+      )}
+      {/* Joe, 30 Nov 2026: only the total sits in the block's recessed panel, large and centred; in a room the name
+          is on the player's card above the podium. */}
+      <PodiumBlock
+        place={place as 1 | 2 | 3}
         data-podium-step={celebrate ? place : undefined}
-        className={`mt-1 flex w-full animate-pop-in items-start justify-center rounded-t-2xl jz-fill-surface pt-2 ${height}`}
+        className="mt-1 w-full animate-pop-in"
+        panel={
+          <>
+            <AnimatedScore
+              value={shownTotal(standing)}
+              from={celebrate ? shownCountFrom(standing) : 0}
+              durationMs={COUNT_UP_MS}
+              quiet
+              skip={skip}
+              countSound={celebrate}
+              className="jz-score pod-total tabular-nums"
+            />
+          </>
+        }
       >
         <Medal place={place} shared={shared} />
-      </div>
+      </PodiumBlock>
     </div>
   );
 }

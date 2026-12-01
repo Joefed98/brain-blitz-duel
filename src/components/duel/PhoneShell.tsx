@@ -22,8 +22,14 @@ import { SeasonNotice } from "@/components/seasons/SeasonNotice";
 import type { ThemeSkin } from "@/lib/theme";
 import { OfflineBanner } from "@/components/offline/OfflineBanner";
 import { AppRail } from "@/components/app/AppRail";
+import { ScoreFrameContext } from "@/components/frame/ScoreBug";
+import { scoreModeOf } from "@/lib/gameFrame/scoreBug";
 import { ArenaGamePanel, FrameMe, PhoneStatus } from "./ArenaGamePanel";
 import { ArenaScreenTools } from "./ArenaScreenTools";
+import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
+import { useKeyHints } from "@/components/frame/KeyHints";
+import { hiddenPadFor, keyHintsOn } from "@/lib/gameFrame/desktopButtons";
+import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
 import { hudBandFor } from "@/lib/gameFrame/hudBands";
 import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
@@ -39,6 +45,7 @@ import { ControlSchemeContext, useControlScheme } from "@/lib/gameControls";
 import { GameKeysOff } from "@/lib/desktop";
 import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/desktopPresentation";
 import { LevelMark } from "@/design/components/LevelMark";
+import { RaceStripSlot } from "@/components/frame/RaceStrip";
 import { levelsOf } from "@/lib/levels/gameLevels";
 import { LEVEL_LABEL, type Level } from "@/lib/levels/levels";
 
@@ -186,17 +193,26 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const layoutMode = useLayoutMode();
   const chosen = useControlScheme(type);
   const scheme = layoutMode === "desktop" ? chosen : null;
+  // On-screen buttons on a computer (stage 2a PR 5): a direction-only pad hides, a choice pad gets key hints; both null / off elsewhere.
+  const padHidden = frame ? hiddenPadFor(type, scheme) : null;
+  useKeyHints(regionRef, type, Boolean(frame) && keyHintsOn(type, scheme));
+  // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
+  const thumbRowOn = Boolean(frame && type && hasThumbRow(type));
+  const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
   const stage = (
-    <div ref={setRegion} data-game-region className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div ref={setRegion} data-game-region data-pad-hidden={padHidden ?? undefined} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       {frame && !arcade && type ? <div ref={trayRef} data-game-tray aria-hidden="true" className="game-tray" /> : null}
       {/* The phone's status panel above the board (Joe, 15 Nov 2026); the arena has the side panel instead. */}
       {frame && !arcade && type && layoutMode !== "desktop" ? <PhoneStatus type={type} tray={trayRef} /> : null}
       <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held ? "" : " opacity-30"}` : ""}`} data-board-held={locked && held ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
-            <GameColumnLayout.Provider value>{children}</GameColumnLayout.Provider>
+            <GameColumnLayout.Provider value>
+              <ThumbRowContext.Provider value={thumbRowOn ? thumbHost : null}>{children}</ThumbRowContext.Provider>
+            </GameColumnLayout.Provider>
           </GameKeysOff.Provider>
         </ControlSchemeContext.Provider>
+        {thumbRowOn ? <ThumbRowHost setNode={setThumbHost} /> : null}
       </div>
       {overlay}
     </div>
@@ -294,23 +310,28 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
           arenaMount.mount,
         )
       : null;
+  // The score bug (stage 2a PR 2; components/frame/ScoreBug.tsx): the round's game and mode, for the header's block and the arena panel's.
+  const scoreFrame = useMemo(() => (frame ? { type, arcade, mode: scoreModeOf(label) } : null), [frame, type, arcade, label]);
   return (
-    <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
-      {header}
-      {panel}
-      {!arcade && type ? (
-        <GoalLine type={type}>
-          {beforeGame}
-          {stage}
-        </GoalLine>
-      ) : (
-        <>
-          {beforeGame}
-          {stage}
-        </>
-      )}
-      <GameLayoutDevOverlay />
-    </div>
+    <ScoreFrameContext.Provider value={scoreFrame}>
+      <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
+        {header}
+        {panel}
+        <RaceStripSlot type={type} />
+        {!arcade && type ? (
+          <GoalLine type={type}>
+            {beforeGame}
+            {stage}
+          </GoalLine>
+        ) : (
+          <>
+            {beforeGame}
+            {stage}
+          </>
+        )}
+        <GameLayoutDevOverlay />
+      </div>
+    </ScoreFrameContext.Provider>
   );
 }
 

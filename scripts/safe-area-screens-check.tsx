@@ -528,7 +528,8 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
             };
           });
           const name = c.as ?? gameName(c.type);
-          const want = `Round ${c.round} of ${c.rounds}`;
+          // Changed with Joe's approval, 30 Nov 2026: the final round's context is the gold "FINAL ROUND" tag (lane B PR 4), still judged whole and uncut.
+          const want = c.round >= c.rounds ? "FINAL ROUND" : `Round ${c.round} of ${c.rounds}`;
           if (a.header) fails.push("the arena still draws the header");
           if (!a.panelTimer || a.timers !== 1) fails.push(`the arena's timer: ${a.timers} on screen, in the panel ${a.panelTimer} (want exactly one, in the panel)`);
           if (a.name !== name || a.nameCut) fails.push(`the panel's name reads "${a.name}"${a.nameCut ? " (cut)" : ""}: want "${name}"`);
@@ -548,7 +549,8 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
         const name = c.as ?? gameName(c.type);
         if (!F.name || F.name.text !== name) fails.push(`name reads "${F.name?.text}": want "${name}"`);
         else if (F.name.cut || F.name.lines > 2) fails.push(`name "${F.name.text}" cut (${F.name.lines} line(s), ${F.name.size}px)`);
-        const want = `Round ${c.round} of ${c.rounds}`;
+        // Changed with Joe's approval, 30 Nov 2026: the final round's context is the gold "FINAL ROUND" tag (lane B PR 4), still judged whole and uncut.
+        const want = c.round >= c.rounds ? "FINAL ROUND" : `Round ${c.round} of ${c.rounds}`;
         if (!F.context || !F.context.text.endsWith(want) || F.context.cut) fails.push(`context reads "${F.context?.text}"${F.context?.cut ? " (cut)" : ""}: want it to end "${want}"`);
         if (F.left && g.timer && F.left.x + F.left.w > g.timer.x - 8 + 0.5) fails.push(`left half ${(g.timer.x - F.left.x - F.left.w).toFixed(1)}px from the timer (want ≥ 8)`);
         const rightStart = Math.min(...F.right.map((r) => r.x));
