@@ -46,6 +46,10 @@ import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
 import { useRatedRoom, useRatedRoomFormat } from "@/lib/rated/ratedRoom";
 import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
+import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
+import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
+import { setFinalRound } from "@/lib/feel/finalRound";
+import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
 import { RoundHighlight } from "@/components/replay/RoundHighlight";
 import { PlayOfTheGame } from "@/components/replay/PlayOfTheGame";
@@ -440,6 +444,24 @@ function DuelScreen() {
     if (!chatActive) chat.setSheetOpen(false);
   }, [chatActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The final-round signal (lane B, PR 4; components/moments/lastRoundSignal.ts, `finalRoundActive()` / `<html data-final-round>`):
+  // on from the final round's title through its answer reveal, off everywhere else. The room moments' rich switch only gates
+  // the frame's own gold tag below; the signal itself is always set, for the other lanes' embers, spotlight and music.
+  const finalNow =
+    duel?.status === "in_progress" &&
+    isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) &&
+    (phase === "round_title" || phase === "intro" || phase === "puzzle" || phase === "reveal");
+  useEffect(() => {
+    setFinalRoundActive(finalNow);
+    return () => setFinalRoundActive(false);
+  }, [finalNow]);
+  // Lane C's embers and spotlight (src/lib/feel/finalRound.ts): on while the final round is live, off when it ends.
+  useEffect(() => {
+    setFinalRound(finalNow && phase === "puzzle" ? { mode: "room", ...(puzzle ? { game: puzzle.type } : {}) } : null);
+    return () => setFinalRound(null);
+  }, [finalNow, phase, puzzle?.type]);
+  const richMoments = useRichMoments();
+
   // The clock starts once any puzzle preparation (sequence playback) is done.
   const puzzleStart = phase === "puzzle" ? phaseStart : null;
   const clockStart = puzzleStart === null ? null : puzzleStart + puzzlePrepMs(puzzle);
@@ -753,7 +775,7 @@ function DuelScreen() {
     : null;
   const roundOver = puzzlePhase && (!!myResult || (musicRemaining ?? 1) <= 0);
   // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
-  useFinalRoundSound(inProgress && !!duel && duel.round_count > 0 && round >= duel.round_count);
+  useFinalRoundSound(finalNow); // lane B's signal (lastRoundSignal.ts), in place of round >= round_count
   useRoundMusic(
     {
       key: inProgress ? stateKey : "",
@@ -1475,10 +1497,14 @@ function DuelScreen() {
       extra={chatDot}
     />
   );
+  // The final round's gold "FINAL ROUND" replaces the header's "Round n of N" (lane B PR 4); the label below stays the one source of
+  // the round text, and this optional override comes after it.
+  const finalLabel: { label?: React.ReactNode } = richMoments && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) ? { label: <FinalRoundTag /> } : {};
   return withPanel(
     <PhoneShell constrained gameScreen play gameType={puzzle?.type}>
       <GameLayout
         label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+        {...finalLabel}
         level={puzzle ? puzzleLevel(puzzle) : undefined}
         title={puzzle ? puzzleName(puzzle.type) : ""}
         onHelp={() => setHelpOpen(true)}

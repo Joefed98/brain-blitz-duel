@@ -42,6 +42,8 @@ import { clearStageState, persistStageState } from "@/lib/duel/stageState";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
+import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
+import { setFinalRound } from "@/lib/feel/finalRound";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
@@ -435,9 +437,20 @@ export function AsyncRun({
       : null;
   // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
   // The Daily has no crowd of its own, so its final round brings one (a room's is mounted by the room route).
-  const isFinalRound = roundCount > 0 && stepRound >= roundCount;
-  useFinalRoundSound(isFinalRound);
-  useCrowdBed({ on: isFinalRound, big: isFinalRound, live: step.kind === "puzzle" });
+  // One value (lane B's signal, components/moments/lastRoundSignal.ts): the run's last round, from its intro to its reveal.
+  const finalNow =
+    roundCount > 0 && isFinalRound(stepRound, roundCount) && (step.kind === "intro" || step.kind === "starting" || step.kind === "puzzle" || step.kind === "reveal");
+  useEffect(() => {
+    setFinalRoundActive(finalNow);
+    return () => setFinalRoundActive(false);
+  }, [finalNow]);
+  // Lane C's embers and spotlight (src/lib/feel/finalRound.ts), the Daily's mode: on while the last round is live.
+  useEffect(() => {
+    setFinalRound(finalNow && step.kind === "puzzle" ? { mode: "daily", ...(puzzle ? { game: puzzle.type } : {}) } : null);
+    return () => setFinalRound(null);
+  }, [finalNow, step.kind, puzzle?.type]);
+  useFinalRoundSound(finalNow);
+  useCrowdBed({ on: finalNow, big: finalNow, live: step.kind === "puzzle" });
   useRoundMusic(
     {
       key:

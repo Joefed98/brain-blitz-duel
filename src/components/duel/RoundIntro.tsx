@@ -42,6 +42,8 @@ import { screenKeys } from "@/lib/desktopKeys";
 import { countdownStrike, goStrike } from "@/lib/fx/celebrations";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
+import "@/components/moments/roundStrip.css";
+import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
 import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";
@@ -214,7 +216,9 @@ export function RoundIntro({
   // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
   // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
   const rich = useRichMoments();
-  useGoRelease(counting, startedAt, rich);
+  // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
+  const final = !practice && isFinalRound(round, totalRounds);
+  useGoRelease(counting, startedAt, rich, final);
 
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
   useEffect(() => {
@@ -345,7 +349,7 @@ export function RoundIntro({
           <span className="game-frame-context">
             <span aria-hidden="true" className="game-frame-dot" />
             <span className="game-frame-context-text">
-              {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : `Round ${round} of ${totalRounds}`}
+              {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
             </span>
             {levelsOf(type).length > 1 || puzzleLevel(puzzle) !== "normal" ? <LevelMark level={puzzleLevel(puzzle)} label className="intro-level-mark" /> : null}
           </span>
@@ -371,7 +375,7 @@ export function RoundIntro({
       </div>
       {counting ? (
         <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <CountdownCharge secondsLeft={secondsLeft} rich={rich} />
+          <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
         </div>
       ) : (
         <>

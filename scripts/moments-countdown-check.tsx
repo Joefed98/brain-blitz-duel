@@ -7,10 +7,11 @@
  *  3. Without the rich moments (the celebrations off, reduced effects) the digit is drawn exactly as before.
  *  4. GO! is one layer on the body: the bolt's burst, the word and one green edge flash (lane C's shared edgeFlash("green", "go"), 1.2 s, a full
  *     rectangle round the whole window, the header included; an inset shadow, no fill, so the middle of the game stays
- *     visible; one small function, goEdgeFlash.ts, whose length is lane C's EDGE_GO_MS, 1200 ms; the header lines below marked "Changed with Joe's approval, 30 Nov 2026" are this check's rewrite for "go"), laid where the countdown's bolt and
- *     number were; pointer-events none, the layer gone in under half a second, never two at once. A normal round has NO
- *     full-screen surge (the game stays visible), and the countdown's number is hidden the moment GO! appears; the final round's `surge: true` has one, and the surge refuses a
- *     second flash within a second, so a round has at most one flash (the GO strike fires at the same instant).
+ *     visible; one small function, goEdgeFlash.ts, whose length is lane C's EDGE_GO_MS, 1200 ms; the lines marked "Changed with Joe's
+ *     approval, 30 Nov 2026" are this check's rewrite for "go"), laid where the countdown's bolt and
+ *     number were; pointer-events none, the layer gone in under half a second, never two at once. NO round has a
+ *     full-screen surge (the game stays visible; the final round's GO is the same, with a bigger bolt burst), and the countdown's
+ *     number is hidden the moment GO! appears.
  *  5. The stylesheet has no keyframes (nothing to end hidden), no colour of its own, the word white with a gold edge
  *     (a token that does not turn dark on the light theme), a reduced-motion block (no movement, a fade, the ring off),
  *     and the stage never takes a tap.
@@ -32,7 +33,6 @@ const { ringsLit } = await import("../src/components/moments/ChargeRing");
 const { releaseGo, resetGoForTest, noteGoAnchor, GO_TOTAL_MS, GO_HOLD_MS, GO_IN_MS, GO_OUT_MS } = await import("../src/components/moments/goRelease");
 const { onEdgeFlash, EDGE_GO_MS } = await import("../src/lib/feel/edge"); // Changed with Joe's approval, 30 Nov 2026: EDGE_GO_MS in place of EDGE_FLASH_MS
 const { GO_RELEASE_GRACE_MS } = await import("../src/components/moments/useGoRelease");
-const { SURGE_MIN_GAP_MS, resetSurgeForTest } = await import("../src/design/motifs/surge");
 const { INTRO_MS, INTRO_COUNTDOWN_MS } = await import("../src/lib/duel/types");
 
 let passes = 0;
@@ -77,7 +77,6 @@ check(
 
 // 4. GO!
 resetGoForTest();
-resetSurgeForTest();
 check(!document.querySelector("[data-go-release]"), "no GO layer before GO");
 // The countdown noted where its stage and number were; GO is laid there.
 const rect = (left: number, top: number, width: number, height: number) => ({ getBoundingClientRect: () => ({ left, top, width, height }) }) as unknown as Element;
@@ -100,19 +99,17 @@ check(!!layer?.querySelector(".go-release-bolt") && !layer?.querySelector(".go-r
 check(layer?.style.getPropertyValue("--go-stage") === "322px", "the burst is the countdown stage's size");
 check((layer?.querySelector(".go-release-bolt") as Element | null)?.getAttribute("style")?.includes("left:187px;top:261px") === true, "the bolt's burst is where the stage was");
 check((layer?.querySelector(".go-release-word") as HTMLElement | null)?.getAttribute("style")?.includes("left:185px;top:465px") === true, "the word takes the number's place");
-check(!document.querySelector(".jz-surge"), "a normal round has no full-screen surge: the game stays visible");
+check(!document.querySelector(".jz-surge") && !layer?.hasAttribute("data-final"), "a normal round has no full-screen surge and no final mark: the game stays visible");
 releaseGo({ now: t0 + 10 });
 check(document.querySelectorAll("[data-go-release]").length === 1, "a second release replaces the layer: never two");
 check(!document.querySelector(".jz-surge"), "still no surge");
-// The final round's alone (PR 4): the surge, once.
+// The final round's GO (PR 4): the same layer and the same green edge flash, marked so its bolt bursts bigger; still no surge.
 resetGoForTest();
-releaseGo({ surge: true, now: t0 + 2000 });
-check(document.querySelectorAll(".jz-surge[data-on]").length === 1, "the final round's GO starts the surge");
-// One flash a round: the motifs' own gap refuses a second surge inside a second.
-resetSurgeForTest();
-const { surge } = await import("../src/design/motifs/surge");
-check(surge(5000) === true && surge(5000 + SURGE_MIN_GAP_MS - 1) === false && surge(5000 + SURGE_MIN_GAP_MS) === true, "the surge refuses a second flash within a second");
-resetSurgeForTest();
+const edgeBefore = edgeEvents.length;
+releaseGo({ final: true });
+check(document.querySelector("[data-go-release]")?.hasAttribute("data-final") === true && !document.querySelector(".jz-surge"), "the final round's GO is marked for the bigger bolt burst, with NO surge");
+check(edgeEvents.length === edgeBefore + 1 && edgeEvents.at(-1)!.tone === "green" && edgeEvents.at(-1)!.kind === "go", "the final round's GO asks for the same single green \"go\" edge flash"); // Changed with Joe's approval, 30 Nov 2026: kind "go" in place of "flash"
+check(/\.go-release\[data-final\]\[data-phase="1"\] \.go-release-bolt[^{]*\{[^}]*scale\(2\.6\)/.test(bare) && /scale\(1\.8\)/.test(bare), "the final burst is bigger (2.6×, a normal round's 1.8×)");
 resetGoForTest();
 releaseGo();
 check(!!document.querySelector("[data-go-release]") && !document.querySelector(".jz-surge"), "with no anchor GO still lands (the screen's middle) and still has no surge");
@@ -149,13 +146,13 @@ const intro = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
 for (const line of ['fx.onCountdown(secondsLeft, theme)', 'haptic("tick")', 'haptic("go")', "countdownStrike(secondsLeft)", "goStrike()", "INTRO_MS - Math.max(0, now - startedAt)", "GO_STRIKE_GRACE_MS"])
   check(intro.includes(line), `RoundIntro still holds ${line}`);
 check(/aria-live="polite">\s*<CountdownCharge/.test(intro), "the number is what screen readers announce (the live region holds the countdown)");
-check(intro.includes("useGoRelease(counting, startedAt, rich)") && intro.includes("<CountdownCharge"), "RoundIntro mounts the countdown and the GO release");
+check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && intro.includes("<CountdownCharge"), "RoundIntro mounts the countdown and the GO release");
 const hook = readFileSync("src/components/moments/useGoRelease.ts", "utf8");
 check(hook.includes("INTRO_MS - Math.max(0, serverNow() - startedAt)") && hook.includes("window.setTimeout(fire, delay)"), "GO is timed to INTRO_MS on the shared clock, as the GO strike");
 check(GO_RELEASE_GRACE_MS === 600 && intro.includes("GO_STRIKE_GRACE_MS = 600"), "the same grace as the GO strike");
 check(INTRO_MS === 33_000 && INTRO_COUNTDOWN_MS === 3_000, "the intro's and the countdown's lengths are unchanged");
 check(releaseGo.constructor.name === "Function", "releasing GO is synchronous: the round waits for nothing");
-check(intro.includes("useGoRelease(counting, startedAt, rich)") && !/useGoRelease\([^)]*true\)/.test(intro), "a normal round's intro asks for no surge (the final round's is PR 4)");
+check(intro.includes("useGoRelease(counting, startedAt, rich, final)") && !/useGoRelease\([^)]*true\)/.test(intro) && /const final = !practice && isFinalRound\(round, totalRounds\);/.test(intro), "no round's intro asks for a surge: `final` (the room's last round, never practice) only enlarges the bolt burst (moments-final-check)");
 
 win.happyDOM.abort?.();
 console.log(`${failures.length ? "FAIL" : "PASS"} moments-countdown-check: ${passes} checks passed, ${failures.length} failed`);
