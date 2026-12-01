@@ -269,7 +269,7 @@ export function ComponentsGallery() {
         <Cell label="Its name dropped on">
           <div className="jz-gallery-show-slot" data-gallery-show>
             <CardSlot nameDrop play={false}>
-              <PlayerCard look={DEFAULT_LOOK} name="Sam" />
+              <PlayerCard look={DEFAULT_LOOK} name="Sam" playerNumber={null} />
             </CardSlot>
           </div>
         </Cell>
