@@ -62,6 +62,7 @@ import { MetaChips } from "@/components/app/MetaChips";
 import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
+import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
 import { batterySaverOn } from "@/lib/battery";
 
@@ -869,12 +870,16 @@ function LiveAnswerReveal({
   const trayRef = useRef<HTMLDivElement>(null);
   useRevealFit(solvedBoard, revealCard, trayRef);
   useRevealMore(solvedBoard);
-  // The opening beat (src/lib/results/openingBeat.ts, Joe 1 Dec 2026): puzzle reveals only, once per round. The cues,
-  // the announcer and the hero wait for it (BEAT.endMs) on a round that plays it.
+  // The reveal sequence (stage 4 PR 4.3, src/lib/results/timings.ts): on arcade reveals the arc charging with its holds,
+  // the tiers and their living words; on puzzle reveals the opening beat (openingBeat.ts, Joe 1 Dec 2026), which ends in
+  // the verdict row's dial. Once per round. The score's sting and the announcer wait for the landing, the Captain for
+  // the end, on a round that plays it.
   const arcadeBranch = Boolean(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
   const beatKey = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
   const beatFor = useRef<string | null>(null);
-  const beatWait = () => (beatFor.current === beatKey ? BEAT.endMs : 0);
+  const beatPlan = () => (beatFor.current === beatKey && myScore !== null ? sequencePlan(myScore, arcadeBranch ? "arcade" : "puzzle") : null);
+  const beatLand = () => Math.round(beatPlan()?.land ?? 0);
+  const beatEnd = () => beatPlan()?.end ?? 0;
 
   useEffect(() => {
     if (myScore === null || cued.current === round) return;
@@ -889,7 +894,7 @@ function LiveAnswerReveal({
       fx.onWrong(undefined, def.theme);
     }
     const score = myScore;
-    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS + beatWait());
+    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS + beatLand());
   }, [round, myCorrect, myScore, puzzle.type, def.category]);
   useEffect(() => () => window.clearTimeout(scoreCue.current), []);
   // The announcer (src/lib/fx/announcer.ts): one line for this player's own stored score of 175 or more, just after
@@ -897,7 +902,7 @@ function LiveAnswerReveal({
   useEffect(() => {
     if (myScore === null) return;
     const key = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
-    const said = announceRoundResult(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS + ANNOUNCER_AFTER_STING_MS + beatWait());
+    const said = announceRoundResult(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS + ANNOUNCER_AFTER_STING_MS + beatLand());
     return () => said?.cancel();
   }, [myScore, round, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -910,14 +915,18 @@ function LiveAnswerReveal({
   const scope = useCelebrationScope();
   const revealRoot = useRef<HTMLDivElement>(null);
   const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
+  const [arcadeSequence, setArcadeSequence] = useState(false);
   const dialRef = useRef<HTMLElement | null>(null);
   // Decided before the first paint the score lands in, so the settled screen never flashes first. Rooms play it only
   // with the beat's time and a second to spare left in the reveal; practice has no countdown.
   useIsoLayoutEffect(() => {
-    if (arcadeBranch || myScore === null || beatFor.current === beatKey) return;
+    if (myScore === null || beatFor.current === beatKey) return;
     const leftMs = practice ? Infinity : puzzleRevealMs(puzzle) - Math.max(0, now - startedAt);
+    // A puzzle beat needs its whole length and a second; an arcade sequence its landing and a second (its word's pulses
+    // may run on into the next phase).
+    const needMs = (arcadeBranch ? sequencePlan(myScore, "arcade").land : BEAT.endMs) + 1000;
     const allowed =
-      leftMs >= BEAT.endMs + 1000 &&
+      leftMs >= needMs &&
       beatAllowed({
         celebrate,
         fresh: heroRunAllowed,
@@ -928,6 +937,10 @@ function LiveAnswerReveal({
       });
     if (!allowed) return;
     beatFor.current = beatKey;
+    if (arcadeBranch) {
+      setArcadeSequence(true);
+      return;
+    }
     dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-verdict-row] .arc-meter[data-inline]") ?? null;
     setBeat("run");
   }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -949,6 +962,8 @@ function LiveAnswerReveal({
   useEffect(() => {
     if (!celebrate || !heroRunAllowed || !heroRunEarned(myScore)) return;
     const moment = heroMomentFor(myScore);
+    // The tier moment replaces the Captain's run and dance on a reveal that plays the sequence (approved, PR 4.3).
+    if (beatFor.current === beatKey && moment !== "grand") return;
     const key = `${practice ? "practice" : "round"}:${puzzle.type}:${round}:${startedAt}`;
     let skipTimer = 0;
     const skip = () => {
@@ -970,7 +985,7 @@ function LiveAnswerReveal({
       if (!lasts) return;
       window.addEventListener("pointerdown", skip, { capture: true, passive: true });
       skipTimer = window.setTimeout(stopListening, lasts);
-    }, REVEAL_SCORE_DELAY_MS + 250 + beatWait());
+    }, REVEAL_SCORE_DELAY_MS + 250 + beatEnd());
     return () => {
       window.clearTimeout(timer);
       stopListening();
@@ -1036,6 +1051,7 @@ function LiveAnswerReveal({
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) ? (
         <ArcadeReveal
+          sequence={arcadeSequence}
           header={head}
           aboveScore={payoff}
           summaryVisual={hasArcadeSummary(puzzle) ? <Reveal puzzle={puzzle} myAnswer={myAnswer} myCorrect={myCorrect} myReactionAvgMs={myReactionAvgMs} myMsRemaining={myMsRemaining} timeLimitMs={puzzleTimeLimitMs(puzzle)} myExtra={myExtra ?? null} /> : undefined}

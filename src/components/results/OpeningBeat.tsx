@@ -4,16 +4,9 @@ import { createPortal } from "react-dom";
 import { LiveWord } from "@/design/components";
 import { ArcMeter } from "@/components/results/ArcMeter";
 import { INLINE_METER_MARGIN, INLINE_METER_SIZE, meterGeometry, meterPoint } from "@/lib/results/meter";
-import {
-  BEAT,
-  BEAT_ARC_SIZE,
-  beatGlide,
-  beatGlideAt,
-  beatScoreAt,
-  beatTier,
-  beatTierOpacityAt,
-  type Ring,
-} from "@/lib/results/openingBeat";
+import { BEAT, BEAT_ARC_SIZE, beatGlide, beatGlideAt, beatTierOpacityAt, type Ring } from "@/lib/results/openingBeat";
+import { sequencePlan, valueAt } from "@/lib/results/timings";
+import { topTier } from "@/lib/results/tiers";
 
 import { checkOverride } from "@/lib/checkOverride";
 
@@ -111,13 +104,14 @@ export function OpeningBeat({
   };
 
   if (typeof document === "undefined" || !from) return null;
-  const tier = beatTier(score);
+  const plan = sequencePlan(score, "puzzle");
+  const tier = topTier(score);
   const p = beatGlideAt(t);
   const g = to ? beatGlide(from.ring, to, p) : { dx: 0, dy: 0, scale: 1 };
   const { size } = from;
   const left = from.ring.cx - size / 2;
   const top = from.ring.cy - size / 2;
-  const shown = beatScoreAt(score, t);
+  const shown = valueAt(plan, t);
   const glow = tier && t >= BEAT.tierAtMs && t < BEAT.tierAtMs + GLOW_MS ? 1 - (t - BEAT.tierAtMs) / GLOW_MS : 0;
   const glowAt = tier ? meterPoint(size, tier.at, meterGeometry(size).r) : null;
   const tierOpacity = tier ? beatTierOpacityAt(t) : 0;

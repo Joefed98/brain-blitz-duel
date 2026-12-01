@@ -7,21 +7,17 @@
  * and Battery saver never start it. Pure rules here; the overlay is src/components/results/OpeningBeat.tsx.
  */
 import { checkOverride } from "@/lib/checkOverride";
+import { SEQUENCE } from "@/lib/results/timings";
 
-/** The beat's times (ms from its start). About 1 s in all. */
+/** The beat's times (ms from its start): the puzzle row of the reveal's one timeline table (timings.ts). */
 export const BEAT = {
-  /** The fill and the number climb from 0 to the stored score. */
-  chargeMs: 550,
-  /** The tier word lands as the charge ends. */
-  tierAtMs: 550,
-  /** The tier word fades out before the glide crosses the board. */
-  tierFadeFromMs: 750,
-  tierFadeMs: 100,
-  /** The arc shrinks and glides into the dial; the board rises 24 px and fades in. */
-  glideFromMs: 750,
-  glideMs: 300,
-  /** The settled screen: the overlay goes and the dial is the page's own. */
-  endMs: 1050,
+  chargeMs: SEQUENCE.puzzle.chargeTotalMs,
+  tierAtMs: SEQUENCE.puzzle.chargeTotalMs,
+  tierFadeFromMs: SEQUENCE.puzzle.tierFadeFromMs,
+  tierFadeMs: SEQUENCE.puzzle.tierFadeMs,
+  glideFromMs: SEQUENCE.puzzle.glideFromMs,
+  glideMs: SEQUENCE.puzzle.glideMs,
+  endMs: SEQUENCE.puzzle.endMs,
 } as const;
 
 /** How far the answer board rises during the glide (px). */
@@ -29,34 +25,10 @@ export const BEAT_BOARD_RISE_PX = 24;
 /** The full arc's size in the middle of the screen (px), capped by the board's width. */
 export const BEAT_ARC_SIZE = 236;
 
-export interface BeatTier {
-  word: "Charged" | "Supercharged" | "Overload" | "Lightning";
-  /** The mark the tier lands at (its one glow). */
-  at: 150 | 175 | 190 | 200;
-  strength: 1 | 2 | 3 | 4;
-  crackle: boolean;
-}
-
-/** The highest tier a stored score passed, or null below 150 (no word, a short hold). */
-export function beatTier(score: number | null | undefined): BeatTier | null {
-  if (score === null || score === undefined || !Number.isFinite(score)) return null;
-  if (score >= 200) return { word: "Lightning", at: 200, strength: 4, crackle: true };
-  if (score >= 190) return { word: "Overload", at: 190, strength: 3, crackle: false };
-  if (score >= 175) return { word: "Supercharged", at: 175, strength: 2, crackle: false };
-  if (score >= 150) return { word: "Charged", at: 150, strength: 1, crackle: false };
-  return null;
-}
-
 /** Ease-out (cubic), 0–1. */
 export function beatEase(p: number): number {
   const q = Math.max(0, Math.min(1, p));
   return 1 - (1 - q) ** 3;
-}
-
-/** The number and fill at time `t` (ms): 0 to the score over the charge, eased; whole numbers only. */
-export function beatScoreAt(score: number, t: number): number {
-  if (t >= BEAT.chargeMs) return score;
-  return Math.round(score * beatEase(t / BEAT.chargeMs));
 }
 
 /** The glide's progress at time `t` (0 before it, 1 after), eased. */

@@ -270,3 +270,42 @@
 .jz-opening-beat-arc .arc-meter-svg line {
   vector-effect: non-scaling-stroke;
 }
+/* The arcade reveal's sequence (PR 4.3, useRevealSequence): the tier word's slot kept from the first frame, the score's
+   settle as it lands, and the chip waiting, then gliding up 6 px. */
+.reveal-tier-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 34px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+}
+[data-seq-settle] {
+  animation: jz-seq-settle 320ms var(--jz-ease) both;
+}
+[data-seq-chip="wait"] .arc-meter-line {
+  opacity: 0;
+}
+[data-seq-chip="in"] .arc-meter-line {
+  animation: jz-seq-chip 320ms var(--jz-ease) both;
+}
+@keyframes jz-seq-settle {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes jz-seq-chip {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

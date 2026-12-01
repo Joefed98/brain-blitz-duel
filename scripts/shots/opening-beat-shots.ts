@@ -5,7 +5,8 @@
  *
  * Opens the room harness's answer reveal (scripts/theme-screens.ts) with the beat allowed under automation
  * (__DUELZ_ALLOW_REVEAL_BEAT__) and holds it at each frame's time (__DUELZ_REVEAL_BEAT_AT__, check-only), at 375x667 and
- * 390x844, dark, 2x: frame-<w>x<h>-<ms>.png and frame-<w>x<h>-settled.png. Then one real-time pass (nothing held) on a
+ * 390x844, dark, 2x: frame-<w>x<h>-<ms>.png and frame-<w>x<h>-settled.png; the arcade reveal's sequence (a Gemstone
+ * room reveal at 194) the same way, arcade-<w>x<h>-<ms>.png. Then one real-time pass (nothing held) on a
  * room reveal, recording the beat's states inside the page with the room's own countdown at each: room-timeline.json
  * and room-settled.png, so the beat is seen to end well inside the room's reveal.
  */
@@ -38,6 +39,22 @@ const screen = (held: number | null): ThemeScreen => ({
   plain: true,
   globals: { __DUELZ_ALLOW_REVEAL_BEAT__: true, ...(held === null ? {} : { __DUELZ_REVEAL_BEAT_AT__: held }) },
 });
+// The arcade reveal's sequence (PR 4.3): a 6-player room's Gemstone reveal with my stored score 194 (Charged,
+// Supercharged and Overload on the way), held at its moments.
+const ARCADE_SCORE = 194;
+const ARCADE_FRAMES = [300, 760, 1100, 1500, 2050];
+const arcadeScreen = (held: number): ThemeScreen => ({
+  name: "arcade reveal sequence",
+  mode: "room",
+  room: () => {
+    const r = room("in_progress", "reveal", { arcade: true, players: 6, answer: "", scores: (slot) => (slot === 1 ? ARCADE_SCORE : 190 - slot * 13) })();
+    r.duel.phase_started_at = new Date(Date.now() + 60_000).toISOString();
+    return r;
+  },
+  waitMs: 0,
+  plain: true,
+  globals: { __DUELZ_ALLOW_REVEAL_BEAT__: true, __DUELZ_REVEAL_BEAT_AT__: held },
+});
 const frames = (page: import("playwright").Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
 try {
@@ -59,6 +76,30 @@ try {
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${OUT}/frame-${w}x${h}-settled.png` });
       console.log(`frames ${w}x${h}`);
+    } finally {
+      await context.close();
+    }
+  }
+  // The arcade reveal's sequence, at 390x844 and 375x667.
+  for (const [w, h] of [[390, 844], [375, 667]] as const) {
+    const { context, page } = await openThemeScreen(browser, server.origin, arcadeScreen(0), { name: `${w}x${h}`, w, h, scale: 2 });
+    try {
+      await page.waitForSelector("[data-reveal-tier]", { state: "attached", timeout: 60_000 }).catch(async (e) => {
+        // a cold dev server compiles the arcade reveal first; if it never comes, keep what was on screen
+        await page.screenshot({ path: `${OUT}/arcade-${w}x${h}-missing.png` });
+        throw e;
+      });
+      await page.addStyleTag({ content: "[data-celebration-layer]{visibility:hidden!important}" });
+      for (const at of ARCADE_FRAMES) {
+        await page.evaluate((v) => ((window as unknown as Record<string, number>).__DUELZ_REVEAL_BEAT_AT__ = v), at);
+        await frames(page);
+        await page.waitForTimeout(450);
+        await page.screenshot({ path: `${OUT}/arcade-${w}x${h}-${String(at).padStart(4, "0")}.png` });
+      }
+      await page.evaluate(() => ((window as unknown as Record<string, number>).__DUELZ_REVEAL_BEAT_AT__ = 9000));
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${OUT}/arcade-${w}x${h}-settled.png` });
+      console.log(`arcade ${w}x${h}`);
     } finally {
       await context.close();
     }
