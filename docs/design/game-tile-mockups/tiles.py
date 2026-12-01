@@ -82,15 +82,15 @@ def layout(game):
         L.append(rr(14, 14, 72, 72, 7, 0, 3.0, "cell"))
         for k in range(8):
             a = math.radians(k * 45 + 22.5)
-            L.append(dict(k="spike", cx=50, cy=50, a=a, r0=14, r1=27, w=7.4, z0=7.6, role="gun", tip="cat"))
+            L.append(dict(k="spike", cx=50, cy=50, a=a, r0=14, r1=27, w=7.4, z0=3.0, role="gun", tip="cat"))
         L.append(ball(50, 50, 16.5, 7.6, "gun"))
-        L.append(dict(k="band", cx=50, cy=50, r=16.6, z0=7.6, role="gold"))
+        L.append(dict(k="band", cx=50, cy=50, r=16.6, z0=3.0, role="gold"))
     elif game == "clayshoot":  # a clay target in a gold reticle
         L.append(dict(k="ring", cx=50, cy=50, r=38, w=1.6, z0=0, role="gold"))
         for a in (0, 90, 180, 270):
             ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
             L.append(dict(k="tick", cx=50 + ca * 38, cy=50 + sa * 38, a=a, len=8.5, w=1.8, z0=0, role="gold"))
-        L.append(dict(k="clay", cx=50, cy=50, R=24, tilt=58, rot=-24, z0=3.5, role="cat"))
+        L.append(dict(k="clay", cx=50, cy=50, R=25, tilt=50, rot=-24, z0=3.5, role="cat"))
     elif game == "breaker":  # a cyan wall, the ball through the gap, the gold paddle
         bw, bh, g = 19.0, 8.4, 2.4
         x0 = 50 - (4 * bw + 3 * g) / 2
