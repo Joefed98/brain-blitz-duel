@@ -69,6 +69,56 @@ const SHEETS: [string, CardPlayer, string][] = [
   ["nova", TEST_PLAYERS.nova, "Nova (Season 1 Lightning)"],
 ];
 
+/**
+ * --minis[=tag]: the mini card's before / after pairs (Joe's review of #550): Valkyrie, Nova and a light card art (Frost on
+ * the Gold frame) at every mini height that fits a 390 phone, dark and light, 390 × 844 only. Written as
+ * minis-<who>-390x844-<theme>-<tag>.jpg.
+ */
+const minisArg = process.argv.find((a) => a.startsWith("--minis"));
+if (minisArg) {
+  const tag = minisArg.includes("=") ? minisArg.split("=")[1] : "after";
+  const light: CardPlayer = { ...TEST_PLAYERS.long, name: "Juniper", look: { ...TEST_PLAYERS.long.look!, cardArt: "card-art.frost" } };
+  const who: [string, CardPlayer][] = [["valkyrie", TEST_PLAYERS.valkyrie], ["nova", TEST_PLAYERS.nova], ["light-art", light]];
+  const { chromium } = await import("playwright");
+  const server = startHarnessServer();
+  const browser = await chromium.launch({ executablePath: CHROMIUM });
+  try {
+    for (const theme of ["dark", "light"] as const) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+      const page = await ctx.newPage();
+      for (const [id, p] of who) {
+        const body = renderToStaticMarkup(
+          <section>
+            <h2>{p.name}: mini cards ({tag})</h2>
+            <div className="stack">
+              {MINI_HEIGHTS.filter((h) => miniWidthFor(h) <= 358)
+                .slice()
+                .reverse()
+                .map((h) => (
+                  <div key={h}>
+                    <p>{h} px</p>
+                    <MiniPlayerCard player={p} height={h} />
+                  </div>
+                ))}
+            </div>
+          </section>,
+        );
+        server.setPage(harnessPage(body, { theme, extraCss: CSS }));
+        await page.goto(`${server.url}/`);
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(150);
+        await page.screenshot(shot(`minis-${id}-390x844-${theme}-${tag}`));
+      }
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.stop();
+  }
+  console.log(`mini card pairs (${tag}) in ${out}`);
+  process.exit(0);
+}
+
 const { chromium } = await import("playwright");
 const server = startHarnessServer();
 const browser = await chromium.launch({ executablePath: CHROMIUM });

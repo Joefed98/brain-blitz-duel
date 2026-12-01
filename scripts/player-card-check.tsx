@@ -112,6 +112,13 @@ for (const h of MINI_HEIGHTS) {
   check(long.includes("Bartholomew_Quix") && count(long, /data-card-pin=/g) === 2, "the long name's 150 px card: the name and two pins");
 }
 
+// The mini card's fade: light on most arts, deeper only on the bright arts flagged in cardArtFocus.data.ts.
+for (const art of Object.keys(CARD_ARTS)) {
+  const m = html(createElement(MiniPlayerCard, { player: { ...TEST_PLAYERS.nova, look: { ...TEST_PLAYERS.nova.look!, cardArt: art } }, height: 112 }));
+  check(m.includes("data-deep") === Boolean(CARD_ART_FOCUS[art]?.deep), `${art}: the mini card's ${CARD_ART_FOCUS[art]?.deep ? "deeper" : "light"} fade`);
+}
+check(Object.values(CARD_ART_FOCUS).filter((f) => f.deep).length <= 8, "at most the eight bright arts take the deeper fade");
+
 // 4. Re-renders.
 {
   const { rerenderMutations } = await import("./rerender-mutations");

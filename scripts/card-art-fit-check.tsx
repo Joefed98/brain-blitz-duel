@@ -10,7 +10,7 @@
  *     tabs); no text cut off (the name's ellipsis is the one allowed cut); at most two pins on the mini card, none below
  *     96 px; text at its floor (the name 13 px, other lines 12 px, the number and constellation 11 px);
  *  6. any text line under 4.5:1: the name, Title line, signature line and constellation, measured against the art
- *     under them (the brightest 2 % of the pixels, with the text hidden). Names in a name colour item are its own art
+ *     under them (the brightest 2 % of the pixels in each line's box, with the letters hidden and their shadow kept). Names in a name colour item are its own art
  *     (transparent text with an image fill and a dark edge) and are not measured here.
  *
  * A canary that draws outside its box on purpose proves the outside-the-card test can see a bleed. `--part=k/n` checks
@@ -44,7 +44,9 @@ if (!CHROMIUM) {
 /** The page round the cards: a colour no card uses, so a pixel of a card outside its bounds shows. */
 const PAGE_RGB = [255, 0, 255] as const;
 const PAGE_CSS = `html,body{background:rgb(${PAGE_RGB.join(",")})!important}body{padding:8px}.grid{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}`;
-const HIDE_TEXT = `.jzcard-name,.jzcard-mini-title,.jzcard-mini-sig,.jzcard-full-title,.jzcard-full-sig,.jzcard-con-game,.jzcard-full-name{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}.jzcard-mark,.jzcard-full-sig i{visibility:hidden!important}`;
+// The letters' fill is hidden but their shadow kept: the contrast is judged against what is really behind each letter,
+// the art under the card's fade and the text's own dark halo (Joe's review of #550: a soft text shadow may help).
+const HIDE_TEXT = `.jzcard-name,.jzcard-mini-title,.jzcard-mini-sig,.jzcard-full-title,.jzcard-full-sig,.jzcard-con-game,.jzcard-full-name{color:transparent!important;-webkit-text-fill-color:transparent!important}.jzcard-mark,.jzcard-full-sig i{visibility:hidden!important}`;
 
 const partArg = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
 const [PART, PARTS] = partArg ? partArg.split("/").map(Number) as [number, number] : [1, 1];

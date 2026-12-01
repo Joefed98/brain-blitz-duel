@@ -26,6 +26,7 @@ import {
   ART_H,
   ART_W,
   cropFor,
+  deepFade,
   FULL_H,
   FULL_W,
   FULL_WINDOW_INSET,
@@ -349,7 +350,7 @@ export function MiniPlayerCard({
       {card ? (
         <span className="jzcard-land-art">
           <ArtWindow artId={known.cardArt} prefix={prefix} founder={founder} box={box}>
-            <span className="jzcard-mfade" />
+            <span className="jzcard-mfade" data-deep={deepFade(known.cardArt) ? "" : undefined} />
           </ArtWindow>
           <svg className="jzcard-frame" viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={frameHtml} data-card-frame="" />
         </span>

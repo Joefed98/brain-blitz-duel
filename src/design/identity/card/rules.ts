@@ -151,5 +151,8 @@ export function cropFor(artId: string, windowW: number, windowH: number): Crop {
   return { x, y, w, h, scale: windowH / h };
 }
 
+/** Whether an art takes the mini card's deeper fade (a bright art; cardArtFocus.data.ts). */
+export const deepFade = (artId: string): boolean => Boolean(CARD_ART_FOCUS[artId]?.deep);
+
 /** A game's constellation: three stars (Easy, Normal, Hard) and the Expert crown. */
 export type Constellation = readonly [boolean, boolean, boolean, boolean];

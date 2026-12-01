@@ -24,7 +24,10 @@
 .jzcard-win { position: absolute; overflow: hidden; border-radius: calc(4 * var(--jzcard-u)); }
 .jzcard-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .jzcard-fade { position: absolute; left: 0; right: 0; bottom: 0; top: 46%; background: linear-gradient(180deg, var(--jz-card-scrim-none) 0%, var(--jz-card-scrim-mid) 15%, var(--jz-card-scrim) 25%, var(--jz-card-scrim) 100%); }
-.jzcard-mfade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--jz-card-scrim) 0%, var(--jz-card-scrim) 74%, var(--jz-card-scrim-low) 88%, var(--jz-card-scrim-none) 100%); }
+/* The mini card's fade (Joe's review of #550, 1 Dec 2026): a darker band behind the avatar and text column only, easing
+   out well before the right edge, so the card art shows across most of the card. */
+.jzcard-mfade { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 90%, transparent) 0%, color-mix(in srgb, var(--jz-card-scrim) 86%, transparent) 30%, color-mix(in srgb, var(--jz-card-scrim) 76%, transparent) 52%, color-mix(in srgb, var(--jz-card-scrim) 50%, transparent) 66%, color-mix(in srgb, var(--jz-card-scrim) 15%, transparent) 80%, var(--jz-card-scrim-none) 90%); }
+.jzcard-mfade[data-deep] { background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 95%, transparent) 0%, color-mix(in srgb, var(--jz-card-scrim) 93%, transparent) 62%, color-mix(in srgb, var(--jz-card-scrim) 70%, transparent) 76%, color-mix(in srgb, var(--jz-card-scrim) 20%, transparent) 88%, var(--jz-card-scrim-none) 96%); }
 .jzcard-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* Avatars, initials, the hidden disc. */
@@ -37,7 +40,7 @@
 
 /* Text shared by the sizes. */
 .jzcard-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; line-height: 1.15; }
-.jzcard-name[data-plain] { color: var(--jz-card-ink); text-shadow: 0 1px 3px var(--jz-card-shadow); }
+.jzcard-name[data-plain] { color: var(--jz-card-ink); text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 6px var(--jz-card-shadow), 0 0 11px var(--jz-card-shadow); }
 .jzcard-pill { display: inline-flex; align-items: center; align-self: flex-start; gap: calc(7 * var(--jzcard-u)); white-space: nowrap; border-radius: 999px; background: var(--jz-card-pill); border: 1px solid var(--jzcard-acc-soft); font-weight: 800; font-variant-numeric: tabular-nums; }
 .jzcard-pill-label { color: var(--jzcard-acc); }
 .jzcard-pill-value { color: var(--jz-card-ink); }
@@ -76,8 +79,8 @@
 .jzcard-land-av { display: flex; flex: none; }
 .jzcard-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .jzcard-mini .jzcard-name { font-size: max(13px, calc(19 * var(--jzcard-u))); line-height: 1.1; }
-.jzcard-mini-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jz-card-ink-2); }
-.jzcard-mini-sig { display: flex; align-items: center; gap: calc(4 * var(--jzcard-u)); min-width: 0; font-weight: 700; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jzcard-acc); white-space: nowrap; }
+.jzcard-mini-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jz-card-ink-2); text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 5px var(--jz-card-shadow), 0 0 9px var(--jz-card-shadow); }
+.jzcard-mini-sig { display: flex; align-items: center; gap: calc(4 * var(--jzcard-u)); min-width: 0; font-weight: 700; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jzcard-acc); white-space: nowrap; text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 5px var(--jz-card-shadow), 0 0 9px var(--jz-card-shadow); }
 .jzcard-mini-sig .jzcard-sig-text { overflow: hidden; text-overflow: ellipsis; }
 .jzcard-mini-sig .jzcard-crown { fill: var(--jzcard-acc); stroke: var(--jzcard-acc); }
 .jzcard-mini .jzcard-pill { margin-top: calc(2 * var(--jzcard-u)); padding: calc(2 * var(--jzcard-u)) calc(8 * var(--jzcard-u)); font-size: max(12px, calc(11 * var(--jzcard-u))); line-height: 1.2; }
