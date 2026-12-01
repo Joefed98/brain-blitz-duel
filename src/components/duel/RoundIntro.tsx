@@ -41,6 +41,12 @@ import { useLandscapeChosen } from "@/lib/gameFrame/landscape";
 import { screenKeys } from "@/lib/desktopKeys";
 import { countdownStrike, goStrike } from "@/lib/fx/celebrations";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
+import { useRichMoments } from "@/components/fx/useMomentEnter";
+import "@/components/moments/roundStrip.css";
+import { isFinalRound } from "@/components/moments/lastRoundSignal";
+import { CountdownCharge } from "@/components/moments/CountdownCharge";
+import { useGoRelease } from "@/components/moments/useGoRelease";
+import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -64,7 +70,7 @@ const GO_STRIKE_GRACE_MS = 600;
  * no scrolling and the picture stays readable. The box's size comes from the text
  * alone, never from the demo, so it is the same with a demo, while one loads and without.
  */
-const INTRO_VISUAL_MIN_PX = 110;
+const INTRO_VISUAL_MIN_PX = 170;
 const INTRO_COMPACT_STEPS = 2;
 
 interface RoundIntroProps {
@@ -123,6 +129,9 @@ export function RoundIntro({
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
   const savedPuzzleDemo = usePuzzleDemo(type);
+  // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
+  const [demoAspect, setDemoAspect] = useState<number | null>(null);
+  useLayoutEffect(() => setDemoAspect(null), [type]);
   const puzzleDemo = hasIntroDemo(type) ? null : savedPuzzleDemo;
   // Engine games play their demo once a recorded one is there; until then, and for good when it is
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
@@ -203,6 +212,13 @@ export function RoundIntro({
       if (at - Date.now() < GO_STRIKE_GRACE_MS) fire();
     };
   }, [counting, startedAt, celebrate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
+  // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
+  const rich = useRichMoments();
+  // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
+  const final = !practice && isFinalRound(round, totalRounds);
+  useGoRelease(counting, startedAt, rich, final);
 
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
   useEffect(() => {
@@ -333,7 +349,7 @@ export function RoundIntro({
           <span className="game-frame-context">
             <span aria-hidden="true" className="game-frame-dot" />
             <span className="game-frame-context-text">
-              {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : `Round ${round} of ${totalRounds}`}
+              {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
             </span>
             {levelsOf(type).length > 1 || puzzleLevel(puzzle) !== "normal" ? <LevelMark level={puzzleLevel(puzzle)} label className="intro-level-mark" /> : null}
           </span>
@@ -359,9 +375,7 @@ export function RoundIntro({
       </div>
       {counting ? (
         <div className="flex flex-1 items-center justify-center" aria-live="polite">
-          <p key={secondsLeft} className="intro-countdown-number animate-countdown-number">
-            {secondsLeft}
-          </p>
+          <CountdownCharge secondsLeft={secondsLeft} rich={rich} final={final} />
         </div>
       ) : (
         <>
@@ -374,6 +388,15 @@ export function RoundIntro({
             <PuzzleInstructions
               short
               afterHow={<DesktopKeys type={type} />}
+              timeLine={
+                // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+                // (demo-intro-check judges its box); a screen reader still hears the sentence.
+                <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+                  <Icon name="timer" size={18} />
+                  <span className="sr-only">You have {seconds} seconds</span>
+                  <span aria-hidden="true">{seconds} s</span>
+                </p>
+              }
               type={type}
               level={puzzleLevel(puzzle)}
               puzzle={puzzle}
@@ -381,7 +404,7 @@ export function RoundIntro({
                 <IntroStage
                   key={type}
                   still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? puzzleDemo.log.w / puzzleDemo.log.h : null}
+                  aspect={arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
                   // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
                   // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
                   demo={
@@ -390,7 +413,7 @@ export function RoundIntro({
                       : arcadeDemo
                       ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
                       : puzzleDemo
-                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} />
+                        ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
                         : null
                   }
                 />
@@ -401,9 +424,6 @@ export function RoundIntro({
                 {introLine}
               </p>
             ) : null}
-            <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-              You have {seconds} seconds
-            </p>
           </div>
 
           {/* The footer: in a room the chat button, then the auto-start countdown as a ring in the category
