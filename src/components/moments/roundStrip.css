@@ -6,20 +6,26 @@
   gap: var(--jz-space-8);
   margin-top: var(--jz-space-12);
 }
+/* The round title's backdrop is dark behind the final round and in the dark theme, but a mid grey (about #BCB9B5 to #9A9A9C at
+   the strip) behind rounds 1–5 in the light theme. --jz-text and --jz-gold-ink turn dark in the light theme, which left the
+   final round's pips dark on dark (Joe, 1 Dec 2026), so the strip uses fixed, theme-independent colours, --jz-art-sheen (white)
+   and --jz-gold (champagne), and every pip carries a fine dark ring (a box-shadow, so no layout moves) so that it also reads
+   on the grey. Each pip is at least 3:1 against every backdrop through its fill or its ring (proved in moments-final-check). */
 .round-strip-pip {
   width: 10px;
   height: 10px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--jz-text) 38%, transparent);
+  border: 2px solid color-mix(in srgb, var(--jz-art-sheen) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, black 60%, transparent);
 }
 .round-strip-pip[data-state="done"] {
-  background: color-mix(in srgb, var(--jz-text) 55%, transparent);
+  background: color-mix(in srgb, var(--jz-art-sheen) 72%, transparent);
   border-color: transparent;
 }
 .round-strip-pip[data-state="now"] {
-  border-color: var(--jz-gold-ink);
-  background: color-mix(in srgb, var(--jz-gold-ink) 35%, transparent);
+  border-color: var(--jz-gold);
+  background: color-mix(in srgb, var(--jz-gold) 45%, transparent);
 }
 /* The last round's pip: bigger, so the end of the road is always in view; gold once it is the round being played. */
 .round-strip-pip[data-last] {
@@ -27,8 +33,8 @@
   height: 16px;
 }
 .round-strip[data-final] .round-strip-pip[data-last] {
-  border-color: var(--jz-gold-ink);
-  background: var(--jz-gold-ink);
+  border-color: var(--jz-gold);
+  background: var(--jz-gold);
 }
 
 /* The intro header's "Final round" in the place of "Round n of N": gold-ink and bold, no wider than the words it replaces. */

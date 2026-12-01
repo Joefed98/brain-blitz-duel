@@ -565,9 +565,17 @@
   align-items: center;
   gap: var(--jz-space-12);
   overflow: hidden;
+  /* Whole pieces only (Joe, 1 Dec 2026: the 4th piece was half hidden behind the "Trophies 3" label): one line, as tall as the
+     tallest piece (a 48 px trophy); a piece that does not fit wraps to a second line below it, which the clip hides, instead of
+     being cut in half at the row's edge. */
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 48px;
 }
 .tn-shelf-piece {
   display: inline-flex;
+  /* Every piece is one 48 px line tall (the row above wraps whole pieces and clips the second line). */
+  height: 48px;
   flex: none;
   align-items: center;
   justify-content: center;
