@@ -2,6 +2,14 @@
 
 > **Status (1 Dec 2026, updated at each step; newest first)**
 >
+> * **Step 2: cause found and reproduced.** Not memory and not a stopped server: the **cold first deal**. A fresh dev server
+>   compiles its whole generator graph on the first practice deal; `bottom-clearance-check` warms up only the Practice
+>   *list*, so that compile lands in game 1's fixed 90 s wait. Timed on a guarded lean server, 6 GB: 4 cores, no limit:
+>   list 34 s, first deal **42 s**, later games 2–3 s; with the CPU limited to 60 % of a core: list 103 s, first deal
+>   **121 s** (over 90 s), later games 12 s. So game 1 times out, game 2 queues behind the same compile and times out
+>   too, and games 3 on pass: the laptop's exact picture (`wordsmith`, `symscan`; 9 of 11 measured). The laptop took about
+>   twice as long as the 6 GB test here for the other checks, which is all it takes. Fix next: warm the first deal before
+>   the check begins (in the guard, so no check line changes).
 > * **Step 1.** Joe's laptop run of `--only play6` on `f4ff7927` (5.8 GB Linux, 8 GB swap, heap limit 2816 MB, guard on)
 >   **FAILED**: `screen-bottom-check` and `touch-highlight-check` passed (4 min 18 s and 2 min 30 s, about twice the
 >   time of the 6 GB test here); `bottom-clearance-check@1/8` timed out (limit 20 min), and its one re-run alone failed
