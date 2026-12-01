@@ -307,6 +307,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(plusCoins(JOE) === 800 && plusFreezes(JOE) === 8, "months 2 and 3 caught up once, however many ask at once");
     check(q(`SELECT count(*) FROM coin_ledger WHERE user_id = '${JOE}' AND reason = 'plus_test_monthly'`) === "4", "one coin line a month");
     check(q(`SELECT count(*) FROM coin_ledger WHERE reason = 'plus_monthly'`) === "0" && q(`SELECT count(*) FROM consumable_ledger WHERE reason = 'plus_monthly'`) === "0", "a test membership's rewards are all marked as test rewards (never plus_monthly)");
+    await flushAnalytics(); // Changed with Joe's approval, 1 Dec 2026: wait for the fire-and-forget analytics rows, as events() does
     check(q(`SELECT count(*) FROM analytics.events WHERE event = 'plus_perk_granted' AND player_id = '${JOE}' AND props ->> 'test' = 'true'`) === "8", "plus_perk_granted says they were test rewards");
     check(q(`SELECT count(*) FROM plus_perk_grants WHERE user_id = '${JOE}'`) === "8", "one perk record a month for each perk");
     check((await events("plus_perk_granted", JOE)) === 8, `plus_perk_granted once per line written (${await events("plus_perk_granted", JOE)})`);
