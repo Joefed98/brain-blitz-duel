@@ -1,0 +1,127 @@
+--- a/scripts/first-paint-check.ts	2026-12-01 00:28:12.371093075 +0000
++++ b/scripts/first-paint-check.ts	2026-12-01 00:30:15.939762031 +0000
+@@ -33,7 +33,7 @@
+  *   bun scripts/first-paint-check.ts [games…] [--verbose] [--late-only]
+  */
+ import { existsSync } from "node:fs";
+-import type { Page } from "playwright";
++import type { CDPSession, Page } from "playwright";
+ 
+ import { startSafeAreaServer } from "./safe-area-server";
+ import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
+@@ -114,6 +114,21 @@
+ const RECORD_MS = 1200;
+ const CPU_SLOWDOWN = 4;
+ 
++/**
++ * The app's geometry hold (PhoneShell HOLD_MAX_MS) waits 400 ms at most from the round's mount for the insets. Geometry that
++ * reaches the page later than this budget after the stage's first frame (a loaded runner's CDP round trip, not a layout fault)
++ * is outside what the hold promises, so that round is run again, twice at most, before it counts.
++ */
++const LATE_BUDGET_MS = 300;
++const MAX_LATE_ATTEMPTS = 3;
++/** A late round's CDP session, made before the round starts so that sending the geometry is two quick calls, not a session first. */
++const lateSessions = new WeakMap<Page, CDPSession>();
++/** Milliseconds from the first recorded frame to the first frame at the final height; null if it never landed. */
++function lateLandedMs(recorded: Frame[]): number | null {
++  const at = recorded.find((f) => f.innerH === IPHONE11_APP.h);
++  return at ? at.t - recorded[0]!.t : null;
++}
++
+ const puzzles: Record<string, PuzzleData> = {};
+ for (const type of new Set([
+   ...practiceGames,
+@@ -330,7 +345,7 @@
+     // The geometry iOS settles late: the short layout viewport and the insets, sent (not
+     // awaited by the page) from the stage's first frame.
+     await context.exposeBinding("__applyLate", async ({ page }) => {
+-      const cdp = await page.context().newCDPSession(page);
++      const cdp = lateSessions.get(page) ?? (await page.context().newCDPSession(page));
+       await Promise.all([
+         cdp.send(
+           "Emulation.setSafeAreaInsetsOverride" as never,
+@@ -340,7 +355,6 @@
+         ),
+         page.setViewportSize({ width: IPHONE11_APP.w, height: IPHONE11_APP.h }),
+       ]);
+-      await cdp.detach().catch(() => {});
+     });
+   }
+   await context.addInitScript(
+@@ -363,6 +377,7 @@
+     { puzzles, room, key: ONBOARDING_KEY, game },
+   );
+   const page = await context.newPage();
++  if (late) lateSessions.set(page, await context.newCDPSession(page));
+   const errors: string[] = [];
+   page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]!));
+   try {
+@@ -407,7 +422,8 @@
+   );
+ }
+ 
+-async function practiceRound(game: PuzzleType, late: boolean) {
++/** Returns true when a late round should be run again (see LATE_BUDGET_MS). */
++async function practiceRound(game: PuzzleType, late: boolean, attempt = 1): Promise<boolean> {
+   const where = `${late ? "standalone late " : ""}practice ${game} (${gameDisplayName(game)})`;
+   const { page, close } = await open("practice", null, where, late, game);
+   try {
+@@ -420,16 +436,23 @@
+     await page.evaluate(RECORDER(late));
+     await ready.click();
+     const frames = await record(page);
+-    report(where, judge(frames, late), frames);
++    const problems = judge(frames, late);
++    const landed = late ? lateLandedMs(frames) : null;
++    if (problems.length && late && (landed === null || landed > LATE_BUDGET_MS) && attempt < MAX_LATE_ATTEMPTS) {
++      console.log(`RETRY ${where}: the late geometry landed ${landed === null ? "never" : `${Math.round(landed)} ms`} after the stage's first frame (budget ${LATE_BUDGET_MS} ms); attempt ${attempt} of ${MAX_LATE_ATTEMPTS}`);
++      return true;
++    }
++    report(where, problems, frames);
+   } catch (error) {
+     failures.push(`${where}: ${String((error as Error).message ?? error).split("\n")[0]}`);
+     console.log(`FAIL ${where}: did not run`);
+   } finally {
+     await close();
+   }
++  return false;
+ }
+ 
+-async function roomRound(game: PuzzleType, late: boolean) {
++async function roomRound(game: PuzzleType, late: boolean, attempt = 1): Promise<boolean> {
+   const where = `${late ? "standalone late " : ""}room ${game} (${gameDisplayName(game)})`;
+   const { page, close } = await open("room", roomState(game), where, late);
+   try {
+@@ -455,13 +478,20 @@
+       };
+     });
+     const frames = await record(page);
+-    report(where, judge(frames, late), frames);
++    const problems = judge(frames, late);
++    const landed = late ? lateLandedMs(frames) : null;
++    if (problems.length && late && (landed === null || landed > LATE_BUDGET_MS) && attempt < MAX_LATE_ATTEMPTS) {
++      console.log(`RETRY ${where}: the late geometry landed ${landed === null ? "never" : `${Math.round(landed)} ms`} after the stage's first frame (budget ${LATE_BUDGET_MS} ms); attempt ${attempt} of ${MAX_LATE_ATTEMPTS}`);
++      return true;
++    }
++    report(where, problems, frames);
+   } catch (error) {
+     failures.push(`${where}: ${String((error as Error).message ?? error).split("\n")[0]}`);
+     console.log(`FAIL ${where}: did not run`);
+   } finally {
+     await close();
+   }
++  return false;
+ }
+ 
+ try {
+@@ -469,8 +499,8 @@
+     for (const game of practiceGames) await practiceRound(game, false);
+     for (const game of roomGames) await roomRound(game, false);
+   }
+-  for (const game of latePracticeGames) await practiceRound(game, true);
+-  for (const game of lateRoomGames) await roomRound(game, true);
++  for (const game of latePracticeGames) for (let a = 1; await practiceRound(game, true, a); a++);
++  for (const game of lateRoomGames) for (let a = 1; await roomRound(game, true, a); a++);
+ } finally {
+   await browser.close();
+   await server.close();

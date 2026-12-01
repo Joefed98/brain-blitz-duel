@@ -8,6 +8,7 @@ import { HeaderStylesShowcase } from "@/design/HeaderStylesShowcase";
 import { ThumbRowShowcase } from "@/design/ThumbRowShowcase";
 import { MotifsShowcase } from "@/design/MotifsShowcase";
 import { RaceStripShowcase } from "@/design/RaceStripShowcase";
+import { CardShowcase } from "@/design/identity/card/CardShowcase";
 import { SoundsGallery } from "@/design/SoundsGallery";
 import {
   Button,
@@ -96,6 +97,7 @@ function DevDesign() {
         <ThumbRowShowcase />
         <MotifsShowcase />
         <RaceStripShowcase />
+        <CardShowcase />
         <h2 className="jz-title">More pieces</h2>
 
         <Block title="Button">

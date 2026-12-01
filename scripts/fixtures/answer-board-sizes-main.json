@@ -1,0 +1,920 @@
+{
+ "balance 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 294.7,
+  "h": 303.02,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "balance 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 391,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "blockparty 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 319,
+  "h": 319,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "blockparty 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "bomb 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "bomb 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "bridges 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 311,
+  "h": 311,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "bridges 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 326,
+  "h": 326,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "chain 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "chain 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "checkout 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 245.48,
+  "h": 313.27,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "checkout 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 297.47,
+  "h": 458.31,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "clayshoot 375x667": {
+  "sw": 343,
+  "sh": 423,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "clayshoot 390x844": {
+  "sw": 358,
+  "sh": 570,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "codeword 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 252.33,
+  "h": 252.33,
+  "boards": 1,
+  "rMin": 4.793,
+  "rMax": 4.795
+ },
+ "codeword 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": 6.359,
+  "rMax": 6.361
+ },
+ "countup 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "countup 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "equation 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319,
+  "h": 305,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "equation 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 454,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "fences 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 315,
+  "h": 315,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "fences 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 330,
+  "h": 330,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "fillomino 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 313,
+  "h": 313,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "fillomino 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 328,
+  "h": 328,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "flood 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 317.81,
+  "h": 317.81,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "flood 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334.69,
+  "h": 334.69,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "flow 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 312,
+  "h": 312,
+  "boards": 2,
+  "rMin": 4.603,
+  "rMax": 4.605
+ },
+ "flow 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 334,
+  "h": 334,
+  "boards": 2,
+  "rMin": 4.946,
+  "rMax": 4.948
+ },
+ "gravity 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 243.66,
+  "h": 243.66,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "gravity 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "iceslide 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 268.15,
+  "h": 268.15,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "iceslide 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 371.57,
+  "h": 371.57,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "kakuro 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 267.76,
+  "h": 267.76,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "kakuro 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 328,
+  "h": 328,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "laser 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 348.91,
+  "h": 348.91,
+  "boards": 2,
+  "rMin": 4.608,
+  "rMax": 4.61
+ },
+ "laser 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 371.57,
+  "h": 371.57,
+  "boards": 2,
+  "rMin": 4.921,
+  "rMax": 4.923
+ },
+ "letterwheel 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319,
+  "h": 261,
+  "boards": 1,
+  "rMin": 3.804,
+  "rMax": 3.806
+ },
+ "letterwheel 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 273.27,
+  "boards": 1,
+  "rMin": 3.994,
+  "rMax": 3.997
+ },
+ "lightup 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 313,
+  "h": 348,
+  "boards": 1,
+  "rMin": 4.62,
+  "rMax": 4.62
+ },
+ "lightup 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 328,
+  "h": 364.72,
+  "boards": 1,
+  "rMin": 4.852,
+  "rMax": 4.854
+ },
+ "maze 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 268.48,
+  "h": 268.48,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "maze 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 326,
+  "h": 326,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "measure 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319.75,
+  "h": 226.08,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "measure 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334.15,
+  "h": 307.9,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "minesweeper 375x667": {
+  "sw": 343,
+  "sh": 423,
+  "w": 209.97,
+  "h": 330.58,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "minesweeper 390x844": {
+  "sw": 358,
+  "sh": 566,
+  "w": 300.73,
+  "h": 473.48,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "nonogram 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 282.86,
+  "h": 315.03,
+  "boards": 1,
+  "rMin": 4.36,
+  "rMax": 4.64
+ },
+ "nonogram 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 370.28,
+  "boards": 1,
+  "rMin": 5.163,
+  "rMax": 5.495
+ },
+ "numhunt 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "numhunt 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "numline 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319.75,
+  "h": 305.95,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "numline 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334.15,
+  "h": 356.92,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "numpyramid 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319,
+  "h": 279,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "numpyramid 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 428,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "pairmatch 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 229.28,
+  "h": 275.75,
+  "boards": 1,
+  "rMin": 6.097,
+  "rMax": 6.099
+ },
+ "pairmatch 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 401.66,
+  "boards": 1,
+  "rMin": 8,
+  "rMax": 8
+ },
+ "pipes 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 348.91,
+  "h": 348.91,
+  "boards": 1,
+  "rMin": 6.453,
+  "rMax": 6.453
+ },
+ "pipes 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 371.57,
+  "h": 371.57,
+  "boards": 1,
+  "rMin": 6.897,
+  "rMax": 6.899
+ },
+ "push 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 245.81,
+  "h": 245.81,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "push 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "reaction 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "reaction 390x844": {
+  "sw": 358,
+  "sh": 580,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "safe 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "safe 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "shikaku 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 313,
+  "h": 344.3,
+  "boards": 1,
+  "rMin": 4.126,
+  "rMax": 8
+ },
+ "shikaku 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 328,
+  "h": 360.8,
+  "boards": 1,
+  "rMin": 4.336,
+  "rMax": 8
+ },
+ "spotdiff 375x667": {
+  "sw": 343,
+  "sh": 323,
+  "w": 154.5,
+  "h": 115.88,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "spotdiff 390x844": {
+  "sw": 358,
+  "sh": 452,
+  "w": 246.8,
+  "h": 185.1,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "strikeout 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "strikeout 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "sudoku 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 273.02,
+  "h": 273.02,
+  "boards": 1,
+  "rMin": 5.856,
+  "rMax": 6.138
+ },
+ "sudoku 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 328,
+  "h": 328,
+  "boards": 1,
+  "rMin": 7.14,
+  "rMax": 7.42
+ },
+ "swapword 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 252.33,
+  "h": 252.33,
+  "boards": 1,
+  "rMin": 5.397,
+  "rMax": 5.399
+ },
+ "swapword 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": 7.144,
+  "rMax": 7.144
+ },
+ "symscan 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 207.47,
+  "h": 207.51,
+  "boards": 1,
+  "rMin": 5.517,
+  "rMax": 5.696
+ },
+ "symscan 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 334,
+  "h": 334.05,
+  "boards": 1,
+  "rMin": 8,
+  "rMax": 8
+ },
+ "target 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "target 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "tendrop 375x667": {
+  "sw": 343,
+  "sh": 423,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "tendrop 390x844": {
+  "sw": 358,
+  "sh": 570,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "tents 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 311,
+  "h": 348.13,
+  "boards": 1,
+  "rMin": 4.918,
+  "rMax": 4.918
+ },
+ "tents 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 326,
+  "h": 365,
+  "boards": 1,
+  "rMin": 5.18,
+  "rMax": 5.18
+ },
+ "tilegrid 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 280.29,
+  "h": 280.29,
+  "boards": 1,
+  "rMin": 5.395,
+  "rMax": 5.395
+ },
+ "tilegrid 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 334,
+  "boards": 1,
+  "rMin": 6.44,
+  "rMax": 6.44
+ },
+ "tower 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "tower 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "trail 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319,
+  "h": 309,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "trail 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 321,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "tubes 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 319,
+  "h": 204.22,
+  "boards": 1,
+  "rMin": 8,
+  "rMax": 8
+ },
+ "tubes 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 280,
+  "boards": 1,
+  "rMin": 8,
+  "rMax": 8
+ },
+ "unblock 375x667": {
+  "sw": 343,
+  "sh": 375,
+  "w": 252.53,
+  "h": 252.53,
+  "boards": 11,
+  "rMin": null,
+  "rMax": null
+ },
+ "unblock 390x844": {
+  "sw": 358,
+  "sh": 514,
+  "w": 334,
+  "h": 334,
+  "boards": 11,
+  "rMin": null,
+  "rMax": null
+ },
+ "whack 375x667": {
+  "sw": 343,
+  "sh": 423,
+  "w": 249.02,
+  "h": 249.02,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "whack 390x844": {
+  "sw": 358,
+  "sh": 570,
+  "w": 340,
+  "h": 340,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordhunt 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 159.5,
+  "h": 159.5,
+  "boards": 2,
+  "rMin": 3.43,
+  "rMax": 3.43
+ },
+ "wordhunt 390x844": {
+  "sw": 358,
+  "sh": 580,
+  "w": 292.9,
+  "h": 292.9,
+  "boards": 2,
+  "rMin": 6.323,
+  "rMax": 6.323
+ },
+ "wordsearch 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 239.87,
+  "h": 239.94,
+  "boards": 1,
+  "rMin": 3.168,
+  "rMax": 3.17
+ },
+ "wordsearch 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 334,
+  "h": 334.09,
+  "boards": 1,
+  "rMin": 4.423,
+  "rMax": 4.425
+ },
+ "wordslide 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 280.33,
+  "h": 280.33,
+  "boards": 1,
+  "rMin": 7.062,
+  "rMax": 7.062
+ },
+ "wordslide 390x844": {
+  "sw": 358,
+  "sh": 576,
+  "w": 332,
+  "h": 332,
+  "boards": 1,
+  "rMin": 8,
+  "rMax": 8
+ },
+ "wordsmith 375x667": {
+  "sw": 343,
+  "sh": 427,
+  "w": 66,
+  "h": 66,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "wordsmith 390x844": {
+  "sw": 358,
+  "sh": 580,
+  "w": 233.47,
+  "h": 233.47,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ }
+}

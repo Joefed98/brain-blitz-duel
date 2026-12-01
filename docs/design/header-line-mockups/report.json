@@ -1,0 +1,5298 @@
+{
+ "B:01-room-arcade-6@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:02-room-arcade-2@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:03-room-arcade-16@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:04-room-arcade-long@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   674
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   674
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   111.5,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:05-room-puzzle@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   313.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:06-room-puzzle-long@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   212.4,
+   366,
+   603.6
+  ],
+  "arenaAfter": [
+   12,
+   204.4,
+   366,
+   611.6
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   145.5,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   313.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:07-practice-arcade@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:08-practice-arcade-new@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:09-practice-puzzle@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   286.2,
+   16,
+   47.8,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:10-practice-puzzle-new@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   334,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:11-daily-arcade@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:12-daily-puzzle@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   334,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:13-overcharge@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:14-final@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:15-final-score@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:16-final-overcharge@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:17-timer-ring@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 157,
+  "stripWidth": 157,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "ring",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:18-timer-chip@390x844@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 149,
+  "stripWidth": 149,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "chip",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:01-room-arcade-6@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:02-room-arcade-2@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:03-room-arcade-16@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:04-room-arcade-long@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   674
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   674
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   111.5,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:05-room-puzzle@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   313.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:06-room-puzzle-long@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   212.4,
+   366,
+   603.6
+  ],
+  "arenaAfter": [
+   12,
+   204.4,
+   366,
+   611.6
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   145.5,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   313.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:07-practice-arcade@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:08-practice-arcade-new@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:09-practice-puzzle@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   286.2,
+   16,
+   47.8,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:10-practice-puzzle-new@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   334,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:11-daily-arcade@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:12-daily-puzzle@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   366,
+   596
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "rowWidth": 219,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   334,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:13-overcharge@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 219,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:14-final@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:15-final-score@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   728
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:16-final-overcharge@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 219,
+  "stripWidth": 133.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   133.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:17-timer-ring@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 157,
+  "stripWidth": 157,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "ring",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:18-timer-chip@390x844@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   0,
+   60,
+   390,
+   727
+  ],
+  "arenaAfter": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "rowWidth": 149,
+  "stripWidth": 149,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "chip",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:01-room-arcade-6@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:02-room-arcade-2@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:03-room-arcade-16@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:04-room-arcade-long@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   32.7,
+   60,
+   309.6,
+   535
+  ],
+  "arenaAfter": [
+   30.4,
+   52,
+   314.2,
+   543
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   111.5,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:05-room-puzzle@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   298.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:06-room-puzzle-long@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   212.4,
+   351,
+   426.6
+  ],
+  "arenaAfter": [
+   12,
+   204.4,
+   351,
+   434.6
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   145.5,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   298.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:07-practice-arcade@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:08-practice-arcade-new@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:09-practice-puzzle@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   271.2,
+   16,
+   47.8,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:10-practice-puzzle-new@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   319,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:11-daily-arcade@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:12-daily-puzzle@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   319,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:13-overcharge@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:14-final@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:15-final-score@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:16-final-overcharge@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:17-timer-ring@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 149,
+  "stripWidth": 149,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "ring",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:18-timer-chip@375x667@dark": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 141,
+  "stripWidth": 141,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   141,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   141,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "chip",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:01-room-arcade-6@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:02-room-arcade-2@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:03-room-arcade-16@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:04-room-arcade-long@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   32.7,
+   60,
+   309.6,
+   535
+  ],
+  "arenaAfter": [
+   30.4,
+   52,
+   314.2,
+   543
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   111.5,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:05-room-puzzle@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   298.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:06-room-puzzle-long@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   212.4,
+   351,
+   426.6
+  ],
+  "arenaAfter": [
+   12,
+   204.4,
+   351,
+   434.6
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   145.5,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   298.3,
+   16,
+   20.7,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:07-practice-arcade@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:08-practice-arcade-new@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:09-practice-puzzle@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   271.2,
+   16,
+   47.8,
+   14
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:10-practice-puzzle-new@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   319,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:11-daily-arcade@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:12-daily-puzzle@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   12,
+   96,
+   351,
+   419
+  ],
+  "arenaAfter": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "rowWidth": 204,
+  "stripWidth": null,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   20,
+   3,
+   64,
+   16
+  ],
+  "strip": null,
+  "stripRow": null,
+  "score": [
+   319,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   14,
+   -2,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:13-overcharge@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 204,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:14-final@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:15-final-score@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29.2,
+   60,
+   316.6,
+   591
+  ],
+  "arenaAfter": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   65.2,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:16-final-overcharge@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 204,
+  "stripWidth": 118.8,
+  "finalLabelWidth": 77.2,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   101.2,
+   21,
+   118.8,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "bar",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:17-timer-ring@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 149,
+  "stripWidth": 149,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "ring",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ },
+ "B:18-timer-chip@375x667@light": {
+  "headerH": 52,
+  "regionMoved": true,
+  "arenaBefore": [
+   29,
+   60,
+   317,
+   591
+  ],
+  "arenaAfter": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "rowWidth": 141,
+  "stripWidth": 141,
+  "finalLabelWidth": 0,
+  "nameTruncated": false,
+  "nameFontPx": 13,
+  "nameWeight": "400",
+  "label": [
+   16,
+   3,
+   50,
+   16
+  ],
+  "strip": [
+   16,
+   21,
+   141,
+   18
+  ],
+  "stripRow": [
+   16,
+   21,
+   141,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "stripe": [
+   10,
+   8,
+   3,
+   26
+  ],
+  "timerLook": "chip",
+  "stripHitsScore": false,
+  "labelHitsScore": false,
+  "labelHitsStrip": false,
+  "scoreHitsBar": false,
+  "stripHitsBar": false,
+  "scoreAboveTop": false,
+  "menuInHeader": true,
+  "menuTap": [
+   36,
+   44
+  ],
+  "cut": []
+ }
+}

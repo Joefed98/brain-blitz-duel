@@ -83,6 +83,8 @@
   --jz-level-easy: #2FD27A;
   --jz-level-normal: #4C8DFF;
   --jz-level-hard: #FF9A3D;
+  /* The combo callouts' overheating level (lane C, 30 Nov 2026): the warm orange, an alias of the Hard level's. */
+  --jz-heat: var(--jz-level-hard);
   --jz-level-expert: #FF4D61;
   /* Shop rarities (wave 2, D1; docs/art/wave-2/README.md's ladder): Epic gold, Elite violet edge, Legendary diamond. */
   --jz-rarity-epic: #E2C07A;
@@ -349,6 +351,36 @@
   --jz-player-29: #97F700;
   --jz-player-30: #A76F6F;
   --jz-player-31: #9F7F5F;
+
+  /* The player card (stage 6, 30 Nov 2026): an object, dark in every theme, so these have no light values.
+     One accent per card, set by its frame's metal (src/design/identity/card/rules.ts FRAME_TONE): the signature
+     line, the tier pill's label, the rules and the lit stars take `--jz-card-acc-*`, the hairlines its `-soft`. */
+  --jz-card-base: #0A1022;
+  --jz-card-ink: #EEF2FF;
+  --jz-card-ink-2: #B5C6DD;
+  --jz-card-ink-3: #8F9BBF;
+  --jz-card-edge: #2A3966;
+  --jz-card-socket: #1C2A52;
+  --jz-card-pill: rgba(6, 8, 15, 0.72);
+  --jz-card-pill-edge: rgba(255, 255, 255, 0.12);
+  --jz-card-scrim: rgba(6, 8, 15, 0.95);
+  --jz-card-scrim-mid: rgba(6, 8, 15, 0.9);
+  --jz-card-scrim-low: rgba(6, 8, 15, 0.45);
+  --jz-card-scrim-none: rgba(6, 8, 15, 0);
+  --jz-card-shadow: rgba(0, 0, 0, 0.85);
+  --jz-card-acc-gold: #E2C07A;
+  --jz-card-acc-gold-soft: rgba(226, 192, 122, 0.45);
+  --jz-card-acc-steel: #C9CFEA;
+  --jz-card-acc-steel-soft: rgba(201, 207, 234, 0.4);
+  --jz-card-acc-platinum: #DDE7F2;
+  --jz-card-acc-platinum-soft: rgba(221, 231, 242, 0.4);
+  --jz-card-acc-bronze: #E2AB76;
+  --jz-card-acc-bronze-soft: rgba(226, 171, 118, 0.42);
+  --jz-card-acc-violet: #C79BFF;
+  --jz-card-acc-violet-soft: rgba(199, 155, 255, 0.4);
+  --jz-card-acc-neutral: #B5C6DD;
+  --jz-card-acc-neutral-soft: rgba(181, 198, 221, 0.35);
+  --jz-card-star-off: #5A6688;
 }
 
 /*
