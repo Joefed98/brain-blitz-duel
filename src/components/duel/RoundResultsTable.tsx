@@ -17,7 +17,8 @@ import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import { soundCue } from "@/lib/fx/soundCues";
 import { cueDurationMs, playRoundWon, playVoice } from "@/lib/sound";
 
-import { AnimatedScore } from "./AnimatedScore";
+import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
+import { roundMargins } from "@/lib/results/margins";
 import { useGameFxOnce } from "@/components/fx/GameFx";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
 import { Medal } from "./Medal";
@@ -85,6 +86,8 @@ export function RoundResultsTable({
 
   // Places: the round score, then the time used; level on both shares the place (tieDisplay.ts).
   const marks = tieMarks(roundPlaces(ordered, times));
+  // Margins only within 5 (stage 4 PR 4.4, margins.ts): the winner's "by N", my own gap, "Level".
+  const margins = roundMargins(ordered.map((row) => ({ slot: row.slot, name: row.name, score: row.roundScore })), mySlot);
   const plateOf = useRoomNameplate();
   const openCard = useOpenRoomCard();
   const listRef = useScrollMore<HTMLOListElement>();
@@ -118,7 +121,7 @@ export function RoundResultsTable({
           const time = formatElapsed(times.get(row.slot) ?? null, clockMs);
           const mark = marks.get(row.slot);
           const look = looks?.get(row.slot);
-          const note = finalRound ? null : mark?.note;
+          const margin = finalRound ? null : (margins.get(row.slot) ?? null);
           return (
             <li key={row.slot} ref={isMe ? myRow : undefined} className="rs-row p-0" data-pinned={isMe && compact ? "" : undefined}>
               <button
@@ -152,21 +155,25 @@ export function RoundResultsTable({
                         data-row-line
                         className={`jz-text-caption leading-tight jz-em-detail ${open ? "block whitespace-normal" : "block truncate"}`}
                       >
+                        {/* The tier word (150+; mine gold and living, others grey) and the margin lead the line. */}
+                        {!finalRound && row.roundScore >= 150 ? (
+                          <>
+                            <RoundTierWord score={row.roundScore} mine={isMe} />
+                            {", "}
+                          </>
+                        ) : null}
+                        {margin ? <span data-margin={margin} className="rs-margin">{margin}, </span> : null}
                         {time ? <span className="tabular-nums">{time}, </span> : null}
                         <span data-verdict={verdict} className={`font-bold ${VERDICT_TONE[verdict]}`}>
                           <VerdictLabel verdict={verdict} />
                         </span>
-                        {note ? `, ${note}` : ""}
                         {summary ? `, ${open ? [summary, ...row.detail].join(", ") : summary}` : ""}
                       </span>
                     </span>
                   </span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <AnimatedScore
-                    value={row.roundScore}
-                    className="jz-score rs-total w-12 text-right"
-                  />
+                  <RoundScoreCell score={row.roundScore} mine={isMe} />
                   <Icon name="chevron-down" size={20} tone="text-3" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
                 </span>
               </button>

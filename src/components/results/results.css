@@ -309,3 +309,68 @@
     transform: none;
   }
 }
+
+/* Round results' rows (PR 4.4, RoundScoreCell.tsx): the tier's four bolts before the score, gold only on my own row;
+   the tier word (mine a LiveWord in gold, anyone else's grey); the margin (margins.ts) in the live cyan. */
+.round-score-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.round-score-number {
+  min-width: 44px;
+  text-align: right;
+}
+.tier-bolts {
+  display: inline-flex;
+  gap: 3px;
+}
+.tier-bolts i {
+  display: block;
+  width: 8px;
+  height: 14px;
+  clip-path: polygon(55% 0, 0 58%, 45% 58%, 35% 100%, 100% 40%, 55% 40%);
+  background: var(--jz-surface-2);
+}
+.tier-bolts i[data-on] {
+  background: var(--jz-text-3);
+}
+.tier-bolts[data-mine] i[data-on] {
+  background: var(--jz-gold-ink);
+}
+.round-tier-word {
+  font-weight: 700;
+  color: var(--jz-text-3);
+}
+.round-tier-word[data-mine] {
+  color: var(--jz-gold-ink);
+}
+.rs-margin {
+  font-weight: 700;
+  color: var(--jz-cyan);
+}
+
+/* "Scores are in" (PR 4.4, the final round's results): rows rise 8 px, 40 ms apart, 320 ms each, all still by 1.2 s;
+   then the frame holds (stage 8's winner reveal starts from it). Reduced motion: the global rule lands them at once. */
+[data-scores-in] .scores-in-row {
+  animation: jz-scores-in-row 320ms var(--jz-ease) both;
+  animation-delay: calc(var(--row-i, 0) * 40ms);
+}
+@keyframes jz-scores-in-row {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scores-in-tick {
+  font-weight: 700;
+  color: var(--jz-text-3);
+  white-space: nowrap;
+}
+.scores-in-tick b {
+  color: var(--jz-cyan);
+}
