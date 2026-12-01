@@ -11,6 +11,8 @@ import { MetaChips } from "@/components/app/MetaChips";
 import { Medal } from "./Medal";
 import { RoomPlayerName } from "./RoomPlayer";
 import { Arrow, NextRoundCard, RoundWinnerCard, youStyle, type StandingsExtras } from "./Standings";
+import { MoveArrow } from "./StandingsRow";
+import { useCelebrationsOn } from "@/components/fx/useCelebration";
 
 interface DuelOverallProps {
   round: number;
@@ -38,6 +40,8 @@ export function DuelOverall({
   extras,
 }: DuelOverallProps) {
   const enter = useMomentEnter("rise");
+  // Stage 4 PR 4.5 (no place line), with celebrations on: arrows only on a move. Off: as before.
+  const broadcast = useCelebrationsOn();
   const ordered = [...rows].sort((a, b) => a.position - b.position || a.slot - b.slot);
   const marks = tieMarks(ordered.map(placedOf));
   const placings = rows.some((row) => row.points !== undefined);
@@ -68,7 +72,7 @@ export function DuelOverall({
             >
               <div className="grid w-full grid-cols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.75rem] items-center gap-x-2">
                 <Medal place={row.position} shared={mark?.shared} />
-                <Arrow standing={row} />
+                {broadcast ? <MoveArrow standing={row} /> : <Arrow standing={row} />}
                 {/* One identity everywhere (13 Nov 2026): the shared nameplate strip; a tap on the row opens the full card. */}
                 <RoomPlayerName
                   slot={row.slot}
@@ -103,6 +107,7 @@ export function DuelOverall({
       </ul>
       {extras ? (
         <div className="flex shrink-0 flex-col gap-2">
+          {/* Stage 4 PR 4.5 drops the winner card once Joe approves its celebrations-check line (see #556). */}
           <RoundWinnerCard round={round} extras={extras} looks={looks} />
           {extras.next ? <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} /> : null}
         </div>

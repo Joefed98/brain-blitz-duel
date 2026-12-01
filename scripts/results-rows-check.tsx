@@ -8,6 +8,9 @@
  *  3. "Scores are in": my score, tier and bolts; for everyone else only a finished tick, never their score, a place or
  *     a margin; my row first, then seat order (nothing hints at the winner); no Continue.
  *  4. The wiring: the round results table draws margins and the score cell.
+ *  5. Standings (PR 4.5): with the broadcast reveal (celebrations on) an arrow only on a move (no "–"), the gain
+ *     counting up with the total as the row lands; off, the row as before (its "–" kept). StandingsRow and the landing
+ *     (useStandingsReveal) are exported for stage 8.
  *
  *   bun scripts/results-rows-check.tsx
  */
@@ -93,6 +96,24 @@ function check(ok: boolean, message: string): void {
 {
   const table = readFileSync("src/components/duel/RoundResultsTable.tsx", "utf8");
   check(/roundMargins\(/.test(table) && /<RoundScoreCell score=\{row\.roundScore\} mine=\{isMe\} \/>/.test(table), "the round results rows draw margins and the score cell");
+}
+
+/* 5. Standings without the place line (PR 4.5). */
+{
+  const { MoveArrow, Arrow } = await import("../src/components/duel/StandingsRow");
+  const row = (position: number, previousPosition: number | null) => ({ slot: 1, name: "A", status: "active", total: 100, roundScore: 50, roundCorrect: true, answerMs: 1, position, previousPosition, summary: "", detail: [] }) as never;
+  const same = renderToStaticMarkup(React.createElement(MoveArrow, { standing: row(2, 2) }));
+  check(!/–/.test(same) && /data-move="none"/.test(same), `no "–" for a player who held their place (${same})`);
+  check(/▲1/.test(renderToStaticMarkup(React.createElement(MoveArrow, { standing: row(1, 2) }))), "an arrow up on a climb");
+  check(/▼2/.test(renderToStaticMarkup(React.createElement(MoveArrow, { standing: row(3, 1) }))), "an arrow down on a drop");
+  check(/–/.test(renderToStaticMarkup(React.createElement(Arrow, { standing: row(2, 2) }))), "celebrations off: the row as before, its – kept");
+  const src = readFileSync("src/components/duel/StandingsRow.tsx", "utf8");
+  check(/export \{ useStandingsReveal, type RevealRowState \}/.test(src) && /export function StandingsRow/.test(src), "StandingsRow and the landing are exported for stage 8");
+  check(/broadcast \? <MoveArrow standing=\{row\} \/> : <Arrow standing=\{row\} \/>/.test(src), "arrows only on a move with the broadcast reveal");
+  check(/<AnimatedScore value=\{row\.roundScore\} from=\{0\} \{\.\.\.landing\} \/>/.test(src), "the gain counts up as the row lands (the total's own delay and length)");
+  const standings = readFileSync("src/components/duel/Standings.tsx", "utf8");
+  check(/<StandingsRow[\s\S]{0,300}broadcast=\{celebrate\}/.test(standings), "Standings draws StandingsRow with the broadcast look when celebrations are on");
+  check(!/You’re \d|You're \d|You’re \$\{|You're \$\{/.test(standings + readFileSync("src/components/duel/DuelOverall.tsx", "utf8")), "no \"You’re nth\" line");
 }
 
 if (failures.length) {
