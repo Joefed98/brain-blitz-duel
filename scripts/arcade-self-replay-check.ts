@@ -230,7 +230,7 @@ import { crossLevelDealSeed } from "@/lib/duel/crossLevelDeals.server"; // Chang
 // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17 ladder banks, brkRev 13, pinRev 9, skylineRev 12's and flipRev 14's level deals: the entries appended at the end of the list).
 import { ORBIT_LADDER_BANKS } from "@/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026
 import { BRK_REV_LADDER } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 27 Nov 2026
-import { BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker"; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14)
+import { BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
 import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball9For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026
@@ -1422,7 +1422,7 @@ const GAMES: Game[] = [
     encode: encodeMinigolfRun,
     replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV4(seed)),
   },
-  // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): brkRev 14, appended last.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): brkRev 14, appended last.
   { key: "breaker/overcharge", game: breakerGameFor(BRK_REV_OVERCHARGE), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, BRK_REV_OVERCHARGE), seedFor: (n: number) => breakerLevelDealSeed("normal", n) },
 ];
 
