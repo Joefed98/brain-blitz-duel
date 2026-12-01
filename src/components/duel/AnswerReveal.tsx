@@ -68,6 +68,8 @@ import { batterySaverOn } from "@/lib/battery";
 
 interface AnswerRevealProps {
   round: number;
+  /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
+  finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
   totalRounds?: number;
   /** Practice: one game, so the header says "Practice" in place of the round. */
@@ -820,6 +822,7 @@ function RemovedRoundReveal({ round, totalRounds = TOTAL_ROUNDS, puzzle, myScore
 
 function LiveAnswerReveal({
   round,
+  finalRound = false,
   totalRounds = TOTAL_ROUNDS,
   practice = false,
   puzzle,
@@ -1163,7 +1166,13 @@ function LiveAnswerReveal({
             <EngineBreakdown type={puzzle.type} rev={puzzle.type === "clayshoot" ? puzzle.clayRev : undefined} open={engineOpen} setOpen={setEngineOpen} extra={myExtra ?? null} score={myScore} practice={practice} costRows={storedCostRows(puzzle.type, myExtra, puzzle.type === "clayshoot" ? puzzle.clayRev : undefined)} noTiles={ENGINE_OWN_REVEAL_TYPES.has(puzzle.type)} />
           ) : undefined
         }
-        footer={players && players.length > 1 ? <RevealPlayers players={players} secondsLeft={secondsLeft} /> : undefined}
+        footer={
+          players && players.length > 1 ? (
+            <RevealPlayers players={players} secondsLeft={secondsLeft} />
+          ) : finalRound && !practice ? (
+            <p data-reveal-final="" className="reveal-meta shrink-0 pb-1 text-center">The winner is next</p>
+          ) : undefined
+        }
       />
       )}
       {practiceActions ? <PracticeJoules /> : null}
