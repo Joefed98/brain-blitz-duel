@@ -1,5 +1,7 @@
 import { createContext, useContext, type CSSProperties } from "react";
 
+import { useRaceStripFeed } from "@/lib/gameFrame/raceStripFeed";
+
 import {
   hasRaceStrip,
   raceOrder,
@@ -11,7 +13,7 @@ import {
 import "./race-strip.css";
 
 /**
- * The race strip (stage 2a PR 4, 29 Nov 2026): under the header of a racing game, a thin track from the start line to a
+ * The race strip (stage 2a PR 4, 29 Nov 2026; in the header's round line since the header build, 30 Nov 2026, taking no height): a thin track from the start line to a
  * finish flag with one dot a racer, yours larger and ringed. Layout and slot only: nothing feeds it for players until stage 3
  * (the context's default is nobody), and with fewer than two racers it draws nothing. `reserve` keeps an empty strip's height
  * (stage 3 sets it for a room's Racing round so the first racer appearing never moves the arena). Transforms only; with reduced
@@ -21,16 +23,18 @@ export interface RaceStripProps {
   racers: readonly RaceStripRacer[];
   /** Keep the strip's height while it has nothing to show. */
   reserve?: boolean;
+  /** The final round's strip: your own dot alone is a strip (one racer shows). */
+  single?: boolean;
 }
 
-export function RaceStrip({ racers, reserve = false }: RaceStripProps) {
-  if (!raceStripShows(racers)) {
+export function RaceStrip({ racers, reserve = false, single = false }: RaceStripProps) {
+  if (!(single ? racers.length >= 1 : raceStripShows(racers))) {
     return reserve ? <div data-race-strip data-race-empty aria-hidden="true" className="race-strip" /> : null;
   }
   // Back of the pack first, so the leader is drawn over the others; yours is on top of all.
   const ordered = raceOrder(racers).reverse();
   return (
-    <div data-race-strip role="img" aria-label={raceStripLabel(racers)} className="race-strip">
+    <div data-race-strip role="img" aria-label={single ? "Your position on the track; the others are hidden in the final round" : raceStripLabel(racers)} className="race-strip">
       <span aria-hidden="true" className="race-strip-track">
         {ordered.map((r, i) => (
           <span
@@ -65,9 +69,16 @@ function FinishFlag() {
 /** What feeds the strip. Stage 3 provides it for a room's Racing round; until then nobody does, so players see nothing. */
 export const RaceStripContext = createContext<{ racers: readonly RaceStripRacer[]; reserve: boolean }>({ racers: [], reserve: false });
 
-/** GameLayout's one mount: draws the strip for a game that has one, from the context. */
-export function RaceStripSlot({ type }: { type: string | undefined }) {
-  const { racers, reserve } = useContext(RaceStripContext);
-  if (!hasRaceStrip(type)) return null;
+/** The strip for a round that has one (an arcade game in a room), from the context. In the header (HeaderLine) or the Cabinet panel. */
+export function RaceStripSlot({ arcade, room, final = false }: { arcade: boolean; room: boolean; final?: boolean }) {
+  const provided = useContext(RaceStripContext);
+  const fed = useRaceStripFeed();
+  const { racers, reserve } = fed ? { racers: fed.racers, reserve: fed.reserve ?? false } : provided;
+  if (!hasRaceStrip(arcade, room)) return null;
+  // The final round (the design record): only your own dot, so nobody's race is given away, and one racer is enough to draw it.
+  if (final) {
+    const mine = racers.filter((r) => r.me);
+    return <RaceStrip racers={mine} reserve={reserve} single />;
+  }
   return <RaceStrip racers={racers} reserve={reserve} />;
 }

@@ -1,0 +1,126 @@
+/*
+ * The in-game header, version B at 52 px (the header build, 30 Nov 2026; Joe's choice of the design record docs/design/header-line-mockups).
+ * Scoped to the live round's header (`data-header-layout="label"`, GameLayout's), so the intro's header (lane B's) is untouched.
+ *
+ *  - 52 px tall in every state (it was 60): the boards gain what the header gives up, and none is smaller.
+ *  - Left: the game's name as a quiet label (a 14 px motif, 13 px regular, --jz-text-3, one line, an ellipsis if too long) at the top, and
+ *    under it the round line (18 px): "FINAL ROUND" ahead of the race strip. The line takes no height of its own. The category stripe stands
+ *    at the left of both.
+ *  - The strip is one width in every state: from the left margin to 8 px short of the widest the score block gets (Overcharge's sub-line),
+ *    `100cqw - 139px` of the header's content (204 px at 375, 219 px at 390). With the Ring or Chip look it stops 8 px short of the timer.
+ *  - Right: the score and the menu (36 x 44); the number's line is 24 px so Overcharge's sub-line clears the charge bar by 2.5 px.
+ *  - The timer: the bar (default) along the bottom as before; the ring 28 px and the chip 44 x 8 px in the header (the panel keeps its own).
+ * Tokens only.
+ */
+.game-frame-header[data-header-layout="label"][data-header-style="mockup"] {
+  position: relative;
+  height: 52px;
+  container: frame-header / inline-size;
+  --hl-free: max(120px, calc(100cqw - 139px));
+}
+.game-frame-header[data-header-layout="label"][data-header-style="mockup"] > .game-frame-left {
+  position: relative;
+  display: block;
+  height: 52px;
+  container-type: normal;
+}
+
+/* The category colour: a short, slim line (2 x 14 px, the motif's height) right before the motif in the label, 4 px from it. It is the only
+   category colour in the header (the tall left-edge stripe and the category dot are gone). */
+.game-frame-cat-line {
+  flex: none;
+  width: 2px;
+  height: 14px;
+  margin-right: -2px;
+  border-radius: var(--jz-round);
+  background: var(--category-accent);
+}
+
+.game-frame-label {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  max-width: var(--hl-free);
+  min-width: 0;
+}
+.game-frame-motif {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--jz-line);
+}
+.game-frame-label-text {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--jz-font);
+  font-size: 13px;
+  font-weight: var(--jz-weight-regular);
+  line-height: 16px;
+  color: var(--jz-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The round line: under the label, 18 px, inside the 52 px (no height of its own). */
+.game-frame-line {
+  position: absolute;
+  top: 21px;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: var(--hl-free);
+  height: 18px;
+}
+.game-frame-header[data-game-timer="ring"] .game-frame-line {
+  width: min(var(--hl-free), calc(50cqw - 22px));
+}
+.game-frame-header[data-game-timer="chip"] .game-frame-line {
+  width: min(var(--hl-free), calc(50cqw - 30px));
+}
+.game-frame-line .race-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 18px;
+  padding: 0;
+  gap: 4px;
+}
+.game-frame-line .race-strip-flag {
+  width: 14px;
+  height: 18px;
+}
+/* "FINAL ROUND" ahead of the strip: gold capitals, spaced, 9.6 px (lane B's tag; it was set for the old context line). */
+.game-frame-line .final-round-tag {
+  flex: none;
+  font-size: 9.6px;
+  line-height: 18px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* The score: the menu 36 x 44 inside the 52 px, and the number's line 24 px so the sub-line clears the bar. */
+.game-frame-header[data-header-layout="label"] .game-frame-right {
+  align-self: start;
+  margin-top: 1px;
+}
+.game-frame-header[data-header-layout="label"] .game-frame-score[data-score-bug] .game-frame-score-value {
+  line-height: 24px;
+}
+
+/* The ring and the chip, slimmer in the header. */
+.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="ring"],
+.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="ring"] .game-timer-ring {
+  width: 28px;
+  height: 28px;
+}
+.game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="chip"] {
+  width: 44px;
+  height: 8px;
+}

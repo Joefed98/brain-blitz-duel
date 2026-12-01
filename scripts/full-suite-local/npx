@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# The local full suite's `npx` (1 Dec 2026; docs/ci/full-suite-local.md "Small machines"). scripts/full-suite-local.ts puts
+# this folder first on PATH for every shard, but only on a machine with under 12 GB to use. The checks start their own
+# servers with spawn("npx", ["vite", "dev", "--port", …]); this turns exactly that call into vite-guard.cjs (which keeps the
+# server within the machine's memory and alive) and hands every other npx call to the real npx untouched.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ "${1:-}" = "vite" ] && [ "${2:-}" = "dev" ]; then
+  # The vite of the project we are in, as npx would find it: the nearest node_modules/.bin/vite going up from here.
+  dir="$PWD"
+  while [ "$dir" != "/" ] && [ ! -e "$dir/node_modules/.bin/vite" ]; do dir="$(dirname "$dir")"; done
+  if [ -e "$dir/node_modules/.bin/vite" ]; then
+    shift
+    # The guard starts without the check's NODE_OPTIONS (so the dev-server capture does not log the guard as a vite
+    # server); vite gets them back, with the heap limit capped.
+    export JOULZ_GUARD_NODE_OPTIONS="${NODE_OPTIONS:-}"
+    unset NODE_OPTIONS
+    exec node "$here/vite-guard.cjs" "$dir/node_modules/.bin/vite" "$@"
+  fi
+fi
+
+# Anything else: the real npx, found by leaving this folder off PATH.
+clean=""
+IFS=: read -ra parts <<< "$PATH"
+for p in "${parts[@]}"; do
+  [ "$p" = "$here" ] && continue
+  clean="${clean:+$clean:}$p"
+done
+PATH="$clean" exec npx "$@"
