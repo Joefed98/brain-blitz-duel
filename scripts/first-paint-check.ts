@@ -33,7 +33,7 @@
  *   bun scripts/first-paint-check.ts [games…] [--verbose] [--late-only]
  */
 import { existsSync } from "node:fs";
-import type { Page } from "playwright";
+import type { CDPSession, Page } from "playwright";
 
 import { startSafeAreaServer } from "./safe-area-server";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
@@ -113,6 +113,12 @@ const LATE_START: DeviceConfig = {
 const TOLERANCE_PX = 0.5;
 const RECORD_MS = 1200;
 const CPU_SLOWDOWN = 4;
+
+/**
+ * Changed with Joe's approval, 1 Dec 2026: a late round's CDP session is made before the round starts, so that sending the late geometry is two quick
+ * calls, not a session created first (a loaded runner's round trip could outlast the app's 400 ms geometry hold).
+ */
+const lateSessions = new WeakMap<Page, CDPSession>();
 
 const puzzles: Record<string, PuzzleData> = {};
 for (const type of new Set([
@@ -330,7 +336,7 @@ async function open(
     // The geometry iOS settles late: the short layout viewport and the insets, sent (not
     // awaited by the page) from the stage's first frame.
     await context.exposeBinding("__applyLate", async ({ page }) => {
-      const cdp = await page.context().newCDPSession(page);
+      const cdp = lateSessions.get(page) ?? (await page.context().newCDPSession(page)); // Changed with Joe's approval, 1 Dec 2026
       await Promise.all([
         cdp.send(
           "Emulation.setSafeAreaInsetsOverride" as never,
@@ -340,7 +346,6 @@ async function open(
         ),
         page.setViewportSize({ width: IPHONE11_APP.w, height: IPHONE11_APP.h }),
       ]);
-      await cdp.detach().catch(() => {});
     });
   }
   await context.addInitScript(
@@ -363,6 +368,7 @@ async function open(
     { puzzles, room, key: ONBOARDING_KEY, game },
   );
   const page = await context.newPage();
+  if (late) lateSessions.set(page, await context.newCDPSession(page)); // Changed with Joe's approval, 1 Dec 2026
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]!));
   try {

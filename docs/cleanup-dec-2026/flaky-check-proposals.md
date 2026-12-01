@@ -1,6 +1,8 @@
 # Flaky checks: four proposals for Joe (1 Dec 2026)
 
-**Nothing here is applied.** Each item is the exact before and after, for Joe's approval (rule 4: a change to an existing
+**Joe's decisions, 1 Dec 2026:** proposals 1, 3 and 4 (option A) approved as written and applied; proposal 2: only the pre-created CDP session is approved and applied (no re-runs of late rounds; the retry part of the patch is NOT applied). Each applied line is marked "Changed with Joe's approval, 1 Dec 2026".
+
+**Originally, nothing here was applied.** Each item is the exact before and after, for Joe's approval (rule 4: a change to an existing
 check is a proposal). A change here, if approved, should carry the comment "Changed with Joe's approval, <date>".
 
 ---
