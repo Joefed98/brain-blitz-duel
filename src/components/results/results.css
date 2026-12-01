@@ -128,8 +128,8 @@
   height: 100%;
 }
 .arc-meter[data-inline] .arc-score-number {
-  font-size: 14px;
-  line-height: 16px;
+  font-size: 16px;
+  line-height: 18px;
   font-stretch: 100%;
   letter-spacing: -0.02em;
 }
@@ -150,8 +150,8 @@
     bottom: var(--jz-space-8);
   }
   .arc-meter[data-inline] .arc-score-number {
-    font-size: 12px;
-    line-height: 14px;
+    font-size: 14px;
+    line-height: 16px;
   }
 }
 /* The dial's lines keep their pixel widths when the drawing is scaled down to the mark's height. */
