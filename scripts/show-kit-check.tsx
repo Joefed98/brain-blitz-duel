@@ -187,6 +187,8 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
       check(v.a.y + v.cardH < v.rule.top - 20 && v.rule.top + 20 < v.b.y, `${w}×${h}${rated ? " rated" : ""}: the rule and VS between the cards`);
       check(v.a.y >= 56 && v.under.b.top + 18 <= h - 70, `${w}×${h}${rated ? " rated" : ""}: clear of the head line and the bar`);
     }
+  check(versusLayout(390, 760, false, false).ruleGap && !versusLayout(1440, 860, false, true).ruleGap, "the rule breaks round VS on a phone, where it crosses the letters, not on a computer");
+  check(/\.jz-gold-rule\.jz-show-rule-gap \{[^}]*mask-image: linear-gradient\(to right, [^;]*transparent calc\(50% - 52px\), transparent calc\(50% \+ 52px\)/.test(read("src/design/show.css")), "the rule's gap: 52 px either side of the centre, clear of the letters");
   const d = versusLayout(1440, 860, true, true);
   check(d.cardH === 150 && d.b.x - (d.a.x + miniWidthFor(150)) === 120, "computer: full-height cards facing across the middle");
 }

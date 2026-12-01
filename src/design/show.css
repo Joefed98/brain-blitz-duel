@@ -251,6 +251,12 @@
   color: var(--jz-loss);
   background: color-mix(in srgb, var(--jz-loss) 14%, transparent);
 }
+/* On a phone the rule crosses VS: it stops 12 px short of the letters either side (the mask only cuts; centred, as the
+   rule and VS both are). */
+.jz-gold-rule.jz-show-rule-gap {
+  -webkit-mask-image: linear-gradient(to right, var(--jz-bg) calc(50% - 52px), transparent calc(50% - 52px), transparent calc(50% + 52px), var(--jz-bg) calc(50% + 52px));
+  mask-image: linear-gradient(to right, var(--jz-bg) calc(50% - 52px), transparent calc(50% - 52px), transparent calc(50% + 52px), var(--jz-bg) calc(50% + 52px));
+}
 /* VS: lands from a touch larger, once (1300 ms). */
 .jz-show-vs {
   transform: translateX(-50%);

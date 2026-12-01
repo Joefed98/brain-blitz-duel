@@ -155,7 +155,7 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
               </p>
             ) : null}
             <CardArc from={view.arc.from} to={view.arc.to} width={box!.w} height={box!.h} delayMs={at(VERSUS.arcAt)} dimAtMs={at(VERSUS.arcDimAt)} />
-            <GoldRule className="jz-show-pos" style={view.rule} delayMs={at(VERSUS.ruleAt)} />
+            <GoldRule className={view.ruleGap ? "jz-show-pos jz-show-rule-gap" : "jz-show-pos"} style={view.rule} delayMs={at(VERSUS.ruleAt)} />
             <span className="jz-show-pos jz-show-vs" aria-hidden="true" style={{ "--show-delay": `${at(VERSUS.vsAt)}ms`, left: view.vs.x, top: view.vs.y } as CSSProperties}>
               VS
             </span>
@@ -197,6 +197,8 @@ export function versusLayout(w: number, h: number, rated: boolean, desktop: bool
       arc: { from: { x: ax + cw, y: y + cardH / 2 }, to: { x: bx, y: y + cardH / 2 } },
       rule: { left: ax, width: bx + cw - ax, top: y - 40 },
       vs: { x: Math.round(w / 2), y: Math.round(y + cardH / 2 - 26) },
+      /* The rule runs above the cards here, clear of VS. */
+      ruleGap: false,
     };
   }
   const cardH = Math.min(150, Math.floor(((w - 40) * 112) / 300));
@@ -219,6 +221,8 @@ export function versusLayout(w: number, h: number, rated: boolean, desktop: bool
     arc: { from: { x: w / 2, y: yA + cardH + (rated ? 40 : 6) }, to: { x: w / 2, y: yB - 6 } },
     rule: { left: 20, width: w - 40, top: yV },
     vs: { x: Math.round(w / 2), y: yV - 30 },
+    /* The rule crosses VS: a small gap either side of the letters (Joe, 1 Dec 2026). */
+    ruleGap: true,
   };
 }
 
