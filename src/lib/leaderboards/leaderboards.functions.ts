@@ -4,6 +4,7 @@
  * guests included), never an id the phone names.
  *
  *   ratingBoardFn({ board, scope, period, offset })   a rating board page (Joulz Rating, Puzzles, Arcade, a category)
+ *   aroundBoardFn({ board, scope, period })           a rating board opened on you: 5 above, 5 below, the top 3, the gap
  *   dailyTopBoardFn({ kind, day, scope })                a Daily top 100 (or friends), today's or an earlier day's
  *   boardVisibilityFn()                               "Show me on leaderboards" (accounts)
  *   setBoardVisibilityFn({ show })                    true, false, or null for the default
@@ -41,6 +42,21 @@ export const ratingBoardFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { client, boards } = await setup();
     return boards.ratingBoard(client, context.userId, data);
+  });
+
+export const aroundBoardFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { board: string; scope: string; period: string }) => {
+    const body = record(input);
+    return {
+      board: text(body["board"], WORD_MAX, "board"),
+      scope: text(body["scope"], WORD_MAX, "scope"),
+      period: text(body["period"], WORD_MAX, "period"),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const { client, boards } = await setup();
+    return boards.aroundBoard(client, context.userId, data);
   });
 
 export const dailyTopBoardFn = createServerFn({ method: "POST" })

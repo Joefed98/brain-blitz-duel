@@ -3,6 +3,7 @@
  * here works out a rank or decides who is shown; the server answers.
  */
 import type {
+  AroundBoardPage,
   BoardPeriod,
   BoardScope,
   BoardVisibility,
@@ -44,6 +45,9 @@ async function call<T>(run: () => Promise<Answer<T>>): Promise<Answer<T>> {
 export const leaderboardsApi = {
   rating: (input: { board: RatingBoard; scope: BoardScope; period: BoardPeriod; offset?: number }) =>
     call(async () => (await fns()).ratingBoardFn({ data: input }) as Promise<Answer<{ page: RatingBoardPage }>>),
+  /** A board opened on you. A stand-in without it (or a server without the Stage 7 migration) answers the plain refusal. */
+  around: (input: { board: RatingBoard; scope: BoardScope; period: BoardPeriod }) =>
+    call(async () => (await fns()).aroundBoardFn({ data: input }) as Promise<Answer<{ page: AroundBoardPage }>>),
   daily: (input: { kind: DailyBoardKind; day?: string; scope: DailyBoardScope }) =>
     call(async () => (await fns()).dailyTopBoardFn({ data: input }) as Promise<Answer<{ page: DailyBoardPage }>>),
   visibility: () =>

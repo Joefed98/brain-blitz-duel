@@ -349,3 +349,179 @@ button.lb-podium-card {
 .lb-setting-row .jz-switch {
   flex: none;
 }
+
+/*
+ * Stage 7, PR 1 (1 Dec 2026): the board opened on you. Slim 46 px rows (your own a little taller, with the gap to the
+ * next place) on the board's solid panel, a small top 3 above them, and the Friends board's invitation. Tokens only.
+ * The rows' chip is today's avatar until stage 6's chip lands (BoardList RowChip).
+ */
+.lb-slim {
+  border-top: 1px solid var(--jz-line);
+}
+.lb-rows > .lb-slim:first-child {
+  border-top: 0;
+}
+.lb-slim-in {
+  display: flex;
+  width: 100%;
+  height: 46px;
+  align-items: center;
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.lb-slim-in {
+  cursor: pointer;
+}
+.lb-slim[data-me] {
+  box-shadow: inset 3px 0 0 var(--jz-gold);
+  background: var(--jz-surface-2);
+}
+.lb-slim[data-me] .lb-slim-in {
+  height: 58px;
+}
+.lb-slim[data-me] .lb-place {
+  color: var(--jz-gold-ink);
+}
+.lb-chip-mark {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.lb-chip-disc {
+  background: var(--jz-surface-2);
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+}
+.lb-slim-who {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+.lb-slim-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--jz-space-4);
+}
+.lb-slim-text {
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-slim[data-hidden-player] .lb-slim-text {
+  color: var(--jz-text-3);
+  font-weight: var(--jz-weight-medium);
+}
+.lb-slim-tier {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  object-fit: contain;
+}
+.lb-slim-gap {
+  overflow: hidden;
+  color: var(--jz-gold-ink);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-slim .lb-value {
+  font-size: var(--jz-size-label);
+}
+.lb-meta {
+  margin: 0;
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+}
+.lb-top3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-top3-in {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-4);
+  padding: var(--jz-space-8) var(--jz-space-4);
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: inherit;
+  font: inherit;
+}
+button.lb-top3-in {
+  cursor: pointer;
+}
+.lb-top3-item[data-me] .lb-top3-in {
+  box-shadow: inset 0 0 0 2px var(--jz-gold);
+}
+.lb-top3-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-top3-item[data-hidden-player] .lb-top3-name {
+  color: var(--jz-text-3);
+  font-weight: var(--jz-weight-medium);
+}
+.lb-top3-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+}
+.lb-top3-value .lb-value {
+  font-size: var(--jz-size-caption);
+}
+.lb-add-friends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.lb-add-friends-title {
+  margin: 0;
+  color: var(--jz-text);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
+}
+.lb-add-friends-body {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+}
+.lb-chip-colour {
+  color: var(--jz-on-metal);
+}
