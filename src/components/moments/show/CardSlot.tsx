@@ -10,7 +10,7 @@ import type { CSSProperties, ReactNode } from "react";
  *   bounce. `delayMs` waits first.
  * - `blank`: the card's outline only, no name, avatar or player colour (the winner reveal's silver and gold until the
  *   names drop; the same on every phone, the two players' own included). Clearing `blank` with `nameDrop` drops the
- *   card onto the blank (10 px, 360 ms); the blank stays underneath, covered.
+ *   card onto the blank (10 px, 360 ms) as the blank fades out beneath it (kept in the DOM, hidden).
  * - Reduced motion: every arrival is a fade in place. `play` false: at rest, no arrival.
  *
  * `label` names a blank slot for screen readers ("Second place, name to come").

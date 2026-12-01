@@ -109,6 +109,7 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
   for (const sel of [".jz-gold-rule[data-play]", ".jz-card-slot[data-play]", ".jz-card-slot-card[data-name-drop]", ".jz-card-arc[data-play]"]) check(reduced.includes(sel), `reduced motion covers ${sel}`);
   check(/72% \{\s*transform: translate\(var\(--show-past-x\), var\(--show-past-y\)\);/.test(css) && /--show-past-x: 2px;/.test(css) && /--show-past-x: -2px;/.test(css) && /--show-past-y: 2px;/.test(css), "the arrival carries 2 px past its place, once, and comes back");
   check(!/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(css), "show.css: colours through tokens only");
+  check(/\.jz-card-slot:not\(\[data-blank\]\) \.jz-card-slot-blank \{[^}]*opacity: 0;/.test(css) && /\.jz-card-slot-blank \{\s*transition: opacity 360ms/.test(css), "a blank fades out as its card drops on (a transition, so no animation ends hidden)");
   check(/@import "\.\/design\/show\.css";/.test(read("src/styles.css")), "show.css is imported by styles.css");
   check(/\.jz-card-arc\[data-play\] \.jz-arc-bolt \{[\s\S]*?jz-arc-strike[^;]*both;\s*\}/.test(css) && !/jz-arc-flicker/.test(css.split("@media")[0]!.split(".jz-card-arc[data-play] .jz-arc-bolt")[1]!.split("}")[0]!), "the card arc strikes once, no flicker after");
 }

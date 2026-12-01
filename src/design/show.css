@@ -132,10 +132,15 @@
   height: 5px;
   opacity: 0.7;
 }
-/* A blank with its card dropped onto it: the card covers the blank. */
+/* A blank with its card dropped onto it: the blank fades as the card lands, so nothing of it shows past the card's
+   cut corners or under a lighter card. A transition, not an animation: the blank element is kept from the blank state. */
+.jz-card-slot-blank {
+  transition: opacity 360ms var(--jz-ease);
+}
 .jz-card-slot:not([data-blank]) .jz-card-slot-blank {
   position: absolute;
   inset: 0;
+  opacity: 0;
 }
 .jz-card-slot-card {
   position: relative;
@@ -199,5 +204,4 @@
 }
 .jz-gallery-show-slot {
   width: 220px;
-  height: 56px;
 }
