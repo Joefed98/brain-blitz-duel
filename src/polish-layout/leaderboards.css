@@ -524,8 +524,9 @@ button.lb-top3-in {
 }
 .lb-slim .lb-place {
   width: auto;
-  min-width: 40px;
+  min-width: 52px;
   flex: 0 0 auto;
+  justify-content: flex-end;
 }
 .lb-slim-place {
   justify-content: flex-end;
