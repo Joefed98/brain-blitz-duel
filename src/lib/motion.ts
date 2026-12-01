@@ -14,8 +14,13 @@ export function useReducedMotion(): boolean {
     const mq = window.matchMedia(QUERY);
     setReduced(mq.matches);
     const listener = () => setReduced(mq.matches);
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
+    // Older Safari (and a copied MediaQueryList) has only addListener.
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", listener);
+      return () => mq.removeEventListener("change", listener);
+    }
+    mq.addListener?.(listener);
+    return () => mq.removeListener?.(listener);
   }, []);
   return reduced;
 }

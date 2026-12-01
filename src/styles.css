@@ -7,6 +7,7 @@
 @import "./design/components.css";
 @import "./design/motifs.css";
 @import "./design/identity/card/card.css";
+@import "./design/backdrop.css";
 /* The game art\'s own face (JetBrains Mono, self-hosted), for canvas art only (DESIGN.md section 9). */
 @import "./lib/arcade/gameArtFonts.css";
 @import "./polish-logic/logic.css";

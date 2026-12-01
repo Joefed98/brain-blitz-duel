@@ -12,7 +12,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -59,6 +59,7 @@ import { fx } from "@/lib/fx";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
 import { MetaChips } from "@/components/app/MetaChips";
+import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
 
 interface AnswerRevealProps {
   round: number;
@@ -644,6 +645,8 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
 
 /** The only score on the reveal: the server's stored number, never a local calculation. */
 export function StoredScore({ score, type }: { score: number | null; type: PuzzleType }) {
+  // Inside the reveal meter (stage 4 PR 4.1) the number is drawn large with "points" under it.
+  const inArc = useContext(InArcMeter);
   const scoreRef = useRef<HTMLParagraphElement>(null);
   usePerfectBurst(scoreRef, score, type);
   if (score === null) {
@@ -651,6 +654,15 @@ export function StoredScore({ score, type }: { score: number | null; type: Puzzl
       <div data-reveal-score="pending" className="shrink-0">
         <WaitingLine label="Scoring…" />
       </div>
+    );
+  }
+  // In the reveal meter's centre (stage 4 PR 4.1): the number large, "points" under it (the same words).
+  if (inArc) {
+    return (
+      <p ref={scoreRef} data-reveal-score={score} className="arc-score shrink-0 whitespace-nowrap text-foreground animate-pop-in">
+        <span className="arc-score-number">{score}</span>
+        <span className="arc-score-label">{score === 1 ? " point" : " points"}</span>
+      </p>
     );
   }
   return (
@@ -1004,8 +1016,10 @@ function LiveAnswerReveal({
         {payoff}
         {/* The hero's reserved strip (3 Nov 2026): only when the score earns a hero moment, above the verdict. */}
         {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot shrink-0" /> : null}
-        {/* The verdict row: the mark in the category colour, "Solved in 53.2 s" in sentence case, the score in white. */}
-        <div data-verdict-row className="reveal-result flex shrink-0 items-center gap-3">
+        {/* The verdict row: the mark in the category colour, "Solved in 53.2 s" in sentence case, and the reveal meter
+            (stage 4 PR 4.1) where the score line was: a small dial no taller than the verdict mark, the stored score in its
+            centre. Nothing above the board grows, so every answer board lays out as before (answer-board-size-check). */}
+        <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
           {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="reveal-verdict truncate">
@@ -1018,7 +1032,9 @@ function LiveAnswerReveal({
               </span>
             ) : null}
           </span>
-          <StoredScore score={myScore} type={puzzle.type} />
+          <ArcMeter inline score={myScore} best={practice ? best : null}>
+            <StoredScore score={myScore} type={puzzle.type} />
+          </ArcMeter>
         </div>
         {/* Short phones (15 Nov 2026, Joe): practice's stars, the score line and the best share one compact block under
          * the verdict, so the game's own reveal keeps its full size (the stars' own row pushed it to about 85 %). */}
