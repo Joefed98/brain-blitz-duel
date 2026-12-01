@@ -37,12 +37,6 @@ const MAX_BRANCHES = 4;
 const MAX_BOLTS = 3;
 const BOLT_FLOATS = (BOLT_MAIN + MAX_BRANCHES * BOLT_BRANCH) * 2;
 
-/** The 200 lap's fireworks: when each bursts (ms into the lap) and where (fractions of the screen's width and height). */
-export const FIREWORK_AT = new Float32Array([150, 600, 1050, 1500, 1950, 2400]);
-const FIREWORK_X = new Float32Array([0.25, 0.75, 0.5, 0.2, 0.8, 0.5]);
-const FIREWORK_Y = new Float32Array([0.22, 0.17, 0.3, 0.38, 0.33, 0.14]);
-/** Sparks per firework (the pool's cap still holds: older sparks are reused first). */
-export const FIREWORK_SPARKS = 30;
 /** The 190–199 dance: on (ms), dance, off over the last HERO_DANCE_OFF_MS. */
 export const HERO_DANCE_ON_MS = 300;
 export const HERO_DANCE_OFF_MS = 350;
@@ -451,7 +445,7 @@ export class CelebrationScene {
   /**
    * The reveal's hero moment. Dance (190–199): on from the left, dancing near the left edge, off the way
    * it came, clear of the screen's centre where the score sits. Grand (200): a run right along the
-   * bottom, a leap back left in the victory pose, a dance, then off to the right, under fireworks.
+   * bottom, a leap back left in the victory pose, a dance, then off to the right (no fireworks since 1 Dec 2026, Joe: no sparkles).
    * Calm (reduced motion): the hero standing in the victory pose, still, with a short glow.
    */
   private drawShow(ctx: CanvasRenderingContext2D, width: number, height: number, bottomInset: number, now: number): void {
@@ -507,15 +501,7 @@ export class CelebrationScene {
       ctx.restore();
       return;
     }
-    // The 200 lap: fireworks on their schedule, a brightening glow at the start, then the hero's legs.
-    while (show.fired < FIREWORK_AT.length && age >= FIREWORK_AT[show.fired]!) {
-      const i = show.fired;
-      // In the strip the fireworks burst along its top, over no content.
-      const fy = lane ? lane.top + 8 + (lane.footY - lane.top) * 0.2 * FIREWORK_Y[i]! : height * FIREWORK_Y[i]!;
-      this.burst(show.scope, x0 + laneW * FIREWORK_X[i]!, fy, 0, lane ? Math.round(FIREWORK_SPARKS / 2) : FIREWORK_SPARKS, show.at + FIREWORK_AT[i]!);
-      show.fired++;
-      this.fireworks++;
-    }
+    // The 200 lap: a brightening glow at the start, then the hero's legs (its six fireworks dropped, Joe, 1 Dec 2026).
     const glow = Math.max(0, 1 - Math.abs(age - 500) / 500);
     if (glow > 0 && !lane) {
       ctx.globalAlpha = glow * 0.08;

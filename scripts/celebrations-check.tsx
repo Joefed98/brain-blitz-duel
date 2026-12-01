@@ -159,7 +159,7 @@ check(C.movedUp(rows[0]!) && !C.movedUp(rows[1]!) && !C.movedUp(standing(4, 1, 1
     check(mid.every((x) => x < 414 * 0.35) && Math.max(...mid) - Math.min(...mid) > 2, `the dance is not on the spot near the left edge (${mid.map((x) => x.toFixed(0)).join(",")})`);
     show.draw(dctx, 414, 896, 34, C.HERO_DANCE_MS + 1);
     check(!show.show && !show.animating(C.HERO_DANCE_MS + 1), "the dance keeps drawing after it ends");
-    // The lap (200): six fireworks on schedule, the pool's cap held, the hero round the screen.
+    // The lap (200): the pool's cap held, the hero round the screen, no fireworks (dropped 1 Dec 2026).
     show.heroShow(4, "grand", false, 0);
     check(show.animating(C.HERO_GRAND_MS - 10) && !show.animating(C.HERO_GRAND_MS + 10), "the lap does not last HERO_GRAND_MS");
     let top = Infinity;
@@ -168,13 +168,13 @@ check(C.movedUp(rows[0]!) && !C.movedUp(rows[1]!) && !C.movedUp(standing(4, 1, 1
       check(show.live <= C.CELEBRATION_PARTICLES, `${show.live} sparks alive in the lap (cap ${C.CELEBRATION_PARTICLES})`);
       if (t > 1100 && t < 1600) top = Math.min(top, show.dirtyT);
     }
-    check(show.fireworks === 6, `the lap bursts ${show.fireworks} fireworks, expected 6`);
+    check(show.fireworks === 0, `the lap bursts ${show.fireworks} fireworks, expected none`); // Changed with Joe's approval, 1 Dec 2026
     check(top < 896 * 0.75, `the lap's leap stays on the bottom strip (top ${top.toFixed(0)})`);
     // A tap skips it: the hero and its sparks go at once.
     show.clearAll();
     show.heroShow(5, "grand", false, 0);
     show.draw(dctx, 414, 896, 34, 700);
-    check(show.live > 0, "the lap has no fireworks by 700 ms");
+    check(show.live === 0, `the lap has ${show.live} sparks alive at 700 ms, expected none`); // Changed with Joe's approval, 1 Dec 2026
     show.skip(5);
     show.draw(dctx, 414, 896, 34, 716);
     check(!show.show && show.live === 0 && !show.animating(716), "a skip leaves the lap's hero or sparks on screen");

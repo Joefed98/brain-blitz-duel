@@ -56,7 +56,7 @@ export const HERO_RUN_SCORE = 150;
 /** 190–199: the hero comes on, dances about 1.5 s and steps off (instead of the run). */
 export const HERO_DANCE_SCORE = 190;
 
-/** 200: the hero runs round the screen with fireworks, about 3 s (instead of the run). */
+/** 200: the hero runs round the screen (no fireworks since 1 Dec 2026), about 3 s (instead of the run). */
 export const HERO_GRAND_SCORE = 200;
 
 /**

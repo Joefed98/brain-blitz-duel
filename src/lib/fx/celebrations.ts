@@ -36,7 +36,7 @@ export const BANNER_OUT_MS = 320;
 export const HERO_RUN_MS = 1600;
 /** The hero's dance on a 190–199 reveal: on, dance, off (ms). */
 export const HERO_DANCE_MS = 1500;
-/** The hero's lap of the screen with fireworks on a 200 reveal (ms). */
+/** The hero's lap of the screen on a 200 reveal (ms). */
 export const HERO_GRAND_MS = 3000;
 /** Reduced motion's stand-in for both: the hero standing still with a short glow (ms). */
 export const HERO_STILL_MS = 1400;
@@ -378,8 +378,8 @@ export function heroDance(scope: number, anchor: Element | null = null): void {
 }
 
 /**
- * A 200 reveal: the hero runs a lap of the screen under fireworks (about 3 s), with the whoosh, the big
- * flourish and a crackle per firework (the layer plays those as they burst). Reduced motion: the hero
+ * A 200 reveal: the hero runs a lap of the screen (about 3 s), with the whoosh and the big flourish (its
+ * fireworks and their crackle dropped 1 Dec 2026, Joe: no sparkles). Reduced motion: the hero
  * stands still with a short glow, and only the flourish plays.
  */
 export function heroGrand(scope: number, anchor: Element | null = null): void {

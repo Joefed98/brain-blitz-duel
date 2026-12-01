@@ -751,7 +751,7 @@ outside the repo.
   by this player's own stored score (`heroMomentFor` in `src/lib/fx/celebrations.ts`; lines `HERO_DANCE_SCORE` 190 and
   `HERO_GRAND_SCORE` 200 in `betaConfig.ts`): 150–189 the run as before; 190–199 `heroDance` (on from the left, dances
   `heroDancePose` near the left edge, off, 1.5 s); 200 `heroGrand` (a run, a leap back in the victory pose, a dance, off
-  to the right, six gold fireworks, 3 s). A tap anywhere skips it (`skipCelebration`; a passive capture listener, so the
+  to the right, 3 s; its six gold fireworks dropped on 1 Dec 2026, Joe). A tap anywhere skips it (`skipCelebration`; a passive capture listener, so the
   tap still lands); reduced motion draws the hero still with a short glow (`HERO_STILL_MS`). Cues
   `shared.celebrate.heroDance` / `heroGrand` / `firework` reuse existing files. Every game's tile (`GameIcon`) is a
   small scene drawn with the game's own art: a few of its real pieces in a hand-made state (renderer painters for the

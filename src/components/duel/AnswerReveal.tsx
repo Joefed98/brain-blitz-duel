@@ -908,7 +908,7 @@ function LiveAnswerReveal({
 
   // Celebrations (src/lib/fx/celebrations.ts), once per round, just after the score lands, ending with
   // the reveal: a round score of HERO_RUN_SCORE or more sends the hero running along the bottom;
-  // 190–199 brings it on to dance (heroDance); 200 sends it round the screen under fireworks
+  // 190–199 brings it on to dance (heroDance); 200 sends it round the screen
   // (heroGrand). A tap anywhere skips it (the tap still reaches whatever is under it: the layer is
   // pointer-events none and the listener only observes).
   const celebrate = useCelebrationsOn();
