@@ -180,7 +180,8 @@ import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/Pod
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
 import { dealClaimFresh } from "@/lib/duel/dealClaim";
-import { RoomCardsHost, RoomMiniCard, usePublishRoomCards } from "@/components/duel/RoomPlayer";
+import { RoomCardsHost, RoomMiniCard, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
+import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
@@ -516,6 +517,7 @@ function DuelScreen() {
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
   const roomCards = useRoomCards(duel?.id, players.map((p) => p.id));
   usePublishRoomCards(roomCards, players);
+  const showPlayer = useRoomShowPlayer();
   const celebrationEntries = (rows: readonly Standing[]): CelebrationEntry[] =>
     rows
       .filter((r) => r.position <= 3)
@@ -983,6 +985,24 @@ function DuelScreen() {
         players={players
           .filter((p) => p.status !== "left")
           .map((p) => ({ slot: p.player_slot, name: p.display_name, look: looks.get(p.player_slot) }))}
+        show={{
+          seats: players
+            .filter((p) => p.status !== "left")
+            .map((p) => {
+              const look = looks.get(p.player_slot);
+              return {
+                slot: p.player_slot,
+                player: showPlayer(p.player_slot, p.display_name, look),
+                me: !!me && p.player_slot === me.player_slot,
+                colour: `var(--jz-player-${look?.colour ?? 0})`,
+              };
+            }),
+          roomCode: duel.room_code,
+          rounds: duel.round_count ?? TOTAL_ROUNDS,
+          picks: picksLine(readRoomSettings(duel.selected_categories).settings.picks),
+          firstGame: roundType,
+          ratedMatchId,
+        }}
       />
     );
   }

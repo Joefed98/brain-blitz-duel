@@ -12,6 +12,7 @@
  */
 import { DUEL_START_MS } from "@/lib/duel/startPresentation";
 import { PHOTO_FINISH_POINTS, isPhotoFinish } from "@/lib/fx/roomVoices";
+import type { MomentSpec } from "@/lib/fx/roomMoments";
 
 /** A card's arrival: slide (versus, lineup) or drop (onto a podium block); both carry 2 px past and come back. */
 export const SHOW_SETTLE_PX = 2;
@@ -46,6 +47,7 @@ export const VERSUS = {
 
 /** The lineup (rooms of three or more), ms from the phase's start: the rule, then a card every 80 ms. */
 export const LINEUP = {
+  headAt: 100,
   ruleAt: 200,
   cardsAt: 520,
   gapMs: 80,
@@ -134,3 +136,39 @@ export const CLOSE_FINISH_POINTS = PHOTO_FINISH_POINTS;
 /** The versus fade ends exactly at the phase's end. */
 export const VERSUS_ENDS_AT = VERSUS.fadeOutAt + VERSUS.fadeOutMs;
 export const VERSUS_PHASE_MS = DUEL_START_MS;
+
+/** Rated duels' bottom line: "Game 1 starts in 3 s", counting 3, 2, 1 from 2.8 s (never 0 on screen). */
+export function gameStartsInSeconds(elapsedMs: number): number {
+  const x = Math.max(0, Math.min(1, (elapsedMs - 2_800) / 3_000));
+  return Math.max(1, 3 - Math.floor(x * 3));
+}
+
+/** The lineup's mini card height: 72 px on a tablet or computer, 56 on a phone, 48 from 11 players (16 fit in two columns). */
+export function lineupCardHeight(players: number, wide: boolean): number {
+  if (wide) return 72;
+  return players > 10 ? 48 : 56;
+}
+
+/**
+ * Prepare to Duel's sound cues while it draws the versus screen or the lineup (stage 8 PR 2): the build-up from the
+ * start, as today, and the room's hit as VS lands (in place of the bolt's landing at 5.55 s; it stands in for
+ * show.vs.land until Joe's recording). The lineup has no VS, so no hit. No parts: the show kit draws the screen.
+ * Today's PREPARE_SPEC is unchanged and still drawn with the celebrations off.
+ */
+export const SHOW_VERSUS_SPEC: MomentSpec = {
+  moment: "prepare",
+  effect: "show-versus",
+  phaseMs: DUEL_START_MS,
+  parts: [],
+  cues: [
+    { cue: "room.prepare", atMs: 0 },
+    { cue: "room.prepare.flash", atMs: VERSUS.vsAt },
+  ],
+};
+export const SHOW_LINEUP_SPEC: MomentSpec = {
+  moment: "prepare",
+  effect: "show-lineup",
+  phaseMs: DUEL_START_MS,
+  parts: [],
+  cues: [{ cue: "room.prepare", atMs: 0 }],
+};

@@ -16,6 +16,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { MiniCard, NameplateFullCard, NameplateSheet, NameplateStrip, nameplateLook, nameplateOpens, type NameplatePlayer } from "@/design/identity";
+import type { CardPlayer } from "@/design/identity/card";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { roomNameplate, type RoomCardsAnswer, type RoomSeatCard } from "@/lib/identity/roomCards";
 
@@ -143,6 +144,23 @@ export function useRoomCardPlayer(): (slot: number, name: string) => Extract<Nam
     (slot, name) => {
       const seat = ctx?.seatOf(slot);
       return seat ? { kind: "card", name, card: seat.card, playerNumber: seat.playerNumber, tier: seat.tier } : null;
+    },
+    [ctx],
+  );
+}
+
+/**
+ * Stage 6's card player for a seat (stage 8 PR 2: the versus screen and the lineup draw MiniPlayerCard): an account's
+ * card from the room's one batched read, or a guest's colour and initial (their room colour).
+ */
+export function useRoomShowPlayer(): (slot: number, name: string, look: PlayerLook | undefined) => CardPlayer {
+  const ctx = useContext(RoomCardsContext);
+  return useCallback(
+    (slot, name, look) => {
+      const seat = ctx?.seatOf(slot);
+      return seat
+        ? { kind: "card", name, look: nameplateLook(seat.card), playerNumber: seat.playerNumber ?? null }
+        : { kind: "guest", name, guestColour: look?.colour ?? 0 };
     },
     [ctx],
   );

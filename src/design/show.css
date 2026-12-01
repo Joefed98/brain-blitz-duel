@@ -155,3 +155,198 @@
   top: 84px;
   width: auto;
 }
+
+/* ------------------------------------------------------------------ Prepare to Duel's versus screen and lineup (PR 2) */
+/* The screen: today's Prepare to Duel box (fixed, over everything, the home-bar strip in the page's black). */
+.jz-show-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background:
+    linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat,
+    var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  touch-action: none;
+  user-select: none;
+}
+/* The stage backdrop stops 16 px above the home-bar strip and fades over its last 48 px (as the lightning did). */
+.jz-show-stage {
+  position: absolute;
+  inset: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px) 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, var(--jz-bg) calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, var(--jz-bg) calc(100% - 48px), transparent);
+}
+.jz-show-safe {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) calc(env(safe-area-inset-bottom, 0px) + 16px) env(safe-area-inset-left, 0px);
+}
+.jz-show-pos {
+  position: absolute;
+}
+/* Every line fades in place at its time. */
+.jz-show-line {
+  animation: jz-show-fade 320ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+.jz-show-head {
+  position: absolute;
+  left: var(--jz-space-16);
+  right: var(--jz-space-16);
+  text-align: center;
+}
+.jz-show-head p,
+.jz-show-lineup-head p,
+.jz-show-note {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jz-show-head1 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.jz-show-head2 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-2);
+}
+.jz-show-title {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+  font-stretch: 115%;
+  color: var(--jz-text);
+}
+.jz-show-note {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.jz-show-stakes {
+  display: flex;
+  gap: var(--jz-space-8);
+}
+.jz-show-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--jz-round);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.jz-show-chip[data-win] {
+  color: var(--jz-win);
+  background: color-mix(in srgb, var(--jz-win) 14%, transparent);
+}
+.jz-show-chip[data-loss] {
+  color: var(--jz-loss);
+  background: color-mix(in srgb, var(--jz-loss) 14%, transparent);
+}
+/* VS: lands from a touch larger, once (1300 ms). */
+.jz-show-vs {
+  transform: translateX(-50%);
+  padding: 4px 18px;
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 800;
+  font-stretch: 125%;
+  color: var(--jz-text);
+  animation: jz-show-vs 200ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-vs {
+  from { opacity: 0; transform: translateX(-50%) scale(1.06); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.jz-show-foot {
+  position: absolute;
+  left: var(--jz-space-16);
+  right: var(--jz-space-16);
+  bottom: 24px;
+  text-align: center;
+}
+.jz-show-bar {
+  display: block;
+  height: 4px;
+  margin-top: var(--jz-space-8);
+  border-radius: 2px;
+  background: var(--jz-surface-2);
+  overflow: hidden;
+}
+.jz-show-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--jz-gold);
+  transform-origin: 0 50%;
+  animation: jz-show-charge 3000ms linear var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-charge {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* The cyan edge flash as VS lands: a frame of light round the screen that goes out (the element stays). */
+.jz-show-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: jz-show-edge 500ms ease-out var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-edge {
+  0% { box-shadow: inset 0 0 0 0 transparent; }
+  20% { box-shadow: inset 0 0 36px 4px color-mix(in srgb, var(--jz-cyan) 55%, transparent); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+/* The closing fade to the page's black at 5.65 s, set by the shared clock (never an animation delay, which reduced
+   motion would cut to the start). */
+.jz-show-out {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--screen-edge);
+  opacity: 0;
+  transition: opacity 350ms linear;
+}
+.jz-show-out[data-on] {
+  opacity: 1;
+}
+
+/* The lineup: the room line, the rule, the cards in two columns (three on a tablet or computer), the next round. */
+.jz-show-lineup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-12);
+  padding: 0 var(--jz-space-16);
+}
+.jz-show-lineup-head {
+  text-align: center;
+  max-width: 100%;
+}
+.jz-show-lineup-rule {
+  width: calc(var(--lineup-cols) * var(--lineup-card-w) + (var(--lineup-cols) - 1) * var(--jz-space-8));
+  max-width: 100%;
+}
+.jz-show-lineup-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lineup-cols), var(--lineup-card-w));
+  gap: var(--jz-space-8);
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No arc and no flash (the gallery's reduced motion: fades only). */
+  .jz-show-screen .jz-card-arc,
+  .jz-show-edge {
+    display: none;
+  }
+}
