@@ -166,6 +166,10 @@ import type { SubmitMeta } from "@/puzzles/types";
 import { nearMiss } from "@/lib/duel/nearMiss";
 import { lookColumnsPresent, PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ghostQuietFrom, setRaceGhostQuietFrom, setRaceGhostSkins, startRaceGhosts } from "@/lib/duel/raceGhosts";
+import { liveDark } from "@/lib/live/finalRound";
+import { liveScoreMax } from "@/lib/live/packet";
+import type { RaceFeedInput } from "@/lib/live/raceFeed";
+import { useRaceFeed } from "@/lib/live/useRaceFeed";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
 import { awardRoundsFor } from "@/lib/duel/awardRounds";
 import { roomInvite } from "@/lib/duel/roomLink";
@@ -535,7 +539,8 @@ function DuelScreen() {
   }, [playing]);
   // Racing's ghost cars (display only, raceGhosts.ts): the room's broadcast channel, joined only while a Racing round
   // is on screen (intro to reveal); nothing from it reaches the sim, the log or the score.
-  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") ? round : null;
+  // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
+  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
     if (ghostRound === null || !duel || !me) return;
@@ -560,6 +565,23 @@ function DuelScreen() {
       live = false;
     };
   }, [ghostRound, duel?.id]);
+  // The race strip's racers (stage 3 PR 2, src/lib/live/raceFeed.ts): every arcade game in a room, while it plays; your own
+  // live score and the others' from the room's live channel, at the room's budget. In the final round your own dot alone.
+  const raceInput: RaceFeedInput | null =
+    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && phaseStart !== null
+      ? {
+          roomId: duel.id,
+          round,
+          roundCount: duel.round_count ?? TOTAL_ROUNDS,
+          me: { key: String(mySlot), colour: PLAYER_COLOURS[looks.get(mySlot)?.colour ?? 0]?.hex ?? "#C9CCD6" },
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: PLAYER_COLOURS[looks.get(p.player_slot)?.colour ?? 0]?.hex ?? "#C9CCD6" })),
+          scoreMax: liveScoreMax(puzzle.type),
+          roundStartMs: phaseStart,
+          roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle),
+          quietFromMs: ratedMatchId ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null,
+        }
+      : null;
+  useRaceFeed(raceInput);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
   const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;

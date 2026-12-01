@@ -13,6 +13,8 @@ import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+
 import {
   inputAt,
   MAX_CATCH_UP_TICKS,
@@ -102,6 +104,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<WhackState>(whackGame.init(seed));
+  // The running score for the room's race strip and the score bug (stage 3 PR 2): read only, published once a second while asked.
+  useLiveScorePublisher(() => whackGame.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
