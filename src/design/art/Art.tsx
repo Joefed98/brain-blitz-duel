@@ -30,6 +30,7 @@ import {
   type TrophyKind,
 } from "./markup";
 import { EMBLEM_ART_BOX, emblemRender } from "./rewardArt";
+import { medalRender, trophyRender } from "./trophyArt";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -48,6 +49,19 @@ function ArtSvg({ box, width, markup }: { box: Box; width: number; markup: strin
       focusable="false"
       dangerouslySetInnerHTML={inner}
     />
+  );
+}
+
+/**
+ * A Blender render (S5 lane E, PR C) in the same box and at the same size as the approved drawing it stands in for, so
+ * nothing in the layout moves: the render is the image of exactly that box.
+ */
+function RenderSvg({ box, width, href, mark }: { box: Box; width: number; href: string; mark: string }) {
+  const height = Math.round(((width * box.h) / box.w) * 10) / 10;
+  return (
+    <svg width={width} height={height} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} aria-hidden="true" focusable="false" {...{ [mark]: "" }}>
+      <image href={href} x={box.x} y={box.y} width={box.w} height={box.h} preserveAspectRatio="none" />
+    </svg>
   );
 }
 
@@ -147,7 +161,9 @@ export function Emblem({
 /** The medal art alone (no number, DESIGN.md section 5): `size` px wide, 7/6 as tall. */
 export function MedalArt({ metal, size }: { metal: MedalMetal; size: number }) {
   const pfx = usePrefix();
-  const markup = useMemo(() => defs(pfx) + medal(pfx, metal), [pfx, metal]);
+  const render = medalRender(metal);
+  const markup = useMemo(() => (render ? "" : defs(pfx) + medal(pfx, metal)), [pfx, metal, render]);
+  if (render) return <RenderSvg box={MEDAL_BOX} width={size} href={render} mark="data-medal-render" />;
   return <ArtSvg box={MEDAL_BOX} width={size} markup={markup} />;
 }
 
@@ -174,10 +190,15 @@ export function Trophy({
 }) {
   const pfx = usePrefix();
   const { metal, level } = TROPHY_LEVEL[kind];
-  const markup = useMemo(() => defs(pfx) + trophy(pfx, metal, level), [pfx, metal, level]);
+  const render = trophyRender(kind);
+  const markup = useMemo(() => (render ? "" : defs(pfx) + trophy(pfx, metal, level)), [pfx, metal, level, render]);
   return (
     <span data-jz="trophy" data-kind={kind} role="img" aria-label={label ?? TROPHY_NAMES[kind]} className={`jz-art${className ? ` ${className}` : ""}`}>
-      <ArtSvg box={TROPHY_BOX[kind]} width={size} markup={markup} />
+      {render ? (
+        <RenderSvg box={TROPHY_BOX[kind]} width={size} href={render} mark="data-trophy-render" />
+      ) : (
+        <ArtSvg box={TROPHY_BOX[kind]} width={size} markup={markup} />
+      )}
     </span>
   );
 }

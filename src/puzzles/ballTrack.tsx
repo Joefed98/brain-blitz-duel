@@ -47,6 +47,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { hudInWorld } from "@/lib/arcade/hudPlacement";
@@ -89,6 +90,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const board = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const state = useRef<BtState>(game.init(seed));
+  // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
+  useLiveScorePublisher(() => game.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<BtCheckpoint[]>([]);
   const queue = useRef<Omit<ArcadeInputEvent, "t">[]>([]);

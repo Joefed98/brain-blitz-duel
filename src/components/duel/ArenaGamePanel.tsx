@@ -19,7 +19,7 @@ import { SCHEME_LABEL, SCHEME_NOTE, schemesFor, setSchemeFor, useControlScheme, 
 import { BoardKeys } from "@/components/puzzles/KeyCursor";
 import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
-import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
+import { ScorePlaceContext } from "@/components/frame/ScoreBug";
 import { ARENA_HUD_IN_PANEL } from "@/lib/gameFrame/arena";
 
 import { useFrameGoal } from "./GameFrame";
@@ -98,13 +98,23 @@ export function ArenaGamePanel({
   ) : null;
   const timerNode = panelsHidden ? null : timerBody;
   const focusTimerNode = panelsHidden && focusTimer && timerBody ? createPortal(timerBody, focusTimer) : null;
+  // The score bug (stage 2a PR 2): the score block draws in its panel size here.
+  const panelScore = <ScorePlaceContext.Provider value="panel">{score}</ScorePlaceContext.Provider>;
   const scoreNode = (
     <div className="arena-game-score">
       {opponent ? <span className="game-frame-avatar">{opponent}</span> : null}
-      {score}
+      {panelScore}
       {type ? <GameStars type={type} withBest={!practice} /> : null}
     </div>
   );
+  // The Cabinet's score card: the bug first (the big number), then the timer, then the opponent and the stars.
+  const cabinetExtras =
+    opponent || type ? (
+      <div data-cab-extras className="arena-game-score">
+        {opponent ? <span className="game-frame-avatar">{opponent}</span> : null}
+        {type ? <GameStars type={type} withBest={!practice} /> : null}
+      </div>
+    ) : null;
   const goalNode = goal ? (
     <p data-arena-goal className="arena-game-goal">
       {goal}
@@ -122,9 +132,9 @@ export function ArenaGamePanel({
         </section>
         <section data-cab-score className="cab-card cab-score" aria-label="Score">
           <span className="cab-caption">Score</span>
-          {arcade ? <LiveRunScore /> : null}
+          {panelScore}
           {timerNode}
-          {scoreNode}
+          {cabinetExtras}
         </section>
         <BoardStatus className="cab-card arena-game-status" caption="This run" hud />
       </div>
@@ -156,9 +166,9 @@ export function ArenaGamePanel({
         </section>
         <section data-cab-score className="cab-card cab-score" aria-label="Score">
           <span className="cab-caption">Score</span>
-          {arcade ? <LiveRunScore /> : null}
+          {panelScore}
           {timerNode}
-          {scoreNode}
+          {cabinetExtras}
           <BoardStatus className="cab-status" caption="This run" hud />
         </section>
         {focusTimerNode}
@@ -211,30 +221,6 @@ function useFocusTimerMount(on: boolean): HTMLElement | null {
     return () => cancelAnimationFrame(frame);
   }, [on]);
   return node;
-}
-
-/**
- * The Cabinet's big score: this run's own running score, the sim's (published by the arcade stage once a second while
- * something asks, src/lib/rated/liveScore.ts). Display only; read, never written back. A dash until the first reading.
- */
-function LiveRunScore() {
-  const [value, setValue] = useState<number | null>(null);
-  useEffect(() => {
-    const release = wantLiveScore();
-    const id = setInterval(() => {
-      const next = readLiveScore();
-      setValue((prev) => (prev === next ? prev : next));
-    }, 250);
-    return () => {
-      clearInterval(id);
-      release();
-    };
-  }, []);
-  return (
-    <span data-cab-run-score className="cab-run-score" aria-hidden="true">
-      {value ?? "0"}
-    </span>
-  );
 }
 
 /** The scheme chooser (the game menu and the controls tab): only where a game offers more than one. */

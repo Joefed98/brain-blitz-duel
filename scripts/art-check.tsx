@@ -30,6 +30,8 @@ import * as H from "../src/lib/arcade/hero.renderer";
 import { Medal } from "../src/design/components/Medal";
 import { Badge, Emblem, Trophy } from "../src/design/art";
 import { drawNinja } from "../src/lib/arcade/ricochetNinja.renderer";
+// Changed with Joe's approval, 29 Nov 2026 (S5 PR C): the render lookups the two assertions below accept.
+import { medalRender, trophyRender } from "../src/design/art/trophyArt";
 
 let passes = 0;
 const fails: string[] = [];
@@ -318,7 +320,8 @@ if (record) {
 /* 6. Medal and the art components */
 for (const [place, metal] of [[1, "gold"], [2, "silver"], [3, "bronze"]] as const) {
   const html = renderToStaticMarkup(<Medal place={place} />);
-  ok(html.includes("<svg") && html.includes(`--jz-metal-${metal}-1`), `Medal ${place} does not draw the ${metal} medal art`);
+  // Changed with Joe's approval, 29 Nov 2026 (S5 PR C): the medal art is the approved drawing or its Blender render.
+  ok(html.includes("<svg") && (html.includes(`--jz-metal-${metal}-1`) || html.includes(medalRender(metal) ?? "\0")), `Medal ${place} does not draw the ${metal} medal art`);
   ok(!/>\s*\d\s*</.test(html), `Medal ${place} shows a number on the art`);
   ok(/role="img"/.test(html) && html.includes(`aria-label="${place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}"`), `Medal ${place} has no accessible label`);
   for (const [size, px] of [["s", 22], ["m", 36], ["l", 64]] as const)
@@ -329,7 +332,8 @@ ok(/>4</.test(renderToStaticMarkup(<Medal place={4} />)), "4th lost its number")
 ok(renderToStaticMarkup(<Emblem tier="volt" division={2} size={28} />).includes('aria-label="Volt II"'), "the emblem's label");
 ok(renderToStaticMarkup(<Emblem tier="lightning" rank={37} size={150} />).includes("#<!-- -->37") || renderToStaticMarkup(<Emblem tier="lightning" rank={37} size={150} />).includes("#37"), "Lightning shows no rank");
 ok(renderToStaticMarkup(<Badge kind="founder" player={42} />).includes("#0042"), "the founder badge's number is not data");
-ok(renderToStaticMarkup(<Trophy kind="championship" />).includes("CHAMPION"), "the championship trophy's plate");
+// Changed with Joe's approval, 29 Nov 2026 (S5 PR C): the plate is in the approved drawing's markup or in its Blender render.
+ok(renderToStaticMarkup(<Trophy kind="championship" />).includes("CHAMPION") || renderToStaticMarkup(<Trophy kind="championship" />).includes(trophyRender("championship") ?? "\0"), "the championship trophy's plate");
 
 // An unchanged ArtSvg re-rendered (a room or game clock tick) changes nothing in the DOM.
 {

@@ -83,6 +83,8 @@
   --jz-level-easy: #2FD27A;
   --jz-level-normal: #4C8DFF;
   --jz-level-hard: #FF9A3D;
+  /* The combo callouts' overheating level (lane C, 30 Nov 2026): the warm orange, an alias of the Hard level's. */
+  --jz-heat: var(--jz-level-hard);
   --jz-level-expert: #FF4D61;
   /* Shop rarities (wave 2, D1; docs/art/wave-2/README.md's ladder): Epic gold, Elite violet edge, Legendary diamond. */
   --jz-rarity-epic: #E2C07A;
