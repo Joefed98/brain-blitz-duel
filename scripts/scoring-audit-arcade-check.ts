@@ -71,7 +71,7 @@ section("1. rooms deal the new stamps; each keeps the previous stamp's play");
 // (lives, skyline-overhaul-check), so rooms and LIVE_BANDS now carry the stamp after the audit's; the audit's stamp still
 // replays and scores as proved below.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): High Rise deals skylineRev 12.
-const LATER_DEALT: Partial<Record<string, number>> = { skyline: 13 }; // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+const LATER_DEALT: Partial<Record<string, number>> = { skyline: 13 }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 for (const g of AUDIT_GAMES) {
   const want = LATER_DEALT[g.type] ?? g.rev;
   for (let k = 0; k < 5; k++) {

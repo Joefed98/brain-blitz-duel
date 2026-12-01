@@ -37,7 +37,7 @@ import {
   SKYLINE_REV_LIVES,
   SKYLINE_STD_SPEC_V11,
   SKYLINE_STD_SPEC_V12,
-  SKYLINE_STD_SPEC_V13, // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+  SKYLINE_STD_SPEC_V13, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   SKYLINE_V12_BAND_CURVE,
   SKYLINE_V12_FLOORS_FULL_AT,
   SKYLINE_V12_GOLD_FULL_AT,
@@ -118,7 +118,7 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
     for (let n = 0; n < 6; n++) {
       const recorded = JSON.parse(fixture.runs.find((r) => r.level === level && r.n === n)!.puzzle) as PuzzleData;
       const now = dealAt("skyline", level, n);
-      // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13): rooms deal skylineRev 13 on the same proved seed.
+      // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): rooms deal skylineRev 13 on the same proved seed.
       const want = { ...asRev(recorded, SKYLINE_REV_FLOORS + 1), seed: skylineDealSeedV12(level, loose(recorded).seed) };
       if (JSON.stringify(now) === JSON.stringify(want) && puzzleLevel(now) === level) same++;
       const prev = pinSkylinePreCount(true);
@@ -137,7 +137,7 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
   } finally {
     pinSkylinePreLives(prev);
   }
-  ok(loose(dealAt("skyline", "normal", 0)).skylineRev === SKYLINE_REV_FLOORS + 1, "the pins restore: the live deal is skylineRev 13"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(loose(dealAt("skyline", "normal", 0)).skylineRev === SKYLINE_REV_FLOORS + 1, "the pins restore: the live deal is skylineRev 13"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   const keys = Object.keys(DEAL_PINS);
   ok(keys.indexOf("skylinePreCount") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.skylinePreCount.texts === false, "skylinePreCount is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
 }
@@ -223,9 +223,9 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
   const how = (key: string) => SKYLINE_STD_SPEC_V12.parts.find((p) => p.key === key)!.how ?? "";
   ok(how("core").includes("45 floors") && how("perfects").includes("24 perfect drops") && how("streak").includes("5 in a row") && how("gold").includes("2 of the 5 gold blocks"), "the parts' words say 45 floors, 24 perfect drops, 5 in a row and 2 of the 5 gold blocks");
   ok(!/61|\b30\b/.test(how("core") + how("perfects")), "never 61 (or the first cut's 30)");
-  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V13, "LIVE_BANDS lists skylineRev 13, skylineRev 12's curve and skylineRev 13's spec"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V13, "LIVE_BANDS lists skylineRev 13, skylineRev 12's curve and skylineRev 13's spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   ok(JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("45") && JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("140"), "the live curve ends at 140 on 45 floors");
-  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V13, "the standard's spec is the dealt stamp's, skylineRev 13's"); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V13, "the standard's spec is the dealt stamp's, skylineRev 13's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   const help = liveStdHelp("skyline");
   ok(help.includes("45 floors") && help.includes("24 perfect drops") && help.includes("5 in a row") && help.includes("of the 5 gold blocks") && !help.includes("61"), `the "?" help says 45, 24, 5 and 2 (${help.slice(0, 160)}…)`);
 }
@@ -244,7 +244,7 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
 }
 
 /* 7. Practice bests start fresh. */
-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=13, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(/skylineRev=13\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=13, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 
 console.log(`skyline-rev12-check: ${passes} passed, ${failures} failed`);
 if (failures > 0) {

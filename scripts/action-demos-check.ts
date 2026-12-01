@@ -43,7 +43,7 @@ class Surface {
 Object.defineProperty(globalThis, "OffscreenCanvas", { configurable: true, value: Surface });
 if (typeof (globalThis as { Path2D?: unknown }).Path2D === "undefined") Object.defineProperty(globalThis, "Path2D", { configurable: true, value: NapiPath2D });
 
-// Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's skylineRev 13): High Rise's demo stays on skylineRev 12 until the final pass
+// Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): High Rise's demo stays on skylineRev 12 until the final pass
 // re-records it on 13 (Joe, 29 Nov 2026: intro demos keep working), so this check deals High Rise with its Overcharge era
 // pinned (skylinePreOvercharge): the intro example, the stamp and the save path are skylineRev 12's.
 {

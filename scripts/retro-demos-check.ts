@@ -36,7 +36,7 @@ const fixture = JSON.parse(readFileSync(FIXTURE_PATH, "utf8")) as RetroDemoFixtu
 ok(fixture.demos.map((d) => d.type).join() === RETRO_DEMO_GAMES.join(), `one demo for each Retro game, in order (${fixture.demos.map((d) => d.type).join()})`);
 
 const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-// Proposed by lane C for Joe's approval, 29 Nov 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
+// Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
 const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge" };
