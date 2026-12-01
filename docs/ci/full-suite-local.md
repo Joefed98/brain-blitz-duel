@@ -143,11 +143,14 @@ when you need the PC for something else.
 
 ## Small machines (under 12 GB): a 6 GB WSL
 
-*Added 1 Dec 2026.* About a dozen of the 56 browser checks start their own `vite dev` server (all of `bottom-clearance-check`,
-`arcade-play-check`, `arcade-device-bottom-check`, `arcade-fill-check`, `arcade-lowend-check`, `replay-play-check`,
-`app-shell-check`, `play-tab-shift-check`, `room-e2e-check`, `nav-check` and the others of `play21`); the rest run vite
-in the check's own process on a small stand-in (theme, no-wrap, goal-line, demo-intro …), or build the app once
-(`standard-live-check`, `offline-check`).
+*Added 1 Dec 2026.* Which checks start a server of their own (found by reading every browser check and what it imports):
+
+| Kind | Checks (shards) | Small-machine handling |
+| --- | --- | --- |
+| `npx vite dev` of the app itself: the real server, with the real TanStack Start plugins (the memory problem) | `bottom-clearance-check` (play6–play13), `arcade-play-check` (play1–play5; `arcade-play-desktop-check`, play24–play25, runs it), `arcade-device-bottom-check` (play1, 2, 7–10, 19, 20), `arcade-fill-check` (play11–13), `replay-play-check` and `arcade-lowend-check` (play5), `play-tab-shift-check` (play13), `app-shell-check` (play15), `room-e2e-check` (play18), and in play21 `nav-check`, `account-flow-check`, `chat-report-check`, `transitions-check`, `pattern-overhaul-iceslide-levels-check` | the guard: heap limit, lean config, restart and hold |
+| vite inside the check's own process, `configFile: false` with only React and Tailwind and the network edge stubbed (a small graph) | `theme-check`, `no-wrap-check` (the 17 `play-theme-*` / `play-nowrap-*` shards), `screen-bottom-check`, `touch-highlight-check`, `arcade-room-practice-check`, `demo-intro-check`, `goal-line-check`, `arena-world-check`, `desktop-layout-check` and others (play3, 4, 6–8, 11, 14, 15, 17–19, 21–25) | none needed: no TanStack Start, none of the cache |
+| `vite build`, then the built server | `standard-live-check` (play9), `offline-check` (play20) | none (a one-off build; the heap limit above applies to it) |
+| no server | the rest (play12's `chat-notice-check`, `share-check`, `room-16-check` …) | not applicable |
 
 **What went wrong on a 6 GB machine** (reproduced here with `bottom-clearance-check` part 1/8 in a 6 GB memory cgroup):
 the dev server grew to **5.3 GB** within a minute of the check's first games and the Linux out-of-memory killer ended it.

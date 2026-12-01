@@ -388,6 +388,18 @@ const hasAssertionLine = (output = "") => /^\s*(?:PASS|FAIL|ok|✓|✔|✅|❌)\
 
 // Test only (docs/ci/full-suite-local.md does not mention it): pretend that one check timed out with no output, to
 // exercise the re-run path without waiting five minutes for a real timeout.
+// --pretend-server-stop <check entry> (test only too): the same for the small-machine rule: that check "did not pass" in a
+// shard whose dev server "was stopped and restarted", so the guard's re-run path runs without a real crash.
+const pretendStop = opt("pretend-server-stop");
+if (pretendStop)
+  for (const [shard, results] of firstResults) {
+    const r = results.find((x) => x.file === pretendStop);
+    if (r) {
+      r.status = "fail";
+      r.output = "";
+      serverRestarts.set(shard, [...(serverRestarts.get(shard) ?? []), "(pretended) DEV SERVER STOPPED"]);
+    }
+  }
 const pretend = opt("pretend-timeout");
 if (pretend)
   for (const results of firstResults.values()) {
