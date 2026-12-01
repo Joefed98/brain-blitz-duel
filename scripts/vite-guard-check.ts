@@ -10,7 +10,10 @@
  *     HELD and answered by the new server (never refused), and guard.log says so;
  *  4. past JOULZ_VITE_RESTARTS the guard gives up, exits and the port is refused;
  *  5. SIGTERM stops vite and the guard and frees the port, as a check's own proc.kill() does;
- *  6. the npx shim turns `npx vite dev …` into the guard and passes every other call to the real npx.
+ *  6. the npx shim turns `npx vite dev …` into the guard and passes every other call to the real npx;
+ *  7. the lean config: vite is started with `--config <wrapper>`, which loads the project's own config (an object or a
+ *     function) and drops TanStack Start's import-protection plugins however deeply they nest, and nothing else; it is
+ *     left out when JOULZ_VITE_LEAN=off or the check names its own --config; guard.log says what it did.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -37,7 +40,9 @@ writeFileSync(
   `const http = require("node:http");
 const a = process.argv; const port = Number(a[a.indexOf("--port") + 1]);
 const startDelay = Number(process.env.FAKE_START_DELAY_MS || 0);
-setTimeout(() => http.createServer((req, res) => { res.setHeader("connection", "close"); res.end(JSON.stringify({ pid: process.pid, port, args: a.slice(2), nodeOptions: process.env.NODE_OPTIONS || "" })); }).listen(port, "127.0.0.1"), startDelay);`,
+const cfgAt = a.indexOf("--config");
+const loadConfig = cfgAt >= 0 && a[cfgAt + 1].includes("lean-vite.config") ? import(a[cfgAt + 1]).then((m) => m.default({ command: "serve", mode: "development" })) : Promise.resolve();
+loadConfig.then(() => setTimeout(() => http.createServer((req, res) => { res.setHeader("connection", "close"); res.end(JSON.stringify({ pid: process.pid, port, args: a.slice(2), nodeOptions: process.env.NODE_OPTIONS || "" })); }).listen(port, "127.0.0.1"), startDelay));`,
 );
 
 async function freePort(): Promise<number> {
@@ -75,9 +80,10 @@ const alive = (pid: number) => {
     return false;
   }
 };
-function startGuard(port: number, env: Record<string, string>, extra: string[] = []): ChildProcess {
+function startGuard(port: number, env: Record<string, string>, extra: string[] = [], cwd?: string): ChildProcess {
   return spawn("node", [GUARD, fakeVite, "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort", ...extra], {
     stdio: "ignore",
+    cwd: cwd ?? dir, // a folder with no vite config unless the test brings one (the real config is never loaded here)
     env: { ...process.env, DUELZ_DEV_SERVER_LOG_DIR: logDir, ...env },
   });
 }
@@ -197,6 +203,72 @@ try {
     check(typeof (await ask(port, 2000)) === "string", "and the port is refused afterwards");
     const v = spawnSync("npx", ["--version"], { env, encoding: "utf8" });
     check(v.status === 0 && /^\d+\.\d+\.\d+/.test(v.stdout.trim()), `any other npx call reaches the real npx (npx --version: ${v.stdout.trim() || v.stderr.trim()})`);
+  }
+
+  // 7: the lean config
+  {
+    const project = join(dir, "lean-project");
+    mkdirSync(project, { recursive: true });
+    // A project config like the real one: a function returning plugins, some nested, among them the two to drop.
+    writeFileSync(
+      join(project, "vite.config.mjs"),
+      `export default async ({ command }) => ({
+  server: { marker: command },
+  plugins: [{ name: "keep-1" }, [{ name: "tanstack-start-core:import-protection" }, [{ name: "keep-2" }, { name: "tanstack-start-core:import-protection-transform-cache" }]], false, null, { name: "keep-3" }],
+});`,
+    );
+    const port = await freePort();
+    rmSync(join(logDir, "guard.log"), { force: true });
+    const g = startGuard(port, { JOULZ_VITE_HEAP_MB: "3072" }, [], project);
+    const a = await until(async () => {
+      const r = await ask(port, 2000);
+      return typeof r === "string" ? false : r;
+    }, 20000);
+    const at = a ? a.args.indexOf("--config") : -1;
+    check(a !== false && at >= 0, "vite is started with --config <wrapper> when the project has a config");
+    if (a && at >= 0) {
+      const wrapper = a.args[at + 1]!;
+      check(existsSync(wrapper) && readFileSync(wrapper, "utf8").includes(join(project, "vite.config.mjs")), "the wrapper loads the project's own config file");
+      const mod = await import(wrapper);
+      const cfg = await mod.default({ command: "serve", mode: "development" });
+      const names = JSON.stringify(cfg.plugins);
+      check(!names.includes("import-protection"), "both import-protection plugins are gone, however deeply they nest");
+      check(names.includes("keep-1") && names.includes("keep-2") && names.includes("keep-3"), "every other plugin is kept, nested or not");
+      check(cfg.server.marker === "serve", "the rest of the config, and the arguments it is called with, are passed through");
+    }
+    await until(async () => (/lean dev server: import protection off \(dropped 2:/.test(guardLog()) ? true : false), 5000);
+    check(/lean dev server: import protection off \(dropped 2: tanstack-start-core:import-protection, tanstack-start-core:import-protection-transform-cache\)/.test(guardLog()), "guard.log says the two plugins were dropped");
+    g.kill("SIGTERM");
+    await sleep(500);
+
+    const portOff = await freePort();
+    const gOff = startGuard(portOff, { JOULZ_VITE_LEAN: "off" }, [], project);
+    const off = await until(async () => {
+      const r = await ask(portOff, 2000);
+      return typeof r === "string" ? false : r;
+    }, 20000);
+    check(off !== false && !off.args.includes("--config"), "JOULZ_VITE_LEAN=off: vite gets no wrapper");
+    gOff.kill("SIGTERM");
+    await sleep(500);
+
+    const portOwn = await freePort();
+    const gOwn = startGuard(portOwn, {}, ["--config", "mine.config.ts"], project);
+    const own = await until(async () => {
+      const r = await ask(portOwn, 2000);
+      return typeof r === "string" ? false : r;
+    }, 20000);
+    check(own !== false && own.args.filter((x) => x === "--config").length === 1 && own.args.includes("mine.config.ts"), "a check that names its own --config keeps it, with no wrapper");
+    gOwn.kill("SIGTERM");
+
+    const portNone = await freePort();
+    const gNone = startGuard(portNone, {}, [], dir); // a folder with no vite config
+    const none = await until(async () => {
+      const r = await ask(portNone, 2000);
+      return typeof r === "string" ? false : r;
+    }, 20000);
+    check(none !== false && !none.args.includes("--config"), "no project config: no wrapper");
+    gNone.kill("SIGTERM");
+    await sleep(500);
   }
 } finally {
   spawnSync("pkill", ["-f", dir]);

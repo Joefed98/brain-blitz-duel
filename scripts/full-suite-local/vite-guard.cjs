@@ -11,8 +11,14 @@
  * fails with ERR_CONNECTION_REFUSED. So the guard
  *   1. caps the server's heap limit (JOULZ_VITE_HEAP_MB), whatever --max-old-space-size the check asked for, so V8
  *      collects before the machine runs out;
- *   2. owns the port the check uses and passes every connection through, byte for byte, to vite on a private port;
- *   3. if vite stops without being asked to (killed for memory, a fatal heap error), starts it again on the same
+ *   2. starts the project's own vite config WITHOUT TanStack Start's two import-protection plugins (a generated wrapper
+ *      config, --config; the repo's files are not touched): their transform cache parses every module with Babel and
+ *      keeps the whole syntax tree for the life of the server, about 1.7 GB of the 3 GB a dev server held after the
+ *      first few games (measured with V8's sampling heap profiler, 1 Dec 2026; a server that skips them held about
+ *      2 GB). What they do is refuse a client import of a server file, which the production build (`bun run build`, the
+ *      CI build job) refuses just the same and no check here asserts; JOULZ_VITE_LEAN=off keeps them;
+ *   3. owns the port the check uses and passes every connection through, byte for byte, to vite on a private port;
+ *   4. if vite stops without being asked to (killed for memory, a fatal heap error), starts it again on the same
  *      private port and HOLDS new connections until it answers, so the check's next page load waits instead of being
  *      refused; and it writes one line about it to $DUELZ_DEV_SERVER_LOG_DIR/guard.log, which the runner reports
  *      (and uses for its one infrastructure re-run).
@@ -20,7 +26,8 @@
  * takes vite and the guard together.
  *
  * Environment: JOULZ_VITE_HEAP_MB (the heap cap; none set: no cap), JOULZ_VITE_RESTARTS (restarts allowed per server,
- * default 6), JOULZ_VITE_HOLD_S (how long a connection is held while vite restarts, default 240).
+ * default 6), JOULZ_VITE_HOLD_S (how long a connection is held while vite restarts, default 240), JOULZ_VITE_LEAN
+ * (on by default; "off" keeps the import-protection plugins).
  */
 "use strict";
 
@@ -91,6 +98,52 @@ function note(line) {
   }
 }
 
+// ---------------------------------------------------------------- the lean config
+const IMPORT_PROTECTION = /^tanstack-start-core:import-protection/;
+const CONFIG_NAMES = ["vite.config.ts", "vite.config.mts", "vite.config.js", "vite.config.mjs", "vite.config.cts", "vite.config.cjs"];
+
+/**
+ * The wrapper's source: the project's config, with every plugin whose name matches dropped (plugins nest in arrays).
+ * Exported as text so the check can load and run it against a stand-in config.
+ */
+function leanConfigSource(baseConfig, notePath) {
+  return `import { appendFileSync } from "node:fs";
+import base from ${JSON.stringify(baseConfig)};
+const DROP = ${IMPORT_PROTECTION.toString()};
+export default async (env) => {
+  const cfg = typeof base === "function" ? await base(env) : await base;
+  const dropped = [];
+  const walk = (list) => Array.isArray(list)
+    ? list.map(walk).filter((p) => p !== null)
+    : list && typeof list === "object" && typeof list.name === "string" && DROP.test(list.name) ? (dropped.push(list.name), null) : list;
+  const out = { ...cfg, plugins: walk(cfg.plugins) };
+  try { appendFileSync(${JSON.stringify(notePath)}, "dropped " + dropped.length + ": " + (dropped.join(", ") || "none") + "\\n"); } catch {}
+  return out;
+};
+`;
+}
+
+/** Writes the wrapper beside the guard's log and returns its path, or null when the check asked for its own config or there is none. */
+let leanNote = "";
+function writeLeanConfig() {
+  if (process.env.JOULZ_VITE_LEAN === "off") return null;
+  if (args.some((a) => a === "--config" || a === "-c" || a.startsWith("--config="))) return null;
+  const found = CONFIG_NAMES.map((n) => path.resolve(process.cwd(), n)).find((f) => fs.existsSync(f));
+  if (!found) return null;
+  const dir = logDir || require("node:os").tmpdir();
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `lean-vite.config-${publicPort}.mjs`);
+    leanNote = path.join(dir, `lean-vite-${publicPort}.note`);
+    fs.writeFileSync(leanNote, "");
+    fs.writeFileSync(file, leanConfigSource(found, leanNote));
+    return file;
+  } catch {
+    return null;
+  }
+}
+let leanFile = null;
+
 // ---------------------------------------------------------------- vite, and the private port it listens on
 let innerPort = 0;
 let child = null;
@@ -98,6 +151,7 @@ let ready = false;
 let stopping = false;
 let restarts = 0;
 let startedAt = 0;
+let leanReported = false;
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -115,7 +169,7 @@ function startVite() {
   startedAt = Date.now();
   child = spawn(
     process.execPath,
-    [viteBin, "dev", ...args, "--port", String(innerPort), "--host", "127.0.0.1", "--strictPort"],
+    [viteBin, "dev", ...(leanFile ? ["--config", leanFile] : []), ...args, "--port", String(innerPort), "--host", "127.0.0.1", "--strictPort"],
     { stdio: "ignore", env: { ...process.env, NODE_OPTIONS: nodeOptionsFor(process.env.JOULZ_GUARD_NODE_OPTIONS) } },
   );
   const mine = child;
@@ -143,6 +197,16 @@ function probe(mine) {
     s.destroy();
     if (mine !== child) return;
     ready = true;
+    if (!leanReported && leanFile) {
+      leanReported = true;
+      let said = "";
+      try {
+        said = fs.readFileSync(leanNote, "utf8").trim().split("\n").pop() || "";
+      } catch {
+        /* none */
+      }
+      note(said && !said.startsWith("dropped 0") ? `lean dev server: import protection off (${said})` : `lean dev server: NOT applied (${said || "the wrapper config did not run"}); vite runs with its full plugins`);
+    }
     if (restarts > 0) note(`vite answers again on its private port ${innerPort} (restart ${restarts}); ${held.length} held connection(s) released`);
     release();
   });
@@ -253,13 +317,14 @@ setInterval(() => {
     return;
   }
   innerPort = await freePort();
+  leanFile = writeLeanConfig();
   server.on("error", (e) => {
     // --strictPort: the check's port is taken, as vite itself would say
     note(`cannot listen on ${publicHost}:${publicPort}: ${e.message}`);
     finish(1);
   });
   server.listen(publicPort, publicHost, () => {
-    note(`guarding vite dev for ${publicHost}:${publicPort} (private port ${innerPort}, heap cap ${heapMb ? heapMb + " MB" : "none"}, ${maxRestarts} restart(s) allowed)`);
+    note(`guarding vite dev for ${publicHost}:${publicPort} (private port ${innerPort}, heap cap ${heapMb ? heapMb + " MB" : "none"}, lean config ${leanFile ? "on" : "off"}, ${maxRestarts} restart(s) allowed)`);
     startVite();
   });
 })();

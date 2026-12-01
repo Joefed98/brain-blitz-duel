@@ -223,7 +223,7 @@ function header(): string[] {
     `Depth:    ${depth}`,
     `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
     `Machine:  ${cpus().length} cores, ${Math.round(totalMb / 1024)} GB RAM${cgroupMb !== null && cgroupMb < totalMb ? `, limited to ${(cgroupMb / 1024).toFixed(1)} GB by its container` : ""}, kernel ${release()}`,
-    `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: a dev server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
+    `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: lean dev servers without TanStack Start's import-protection cache, a server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
     ...warnings.map((w) => `Note:     ${w}`),
   ];
 }
