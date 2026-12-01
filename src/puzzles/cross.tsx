@@ -47,6 +47,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 
 /** The intro still (3 Nov 2026): the dealt revision's own art at a fixed seed's first crossing, no placeholder panel. */
 function IntroExample() {
@@ -75,6 +76,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Lazily initialised: init proves every crossing's traffic, far too slow to run on every render.
   const state = useRef<CrossState>(null as unknown as CrossState);
   if (!state.current) state.current = crossGame.init(seed);
+  // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
+  useLiveScorePublisher(() => crossGame.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof crossCheckpoint>[]>([]);
   const pending = useRef<number[]>([]);

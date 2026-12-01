@@ -5,11 +5,16 @@
  * by the offline worker, so the offline screen has it too) and costing one small request, no script.
  * first-impressions-check proves the copies equal the approved files.
  *
+ * Since S5 PR C (29 Nov 2026) the picture is the pose's Blender render where there is one (`captainRender`, the same
+ * approved figure in the same box and proportions); the approved SVG stays in place and is drawn without it.
+ *
  * Only the approved poses exist: ready (arms at the sides), run and win (both arms up). The mockups' wave,
  * folded arms, head scratch, unplugged cable and spanner are not drawn yet; each screen uses the closest
  * approved pose (the wave screens `win`, the rest `ready`). Don't draw new poses here: new art comes from
  * the art canvas (docs/art/README.md).
  */
+import { captainRender } from "./trophyArt";
+
 export type CaptainPose = "ready" | "win";
 
 /** The approved files' public paths. */
@@ -28,7 +33,7 @@ const ASPECT = 240 / 180;
 export function Captain({ pose, size, className }: { pose: CaptainPose; size: number; className?: string }) {
   return (
     <img
-      src={CAPTAIN_ART[pose]}
+      src={captainRender(pose) ?? CAPTAIN_ART[pose]}
       alt=""
       aria-hidden="true"
       width={size}

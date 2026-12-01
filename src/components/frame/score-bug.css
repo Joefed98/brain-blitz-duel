@@ -1,0 +1,129 @@
+/*
+ * The score bug (stage 2a PR 2, 29 Nov 2026; Joe's design "F without the bolt"). No box, background or border, and no bolt.
+ *
+ *  - Left: a thin category-colour stripe (3 px, 26 px tall, --category-accent) before the game name and its sub-line, in the
+ *    gap the avatar's row already leaves, so the name keeps every pixel it had.
+ *  - Right: the live score as a large gold number (--jz-gold-ink; the Title score role .jz-score-m: Archivo 800, 120 % width,
+ *    tabular) with a very fine gold line under it (2 px, 58 px wide, track --jz-line) that fills towards 200 at the score's
+ *    share. A subtle tick on the number when it changes; with reduced motion no tick and the line steps.
+ *  - Where the canvas HUD already shows the score (or the game publishes none): the context in quiet text (Best n, the room's
+ *    place), no gold and no line. Nothing to show draws nothing.
+ *
+ * The block's box, its shrinking and its 4 px margin are game-frame.css's, as they were. Tokens only.
+ */
+[data-round-layout] .game-frame-titles {
+  position: relative;
+}
+[data-round-layout] .game-frame-titles::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 3px;
+  height: 26px;
+  border-radius: var(--jz-round);
+  background: var(--category-accent);
+  transform: translateY(-50%);
+}
+
+.game-frame-score[data-score-bug] .game-frame-score-value {
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: var(--jz-weight-bold);
+  font-stretch: var(--jz-width-score);
+  letter-spacing: 0;
+  color: var(--jz-gold-ink);
+}
+/* The label ("Score") is for screen readers: the number says it. */
+.game-frame-score[data-score-bug] .game-frame-score-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.game-frame-score-line {
+  display: block;
+  width: 58px;
+  max-width: 100%;
+  height: 2px;
+  margin-top: 1px;
+  overflow: hidden;
+  border-radius: var(--jz-round);
+  background: var(--jz-line);
+}
+.game-frame-score-line-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--jz-gold-ink);
+  transform-origin: left center;
+  transition: transform 300ms var(--jz-ease-out);
+}
+.game-frame-score-line-fill[data-calm] {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-frame-score-line-fill {
+    transition: none;
+  }
+}
+
+/* The context: one quiet line (the caption role, text 2), the old note's 88 px cap and ellipsis. */
+.game-frame-score[data-score-bug] .game-frame-score-context {
+  max-width: 88px;
+  overflow: hidden;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+  color: var(--jz-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-frame-score[data-score-bug][data-score-empty] {
+  margin: 0;
+}
+
+/* The live number's tick: a small scale settling, transform only, 160 ms. None with reduced motion. */
+@keyframes frame-score-tick {
+  from {
+    transform: scale(var(--score-tick-from, 1.14));
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.game-frame-score-value[data-score-tick] {
+  display: inline-block;
+  transform-origin: right center;
+  animation: frame-score-tick 160ms var(--jz-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-frame-score-value[data-score-tick] {
+    animation: none;
+  }
+}
+
+/* The arena's panel (the Cabinet's score card, the single panel): the same treatment, the number large. */
+.game-frame-score[data-score-bug][data-score-place="panel"] {
+  align-items: flex-start;
+  margin: 0;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
+  --score-tick-from: 1.06;
+  font-size: 64px;
+  font-weight: var(--jz-weight-black);
+  line-height: 64px;
+  transform-origin: left center;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-line {
+  width: 160px;
+  height: 3px;
+  margin-top: 4px;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-context {
+  max-width: 200px;
+  font-size: 17px;
+  line-height: 22px;
+}
