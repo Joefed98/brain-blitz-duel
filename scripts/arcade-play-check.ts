@@ -410,9 +410,14 @@ async function main() {
   let restarts = 0;
   try {
     // Compile the app once, unmeasured, so the first game's load does not race the cold dev server.
+    // Changed with Joe's approval, 1 Dec 2026: warm what the first game's measured load loads (its ?game= intro, Ready and play screen), not just the catalogue tile.
     if (games.length)
-      await warmUp(browser, `${origin}/practice`, (page) =>
-        practiceGameButton(page, games[0]!, 180_000).then(() => undefined));
+      await warmUp(browser, practiceGameUrl(origin, games[0]!), async (page) => {
+        const ready = page.getByRole("button", { name: /^Ready/ });
+        await ready.waitFor({ timeout: 180_000 });
+        await ready.click();
+        await page.locator("[data-arcade-play] [data-game-stage]").first().waitFor({ timeout: 180_000 });
+      });
     for (const [index, game] of games.entries()) {
       // Changed with Joe's approval, 13 Nov 2026: past RESTART_RSS_MB, a fresh dev server, warmed (unmeasured) before this desktop game is played.
       const before = RESTART_BETWEEN_GAMES && index > 0 ? viteRssMb(proc) : null;

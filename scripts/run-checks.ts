@@ -23,6 +23,9 @@ import { readdirSync, writeFileSync } from "node:fs";
 const DEFAULT_TIMEOUT_MS = 300_000;
 const TIMEOUT_OVERRIDES: Record<string, number> = {
   "snip-check.ts": 1_800_000,
+  // Changed with Joe's approval, 1 Dec 2026: the Heave levels' bank section (every stored solution walked, the forward solver on a sample of each level)
+  // takes ~154 s of ~187 s on a 4-core machine and ~240 s of 298 s on a slow one.
+  "pattern-overhaul-push-levels-check.ts": 600_000,
   // 22 games × ~25 s each in headless Chromium, plus starting a dev server.
   "arcade-play-check.ts": 1_500_000,
   // The computer layout (31 Oct 2026): every arcade game at two desktop sizes (a half ~6 min); the layout's

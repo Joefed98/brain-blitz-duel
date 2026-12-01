@@ -555,7 +555,7 @@ function DuelScreen() {
       fetchRoomGameLooks(duel.id, "racing").then((looks) => {
         if (live) setRaceGhostSkins(Object.fromEntries(Object.entries(looks).map(([slot, look]) => [slot, look.skin])));
       }),
-    );
+    ).catch(() => undefined); // quietly: a failed read (or chunk) leaves the default paint, never an unhandled rejection (1 Dec 2026)
     return () => {
       live = false;
     };
