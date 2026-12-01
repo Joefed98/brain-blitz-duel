@@ -58,6 +58,8 @@
  *    background; reveal150 gains the backdrop (depth) and draws its stored score inside the inline dial in the verdict
  *    row (data-has-meter), its board byte-identical to main's (every cell radius as before); "podium", "final2",
  *    "lobby3" and "home" are byte-identical.
+ *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): only "standings" changed, by exactly the
+ *    winner card's block ([data-round-winner] and its wrapper) removed under the list; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.

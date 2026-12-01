@@ -188,11 +188,10 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
         })}
       </ul>
 
-      {extras ? (
+      {/* Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): no winner card under the list. */}
+      {extras?.next ? (
         <div className="flex shrink-0 flex-col gap-2">
-          {/* Stage 4 PR 4.5 drops the winner card once Joe approves its celebrations-check line (see #556). */}
-          <RoundWinnerCard round={round} extras={extras} looks={looks} />
-          {extras.next ? <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} /> : null}
+          <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} />
         </div>
       ) : null}
       <div className="min-h-0 flex-1" />
