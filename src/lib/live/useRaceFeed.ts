@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { checkOverride } from "@/lib/checkOverride";
 import { serverNow } from "@/lib/duel/clock";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 
@@ -42,7 +43,7 @@ export function useRaceFeed(input: RaceFeedInput | null): void {
 async function openerFor(): Promise<ChannelOpener | null> {
   if (typeof window === "undefined") return null;
   const automated = typeof navigator !== "undefined" && navigator.webdriver;
-  const allowed = !import.meta.env.PROD && (window as unknown as { __DUELZ_ALLOW_LIVE__?: boolean }).__DUELZ_ALLOW_LIVE__ === true;
+  const allowed = checkOverride<boolean>("__DUELZ_ALLOW_LIVE__") === true;
   if (automated && !allowed) return null;
   try {
     const { supabaseOpener } = await import("./liveChannel");

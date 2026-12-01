@@ -16,6 +16,7 @@ export type CheckOverrideName =
   | "__DUELZ_ALLOW_CHALLENGES__"
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_PRESENCE__"
+  | "__DUELZ_ALLOW_LIVE__"
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_RATED__"
   | "__DUELZ_ALLOW_SAFETY__"

@@ -10,8 +10,8 @@
  *      a seat not in the room, a score above the game's maximum, an older packet) never reach the strip; the final round opens
  *      no channel and shows your dot alone; a rated game's hidden final 20 % stops sending and clears the rivals; stop clears
  *      the strip, closes the channel, releases the score and leaves no timer.
- *   4. Wiring: every arcade screen publishes a live score (ArcadeCanvasStage or useLiveScorePublisher), the route feeds the
- *      strip only in a room's live arcade round for a player still in it, and nothing but Lane A's store is written.
+ *   4. Wiring: the route feeds the strip only in a room's live arcade round of a game that publishes its live score (Lane A's
+ *      LIVE_SCORE_GAMES; today all but Pull!, Tenfall and Bonk), for a player still in it; nothing but Lane A's store is written.
  */
 import { existsSync, readFileSync } from "node:fs";
 
@@ -220,22 +220,19 @@ const ROOM = "11111111-2222-4333-8444-555555555555";
 
 /* ------------------------------------------------------------------ 4. wiring */
 {
+  // The strip is fed only for a game whose stage publishes its live score: Lane A's LIVE_SCORE_GAMES, which score-bug-check
+  // proves against the stages. The arcade screens outside it draw no strip (no stuck dots). Today that is Tenfall, Bonk and
+  // Pull!: adding a publisher to them (and to the list) is a proposal for Joe and Lane A, since it also shows their live score
+  // in the score bug.
   const { ACTIVE_PUZZLE_TYPES, puzzleDef } = await import("../src/lib/duel/registry");
-  const mods = readFileSync("src/lib/duel/gameModules.ts", "utf8");
-  const silent: string[] = [];
-  let arcade = 0;
-  for (const t of ACTIVE_PUZZLE_TYPES as string[]) {
+  const { LIVE_SCORE_GAMES } = await import("../src/lib/gameFrame/scoreBug");
+  const outside = (ACTIVE_PUZZLE_TYPES as string[]).filter((t) => {
     const d = puzzleDef(t as never) as { category: string; arcadeRun?: unknown };
-    if (!(d.arcadeRun || d.category === "arcade")) continue;
-    arcade++;
-    const m = new RegExp(`\\b${t}\\s*:\\s*\\(\\)\\s*=>\\s*import\\(["']@/([^"']+)["']\\)`).exec(mods);
-    const path = m ? [`src/${m[1]}.tsx`, `src/${m[1]}.ts`].find((p) => existsSync(p)) : undefined;
-    const src = path ? readFileSync(path, "utf8") : "";
-    if (!/ArcadeCanvasStage|useLiveScorePublisher\(/.test(src)) silent.push(t);
-  }
-  check(arcade >= 30 && silent.length === 0, `every arcade screen publishes a live score (${arcade} screens${silent.length ? `; silent: ${silent.join(", ")}` : ""})`);
+    return (d.arcadeRun || d.category === "arcade") && !LIVE_SCORE_GAMES.has(t as never);
+  });
+  check(JSON.stringify(outside.sort()) === JSON.stringify(["clayshoot", "tendrop", "whack"]), `the arcade screens with no live score are exactly Pull!, Tenfall and Bonk (${outside.join(", ")})`);
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
-  check(/duel\?\.status === "in_progress" && me && me\.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType\(puzzle\.type\) && phaseStart !== null/.test(route), "the route feeds the strip only in a room's live arcade round, for a player still in it");
+  check(/duel\?\.status === "in_progress" && me && me\.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType\(puzzle\.type\) && LIVE_SCORE_GAMES\.has\(puzzle\.type\) && phaseStart !== null/.test(route), "the route feeds the strip only in a room's live arcade round of a game that publishes its score, for a player still in it");
   check(/scoreMax: liveScoreMax\(puzzle\.type\)/.test(route) && /quietFromMs: ratedMatchId \? ghostQuietFrom\(phaseStart, puzzleTimeLimitMs\(puzzle\)\) : null/.test(route), "each game's own maximum, and a rated game's hidden final 20 %");
   const feed = readFileSync("src/lib/live/raceFeed.ts", "utf8");
   check(/setRaceStripFeed\(racers \? \{ racers \} : null\)/.test(feed) && !/document\.|querySelector|className|style/.test(feed), "the feed writes only Lane A's store: no markup, class or style of its own");

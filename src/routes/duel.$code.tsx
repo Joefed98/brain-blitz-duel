@@ -167,6 +167,7 @@ import { nearMiss } from "@/lib/duel/nearMiss";
 import { lookColumnsPresent, PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ghostQuietFrom, setRaceGhostQuietFrom, setRaceGhostSkins, startRaceGhosts } from "@/lib/duel/raceGhosts";
 import { liveDark } from "@/lib/live/finalRound";
+import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
@@ -565,12 +566,13 @@ function DuelScreen() {
       live = false;
     };
   }, [ghostRound, duel?.id]);
-  // The race strip's racers (stage 3 PR 2, src/lib/live/raceFeed.ts): every arcade game in a room, while it plays; your own
-  // live score and the others' from the room's live channel, at the room's budget. In the final round your own dot alone.
+  // The race strip's racers (stage 3 PR 2, src/lib/live/raceFeed.ts): every arcade game in a room whose stage publishes its live
+  // score (Lane A's LIVE_SCORE_GAMES), while it plays; your own live score and the others' from the room's live channel, at the
+  // room's budget. In the final round your own dot alone. A game that publishes nothing draws no strip rather than stuck dots.
   // A racer's dot in its player's colour (the wheel's first swatch if a look is missing; never a literal colour here).
   const racerColour = (index: number | undefined) => (PLAYER_COLOURS[index ?? 0] ?? PLAYER_COLOURS[0]!).hex;
   const raceInput: RaceFeedInput | null =
-    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && phaseStart !== null
+    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null
       ? {
           roomId: duel.id,
           round,
