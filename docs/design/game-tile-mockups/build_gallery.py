@@ -132,5 +132,5 @@ html = f'''<title>Joulz Tile Looks</title>
 </main>
 <script>{JS}</script>
 '''
-open(os.path.join(HERE, "gallery.html"), "w").write(html)
+open(os.path.join(HERE, "gallery_v1.html"), "w").write(html)
 print(len(html) // 1024, "KB")

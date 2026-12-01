@@ -99,9 +99,13 @@ def clay(it, m):
     o.location = P(it["cx"], it["cy"], it["z0"] + R * math.sin(math.radians(it["tilt"])) * 0.95 + 1.0)
     return o
 
-def build(game):
+EXTRA = {}   # role -> material, for render_b2
+HOOKS = {}   # kind -> function(item), for render_b2
+
+def build(game, items=None, pre=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _mats.clear()
+    if pre: pre()
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 8; sc.render.resolution_x = sc.render.resolution_y = 416
@@ -116,8 +120,8 @@ def build(game):
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); pl = bpy.context.active_object
     pl.data.materials.append(mat("plate", "#050915", 0, .95, 0))
     c = CAT[game]
-    for it in layout(game):
-        k, role = it["k"], it["role"]; m = role_mat(game, role)
+    for it in (items if items is not None else layout(game)):
+        k, role = it["k"], it["role"]; m = EXTRA[role] if role in EXTRA else role_mat(game, role)
         if k == "rrect": extrude(rrect_pts(it["x"], it["y"], it["w"], it["h"], it["r"]), it["z0"], it["t"], m)
         elif k == "circle": extrude(circ_pts(it["cx"], it["cy"], it["r"]), it["z0"], it["t"], m)
         elif k == "poly": extrude(it["pts"] if not isinstance(it["pts"], list) else it["pts"], it["z0"], it["t"], m)
@@ -140,6 +144,7 @@ def build(game):
             o.scale = (it["len"] * U, it["w"] * U, 1.8 * U); o.rotation_euler = (0, 0, -a); o.data.materials.append(m)
             bv = o.modifiers.new("b", "BEVEL"); bv.width = .02; bv.segments = 3
         elif k == "clay": clay(it, m)
+        elif k in HOOKS: HOOKS[k](it, m)
     # lights: a big soft key top-left, a cool rim, a category-tinted spot on the plate
     def area(name, loc, size, energy, colour):
         d = bpy.data.lights.new(name, "AREA"); d.size = size; d.energy = energy; d.color = colour[:3]
