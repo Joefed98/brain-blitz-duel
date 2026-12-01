@@ -60,6 +60,9 @@
  *    "lobby3" and "home" are byte-identical.
  *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): only "standings" changed, by exactly the
  *    winner card's block ([data-round-winner] and its wrapper) removed under the list; every other entry byte-identical.
+ *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4's harness line, in-progress rooms read "Round N of N+1"):
+ *    "reveal150" "Round 1 of 1" → "Round 1 of 2" (its label and aria-label) and "standings" "After round 2 of 2" →
+ *    "After round 2 of 3", re-recorded with --record-off; nothing else changed.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
