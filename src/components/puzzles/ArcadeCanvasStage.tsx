@@ -383,7 +383,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           // the painters read the flag for this draw only (hudPlacement.ts), so replays, reveals and checks are untouched.
           // With the HUD band cut (hudBands.ts), the success layer's frame effects follow the visible edge.
           const cut = hudCut(Boolean(arenaRef.current && ARENA_HUD_IN_PANEL) && !arenaPanelsHidden(), hudBandRef.current, worldH);
-          withHudInWorld((!(arenaRef.current && ARENA_HUD_IN_PANEL) || arenaPanelsHidden()) && !(propsRef.current.hudOutWhenTurned && rotatedRef.current), () => withArcadeFxInset(cut.top, cut.bottom, () => {
+          const outTurned = Boolean(propsRef.current.hudOutWhenTurned && rotatedRef.current); // Orbit turned: its HUD values go to the panel even with panels hidden
+          withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) && !outTurned || arenaPanelsHidden() && !outTurned, () => withArcadeFxInset(cut.top, cut.bottom, () => {
             if (propsRef.current.renderAtCanvasSize) {
               game.draw(ctx, state.current, size);
             } else {
