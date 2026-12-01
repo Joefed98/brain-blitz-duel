@@ -275,6 +275,15 @@
   --jz-dur-surge: 1000ms;
   --jz-current-strength: 0.14;
   --jz-current-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='white' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M0 20 L9 14 L15 19 L27 8 L33 13 L44 4 L51 10 L64 20'/%3E%3Cpath d='M0 52 L11 45 L18 50 L29 40 L36 46 L47 36 L55 42 L64 52'/%3E%3C/g%3E%3C/svg%3E");
+  /* The stage backdrop (stage 4 PR 4.1, to stage 8's spec of 30 Nov 2026; src/design/backdrop.css, StageBackdrop): the deep
+     navy top and bottom, the gold spotlight, the vignette, and the strengths of the players' side glows and the category
+     band. Text on it keeps the page tokens. */
+  --jz-stage-top: #0A1226;
+  --jz-stage-bottom: #060A16;
+  --jz-stage-spot: #E2C07A;
+  --jz-stage-vignette: rgb(0 0 0 / 0.45);
+  --jz-stage-glow: 0.24;
+  --jz-stage-band: 0.08;
 
   /* ------------------------------------------------ game art inside a page (S1, 27 Nov 2026; values unchanged) */
   /* A game's own art inside a skinned screen ([data-skin-off]: a reveal board, a replay) draws on the page tokens it
@@ -437,6 +446,13 @@
   --jz-light-good: #0B6F33;
   --jz-light-partial: #8A4A00;
   --jz-light-warn: #B81C33;
+  /* The stage backdrop in pale tones (never a white page). */
+  --jz-stage-top: #EEF1F8;
+  --jz-stage-bottom: #E4E8F2;
+  --jz-stage-spot: #C9A55A;
+  --jz-stage-vignette: rgb(140 150 180 / 0.18);
+  --jz-stage-glow: 0.3;
+  --jz-stage-band: 0.1;
 }
 /*
  * Game screens stay dark in every theme until step 4 restyles them (Joe, 14 Nov 2026): a game screen (PhoneShell's
@@ -495,5 +511,11 @@
   --jz-rarity-epic: #E2C07A;
   --jz-rarity-elite: #A99BFF;
   --jz-rarity-legendary: #AEEAF7;
+  --jz-stage-top: #0A1226;
+  --jz-stage-bottom: #060A16;
+  --jz-stage-spot: #E2C07A;
+  --jz-stage-vignette: rgb(0 0 0 / 0.45);
+  --jz-stage-glow: 0.24;
+  --jz-stage-band: 0.08;
   --screen-edge: #070709;
 }

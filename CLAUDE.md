@@ -3013,6 +3013,27 @@ outside the repo.
   tokens only) for P2's level slot; each game's "?" help has a help-only "Levels:" line saying what Easy, Hard and
   Expert change (`instructions.ts`, written after P2's #471; High Rise's and Roofbound's read their sims' tables). Checks: `<game>-ladder-check` for all sixteen (shared helpers `scripts/ladder-check-lib.ts`)
   and retro-levels-check. Moon Climb's widest poses reach past its hit box on every revision (an art issue for A3).
+- **Stage 4 PR 4.1: the reveal meter, LiveWord and StageBackdrop** (30 Nov 2026; display only, no stamps, no server
+  change; Joe's gallery v7, stage 8's backdrop spec). *The reveal meter* (`src/components/results/ArcMeter.tsx`, rules in
+  `src/lib/results/meter.ts`): a fine gold 270° arc on 0–200 drawn to the stored score round the reveal's own score
+  element (the one `data-reveal-score`), faint marks at 150 and 190, the ★ at 175 and 200 in practice (plain marks in
+  rooms and the Daily), the best as a cyan dashed mark (practice's best; a room's from `arcadeRoomBest`), and one line:
+  "N off a star" only from 165 to 174 in practice, "N off your best" within 10 elsewhere. Arcade reveals draw the full
+  arc (a room's folded reveal fits it down to 88 px so the chart keeps its height). **Puzzle answer reveals** draw it
+  inline (`ArcMeter inline`, 1 Dec 2026, Joe's hard rule that nothing makes a board smaller): a small dial in the verdict
+  row where the score line was, drawn out of the row's flow at its height (`data-has-meter`, the row keeping the score
+  line's 30 px minimum), its `StoredScore` number small inside (the `InArcMeter` context, "points" for screen readers),
+  so every answer board lays out exactly as before: answer-board-size-check (headless Chromium, ~5 min) measures every
+  active puzzle's room answer board and stage at 375×667 and 390×844 against main's
+  (`scripts/fixtures/answer-board-sizes-main.json`, recorded on main e295fed3 with `--record`). Static here: the charge,
+  tier words and bars arrive in PR 4.3. *LiveWord* (`@/design/components`): light runs
+  through the letters, then soft gold pulses, then rest (reduced motion: a fade; Battery saver: no crackle); its crackle
+  is lane C's `crackle.ts`; DESIGN.md hard rule 5's one named exception to "no gradient text". *StageBackdrop*
+  (`@/design/components`, `src/design/backdrop.css`, the six `--jz-stage-*` tokens): spotlight, depth and versus modes,
+  one warmth 0–1 easing over 450 ms (quarters under reduced motion and Battery saver, which also drops the vignette);
+  PhoneShell draws it inside `.screen-background` (so the home-bar strip stays on top): the spotlight from its `backdrop`
+  prop (round results 0.25, standings 0.3, set in the room route) and the depth on every answer reveal. Stage 8 reuses
+  both. results-meter-check (~1 s).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

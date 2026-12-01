@@ -70,3 +70,9 @@ export function recordArcadeRoomBest(type: string, score: number, key: string): 
   }
   return improved;
 }
+
+/** This device's room best for a game (the reveal meter's best mark, stage 4 PR 4.1), or null before its first. */
+export function arcadeRoomBest(type: string): number | null {
+  if (typeof window === "undefined") return null;
+  return read(type)?.best ?? null;
+}
