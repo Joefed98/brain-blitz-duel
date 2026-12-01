@@ -94,11 +94,25 @@ Some checks occasionally time out only because the computer was busy. So, once a
 
 * on a machine with **under 12 GB** (see "Small machines" below): a check that did **not pass** in a shard where a
   dev server **stopped and was restarted** gets **one** re-run, alone. The server was lost, not an assertion, and the
-  table says so.
+  table says so. *Approved by Joe, 1 Dec 2026.* A check that fails again on its re-run stays failed.
 
 Nothing else is ever re-run: a check that failed, or that timed out after printing a `FAIL` line, stays failed. The
 table says which checks were re-run and what the re-run gave ("timed out first (5.0 min), re-run alone: pass"). A check
 that fails again on its re-run stays failed.
+
+## Known failures (pre-existing; not caused by the runner)
+
+*Recorded 1 Dec 2026, for the merge captain's reading of Wednesday's run.* These two checks fail on the base commit
+`e295fed3` itself, with and without the small-machine settings and with the same numbers each time, so a `FAILED:` line
+naming only them (both in shard `play21`) is **pre-existing**, not something the run or the PR under test introduced.
+They are on Joe's clean-up list. If either one passes, or a **different** check fails, that is news: report it.
+
+| Check | What it reports on `e295fed3` |
+| --- | --- |
+| `battery-check.ts` | `FAIL parked: locked room arena (Waiting for other players): 1.8 rAF fps, 4.2 drawn fps … (at most 1.5 and 4)`. Every other line passes. |
+| `first-impressions-screens-check.ts` | `FAIL offline, play (…): Captain Joulz's picture loaded` at 390×844, 414×896 (home-screen app), 375×667 and desktop 1440×900: 4 of 425 screen checks. |
+
+A shard with only these two failing is not a reason to re-run it: the standing re-run rule never re-runs a plain failure.
 
 ## Options
 
