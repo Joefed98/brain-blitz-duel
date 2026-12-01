@@ -31,5 +31,21 @@ export default function resultsRowsScreens(): ThemeScreen[] {
       waitMs: 2500,
       sizes: ALL_SIZES,
     },
+    // The room's final round (Changed with Joe's approval, 1 Dec 2026): Scores are in, and the reveal with my own score only.
+    {
+      name: "results 4.4: scores are in, 10 players",
+      mode: "room",
+      room: room("in_progress", "result", { players: 10, rounds: 6, finalRound: true, scores: (slot) => SCORES(slot) }),
+      waitMs: 2500,
+      sizes: ALL_SIZES,
+    },
+    {
+      name: "results 4.4: final round reveal, 10 players",
+      mode: "room",
+      plain: true,
+      room: room("in_progress", "reveal", { players: 10, rounds: 6, finalRound: true }),
+      waitMs: 1500,
+      sizes: ALL_SIZES,
+    },
   ];
 }

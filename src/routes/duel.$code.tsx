@@ -54,6 +54,7 @@ import { RoundResult } from "@/components/duel/RoundResult";
 import { RoundHighlight } from "@/components/replay/RoundHighlight";
 import { PlayOfTheGame } from "@/components/replay/PlayOfTheGame";
 import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
+import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
@@ -1274,7 +1275,10 @@ function DuelScreen() {
           myReactionAvgMs={myResult?.reaction_avg_ms ?? null}
           myMsRemaining={myResult?.ms_remaining ?? 0}
           myScore={myResult ? myResult.score : null}
+          finalRound={round >= (duel.round_count ?? TOTAL_ROUNDS)}
           players={roomPlayers
+            // The final round's reveal shows my own score only (stage 4 PR 4.4): no Who's ahead, no finished names.
+            .filter((p) => round < (duel.round_count ?? TOTAL_ROUNDS) || p.player_slot === mySlot)
             .filter((p) => p.status !== "left" || resultFor(results, p.player_slot, round))
             .map((p) => {
               const row = resultFor(results, p.player_slot, round);
@@ -1338,6 +1342,21 @@ function DuelScreen() {
       0,
       Math.ceil((NEXT_ROUND_AUTO_MS - (now - (phaseStart ?? now))) / 1000),
     );
+    // The final round (stage 4 PR 4.4, approved 30 Nov 2026): "Scores are in", my score and everyone's finished tick,
+    // no Continue (the room's timer moves on to the winner reveal). A rated 4- or 8-player match keeps its Between.
+    if (round >= duel.round_count && !ratedBetween) {
+      return withPanel(
+        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
+          {dropout}
+          {ratedHeader}
+          {puzzle ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
+          <RoomChatSlot.Provider value={chatButton}>
+            <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} />
+          </RoomChatSlot.Provider>
+          <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+        </PhoneShell>
+      );
+    }
     if (isMulti || ratedBetween) {
       return withPanel(
         <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>

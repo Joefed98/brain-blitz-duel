@@ -92,6 +92,10 @@ interface RoomOpts {
   scores?: (slot: number, round: number) => number;
   /** The host's Start has claimed the room: its rounds are being dealt (Security C1a, dealClaim.ts). */
   dealing?: boolean;
+  /** The room's last round (stage 4 PR 4.4): "Scores are in" and the own-score reveal. Unset: an in-progress room
+   *  reads "Round N of N+1", so its round results, reveal Room view and Who's ahead draw as mid-room. Changed with Joe's
+   *  approval, 1 Dec 2026. */
+  finalRound?: boolean;
   /**
    * A puzzle round of this public puzzle instead of Box Six, and my stored answer for it (the Number overhaul's
    * reveals, scripts/screens/number.ts). Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Number
@@ -172,7 +176,8 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       disbanded_at: null,
       host_user_id: opts.host ?? "u1",
       max_players: 10,
-      round_count: rounds,
+      // Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4): in-progress rooms are mid-room unless finalRound.
+      round_count: status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds,
       round_order: order,
       no_maths: false,
       puzzles_public: order.map((t) => (t === arcadeType ? arcadePuzzle : puzzleRound)),

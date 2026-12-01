@@ -7,7 +7,8 @@
  *     only from 150, mine a LiveWord, anyone else's plain.
  *  3. "Scores are in": my score, tier and bolts; for everyone else only a finished tick, never their score, a place or
  *     a margin; my row first, then seat order (nothing hints at the winner); no Continue.
- *  4. The wiring: the round results table draws margins and the score cell.
+ *  4. The wiring: the room's final round draws ScoresAreIn and its reveal shows only my own player; the table draws
+ *     margins and the score cell.
  *  5. Standings (PR 4.5): with the broadcast reveal (celebrations on) an arrow only on a move (no "–"), the gain
  *     counting up with the total as the row lands; off, the row as before (its "–" kept). StandingsRow and the landing
  *     (useStandingsReveal) are exported for stage 8.
@@ -91,9 +92,12 @@ function check(ok: boolean, message: string): void {
   check(/The winner is next/.test(src), "says what comes next");
 }
 
-/* 4. Wiring: the round results table draws margins and the score cell. (The room's final round draws ScoresAreIn once
-   the harness proposal is approved: see PR #556's 4.4 section.) */
+/* 4. Wiring (Changed with Joe's approval, 1 Dec 2026: the room's final round wired with the harness's finalRound). */
 {
+  const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
+  check(/if \(round >= duel\.round_count && !ratedBetween\) \{[\s\S]{0,800}<ScoresAreIn/.test(route), "the room's final round draws Scores are in");
+  check(/round < \(duel\.round_count \?\? TOTAL_ROUNDS\) \|\| p\.player_slot === mySlot/.test(route), "the final round's reveal shows only my own player");
+  check(/finalRound=\{round >= \(duel\.round_count \?\? TOTAL_ROUNDS\)\}/.test(route), "the final reveal is told it is the final round");
   const table = readFileSync("src/components/duel/RoundResultsTable.tsx", "utf8");
   check(/roundMargins\(/.test(table) && /<RoundScoreCell score=\{row\.roundScore\} mine=\{isMe\} \/>/.test(table), "the round results rows draw margins and the score cell");
 }
