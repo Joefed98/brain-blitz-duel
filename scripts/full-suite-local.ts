@@ -1,0 +1,396 @@
+/**
+ * Local full suite (DRAFT, 30 Nov 2026; for while GitHub Actions is locked). The helper behind
+ * scripts/full-suite-local.sh: it is not a check and CI does not run it. docs/ci/full-suite-local.md has the steps.
+ *
+ * It runs what .github/workflows/full-suite.yml runs: every browser shard in that workflow's matrix, each as
+ * `bun .github/ci/run-shard.ts <shard>` (so scripts/run-checks.ts's own timeouts, FAIL detection and depth), in a
+ * clean worktree "slot" with the workflow's environment (CI=true, NODE_OPTIONS with the 8 GB heap and the dev-server
+ * capture, the CI arcade baseline), N shards at a time. Then it applies the standing re-run rule, prints one table and
+ * saves it.
+ *
+ * Why a slot per job and a network namespace per shard: in CI every shard has its own machine. Here several would share
+ * one, and checks build into .output, write fixtures and, above all, listen on fixed ports (22 scripts hard-code one, a
+ * few the same one). So each running shard gets its own worktree and its own network namespace (only a private loopback:
+ * the checks proved on 12 Oct 2026 to need no network once the dependencies and the browser are installed). Without
+ * namespaces (--isolate off) the shell script runs one shard at a time.
+ *
+ * Re-run rule (the standing rule): a check that times out before any assertion line was printed, or an
+ * arcade-self-replay-check part that times out while other checks also timed out and no FAIL line was printed, gets
+ * ONE re-run, alone (nothing else running), and the table says so. A timeout after a FAIL line, or a plain failure,
+ * is never re-run.
+ *
+ * Called by the shell script; not meant to be run by hand:
+ *   bun scripts/full-suite-local.ts --sha <sha> --jobs <n> --slots <dir,dir…> --out <dir> [--pr <n>] [--chromium <path>]
+ *        [--full] [--only <shard,…>] [--isolate on|off] [--dry-run] [--probe]
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
+import { join } from "node:path";
+import { cpus, totalmem, release } from "node:os";
+
+type Status = "pass" | "fail" | "timeout";
+type CheckResult = { file: string; status: Status; ms: number; output?: string };
+type Row = {
+  shard: string;
+  check: string;
+  status: Status | "not run";
+  ms: number;
+  note: string;
+};
+
+const argv = process.argv.slice(2);
+const flag = (name: string) => argv.includes(`--${name}`);
+const opt = (name: string) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+
+// ------------------------------------------------------------------ network namespace
+const UID = process.getuid?.() ?? 1000;
+const GID = process.getgid?.() ?? 1000;
+
+/**
+ * Brings up the namespace's network: loopback, and one virtual cable (a veth pair, with no route anywhere) so Chromium
+ * counts the machine as online. With loopback alone Chromium reports navigator.onLine = false and the app draws its
+ * "No signal" screens, so e.g. the share welcome card never shows. With no default route an outside address fails at
+ * once (as it does for a CI check that needs none) instead of hanging.
+ */
+const NET_UP =
+  "ip link set lo up && { { ip link add veth0 type veth peer name veth1 && ip addr add 10.213.0.1/24 dev veth0 && ip addr add 10.213.0.2/24 dev veth1 && ip link set veth0 up && ip link set veth1 up; } || { ip link add dummy0 type dummy && ip addr add 10.213.0.1/24 dev dummy0 && ip link set dummy0 up; }; }";
+
+/** The command line that runs `cmd` in a private network namespace as the current user. */
+function isolated(cmd: string[]): string[] {
+  if (UID === 0) return ["unshare", "-n", "--", "sh", "-c", `${NET_UP} && exec "$@"`, "sh", ...cmd];
+  // An unprivileged user: a user namespace to be allowed to make the network one, then back to our own uid inside it
+  // (PostgreSQL refuses to run as root, and the checks switch behaviour on getuid()).
+  return [
+    "unshare", "-rn", "--", "sh", "-c",
+    `${NET_UP} && exec unshare -U --map-user=${UID} --map-group=${GID} -- "$@"`,
+    "sh", ...cmd,
+  ];
+}
+
+if (flag("probe")) {
+  const bind = isolated(["bun", "-e", "require('net').createServer().listen(0,'127.0.0.1',function(){process.exit(this.address().port>0?0:1)})"]);
+  const probe = spawnSync(bind[0]!, bind.slice(1), { encoding: "utf8", timeout: 30_000 });
+  if (probe.status !== 0) {
+    console.error((probe.stderr || probe.stdout || "").trim().split("\n").slice(-3).join("\n"));
+    process.exit(1);
+  }
+  // Chromium must see the namespace as online, or the app shows its offline screens.
+  const chrome = opt("chromium");
+  if (chrome) {
+    const c = isolated([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom", "data:text/html,<body><script>document.body.textContent='online='+navigator.onLine</script>"]);
+    const r = spawnSync(c[0]!, c.slice(1), { encoding: "utf8", timeout: 60_000 });
+    if (!/online=true/.test(r.stdout ?? "")) {
+      console.error("Chromium reports no network inside the private network");
+      process.exit(1);
+    }
+  }
+  process.exit(0);
+}
+
+// ------------------------------------------------------------------ the plan
+const sha = opt("sha") ?? "";
+const pr = opt("pr") ?? "";
+const slots = (opt("slots") ?? "").split(",").filter(Boolean);
+const wantedJobs = Math.max(1, Number(opt("jobs") ?? "1") || 1);
+const jobs = flag("dry-run") ? wantedJobs : Math.min(wantedJobs, slots.length || 1);
+const out = opt("out") ?? "";
+const chromium = opt("chromium") ?? "";
+const full = flag("full");
+const dry = flag("dry-run");
+const isolate = (opt("isolate") ?? "on") === "on";
+const only = (opt("only") ?? "").split(",").filter(Boolean);
+if (!sha || slots.length === 0 || !out) {
+  console.error("usage: see the header of scripts/full-suite-local.ts (the shell script calls it)");
+  process.exit(2);
+}
+
+const first = slots[0]!;
+process.chdir(first);
+const { shardPlan } = await import(join(first, ".github/ci/plan.ts"));
+const { SHARDS, isBrowserShard } = await import(join(first, ".github/ci/shards.ts"));
+
+// The shards full-suite.yml would run: its matrix, exactly. Cross-checked against the browser keys of shards.ts.
+const workflow = readFileSync(join(first, ".github/workflows/full-suite.yml"), "utf8");
+const matrixLine = workflow.match(/^\s*shard:\s*\[([^\]]+)\]/m);
+const warnings: string[] = [];
+const browserKeys: string[] = Object.keys(SHARDS).filter((k: string) => isBrowserShard(k));
+let shards: string[] = matrixLine ? matrixLine[1]!.split(",").map((s) => s.trim()).filter(Boolean) : browserKeys;
+if (!matrixLine) warnings.push("could not read the shard matrix in .github/workflows/full-suite.yml; using the browser shards of shards.ts");
+const notInMatrix = browserKeys.filter((k) => !shards.includes(k));
+const notInShards = shards.filter((k) => !(k in SHARDS));
+if (notInMatrix.length) warnings.push(`browser shards in shards.ts but not in the workflow matrix (not run, as in CI): ${notInMatrix.join(", ")}`);
+if (notInShards.length) {
+  warnings.push(`in the workflow matrix but not in shards.ts (skipped): ${notInShards.join(", ")}`);
+  shards = shards.filter((k) => k in SHARDS);
+}
+if (only.length) {
+  const unknown = only.filter((s) => !shards.includes(s));
+  if (unknown.length) {
+    console.error(`--only names shards that are not in the full suite: ${unknown.join(", ")}\nThe shards are: ${shards.join(" ")}`);
+    process.exit(2);
+  }
+  shards = shards.filter((s) => only.includes(s));
+}
+
+type Planned = { shard: string; entries: string[]; notYet: string[] };
+const planned: Planned[] = shards.map((shard) => {
+  const p = shardPlan(shard) as { files: string[]; notYet: string[] };
+  return { shard, entries: p.files, notYet: p.notYet };
+});
+const toRun = planned.filter((p) => p.entries.length > 0);
+const empty = planned.filter((p) => p.entries.length === 0).map((p) => p.shard);
+if (empty.length) warnings.push(`shards with nothing to run in this commit: ${empty.join(", ")}`);
+// Heaviest first (most checks), so the long ones don't start last.
+const queue = [...toRun].sort((a, b) => b.entries.length - a.entries.length);
+const totalChecks = toRun.reduce((n, p) => n + p.entries.length, 0);
+const partial = only.length > 0;
+
+const label = pr ? `PR #${pr}, ${sha.slice(0, 10)}` : sha.slice(0, 10);
+const depth = full ? "full depth (CHECKS_FULL=1)" : "quick depth";
+
+function header(): string[] {
+  return [
+    `Full suite, local run — ${label}`,
+    `Commit:   ${sha}`,
+    `Depth:    ${depth}`,
+    `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
+    `Machine:  ${cpus().length} cores, ${Math.round(totalmem() / 1048576 / 1024)} GB RAM, kernel ${release()}`,
+    ...warnings.map((w) => `Note:     ${w}`),
+  ];
+}
+
+if (dry) {
+  console.log(header().join("\n"));
+  console.log("\nDry run: nothing is installed or run. The shards, in the order they would start:\n");
+  for (const p of queue) {
+    console.log(`  ${p.shard.padEnd(14)} ${String(p.entries.length).padStart(2)} check${p.entries.length === 1 ? " " : "s"}  ${p.entries.join(" ")}`);
+    if (p.notYet.length) console.log(`  ${"".padEnd(14)} (not in this commit, skipped: ${p.notYet.join(" ")})`);
+  }
+  console.log(`\nThen: any check that timed out before an assertion ran gets one re-run alone; the table and the final line follow.`);
+  process.exit(0);
+}
+
+// ------------------------------------------------------------------ running a shard
+mkdirSync(join(out, "logs"), { recursive: true });
+const git = (cwd: string, ...args: string[]) => spawnSync("git", args, { cwd, encoding: "utf8" });
+
+/** A slot as a CI runner starts: the commit as checked out, only node_modules kept, the CI arcade baseline in place. */
+function prepareSlot(slot: string) {
+  git(slot, "reset", "--hard", "-q");
+  git(slot, "clean", "-fdxq", "-e", "node_modules");
+  const ci = join(slot, ".github/ci/arcade-play-baseline.json");
+  const dest = join(slot, "scripts/fixtures/arcade-play-baseline.json");
+  if (existsSync(ci)) cpSync(ci, dest);
+  else writeFileSync(dest, "{}\n");
+}
+
+function envFor(slot: string): NodeJS.ProcessEnv {
+  const dev = join(slot, "ci-results/dev-server");
+  mkdirSync(dev, { recursive: true });
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CI: "true", // as on a runner: checks that need PostgreSQL fail instead of skipping
+    DUELZ_DEV_SERVER_LOG_DIR: dev,
+    // The workflow's NODE_OPTIONS: the dev-server capture and an 8 GB heap for every check's vite dev server.
+    NODE_OPTIONS: `--require ${join(slot, ".github/ci/dev-server-log.cjs")} --report-on-fatalerror --report-directory=${dev} --max-old-space-size=8192`,
+  };
+  if (chromium) env["PLAYWRIGHT_CHROMIUM"] = chromium;
+  if (full) env["CHECKS_FULL"] = "1";
+  else delete env["CHECKS_FULL"];
+  delete env["GITHUB_STEP_SUMMARY"];
+  return env;
+}
+
+// Every shard's process group, so a Ctrl-C or kill stops the dev servers and browsers too and no half-run table is saved.
+const children = new Set<number>();
+let aborting = false;
+function killLeftovers() {
+  for (const pid of children) {
+    try {
+      process.kill(-pid, "SIGKILL");
+    } catch {
+      /* already gone */
+    }
+  }
+  // Dev servers and browsers started by the checks live in their own groups; their command lines name the worktree.
+  for (const slot of slots) spawnSync("pkill", ["-f", `${slot}/`], { stdio: "ignore" });
+}
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
+  process.on(sig, () => {
+    aborting = true;
+    console.error(`\n[full-suite-local] ${sig}: stopping every shard; no result is saved.`);
+    killLeftovers();
+    process.exit(130);
+  });
+
+function run(slot: string, cmd: string[], logFile: string, label: string): Promise<number> {
+  const line = isolate ? isolated(cmd) : cmd;
+  return new Promise((resolve) => {
+    const log = createWriteStream(logFile, { flags: "a" });
+    log.write(`$ ${cmd.join(" ")}   (${label}, ${new Date().toISOString()})\n`);
+    const child = spawn(line[0]!, line.slice(1), { cwd: slot, env: envFor(slot), stdio: ["ignore", "pipe", "pipe"], detached: true });
+    if (child.pid) children.add(child.pid);
+    child.stdout.on("data", (d) => log.write(d));
+    child.stderr.on("data", (d) => log.write(d));
+    child.on("error", (e) => {
+      log.write(`\n[full-suite-local] could not start: ${e.message}\n`);
+    });
+    child.on("close", (code) => {
+      if (child.pid) children.delete(child.pid);
+      // A shard's own leftovers (a dev server a check did not stop) must not outlive it or hold its ports.
+      spawnSync("pkill", ["-f", `${slot}/node_modules/`], { stdio: "ignore" });
+      log.end();
+      resolve(code ?? 1);
+    });
+  });
+}
+
+function readResults(slot: string, name: string): CheckResult[] {
+  const f = join(slot, "ci-results", `${name}.json`);
+  if (!existsSync(f)) return [];
+  try {
+    return JSON.parse(readFileSync(f, "utf8")).results as CheckResult[];
+  } catch {
+    return [];
+  }
+}
+
+function keepArtifacts(slot: string, name: string) {
+  const dest = join(out, "logs", name);
+  rmSync(dest, { recursive: true, force: true });
+  if (existsSync(join(slot, "ci-results"))) cpSync(join(slot, "ci-results"), dest, { recursive: true });
+}
+
+const clock = () => new Date().toLocaleTimeString("en-GB");
+const mins = (ms: number) => (ms >= 60_000 ? `${Math.floor(ms / 60_000)} min ${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")} s` : `${(ms / 1000).toFixed(1)} s`);
+const started = Date.now();
+
+const rows: Row[] = [];
+const shardWall: { shard: string; ms: number; slot: number }[] = [];
+const firstResults = new Map<string, CheckResult[]>(); // shard → results of the first run (kept for the re-run rule)
+let finishedShards = 0;
+
+console.log(header().join("\n") + "\n");
+console.log(`Starting at ${clock()}. Logs: ${join(out, "logs")}\n`);
+
+async function worker(slotIndex: number) {
+  const slot = slots[slotIndex]!;
+  for (;;) {
+    const next = queue.shift();
+    if (!next) return;
+    prepareSlot(slot);
+    const t0 = Date.now();
+    console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} starts (${next.entries.length} check${next.entries.length === 1 ? "" : "s"})`);
+    const code = await run(slot, ["bun", ".github/ci/run-shard.ts", next.shard], join(out, "logs", `${next.shard}.log`), next.shard);
+    const ms = Date.now() - t0;
+    const results = readResults(slot, next.shard);
+    keepArtifacts(slot, next.shard);
+    firstResults.set(next.shard, results);
+    shardWall.push({ shard: next.shard, ms, slot: slotIndex + 1 });
+    finishedShards++;
+    const bad = next.entries.filter((e) => results.find((r) => r.file === e)?.status !== "pass").length;
+    console.log(`[${clock()}] slot ${slotIndex + 1}: ${next.shard} finished in ${mins(ms)}, ${bad === 0 && code === 0 ? "all passed" : `${bad || "?"} not passed`} (${finishedShards}/${toRun.length} shards done)`);
+  }
+}
+
+await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
+
+// ------------------------------------------------------------------ the standing re-run rule
+const hasFailLine = (output = "") => /^FAIL(?:\s|:)|^[1-9]\d* CHECK\(S\) FAILED|^[1-9]\d* failures;|^[1-9]\d* failed\s*$/m.test(output);
+const hasAssertionLine = (output = "") => /^\s*(?:PASS|FAIL|ok|✓|✔|✅|❌)\b/m.test(output);
+
+// Test only (docs/ci/full-suite-local.md does not mention it): pretend that one check timed out with no output, to
+// exercise the re-run path without waiting five minutes for a real timeout.
+const pretend = opt("pretend-timeout");
+if (pretend)
+  for (const results of firstResults.values()) {
+    const r = results.find((x) => x.file === pretend);
+    if (r) {
+      r.status = "timeout";
+      r.output = "";
+    }
+  }
+
+type Retry = { shard: string; entry: string; reason: string };
+const timeouts: { shard: string; r: CheckResult }[] = [];
+for (const [shard, results] of firstResults) for (const r of results) if (r.status === "timeout") timeouts.push({ shard, r });
+const retries: Retry[] = [];
+for (const { shard, r } of timeouts) {
+  if (hasFailLine(r.output)) continue;
+  if (!hasAssertionLine(r.output)) retries.push({ shard, entry: r.file, reason: "timed out before any assertion ran" });
+  else if (r.file.startsWith("arcade-self-replay-check.ts") && timeouts.length >= 2)
+    retries.push({ shard, entry: r.file, reason: `arcade-self-replay-check part timed out with ${timeouts.length - 1} other timeout(s) and no failing assertion` });
+}
+
+const reran = new Map<string, { first: Status; second: CheckResult; reason: string }>(); // "shard|entry"
+if (retries.length) {
+  console.log(`\n[${clock()}] Re-run rule: ${retries.length} check(s) get one re-run, alone: ${retries.map((r) => r.entry).join(", ")}`);
+  const slot = slots[0]!;
+  let n = 0;
+  for (const rt of retries) {
+    n++;
+    prepareSlot(slot);
+    const name = `rerun-${n}`;
+    const t0 = Date.now();
+    console.log(`[${clock()}] re-running ${rt.entry} (${rt.shard})`);
+    await run(slot, ["bun", "scripts/run-checks.ts", `--json=ci-results/${name}.json`, rt.entry], join(out, "logs", `${rt.shard}.rerun-${n}.log`), `re-run of ${rt.entry}`);
+    const second = readResults(slot, name).find((r) => r.file === rt.entry) ?? { file: rt.entry, status: "fail" as Status, ms: Date.now() - t0 };
+    keepArtifacts(slot, name);
+    reran.set(`${rt.shard}|${rt.entry}`, { first: "timeout", second, reason: rt.reason });
+    console.log(`[${clock()}] ${rt.entry}: re-run ${second.status} in ${mins(second.ms)}`);
+  }
+}
+
+// ------------------------------------------------------------------ the table
+for (const p of toRun) {
+  const results = firstResults.get(p.shard) ?? [];
+  for (const entry of p.entries) {
+    const r = results.find((x) => x.file === entry);
+    const again = reran.get(`${p.shard}|${entry}`);
+    if (again) {
+      rows.push({
+        shard: p.shard,
+        check: entry,
+        status: again.second.status,
+        ms: (r?.ms ?? 0) + again.second.ms,
+        note: `timed out first (${mins(r?.ms ?? 0)}), re-run alone: ${again.second.status} in ${mins(again.second.ms)} — ${again.reason}`,
+      });
+    } else if (!r) rows.push({ shard: p.shard, check: entry, status: "not run", ms: 0, note: "the shard stopped before this check" });
+    else rows.push({ shard: p.shard, check: entry, status: r.status, ms: r.ms, note: "" });
+  }
+}
+
+const failed = rows.filter((r) => r.status !== "pass");
+const wallMs = Date.now() - started;
+const lines: string[] = [...header(), ""];
+const w = (n: number, s: string) => (s.length > n ? s : s.padEnd(n));
+const cw = Math.max(5, ...rows.map((r) => r.check.length));
+lines.push(`${w(14, "SHARD")} ${w(cw, "CHECK")} ${w(8, "RESULT")} TIME`);
+for (const r of rows)
+  lines.push(`${w(14, r.shard)} ${w(cw, r.check)} ${w(8, r.status)} ${r.status === "not run" ? "—" : mins(r.ms)}${r.note ? `   [${r.note}]` : ""}`);
+lines.push("", "Shards (wall time, slot):");
+for (const s of [...shardWall].sort((a, b) => b.ms - a.ms)) lines.push(`  ${w(14, s.shard)} ${mins(s.ms)}  (slot ${s.slot})`);
+const sumMs = shardWall.reduce((n, s) => n + s.ms, 0);
+lines.push("", `Total: ${mins(wallMs)} wall, ${mins(sumMs)} of shard time, ${jobs} at a time.`);
+if (reran.size)
+  lines.push(`Re-run rule applied to ${reran.size} check(s): ${[...reran.keys()].map((k) => k.split("|")[1]).join(", ")} (see the notes above; each was re-run once, alone).`);
+lines.push(`Logs: ${join(out, "logs")}`, "");
+const final = partial
+  ? failed.length
+    ? `SUBSET FAILED (only ${only.join(", ")}; not a full-suite result): ${failed.map((r) => `${r.check} [${r.shard}] ${r.status}`).join(", ")}`
+    : `SUBSET PASSED at ${sha} (only ${only.join(", ")}; this is NOT a full-suite result)`
+  : failed.length
+    ? `FAILED: ${failed.map((r) => `${r.check} [${r.shard}] ${r.status}`).join(", ")}`
+    : `FULL SUITE PASSED at ${sha}`;
+lines.push(final);
+
+killLeftovers();
+if (aborting) process.exit(130);
+const text = lines.join("\n");
+console.log("\n" + text);
+writeFileSync(join(out, "..", `${sha}.txt`), text + "\n");
+console.log(`\nSaved to ${join(out, "..", `${sha}.txt`)}`);
+process.exit(failed.length ? 1 : 0);

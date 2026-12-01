@@ -1,0 +1,128 @@
+/* The round intro with the demo as the hero (lane B, PR 2, 29 Nov 2026; display only). The demo box takes every pixel the text
+   and READY leave: the stale top-bar allowance is gone from the intro's height, the time limit is a chip on the score line
+   (one line where there were two) and the box's frame hugs the demo's own content exactly. The text still fits at 375×667 (RoundIntro steps
+   it down, data-compact, before the box is squeezed under INTRO_VISUAL_MIN_PX). Doubled class selectors so these win over the
+   earlier rules without editing them. */
+
+/* The intro's height: the screen less the notch and home-bar allowances. The 2.75 rem the old rule also took off was the app's
+   top bar, which the intro (a bare PhoneShell, its own 60 px header) no longer has. */
+.round-intro.round-intro {
+  max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - max(2rem, env(safe-area-inset-bottom)));
+}
+:has(> [data-chat-bar]) > .round-intro.round-intro {
+  max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - max(2rem, env(safe-area-inset-bottom)) - 64px);
+}
+.round-intro.round-intro .round-intro-content {
+  padding-block: 0;
+  gap: var(--jz-space-4);
+}
+.round-intro.round-intro .round-instructions-short {
+  gap: var(--jz-space-4);
+}
+.round-instructions.round-instructions-short .intro-goal-short {
+  margin-top: var(--jz-space-4);
+}
+
+/* The score row: "Up to 200 points" and the time chip on one line, then the score chips (an icon, the part's name, its
+   amount), up to four, centred. No gold: the chips are quiet, their icons in the category colour. */
+.round-intro .intro-score[data-intro-score-row] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+}
+.round-intro .score-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  white-space: nowrap;
+}
+.round-intro .round-intro-time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+  margin: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  font-variant-numeric: tabular-nums;
+}
+/* The 18 px icon in a 16 px slot (the icon set's rule). */
+.round-intro .round-intro-time > svg {
+  margin: calc(var(--jz-space-4) / -2);
+}
+.round-intro .intro-score[data-intro-score-row] .intro-score-short {
+  margin: 0;
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.round-intro .score-row-chips {
+  /* One line always (Joe, 29 Nov 2026): where the chips do not fit they drop their labels (fitOneLine in ScoreRow.tsx). */
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
+  gap: var(--jz-space-4) 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.round-intro .score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jz-text) 7%, transparent);
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  font-size: var(--jz-size-label);
+  white-space: nowrap;
+}
+.round-intro .score-chip[data-bare] .score-chip-label {
+  display: none;
+}
+.round-intro .score-chip > svg {
+  margin: calc(var(--jz-space-4) / -2);
+  color: var(--category-accent);
+}
+.round-intro .score-chip-amount {
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The hero's frame hugs what it frames, to the pixel: the demo's own edge carries the rounded corners and the border (the
+   category colour a little stronger, a soft drop under it for depth: a shadow, not a glow), so the tray that used to sit
+   round it is hidden; the still keeps the tray, now with no padding (IntroStage). */
+.round-intro .intro-stage > .intro-tray[data-intro-tray="demo"] {
+  display: none;
+}
+.round-intro .intro-stage .intro-demo {
+  border-radius: var(--jz-radius-sheet);
+  border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
+  box-shadow: 0 10px 28px color-mix(in srgb, black 32%, transparent);
+}
+.round-intro .intro-stage > .intro-tray {
+  border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--jz-sheen),
+    0 10px 28px color-mix(in srgb, black 32%, transparent);
+}
+
+/* The "Demo" tag sits on the framed demo's own corner (no empty band left to hold it): a small pill on a dark backing, so it
+   reads over any board. */
+.round-intro .intro-stage .intro-demo > span {
+  top: var(--jz-space-8);
+  right: var(--jz-space-8);
+  padding: 1px var(--jz-space-8);
+  border-radius: 999px;
+  background: color-mix(in srgb, black 58%, transparent);
+  color: var(--jz-text-2);
+  font-family: var(--jz-font);
+  font-size: 10px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 14px;
+  letter-spacing: 0.08em;
+}

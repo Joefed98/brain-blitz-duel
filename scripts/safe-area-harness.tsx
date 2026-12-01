@@ -502,6 +502,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
+  // Identity art PR C (29 Nov 2026, a harness addition): Profile's trophy cabinet and shelf (window.__harnessTrophies, none when unset).
+  myTrophiesFn: async () => (window as unknown as { __harnessTrophies?: unknown }).__harnessTrophies ?? [],
   // The Tournaments pages (phase 2 step 3, scripts/screens/tournaments.ts): an event, its boards and the Daily archive.
   tournamentEventFn: async () => (window as unknown as { __harnessTournamentEvent?: unknown }).__harnessTournamentEvent ?? null,
   arenaBoardFn: async () => (window as unknown as { __harnessArenaBoard?: unknown }).__harnessArenaBoard ?? null,

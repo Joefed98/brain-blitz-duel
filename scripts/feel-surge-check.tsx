@@ -137,7 +137,13 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   const r = await round({ pilot: "skyline", live: true });
   check(r.surges[0] === 0 && document.querySelectorAll(".jz-surge").length === 0, "never the full-screen surge during play");
   check(r.flashes.length === 1 && r.flashes[0]!.atLabel === "10 seconds remaining", "the 10 s mark: one gold flash on the edges");
-  check((r.flashes[0]?.frames[1]?.opacity as number) === 1 && r.flashes[0]?.frames.at(-1)?.opacity === 0 && (r.flashes[0]!.options.duration as number) < 1000, "a strong flash, gone within its second");
+  check((r.flashes[0]?.frames[1]?.opacity as number) === 1 && r.flashes[0]?.frames.at(-1)?.opacity === 0 && (r.flashes[0]!.options.duration as number) === S.SURGE_FLASH_MS && S.SURGE_FLASH_MS >= 1600 && S.SURGE_FLASH_MS <= 2000, `a strong flash, about 1.8 s (${r.flashes[0]?.options.duration} ms; Joe, 29 Nov 2026)`);
+  {
+    const fl = r.flashes[0]!;
+    const peakAt = fl.frames.findIndex((k) => k.opacity === 1);
+    const tail = fl.frames.slice(peakAt + 1).filter((k) => typeof k.offset === "number");
+    check(tail.length >= 2 && tail.every((k, i) => i === 0 || (k.opacity as number) <= (tail[i - 1]!.opacity as number)), "…fading gently (in steps down, no second peak) into the first red beat");
+  }
   check(r.pulses.length === 9, `then the red edge beats once a second from 9 to 1 (${r.pulses.length})`);
   check(r.pulses.every((p, i) => p.atLabel === `${9 - i} seconds remaining`), "each beat on the timer's own change to its next second");
   check(r.pulses.every((p) => p.frames[1]?.offset === 0.18 && p.frames.at(-1)?.opacity === 0 && (p.options.duration as number) < 1000), "each beat peaks 18 % in and has fallen away before the next");

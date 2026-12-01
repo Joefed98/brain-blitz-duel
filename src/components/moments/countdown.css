@@ -1,0 +1,189 @@
+/* The round intro's 3-2-1 and GO (lane B, 29 Nov 2026; display only). One big solid gold bolt is the hero: it fills from the
+   bottom a third a second and glows more as it fills, three charge rings round it light in turn, and the number sits
+   small below it. On GO the number's place is taken by "GO!" as the bolt bursts (goRelease.ts). Gold is --jz-gold-ink
+   (the same gold on dark, darker on a light surface; DESIGN.md "Bolt motifs"). Transforms and opacity only. */
+
+.countdown-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  pointer-events: none;
+}
+
+.countdown-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(86vw, 50vh, 24rem);
+  aspect-ratio: 1;
+  /* The stage is decoration; the number below it announces itself (aria-live on the parent). */
+  pointer-events: none;
+}
+.countdown-stage > * {
+  grid-area: 1 / 1;
+}
+
+/* The bolt: solid gold filling from the bottom, its empty part a faint silhouette, so the steps read at a glance. */
+.countdown-bolt {
+  height: 72%;
+  aspect-ratio: 24 / 34;
+  display: flex;
+}
+.countdown-bolt > .jz-charge,
+.countdown-bolt > .jz-charge > svg {
+  width: 100%;
+  height: 100%;
+}
+.countdown-bolt > .jz-charge {
+  color: var(--jz-gold-ink);
+}
+.countdown-bolt .jz-charge-outline {
+  fill: currentColor;
+  fill-opacity: 0.14;
+  stroke-width: 0.8;
+  stroke-opacity: 0.8;
+}
+
+/* The glow behind the bolt grows with the fill (opacity only; the light itself is static). */
+.countdown-halo {
+  width: 88%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--jz-gold-ink) 50%, transparent) 0%, color-mix(in srgb, var(--jz-gold-ink) 18%, transparent) 45%, transparent 70%);
+  opacity: calc(var(--countdown-level, 0) * 0.8);
+  transition: opacity var(--jz-dur-count) var(--jz-ease);
+}
+
+/* The rings: one a second, outermost first. Dim until lit, then full and in place. */
+.countdown-rings {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.countdown-ring {
+  fill: none;
+  stroke: var(--jz-gold-ink);
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.16;
+  transform: scale(0.95);
+  transition:
+    opacity var(--jz-dur-reward) var(--jz-ease),
+    transform var(--jz-dur-reward) var(--jz-ease);
+}
+.countdown-ring[data-lit] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* The final round (PR 4): heavier gold rings (lit ones thicker and a touch larger) and a wider, stronger halo; the bolt also
+   crackles from the first second (CountdownCharge). Static: opacity and stroke only, nothing moves. */
+.countdown-stage[data-final] .countdown-ring {
+  stroke-width: 1.4;
+}
+.countdown-stage[data-final] .countdown-ring[data-lit] {
+  transform: scale(1.03);
+}
+.countdown-stage[data-final] .countdown-halo {
+  width: 100%;
+  opacity: calc(0.35 + var(--countdown-level, 0) * 0.65);
+}
+
+/* GO! hides the number the moment it appears (goRelease.ts sets the attribute), so nothing of it shows behind the word. */
+.countdown-digit[data-go-hidden] {
+  visibility: hidden;
+}
+
+/* The number: modest, below the bolt, never over it. It keeps its role and animation (styles.css, room-screens.css). */
+.countdown-block > .countdown-digit {
+  font-size: clamp(3.25rem, 11vh, 5rem);
+}
+
+/* ------------------------------------------------------------------ GO! (goRelease.ts)
+   One fixed layer on the body, made at GO and gone in under half a second, over the round's first moment: the bolt bursts
+   where it was, "GO!" takes the number's place (each laid where the countdown's own were, from the anchor it noted) and one
+   green flash round the whole window is lane C's shared edge layer's (goEdgeFlash.ts). No full-screen flash on a normal round: the game stays visible throughout. It is never in the way
+   of a tap (pointer-events none) and nothing waits for it: the round starts on the shared clock regardless. Done with
+   transitions on `data-phase`, so there is no keyframe to end hidden: 0 = ready, 1 = in, 2 = out. */
+.go-release {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  overflow: hidden;
+  pointer-events: none;
+}
+.go-release > * {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.go-release-bolt {
+  height: calc(var(--go-stage) * 0.72);
+  aspect-ratio: 24 / 34;
+  fill: var(--jz-gold-ink);
+  opacity: 1;
+}
+.go-release[data-phase="1"] .go-release-bolt,
+.go-release[data-phase="2"] .go-release-bolt {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.8);
+  transition:
+    opacity 380ms ease-in,
+    transform 380ms var(--jz-ease-out);
+}
+/* The final round's GO (PR 4): the same GO, the bolt bursting bigger (and the same 380 ms). No surge, the same green edge. */
+.go-release[data-final][data-phase="1"] .go-release-bolt,
+.go-release[data-final][data-phase="2"] .go-release-bolt {
+  transform: translate(-50%, -50%) scale(2.6);
+}
+/* White with a gold edge and a dark ink under it: legible on a dark game and on a light one. --jz-art-sheen is the
+   fixed white (--jz-white turns dark on the light theme). */
+.go-release-word {
+  margin: 0;
+  font-family: var(--jz-font);
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-countdown);
+  font-size: clamp(4rem, 13vh, 6.5rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--jz-art-sheen);
+  -webkit-text-stroke: 0.09em var(--jz-gold-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.04em 0 var(--jz-ink-gold);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.6);
+}
+.go-release[data-phase="1"] .go-release-word {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition:
+    opacity 90ms ease-out,
+    transform 110ms var(--jz-ease-out);
+}
+.go-release[data-phase="2"] .go-release-word {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.12);
+  transition:
+    opacity 170ms ease-in,
+    transform 170ms ease-in;
+}
+
+/* Reduced motion: no movement. The bolt and the word fade (a short
+   transient cue that ends hidden once the round is visible: it is removed with its layer; nothing is left on screen). */
+@media (prefers-reduced-motion: reduce) {
+  .go-release-word,
+  .go-release[data-phase] .go-release-bolt {
+    transform: translate(-50%, -50%) !important;
+  }
+  .go-release[data-phase="1"] .go-release-word {
+    transition: opacity 80ms linear !important;
+  }
+  .go-release[data-phase="2"] .go-release-word {
+    transition: opacity 150ms linear !important;
+  }
+  .go-release[data-phase="1"] .go-release-bolt,
+  .go-release[data-phase="2"] .go-release-bolt {
+    transition: opacity 150ms linear !important;
+  }
+}

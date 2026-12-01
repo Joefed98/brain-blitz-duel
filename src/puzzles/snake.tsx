@@ -46,6 +46,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
+import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { arenaDelta, arenaSize } from "@/components/puzzles/tapMapping";
 import { snakeTurnOfDirection, snakeTurnOfSwipe, type SnakeTurn } from "@/lib/arcade/snakeTurns";
@@ -83,6 +84,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<SnakeState>(snakeGame.init(seed));
+  // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
+  useLiveScorePublisher(() => snakeGame.score(state.current));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof snakeCheckpoint>[]>([]);
   const pending = useRef<number[]>([]);

@@ -1,0 +1,57 @@
+/**
+ * Builds the round intro's icon score row data (lane B, PR 3, 29 Nov 2026): for every active game, the parts of its score
+ * ("Finish 150", "Speed 30", …) read from the game's own "?" help text (PUZZLE_INSTRUCTIONS[type].score, which the scoring
+ * code's own numbers generate: scoreList / stdHelp / puzzleScoreList), so an amount here can never be remembered wrong.
+ * The reading itself is src/components/moments/scoreRowParse.ts. Writes src/components/moments/scoreRowParts.data.ts (kept
+ * in git; hand edits go in OVERRIDES below); score-row-check proves the file is exactly what this builds, that every active
+ * game has an entry, and that every amount and the total match the game's live help and its real round maximum.
+ *
+ *   bun scripts/score-row-build.ts [--write] [--print]
+ */
+import { writeFileSync } from "node:fs";
+
+import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry";
+import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { roundMaxFor } from "../src/lib/duel/roundMax";
+import { parseScoreParts, type RowEntry, type RowPart } from "../src/components/moments/scoreRowParse";
+
+export const DATA_FILE = "src/components/moments/scoreRowParts.data.ts";
+
+/** Hand edits: a different chip name or icon for a part, by "type:label". */
+const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {};
+
+export function buildRow(type: string): RowEntry {
+  const mine = Object.fromEntries(Object.entries(OVERRIDES).filter(([k]) => k.startsWith(`${type}:`)).map(([k, v]) => [k.slice(type.length + 1), v]));
+  return parseScoreParts(PUZZLE_INSTRUCTIONS[type as keyof typeof PUZZLE_INSTRUCTIONS]?.score, roundMaxFor(type as never), mine);
+}
+
+export function buildData(): string {
+  const body = [...ACTIVE_PUZZLE_TYPES]
+    .sort()
+    .map((t) => `  ${JSON.stringify(t)}: ${JSON.stringify(buildRow(t))},`)
+    .join("\n");
+  return `/**
+ * The round intro's icon score row: each active game's score parts, read from its "?" help by scripts/score-row-build.ts
+ * (do not edit by hand: change OVERRIDES in the script and rebuild; score-row-check fails on any difference).
+ */
+import type { RowEntry } from "./scoreRowParse";
+
+export const SCORE_ROW: Record<string, RowEntry> = {
+${body}
+};
+`;
+}
+
+if (import.meta.main) {
+  const data = buildData();
+  if (process.argv.includes("--write")) {
+    writeFileSync(DATA_FILE, data);
+    console.log(`wrote ${DATA_FILE}`);
+  }
+  if (process.argv.includes("--print")) {
+    for (const t of [...ACTIVE_PUZZLE_TYPES].sort()) {
+      const e = buildRow(t);
+      console.log(t.padEnd(14), String(e.total), e.parts.map((p) => `${p.kind}:${p.short} ${p.amount}`).join(" | "), e.more ? `(+${e.more})` : "");
+    }
+  }
+}

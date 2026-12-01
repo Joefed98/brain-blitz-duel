@@ -9,6 +9,7 @@
  * that restarts its red pulse, so watching that label (SurgePulse) puts the edge's beat on exactly its boundaries.
  * Pilot games only for now (stage 12 fills in the rest).
  */
+import { FEEL_TIMINGS } from "./timings";
 import { isFeelPilot, DOM_PILOT_AREAS, type FeelPilotGame } from "./pilot";
 
 /** From this many seconds left the edges beat (lane A's red pulse runs over the same ten). */
@@ -19,8 +20,8 @@ export const SURGE_HEART_FAST_S = 3;
 /** The edge pulse's length and its peak, as a share of it: lane A's timer pulse peaks 18 % into its second. */
 export const SURGE_PULSE_MS = 1000;
 export const SURGE_PULSE_PEAK = 0.18;
-/** The 10 s mark's gold edge flash, ms (within its second, before the first red beat). */
-export const SURGE_FLASH_MS = 900;
+/** The 10 s mark's gold edge flash, ms (FEEL_TIMINGS.surgeFlashMs: it fades gently into the first red beat). */
+export const SURGE_FLASH_MS = FEEL_TIMINGS.surgeFlashMs;
 
 /** The seconds a timer's spoken label gives ("9 seconds remaining"), or null. */
 export function labelSeconds(label: string | null | undefined): number | null {
