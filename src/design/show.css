@@ -336,6 +336,10 @@
   width: calc(var(--lineup-cols) * var(--lineup-card-w) + (var(--lineup-cols) - 1) * var(--jz-space-8));
   max-width: 100%;
 }
+/* The lineup's cards come a short way (64 px, the gallery's), not from off-screen as the versus pair do. */
+.jz-show-lineup-grid .jz-card-slot[data-arrive="left"] {
+  --show-from-x: -64px;
+}
 .jz-show-lineup-grid {
   display: grid;
   grid-template-columns: repeat(var(--lineup-cols), var(--lineup-card-w));
