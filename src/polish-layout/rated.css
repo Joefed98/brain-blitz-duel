@@ -657,20 +657,7 @@
 .rt-vs-line { animation: rt-rail 0.4s 0.45s var(--jz-ease) both; }
 .rt-vs-mark { animation: rt-slam 0.45s 0.75s var(--jz-ease) both; }
 .rt-vs-record,
-.rt-vs-stakes,
 .rt-vs-top { animation: rt-fade 0.3s 0.9s ease-out both; }
-/* The 26 Nov canvas's lines (stage 8 PR 2): the stakes as two chips under your card, the record under theirs. */
-.rt-vs-under {
-  display: flex;
-  justify-content: center;
-}
-.rt-vs-me .rt-vs-under {
-  order: -1; /* the side is drawn bottom up: first here is lowest, under your card */
-}
-.rt-vs-stakes {
-  display: inline-flex;
-  gap: var(--jz-space-8);
-}
 @keyframes rt-in-right {
   from { transform: translateX(120%); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -1087,7 +1074,6 @@
   .rt-vs-line,
   .rt-vs-mark,
   .rt-vs-record,
-  .rt-vs-stakes,
   .rt-vs-top,
   .rt-reveal-emblem,
   .rt-reveal-title,

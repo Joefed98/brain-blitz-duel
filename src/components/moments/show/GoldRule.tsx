@@ -11,18 +11,16 @@ export type GoldRuleProps = {
   delayMs?: number;
   play?: boolean;
   className?: string;
-  /** Placement only (left, top, width): the rule's own look stays in show.css. */
-  style?: CSSProperties;
 };
 
-export function GoldRule({ delayMs = 0, play = true, className, style }: GoldRuleProps) {
+export function GoldRule({ delayMs = 0, play = true, className }: GoldRuleProps) {
   return (
     <div
       aria-hidden="true"
       data-jz="gold-rule"
       data-play={play ? "" : undefined}
       className={`jz-gold-rule${className ? ` ${className}` : ""}`}
-      style={{ ...style, "--show-delay": `${delayMs}ms` } as CSSProperties}
+      style={{ "--show-delay": `${delayMs}ms` } as CSSProperties}
     />
   );
 }

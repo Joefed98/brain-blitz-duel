@@ -15,7 +15,6 @@ import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import type { CSSProperties } from "react";
 import type { PlayerLook } from "@/lib/duel/playerLook";
-import { ShowPrepare, useShowPrepareOn, type ShowPrepareProps } from "@/components/moments/show";
 
 /** A player in the Prepare to Duel lineup: their seat, name and room look (their card when they have one). */
 export interface LineupPlayer {
@@ -37,19 +36,12 @@ export function DuelStart({
   startedAt,
   type,
   players = [],
-  show,
 }: {
   startedAt: number;
   type: PuzzleType | undefined;
   /** The room's players (left ones out), whose cards arrive under the bolt (the effects pass, 15 Nov 2026). */
   players?: readonly LineupPlayer[];
-  /**
-   * Stage 8 PR 2: the versus screen (two players) or the lineup (three or more) in place of the bolt, the lightning
-   * and the effects pass's lineup. Drawn only with the room's moments on; otherwise today's screen exactly.
-   */
-  show?: Omit<ShowPrepareProps, "startedAt">;
 }) {
-  const showOn = useShowPrepareOn() && !!show && show.seats.length >= 2;
   const bolt = useRef<HTMLDivElement>(null);
   useEffect(() => {
     stopMusicExcept("music_prepare", 0);
@@ -94,8 +86,6 @@ export function DuelStart({
       body.classList.remove("duel-start-lock");
     };
   }, [startedAt]);
-
-  if (showOn) return <ShowPrepare startedAt={startedAt} {...show!} />;
 
   return (
     <div className="duel-start-screen" aria-label="Duel starting">
