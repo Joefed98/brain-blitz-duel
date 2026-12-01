@@ -77,7 +77,11 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
 {
   const reveal = read("src/components/duel/AnswerReveal.tsx");
   check(/<ArcMeter[^>]*>\s*<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>\s*<\/ArcMeter>/.test(reveal), "the puzzle reveal draws its stored score inside the meter");
-  check((reveal.match(/<StoredScore /g) ?? []).length === 2 && /shortReveal \? null : \(\s*<ArcMeter/.test(reveal) && /\{shortReveal \? \(\s*<ArcMeter compact/.test(reveal), "the puzzle reveal draws its stored score once: in the meter above the verdict, or the compact one beside it on a short phone");
+  // 1 Dec 2026 (Joe's hard rule: no board smaller): the dial sits in the verdict row where the score line was, drawn out
+  // of the row's flow at its height, so nothing above the board grows (answer-board-size-check measures every board).
+  check((reveal.match(/<StoredScore /g) ?? []).length === 1 && /data-verdict-row data-has-meter=""[\s\S]*?<ArcMeter inline score=\{myScore\}/.test(reveal) && !/<ArcMeter (compact|score=\{myScore\} best=\{practice \? best : null\} stars)/.test(reveal), "the puzzle reveal draws its stored score once, in the inline dial in the verdict row");
+  const css = read("src/components/results/results.css");
+  check(/\.arc-meter\[data-inline\] \{\s*position: absolute;/.test(css) && /min-height: calc\(30px \+ 2 \* var\(--jz-space-12\)\)/.test(css), "the dial is out of the row's flow and the row keeps the score line's 30 px minimum");
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
   check(/<ArcMeter[\s\S]*?data-reveal-score=\{myScore\}[\s\S]*?<\/ArcMeter>/.test(arcade), "the arcade reveal draws its big score inside the meter");
 }

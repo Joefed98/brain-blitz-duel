@@ -29,18 +29,19 @@ export function meterShare(score: number | null | undefined): number {
 }
 
 /** The arc's geometry for a box `size` wide: radius, centre, height, the circle's length and the arc's. */
-export function meterGeometry(size: number): { r: number; cx: number; cy: number; height: number; circumference: number; length: number } {
-  const r = size / 2 - 20;
+export function meterGeometry(size: number, margin = 20): { r: number; cx: number; cy: number; height: number; circumference: number; length: number } {
+  const r = size / 2 - margin;
   const cx = size / 2;
   const cy = size / 2;
-  const height = Math.ceil(cy + r * Math.SQRT1_2 + 16);
+  const height = Math.ceil(cy + r * Math.SQRT1_2 + (margin === 20 ? 16 : margin));
   const circumference = 2 * Math.PI * r;
   return { r, cx, cy, height, circumference, length: (circumference * ARC_SWEEP) / 360 };
 }
 
 /** The point on the scale at `score`, `radius` from the centre. */
 export function meterPoint(size: number, score: number, radius: number): { x: number; y: number } {
-  const { cx, cy } = meterGeometry(size);
+  const cx = size / 2;
+  const cy = size / 2;
   const a = ((ARC_START + ARC_SWEEP * meterShare(score)) * Math.PI) / 180;
   return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
 }
@@ -62,3 +63,10 @@ export function meterLine(place: MeterPlace, score: number | null, best: number 
   const off = best - score;
   return off > 0 && off <= 10 ? `${off} off your best` : null;
 }
+
+/**
+ * The inline dial's geometry (a puzzle's answer reveal, stage 4 PR 4.1): drawn in a 100-unit box with a 6-unit margin,
+ * scaled by CSS to the verdict mark's height, so the verdict row is never taller than it was before the meter.
+ */
+export const INLINE_METER_SIZE = 100;
+export const INLINE_METER_MARGIN = 6;
