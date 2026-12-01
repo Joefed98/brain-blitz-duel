@@ -7,7 +7,10 @@
 >   entry in `TIMEOUT_OVERRIDES` keep it. `full-suite-local` sets `JOULZ_TIMEOUT_SCALE=2` on a machine with under 12 GB
 >   usable and prints it on a `Timeouts:` line of the header; it sets nothing elsewhere, so **CI and bigger machines are
 >   unchanged** (unset = 1). Checked: default 300000 ms, 600000 ms with the scale at 2, 300000 ms for a bad value.
->   Laptop re-run of `--only play6` on `72899920` (warm-up, no timeout scale) is with Joe.
+>   Proved here on `fe2b160a`: `--only play6`, 6 GB memory cgroup, CPU at 80 % of one core (where `screen-bottom-check`
+>   was killed at 300 s before): **all three pass**: `bottom-clearance-check@1/8` 8 min 31 s, `screen-bottom-check` 5 min
+>   05 s (over 300 s, now allowed 600 s), `touch-highlight-check` 3 min 20 s; shard 16 min 56 s; header shows the
+>   `Timeouts:` line. Laptop re-run of `--only play6` on `72899920` (warm-up, no timeout scale) is with Joe.
 > * **Step 4: proved on a slow machine here; the laptop re-run is the last test.** `--only play6`, 6 GB memory cgroup and the
 >   CPU limited to 80 % of one core, the same commit, the only difference the warm-up. **Warm-up off** (what `f4ff7927`
 >   did): `bottom-clearance-check@1/8` **FAIL**, 448.7 s, `wordsmith: waitFor: Timeout 90000ms exceeded`, 10 of 11 games
