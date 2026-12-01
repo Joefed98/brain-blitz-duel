@@ -4,7 +4,6 @@ import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { Medal } from "@/design/components";
 import {
-  Avatar,
   NameplateSheet,
   NameplateStrip,
   PlayerCard,
@@ -13,6 +12,7 @@ import {
   useNameplateSheet,
   type NameplatePlayer,
 } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import { titleName } from "@/lib/badges/catalogue";
 import { boardTime, gapLine, ordinal, rowName, top500Label, type BoardGap, type BoardRow } from "@/lib/leaderboards/boards";
 
@@ -293,43 +293,35 @@ export function useOpenCard(): [BoardRow | null, (row: BoardRow) => void, () => 
 /* ------------------------------------------------------------------ Stage 7: the board opened on you */
 
 /**
- * A row's small player mark (Stage 7, PR 1). Stage 6's chip (the avatar ringed in its frame's metal, #550) replaces
- * this one function once it is on main; until then it is today's avatar: the card's avatar, a guest's colour badge, or
- * a hidden player's plain neutral disc.
+ * A row's small player mark (Stage 7, PR 1): stage 6's chip disc (`PlayerDisc`, the avatar ringed in its frame's metal;
+ * Joe, 30 Nov 2026), 30 px. A row with no card (its card read failed) takes the disc's colour-and-initial form; a
+ * hidden or deleted player its plain neutral disc. The slim row draws the name and tier emblem itself, beside it.
  */
 function RowChip({ row }: { row: BoardRow }) {
   const player = rowNameplate(row);
-  if (player.kind === "card") {
-    const look = nameplateLook(player.card);
+  if (player.kind === "card")
     return (
-      <span className="lb-chip-mark" data-row-chip="card">
-        {look.avatar ? <Avatar look={look.avatar} size={30} /> : null}
+      <span className="lb-chip-mark" data-row-chip="card" aria-hidden="true">
+        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={30} />
       </span>
     );
-  }
-  if (player.kind === "plain") {
-    // A row with no card (its card read failed): the player's colour (the --jz-player-N token) and initial.
-    const coloured = typeof player.colour === "number";
+  if (player.kind === "plain" && typeof player.colour === "number")
     return (
-      <span
-        className={`lb-chip-mark lb-chip-disc${coloured ? " lb-chip-colour" : ""}`}
-        data-row-chip={coloured ? "plain" : "initial"}
-        style={coloured ? playerDiscStyle(player.colour as number) : undefined}
-        aria-hidden="true"
-      >
+      <span className="lb-chip-mark" data-row-chip="plain" aria-hidden="true">
+        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={30} />
+      </span>
+    );
+  if (player.kind === "plain")
+    return (
+      <span className="lb-chip-mark lb-chip-disc" data-row-chip="initial" aria-hidden="true">
         {player.name.slice(0, 1).toUpperCase()}
       </span>
     );
-  }
-  return <span className="lb-chip-mark lb-chip-disc" data-row-chip="hidden" data-hidden-disc="" aria-hidden="true" />;
-}
-
-/** One style object per colour (CLAUDE.md working rule 6's spirit: no fresh object on every render). */
-const DISC_STYLES = new Map<number, { background: string }>();
-function playerDiscStyle(colour: number): { background: string } {
-  let style = DISC_STYLES.get(colour);
-  if (!style) DISC_STYLES.set(colour, (style = { background: `var(--jz-player-${colour})` }));
-  return style;
+  return (
+    <span className="lb-chip-mark" data-row-chip="hidden" data-hidden-disc="" aria-hidden="true">
+      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={30} />
+    </span>
+  );
 }
 
 /**

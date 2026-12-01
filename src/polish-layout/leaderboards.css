@@ -353,7 +353,7 @@ button.lb-podium-card {
 /*
  * Stage 7, PR 1 (1 Dec 2026): the board opened on you. Slim 46 px rows (your own a little taller, with the gap to the
  * next place) on the board's solid panel, a small top 3 above them, and the Friends board's invitation. Tokens only.
- * The rows' chip is today's avatar until stage 6's chip lands (BoardList RowChip).
+ * The rows' chip is stage 6's PlayerDisc, drawn by BoardList's RowChip.
  */
 .lb-slim {
   border-top: 1px solid var(--jz-line);
@@ -521,9 +521,6 @@ button.lb-top3-in {
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
-}
-.lb-chip-colour {
-  color: var(--jz-on-metal);
 }
 .lb-slim .lb-place {
   width: auto;

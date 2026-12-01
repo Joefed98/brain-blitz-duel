@@ -4,8 +4,8 @@
  * privacy) are leaderboards-around-check's (PostgreSQL); here the screen shows exactly what the server sent.
  *
  *  1. Friends first: the chips read Friends, Country, Global; an account opens on Friends, a guest on Global.
- *  2. The board opened on you: the small top 3, 11 slim rows (46 px, your own 58 px with the gap "13 to pass 8th"), a
- *     hidden player as "Hidden player" with a plain disc and nothing to open, a tap opening a visible player's card,
+ *  2. The board opened on you: the small top 3, 11 slim rows (46 px, your own 58 px with the gap "13 to pass 8th"), each
+ *     player's stage 6 chip disc, a hidden player as "Hidden player" with a plain disc and nothing to open, a tap opening a visible player's card,
  *     the tier emblem beside a placed player's name, one call per board (cards included).
  *  3. "Top of the board": today's full-card podium and pages of 50, then "Back to you".
  *  4. With no row of your own (or no opened-on-you read) the board opens at the top.
@@ -159,7 +159,8 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   check(rows.filter((r) => r.querySelector("[data-board-gap]")).length === 1, "only your row has a gap line");
   const hidden = rows[2]!;
   check(hidden.hasAttribute("data-hidden-player") && hidden.textContent?.includes("Hidden player") === true && !!hidden.querySelector("[data-hidden-disc]") && !hidden.querySelector("[data-open-card]") && hidden.textContent?.includes("1,301") === true && !hidden.querySelector("[data-row-tier]"), "a hidden player: Hidden player, a plain disc, the rating kept, no tier, nothing to open");
-  check(!!rows[0]?.querySelector('[data-row-chip="card"] [data-avatar-art="captain-joulz"]') && rows[0]?.querySelector("[data-row-tier]")?.getAttribute("data-row-tier") === "volt", "a placed player's chip (their avatar) and tier emblem");
+  check(!!rows[0]?.querySelector('[data-row-chip="card"] [data-card-size="disc"] [data-card-avatar]') && rows[0]?.querySelector("[data-row-tier]")?.getAttribute("data-row-tier") === "volt", "a placed player's chip (stage 6's disc: the avatar ringed in its frame's metal) and tier emblem");
+  check(!!hidden.querySelector('[data-card-size="disc"][data-tone="neutral"] .jzcard-hidden-disc') && !hidden.querySelector("[data-card-avatar]"), "a hidden player's chip is stage 6's plain neutral disc, no avatar");
   check(!!rows[7]?.querySelector("[data-shared]") && !!rows[8]?.querySelector("[data-shared]"), "a shared place is marked on both rows");
   check(rows.every((r) => !r.querySelector("[data-card-strip]")), "slim rows: no full nameplate strip");
   const top = $$("[data-board-top3] > li");
@@ -258,7 +259,7 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   check(!/font-size: (?!var\(--jz-size-(caption|label|body)\))/.test(stage7), "no text smaller than the caption size");
   check(!/animation|@keyframes|sparkle|rainbow/i.test(stage7), "no animation, sparkle or rainbow");
   const list = fs.readFileSync("src/components/leaderboards/BoardList.tsx", "utf8");
-  check(/function RowChip\(/.test(list) && (list.match(/<RowChip /g) ?? []).length >= 2, "one chip function for every slim row and the top 3 (stage 6's chip swaps in there)");
+  check(/function RowChip\(/.test(list) && (list.match(/<RowChip /g) ?? []).length >= 2 && /<PlayerDisc /.test(list), "one chip function for every slim row and the top 3, drawing stage 6's PlayerDisc");
 }
 
 console.log(`leaderboards-around-ui-check: ${checks - failures.length} passed, ${failures.length} failed`);

@@ -47,10 +47,10 @@ Plan and gallery approved by Joe on 30 Nov 2026 (https://claude.ai/artifact/LEp5
   your friends" panel with Add friends (the Friends screen).
 - **Slim 46 px rows** (your own 58 px, with the gold edge and the gap line): place, the player's chip, name and tier
   emblem, value, on the board's solid panel; a tap on a visible player opens their full card, a hidden player opens
-  nothing. The chip is today's avatar (the card's avatar; a row with no card, its colour token and initial; a hidden
-  player, the plain disc) until stage 6's chip (the avatar ringed in its frame's metal) is on main: `RowChip` in
-  `BoardList.tsx` is the one place it swaps in. Likewise the page keeps today's background until stage 4's
-  StageBackdrop is on main (Joe, 30 Nov 2026: ship and swap in with a small follow-up).
+  nothing. The chip is stage 6's `PlayerDisc` (`@/design/identity/card`: the avatar ringed in its frame's metal; a row
+  with no card, the disc's colour-and-initial form; a hidden player, its plain neutral disc), drawn by `RowChip` in
+  `BoardList.tsx`, the one place. The page keeps today's background until stage 4's StageBackdrop is on main (Joe, 30
+  Nov 2026: ship and swap it in with a small follow-up).
 - **With no row of your own** on the board (a guest, still in placement, not rated) the board opens at the top; so does
   a server without this migration (the opened-on-you read is refused).
 - **Server**: `aroundBoardFn` → `aroundBoard` (`leaderboards.server.ts`) → `readAroundBoard` → `public.leaderboard_around`
