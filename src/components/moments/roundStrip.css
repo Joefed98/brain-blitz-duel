@@ -1,0 +1,54 @@
+/* The round title's pip strip and the intro header's "Final round" tag (lane B, PR 4; static, tokens only). */
+.round-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  margin-top: var(--jz-space-12);
+}
+.round-strip-pip {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--jz-text) 38%, transparent);
+}
+.round-strip-pip[data-state="done"] {
+  background: color-mix(in srgb, var(--jz-text) 55%, transparent);
+  border-color: transparent;
+}
+.round-strip-pip[data-state="now"] {
+  border-color: var(--jz-gold-ink);
+  background: color-mix(in srgb, var(--jz-gold-ink) 35%, transparent);
+}
+/* The last round's pip: bigger, so the end of the road is always in view; gold once it is the round being played. */
+.round-strip-pip[data-last] {
+  width: 16px;
+  height: 16px;
+}
+.round-strip[data-final] .round-strip-pip[data-last] {
+  border-color: var(--jz-gold-ink);
+  background: var(--jz-gold-ink);
+}
+
+/* The intro header's "Final round" in the place of "Round n of N": gold-ink and bold, no wider than the words it replaces. */
+.intro-final-tag {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}
+
+/* The in-round header (the game frame's context line, FinalRoundTag): gold and bold, and a fine gold line under the header for
+   the whole final round (lane B's own css reaching the frame's header by its attribute: a box-shadow, so no layout moves;
+   `html[data-final-round]` is set while the room plays its final round, lastRoundSignal.ts). */
+.final-round-tag {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+  /* Capitals are wider than "Round 7 of 7": a touch smaller, so the tag is no wider than the words it replaces (the frame's
+     context line is tight beside a long name; safe-area-screens-check judges that it is never cut). */
+  font-size: 0.8em;
+  letter-spacing: 0;
+}
+html[data-final-round] [data-game-frame-header],
+html[data-final-round] .round-intro > .intro-header {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--jz-gold-ink) 70%, transparent);
+}

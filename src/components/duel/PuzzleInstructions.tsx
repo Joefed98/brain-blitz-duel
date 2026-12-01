@@ -16,6 +16,9 @@ import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
 import { LEVEL_LABEL, NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { levelNote } from "@/lib/levels/levelNotes";
+import { ScoreChips } from "@/components/moments/ScoreRow";
+import { parseScoreParts } from "@/components/moments/scoreRowParse";
+import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 
@@ -40,9 +43,11 @@ interface PuzzleInstructionsProps {
   short?: boolean;
   /** The short form's line under the how line (the game's keys on a computer, RoundIntro's DesktopKeys). */
   afterHow?: ReactNode;
+  /** The short form's time chip (RoundIntro's `.round-intro-time`), on the score line's row so the line is one (lane B, PR 2). */
+  timeLine?: ReactNode;
 }
 
-export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow }: PuzzleInstructionsProps) {
+export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const instructions = puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base;
@@ -67,6 +72,9 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     const goal = levelText ? levelText.goal : (shortText?.goal ?? instructions.goal);
     const first = how[0];
     const line = shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
+    // The score row (lane B, PR 3): a Normal round's parts are the checked data for the game; a level with its own score
+    // text (the Cards & Board levels, a Speed level) is read from that text, so the row is always the level's real scoring.
+    const scoreRow = own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);
     return (
       <section
         className={`round-instructions round-instructions-short flex w-full flex-col gap-2 ${beforeScore ? "min-h-0 flex-1" : "shrink-0"}`}
@@ -83,10 +91,14 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
           </div>
         ) : null}
         {afterHow}
-        <div className="intro-score shrink-0">
-          <p data-intro-score-short="" className="intro-score-short">
-            Up to {roundMaxFor(type)} points. The rest is in “?”.
-          </p>
+        <div className="intro-score shrink-0" data-intro-score-row="">
+          <div className="score-row-top">
+            <p data-intro-score-short="" className="intro-score-short">
+              Up to {roundMaxFor(type)} points
+            </p>
+            {timeLine}
+          </div>
+          {scoreRow ? <ScoreChips entry={scoreRow} /> : null}
         </div>
       </section>
     );

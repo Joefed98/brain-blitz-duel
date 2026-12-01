@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ElementType, type ReactNode } from "react";
 
-import { AnimatedScore } from "./AnimatedScore";
+import { ScoreBug } from "@/components/frame/ScoreBug";
 import { boardBox } from "@/lib/boardBox";
 import { puzzleGoal } from "@/lib/duel/catalogue";
 import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
@@ -415,24 +415,17 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   );
 }
 
-/** The header's score block: a small label over the number, and an optional note under it (a room's place). */
-export function FrameScore({ label = "Score", value, note, extra }: {
+/**
+ * The header's score block, now the score bug (stage 2a PR 2; components/frame/ScoreBug.tsx, rules in
+ * lib/gameFrame/scoreBug.ts): a small label over the number, and an optional note under it (a room's place). Every
+ * caller keeps these props.
+ */
+export function FrameScore(props: {
   label?: ReactNode;
   value: number | null;
   note?: ReactNode;
   /** Drawn over the block's corner (a room's unread-chat dot); takes no space. */
   extra?: ReactNode;
 }) {
-  return (
-    <div data-frame-score className="game-frame-score">
-      <span className="game-frame-score-label">{label}</span>
-      {value === null ? (
-        <span className="game-frame-score-value">–</span>
-      ) : (
-        <AnimatedScore value={value} className="game-frame-score-value" />
-      )}
-      {note ? <span className="game-frame-score-note">{note}</span> : null}
-      {extra}
-    </div>
-  );
+  return <ScoreBug {...props} />;
 }
