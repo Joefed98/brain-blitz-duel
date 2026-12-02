@@ -1343,27 +1343,17 @@ function DuelScreen() {
       Math.ceil((NEXT_ROUND_AUTO_MS - (now - (phaseStart ?? now))) / 1000),
     );
     // The final round (stage 4 PR 4.4, approved 30 Nov 2026): "Scores are in", my score and everyone's finished tick,
-    // no Continue (the room's timer moves on to the winner reveal). A rated 4- or 8-player match keeps its Between.
-    if (round >= duel.round_count && !ratedBetween) {
+    // no Continue (the room's timer moves on to the winner reveal), drawn in the results layout below (the same shell
+    // and dropout banner). A rated 4- or 8-player match keeps its Between.
+    const scoresAreIn = round >= duel.round_count && !ratedBetween;
+    if (isMulti || ratedBetween || scoresAreIn) {
       return withPanel(
         <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
           {dropout}
-          {ratedHeader}
-          {puzzle ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
-          <RoomChatSlot.Provider value={chatButton}>
-            <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} />
-          </RoomChatSlot.Provider>
-          <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
-        </PhoneShell>
-      );
-    }
-    if (isMulti || ratedBetween) {
-      return withPanel(
-        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
-          {dropout}
+          {scoresAreIn ? ratedHeader : null}
           {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
           <RoomChatSlot.Provider value={chatButton}>
-          {ratedBetween ?? <RoundResultsTable
+          {scoresAreIn ? <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} /> : ratedBetween ?? <RoundResultsTable
             roundTitle={roundTitle}
             best={bestLine}
             rows={table}
