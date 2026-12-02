@@ -147,7 +147,8 @@ async function round(opts: { pilot: "skyline" | "numhunt" | null; live: boolean;
   check(r.pulses.length === 9, `then the red edge beats once a second from 9 to 1 (${r.pulses.length})`);
   check(r.pulses.every((p, i) => p.atLabel === `${9 - i} seconds remaining`), "each beat on the timer's own change to its next second");
   check(r.pulses.every((p) => p.frames[1]?.offset === 0.18 && p.frames.at(-1)?.opacity === 0 && (p.options.duration as number) < 1000), "each beat peaks 18 % in and has fallen away before the next");
-  check(r.pulses.every((p) => (p.frames[1]?.opacity as number) <= 0.7), "subtle (peak opacity 0.7 at most)");
+  // Proposed by lane C for Joe's approval, 2 Dec 2026 (Joe's emphatic edges: the beats build a step a second, faint to strongest).
+  { const B = (await import("../src/lib/feel/timings")).FEEL_TIMINGS.edges.surgeBeat.opacity; const pk = r.pulses.map((p) => p.frames[1]?.opacity as number); check(pk[0] === B[0] && pk.at(-1) === B[1] && B[1] <= 1 && pk.every((v, i) => i === 0 || v > pk[i - 1]!), `building a step stronger every second (peak opacity ${pk.map((v) => v.toFixed(2)).join(" → ")})`); }
   check(r.markup === "", "after 0 (and the edge's idle time): nothing left in the markup");
 }
 {
