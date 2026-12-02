@@ -16,3 +16,10 @@ Files: `render.py` (Blender, bpy 5.3 in a venv outside the repo; Archivo 800 / w
 - [x] Gallery built (`gallery.html`, `webp/`) and published: https://claude.ai/artifact/GLrZoLfFvz44ty7GXAUCgQ
 - Recommended: set style B (Colour); per game Box Six B, Gridlock B, Breaker A, Cue Ball A, Free Cell B, High Rise B (redraw Breaker and Cue Ball on the colour field if B is adopted)
 - Not done: the other tiles, app code
+
+## v4 (2 Dec 2026, Joe's feedback on v3: posters of the real games)
+- [x] `v4/scenes.tsx` + `v4/harness.tsx` + `v4/run.ts` (`bun docs/design/game-tile-mockups-v3/v4/run.ts` -> `out-v4/*.png`, ignored): two options a game drawn with the game's own art (Breaker's brick painter in neon cyan and magenta, the real pool table renderer, the card renderer and felt, High Rise's floors and hook, the Box Six and Gridlock board components and CSS), cropped close
+- [x] Puzzles on their category colour (no coloured border), arcade and sports on their own world; shared frame: radius, a fine light edge, name and stars bottom left as in v3, motif chip top right, the same soft light
+- [x] Gallery rebuilt (`build_gallery.py` -> `gallery.html`, `webp/v4-*.webp`), same link; v3's gallery kept as `gallery_v3.html` (`build_gallery_v3.py`)
+- Recommended: option 1 for the set (High Rise option 2)
+- Note: Box Six's real board is now the light tiles with dark digits (Logic overhaul), and Gridlock's "gold" car is the champagne render; both are drawn as the live game draws them
