@@ -23,3 +23,7 @@ Files: `render.py` (Blender, bpy 5.3 in a venv outside the repo; Archivo 800 / w
 - [x] Gallery rebuilt (`build_gallery.py` -> `gallery.html`, `webp/v4-*.webp`), same link; v3's gallery kept as `gallery_v3.html` (`build_gallery_v3.py`)
 - Recommended: option 1 for the set (High Rise option 2)
 - Note: Box Six's real board is now the light tiles with dark digits (Logic overhaul), and Gridlock's "gold" car is the champagne render; both are drawn as the live game draws them
+
+## v5 (2 Dec 2026, Joe: v4's direction, more pizzazz)
+- [x] `V5` in `v4/scenes.tsx` (rendered by the same `v4/run.ts` as `out-v4/<game>-5.png`): v4's chosen compositions (Box Six 1, Gridlock 1, Breaker 1, Cue Ball 1, Free Cell 2, High Rise 2) lifted with deeper, glowing category fields, one lit hero each (gold pick, a truly gold car, neon bricks and the ball's light trail, the cue ball's highlight, the Ace in its gold free cell, the lit swinging floor), a soft spotlight and vignette (`spotlight` / `SpotShade` in `v4/harness.tsx`), shadows under pieces and a colour-and-contrast grade
+- [x] Gallery: a v5 section at the top (each game beside today and its v4 option at 208 px, and the three shelf set rows at 160 px); v4's options kept below. Same link.

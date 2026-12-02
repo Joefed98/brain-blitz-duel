@@ -39,6 +39,8 @@ def uri(path, name=None, q=86):
     if name: open(os.path.join(HERE, "webp", name), "wb").write(buf.getvalue())
     return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
 IMG = {(g, s): uri(os.path.join(HERE, "out-v4", f"{g}-{s}.png"), f"v4-{g}-{s}.webp") for g in G for s in "12"}
+V4PICK = {"sudoku": "1", "unblock": "1", "breaker": "1", "pool": "1", "freecell": "2", "skyline": "2"}
+for g in G: IMG[(g, "5")] = uri(os.path.join(HERE, "out-v4", f"{g}-5.png"), f"v5-{g}.webp")
 for g in G: IMG[(g, "t")] = uri(os.path.join(REPO, "public", "tiles", g + ".webp"), None, 92)
 def border(px): return max(1.5, round(px * 0.022 * 2) / 2)
 
@@ -87,6 +89,25 @@ def rows(kind):
         cols += f'<figure class="fr"><figcaption>{lab}</figcaption><div class="stage list">{items}</div></figure>'
     return f'<div class="cols">{cols}</div>'
 
+V5DESC = {"sudoku": "The gold pick glows; the teal deepens round the board.", "unblock": "The gold car truly gold and lit; the lot washed in purple.",
+  "breaker": "Glowing neon bricks, the ball on a long light trail, the paddle lifted on its shadow.", "pool": "Richer cloth, the rack under a soft spotlight, the cue ball catching the light.",
+  "freecell": "The Ace of hearts in its glowing gold free cell; the cards cast shadows on a deeper felt.", "skyline": "The swinging floor lit warm from above against a dusk sky."}
+def v5_section():
+    rows = ""
+    for g in G:
+        figs = (f'<figure class="fr"><figcaption>Today</figcaption>{tile(g, "t", 208)}</figure>'
+                f'<figure class="fr"><figcaption>v4 · option {V4PICK[g]}</figcaption>{tile(g, V4PICK[g], 208)}</figure>'
+                f'<figure class="fr pick"><figcaption>v5</figcaption>{tile(g, "5", 208)}<p class="cap">{V5DESC[g]}</p></figure>')
+        rows += f'<div class="game"><h3>{NAME[g]} <span class="grp">{GROUP[g]}</span></h3><div class="stage four">{figs}</div></div>'
+    def shelf(s_of, lab):
+        cards = "".join(f'<div class="card">{tile(g, s_of(g), 160, stars=(k % 3) + 2, fluid=True)}</div>' for k, g in enumerate(G))
+        return f'<div class="setrow"><h3>{lab}</h3><div class="stage shelf">{cards}</div></div>'
+    today = "".join(f'<div class="card">{tile(g, "t", 160, fluid=True)}<div class="foot"><b>{NAME[g]}</b></div></div>' for g in G)
+    sets = f'<div class="setrow"><h3>Today</h3><div class="stage shelf">{today}</div></div>' + shelf(lambda g: V4PICK[g], "v4 (chosen options)") + shelf(lambda g: "5", "v5")
+    return (f'<section class="rec"><h2>v5: v4 lifted</h2><p>v4’s chosen compositions with richer colour, one hero lit per tile, a soft spotlight and shadows, and bolder contrast. Same shared frame.</p></section>'
+            f'<section><h2>v5 at 208 px, beside v4 and today</h2>{rows}</section>'
+            f'<section><h2>v5 as a set, on the Games shelf</h2><p>160 px cards, today, v4 and v5.</p>{sets}</section>'
+            f'<section><h2>Earlier: v4 options</h2><p>Kept below for reference.</p></section>')
 CSS = open(os.path.join(HERE, "gallery.css")).read()
 recs = "".join(f'<li><b>{NAME[g]}: {STY[REC[g][0]][0]}</b> – {REC[g][1]}</li>' for g in G)
 styles = "".join(f'<div class="rule"><b>{b}</b><span>{t}</span></div>' for b, t in [("The game as it looks", "Every tile starts from the game’s own art: its renderer’s painters or the puzzle’s own board, recomposed close so the key moment fills the tile."), ("Background", "Puzzles sit on their category colour, with no coloured border. Arcade and sports games sit in their own world: Breaker’s arcade field, the real pool table, the card felt, the night city."), ("The shared frame", "The same corner radius and fine edge, the name and mastery stars bottom left over a soft fade, the motif chip top right, and the same soft light on every tile.")])
@@ -96,11 +117,12 @@ html = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <style>{CSS}</style></head><body>
 <main>
 <header>
-<h1>Joulz game tiles, v4</h1>
+<h1>Joulz game tiles, v5</h1>
 <p class="lede">Each tile is a small poster of its own game, built from the game’s real art and cropped close, with a shared frame that makes the six a set. Two options per game, beside today’s tile.</p>
 <div class="bar"><span class="lab">App skin</span><div class="seg" role="group" aria-label="App skin"><button type="button" data-skin-btn="dark" aria-pressed="true">Dark</button><button type="button" data-skin-btn="light" aria-pressed="false">Light</button></div></div>
 </header>
-<section class="rec"><h2>Recommendation</h2>
+{v5_section()}
+<section class="rec"><h2>v4 recommendation</h2>
 <p><b>Set:</b> {SET_REC[1]}</p>
 <ul class="recs">{recs}</ul></section>
 <section><h2>The format</h2><div class="rules">{styles}</div>
