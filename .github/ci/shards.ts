@@ -550,6 +550,11 @@ export const SHARDS: Record<string, string[]> = {
     // leaderboards-ui-check (~2 s, happy-dom) the screens.
     "leaderboards-check.ts",
     "leaderboards-ui-check.tsx",
+    // leaderboards-around-check (Stage 7 PR 1, 1 Dec 2026, ~7 s): a board opened on you (the window, the gap, scopes,
+    // privacy, refusals) on a local PostgreSQL through the server-function harness; leaderboards-around-ui-check (~2 s,
+    // happy-dom) the screen.
+    "leaderboards-around-check.ts",
+    "leaderboards-around-ui-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

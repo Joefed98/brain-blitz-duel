@@ -15,6 +15,12 @@ export type RatingBoard = MainBoard | RatedCategory;
 export const RATING_BOARDS: readonly RatingBoard[] = [...MAIN_BOARDS, ...RATED_CATEGORIES];
 
 export const BOARD_SCOPES = ["global", "country", "friends"] as const;
+/**
+ * The scopes in the order the screen shows them (Stage 7, Joe, 27 and 30 Nov 2026): Friends first, small and local,
+ * then the country, then everyone. An account opens on Friends; a guest (no friends board) on Global. The screen never
+ * switches scope on its own.
+ */
+export const SCOPE_ORDER = ["friends", "country", "global"] as const;
 export type BoardScope = (typeof BOARD_SCOPES)[number];
 
 /** This season, or each player's all-time peak. */
@@ -44,6 +50,8 @@ export const DAILY_ACCOUNT_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 export const RATING_BOARD_TOP = 500;
 /** Rows per page of a rating board. */
 export const RATING_PAGE = 50;
+/** Rows shown above and below your own when a board opens on you (Stage 7: 5 above, 5 below). */
+export const AROUND_SPAN = 5;
 /** How often pg_cron refreshes the boards (shown as "Updated every few minutes"). */
 export const REFRESH_MINUTES = 5;
 
@@ -140,6 +148,36 @@ export interface RatingBoardPage {
   total: number;
   refreshedAt?: string;
   country?: string | null;
+}
+
+/** The rating points to pass the nearest place above you, and that place (null at 1st or with no row of your own). */
+export interface BoardGap {
+  points: number;
+  rank: number;
+}
+
+/**
+ * A board opened on you (Stage 7, PR 1): your row with the rows just above and below (`rows`), the scope's first three
+ * (`top`, the small top 3) and the gap to the next place. With no row of your own (a guest, still in placement, not
+ * rated on this board), `rows` is the board's first rows and `me` null.
+ */
+export interface AroundBoardPage {
+  ready: boolean;
+  reason?: "not_ready" | "no_country" | "bad_board";
+  rows: BoardRow[];
+  top: BoardRow[];
+  me: BoardRow | null;
+  gap: BoardGap | null;
+  total: number;
+  refreshedAt?: string;
+  country?: string | null;
+}
+
+/** "13 to pass 8th" (the gap line in your row); null at 1st. */
+export function gapLine(gap: BoardGap | null | undefined): string | null {
+  if (!gap || gap.points < 1 || gap.rank < 1) return null;
+  const place = ordinal(gap.rank).replace(String(gap.rank), gap.rank.toLocaleString("en-GB"));
+  return `${gap.points.toLocaleString("en-GB")} to pass ${place}`;
 }
 
 export type DailyMeReason = "guest" | "not_played" | "not_finished" | "new_account" | "pending" | "not_counted";

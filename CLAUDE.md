@@ -2167,6 +2167,15 @@ outside the repo.
   (**not applied until merged**). Events `leaderboard_viewed`,
   `daily_board_viewed`. leaderboards-check (~30 s, shard `e`, PostgreSQL: the real engine, the cron run twice),
   leaderboards-ui-check (~2 s, happy-dom); the screens in theme-check and no-wrap-check (`LEADERBOARD_SCREENS`). **The nameplate** (12 Nov 2026, `docs/nameplate.md`): the one way to draw a player in a row, `NameplateStrip` / `NameplateSheet` / `useNameplateSheet` / `nameplateOpens` in `@/design/identity` (a `NameplatePlayer`: `card`, `plain` colour and initial, `hidden` a plain neutral disc and "Hidden player", nothing to open), fed by `nameplatesFor` (`src/lib/identity/nameplates.server.ts`, on `publicCardsFor` and `cardBadgesFor`) in the list's own call; W4b's tournament boards and W4c's brackets use it.
+- **Boards open on you** (Stage 7 PR 1, 1 Dec 2026, `docs/leaderboards.md` "Opening on you"; no gameplay, scoring,
+  stamp, rating or deal change): rating boards open on your row with 5 above and 5 below and the gap ("13 to pass
+  8th"), a small top 3 above, slim 46 px rows (stage 6's `PlayerDisc` in `RowChip`; today's background until stage 4's
+  StageBackdrop), "Top of the board" for the full-card podium and pages of 50, "Back to you". Scopes
+  Friends, Country, Global (`SCOPE_ORDER`; accounts open on Friends, guests on Global, never switching on their own;
+  an "Add friends" panel for three or fewer). `aroundBoardFn` → `public.leaderboard_around` (migration
+  `20261201100000_leaderboard_around.sql`, read-only, service role only; **not applied until merged**); with no row of
+  your own, or no such read, the board opens at the top. leaderboards-around-check (PostgreSQL, shard `e`),
+  leaderboards-around-ui-check (happy-dom), screens `scripts/screens/leaderboards-s7.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards
