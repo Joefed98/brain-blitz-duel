@@ -122,11 +122,11 @@ pinMatchupPreIce2(true);
 for (let k = 0; k < 5; k++) ok((generatePuzzle("matchup") as any).matchupRev === MATCHUP_REV_SIX && MATCHUP_REV_SIX === 12, "rooms dealt matchupRev 12 (pinned: the deal before matchupRev 13)");
 pinMatchupPreIce2(false);
 // Changed with Joe's approval, 27 Nov 2026 (D6): rooms deal matchupRev 14, the help reads its core line; matchupRev 13 kept matchupRev 12's.
-ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_D6 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1 && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE) && LIVE_BANDS.matchup.curve === MATCHUP_V14_BAND_CURVE, "the help reads matchupRev 14's core line; matchupRev 13 kept matchupRev 12's line at Normal");
+ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_D6 + 1 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1 && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE) && LIVE_BANDS.matchup.curve === MATCHUP_V14_BAND_CURVE, "the help reads matchupRev 15, on matchupRev 14's core line; matchupRev 13 kept matchupRev 12's line at Normal"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 ok(MATCHUP_V12_BAND_CURVE.units.length === 2 && MATCHUP_V12_BAND_CURVE.units[1] === MATCHUP_V12_CORE_GEMS && MATCHUP_V12_BAND_CURVE.points[1] === MATCHUP_V12_CORE_MAX, "the core is one straight line (two knots), 0 → 108");
 ok(game.runTicks === 5400 && matchupWorldHFor(MATCHUP_REV_SIX) === MATCHUP_V9_WORLD_H && matchupRowsFor(MATCHUP_REV_SIX) === MATCHUP_V9_ROWS, "90 s on the 7 × 10 board in the 390 × 720 world");
 ok(roundMaxFor("matchup") === 200, "the round maximum stays 200");
-ok(entry.rev === MATCHUP_REV_D6 /* Changed with Joe's approval, 27 Nov 2026 (D6) */ && entry.field === "matchupRev" && entry.parts.map((p) => `${p.key} ${p.max}`).join(", ") === "core 108, treasure 36, goals 36, ice 10, big 10", `the arcade-standard entry: ${entry.parts.map((p) => `${p.key} ${p.max}`).join(", ")}`);
+ok(entry.rev === MATCHUP_REV_D6 + 1 /* Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) */ && entry.field === "matchupRev" && entry.parts.map((p) => `${p.key} ${p.max}`).join(", ") === "core 108, treasure 36, goals 36, ice 10, big 10", `the arcade-standard entry: ${entry.parts.map((p) => `${p.key} ${p.max}`).join(", ")}`);
 {
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   ok(/matchupRev !== MATCHUP_REV_D6\) return null/.test(demo), "the intro demo stays stopped until recorded on matchupRev 14"); // Changed with Joe's approval, 27 Nov 2026 (D6)

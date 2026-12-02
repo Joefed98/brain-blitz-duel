@@ -154,7 +154,7 @@ ok(dealt("bubble").bubbleRev === BUB_REV_FAST, "Coral Pop: rooms deal bubbleRev 
 // matchupRev 12 (gemstone-rev12-check).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): matchupRev 13 (two-hit ice
 // and levels) is the dealt stamp's successor; the help, demo gate and standard entry follow it.
-ok(dealt("matchup").matchupRev === MATCHUP_REV_D6 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1, "Gemstone: rooms deal matchupRev 14 (a successor of matchupRev 9)"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+ok(dealt("matchup").matchupRev === MATCHUP_REV_D6 + 1 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1, "Gemstone: rooms deal matchupRev 15 (a successor of matchupRev 9)"); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 {
   const bt = dealt("balltrack");
   // The arcade scoring standard (29 Oct 2026) deals btRev 8: btRev 7's play and bank, re-scored (arcade-standard-check).

@@ -7,6 +7,27 @@ Joe's row: "High Rise: core up to 140 = floors built, full at the near-flawless 
 folded into core). Perfect drops 30 (by share of drops that are perfect). Perfect streak 10 (full for a streak of
 10+). Gold blocks landed perfectly 20, split. Replaces the 1,100-point scale."
 
+## skylineRev 13 (Overcharge, 29 Nov 2026)
+
+Rooms, rated play and the Daily deal **`skylineRev 13`** (`SKYLINE_REV_OVERCHARGE`, `skylineOverchargeGameFor`), Joe's
+decisions of 29 Nov 2026 (lane C, set 2). It is skylineRev 12's game exactly at every level (the same proved deals,
+blocks, lives, wind, gold blocks and full lines) with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every floor placed inside the window counts twice towards the Floors part (`ocExtra`; the part's straight
+  line takes floors + those, still capped at 140, and the total at 200). Perfect drops, the streak and gold blocks are
+  skylineRev 12's. The reveal's line reads "38 floors (4 in Overcharge)"; the help's spec is `SKYLINE_STD_SPEC_V13`.
+- **On screen:** the shared game-feel layer (presentation only): the gold edge building in the last 1.5 s before it, the
+  steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during it, three slow end pulses (three gentle steps
+  under reduced motion), then the power-down haptic and `shared.overchargeEnd`.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so skylineRev 12's checksums are
+  unchanged. The pin `skylinePreOvercharge` deals skylineRev 12 as before.
+- **Intro demo:** the live demo (recorded on skylineRev 12) keeps replaying on its own stamp with no window; re-recording
+  on 13 comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. highrise-overcharge-check proves it.
+
 ## The parts (200 in all)
 
 | Part | Max | How it pays |

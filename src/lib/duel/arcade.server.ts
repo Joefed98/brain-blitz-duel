@@ -25,12 +25,12 @@ import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { BUB_REV_FAST, BUB_REV_STD } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
-import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, isTiltLevel } from "@/lib/arcade/tilt";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
@@ -40,7 +40,7 @@ import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL } from "@/lib/arcade/burst";
-import { BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
+import { BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER } from "@/lib/arcade/pinball";
 import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
@@ -267,7 +267,10 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   if (dealPinned("skylinePreLives")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_COUNT };
   if (dealPinned("skylinePreCount")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_LIVES };
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
-  return { type: "skyline", seed: skylineDealSeedV12(at, arcadeSeed()), skylineRev: SKYLINE_REV_FLOORS };
+  // skylineRev 13 (Overcharge, 29 Nov 2026; docs/arcade-standard/skyline.md "skylineRev 13"): skylineRev 12's play and
+  // proved deals exactly, plus one seeded 8 s window of double floors (skylinePreOvercharge: skylineRev 12 as before).
+  const seed = skylineDealSeedV12(at, arcadeSeed());
+  return { type: "skyline", seed, skylineRev: dealPinned("skylinePreOvercharge") ? SKYLINE_REV_FLOORS : SKYLINE_REV_OVERCHARGE };
 }
 
 export function generateBinToss(): BinTossPuzzleData {
@@ -293,7 +296,10 @@ export function generateMatchup(level?: Level): MatchupPuzzleData {
   // (MATCHUP_V14_LEVELS). Checks written for matchupRev 13 pin matchupPreD6; the levels before D6, d6PreLevels.
   const isLevel = level === "easy" || level === "hard" || level === "expert";
   const before = dealPinned("matchupPreD6") || (isLevel && dealPinned("d6PreLevels"));
-  return { type: "matchup", seed: arcadeSeed(), matchupRev: before ? MATCHUP_REV_ICE2 : MATCHUP_REV_D6 };
+  // matchupRev 15 (Overcharge, 29 Nov 2026; docs/arcade-standard/matchup.md "matchupRev 15"): matchupRev 14's play and
+  // deals exactly, plus one seeded 8 s window of double gems (matchupPreOvercharge: matchupRev 14 as before).
+  if (before) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_ICE2 };
+  return { type: "matchup", seed: arcadeSeed(), matchupRev: dealPinned("matchupPreOvercharge") ? MATCHUP_REV_D6 : MATCHUP_REV_OVERCHARGE };
 }
 
 /** Checks written for Gemstone matchupRev 12: deal it as rooms did before two-hit ice (returns the previous setting). */
@@ -359,7 +365,10 @@ export function generateBreaker(level?: Level): BreakerPuzzleData {
   // brkRev 13 (D5's ladder, 23 Nov 2026; docs/arcade-standard/breaker.md "brkRev 13"): Normal brkRev 12's play on the
   // refitted lines and each level its own wall, every one dealt only on the seeds whose human-limited flawless run scores
   // 200 there (breakerLevelDeals.server.ts; the deal stamps `level`). breakerPreLadder: brkRev 12 as before.
-  return { type: "breaker", seed: breakerLevelDealSeed(level, arcadeSeed()), brkRev: BRK_REV_LADDER };
+  // brkRev 14 (Overcharge, 29 Nov 2026; docs/arcade-standard/breaker.md "brkRev 14"): brkRev 13's play and deals exactly,
+  // plus one seeded 8 s window of double bricks (breakerPreOvercharge: brkRev 13 as before).
+  const seed = breakerLevelDealSeed(level, arcadeSeed());
+  return { type: "breaker", seed, brkRev: dealPinned("breakerPreOvercharge") ? BRK_REV_LADDER : BRK_REV_OVERCHARGE };
 }
 
 export function generatePinball(level?: Level): PinballPuzzleData {

@@ -126,6 +126,7 @@ const probe = () => document.getElementById("oc-probe")!.dataset;
 const idleView = () => probe()["active"] === "false" && probe()["build"] === "false" && probe()["ms"] === "0";
 const holds: string[] = [];
 const offHold = E.onEdgeHold((e) => holds.push(`${e.tone}:${e.mode}`));
+// Changed with Joe's approval, 1 Dec 2026 (merging main e295fed3: main plays Overcharge's sounds through playCueSlot, which announces no "duelz-sound" event, so #525's soundCue assertions are dropped for main's lines).
 const cues: string[] = [];
 const playCue = sound.playCueSlot;
 void playCue;

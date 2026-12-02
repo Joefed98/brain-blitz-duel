@@ -51,7 +51,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { BREAKER_LEVELS, BREAKER_LEVELS_V12 } from "../src/lib/arcade/retroLevels";
 import { BREAKER_LEVEL_DEALS } from "../src/lib/duel/breakerLevelDeals.server";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
-import { activeDealPins, DEAL_PINS, withDealOptions } from "../src/lib/duel/dealEra";
+import { activeDealPins, DEAL_PINS, setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -109,7 +109,8 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
   for (const level of LEVELS) {
     for (const n of [0, 7, 31, 88]) {
       const opts = level === "normal" ? {} : { level };
-      const p = withSeededRandom(7000 + n, () => generatePuzzle("breaker", opts as never)) as any;
+      // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): brkRev 13's deals are read under breakerPreOvercharge (rooms deal brkRev 14 on the same seed; breaker-overcharge-check).
+      const p = withSeededRandom(7000 + n, () => withDealOptions({ pins: ["breakerPreOvercharge"] }, () => generatePuzzle("breaker", opts as never))) as any;
       ok(p.brkRev === BRK_REV_LADDER && (level === "normal" ? p.level === undefined : p.level === level), `${level} deal ${n}: brkRev 13 at ${p.level ?? "normal"}`);
       ok(BREAKER_LEVEL_DEALS[level].includes(p.seed), `${level} deal ${n}: the seed ${p.seed} is on the level's proved list`);
       const pinned = withSeededRandom(7000 + n, () => withDealOptions({ pins: ["breakerPreLadder"] }, () => generatePuzzle("breaker", opts as never))) as any;
@@ -124,10 +125,11 @@ section("Rooms and every level deal brkRev 13 from the level's proved list; brea
     const b = withSeededRandom(seed, () => generatePuzzle("breaker", { bankSeed: seed, level: "normal" }));
     ok(JSON.stringify(a) === JSON.stringify(b), `seed ${seed}: a Normal deal is byte for byte the deal with no level asked`);
   }
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 13 and its core line");
-  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER, "the practice definition deals brkRev 13");
-  ok(/breakerArtGameFor\(BRK_REV_LADDER\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 13");
-  ok(/brkRev=13\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 13 (${PRACTICE_STAMPS.breaker})`);
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 1 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 14 and brkRev 13's core line");
+  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 1, "the practice definition deals brkRev 14");
+  ok(/breakerArtGameFor\(BRK_REV_OVERCHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 14");
+  ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 14 (${PRACTICE_STAMPS.breaker})`);
   const art = breakerArtGameFor(BRK_REV_LADDER);
   ok(art === breakerArtGameFor(BRK_REV_LADDER) && art !== breakerArtGameFor(BRK_REV_CLEAR) && (art.init(5) as BrkState).lad === 1, "the stage's art game for brkRev 13 is its own (cached) and starts with the ladder's marker");
 }
@@ -243,7 +245,10 @@ section("the recorded 96-deal table, and a live re-play of it");
 {
   // The recorded 96-deal figures are reported, not targets (Joe, 27 Nov 2026: sessions don't decide difficulty), so this
   // check no longer holds them to the ladder test; it re-plays a sample to show the figures are today's game.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): the table was recorded on brkRev 13, so it is re-played there.
+  const was = setDealPin("breakerPreOvercharge", true);
   for (const [cond, label] of await replaySample("breaker", 2)) ok(cond, label);
+  setDealPin("breakerPreOvercharge", was);
 }
 
 console.log(`\n${failures.length ? "FAIL" : "PASS"}: ${checks - failures.length} passed, ${failures.length} failed (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
