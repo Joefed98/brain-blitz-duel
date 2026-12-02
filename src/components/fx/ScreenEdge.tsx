@@ -26,7 +26,7 @@ export function edgeEmphatic(): boolean {
   return !prefersReducedMotion() && !arcadeReducedEffects();
 }
 /** How far in any glow of the stronger looks may reach, px (glow blur + spread): the middle stays untouched. */
-export const EDGE_REACH_MAX_PX = 36;
+export const EDGE_REACH_MAX_PX = 44;
 const E = FEEL_TIMINGS.edges;
 const px = (v: number) => `${v}px`;
 /** A beat's look at its step: peak opacity and the inline sizes its CSS rule reads. */

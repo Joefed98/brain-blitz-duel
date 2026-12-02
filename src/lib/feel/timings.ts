@@ -26,10 +26,10 @@ export const FEEL_TIMINGS = {
   edges: {
     /** GO's flash: the line's width, the glow's blur and spread (px), and how much white brightens the line (share). */
     go: { linePx: 4, glowPx: 26, spreadPx: 8, whiten: 0.4 },
-    /** The last ten seconds' red beats, [faintest at 9 s, strongest at 1 s]: peak opacity, line, glow blur and spread. */
-    surgeBeat: { opacity: [0.3, 1], linePx: [1.5, 4], glowPx: [12, 24], spreadPx: [2, 8] },
+    /** The last ten seconds' red beats (Joe's verdict, 2 Dec 2026: the build starts visibly), [first at 9 s, strongest at 1 s]: peak opacity, line, glow blur and spread. */
+    surgeBeat: { opacity: [0.55, 1], linePx: [2.25, 4], glowPx: [16, 24], spreadPx: [3, 8] },
     /** Overcharge's held gold edge: line, glow blur and spread, and its slow deep pulse (ms a cycle, opacity low to high). */
-    overcharge: { linePx: 4, glowPx: 26, spreadPx: 8, pulseMs: 2000, pulseLow: 0.65, pulseHigh: 1 },
+    overcharge: { linePx: 5, glowPx: 32, spreadPx: 10, pulseMs: 2000, pulseLow: 0.5, pulseHigh: 1 },
   },
   finalRound: {
     /** A new ember every this many ms (a random gap between the two), at most `emberMax` at once (`emberMaxLite` on

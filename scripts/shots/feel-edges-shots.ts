@@ -70,11 +70,14 @@ try {
     await moment(page, `E.edgeFlash("green", "go")`, ms);
     await page.screenshot({ path: name(`go-${ms}`) });
   }
-  for (const s of [9, 5, 1]) {
+  // 10 s left is the gold flash (at its peak, 10 % into its 1.8 s); the red beats from 9 s.
+  await moment(page, `E.edgeFlash("gold", "flash", 1800)`, 180);
+  await page.screenshot({ path: name(`beat-10s`) });
+  for (const s of [9, 7, 5, 4, 1]) {
     await moment(page, `E.edgeFlash("red", "beat", undefined, S.surgeBeatStrength ? S.surgeBeatStrength(${s}) : undefined)`, Math.round(960 * 0.18));
     await page.screenshot({ path: name(`beat-${s}s`) });
   }
-  for (const ms of [300, 1300]) {
+  for (const ms of [300, 1000, 1300]) {
     await moment(page, `E.edgeHold("gold", "off"); E.edgeHold("gold", "on")`, ms);
     await page.screenshot({ path: name(`oc-${ms}`) });
   }

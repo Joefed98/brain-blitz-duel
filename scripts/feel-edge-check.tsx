@@ -179,7 +179,7 @@ reduced = false;
   const layer = () => document.querySelector<HTMLElement>(".feel-edge-layer");
   // Edges only: every glow of the stronger looks is an inset box-shadow reaching at most EDGE_REACH_MAX_PX in.
   const reaches = [T.go.glowPx + T.go.spreadPx, T.surgeBeat.glowPx[1] + T.surgeBeat.spreadPx[1], T.overcharge.glowPx + T.overcharge.spreadPx];
-  check(SE.EDGE_REACH_MAX_PX <= 36 && reaches.every((r) => r <= SE.EDGE_REACH_MAX_PX), `the stronger looks stay at the edges: at most ${Math.max(...reaches)} px in (limit ${SE.EDGE_REACH_MAX_PX})`);
+  check(SE.EDGE_REACH_MAX_PX <= 44 && reaches.every((r) => r <= SE.EDGE_REACH_MAX_PX), `the stronger looks stay at the edges: at most ${Math.max(...reaches)} px in (limit ${SE.EDGE_REACH_MAX_PX})`);
   const strong = [...css.matchAll(/\.feel-edge-layer\[data-emph\][^{]*\{([^}]*)\}/g)].map((m) => m[1]!);
   check(strong.length === 3 && strong.every((r) => /box-shadow/.test(r) && !/background|filter/.test(r) && [...r.matchAll(/inset 0 0 /g)].length === 2), "…each an inset edge glow, no fill (three rules: GO, the beat's step, Overcharge)");
   // GO: brighter and wider over the same 1.2 s.
