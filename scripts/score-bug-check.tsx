@@ -87,14 +87,17 @@ for (const type of HUD_SHOWS_SCORE) {
 check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLiveScore("orbit", true), "a publishing arcade stage whose HUD has no score shows the live score");
 check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
 check(!showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Pinball and Gemstone publish, but their HUD already shows the score, so the bug shows the context");
-check(!showsLiveScore("tendrop", true) && !showsLiveScore("whack", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
+check(!showsLiveScore("snip", true) && !showsLiveScore("bintoss", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");
+check(showsLiveScore("whack", true) && showsLiveScore("tendrop", true) && showsLiveScore("clayshoot", true), "Bonk, Tenfall and Pull! publish and their HUDs don't show the score, so the bug shows the live score");
 check(!showsLiveScore("equation", false) && !showsLiveScore("flood", false) && !showsLiveScore("tilt", false), "a puzzle (or a frame that is not arcade) never shows a live score");
 check(!showsLiveScore(undefined, true), "no game, no live score");
 
 // 3. The face.
 check(scoreModeOf("Practice") === "practice" && scoreModeOf("Daily") === "daily" && scoreModeOf("Round 2 of 6") === "room" && scoreModeOf(undefined) === "room", "the mode comes from the frame's context label");
 const live = (type: PuzzleType, arcade: boolean) => scoreFace({ type, arcade, mode: "room" }).live;
-check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("tendrop", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
+check(live("tilt", true) && live("homerun", true) && live("breaker", true) && !live("flip", true) && !live("pinball", true) && !live("equation", false) && !live("tilt", false) && !live("snip", true), "the live face is a publishing arcade game whose HUD doesn't show the score");
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 const ctx = (label: string, value: number | null, note?: string, arcade = false) => contextLine(scoreModeOf(label), value, note, arcade);
 check(JSON.stringify(ctx("Practice", 132)) === JSON.stringify({ source: "best", text: "Best 132" }) && JSON.stringify(ctx("Practice", 132, undefined, true)) === JSON.stringify({ source: "best", text: "Best 132" }), "Practice's context is Best n");
@@ -132,9 +135,10 @@ check(/data-score-source="place"/.test(puzzleRoom) && /\|1st of 2\|/.test(text(p
 const puzzleDaily = draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233, note: "4th of 20" });
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 check(/data-score-empty/.test(puzzleDaily) && !/4th of 20/.test(puzzleDaily) && /data-score-empty/.test(draw({ type: "equation", arcade: false, label: "Daily" }, { value: 233 })), "markup: a puzzle in the Daily shows nothing under the score");
-const tendrop = draw({ type: "tendrop", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
+const silent = draw({ type: "snip", arcade: true, label: "Round 2 of 6" }, { value: 412, note: "2nd of 6" });
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
-check(/data-score-empty/.test(tendrop) && !/game-frame-score-line|\|0\|/.test(tendrop), "markup: an arcade-screen game that publishes nothing shows nothing in a room, never a 0");
+// Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2): the game that publishes nothing is now Scrumper.
+check(/data-score-empty/.test(silent) && !/game-frame-score-line|\|0\|/.test(silent), "markup: an arcade-screen game that publishes nothing shows nothing in a room, never a 0");
 const nothing = draw({ type: "equation", arcade: false, label: "Practice" }, { label: "Best", value: null });
 check(/data-score-empty/.test(nothing) && text(nothing).replace(/\|/g, "") === "" && /data-frame-score/.test(nothing), "markup: no best yet draws nothing at all (the block stays in the markup, empty)");
 const legacy = draw(null, { value: 123, note: "x" });

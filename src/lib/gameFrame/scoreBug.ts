@@ -26,10 +26,10 @@ export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["ma
 
 /**
  * The games that publish the run's live score: the stages built on ArcadeCanvasStage (which publishes `game.score(state)` once
- * a second while something asks) and the eleven that run their own frame loop (Breaker, Tempo, Hover, Rally, Meteor, Pinball,
- * Spacewalk, High Rise, Coral Pop, Gemstone, Ball Tracker), which call `useLiveScorePublisher` (stage 2a PR 2b). A game that
+ * a second while something asks) and the fourteen that run their own frame loop (Breaker, Tempo, Hover, Rally, Meteor, Pinball,
+ * Spacewalk, High Rise, Coral Pop, Gemstone, Ball Tracker, Bonk, Tenfall, Pull!), which call `useLiveScorePublisher` (stage 2a PR 2b). A game that
  * publishes nothing would show a permanent "0", so one is listed only once its stage publishes. score-bug-check proves this
- * list against src/puzzles.
+ * list against src/puzzles. Changed with Joe's approval, 1 Dec 2026: Bonk, Tenfall and Pull! publish (stage 3 PR 2).
  */
 export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll",
@@ -40,6 +40,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "breaker",
   "bubble",
   "burst",
+  "clayshoot",
   "cross",
   "curling",
   "fivehands",
@@ -70,9 +71,11 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "snake",
   "stroop",
   "swing",
+  "tendrop",
   "tilt",
   "tripeaks",
   "wavefront",
+  "whack",
   "wordfall",
 ] as PuzzleType[]);
 
