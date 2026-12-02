@@ -25,6 +25,10 @@ import {
   CLOSE_FINISH_POINTS,
   LINEUP,
   SCENE,
+  SHOW_LINEUP_SPEC,
+  SHOW_VERSUS_SPEC,
+  gameStartsInSeconds,
+  lineupCardHeight,
   SHOW_SETTLE_PX,
   VERSUS,
   VERSUS_ENDS_AT,
@@ -34,6 +38,10 @@ import {
   winnerRevealMs,
 } from "../src/lib/fx/showTimings";
 import { CardArc, CardSlot, GoldRule } from "../src/components/moments/show";
+import { PREPARE_SPEC } from "../src/lib/fx/roomMoments";
+import { versusLayout } from "../src/components/moments/show/ShowPrepare";
+import { miniWidthFor } from "../src/design/identity/card";
+import { DUEL_START_MS, DUEL_START_VOICE_MS } from "../src/lib/duel/startPresentation";
 import { COMBO_WORDS, RATING_TIER_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { COMBO_MILESTONES } from "../src/lib/feel/milestones";
 import { TIER_DEFS, TIER_NAME } from "../src/lib/rated/tiers";
@@ -132,6 +140,57 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
     ["src/design/ComponentsGallery.tsx", /text="(Charged|Supercharged|Overload|Lightning)"/],
   ];
   for (const [file, typed] of sources) check(!typed.test(read(file)) && read(file).includes("@/lib/words/tiers"), `${file} reads its tier words from src/lib/words/tiers.ts`);
+}
+
+/* 6. PR 2: Prepare to Duel as the versus screen (two players) or the lineup (three or more). */
+{
+  check(DUEL_START_MS === 6_000 && DUEL_START_VOICE_MS === 2_000, "Prepare to Duel keeps its 6.0 s and the voice at 2.0 s");
+  for (const spec of [SHOW_VERSUS_SPEC, SHOW_LINEUP_SPEC]) {
+    check(spec.phaseMs === DUEL_START_MS && spec.cues.every((c) => c.atMs >= 0 && c.atMs < DUEL_START_MS), `${spec.effect}: its cues inside the phase`);
+    check(spec.cues[0]?.cue === "room.prepare" && spec.cues[0].atMs === 0, `${spec.effect}: the build-up sound from the start, as today`);
+    check(spec.parts.length === 0, `${spec.effect}: no effect parts (the show kit draws the screen)`);
+  }
+  check(SHOW_VERSUS_SPEC.cues.some((c) => c.cue === "room.prepare.flash" && c.atMs === VERSUS.vsAt), "versus: the room's hit as VS lands");
+  check(!SHOW_LINEUP_SPEC.cues.some((c) => c.cue === "room.prepare.flash"), "lineup: no VS, no hit");
+  check(PREPARE_SPEC.cues.some((c) => c.cue === "room.prepare.flash" && c.atMs === 5_550) && PREPARE_SPEC.parts.length === 8, "today's PREPARE_SPEC unchanged (the switch-off screen)");
+  const counts = [0, 2_799, 3_799, 3_800, 4_799, 4_800, 5_999].map(gameStartsInSeconds);
+  check(JSON.stringify(counts) === "[3,3,3,2,2,1,1]", `rated duels: "Game 1 starts in" counts 3, 2, 1 and never 0 (${counts})`);
+  check(lineupCardHeight(3, false) === 56 && lineupCardHeight(10, false) === 56 && lineupCardHeight(11, false) === 48 && lineupCardHeight(16, true) === 72, "lineup: card heights by room size and screen");
+  check(2 * 129 + 8 <= 375 - 32 && 2 * 150 + 8 <= 375 - 32, "lineup: two columns fit a 375 px phone inside its margins");
+  check(LINEUP.cardsAt + 15 * LINEUP.gapMs + LINEUP.cardMs <= LINEUP.fadeOutAt, "lineup: the 16th card has landed before the fade");
+  const start = read("src/components/duel/DuelStart.tsx");
+  check(/useShowPrepareOn\(\) && !!show && show\.seats\.length >= 2/.test(start) && /if \(showOn\) return <ShowPrepare /.test(start), "DuelStart draws the show screen only with the room's moments on and two or more players");
+  check(/<PrepareLightning startedAt=\{startedAt\} \/>/.test(start) && /<RoomMomentFx spec=\{PREPARE_SPEC\}/.test(start), "the switch-off path is today's screen (bolt, lightning, PREPARE_SPEC)");
+  const show = read("src/components/moments/show/ShowPrepare.tsx");
+  check(/useCelebrationsOn\(\)/.test(show) && /<StageBackdrop/.test(show) && /<CardSlot/.test(show) && /<CardArc/.test(show) && /<GoldRule/.test(show), "the screen uses the celebrations switch, stage 4's backdrop and the show kit");
+  check(!/setTimeout\([^)]*fadeOut|jz-show-out[^"]*animation/.test(show) && /data-on=\{now >= VERSUS\.fadeOutAt/.test(show) && /data-on=\{now >= LINEUP\.fadeOutAt/.test(show), "the closing fade follows the shared clock (never an animation delay reduced motion would cut)");
+  const css = read("src/design/show.css");
+  check(/\.jz-show-out \{[^}]*transition: opacity 350ms/.test(css) && !/\.jz-show-out[^{]*\{[^}]*animation/.test(css), "the closing fade is a transition");
+  check(/@media \(prefers-reduced-motion: reduce\) \{\s*\/\*[^*]*\*\/\s*\.jz-show-screen \.jz-card-arc,\s*\.jz-show-edge \{\s*display: none;/.test(css), "reduced motion: no arc and no edge flash");
+  check(/inset: 0 0 calc\(env\(safe-area-inset-bottom, 0px\) \+ 16px\) 0/.test(css), "the backdrop stops above the home-bar strip");
+  const room = read("src/routes/duel.$code.tsx");
+  check(/useRoomShowPlayer\(\)/.test(room) && /ratedMatchId,\n\s*\}\}/.test(room), "the room passes every seat as stage 6's card and the rated match");
+  const vs = read("src/components/rated/RatedMatchScreens.tsx");
+  check(/<VsSide player=\{match\.me\} side="me" under=\{<StakesChips/.test(vs) && /data-head-to-head/.test(vs.slice(vs.indexOf('side="them"'))) , "rated VS: the stakes under your card, the record under your rival's");
+}
+
+/* 7. PR 2 follow-up (Joe, 1 Dec 2026): the versus cards large and near the centre. */
+{
+  for (const [w, h] of [[375, 627], [390, 760], [430, 860]] as const)
+    for (const rated of [false, true]) {
+      const v = versusLayout(w, h, rated, false);
+      const cw = miniWidthFor(v.cardH);
+      const top = v.a.y;
+      const bottom = v.b.y + v.cardH;
+      check(v.cardH >= 125 && v.a.x >= 12 && v.b.x + cw <= w - 12 && cw >= w - 44, `${w}×${h}${rated ? " rated" : ""}: each card nearly the screen's width (${v.cardH} px tall, ${cw} wide)`);
+      check(Math.abs((top + bottom) / 2 - h / 2) <= 24, `${w}×${h}${rated ? " rated" : ""}: the pair centred on the screen`);
+      check(v.a.y + v.cardH < v.rule.top - 20 && v.rule.top + 20 < v.b.y, `${w}×${h}${rated ? " rated" : ""}: the rule and VS between the cards`);
+      check(v.a.y >= 56 && v.under.b.top + 18 <= h - 70, `${w}×${h}${rated ? " rated" : ""}: clear of the head line and the bar`);
+    }
+  check(versusLayout(390, 760, false, false).ruleGap && !versusLayout(1440, 860, false, true).ruleGap, "the rule breaks round VS on a phone, where it crosses the letters, not on a computer");
+  check(/\.jz-gold-rule\.jz-show-rule-gap \{[^}]*mask-image: linear-gradient\(to right, [^;]*transparent calc\(50% - 52px\), transparent calc\(50% \+ 52px\)/.test(read("src/design/show.css")), "the rule's gap: 52 px either side of the centre, clear of the letters");
+  const d = versusLayout(1440, 860, true, true);
+  check(d.cardH === 150 && d.b.x - (d.a.x + miniWidthFor(150)) === 120, "computer: full-height cards facing across the middle");
 }
 
 if (failures.length) {
