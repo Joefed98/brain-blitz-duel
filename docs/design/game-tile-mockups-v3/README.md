@@ -27,3 +27,29 @@ Files: `render.py` (Blender, bpy 5.3 in a venv outside the repo; Archivo 800 / w
 ## v5 (2 Dec 2026, Joe: v4's direction, more pizzazz)
 - [x] `V5` in `v4/scenes.tsx` (rendered by the same `v4/run.ts` as `out-v4/<game>-5.png`): v4's chosen compositions (Box Six 1, Gridlock 1, Breaker 1, Cue Ball 1, Free Cell 2, High Rise 2) lifted with deeper, glowing category fields, one lit hero each (gold pick, a truly gold car, neon bricks and the ball's light trail, the cue ball's highlight, the Ace in its gold free cell, the lit swinging floor), a soft spotlight and vignette (`spotlight` / `SpotShade` in `v4/harness.tsx`), shadows under pieces and a colour-and-contrast grade
 - [x] Gallery: a v5 section at the top (each game beside today and its v4 option at 208 px, and the three shelf set rows at 160 px); v4's options kept below. Same link.
+
+## Approved style: the brief for stage 12 (Joe, 2 Dec 2026)
+Joe approved v5 as the Joulz tile style. Stage 12 draws the full set to these rules. v5's six tiles are the reference: `out-v4/<game>-5.png` is ignored by git, so rebuild it with `v4/run.ts` (the `V5` scenes in `v4/scenes.tsx`, lit by `spotlight` / `SpotShade` in `v4/harness.tsx`); `webp/v5-*.webp` holds the committed copies.
+
+**Each tile**
+- **The game's own art.** Start from the game's renderer painters or the puzzle's own board components and CSS: the game as it really looks now. No new illustration style and no generic 3D render.
+- **A poster.** The game's key moment, cropped close so it fills the tile. No empty floor or sky. Keep the key pieces in the top ~70 %, clear of the name.
+- **Richer colour.** Saturated backgrounds. Puzzles sit on their category colour, deep, with a soft glow behind the board. Puzzles have no coloured border. Arcade and sports games sit in their own world (Breaker's arcade field, the real table, the card felt, the city).
+- **One hero element**, emphasised and lit: Box Six's gold pick, Gridlock's gold car, Breaker's ball and glowing bricks, the cue ball's highlight, Free Cell's Ace in its gold frame, High Rise's swinging floor.
+- **Light and depth:** a soft spotlight on the key moment, a gentle vignette, subtle shadows under the pieces, and a colour-and-contrast grade so the tile pops on the shelf.
+- Classy, clean and orderly. No sparkles, no rainbow, no glitter, no text in the image.
+
+**The shared frame** (live markup in the app, never baked into the image)
+- The same corner radius on every tile, and a fine light edge (1 px inner line, a lighter top edge).
+- The name bottom left: Archivo at its widest and heaviest (wdth 125, weight 800), in capitals, inset from the edge (about 8.5 % of the tile), over a soft dark fade.
+- The mastery stars sit just above the name, bottom left.
+- The motif in a small dark chip, top right, outlined in the category colour.
+- Below 100 px (Practice and results rows, which print the name beside the tile): the art only, drawn about 30 % larger, with no name, stars or chip.
+
+**Notes for the full set**
+1. **Gridlock:** the gold car in a deep champagne gold, not yellow (v5's CSS filter pushed it to yellow).
+2. **Breaker:** use the game's own brick colours (its real coloured rows, `RAINBOW` in `breaker.renderer.ts`), still glowing and retro. Not only cyan and magenta.
+3. **High Rise:** tone down the glow on the swinging floor. Warmly lit, not blazing.
+4. **Cue Ball:** a slight angle and more drama. It is the flattest of the six.
+
+**Status:** v5 approved. No more mock-up renders. Next: stage 12 draws every active game's tile to this brief.
