@@ -13,6 +13,8 @@
  *    18 % in, as lane A's timer pulse does) or "go" (GO's flash, Joe 30 Nov 2026: in at once, then a gentle fade over
  *    FEEL_TIMINGS.goFlashMs, 1.2 s: lane B calls `edgeFlash("green", "go")`);
  *  - ms: a flash's own length (the 10 s mark's gold flash passes FEEL_TIMINGS.surgeFlashMs); else its kind's;
+ *  - strength: a beat's step, 0 (faint) to 1 (strongest) (Joe, 2 Dec 2026: the last ten seconds' beats build a step a
+ *    second; FEEL_TIMINGS.edges.surgeBeat); a beat with none keeps the plain beat;
  *  - reduced motion: a soft tint (a flash fades gently; beats hold a faint still glow while they keep coming);
  *  - nothing in an intro demo or a replay; drawn by components/fx/ScreenEdge.tsx (mounted by FxLayer on every game
  *    screen), pointer-events none, nothing in the markup until the first call.
@@ -36,6 +38,8 @@ export interface EdgeEvent {
   n: number;
   /** A flash's own length, ms (default EDGE_FLASH_MS; the 10 s mark's is FEEL_TIMINGS.surgeFlashMs). */
   ms?: number;
+  /** A beat's step, 0 (faint) to 1 (strongest); absent: the plain beat. */
+  strength?: number;
 }
 
 const listeners = new Set<(e: EdgeEvent) => void>();
@@ -75,11 +79,15 @@ export function edgeHold(tone: EdgeTone, mode: EdgeHoldMode): void {
 }
 
 /** Flashes (or beats) the screen edge in `tone`. Safe anywhere; does nothing in a demo, a replay or with no screen. */
-export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash", ms?: number): void {
+export function edgeFlash(tone: EdgeTone, kind: EdgeKind = "flash", ms?: number, strength?: number): void {
   if (typeof window === "undefined" || demoHushed() || replayOnScreen()) return;
   count += 1;
-  for (const fn of listeners) fn({ tone, kind, n: count, ...(ms ? { ms } : {}) });
+  const step = strength === undefined ? undefined : Math.max(0, Math.min(1, strength));
+  for (const fn of listeners) fn({ tone, kind, n: count, ...(ms ? { ms } : {}), ...(step === undefined ? {} : { strength: step }) });
 }
+
+/** A value `t` (0–1) of the way from `range[0]` to `range[1]`. */
+export const edgeStep = (range: readonly [number, number], t: number): number => range[0] + (range[1] - range[0]) * t;
 
 /** The edge's box: the whole window, in the window's own pixels (the edge layer is fixed to it). */
 export function edgeBox(): EdgeBox | null {

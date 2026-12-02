@@ -168,6 +168,68 @@ await act(async () => E.edgeFlash("green", "go"));
 await act(async () => new Promise((r) => setTimeout(r, 1700)));
 check(mount.querySelector(".feel-edge-beat[data-still]") === null, "…gone 1.5 s after the last beat");
 reduced = false;
+
+/* 4. The stronger edges (Joe, 2 Dec 2026; FEEL_TIMINGS.edges): new assertions, the lines above unchanged. */
+{
+  const { FEEL_TIMINGS } = await import("../src/lib/feel/timings");
+  const SE = await import("../src/components/fx/ScreenEdge");
+  const S = await import("../src/lib/feel/surge");
+  const battery = await import("../src/lib/battery");
+  const T = FEEL_TIMINGS.edges;
+  const layer = () => document.querySelector<HTMLElement>(".feel-edge-layer");
+  // Edges only: every glow of the stronger looks is an inset box-shadow reaching at most EDGE_REACH_MAX_PX in.
+  const reaches = [T.go.glowPx + T.go.spreadPx, T.surgeBeat.glowPx[1] + T.surgeBeat.spreadPx[1], T.overcharge.glowPx + T.overcharge.spreadPx];
+  check(SE.EDGE_REACH_MAX_PX <= 44 && reaches.every((r) => r <= SE.EDGE_REACH_MAX_PX), `the stronger looks stay at the edges: at most ${Math.max(...reaches)} px in (limit ${SE.EDGE_REACH_MAX_PX})`);
+  const strong = [...css.matchAll(/\.feel-edge-layer\[data-emph\][^{]*\{([^}]*)\}/g)].map((m) => m[1]!);
+  check(strong.length === 3 && strong.every((r) => /box-shadow/.test(r) && !/background|filter/.test(r) && [...r.matchAll(/inset 0 0 /g)].length === 2), "…each an inset edge glow, no fill (three rules: GO, the beat's step, Overcharge)");
+  // GO: brighter and wider over the same 1.2 s.
+  played.length = 0;
+  await act(async () => E.edgeFlash("green", "go"));
+  const go = document.querySelector<HTMLElement>(".feel-edge-flash");
+  const goAnim = played.find((p) => p.el === go);
+  check(layer()?.dataset["emph"] === "" && go?.dataset["go"] === "" && go.style.getPropertyValue("--edge-line") === `${T.go.linePx}px` && go.style.getPropertyValue("--edge-glow") === `${T.go.glowPx}px` && goAnim?.options.duration === 1200, `GO: brighter and wider (${T.go.linePx} px line, ${T.go.glowPx} + ${T.go.spreadPx} px glow), the same 1.2 s`);
+  check(T.go.linePx > 2.5 && T.go.glowPx + T.go.spreadPx > 16 + 4, "…wider than the calm flash (2.5 px line, 16 + 4 px glow)");
+  // The last ten seconds: a step stronger every second, faint at 9 s, strongest at 1 s.
+  const steps = [9, 8, 7, 6, 5, 4, 3, 2, 1].map((sec) => S.surgeBeatStrength(sec));
+  check(steps[0] === 0 && steps.at(-1) === 1 && steps.every((v, i) => i === 0 || v > steps[i - 1]!), `the beats' steps rise every second (${steps.map((v) => v.toFixed(2)).join(", ")})`);
+  const peaks: number[] = [];
+  const lines: number[] = [];
+  for (const sec of [9, 5, 1]) {
+    played.length = 0;
+    await act(async () => E.edgeFlash("red", "beat", undefined, S.surgeBeatStrength(sec)));
+    const el = document.querySelector<HTMLElement>(".feel-edge-beat");
+    const a = played.find((p) => p.el === el);
+    peaks.push(a?.frames[1]?.opacity as number);
+    lines.push(parseFloat(el?.style.getPropertyValue("--edge-line") ?? "0"));
+    if (a?.frames[1]?.offset !== E.EDGE_BEAT_PEAK || (a.options.duration as number) !== E.EDGE_BEAT_MS) check(false, `${sec} s: the beat keeps time (peaks ${E.EDGE_BEAT_PEAK * 100} % in, ${E.EDGE_BEAT_MS} ms)`);
+  }
+  check(peaks[0] === T.surgeBeat.opacity[0] && peaks[2] === T.surgeBeat.opacity[1] && peaks[0]! < peaks[1]! && peaks[1]! < peaks[2]!, `…opacity faint to strongest (${peaks.join(" → ")})`);
+  check(lines[0] === T.surgeBeat.linePx[0] && lines[2] === T.surgeBeat.linePx[1] && lines[0]! < lines[1]! && lines[1]! < lines[2]!, `…and wider (${lines.join(" → ")} px line)`);
+  // Overcharge: a stronger gold edge, a slow deep pulse for the whole window.
+  played.length = 0;
+  await act(async () => E.edgeHold("gold", "on"));
+  const hold = document.querySelector<HTMLElement>(".feel-edge-hold");
+  const pulse = played.find((p) => p.el === hold);
+  check(hold?.style.getPropertyValue("--edge-line") === `${T.overcharge.linePx}px` && T.overcharge.linePx > 2, `Overcharge: a stronger gold edge (${T.overcharge.linePx} px line, ${T.overcharge.glowPx} + ${T.overcharge.spreadPx} px glow)`);
+  check(pulse?.options.iterations === Infinity && pulse.options.duration === T.overcharge.pulseMs && T.overcharge.pulseMs >= 1500 && pulse.frames[0]?.opacity === T.overcharge.pulseHigh && pulse.frames[1]?.opacity === T.overcharge.pulseLow && T.overcharge.pulseLow >= 0.5, `…a slow deep pulse through the window (${T.overcharge.pulseMs} ms, ${T.overcharge.pulseHigh} → ${T.overcharge.pulseLow})`);
+  await act(async () => E.edgeHold("gold", "off"));
+  // Reduced motion and Battery saver: the calm edge exactly as it was.
+  for (const [label, on, off] of [
+    ["reduced motion", () => (reduced = true), () => (reduced = false)],
+    ["Battery saver", () => battery.setBatterySaver(true), () => battery.setBatterySaver(false)],
+  ] as const) {
+    on();
+    played.length = 0;
+    await act(async () => E.edgeFlash("green", "go"));
+    await act(async () => E.edgeFlash("red", "beat", undefined, 1));
+    await act(async () => E.edgeHold("gold", "on"));
+    const beatPeak = played.find((p) => (p.el as HTMLElement).classList.contains("feel-edge-beat"))?.frames[1]?.opacity;
+    const calm = layer()?.dataset["emph"] === undefined && !document.querySelector(".feel-edge-beat[data-strength]") && document.querySelector<HTMLElement>(".feel-edge-hold")?.style.getPropertyValue("--edge-line") === "" && !played.some((p) => p.options.iterations === Infinity);
+    check(calm && (label === "reduced motion" ? beatPeak === undefined : beatPeak === 0.7), `${label}: the calm edge as it was (no stronger look, no pulse${label === "Battery saver" ? ", the plain 0.7 beat" : ""})`);
+    await act(async () => E.edgeHold("gold", "off"));
+    off();
+  }
+}
 await act(async () => root.unmount());
 await win.happyDOM.close();
 

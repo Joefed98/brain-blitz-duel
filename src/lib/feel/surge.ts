@@ -30,6 +30,15 @@ export function labelSeconds(label: string | null | undefined): number | null {
 }
 
 /** What a second boundary plays: the edge pulse (1–10 s left), and how many heartbeats (from 5 s, two from 3 s). */
+/**
+ * A red beat's step (Joe, 2 Dec 2026: the beats build progressively): 0 at the first beat (9 s left, the 10 s mark being
+ * the gold flash), a step stronger every second, 1 at the last (1 s left); FEEL_TIMINGS.edges.surgeBeat says how strong.
+ */
+export function surgeBeatStrength(seconds: number): number {
+  const first = SURGE_FROM_S - 1;
+  return Math.max(0, Math.min(1, (first - seconds) / (first - 1)));
+}
+
 export function surgeBeat(seconds: number): { pulse: boolean; beats: number } {
   if (seconds < 1 || seconds > SURGE_FROM_S) return { pulse: false, beats: 0 };
   return { pulse: true, beats: seconds > SURGE_HEART_FROM_S ? 0 : seconds > SURGE_HEART_FAST_S ? 1 : 2 };
