@@ -159,7 +159,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   pool: { mode: "rotate", why: "top-down table: turned to landscape, only the table and balls (HUD, power meter and spin upright)" },
   // Top-down worlds that stay upright (Joe, 31 Oct 2026: only Cue Ball rotates).
   minigolf: { mode: "tall", landscape: {}, why: "top-down course, kept upright at full height; the landscape board turns it on its side (its aim and power keys do not turn)" },
-  orbit: { mode: "tall", why: "top-down space flight, kept upright at full height" },
+  orbit: { mode: "tall", landscape: {}, why: "top-down space flight, kept upright at full height; the landscape board turns it on its side (Space and C do not turn)" },
   snake: { mode: "tall", landscape: { keys: "all" }, why: "top-down grid, kept upright at full height; the landscape board turns it on its side (its arrows and WASD turn with it)" },
   tilt: { mode: "tall", why: "top-down maze, kept upright at full height" },
   cross: { mode: "tall", why: "top-down space lanes (Spacewalk), kept upright at full height" },

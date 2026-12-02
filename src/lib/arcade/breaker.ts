@@ -29,6 +29,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdEach, stdFinal, stdLine, stdSpeedInt } from "./arcadeStandard";
+import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -254,6 +255,10 @@ export interface BrkState extends BandFields {
   lives?: number;
   out?: number;
   slideAt?: number[];
+  /** brkRev 14 only (Overcharge, 29 Nov 2026): the run's seeded 8 s window and the bricks destroyed inside it (each
+   * counts twice towards the Bricks part). Absent on every earlier round. */
+  oc?: OcWindow;
+  ocExtra?: number;
   tick: number;
   rng: number;
   /** Hits left in each brick: 0 gone, otherwise 1–3. */
@@ -767,6 +772,8 @@ export function brkCheckpoint(state: BrkState): BrkCheckpoint {
   if (state.clear9) values.push(state.clear9);
   // brkRev 13 (D5's ladder): its marker, the balls left and the run's end on the last one, last.
   if (state.lad) values.push(state.lad, state.lives ?? 0, state.out ?? 0);
+  // brkRev 14 (Overcharge): the window's start and the bricks counted twice, last.
+  if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -946,6 +953,8 @@ const breakerGameV2: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breake
 
 /** The game for a stored brkRev (absent = the original board and power-ups). */
 export function breakerGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  // Overcharge (29 Nov 2026): brkRev 14, brkRev 13's play at every level with one seeded 8 s window of double bricks.
+  if (rev === BRK_REV_OVERCHARGE) return breakerOverchargeGameFor(level);
   // D5's ladder (23 Nov 2026): brkRev 13, Normal brkRev 12's play on the new lines, a level its own wall (BREAKER_LEVELS).
   if (rev === BRK_REV_LADDER) return breakerLadderGameFor(level);
   // Stage 3 of the Retro overhaul: brkRev 12 at a level (its own table, BREAKER_LEVELS_V12); Normal is the game itself.
@@ -1042,13 +1051,13 @@ export const breakerTallGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's brkRev plays in. */
 export function breakerWorldHFor(rev?: number | null): number {
-  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER) return BRK_V9_H;
+  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE) return BRK_V9_H;
   return rev === BRK_REV_TALL || rev === BRK_REV_TARGET || rev === BRK_REV_STRICT ? BRK_TALL_H : BRK_WORLD_H;
 }
 
 /** The court width (px) a stored round's brkRev plays in. */
 export function breakerWorldWFor(rev?: number | null): number {
-  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER ? BRK_V9_W : BRK_WORLD_W;
+  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE ? BRK_V9_W : BRK_WORLD_W;
 }
 
 /* ================= Scoring targets (brkRev 7, 18 Oct 2026) ================= */
@@ -1761,6 +1770,8 @@ export function brkStdSpeed(endedTick: number): number {
 export interface BrkStdParts {
   /** Bricks destroyed (gold included) of the board's `all`. */
   bricks: number;
+  /** brkRev 14: those destroyed in Overcharge, each counted twice by the core (0 on every earlier revision). */
+  ocBricks: number;
   all: number;
   core: number;
   cleared: boolean;
@@ -1786,7 +1797,7 @@ export function breakerStdParts(state: BrkState): BrkStdParts {
   const goldDealt = brkGoldDealt(state);
   const goldBroken = Math.min(goldDealt, state.goldBroken ?? 0);
   const gold = stdLine(BRK_V11_GOLD_MAX, goldBroken, goldDealt);
-  return { bricks, all, core, cleared, clear, speed, goldBroken, goldDealt, gold, sum: core + clear + speed + gold };
+  return { bricks, ocBricks: 0, all, core, cleared, clear, speed, goldBroken, goldDealt, gold, sum: core + clear + speed + gold };
 }
 
 /** brkRev 11's score: the parts' sum, at least 1 for a played run, 0 with no input, never above 200. */
@@ -1803,7 +1814,7 @@ export function breakerStdBandParts(state: BrkState): BandParts {
     bonus: p.clear + p.speed + p.gold,
     penalty: 0,
     finished: p.cleared,
-    text: `${p.bricks} / ${p.all} bricks`,
+    text: `${p.bricks} / ${p.all} bricks${p.ocBricks ? ` (${p.ocBricks} in Overcharge)` : ""}`,
     bonusText: p.cleared
       ? `Wall cleared ${p.clear} · speed ${p.speed} · gold ${p.goldBroken} / ${p.goldDealt} ${p.gold}`
       : `Gold ${p.goldBroken} / ${p.goldDealt}`,
@@ -1985,14 +1996,16 @@ export function brkLadderCoreFull(state: Pick<BrkState, "lv" | "bricks">): numbe
 export function breakerLadderParts(state: BrkState): BrkStdParts {
   const all = state.bricks.length;
   const bricks = brkAllDestroyed(state);
-  const core = stdLine(BRK_V11_CORE_MAX, bricks, brkLadderCoreFull(state));
+  // brkRev 14 (Overcharge): a brick destroyed in the window counts twice on the same line (capped at its maximum).
+  const ocBricks = state.oc ? Math.min(bricks, state.ocExtra ?? 0) : 0;
+  const core = stdLine(BRK_V11_CORE_MAX, bricks + ocBricks, brkLadderCoreFull(state));
   const cleared = state.cleared;
   const clear = cleared ? BRK_V11_CLEAR_POINTS : 0;
   const speed = cleared ? brkLadderSpeed(state.endedTick, state.lv?.speedFullS ?? BRK_V13_SPEED_FULL_S) : 0;
   const goldDealt = brkGoldDealt(state);
   const goldBroken = Math.min(goldDealt, state.goldBroken ?? 0);
   const gold = brkLadderGoldPoints(state);
-  return { bricks, all, core, cleared, clear, speed, goldBroken, goldDealt, gold, sum: core + clear + speed + gold };
+  return { bricks, ocBricks, all, core, cleared, clear, speed, goldBroken, goldDealt, gold, sum: core + clear + speed + gold };
 }
 
 /** The middle rows a 12-row board loses for a wall of `rows` (from row 3 down; 9 rows: brkRev 12's [3, 4, 5]). */
@@ -2095,3 +2108,41 @@ export function breakerLadderGameFor(level?: Level | null): ArcadeGame<BrkState,
 
 /** brkRev 13's core line at Normal (the help reads it): 0 to BRK_V11_CORE_MAX at 79 of the 81 bricks. */
 export const BRK_V13_BAND_CURVE = bandCurve([0, BRK_V9_COLS * BRK_V12_ROWS - BRK_V13_CORE_SHORT], [0, BRK_V11_CORE_MAX]);
+
+/* ================= Overcharge (brkRev 14, 29 Nov 2026) ================= */
+
+/**
+ * brkRev 14 (Overcharge, Joe's decisions of 29 Nov 2026; docs/arcade-standard/breaker.md "brkRev 14"): brkRev 13's game
+ * exactly at every level (the same deals, walls, ball, paddle, power-ups and lines), plus one 8-second window a run, its
+ * start drawn from the room seed's own Overcharge stream (overcharge.ts `ocWindow`), the same for every player and never
+ * from how the run is going. Every brick destroyed inside it counts twice towards the Bricks part (`ocExtra`, still
+ * capped at the part's 140 and the 200 total); clear, speed and gold are unchanged. States add `oc` and `ocExtra`, folded
+ * into the checkpoint checksum last, so brkRev 13's checksums are unchanged. Joe tunes the numbers later.
+ */
+export const BRK_REV_OVERCHARGE = 14;
+
+/** A game with Overcharge on top: its own init and score, the step counting each brick destroyed inside the window. */
+function withBreakerOvercharge(game: ArcadeGame<BrkState, ArcadeInputEvent | null>): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  return {
+    ...game,
+    init: (seed) => ({ ...game.init(seed), oc: ocWindow(seed, BRK_RUN_TICKS), ocExtra: 0 }),
+    step: (state, input) => {
+      const before = brkAllDestroyed(state);
+      const next = game.step(state, input);
+      const extra = ocBonus(next.oc, next.tick, brkAllDestroyed(next) - before);
+      return extra > 0 ? { ...next, ocExtra: (next.ocExtra ?? 0) + extra } : next;
+    },
+  };
+}
+
+const breakerOverchargeByLevel = new Map<string, ArcadeGame<BrkState, ArcadeInputEvent | null>>();
+/** brkRev 14 at a level (Normal when none): brkRev 13's game for that level with Overcharge, one cached object a level. */
+export function breakerOverchargeGameFor(level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = breakerOverchargeByLevel.get(key);
+  if (!game) {
+    game = withBreakerOvercharge(breakerLadderGameFor(level));
+    breakerOverchargeByLevel.set(key, game);
+  }
+  return game;
+}

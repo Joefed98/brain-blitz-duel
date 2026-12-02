@@ -561,7 +561,7 @@ function DuelScreen() {
       fetchRoomGameLooks(duel.id, "racing").then((looks) => {
         if (live) setRaceGhostSkins(Object.fromEntries(Object.entries(looks).map(([slot, look]) => [slot, look.skin])));
       }),
-    );
+    ).catch(() => undefined); // quietly: a failed read (or chunk) leaves the default paint, never an unhandled rejection (1 Dec 2026)
     return () => {
       live = false;
     };
@@ -1366,7 +1366,7 @@ function DuelScreen() {
     );
     if (isMulti || ratedBetween) {
       return withPanel(
-        <PhoneShell skin="room" gameType={puzzle?.type} topAction={leaveAction}>
+        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
           {dropout}
           {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
           <RoomChatSlot.Provider value={chatButton}>
@@ -1398,7 +1398,7 @@ function DuelScreen() {
       );
     }
     return withPanel(
-      <PhoneShell skin="room" gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
         {dropout}
         {ratedHeader}
         {puzzle ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1455,7 +1455,7 @@ function DuelScreen() {
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };
     return withPanel(
-      <PhoneShell skin="room" gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={leaveAction}>
         {dropout}
         {ratedHeader}
         {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}

@@ -7,8 +7,12 @@
  *    signal (the embers rising, the spotlight in place); "before" shoots the same moment with no signal;
  *  - with --video: 8 s from the signal (the browser's screencast, encoded by the system ffmpeg), …-final.mp4.
  *
+ *  - with --combo=N: a combo of N set (lib/feel/combo.ts) 400 ms before the still, or 2 s into the clip, so the final
+ *    round's embers and vignette are seen with the combo's edge glow and crackle (lib/feel/crackle.ts); --signal sends the
+ *    final round's signal whatever the tag (to compare crackle before and after on the same ambience).
+ *
  *   bun scripts/shots/feel-final-shots.ts [--url=<origin>] [--tag=after|before] [--out=<dir>] [--games=breaker,matchup]
- *     [--sizes=375x667,390x844] [--themes=dark,light] [--reduced] [--video]
+ *     [--sizes=375x667,390x844] [--themes=dark,light] [--reduced] [--video] [--combo=12] [--signal]
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +30,8 @@ const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
 const VIDEO = process.argv.includes("--video");
 const PORT = Number(arg("port") ?? 5267);
+const COMBO = Number(arg("combo") ?? 0);
+const SIGNAL = TAG !== "before" || process.argv.includes("--signal");
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = arg("url");
@@ -53,6 +59,15 @@ const signal = (page: Page, game: string) =>
     store.setFinalRound({ mode: "room", game });
   }, game);
 
+const combo = (page: Page, game: string, n: number) =>
+  page.evaluate(
+    async ({ game, n }) => {
+      const store = (await import(/* @vite-ignore */ "/src/lib/feel/combo.ts")) as { setCombo: (g: string, n: number) => void };
+      store.setCombo(game, n);
+    },
+    { game, n },
+  );
+
 const { origin, proc } = await startServer();
 const browser = await chromium.launch({ executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium" });
 mkdirSync(OUT, { recursive: true });
@@ -60,7 +75,7 @@ try {
   for (const game of GAMES)
     for (const size of SIZES)
       for (const theme of THEMES) {
-        const name = `${game}-${size[0]}x${size[1]}-${theme}${REDUCED ? "-reduced" : ""}-${TAG}`;
+        const name = `${game}-${size[0]}x${size[1]}-${theme}${REDUCED ? "-reduced" : ""}${COMBO ? `-x${COMBO}` : ""}-${TAG}`;
         const context = await browser.newContext({
           viewport: { width: size[0], height: size[1] },
           deviceScaleFactor: 2,
@@ -86,8 +101,12 @@ try {
             });
             await cdp.send("Page.startScreencast", { format: "jpeg", quality: 88, everyNthFrame: 1 });
             const began = Date.now();
-            if (TAG !== "before") await signal(page, game);
-            await page.waitForTimeout(8000);
+            if (SIGNAL) await signal(page, game);
+            if (COMBO) {
+              await page.waitForTimeout(2000);
+              await combo(page, game, COMBO);
+              await page.waitForTimeout(6000);
+            } else await page.waitForTimeout(8000);
             await cdp.send("Page.stopScreencast");
             const secs = (Date.now() - began) / 1000;
             const dir = join(OUT, `frames-${name}`);
@@ -100,8 +119,12 @@ try {
             console.log(`${out}: ${frames.length} frames over ${secs.toFixed(1)} s (${rate} fps)`);
             continue;
           }
-          if (TAG !== "before") await signal(page, game);
-          await page.waitForTimeout(3200);
+          if (SIGNAL) await signal(page, game);
+          if (COMBO) {
+            await page.waitForTimeout(2800);
+            await combo(page, game, COMBO);
+            await page.waitForTimeout(400);
+          } else await page.waitForTimeout(3200);
           await page.screenshot({ path: join(OUT, `${name}.png`) });
           console.log(name);
         } catch (error) {

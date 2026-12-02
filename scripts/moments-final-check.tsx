@@ -70,7 +70,7 @@ check(renderToStaticMarkup(<RoundStrip round={1} totalRounds={1} />) === "", "a 
 const stripCss = read("src/components/moments/roundStrip.css");
 check(!/@keyframes|animation|transition/.test(strip(stripCss)), "the strip is static: no keyframe, animation or transition to end hidden");
 check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(strip(stripCss)), "the strip's stylesheet is tokens only");
-check(/\.round-strip-pip\[data-last\] \{[^}]*width:\s*16px/.test(strip(stripCss)) && /\.round-strip\[data-final\] \.round-strip-pip\[data-last\] \{[^}]*--jz-gold-ink/.test(strip(stripCss)), "the last pip is bigger, gold on the final round");
+check(/\.round-strip-pip\[data-last\] \{[^}]*width:\s*16px/.test(strip(stripCss)) && /\.round-strip\[data-final\] \.round-strip-pip\[data-last\] \{[^}]*--jz-gold\b/.test(strip(stripCss)), "the last pip is bigger, gold on the final round"); // Changed with Joe's approval, 1 Dec 2026: --jz-gold, the champagne that stays light in the light theme, in place of --jz-gold-ink (the contrast fix)
 
 // 3. RoundPips.
 const pips = renderToStaticMarkup(<RoundPips currentRound={2} outcomes={["win"]} totalRounds={6} />);
@@ -121,6 +121,40 @@ check(/>FINAL ROUND</.test(tagHtml) && tagHtml.length < 120, "the tag reads FINA
 const tagCss = strip(read("src/components/moments/roundStrip.css"));
 check(/\.final-round-tag \{[^}]*--jz-gold-ink[^}]*\}/.test(tagCss), "FINAL ROUND is gold");
 check(/html\[data-final-round\] \[data-game-frame-header\][^{]*\{[^}]*box-shadow:\s*0 1px 0 /.test(tagCss), "a fine gold line under the header for the whole round: a box-shadow, so no layout moves");
+
+// 7. The pip strip's contrast (Joe, 1 Dec 2026: the final round's pips were dark on dark in the light theme). The title's backdrop is
+// near-black behind the final round and in the dark theme (--background #0B0B0F, up to #1F232F at the strip in a lit round) and a
+// mid grey in the light theme's rounds 1–5 (measured at the strip: #BCB9B5 to #9A9A9C). The strip uses fixed tokens only, plus a
+// fine dark ring on every pip; each pip must be at least 3:1 against every one of those backdrops through its fill or its ring (WCAG 1.4.11).
+{
+  const tokens = read("src/design/tokens.css");
+  const hex = (name: string) => tokens.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`))![1]!;
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => ((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))(v / 255)) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: number[], b: number[]) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const over = (fg: number[], alpha: number, bg: number[]) => fg.map((v, i) => Math.round(v * alpha + bg[i]! * (1 - alpha)));
+  const sheen = rgb(hex("jz-art-sheen"));
+  const gold = rgb(hex("jz-gold"));
+  const black = [0, 0, 0];
+  const css = strip(stripCss);
+  check(!/--jz-text\b|--jz-gold-ink|--jz-white\b/.test(css.slice(css.indexOf(".round-strip-pip {"), css.indexOf(".intro-final-tag"))), "the strip uses no token that turns dark in the light theme (--jz-text, --jz-gold-ink, --jz-white)");
+  check(/--jz-art-sheen: #FFFFFF/i.test(tokens) && !/jz-art-sheen:/.test(tokens.slice(tokens.indexOf(':root[data-theme="light"]'))), "--jz-art-sheen stays white in the light theme");
+  check(/\.round-strip-pip \{[^}]*box-shadow:\s*0 0 0 1px color-mix\(in srgb, black 60%, transparent\)/.test(css), "every pip has the fine dark ring (a box-shadow: nothing moves)");
+  const backdrops: [string, number[]][] = [["near-black (the final round, the dark theme)", rgb("#0B0B0F")], ["lit navy (a dark-theme round)", rgb("#1F232F")], ["light-theme grey, lightest", rgb("#BCB9B5")], ["light-theme grey, darkest", rgb("#9A9A9C")]];
+  const pips: [string, number[], number][] = [["an unplayed pip (white outline 60 %)", sheen, 0.6], ["a played pip (white 72 %)", sheen, 0.72], ["this round's pip and the final pip (gold)", gold, 1]];
+  for (const [bn, bg] of backdrops)
+    for (const [pn, fg, a] of pips) {
+      const fill = ratio(over(fg, a, bg), bg);
+      const ring = ratio(over(black, 0.6, bg), bg);
+      check(Math.max(fill, ring) >= 3, `${pn} on ${bn}: ${Math.max(fill, ring).toFixed(1)}:1 (fill ${fill.toFixed(1)}, ring ${ring.toFixed(1)})`);
+    }
+}
 
 console.log(`${failures.length ? "FAIL" : "PASS"} moments-final-check: ${passes} checks passed, ${failures.length} failed`);
 process.exit(failures.length ? 1 : 0);

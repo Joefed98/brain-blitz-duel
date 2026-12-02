@@ -173,8 +173,8 @@ export const SHARDS: Record<string, string[]> = {
   // and a computer, ~13 min whole) in quarters, one beside each of these four (~3.5 min a part).
   play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4"],
   play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4"],
-  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2"],
+  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and
@@ -552,6 +552,11 @@ export const SHARDS: Record<string, string[]> = {
     // leaderboards-ui-check (~2 s, happy-dom) the screens.
     "leaderboards-check.ts",
     "leaderboards-ui-check.tsx",
+    // leaderboards-around-check (Stage 7 PR 1, 1 Dec 2026, ~7 s): a board opened on you (the window, the gap, scopes,
+    // privacy, refusals) on a local PostgreSQL through the server-function harness; leaderboards-around-ui-check (~2 s,
+    // happy-dom) the screen.
+    "leaderboards-around-check.ts",
+    "leaderboards-around-ui-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

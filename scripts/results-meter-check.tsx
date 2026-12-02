@@ -1,0 +1,142 @@
+/**
+ * results-meter-check (stage 4 PR 4.1, 30 Nov 2026; display only, no browser, ~1 s). Fails unless:
+ *  1. the reveal meter's rules (src/lib/results/meter.ts): marks at 150, 175 ★, 190 and 200 ★; a score's share of the
+ *     arc on 0–200, clamped; the arc's geometry; the line under it: practice "N off a star" only from 165 to 174, rooms
+ *     and the Daily "N off your best" only within 10 of a known best, nothing otherwise;
+ *  2. ArcMeter draws a fine gold arc to the stored score round its centre content, with exactly one data-reveal-score
+ *     (the reveal's own element, its words unchanged: "150 points"), the ★ only in practice, the cyan best mark only
+ *     with a best, nothing filled while the score is pending;
+ *  3. LiveWord: the word once as text, its light, pulses and crackle as aria-hidden copies (none when `play` is off),
+ *     the crackle drawn with lane C's crackle.ts (crackleStrike), timings of 30 ms a letter plus 180 ms, then two
+ *     pulses (strength 1–2) or three (3–4); its reduced-motion rule leaves only a fade, and Battery saver drops the crackle;
+ *  4. StageBackdrop to stage 8's spec: the six --jz-stage-* tokens in the dark, light and game-screen blocks of
+ *     tokens.css; the layers in order (base, light, versus band, vignette, rated edge); warmth 0–1 easing over 450 ms,
+ *     stepped in quarters under reduced motion and Battery saver, which also drops the vignette; the depth mode adds no
+ *     colour of its own; the room's round results (0.25) and standings (0.3) take the spotlight and a reveal the depth.
+ *
+ *   bun scripts/results-meter-check.tsx
+ */
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { METER_MARKS, meterGeometry, meterLine, meterShare } from "../src/lib/results/meter";
+import { ArcMeter } from "../src/components/results/ArcMeter";
+import { StoredScore } from "../src/components/duel/AnswerReveal";
+import { LiveWord, liveWordTimings } from "../src/design/components/LiveWord";
+import { backdropWarmth } from "../src/design/components/StageBackdrop";
+
+const failures: string[] = [];
+let passes = 0;
+const check = (ok: boolean, message: string) => (ok ? passes++ : failures.push(message));
+const read = (p: string) => readFileSync(p, "utf8");
+
+/* 1. The rules. */
+check(METER_MARKS.map((m) => `${m.at}${m.star ? "*" : ""}`).join() === "150,175*,190,200*", "marks: 150, 175 ★, 190, 200 ★");
+check(meterShare(0) === 0 && meterShare(100) === 0.5 && meterShare(200) === 1 && meterShare(260) === 1 && meterShare(-5) === 0 && meterShare(null) === 0, "a score's share of the arc, clamped to 0–200");
+{
+  const g = meterGeometry(220);
+  check(Math.abs(g.length - g.circumference * 0.75) < 1e-9 && g.r === 90 && g.height > g.cy, "a 270° arc, radius size/2 − 20, its box tall enough for the lower ends");
+}
+const lines: [Parameters<typeof meterLine>, string | null][] = [
+  [["practice", 174, null], "1 off a star"],
+  [["practice", 165, 190], "10 off a star"],
+  [["practice", 164, null], null],
+  [["practice", 175, null], null],
+  [["practice", 200, null], null],
+  [["room", 181, 185], "4 off your best"],
+  [["room", 175, 185], "10 off your best"],
+  [["room", 174, 185], null],
+  [["room", 190, 185], null],
+  [["room", 185, 185], null],
+  [["daily", 180, null], null],
+  [["daily", 180, 189], "9 off your best"],
+  [["room", null, 185], null],
+];
+for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(${args.join(", ")}) should be ${want}, got ${meterLine(...args)}`);
+
+/* 2. ArcMeter round the reveal's own score. */
+{
+  const html = renderToStaticMarkup(createElement(ArcMeter, { score: 150, best: 172, stars: true, line: "x" }, createElement(StoredScore, { score: 150, type: "sudoku" })));
+  const scores = [...html.matchAll(/data-reveal-score="([^"]*)"/g)].map((m) => m[1]);
+  check(scores.length === 1 && scores[0] === "150", `one data-reveal-score, the stored score (${scores.join()})`);
+  const text = html.replace(/<[^>]+>/g, "");
+  check(/150 points/.test(text), "the score keeps its words, “150 points”");
+  check(/class="arc-score/.test(html), "the score is drawn large in the meter's centre");
+  check((html.match(/data-arc-star=/g) ?? []).length === 2, "practice: the ★ at 175 and 200");
+  check(/data-arc-best="172"/.test(html), "the cyan best mark at the best");
+  check(/class="arc-meter-fill"/.test(html), "the gold arc is drawn");
+  check(/data-arc-line=""/.test(html), "the line under the arc");
+  const room = renderToStaticMarkup(createElement(ArcMeter, { score: 120, best: null, stars: false }));
+  check(!/data-arc-star=/.test(room) && !/data-arc-best=/.test(room) && !/data-arc-line=/.test(room), "a room: plain marks, no best mark without a best, no line");
+  const pending = renderToStaticMarkup(createElement(ArcMeter, { score: null }, createElement(StoredScore, { score: null, type: "sudoku" })));
+  check(!/arc-meter-fill/.test(pending) && /data-reveal-score="pending"/.test(pending), "pending: no fill, the waiting line");
+  const plain = renderToStaticMarkup(createElement(StoredScore, { score: 1, type: "sudoku" }));
+  check(/>1 point</.test(plain) && !/arc-score/.test(plain), "outside the meter the score is unchanged (“1 point”)");
+}
+{
+  const reveal = read("src/components/duel/AnswerReveal.tsx");
+  check(/<ArcMeter[^>]*>\s*<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>\s*<\/ArcMeter>/.test(reveal), "the puzzle reveal draws its stored score inside the meter");
+  // 1 Dec 2026 (Joe's hard rule: no board smaller): the dial sits in the verdict row where the score line was, drawn out
+  // of the row's flow at its height, so nothing above the board grows (answer-board-size-check measures every board).
+  check((reveal.match(/<StoredScore /g) ?? []).length === 1 && /data-verdict-row data-has-meter=""[\s\S]*?<ArcMeter inline score=\{myScore\}/.test(reveal) && !/<ArcMeter (compact|score=\{myScore\} best=\{practice \? best : null\} stars)/.test(reveal), "the puzzle reveal draws its stored score once, in the inline dial in the verdict row");
+  const css = read("src/components/results/results.css");
+  check(/\.arc-meter\[data-inline\] \{\s*position: absolute;/.test(css) && /min-height: calc\(30px \+ 2 \* var\(--jz-space-12\)\)/.test(css), "the dial is out of the row's flow and the row keeps the score line's 30 px minimum");
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  check(/<ArcMeter[\s\S]*?data-reveal-score=\{myScore\}[\s\S]*?<\/ArcMeter>/.test(arcade), "the arcade reveal draws its big score inside the meter");
+}
+
+/* 3. LiveWord. */
+{
+  const t1 = liveWordTimings("Charged", 1);
+  const t4 = liveWordTimings("Lightning", 4);
+  check(t1.sweepMs === 7 * 30 + 180 && t1.pulses === 2 && liveWordTimings("Supercharged", 2).pulses === 2, "light runs 30 ms a letter plus 180 ms; two pulses at strength 1–2");
+  check(t4.pulses === 3 && liveWordTimings("Overload", 3).pulses === 3 && t4.restMs === t4.sweepMs + 3 * 480, "three pulses at strength 3–4, then still");
+  const word = renderToStaticMarkup(createElement(LiveWord, { text: "Lightning", strength: 4, crackle: true }));
+  const visible = word.replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "");
+  check(visible === "Lightning", `the word once for readers (${visible})`);
+  check(/jz-liveword-light/.test(word) && /jz-liveword-pulse/.test(word) && /jz-liveword-crackle/.test(word) && /<polyline/.test(word), "the light, the pulses and the crackle on top, aria-hidden");
+  const still = renderToStaticMarkup(createElement(LiveWord, { text: "Overload", strength: 3, play: false }));
+  check(!/jz-liveword-light|jz-liveword-pulse|jz-liveword-crackle/.test(still), "play off: the word at rest, no copies");
+  const src = read("src/design/components/LiveWord.tsx");
+  check(/from "@\/lib\/feel\/crackle"/.test(src) && /crackleStrike\(/.test(src), "the crackle is lane C's crackle.ts (crackleStrike)");
+  const css = read("src/design/components.css");
+  check((css.match(/(?<!-webkit-)background-clip:\s*text/g) ?? []).length === 1 && /\.jz-liveword-light \{[^}]*background-clip: text/.test(css), "one gradient clipped to text in components.css: LiveWord's");
+  check(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.jz-liveword-light,\s*\.jz-liveword-pulse,\s*\.jz-liveword-crackle\s*\{\s*display: none;\s*animation: none;/.test(css), "reduced motion: no light, pulse or crackle");
+  check(/\[data-battery-saver\] \.jz-liveword-crackle\s*\{\s*display: none;/.test(css), "Battery saver: no crackle");
+  check(/hard rule 5[\s\S]{0,400}LiveWord|LiveWord[\s\S]{0,400}hard rule 5/.test(read("DESIGN.md")), "DESIGN.md names LiveWord as hard rule 5's one exception");
+}
+
+/* 4. StageBackdrop. */
+{
+  const tokens = read("src/design/tokens.css");
+  const names = ["--jz-stage-top", "--jz-stage-bottom", "--jz-stage-spot", "--jz-stage-vignette", "--jz-stage-glow", "--jz-stage-band"];
+  for (const n of names) check((tokens.match(new RegExp(`${n}:`, "g")) ?? []).length === 3, `${n} in the dark, light and game-screen blocks`);
+  check(/--jz-stage-top: #0A1226;/.test(tokens) && /--jz-stage-bottom: #060A16;/.test(tokens) && /--jz-stage-top: #EEF1F8;/.test(tokens) && /--jz-stage-bottom: #E4E8F2;/.test(tokens), "the navy and its pale tones, as the spec");
+  check(/--jz-stage-spot: #E2C07A;/.test(tokens) && /--jz-stage-spot: #C9A55A;/.test(tokens) && /--jz-stage-glow: 0\.24;/.test(tokens) && /--jz-stage-glow: 0\.3;/.test(tokens) && /--jz-stage-band: 0\.08;/.test(tokens) && /--jz-stage-band: 0\.1;/.test(tokens), "the spot, glow and band values, as the spec");
+  const bd = read("src/design/backdrop.css");
+  check(/--bd-spot-base: 0\.1;\s*--bd-spot-gain: 0\.22;/.test(bd) && /--bd-spot-base: 0\.18;\s*--bd-spot-gain: 0\.3;/.test(bd), "the spot's strength: dark 0.10 + 0.22 × warmth, light 0.18 + 0.30 × warmth");
+  check(/radial-gradient\(ellipse 70% 52% at 50% 26%, var\(--bd-spot\), transparent 72%\), var\(--bd-base\)/.test(bd), "spotlight: one gold ellipse, 70 % × 52 % at 50 % / 26 %, over the base");
+  check(/transition: --bd-warmth 450ms var\(--jz-ease\)/.test(bd), "warmth eases over 450 ms");
+  check(/\[data-battery-saver\] \.jz-backdrop::before\s*\{\s*display: none;/.test(bd) && /\.jz-backdrop::before\s*\{[^}]*--jz-stage-vignette/.test(bd), "the vignette is layer 4 and Battery saver drops it");
+  check(/\.jz-backdrop\[data-rated\]::after/.test(bd), "the rated edge is layer 5");
+  const depth = /\.jz-backdrop\[data-mode="depth"\]\s*\{([^}]*)\}/.exec(bd)?.[1] ?? "";
+  check(/--jz-white/.test(depth) && !/--jz-stage-spot|--jz-gold|--category/.test(depth), "depth: a soft white light, no colour of its own");
+  check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(bd.replace(/\/\*[\s\S]*?\*\//g, "")), "backdrop.css uses tokens only");
+  check(backdropWarmth(0.3, false) === 0.3 && backdropWarmth(0.3, true) === 0.25 && backdropWarmth(0.4, true) === 0.5 && backdropWarmth(2, false) === 1 && backdropWarmth(-1, true) === 0, "warmth 0–1, in quarters when stepped");
+  const shell = read("src/components/duel/PhoneShell.tsx");
+  check(/<StageBackdrop mode="spotlight" warmth=\{backdrop\} \/>/.test(shell) && /reveal && gameScreen \? <StageBackdrop mode="depth" \/>/.test(shell), "PhoneShell: the spotlight between rounds, the depth on a reveal");
+  const route = read("src/routes/duel.$code.tsx");
+  // The arc fits a room's folded reveal (room-16-check proves no scroll with 16 players at 375×667): only there, down to 88.
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  check(/const fitArc = !practice && view === "room" && !open;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : fullArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
+  check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
+  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 2 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results at warmth 0.25, standings at 0.3");
+}
+
+if (failures.length) {
+  for (const f of failures) console.log(`FAIL ${f}`);
+  console.log(`FAIL results-meter-check: ${failures.length} of ${passes + failures.length} checks failed`);
+  process.exit(1);
+}
+console.log(`PASS results-meter-check: ${passes} checks — the reveal meter, LiveWord and StageBackdrop`);

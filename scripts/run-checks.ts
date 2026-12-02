@@ -1,6 +1,6 @@
 /**
  * Runs every scripts/*-check.ts(x) as its own `bun` subprocess and reports a
- * pass/fail summary. Each check gets a fixed 300s timeout; scripts/snip-check.ts
+ * pass/fail summary. Each check gets a fixed 300s timeout (times JOULZ_TIMEOUT_SCALE, 1 unless set); scripts/snip-check.ts
  * gets 1800s because its full cut-time search over every template is much slower.
  *
  * Slow checks run at quick depth unless --full is given (it sets CHECKS_FULL=1
@@ -21,8 +21,18 @@ import { spawn } from "node:child_process";
 import { readdirSync, writeFileSync } from "node:fs";
 
 const DEFAULT_TIMEOUT_MS = 300_000;
+/**
+ * Changed with Joe's approval, 1 Dec 2026 (option B, the local full suite on slow machines, docs/ci/full-suite-local.md
+ * "Proposals for Joe"): JOULZ_TIMEOUT_SCALE multiplies the DEFAULT limit only (a check with its own entry in
+ * TIMEOUT_OVERRIDES keeps it). scripts/full-suite-local.ts sets it to 2 on a machine with under 12 GB usable;
+ * nothing else sets it, so CI and every other run get 1 and are unchanged.
+ */
+const TIMEOUT_SCALE = Number(process.env["JOULZ_TIMEOUT_SCALE"]) || 1;
 const TIMEOUT_OVERRIDES: Record<string, number> = {
   "snip-check.ts": 1_800_000,
+  // Changed with Joe's approval, 1 Dec 2026: the Heave levels' bank section (every stored solution walked, the forward solver on a sample of each level)
+  // takes ~154 s of ~187 s on a 4-core machine and ~240 s of 298 s on a slow one.
+  "pattern-overhaul-push-levels-check.ts": 600_000,
   // 22 games × ~25 s each in headless Chromium, plus starting a dev server.
   "arcade-play-check.ts": 1_500_000,
   // The computer layout (31 Oct 2026): every arcade game at two desktop sizes (a half ~6 min); the layout's
@@ -83,7 +93,7 @@ function runOne(entry: string): Promise<{
 }> {
   const [script, part] = entry.split("@") as [string, string | undefined];
   const file = entry;
-  const timeoutMs = TIMEOUT_OVERRIDES[script] ?? DEFAULT_TIMEOUT_MS;
+  const timeoutMs = TIMEOUT_OVERRIDES[script] ?? DEFAULT_TIMEOUT_MS * TIMEOUT_SCALE; // Changed with Joe's approval, 1 Dec 2026 (see TIMEOUT_SCALE)
   return new Promise((resolve) => {
     const started = Date.now();
     const child = spawn("bun", [`scripts/${script}`, ...(part ? [`--part=${part}`] : [])], {

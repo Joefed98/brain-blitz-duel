@@ -14,7 +14,7 @@ import { BT_V9_BAND_CURVE, BT_REV_D6, BT_REV_STRICT } from "./ballTrack";
 import { WAV_REV_STRICT, WAV_REV_WIDE, WAV_V12_BAND_CURVE } from "./wavefront";
 import { FLIP_REV_GRACE, FLIP_REV_STRICT, FLIP_V13_BAND_CURVE } from "./flip";
 import { INK_REV_D6, INK_REV_STRICT, INK_V13_BAND_CURVE } from "./inkBridge";
-import { MATCHUP_REV_D6, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
+import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } from "./matchup";
 import { BUB_REV_FAST, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V12_STD_SPEC } from "./bubble";
 import { CROSS_REV_LIGHT, CROSS_REV_STRICT, CROSS_V11_BAND_CURVE } from "./cross";
 import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
@@ -25,9 +25,9 @@ import { BINTOSS_REV_STRICT, BINTOSS_REV_STD, BINTOSS_STD_SPEC, BINTOSS_V9_BAND_
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { HOVER_REV_FIT, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
-import { SKYLINE_REV_FLOORS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V12, SKYLINE_V12_BAND_CURVE } from "./skyline";
+import { SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V13, SKYLINE_V12_BAND_CURVE } from "./skyline";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
-import { BRK_REV_LADDER, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
+import { BRK_REV_OVERCHARGE, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
 import { TILT_REV_THREE, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
 import { ORBIT_REV_STRICT, ORBIT_REV_LOST } from "./orbit";
 import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
@@ -105,7 +105,8 @@ export const LIVE_BANDS = {
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts full within the realistic elite's reach; its core line.
-  matchup: { field: "matchupRev", rev: MATCHUP_REV_D6, curve: MATCHUP_V14_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
+  // matchupRev 15 (Overcharge, 29 Nov 2026): matchupRev 14's play and lines, with one seeded 8 s window where gems count twice.
+  matchup: { field: "matchupRev", rev: MATCHUP_REV_OVERCHARGE, curve: MATCHUP_V14_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   bubble: { field: "bubbleRev", rev: BUB_REV_FAST, curve: BUB_V12_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V12_STD_SPEC },
   // crossRev 11 (3 Nov 2026): no coins; the core 150 on a straight line, full at 76 units; the no-stop streak 40 and close
@@ -129,12 +130,14 @@ export const LIVE_BANDS = {
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // skylineRev 12 (22–23 Nov 2026, D5): skylineRev 11's play on Normal; floors full at 45 (140), perfect drops at 24, the
   // perfect streak at 5 in a row and gold blocks at 2 of the 5; the block-width ladder at the other levels (own lines).
-  skyline: { field: "skylineRev", rev: SKYLINE_REV_FLOORS, curve: SKYLINE_V12_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V12 },
+  // skylineRev 13 (Overcharge, 29 Nov 2026): skylineRev 12's play and lines, with one seeded 8 s window where floors count twice.
+  skyline: { field: "skylineRev", rev: SKYLINE_REV_OVERCHARGE, curve: SKYLINE_V12_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V13 },
   junction: { field: "junctionRev", rev: JUNC_REV_BAND, curve: JUNC_BAND_CURVE },
   // brkRev 11 (the arcade scoring standard): the bricks' straight line to 140; clear 10, speed 20 and gold 30 on top (the help says so).
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
   // brkRev 13 (D5's ladder, 23 Nov 2026): brkRev 12's play, the core full at 79 of the 81 bricks, gold 15 each, speed full by 80 s.
-  breaker: { field: "brkRev", rev: BRK_REV_LADDER, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
+  // brkRev 14 (Overcharge, 29 Nov 2026): brkRev 13's play and lines, with one seeded 8 s window where bricks count twice.
+  breaker: { field: "brkRev", rev: BRK_REV_OVERCHARGE, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
   // tiltRev 10 (the arcade scoring standard): the core's straight line (35 a maze, to 140); finish, speed and gold stars add up to 60 (the help says so).
   // tiltRev 11 (3 Nov 2026): no gold stars; the core's straight line (35 a maze, to 140, up to 20 of a maze for
   // progress); par 24, a clean run 12 and speed 24 add up to 60 more (the help says so).

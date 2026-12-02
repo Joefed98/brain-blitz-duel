@@ -28,7 +28,7 @@
  *    per game on its own practice run with the clock frozen, as bottom-clearance-check, so a
  *    game that dies in seconds without input, Hover, stays on its play screen, and no played
  *    run loses its first seconds to the proof): READY off screen or the page scrolls; the game frame's
- *    header (Polish 2) not 60 px at the top (its timer centred, its text 12 px or more but the
+ *    header (Polish 2) not 52 px at the top (its timer centred, its text 12 px or more but the // Changed with Joe's approval, 1 Dec 2026 (52 px header)
  *    score block's 11 px "Score" / "Best" label); the box
  *    (arena slot) not the full screen width or not starting directly under the header (below
  *    the game's own HUD rows, ABOVE); the arena not the game's world aspect (within 1 px),
@@ -410,9 +410,14 @@ async function main() {
   let restarts = 0;
   try {
     // Compile the app once, unmeasured, so the first game's load does not race the cold dev server.
+    // Changed with Joe's approval, 1 Dec 2026: warm what the first game's measured load loads (its ?game= intro, Ready and play screen), not just the catalogue tile.
     if (games.length)
-      await warmUp(browser, `${origin}/practice`, (page) =>
-        practiceGameButton(page, games[0]!, 180_000).then(() => undefined));
+      await warmUp(browser, practiceGameUrl(origin, games[0]!), async (page) => {
+        const ready = page.getByRole("button", { name: /^Ready/ });
+        await ready.waitFor({ timeout: 180_000 });
+        await ready.click();
+        await page.locator("[data-arcade-play] [data-game-stage]").first().waitFor({ timeout: 180_000 });
+      });
     for (const [index, game] of games.entries()) {
       // Changed with Joe's approval, 13 Nov 2026: past RESTART_RSS_MB, a fresh dev server, warmed (unmeasured) before this desktop game is played.
       const before = RESTART_BETWEEN_GAMES && index > 0 ? viteRssMb(proc) : null;
@@ -469,11 +474,11 @@ async function main() {
 /** Px from the bottom of the visible screen to the end of an arcade play column and its lowest control (15 Oct 2026). */
 const ARCADE_BOTTOM_PX = 16;
 /**
- * The game frame's header (Polish 2, 24 Oct 2026): at the top (or the notch's inset), 60 px, the box
+ * The game frame's header (Polish 2, 24 Oct 2026): at the top (or the notch's inset), 52 px, the box // Changed with Joe's approval, 1 Dec 2026 (52 px header)
  * directly under it. Until then one 44 px row 4 px down with 4 px to the box.
  */
 const HEADER_TOP_PX = 0;
-const HEADER_ROW_PX = 60;
+const HEADER_ROW_PX = 52; // Changed with Joe's approval, 1 Dec 2026 (52 px header)
 /** The header's smallest text: 12 px, as before the frame. */
 const HEADER_MIN_TEXT_PX = 12;
 /** The one exception: the score block's "Score" / "Best" label, 11 px by the frame's spec (game-frame.css). */

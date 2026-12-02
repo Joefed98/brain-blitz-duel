@@ -9,10 +9,17 @@ import { queueVoice } from "@/lib/sound";
 import { ArcadeCelebration, CelebrationHeadline, type CelebrationKind } from "@/components/duel/ArcadeCelebration";
 import { WaitingLine } from "@/components/duel/Dots";
 import { arcadeWorldOf } from "@/lib/arcade/arcadeFxGames.renderer";
-import { recordArcadeRoomBest, runKey } from "@/lib/fx/arcadeBest";
+import { arcadeRoomBest, recordArcadeRoomBest, runKey } from "@/lib/fx/arcadeBest";
+import { meterLine } from "@/lib/results/meter";
+import { ArcMeter } from "@/components/results/ArcMeter";
 import { CLAY_FREE_EMPTY_SHOTS, CLAY_REV_BANDS } from "@/lib/arcade/clayShoot";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import type { PuzzleData } from "@/lib/duel/types";
+
+/** The reveal meter's full sizes (practice, rooms) and the smallest a room's arc may fit down to (stage 4 PR 4.1). */
+const ARC_FULL_PRACTICE = 236;
+const ARC_FULL_ROOM = 208;
+const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
@@ -303,6 +310,9 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   }, [storedReveal, puzzle, myScore]);
   const shownScore = useCountUp(myScore);
   const celebration = useCelebration(puzzle, myAnswer, myScore, myReveal, personalBest, round);
+  // The meter's best mark: practice's best; in a room, this device's room best for the game (only when above the score).
+  const roomBest = practice ? null : arcadeRoomBest(puzzle.type);
+  const meterBest = practice ? best : roomBest !== null && myScore !== null && roomBest > myScore ? roomBest : null;
   const scoreRef = useRef<HTMLParagraphElement>(null);
   usePerfectBurst(scoreRef, myScore, puzzle.type);
   const shown = myReveal ? revealShown(myReveal, myScore) : null;
@@ -328,6 +338,30 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // a tall picture is never cut off; PhoneShell's `reveal` paints the game's colours.
   // The stage's views (G1): in a room the chart is the default view (the room's result), the run one tap away.
   const [view, setView] = useState(practice || players.length < 2 ? "run" : "room");
+  // The arc fits the room's folded reveal (stage 4 PR 4.1): the chart keeps its full height and the folded reveal never
+  // scrolls (room-16-check, Joe 1 Nov 2026), so on a short phone with a big room the arc gives way, by just the overflow,
+  // down to ARC_FIT_MIN; its number shrinks with it (--arc-size). Practice, the run view and an opened breakdown keep
+  // the full arc (their column scrolls by design). A resize starts again from the full size.
+  const fullArc = practice ? ARC_FULL_PRACTICE : ARC_FULL_ROOM;
+  const fitArc = !practice && view === "room" && !open;
+  const [arcSize, setArcSize] = useState(fullArc);
+  const frameRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const again = () => setArcSize(fullArc);
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
+  }, [fullArc]);
+  useLayoutEffect(() => {
+    if (!fitArc) {
+      if (arcSize !== fullArc) setArcSize(fullArc);
+      return;
+    }
+    const column = frameRef.current?.querySelector<HTMLElement>("[data-reveal-column]");
+    if (!column) return;
+    const over = column.scrollHeight - column.clientHeight;
+    // The dial's height moves about 0.85 px a pixel of size, so take a little more than the overflow.
+    if (over > 1 && arcSize > ARC_FIT_MIN) setArcSize(Math.max(ARC_FIT_MIN, arcSize - Math.ceil(over * 1.2)));
+  });
   // The chart straight on the gradient, no panel behind it (rooms only: in practice it would hold one dot).
   const chart = (
     <>
@@ -348,13 +382,14 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
           {/* The hero's reserved spot (3 Nov 2026): the celebration hero lands here, beside the score, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
           <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot" />
-          {myScore === null ? (
-            <div data-reveal-score="pending" className="py-3">
-              <WaitingLine label="Scoring…" />
-            </div>
-          ) : (
-            // The score's row: the headline of a full clear or a new best sits beside it, never over the rows below.
-            <div className="relative flex w-full items-center justify-center">
+          {/* The reveal meter (stage 4 PR 4.1): the fine gold arc charged to the stored score, the score and its label in
+              its centre, the headline of a full clear or a new best under it. */}
+          <ArcMeter score={myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc} line={meterLine(practice ? "practice" : "room", myScore, meterBest)}>
+            {myScore === null ? (
+              <div data-reveal-score="pending" className="py-3">
+                <WaitingLine label="Scoring…" />
+              </div>
+            ) : (
               <p
                 ref={scoreRef}
                 data-reveal-score={myScore}
@@ -363,17 +398,14 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
               >
                 {shownScore}
               </p>
-              {celebration ? (
-                <span
-                  className="absolute right-0 top-1/2 flex -translate-y-1/2 justify-start"
-                  style={{ left: `calc(50% + ${Math.max(2, String(myScore).length) * 18 + 10}px)` }}
-                >
-                  <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />
-                </span>
-              ) : null}
-            </div>
-          )}
-          <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
+            )}
+            <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
+          </ArcMeter>
+          {myScore !== null && celebration ? (
+            <span className="flex justify-center">
+              <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />
+            </span>
+          ) : null}
           {practice ? (
             <p data-reveal-best="" className="reveal-meta">
               {best === null ? "First go at this one" : <>Your best: <span className="tabular-nums text-foreground">{best}</span></>}
@@ -420,7 +452,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   );
   const views = !practice ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
-    <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
+    <div ref={frameRef} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       {celebration ? <ArcadeCelebration kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
       <RevealScreen
         kind="arcade"

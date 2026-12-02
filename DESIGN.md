@@ -25,7 +25,9 @@ colours kept on game screens, art drawn in-house (no paid commissions).
 5. **Gradients only on metal.** Gold buttons, the podium, medals, trophies and rank emblems. No gradient text, no
    glow or sheen on app chrome. Game worlds may glow; the frame around them may not. **The current texture on metal
    only:** the faint drifting lines (`Current`, section 7) go on those same metal surfaces and nowhere else, never on
-   a panel, a button face, text or a game world.
+   a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
+   2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
+   No other text in app chrome may carry a gradient.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.
@@ -235,6 +237,8 @@ component gallery, `/dev-design` (development builds only).
 | `Medal` | the approved medal art (docs/art) for 1st–3rd, no numbers; the plain number from 4th; a shared place adds an "=" tag; S 22, M 36, L 64 wide | `Medal.tsx`'s placeholder discs (F5) |
 | `TabBar` | phone bar and desktop rail from one list (`TABS`) | the two copies in `AppTabBar` and `AppRail` |
 | `EmptyState` | `layout="page"` (a whole screen: Captain Joulz over a soft halo, title, one line, the gold action and an optional secondary; `tone="cool"` for an empty list or a missing page, `"alert"` for offline and errors) and `layout="card"` (inside a list's section: the figure small on the left, title, line, one action); `pose` `ready` or `win`; `data-*` pass through (wave 1, 10 Nov 2026; docs/mockups/wave-1/ E1–E3, X1–X3) | the old `ErrorState` mark, `.ap-empty-card`, the ghost-disc results panel |
+| `LiveWord` | a word that arrives with a charge: a band of light runs through the letters left to right (30 ms a letter), then two soft gold pulses (`strength` 1–2) or three (3–4), then it rests still in `--jz-gold-ink`; `crackle` adds the app's one crackle (`src/lib/feel/crackle.ts`, lane C's); reduced motion only fades it in, Battery saver drops the crackle. The only gradient text in app chrome (hard rule 5). Tier words (stage 4), stage 8's moments, the combo callouts, the Overcharge header (stage 4 PR 4.1, 30 Nov 2026) | — |
+| `StageBackdrop` | the stage's navy depth and soft light (stage 8's option A; stage 4 PR 4.1, 30 Nov 2026; `src/design/backdrop.css`): `mode` spotlight (one gold light from above), depth (over a game's own reveal gradient: a soft white light and the vignette, no new colour) or versus (each player's colour from their side, the category band); one `warmth` 0–1, easing over 450 ms, in quarters under reduced motion and Battery saver, which also drops the vignette; `rated` adds the fine gold edge. Colours are the six `--jz-stage-*` tokens. Round results (warmth 0.25), standings (0.3) and every answer reveal (depth) use it, and stage 8's versus, lineup and winner reveal | the screen backgrounds between rounds |
 | `Icon` | the Joulz icons (section 6): `name`, `size` 18 / 20 / 22 / 24, `tone` (`text`, `text-2`, `text-3`, `gold`, `red`, `cyan`), `label` | `lucide-react` in app chrome |
 
 Every interactive component has hover (fine pointer), pressed and focus-visible states (style guide round 2, the
@@ -260,6 +264,24 @@ docs/art/svg/ byte for byte. Captain Joulz is canvas art (`src/lib/arcade/hero.r
 On app screens (empty, error and onboarding screens) Captain Joulz is the approved SVG itself, drawn by `Captain`
 (`@/design/art`, `pose` `ready` or `win`) from byte-for-byte copies in `public/art/` (first-impressions-check); only
 the approved poses exist, so a screen whose mockup shows another pose uses the closest one.
+
+**The player card** (stage 6, approved by Joe on 30 Nov 2026; `@/design/identity`, `src/design/identity/card/`):
+- **Sizes.**
+  - `FullCard`: a portrait trading card, 240–343 px wide.
+  - `MiniPlayerCard`: landscape, 40–150 px tall. It drops layers below 96 px: the Title line, signature line and
+    pill go first; one pin shows from 96 px and two from 112 px. A phone fits it only up to (width − 32) × 112 / 300
+    px tall.
+  - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone).
+- **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
+  never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
+- **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
+  the rules, the lit stars and the pins; the tier emblem keeps its own metal as the one second tone.
+- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off
+  except the name's ellipsis.
+- **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
+- **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
+  motion and Battery saver use one crossfade instead.
+- **Checks.** player-card-check and card-art-fit-check prove it.
 ---
 
 ## 6. Icons

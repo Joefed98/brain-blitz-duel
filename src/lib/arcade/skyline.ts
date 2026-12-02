@@ -17,6 +17,7 @@ import {
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import type { ArcadeGame } from "./engine";
 import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
 
@@ -67,6 +68,10 @@ export interface SkylineState extends BandFields, SkylineExpandFields {
   /** +1 sliding right, −1 sliding left. */
   dir: number;
   placed: number;
+  /** skylineRev 13 only (Overcharge, 29 Nov 2026): the run's seeded 8 s window and the floors placed inside it (each
+   * counts twice towards the Floors part). Absent on every earlier round. */
+  oc?: OcWindow;
+  ocExtra?: number;
   perfects: number;
   missed: boolean;
   /** The tick of the last perfect drop, for the render-only gold flash. */
@@ -243,6 +248,8 @@ export function skylineCheckpoint(state: SkylineState): SkylineCheckpoint {
   if (state.lvl) values.push(state.lvl);
   // skylineRev 12 at a level (D5, 23 Nov 2026): the ladder's table, after the level's code (absent at Normal and on rev 11).
   if (state.ladder) values.push(state.ladder);
+  // skylineRev 13 (Overcharge): the window's start and the floors counted twice, last.
+  if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -450,6 +457,8 @@ function initRev2(seed: number): SkylineState {
 
 export const skylineRev2Game: ArcadeGame<SkylineState> = { ...skylineGame, init: initRev2 };
 export function skylineGameFor(rev?: number | null, level?: string | null): ArcadeGame<SkylineState> {
+  // Overcharge (29 Nov 2026): skylineRev 13, skylineRev 12's play at every level with one seeded 8 s window of double floors.
+  if (rev === SKYLINE_REV_OVERCHARGE) return skylineOverchargeGameFor(level);
   // skylineRev 12 (D5 item I5): skylineRev 11's play at every level, on the lower full lines.
   if (rev === SKYLINE_REV_FLOORS && isSkylineLevel(level)) return skylineFloorsGameAt(level);
   if (rev === SKYLINE_REV_FLOORS) return skylineFloorsGame;
@@ -502,7 +511,7 @@ export const skylineTallGame: ArcadeGame<SkylineState> = { ...skylineBandGame, i
 
 /** The view height (px) a stored round's skylineRev draws in. */
 export function skylineWorldHFor(rev?: number | null): number {
-  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS) return SKYLINE_SKY_H;
+  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
   return rev === SKYLINE_REV_TALL || rev === SKYLINE_REV_TARGET || rev === SKYLINE_REV_STRICT ? SKYLINE_TALL_H : SKYLINE_WORLD_H;
 }
 
@@ -1283,7 +1292,8 @@ function skylineV12Parts(state: SkylineState): StdPart[] {
   const best = state.bestStreak ?? 0;
   const golds = state.golds ?? 0;
   return [
-    stdPart(SKYLINE_STD_SPEC_V12, "core", stdLine(SKYLINE_V9_CORE_MAX, placed, L.floors), `${placed} floor${placed === 1 ? "" : "s"}`),
+    // skylineRev 13 (Overcharge): a floor placed in the window counts twice on the same line (capped at its maximum).
+    stdPart(state.oc ? SKYLINE_STD_SPEC_V13 : SKYLINE_STD_SPEC_V12, "core", stdLine(SKYLINE_V9_CORE_MAX, placed + skylineOcFloors(state), L.floors), `${placed} floor${placed === 1 ? "" : "s"}${skylineOcFloors(state) ? ` (${skylineOcFloors(state)} in Overcharge)` : ""}`),
     stdPart(SKYLINE_STD_SPEC_V12, "perfects", stdLine(SKYLINE_V9_PERFECTS_MAX, perfects, L.perfects), `${perfects} perfect drop${perfects === 1 ? "" : "s"}`),
     stdPart(SKYLINE_STD_SPEC_V12, "streak", stdLine(SKYLINE_V9_STREAK_MAX, best, L.streak), `best ${best} in a row`),
     stdPart(SKYLINE_STD_SPEC_V12, "gold", stdLine(SKYLINE_V9_GOLD_MAX, golds, L.gold), `${golds} of ${SKYLINE_V9_GOLD_COUNT} gold`),
@@ -1319,6 +1329,56 @@ export function skylineFloorsGameAt(level: SkylineLevel): ArcadeGame<SkylineStat
   if (!game) {
     game = { ...skylineLivesGame, init: (seed: number) => initLadder(seed, level) };
     skylineFloorsLevelGames.set(level, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (skylineRev 13, 29 Nov 2026) ================= */
+
+/**
+ * skylineRev 13 (Overcharge, Joe's decisions of 29 Nov 2026; docs/arcade-standard/skyline.md "skylineRev 13"):
+ * skylineRev 12's game exactly at every level (the same proved deals, blocks, lives, wind, gold blocks and full lines),
+ * plus one 8-second window a run, its start drawn from the room seed's own Overcharge stream (overcharge.ts `ocWindow`),
+ * the same for every player and never from how the run is going. Every floor placed inside it counts twice towards the
+ * Floors part (`ocExtra`, still capped at the part's 140 and the 200 total); perfect drops, the streak and gold blocks are
+ * skylineRev 12's. States add `oc` and `ocExtra`, folded into the checkpoint checksum last, so skylineRev 12's checksums
+ * are unchanged. Joe tunes the numbers later.
+ */
+export const SKYLINE_REV_OVERCHARGE = 13;
+
+/** skylineRev 13's spec (the help reads it): skylineRev 12's parts, the Floors line naming Overcharge. */
+export const SKYLINE_STD_SPEC_V13: StdSpec = {
+  ...SKYLINE_STD_SPEC_V12,
+  rev: SKYLINE_REV_OVERCHARGE,
+  parts: SKYLINE_STD_SPEC_V12.parts.map((p) => (p.key === "core" ? { ...p, how: `every floor counts the same, twice in Overcharge, all of it at ${SKYLINE_V12_FLOORS_FULL_AT} floors` } : p)),
+};
+
+/** The floors a state counts again for Overcharge (0 on every earlier revision). */
+export function skylineOcFloors(state: Pick<SkylineState, "oc" | "ocExtra">): number {
+  return state.oc ? state.ocExtra ?? 0 : 0;
+}
+
+function withSkylineOvercharge(game: ArcadeGame<SkylineState>): ArcadeGame<SkylineState> {
+  return {
+    ...game,
+    init: (seed: number) => ({ ...game.init(seed), oc: ocWindow(seed, game.runTicks), ocExtra: 0 }),
+    step: (state, input) => {
+      const before = state.placed;
+      const next = game.step(state, input);
+      const extra = ocBonus(next.oc, next.tick, next.placed - before);
+      return extra > 0 ? { ...next, ocExtra: (next.ocExtra ?? 0) + extra } : next;
+    },
+  };
+}
+
+const skylineOverchargeGames = new Map<string, ArcadeGame<SkylineState>>();
+/** skylineRev 13 at a level (Normal when none): skylineRev 12's game for that level with Overcharge. */
+export function skylineOverchargeGameFor(level?: string | null): ArcadeGame<SkylineState> {
+  const key = isSkylineLevel(level) ? level : "normal";
+  let game = skylineOverchargeGames.get(key);
+  if (!game) {
+    game = withSkylineOvercharge(isSkylineLevel(level) ? skylineFloorsGameAt(level) : skylineFloorsGame);
+    skylineOverchargeGames.set(key, game);
   }
   return game;
 }

@@ -77,7 +77,7 @@ section("1. The stamp and the pin");
 {
   for (const level of ["normal", ...LEVELS] as const) {
     const p = dealAt("skyline", level, 3);
-    ok(loose(p).skylineRev === SKYLINE_REV_FLOORS && puzzleLevel(p) === level, `${level}: the deal is skylineRev 12${level === "normal" ? "" : ` stamped "${level}"`}`);
+    ok(loose(p).skylineRev === SKYLINE_REV_FLOORS + 1 && puzzleLevel(p) === level, `${level}: the deal is skylineRev 13${level === "normal" ? "" : ` stamped "${level}"`}`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
     ok((SKYLINE_V12_DEAL[level] as readonly number[]).includes(loose(p).seed), `${level}: its seed is on the level's proved deal`);
   }
   for (const seed of [7, 99, 4242]) {
@@ -173,7 +173,11 @@ section("4. the recorded ladder");
 {
   // The recorded 96-deal figures are reported, not targets (Joe, 27 Nov 2026: sessions don't decide difficulty), so this
   // check no longer holds them to the ladder test; it re-plays a sample to show the figures are today's game.
+  // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): the table was recorded on skylineRev 12, so it is re-played there.
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  const was = setDealPin("skylinePreOvercharge", true);
   for (const [cond, label] of await replaySample("skyline", 2)) ok(cond, label);
+  setDealPin("skylinePreOvercharge", was);
 }
 
 section("5. Grace, the clock and Skyscraper");

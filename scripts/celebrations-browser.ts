@@ -53,6 +53,11 @@
  *    --record-off: the podium draws each place's Blender block with the total alone in its panel (data-pod-block,
  *    data-pod-render), the standings' 1st, 2nd and 3rd medals draw their render (data-medal-render) and each award's
  *    card draws its medallion (data-award-art); "lobby3", "reveal150" and "home" are byte-identical.
+ *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.1, the reveal meter and StageBackdrop): only "standings" and
+ *    "reveal150" re-recorded with --record-off: standings gains the stage backdrop (spotlight, warmth 0.3) in its screen
+ *    background; reveal150 gains the backdrop (depth) and draws its stored score inside the inline dial in the verdict
+ *    row (data-has-meter), its board byte-identical to main's (every cell radius as before); "podium", "final2",
+ *    "lobby3" and "home" are byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
