@@ -13,4 +13,6 @@ Files: `render.py` (Blender, bpy 5.3 in a venv outside the repo; Archivo 800 / w
 
 ## Status
 - [x] Scenes and renders for all 18 options (`render.py`)
-- [ ] Gallery built and published
+- [x] Gallery built (`gallery.html`, `webp/`) and published: https://claude.ai/artifact/GLrZoLfFvz44ty7GXAUCgQ
+- Recommended: set style B (Colour); per game Box Six B, Gridlock B, Breaker A, Cue Ball A, Free Cell B, High Rise B (redraw Breaker and Cue Ball on the colour field if B is adopted)
+- Not done: the other tiles, app code
