@@ -117,6 +117,7 @@ export function ClipPlayer({
   label,
   onTick,
   overlay,
+  below,
 }: {
   timeline: ReplayTimeline<any>;
   drawer: PlaybackDrawer;
@@ -128,8 +129,10 @@ export function ClipPlayer({
   label: string;
   /** The tick drawn (the instant replay's phase and progress bar, stage 4 PR 4.6). */
   onTick?: (tick: number) => void;
-  /** Drawn over the world (the instant replay's broadcast layer). */
+  /** Drawn over the world (the instant replay's final card). */
   overlay?: ReactNode;
+  /** Drawn under the world, at the panel's width (the instant replay's broadcast strip). */
+  below?: ReactNode;
 }) {
   const [lite, setLite] = useState(slow);
   const plan = useMemo<PlaybackPlan>(() => ({ kind: "clips", clips }), [clips]);
@@ -145,28 +148,31 @@ export function ClipPlayer({
     return () => window.clearTimeout(timer);
   }, [lite]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <WorldBox worldW={drawer.worldW} worldH={drawer.worldH} maxHeight={maxHeight} overlay={overlay}>
-      {lite ? (
-        <ReplayStill
-          timeline={timeline}
-          drawer={drawer}
-          tick={clips[0]?.moment.tick ?? timeline.endTick}
-          label={label}
-        />
-      ) : (
-        <ReplayCanvas
-          timeline={timeline}
-          drawer={drawer}
-          plan={plan}
-          controls={controls}
-          label={label}
-          onClip={(i) => clips[i] && onCaption(clips[i]!.moment.caption)}
-          onEnd={onEnd}
-          {...(onTick ? { onTick } : {})}
-          onSlow={() => setLite(true)}
-        />
-      )}
-    </WorldBox>
+    <>
+      <WorldBox worldW={drawer.worldW} worldH={drawer.worldH} maxHeight={maxHeight} overlay={overlay}>
+        {lite ? (
+          <ReplayStill
+            timeline={timeline}
+            drawer={drawer}
+            tick={clips[0]?.moment.tick ?? timeline.endTick}
+            label={label}
+          />
+        ) : (
+          <ReplayCanvas
+            timeline={timeline}
+            drawer={drawer}
+            plan={plan}
+            controls={controls}
+            label={label}
+            onClip={(i) => clips[i] && onCaption(clips[i]!.moment.caption)}
+            onEnd={onEnd}
+            {...(onTick ? { onTick } : {})}
+            onSlow={() => setLite(true)}
+          />
+        )}
+      </WorldBox>
+      {below}
+    </>
   );
 }
 

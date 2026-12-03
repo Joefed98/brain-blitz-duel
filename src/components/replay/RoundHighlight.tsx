@@ -27,7 +27,7 @@ import {
   ReplayFrame,
 } from "./ReplayPanels";
 import { ReplayBoundary } from "./ReplayBoundary";
-import { REPLAY_END_HOLD_MS, ReplayBroadcast, replayBar, replayPhaseAt } from "./ReplayBroadcast";
+import { REPLAY_END_HOLD_MS, REPLAY_STRIP_PX, ReplayBroadcast, ReplayFinalCard, replayBar, replayPhaseAt } from "./ReplayBroadcast";
 import { useRoundAnalysis } from "./useRoundAnalysis";
 
 /**
@@ -274,7 +274,7 @@ function ArcadeHighlight({
         timeline={analysis.timeline}
         drawer={analysis.drawer}
         clips={clips}
-        maxHeight={`${px}px`}
+        maxHeight={`${broadcast ? Math.max(HIGHLIGHT_MIN_PX, px - REPLAY_STRIP_PX) : px}px`}
         slow={analysis.slow}
         onCaption={setCaption}
         onEnd={() => {
@@ -283,16 +283,16 @@ function ArcadeHighlight({
         }}
         label={`${name}'s highlight`}
         {...(broadcast ? { onTick: onReplayTick } : {})}
-        overlay={
+        overlay={broadcast && stage === "end" ? <ReplayFinalCard name={name} score={winner.score} /> : undefined}
+        below={
           broadcast ? (
-          <ReplayBroadcast
-            phase={replayPhaseAt(clips[0]!, tick, stage === "end")}
-            game={gameDisplayName(round.puzzle.type)}
-            name={name}
-            score={winner.score}
-            bar={replayBar(clips[0]!, tick)}
-            compact={px < 120}
-          />
+            <ReplayBroadcast
+              phase={replayPhaseAt(clips[0]!, tick, stage === "end")}
+              game={gameDisplayName(round.puzzle.type)}
+              name={name}
+              score={winner.score}
+              bar={replayBar(clips[0]!, tick)}
+            />
           ) : undefined
         }
       />

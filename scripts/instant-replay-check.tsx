@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { REPLAY_END_HOLD_MS, ReplayBroadcast, replayBar, replayPhaseAt } from "../src/components/replay/ReplayBroadcast";
+import { REPLAY_END_HOLD_MS, ReplayBroadcast, ReplayFinalCard, replayBar, replayPhaseAt } from "../src/components/replay/ReplayBroadcast";
 import { LiveTag } from "../src/design/components/LiveTag";
 import { finalMomentsClip, HIGHLIGHT_BUDGET_S, HIGHLIGHT_MIN_S, planHighlight } from "../src/lib/replay/pick";
 import type { Moment } from "../src/lib/replay/moments";
@@ -49,7 +49,7 @@ const moment = (tick: number): Moment => ({ game: "matchup", id: "cascade", tick
   check(slow === 0, "a run with no deciding move never says Deciding move");
 }
 
-/* 2. What it draws. */
+/* 2. What it draws: a strip under the world (never over the game or its HUD) and, for the hold only, the final card. */
 {
   const bar = { at: 0.4, from: 0.5, to: 0.6 };
   const html = (phase: "play" | "slow" | "end") =>
@@ -61,9 +61,9 @@ const moment = (tick: number): Moment => ({ game: "matchup", id: "cascade", tick
   check(/Gemstone/.test(play) && !/197/.test(play) && !/197/.test(slow), "play and slow: the game in the bug, no number");
   check(/Sam’s run/.test(play) && !/Deciding move/.test(play), "play: the winner's run");
   check(/Deciding move/.test(slow) && /½×/.test(slow), "slow: Deciding move at ½×");
-  check(/data-replay-final[^>]*>Sam, 197</.test(end) && /replay-broadcast-score">197</.test(end), "end: the stored score in the bug and the caption");
-  check(!/replay-broadcast-bar/.test(end) && /replay-broadcast-bar/.test(play), "the bar while it plays, not on the score");
-  check(!/replay-broadcast-bar/.test(renderToStaticMarkup(React.createElement(ReplayBroadcast, { phase: "play", game: "Gemstone", name: "Sam", score: 197, bar, compact: true }))), "compact: no bar");
+  check(/Final score/.test(end) && /replay-broadcast-score">197</.test(end) && !/½×/.test(end), "end: the stored score in the bug");
+  check(/--rb-at:1\.0000/.test(end.replace(/\s/g, "")), "end: the bar full");
+  check(renderToStaticMarkup(React.createElement(ReplayFinalCard, { name: "Sam", score: 197 })) === '<span data-replay-final="true" class="replay-final" aria-hidden="true">Sam, 197</span>', "the final card: the winner and the stored score");
   check(/aria-hidden="true"/.test(play), "decorative for screen readers (the frame's own caption and heading carry it)");
   check(renderToStaticMarkup(React.createElement(LiveTag, {})) === '<span data-jz="live-tag" data-kind="live" class="jz-live">Live</span>', "LiveTag's Live unchanged");
   check(renderToStaticMarkup(React.createElement(LiveTag, { kind: "next" })) === '<span data-jz="live-tag" data-kind="next" class="jz-live">Next</span>', "LiveTag's Next unchanged");
@@ -72,6 +72,9 @@ const moment = (tick: number): Moment => ({ game: "matchup", id: "cascade", tick
   const rcss = readFileSync("src/components/replay/replay.css", "utf8");
   check(!/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(rcss.replace(/\/\*[\s\S]*?\*\//g, "")) && !/--jz-gold/.test(rcss), "tokens only, and no gold (½× is a plain marker)");
   check(/transform: scaleX\(var\(--rb-at\)\)/.test(rcss), "the bar moves by transform, never layout");
+  const highlight = readFileSync("src/components/replay/RoundHighlight.tsx", "utf8");
+  check(/overlay=\{broadcast && stage === "end" \? <ReplayFinalCard/.test(highlight) && /below=\{\s*broadcast \? \(\s*<ReplayBroadcast/.test(highlight), "the strip under the world, the final card over it for the hold only");
+  check(/px - REPLAY_STRIP_PX/.test(highlight), "the world gives the strip its height, so the panel keeps its size");
 }
 
 /* 3. The time. */
