@@ -195,11 +195,10 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
               const value = shown(pi);
               return (
                 <div key={pi} className="jz-scene-col-pod" style={{ width: colW }} data-scene-place={pi + 1}>
-                  {t >= stop[pi]! ? (
-                    <span className="jz-show-line jz-scene-medal" style={line(stop[pi]! + 60)}>
-                      <Medal place={(pi + 1) as 1 | 2 | 3} size="s" />
-                    </span>
-                  ) : null}
+                  {/* Every part is drawn from the start, hidden by its own timed fade, so nothing moves when it arrives. */}
+                  <span className="jz-show-line jz-scene-medal" style={line(stop[pi]! + 60)}>
+                    <Medal place={(pi + 1) as 1 | 2 | 3} size="s" />
+                  </span>
                   {t >= drop[pi]! || skip ? (
                     <CardSlot
                       player={cardOf(row)}
@@ -215,14 +214,12 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
                   ) : (
                     <span className="jz-scene-card-space" style={{ height: cardH }} />
                   )}
-                  {t >= rise[pi]! || skip ? (
-                    <div className="jz-scene-rise" style={line(rise[pi]!)}>
-                      <PodiumBlock
-                        place={(pi + 1) as 1 | 2 | 3}
-                        panel={<span className="jz-scene-total" data-scene-total>{value === null ? "" : fmt(value)}</span>}
-                      />
-                    </div>
-                  ) : null}
+                  <div className="jz-scene-rise" style={line(rise[pi]!)}>
+                    <PodiumBlock
+                      place={(pi + 1) as 1 | 2 | 3}
+                      panel={<span className="jz-scene-total" data-scene-total>{value === null ? "" : fmt(value)}</span>}
+                    />
+                  </div>
                 </div>
               );
             })}
@@ -230,17 +227,15 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
 
         {bottom.length ? (
           <div className="jz-scene-rows" data-scene-rows>
-            {bottom.map((row, i) =>
-              t >= rowAt(i) || skip ? (
-                <div key={row.slot} className="jz-show-line jz-scene-row" style={line(rowAt(i))} data-scene-row={4 + i}>
-                  <span className="jz-scene-place">{4 + i}</span>
-                  <span className="jz-scene-name">{nameOf(row)}</span>
-                  <span className="jz-show-note">+{fmt(row.roundScore)}</span>
-                  <span className="jz-scene-row-total">{fmt(row.total)}</span>
-                </div>
-              ) : null,
-            )}
-            {n > 6 && (t >= plan.rows || skip) ? (
+            {bottom.map((row, i) => (
+              <div key={row.slot} className="jz-show-line jz-scene-row" style={line(rowAt(i))} data-scene-row={4 + i}>
+                <span className="jz-scene-place">{4 + i}</span>
+                <span className="jz-scene-name">{nameOf(row)}</span>
+                <span className="jz-show-note">+{fmt(row.roundScore)}</span>
+                <span className="jz-scene-row-total">{fmt(row.total)}</span>
+              </div>
+            ))}
+            {n > 6 ? (
               <p className="jz-show-line jz-show-note jz-scene-more" style={line(plan.rows)}>
                 7th–{n}th in the full results
               </p>
