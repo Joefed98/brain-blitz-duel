@@ -1,12 +1,11 @@
 # Stage 12: each game's own identity, and the final art pass (plan)
 
 > **Status (3 Dec 2026, slim plan)**
-> - **Done:** version 1 (plan and gallery, reviewed by Joe; his 20 answers recorded in `questions.md`); step 1 of the
->   slim plan, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before
->   the beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README.
-> - **Next:** step 3, the gallery's plan section updated at the same link
->   (https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp); then the report to Joe. Then the planning chat's go-ahead for
->   PR 1, T1, N2 and A1 (the four sessions' first PRs).
+> - **Done:** version 1 (plan and gallery, reviewed by Joe; his 20 answers recorded in `questions.md`); the slim plan:
+>   step 1, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before the
+>   beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README; step 3, the gallery's plan,
+>   art and questions sections updated at the same link (https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp).
+> - **Next:** the planning chat's go-ahead for PR 1, T1, N2 and A1 (the four sessions' first PRs), each a draft from main.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
