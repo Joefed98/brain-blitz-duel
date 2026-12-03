@@ -123,6 +123,12 @@ interface Props<S, C> {
    * canvas). Never drawn anywhere else: on a phone the game draws its HUD on its canvas exactly as before.
    */
   hud?: { height: number; worldW: number; draw: (ctx: CanvasRenderingContext2D, state: S) => void };
+  /**
+   * The landscape board (lane F, desktop size PR 3c; lib/gameFrame/landscape.ts): while the world is turned the canvas HUD is
+   * never drawn in it, even with the panels hidden: its values go to the panel, or the corner under the timer. Opt-in per
+   * game (Orbit); every other game draws as before.
+   */
+  hudOutWhenTurned?: boolean;
   /** Controls drawn over the canvas (absolute), never shrinking the play area; a function gets the same `send` as `footer`. */
   overlay?: ReactNode | ((send: (payload: PointerPayload) => void) => ReactNode);
   /**
@@ -133,6 +139,13 @@ interface Props<S, C> {
   overlayBelowWorld?: boolean;
   /** Controls below the canvas which can enqueue the same recorded inputs as pointer gestures. */
   footer?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
+  /**
+   * The landscape board (lane F, desktop size PR 3c; lib/gameFrame/landscape.ts): the footer used in place of `footer` while the
+   * world is turned, so a control that sits in the world's corner on the upright board (Orbit's SET CHECKPOINT) is an upright
+   * button outside the rotor instead. Drawn after `footer`, which a game gives only for revisions that never run live. Absent:
+   * nothing is added.
+   */
+  turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
@@ -167,6 +180,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const hudCanvas = useRef<HTMLCanvasElement | null>(null);
   const rotated = useDesktopPresentation().rotate;
+  const rotatedRef = useRef(rotated);
+  rotatedRef.current = rotated;
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<S>(game.init(seed));
   const events = useRef<ArcadeInputEvent[]>([]);
@@ -368,7 +383,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           // the painters read the flag for this draw only (hudPlacement.ts), so replays, reveals and checks are untouched.
           // With the HUD band cut (hudBands.ts), the success layer's frame effects follow the visible edge.
           const cut = hudCut(Boolean(arenaRef.current && ARENA_HUD_IN_PANEL) && !arenaPanelsHidden(), hudBandRef.current, worldH);
-          withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) || arenaPanelsHidden(), () => withArcadeFxInset(cut.top, cut.bottom, () => {
+          const outTurned = Boolean(propsRef.current.hudOutWhenTurned && rotatedRef.current); // Orbit turned: its HUD values go to the panel even with panels hidden
+          withHudInWorld(!(arenaRef.current && ARENA_HUD_IN_PANEL) && !outTurned || arenaPanelsHidden() && !outTurned, () => withArcadeFxInset(cut.top, cut.bottom, () => {
             if (propsRef.current.renderAtCanvasSize) {
               game.draw(ctx, state.current, size);
             } else {
@@ -546,6 +562,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       </ArcadeArenaSlot>
     ) : arena}
     {props.footer?.(push)}
+    {rotated && props.turnedFooter ? props.turnedFooter(push) : null}
     </>
   );
 }

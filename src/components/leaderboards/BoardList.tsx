@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 
 import { PodiumBlock } from "@/design/art";
-import { top500EmblemUrl } from "@/design/art/rewardArt";
+import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { Medal } from "@/design/components";
 import {
   NameplateSheet,
@@ -12,8 +12,9 @@ import {
   useNameplateSheet,
   type NameplatePlayer,
 } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import { titleName } from "@/lib/badges/catalogue";
-import { boardTime, ordinal, rowName, top500Label, type BoardRow } from "@/lib/leaderboards/boards";
+import { boardTime, gapLine, ordinal, rowName, top500Label, type BoardGap, type BoardRow } from "@/lib/leaderboards/boards";
 
 /**
  * A board row's player as the shared nameplate (docs/nameplate.md): hidden (an under-18 by default, an adult who opted
@@ -287,4 +288,185 @@ export function CardSheet({ row, onClose }: { row: BoardRow | null; onClose: () 
 /** The card a screen has open (one at a time). */
 export function useOpenCard(): [BoardRow | null, (row: BoardRow) => void, () => void] {
   return useNameplateSheet<BoardRow>();
+}
+
+/* ------------------------------------------------------------------ Stage 7: the board opened on you */
+
+/**
+ * A row's small player mark (Stage 7, PR 1): stage 6's chip disc (`PlayerDisc`, the avatar ringed in its frame's metal;
+ * Joe, 30 Nov 2026), 30 px. A row with no card (its card read failed) takes the disc's colour-and-initial form; a
+ * hidden or deleted player its plain neutral disc. The slim row draws the name and tier emblem itself, beside it.
+ */
+function RowChip({ row }: { row: BoardRow }) {
+  const player = rowNameplate(row);
+  if (player.kind === "card")
+    return (
+      <span className="lb-chip-mark" data-row-chip="card" aria-hidden="true">
+        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={30} />
+      </span>
+    );
+  if (player.kind === "plain" && typeof player.colour === "number")
+    return (
+      <span className="lb-chip-mark" data-row-chip="plain" aria-hidden="true">
+        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={30} />
+      </span>
+    );
+  if (player.kind === "plain")
+    return (
+      <span className="lb-chip-mark lb-chip-disc" data-row-chip="initial" aria-hidden="true">
+        {player.name.slice(0, 1).toUpperCase()}
+      </span>
+    );
+  return (
+    <span className="lb-chip-mark" data-row-chip="hidden" data-hidden-disc="" aria-hidden="true">
+      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={30} />
+    </span>
+  );
+}
+
+/**
+ * A slim row's place: the medal art for 1st to 3rd, then the number with thousands commas ("12,313"; a board opened on
+ * you reaches places far past the top 500), a shared place marked "=".
+ */
+function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
+  if (rank <= 3) return <Place rank={rank} shared={shared} />;
+  const n = rank.toLocaleString("en-GB");
+  return (
+    <span className="lb-place lb-slim-place" data-shared={shared ? "" : undefined} aria-label={shared ? `Joint ${n}` : undefined}>
+      {shared ? `=${n}` : n}
+    </span>
+  );
+}
+
+/** A row's tier emblem, small, beside the name (visible, placed players only). */
+function RowTier({ tier }: { tier: string | null | undefined }) {
+  const src = tier ? emblemRender(tier) : null;
+  return src ? <img className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
+}
+
+/**
+ * A slim 46 px row (Stage 7; Joe, 30 Nov 2026): place, the player's chip, name and tier emblem, value, on the board's
+ * solid panel; your own row a little taller, with the gap to the next place. A visible player's row opens their full
+ * card; a hidden player opens nothing.
+ */
+export function SlimRow({
+  row,
+  shared,
+  gap,
+  onOpen,
+}: {
+  row: BoardRow;
+  shared: boolean;
+  gap?: BoardGap | null | undefined;
+  onOpen?: ((row: BoardRow) => void) | undefined;
+}) {
+  const name = rowName(row);
+  const open = onOpen && canOpenCard(row) ? () => onOpen(row) : undefined;
+  const gapText = row.isMe ? gapLine(gap) : null;
+  const parts = (
+    <>
+      <SlimPlace rank={row.rank} shared={shared} />
+      <RowChip row={row} />
+      <span className="lb-slim-who">
+        <span className="lb-slim-name">
+          <span className="lb-slim-text" data-ellipsis>
+            {name}
+          </span>
+          <RowTier tier={row.hidden ? null : row.tier} />
+        </span>
+        {gapText ? (
+          <span className="lb-slim-gap" data-board-gap>
+            {gapText}
+          </span>
+        ) : null}
+      </span>
+      <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+    </>
+  );
+  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${gapText ? `, ${gapText}` : ""}`;
+  return (
+    <li
+      className="lb-slim"
+      data-board-row={row.rank}
+      data-me={row.isMe ? "" : undefined}
+      data-hidden-player={row.hidden ? "" : undefined}
+      data-has-card={row.card ? "" : undefined}
+    >
+      {open ? (
+        <button type="button" className="lb-slim-in press" onClick={open} aria-label={`${label}. Open card`} data-open-card>
+          {parts}
+        </button>
+      ) : (
+        <span className="lb-slim-in" aria-label={label}>
+          {parts}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** The board opened on you: your row with the rows above and below, slim, on one solid panel. */
+export function AroundList({
+  rows,
+  gap,
+  label,
+  onOpen,
+}: {
+  rows: readonly BoardRow[];
+  gap: BoardGap | null | undefined;
+  label: string;
+  onOpen?: (row: BoardRow) => void;
+}) {
+  return (
+    <div className="lb-board" data-board-around>
+      <ol className="lb-rows" aria-label={label}>
+        {rows.map((row, i) => (
+          <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(rows, i)} gap={gap} onOpen={onOpen} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * The small top 3 above the board opened on you (Stage 7; Joe, 30 Nov 2026): medal, chip, name and value for each,
+ * side by side. The full-card podium stays behind "Top of the board".
+ */
+export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?: (row: BoardRow) => void }) {
+  const top = rows.slice(0, 3);
+  if (top.length === 0) return null;
+  return (
+    <ol className="lb-top3" aria-label="Top 3" data-board-top3={top.length}>
+      {top.map((row, i) => {
+        const name = rowName(row);
+        const shared = sharedAt(top, i);
+        const inner = (
+          <>
+            <RowChip row={row} />
+            <span className="lb-top3-name" data-ellipsis>
+              {name}
+            </span>
+            <span className="lb-top3-value">
+              <Medal place={row.rank} shared={shared} />
+              <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+            </span>
+          </>
+        );
+        const label = `${ordinal(row.rank)}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}`;
+        return (
+          <li key={`${row.rank}-${i}`} className="lb-top3-item" data-me={row.isMe ? "" : undefined} data-hidden-player={row.hidden ? "" : undefined}>
+            {onOpen && canOpenCard(row) ? (
+              <button type="button" className="lb-top3-in press" onClick={() => onOpen(row)} aria-label={`${label}. Open card`} data-open-card>
+                {inner}
+              </button>
+            ) : (
+              <span className="lb-top3-in" aria-label={label}>
+                {inner}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
 }

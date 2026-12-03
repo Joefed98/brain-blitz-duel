@@ -167,6 +167,11 @@ import type { SubmitMeta } from "@/puzzles/types";
 import { nearMiss } from "@/lib/duel/nearMiss";
 import { lookColumnsPresent, PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ghostQuietFrom, setRaceGhostQuietFrom, setRaceGhostSkins, startRaceGhosts } from "@/lib/duel/raceGhosts";
+import { liveDark } from "@/lib/live/finalRound";
+import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { liveScoreMax } from "@/lib/live/packet";
+import type { RaceFeedInput } from "@/lib/live/raceFeed";
+import { useRaceFeed } from "@/lib/live/useRaceFeed";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
 import { awardRoundsFor } from "@/lib/duel/awardRounds";
 import { roomInvite } from "@/lib/duel/roomLink";
@@ -181,7 +186,8 @@ import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/Pod
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
 import { dealClaimFresh } from "@/lib/duel/dealClaim";
-import { RoomCardsHost, RoomMiniCard, usePublishRoomCards } from "@/components/duel/RoomPlayer";
+import { RoomCardsHost, RoomMiniCard, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
+import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
@@ -517,6 +523,7 @@ function DuelScreen() {
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
   const roomCards = useRoomCards(duel?.id, players.map((p) => p.id));
   usePublishRoomCards(roomCards, players);
+  const showPlayer = useRoomShowPlayer();
   const celebrationEntries = (rows: readonly Standing[]): CelebrationEntry[] =>
     rows
       .filter((r) => r.position <= 3)
@@ -536,7 +543,8 @@ function DuelScreen() {
   }, [playing]);
   // Racing's ghost cars (display only, raceGhosts.ts): the room's broadcast channel, joined only while a Racing round
   // is on screen (intro to reveal); nothing from it reaches the sim, the log or the score.
-  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") ? round : null;
+  // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
+  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
     if (ghostRound === null || !duel || !me) return;
@@ -561,6 +569,26 @@ function DuelScreen() {
       live = false;
     };
   }, [ghostRound, duel?.id]);
+  // The race strip's racers (stage 3 PR 2, src/lib/live/raceFeed.ts): every arcade game in a room whose stage publishes its live
+  // score (Lane A's LIVE_SCORE_GAMES), while it plays; your own live score and the others' from the room's live channel, at the
+  // room's budget. In the final round your own dot alone. A game that publishes nothing draws no strip rather than stuck dots.
+  // A racer's dot in its player's colour (the wheel's first swatch if a look is missing; never a literal colour here).
+  const racerColour = (index: number | undefined) => (PLAYER_COLOURS[index ?? 0] ?? PLAYER_COLOURS[0]!).hex;
+  const raceInput: RaceFeedInput | null =
+    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null
+      ? {
+          roomId: duel.id,
+          round,
+          roundCount: duel.round_count ?? TOTAL_ROUNDS,
+          me: { key: String(mySlot), colour: racerColour(looks.get(mySlot)?.colour) },
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour) })),
+          scoreMax: liveScoreMax(puzzle.type),
+          roundStartMs: phaseStart,
+          roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle),
+          quietFromMs: ratedMatchId ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null,
+        }
+      : null;
+  useRaceFeed(raceInput);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
   const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
@@ -984,6 +1012,24 @@ function DuelScreen() {
         players={players
           .filter((p) => p.status !== "left")
           .map((p) => ({ slot: p.player_slot, name: p.display_name, look: looks.get(p.player_slot) }))}
+        show={{
+          seats: players
+            .filter((p) => p.status !== "left")
+            .map((p) => {
+              const look = looks.get(p.player_slot);
+              return {
+                slot: p.player_slot,
+                player: showPlayer(p.player_slot, p.display_name, look),
+                me: !!me && p.player_slot === me.player_slot,
+                colour: `var(--jz-player-${look?.colour ?? 0})`,
+              };
+            }),
+          roomCode: duel.room_code,
+          rounds: duel.round_count ?? TOTAL_ROUNDS,
+          picks: picksLine(readRoomSettings(duel.selected_categories).settings.picks),
+          firstGame: roundType,
+          ratedMatchId,
+        }}
       />
     );
   }

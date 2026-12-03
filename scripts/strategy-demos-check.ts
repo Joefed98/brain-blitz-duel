@@ -17,6 +17,13 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { DEMO_MAX_CHARS, DEMO_LENGTH_TICKS, runSeed } from "../src/lib/arcade/introDemo";
 import { dealtSignature } from "../src/lib/duel/dealSignature";
 import { DEMOS_FIXTURE, STRATEGY_DEMO_TYPES, exampleDeal, type DemoEntry } from "./strategy-demos-record";
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { playRevOf } from "./scoring-targets-revs";
+
+// Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
+// until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
+// against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge" };
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): Tilt's demo was re-recorded on today's stamp (tiltRev 13), so the check deals today's game, no pin.
 
@@ -45,13 +52,15 @@ ok(demos.length === STRATEGY_DEMO_TYPES.length && STRATEGY_DEMO_TYPES.every((t) 
 
 const rules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 for (const demo of demos) {
-  const { full, pub } = exampleDeal(demo.type);
+  const pin = OVERCHARGE_DEMO_PIN[demo.type];
+  const { full, pub } = pin ? withDealOptions({ pins: [pin] }, () => exampleDeal(demo.type)) : exampleDeal(demo.type);
   ok(canon(demo.puzzle) === canon(pub), `${demo.type}: the demo's puzzle is exactly the intro example deal's public half`);
   ok(!("level" in demo.puzzle), `${demo.type}: the example deal is Normal (no level)`);
   // The stamp rooms deal: the example deal carries the game's live stamps.
   const sig = dealtSignature(demo.type);
   const stamps = sig.split(" ").filter(Boolean);
-  ok(stamps.every((kv) => { const [k, v] = kv.split("="); return String((demo.puzzle as Record<string, unknown>)[k!]) === v; }), `${demo.type}: on the stamps rooms deal (${sig})`);
+  const sameStamp = (k: string, v: string) => String((demo.puzzle as Record<string, unknown>)[k]) === v || (!!pin && playRevOf(demo.type, Number(v)) === playRevOf(demo.type, Number((demo.puzzle as Record<string, unknown>)[k])));
+  ok(stamps.every((kv) => { const [k, v] = kv.split("="); return sameStamp(k!, v!); }), `${demo.type}: on the stamps rooms deal${pin ? " or the Overcharge stamp's play" : ""} (${sig})`);
   const graded = gradeAnswer(full, demo.run, 0);
   ok(graded.score === demo.score, `${demo.type}: the run scores exactly what the server's replay says (${graded.score} = ${demo.score})`);
   ok(!(graded.extra as Record<string, unknown> | undefined)?.["flagged"], `${demo.type}: the server's replay doesn't flag the run`);

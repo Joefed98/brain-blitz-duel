@@ -141,10 +141,10 @@ const C1 = uid(33); // cooldown: the ladder
   walk("src");
   const opens = files.flatMap((f) => {
     const text = readFileSync(f, "utf8");
-    // Each `.channel(`…`, { config })` call: the topic's template literal and its options, up to the closing paren.
-    return [...text.matchAll(/\.channel\(`[^`]*`(, \{[^\n]*\})?\)/g)].map((m) => ({ f, call: m[0] }));
+    // Each `.channel(` call and the rest of its line (every call keeps its options on that line), whatever form its topic takes. Changed with Joe's approval, 30 Nov 2026.
+    return [...text.matchAll(/\.channel\([^\n]*/g)].map((m) => ({ f, call: m[0] })); // Changed with Joe's approval, 30 Nov 2026.
   });
-  check(opens.length === 3, `the phone opens three Realtime channels (${opens.map((o) => o.f).join(", ")})`);
+  check(opens.length === 4, `the phone opens four Realtime channels (${opens.map((o) => o.f).join(", ")})`); // Changed with Joe's approval, 30 Nov 2026.
   check(opens.every((o) => /private: true/.test(o.call)), `every one is private (${opens.filter((o) => !/private: true/.test(o.call)).map((o) => o.f).join(", ") || "all"})`);
   const sends = files.filter((f) => /type: "broadcast",\s*event: "reaction"/.test(readFileSync(f, "utf8")));
   check(sends.length === 0, `no phone code sends a reaction on a channel (${sends.join(", ") || "none"})`);

@@ -161,7 +161,9 @@ export const SHARDS: Record<string, string[]> = {
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
-  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts"],
+  // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
+  // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
+  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
   // The computer layout (31 Oct 2026, docs/desktop-layout.md): desktop-layout-check in thirds (part 1 also the tab
   // pages, rooms of 16, phones and a touch screen at three desktop sizes; each part a third of the active games'
   // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min), and
@@ -465,6 +467,9 @@ export const SHARDS: Record<string, string[]> = {
     "round-release-check.ts",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
+    // live-channel-check (30 Nov 2026, stage 3 PR 1): the live channels' topics, packet, budget and channel wrapper, and
+    // who may join and send on each live topic on a local PostgreSQL, beside the other room-channel checks.
+    "live-channel-check.ts",
     // economy-check (wave 2 A1, 10 Nov 2026, ~8 s): coins and items (the catalogue against catalogue.json, the coin
     // ledger and its races, consumables, ownership, equipping, the avatar, Joe's tools) on a local PostgreSQL through
     // the server-function harness, beside accounts-check.
@@ -547,6 +552,11 @@ export const SHARDS: Record<string, string[]> = {
     // leaderboards-ui-check (~2 s, happy-dom) the screens.
     "leaderboards-check.ts",
     "leaderboards-ui-check.tsx",
+    // leaderboards-around-check (Stage 7 PR 1, 1 Dec 2026, ~7 s): a board opened on you (the window, the gap, scopes,
+    // privacy, refusals) on a local PostgreSQL through the server-function harness; leaderboards-around-ui-check (~2 s,
+    // happy-dom) the screen.
+    "leaderboards-around-check.ts",
+    "leaderboards-around-ui-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

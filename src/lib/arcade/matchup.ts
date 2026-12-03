@@ -38,6 +38,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdFinal } from "./arcadeStandard";
+import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandTop, bandScoreOf, bandStep, bandTotal, type BandCurve, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -439,6 +440,10 @@ export interface MatchupState extends BandFields {
    */
   std?: number;
   gemsCleared?: number;
+  /** matchupRev 15 only (Overcharge, 29 Nov 2026): the run's seeded 8 s window and the gems cleared inside it (each
+   * counts twice towards the Gems part). Absent on every earlier round. */
+  oc?: OcWindow;
+  ocExtra?: number;
   bigLines?: number;
   /**
    * matchupRev 12 only (six goals and six treasures, absent on every earlier round): the mark, and each colour's goal
@@ -1074,6 +1079,8 @@ export function matchupCheckpoint(state: MatchupState): MatchupCheckpoint {
   if (state.six) extra.push(state.six, fnv(state.goalNeed ?? []));
   // matchupRev 13 (ice2): its mark, level, colours, hint delay and cracks, last.
   if (state.ice2) extra.push(state.ice2, state.lv ?? 0, state.colours ?? 0, state.hintTicks ?? 0, state.iceCracked ?? 0);
+  // matchupRev 15 (Overcharge): the window's start and the gems counted twice, last.
+  if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   return { ...snapshot, checksum: fnv([...Object.values(snapshot), ...extra]) };
 }
 
@@ -1529,6 +1536,8 @@ export const matchupRev3Game: ArcadeGame<MatchupState, ArcadeInputEvent | null> 
 
 /** The game for a stored round: its matchupRev picks the rules (absent = original). */
 export function matchupGameFor(rev?: number | null, level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  // Overcharge (29 Nov 2026): matchupRev 15, matchupRev 14's play at every level with one seeded 8 s window of double gems.
+  if (rev === MATCHUP_REV_OVERCHARGE) return matchupOverchargeGameFor(level);
   // matchupRev 14 (D6): MATCHUP_V14_LEVELS at the stored puzzle's level.
   if (rev === MATCHUP_REV_D6) return matchupD6GameFor(level);
   // matchupRev 13: the stored puzzle's level (levels.ts puzzleLevel; anything else is Normal).
@@ -1785,11 +1794,11 @@ export function matchupWorldH(state: { goals?: number }): number {
 }
 /** The world height (px) a stored round's matchupRev plays in. */
 export function matchupWorldHFor(rev?: number | null): number {
-  return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 ? MATCHUP_V9_WORLD_H : MATCHUP_WORLD_H;
+  return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_WORLD_H : MATCHUP_WORLD_H;
 }
 /** The board rows a stored round's matchupRev plays on. */
 export function matchupRowsFor(rev?: number | null): number {
-  return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 ? MATCHUP_V9_ROWS : MATCHUP_ROWS;
+  return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_ROWS : MATCHUP_ROWS;
 }
 
 /** matchupRev 9: the treasure gems in the bottom row (collected this step). */
@@ -2626,7 +2635,8 @@ export const MATCHUP_V13_BAND_CURVE = matchupV13BandCurve("normal");
 export function matchupIce2Parts(state: MatchupState): MatchupStdParts {
   const full = matchupV13RulesOf(state).full;
   return {
-    core: share(MATCHUP_V12_CORE_MAX, state.gemsCleared ?? 0, full.gems),
+    // matchupRev 15 (Overcharge): a gem cleared in the window counts twice on the same line (capped at its maximum).
+    core: share(MATCHUP_V12_CORE_MAX, (state.gemsCleared ?? 0) + matchupOcGems(state), full.gems),
     treasure: share(MATCHUP_V12_TREASURE_MAX, state.treasures ?? 0, full.treasure),
     goals: share(MATCHUP_V12_GOALS_MAX, matchupGoalsMet(state), full.goals),
     ice: share(MATCHUP_V12_ICE_MAX, state.iceBroken ?? 0, full.ice),
@@ -2701,6 +2711,49 @@ export function matchupD6GameFor(level?: string | null): ArcadeGame<MatchupState
       },
     };
     d6Games.set(name, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (matchupRev 15, 29 Nov 2026) ================= */
+
+/**
+ * matchupRev 15 (Overcharge, Joe's decisions of 29 Nov 2026; docs/arcade-standard/matchup.md "matchupRev 15"):
+ * matchupRev 14's game exactly at every level (the same boards, queues, goals, ice, treasure and lines), plus one 8-second
+ * window a run, its start drawn from the room seed's own Overcharge stream (overcharge.ts `ocWindow`), the same for
+ * every player and never from how the run is going. Every gem cleared inside it (a line, a cascade or a blast) counts
+ * twice towards the Gems part (`ocExtra`, still capped at the part's 108 and the 200 total); treasure, goals, ice and
+ * big lines are matchupRev 14's. States add `oc` and `ocExtra`, folded into the checkpoint checksum last, so
+ * matchupRev 14's checksums are unchanged. Joe tunes the numbers later.
+ */
+export const MATCHUP_REV_OVERCHARGE = 15;
+
+/** The gems a state counts again for Overcharge (0 on every earlier revision). */
+export function matchupOcGems(state: Pick<MatchupState, "oc" | "ocExtra">): number {
+  return state.oc ? state.ocExtra ?? 0 : 0;
+}
+
+function withMatchupOvercharge(game: ArcadeGame<MatchupState, ArcadeInputEvent | null>): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  return {
+    ...game,
+    init: (seed) => ({ ...game.init(seed), oc: ocWindow(seed, game.runTicks), ocExtra: 0 }),
+    step: (state, input) => {
+      const before = state.gemsCleared ?? 0;
+      const next = game.step(state, input);
+      const extra = ocBonus(next.oc, next.tick, (next.gemsCleared ?? 0) - before);
+      return extra > 0 ? { ...next, ocExtra: (next.ocExtra ?? 0) + extra } : next;
+    },
+  };
+}
+
+const overchargeGames = new Map<MatchupLevelName, ArcadeGame<MatchupState, ArcadeInputEvent | null>>();
+/** matchupRev 15 at a level (anything else is Normal): matchupRev 14's game for that level with Overcharge. */
+export function matchupOverchargeGameFor(level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  const name = matchupLevelName(level);
+  let game = overchargeGames.get(name);
+  if (!game) {
+    game = withMatchupOvercharge(matchupD6GameFor(name));
+    overchargeGames.set(name, game);
   }
   return game;
 }

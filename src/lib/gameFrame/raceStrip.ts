@@ -1,14 +1,15 @@
 /**
- * The race strip's rules (stage 2a PR 4, 29 Nov 2026; Joe: Apex only, hidden from players until stage 3). Pure, no React, no
+ * The race strip's rules (stage 2a PR 4, 29 Nov 2026; Joe: hidden from players until stage 3; every arcade game in a room since the header build). Pure, no React, no
  * sim import (the shell must not pull a game's sim into its chunk): a game's own progress is turned into 0–1 by whoever feeds the
  * strip (stage 3: Apex's ghosts, `s / RACING_TOTAL`). Display only; nothing here touches a sim, an input log or a score.
  */
 
-/** The games that have a race strip. Apex only; a game joins by a line here and a source of racers. */
-export const RACE_STRIP_GAMES: ReadonlySet<string> = new Set(["racing"]);
-
-export function hasRaceStrip(type: string | undefined): boolean {
-  return type !== undefined && RACE_STRIP_GAMES.has(type);
+/**
+ * Whether a round has a race strip: every arcade game in a room (stage 3 feeds it, a race on the course or on the score), never a
+ * puzzle, Practice or the Daily. (It was Apex alone until the header build, 30 Nov 2026.) The strip sits in the header's round line.
+ */
+export function hasRaceStrip(arcade: boolean, room: boolean): boolean {
+  return arcade && room;
 }
 
 /** The strip says nothing until at least this many racers are on it (you alone have nobody to be ahead of). */

@@ -431,6 +431,11 @@ async function ratingBoardFn({ data }: { data: { board: string } }) {
   if (!b) return { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
   return { ok: true, page: data.board === "joulz" || data.board === "puzzles" || data.board === "arcade" ? b.rating : b.category };
 }
+/** Stage 7 (PR 1): the board opened on you (window.__harnessBoards.around); absent, refused, so it opens at the top. */
+async function aroundBoardFn() {
+  const page = boards()?.around;
+  return page ? { ok: true, page } : { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
+}
 async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
   const b = boards();
   if (!b) return { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
@@ -524,6 +529,7 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   friendsWaitingFn,
   friendLinkFn,
   ratingBoardFn,
+  aroundBoardFn,
   dailyTopBoardFn,
   boardVisibilityFn,
   checkUsernameFn,
@@ -744,7 +750,15 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // window.__harnessBoardsGuest), the day from ?day= (today's UK day otherwise).
   leaderboards: () => (
     <PhoneShell skin="profile" bare>
-      <RatingBoardsScreen onBack={() => undefined} isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest} />
+      <RatingBoardsScreen
+        onBack={() => undefined}
+        isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
+        // Stage 7 (PR 1): a screen may name its scope (window.__harnessBoardsScope); else the screen's own default.
+        {...((window as unknown as { __harnessBoardsScope?: "friends" | "country" | "global" }).__harnessBoardsScope
+          ? { initial: { scope: (window as unknown as { __harnessBoardsScope: "friends" | "country" | "global" }).__harnessBoardsScope } }
+          : {})}
+        onAddFriends={() => undefined}
+      />
     </PhoneShell>
   ),
   dailyboard: () => {

@@ -59,6 +59,7 @@ function LeaderboardsScreen() {
           isAccount={account.kind === "account"}
           initial={search}
           onDaily={() => void router.navigate({ to: "/daily-board" })}
+          onAddFriends={() => void router.navigate({ to: "/friends" })}
         />
       )}
     </PhoneShell>

@@ -23,9 +23,11 @@ import {
   MAIN_BOARD_LABEL,
   PERIOD_LABEL,
   RATING_BOARD_TOP,
+  SCOPE_ORDER,
   dailyMeLine,
   ordinal,
   topShare,
+  type AroundBoardPage,
   type BoardPeriod,
   type BoardRow,
   type BoardScope,
@@ -40,7 +42,7 @@ import {
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
-import { BoardList, BoardPodium, CardSheet, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, CardSheet, TopThree, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -162,45 +164,71 @@ function BoardPickerButton({ board, onPick }: { board: RatingBoard; onPick: (cho
 /* ------------------------------------------------------------------ the rating boards (mockup 01) */
 
 /**
- * Leaderboards (mockup 01): Joulz Rating, Puzzles and Arcade; Global, your country and Friends; this season or each
- * player's all-time peak. Pages of 50 up to the top 500; your own row pinned below when it isn't in view.
+ * Leaderboards (mockup 01; Stage 7, PR 1): Joulz Rating, Puzzles and Arcade; Friends, your country and Global (in that
+ * order: an account opens on Friends, a guest on Global, and the scope never changes on its own); this season or each
+ * player's all-time peak.
+ *
+ * The board opens on you: your row with 5 above and 5 below and the gap to the next place, slim rows, under a small top
+ * 3. "Top of the board" shows the full-card podium and pages of 50 up to the top 500, your own row pinned below when it
+ * isn't in view, as before. With no row of your own on this board (a guest, still in placement, not rated) the board
+ * opens at the top; so it does if the opened-on-you read can't be had (a server without the Stage 7 migration).
  */
 export function RatingBoardsScreen({
   onBack,
   isAccount,
   initial,
   onDaily,
+  onAddFriends,
 }: {
   onBack: () => void;
   isAccount: boolean;
   initial?: { board?: RatingBoard; scope?: BoardScope; period?: BoardPeriod };
   /** The picker's Daily top 100 (its own page, /daily-board). */
   onDaily?: () => void;
+  /** The Friends board's "Add friends" (the Friends screen). */
+  onAddFriends?: () => void;
 }) {
   const [board, setBoard] = useState<RatingBoard>(initial?.board ?? "joulz");
-  const pick = (choice: BoardChoice) => (choice === "daily" ? onDaily?.() : setBoard(choice));
-  const [scope, setScope] = useState<BoardScope>(initial?.scope ?? "global");
+  const [scope, setScope] = useState<BoardScope>(initial?.scope ?? (isAccount ? "friends" : "global"));
   const [period, setPeriod] = useState<BoardPeriod>(initial?.period ?? "season");
+  /** "you": the board opened on you; "top": the top of the board. */
+  const [view, setView] = useState<"you" | "top">("you");
+  const [around, setAround] = useState<AroundBoardPage | null>(null);
   const [page, setPage] = useState<RatingBoardPage | null>(null);
   const [rows, setRows] = useState<BoardRow[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [openCard, openRow, closeCard] = useOpenCard();
   const ask = useRef(0);
+  const pick = (choice: BoardChoice) => {
+    if (choice === "daily") return onDaily?.();
+    setBoard(choice);
+    setView("you");
+  };
 
   useEffect(() => {
     const n = ++ask.current;
+    setAround(null);
     setPage(null);
     setRows([]);
     setFailed(null);
     if (scope === "friends" && !isAccount) return;
+    if (view === "you") {
+      void leaderboardsApi.around({ board, scope, period }).then((a) => {
+        if (n !== ask.current) return;
+        // Opens at the top when there's no row of your own, or the read can't be had.
+        if (!a.ok || !a.page.ready || (!a.page.me && a.page.reason !== "no_country")) return setView("top");
+        setAround(a.page);
+      });
+      return;
+    }
     void leaderboardsApi.rating({ board, scope, period }).then((a) => {
       if (n !== ask.current) return;
       if (!a.ok) return setFailed(a.message);
       setPage(a.page);
       setRows(a.page.rows);
     });
-  }, [board, scope, period, isAccount]);
+  }, [board, scope, period, isAccount, view]);
 
   const loadMore = async () => {
     setMore(true);
@@ -224,12 +252,20 @@ export function RatingBoardsScreen({
       <BoardPickerButton board={board} onPick={pick} />
       <div className="lb-filters">
         <div className="lb-chips" role="group" aria-label="Who">
-          {(["global", "country", "friends"] as const).map((s) => (
-            <Chip key={s} selected={scope === s} onClick={() => setScope(s)} data-scope={s}>
+          {SCOPE_ORDER.map((s) => (
+            <Chip
+              key={s}
+              selected={scope === s}
+              onClick={() => {
+                setScope(s);
+                setView("you");
+              }}
+              data-scope={s}
+            >
               {s === "global"
                 ? "Global"
                 : s === "country"
-                  ? countryLabel(page?.country)
+                  ? countryLabel(page?.country ?? around?.country)
                   : "Friends"}
             </Chip>
           ))}
@@ -239,7 +275,10 @@ export function RatingBoardsScreen({
           className="lb-period press"
           data-period={period}
           aria-label={`${PERIOD_LABEL[period]}. Switch to ${PERIOD_LABEL[period === "season" ? "peak" : "season"]}`}
-          onClick={() => setPeriod(period === "season" ? "peak" : "season")}
+          onClick={() => {
+            setPeriod(period === "season" ? "peak" : "season");
+            setView("you");
+          }}
         >
           {period === "season" ? "This season" : "All-time"}
         </button>
@@ -254,26 +293,48 @@ export function RatingBoardsScreen({
         />
       ) : failed ? (
         <Notice text={failed} />
-      ) : !page ? (
+      ) : view === "you" && around && around.reason !== "no_country" ? (
+        <>
+          <TopThree rows={around.top} onOpen={openRow} />
+          <p className="lb-meta" data-board-meta>
+            {aroundMeta(scope, period, around.total)}
+          </p>
+          <AroundList
+            rows={around.rows}
+            gap={around.gap}
+            label={`${boardLabel(board)}, ${period === "season" ? "this season" : "all-time peak"}, around your place`}
+            onOpen={openRow}
+          />
+          {scope === "friends" && around.total <= FEW_FRIENDS ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
+          <Button variant="secondary" size={44} onClick={() => setView("top")} data-board-view="top">
+            Top of the board
+          </Button>
+        </>
+      ) : view === "you" && !around ? (
         <SkeletonPage label="Loading the board" rows={6} />
-      ) : page.reason === "no_country" ? (
+      ) : !page && !(around?.reason === "no_country") ? (
+        <SkeletonPage label="Loading the board" rows={6} />
+      ) : (page ?? around)?.reason === "no_country" ? (
         <EmptyState
           layout="card"
           heading={2}
           title="No country set"
           body="Set your country in Settings → Account to see your country’s board."
         />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          layout="card"
-          heading={2}
-          title="No ratings yet"
-          body={
-            scope === "friends"
-              ? "Your friends’ ratings show here once you’ve played rated matches."
-              : "The board fills as rated matches are played."
-          }
-        />
+      ) : !page ? null : rows.length === 0 ? (
+        <>
+          <EmptyState
+            layout="card"
+            heading={2}
+            title="No ratings yet"
+            body={
+              scope === "friends"
+                ? "Your friends’ ratings show here once you’ve played rated matches."
+                : "The board fills as rated matches are played."
+            }
+          />
+          {scope === "friends" ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
+        </>
       ) : (
         <>
           <BoardPodium rows={rows} onOpen={openRow} />
@@ -298,6 +359,12 @@ export function RatingBoardsScreen({
               ) : null
             }
           />
+          {scope === "friends" && page.total <= FEW_FRIENDS ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
+          {page.me ? (
+            <Button variant="secondary" size={44} onClick={() => setView("you")} data-board-view="you">
+              Back to you
+            </Button>
+          ) : null}
         </>
       )}
       <CardSheet row={openCard} onClose={closeCard} />
@@ -305,6 +372,31 @@ export function RatingBoardsScreen({
         Updated every few minutes. Under-18s are hidden unless they choose to show.
       </p>
     </div>
+  );
+}
+
+/** The Friends board's invitation shows while there are this few of you (you included). */
+const FEW_FRIENDS = 3;
+
+/** "This season · 14 friends" / "All-time peak · 41,208 players" over the board opened on you. */
+function aroundMeta(scope: BoardScope, period: BoardPeriod, total: number): string {
+  const n = total.toLocaleString("en-GB");
+  const who = scope === "friends" ? (total === 1 ? "just you" : `${n} of you`) : `${n} ${total === 1 ? "player" : "players"}`;
+  return `${PERIOD_LABEL[period]} · ${who}`;
+}
+
+/** Friends first, starting small (Stage 7): with few or no friends, you and an invitation; the scope stays put. */
+function AddFriendsPanel({ onAddFriends }: { onAddFriends?: (() => void) | undefined }) {
+  return (
+    <Panel pad className="lb-add-friends" data-board-add-friends>
+      <p className="lb-add-friends-title">Bring your friends</p>
+      <p className="lb-add-friends-body">Boards are best with people you know. Add friends to see how you compare.</p>
+      {onAddFriends ? (
+        <Button variant="secondary" size={44} onClick={onAddFriends} data-board-add-friends-go>
+          Add friends
+        </Button>
+      ) : null}
+    </Panel>
   );
 }
 

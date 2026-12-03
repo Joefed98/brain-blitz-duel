@@ -2167,6 +2167,15 @@ outside the repo.
   (**not applied until merged**). Events `leaderboard_viewed`,
   `daily_board_viewed`. leaderboards-check (~30 s, shard `e`, PostgreSQL: the real engine, the cron run twice),
   leaderboards-ui-check (~2 s, happy-dom); the screens in theme-check and no-wrap-check (`LEADERBOARD_SCREENS`). **The nameplate** (12 Nov 2026, `docs/nameplate.md`): the one way to draw a player in a row, `NameplateStrip` / `NameplateSheet` / `useNameplateSheet` / `nameplateOpens` in `@/design/identity` (a `NameplatePlayer`: `card`, `plain` colour and initial, `hidden` a plain neutral disc and "Hidden player", nothing to open), fed by `nameplatesFor` (`src/lib/identity/nameplates.server.ts`, on `publicCardsFor` and `cardBadgesFor`) in the list's own call; W4b's tournament boards and W4c's brackets use it.
+- **Boards open on you** (Stage 7 PR 1, 1 Dec 2026, `docs/leaderboards.md` "Opening on you"; no gameplay, scoring,
+  stamp, rating or deal change): rating boards open on your row with 5 above and 5 below and the gap ("13 to pass
+  8th"), a small top 3 above, slim 46 px rows (stage 6's `PlayerDisc` in `RowChip`; today's background until stage 4's
+  StageBackdrop), "Top of the board" for the full-card podium and pages of 50, "Back to you". Scopes
+  Friends, Country, Global (`SCOPE_ORDER`; accounts open on Friends, guests on Global, never switching on their own;
+  an "Add friends" panel for three or fewer). `aroundBoardFn` → `public.leaderboard_around` (migration
+  `20261201100000_leaderboard_around.sql`, read-only, service role only; **not applied until merged**); with no row of
+  your own, or no such read, the board opens at the top. leaderboards-around-check (PostgreSQL, shard `e`),
+  leaderboards-around-ui-check (happy-dom), screens `scripts/screens/leaderboards-s7.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards
@@ -3034,6 +3043,18 @@ outside the repo.
   PhoneShell draws it inside `.screen-background` (so the home-bar strip stays on top): the spotlight from its `backdrop`
   prop (round results 0.25, standings 0.3, set in the room route) and the depth on every answer reveal. Stage 8 reuses
   both. results-meter-check (~1 s).
+- **Stage 8's show kit** (PR 1, 1 Dec 2026; Joe's plan v5, gallery https://claude.ai/artifact/NdVpuDuF3d2quVYN5Pig3D; display
+  only, no stamps, no server change): `src/components/moments/show/` (`GoldRule`, the hairline drawn from its centre;
+  `CardArc`, stage 1's Arc struck once, then dimmed to a third; `CardSlot`, where a player card stands and how it arrives:
+  slide left / right or drop, each settling 2 px, never a bounce, the motion on the slot's outline so stage 6's card
+  carries over; `blank` for names last, `nameDrop` for a name landing on a blank), styles `src/design/show.css` (every
+  arrival a fade in place under reduced motion). `src/lib/fx/showTimings.ts` is the one timings table: the versus screen
+  inside today's 6.0 s Prepare to Duel, the lineup (80 ms a card), and the winner reveal and podium as one scene with names
+  last and no stakes step (`scenePlan`, `winnerRevealMs`: 2 players 6.3 s, 3 8.2 s, 6 9.55 s, 16 10.0 s; a close finish,
+  the photo-finish rule's 1–5 apart, +1 s). Nothing reads `winnerRevealMs` until PR 3 switches the server and the room
+  to it. **Every tier word is in `src/lib/words/tiers.ts`** (combo callouts, result tiers, rating tiers; their names are
+  under review): lane C's milestones and W3a's tiers read it; never type a tier word anywhere else. Uses stage 4's
+  `StageBackdrop` and `LiveWord`; builds no background of its own. show-kit-check (~1 s).
 - **Stage 4 PR 4.3: the reveal sequence, tiers and living words, with the puzzle reveal's opening beat** (1 Dec 2026;
   display and sound slots only, no stamps, no server change; the gallery's playable reveal and Joe's approved frames).
   ONE timeline table, `src/lib/results/timings.ts` (`sequencePlan(score, surface)`, `valueAt`, `tierAt`): arcade reveals
