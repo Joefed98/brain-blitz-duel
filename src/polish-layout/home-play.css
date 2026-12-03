@@ -83,7 +83,7 @@
 }
 
 /* ------------------------------------------------------------------ the player banner */
-/* One height in all three states (placed, placement, Play now), so a state change moves nothing below it. */
+/* One height in every state (stage 10 PR 10.2's adaptive hero included), so a state change moves nothing below it. */
 .hp-banner {
   --hp-banner-h: 244px;
   position: relative;
@@ -141,6 +141,37 @@
 .hp-banner[data-hp-banner="placement"] .hp-banner-title {
   font-size: var(--jz-size-heading);
   line-height: var(--jz-line-heading);
+}
+/* Stage 10 PR 10.2: the adaptive hero's other states, the same height. A live state's eyebrow leads with the LIVE tag;
+   the room, challenge and event titles take the placement title's size (two lines at most); a game's name two lines. */
+.hp-banner-live {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.hp-banner-live > [data-ellipsis] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hp-banner-title-s {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hp-banner-game {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hp-banner-face {
+  display: inline-flex;
+  flex: none;
 }
 .hp-banner-sub {
   overflow: hidden;

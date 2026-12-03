@@ -84,11 +84,13 @@ const RECENT_MAX_DESKTOP = 6;
  *
  * 1. the top line (AppHeader): the avatar and the name; an account's coins on the right where the Shop is on; no
  *    rating (the Daily streak moved to the Today line, stage 10 PR 10.1);
- * 2. the player banner (PlayerBanner.tsx), the page's one hero and its one gold button, in three states of one height;
+ * 2. the player banner (PlayerBanner.tsx), the page's one hero and its one gold button, every state one height: since
+ *    stage 10 PR 10.2 the adaptive hero (a room playing, a friend's challenge, a live event entered, ranked play, pick
+ *    up where you left off, a new player's first game; src/lib/home/heroPriority.ts);
  * 3. placed players only: the Puzzles and Arcade ratings as two small chips (each opens Compete);
  * 4. Today: Daily Puzzle, Daily Arcade and Featured (the game of the day), with the streak's flame (stage 10 PR 10.1);
  * 5. Play friends: Create and Join, one tap each;
- * 6. Jump back in: this device's last four games.
+ * 6. Jump back in: this device's last four games (after the hero's, when it shows the last one).
  *
  * The share welcome and the Add to Home Screen hint keep their PlaySlots (playCards.ts); every section is reserved
  * before the first paint (the banner from its record, the chips' slot by the boot script, the dailies' slot as before,
@@ -117,7 +119,7 @@ function Home() {
 
   useBeforePaint(() => {
     const played = recentPracticeTypes();
-    setRecent(played.filter((t): t is PuzzleType => isPlayable(t)).slice(0, RECENT_MAX_DESKTOP));
+    setRecent(played.filter((t): t is PuzzleType => isPlayable(t)).slice(0, RECENT_MAX_DESKTOP + 1));
     setStreak(dailyStreak(readDailyRecord().days, ukDayKey(Date.now())));
     setGames(scheduledGames());
     setGuestName(getStoredName());
@@ -214,7 +216,8 @@ function Home() {
 
         <PlayFriends onCreate={createRoom} onJoin={() => openFromHome(router, "/rooms")} busy={room.busy === "create"} error={room.error} />
 
-        <RecentlyPlayed types={recent.slice(0, layoutMode === "desktop" ? RECENT_MAX_DESKTOP : RECENT_MAX)} />
+        {/* The hero's last-played game isn't shown twice (stage 10 PR 10.2): Jump back in starts after it. */}
+        <RecentlyPlayed types={recent.filter((t) => !(hero?.state === "back" && hero.type === t)).slice(0, layoutMode === "desktop" ? RECENT_MAX_DESKTOP : RECENT_MAX)} />
 
         <PlaySlot id="homescreen" state={homeHint}>
           <HomeScreenHint onDismiss={() => setHomeHint("hide")} />
