@@ -110,7 +110,7 @@ function Home() {
   const [mounted, setMounted] = useState(false);
   const [guestName, setGuestName] = useState("");
   // Today's Featured game (gameOfTheDay.ts): read on the phone after the first render, as the banner reads it.
-  const [featuredType, setFeaturedType] = useState<PuzzleType | null>(null);
+  const [featured, setFeatured] = useState<{ day: string; type: PuzzleType | null } | null>(null);
   const { hero, status } = useHero();
   const room = useRoomStart();
   const layoutMode = useLayoutMode();
@@ -121,7 +121,7 @@ function Home() {
     setStreak(dailyStreak(readDailyRecord().days, ukDayKey(Date.now())));
     setGames(scheduledGames());
     setGuestName(getStoredName());
-    setFeaturedType(gameOfTheDayAt(Date.now()));
+    setFeatured({ day: ukDayKey(Date.now()), type: gameOfTheDayAt(Date.now()) });
     setMounted(true);
   }, []);
   useEffect(() => {
@@ -200,7 +200,11 @@ function Home() {
           <DailyHero
             status={dailyShown}
             streak={streakNow}
-            featured={{ type: featuredType, best: bestOf(progress, featuredType ?? ""), playedToday: featuredPlayedNow(featuredAnswer, dailyShown.day, featuredType) }}
+            featured={{
+              type: featured?.type ?? null,
+              best: featured?.type ? bestOf(progress, featured.type) : null,
+              playedToday: !!featured && featuredPlayedNow(featuredAnswer, featured.day, featured.type),
+            }}
             onOpen={(kind) => {
               unlockAudio();
               void router.navigate({ to: "/daily", search: { kind }, state: { fromPlayTab: true } as never });
