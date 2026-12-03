@@ -68,9 +68,12 @@ function TodayCardView({ card, art, light, onOpen }: { card: TodayCard; art: Rea
         {art}
       </span>
       {card.done ? (
-        <span className="hp-today-tick" aria-hidden="true">
-          <Icon name="check" size={18} />
-        </span>
+        <>
+          <span className="hp-today-tick" aria-hidden="true">
+            <Icon name="check" size={18} />
+          </span>
+          <span className="sr-only">Done</span>
+        </>
       ) : null}
       <span data-ellipsis className="hp-daily-title">
         {card.title}
