@@ -8,6 +8,55 @@ export const REPLAY_END_HOLD_MS = 1200;
 /** The strip's height under the world (px): the world's box gives it up, so the panel keeps its height. */
 export const REPLAY_STRIP_PX = 32;
 
+/**
+ * The intro's demo box (`.round-instructions > .intro-stage`) is the screen's height less this, measured at 390×844,
+ * 375×667, 414×896 and 360×800 (552, 375, 604 and 508 px tall): the replay grows no taller than it.
+ */
+export const INTRO_DEMO_CHROME_PX = 292;
+/** Kept between the replay's growth and whatever sits above Continue. */
+export const REPLAY_SPARE_GAP_PX = 12;
+
+/**
+ * The replay's growth after one more measure (Joe, 3 Dec 2026: as big as the intro's demo box, Continue in place, never
+ * smaller than today): the growth so far plus the empty space the results screen still leaves above Continue, less a
+ * small gap, between 0 (today's size) and the intro demo box's height. `spare` is negative while the screen overflows,
+ * so a growth that went too far comes back.
+ */
+export function replayGrowth(px: number, grow: number, spare: number, viewportH: number): number {
+  const cap = Math.max(0, viewportH - INTRO_DEMO_CHROME_PX - px);
+  return Math.max(0, Math.min(cap, Math.floor(grow + spare - REPLAY_SPARE_GAP_PX)));
+}
+
+/**
+ * The empty space the results screen leaves above its footer (Continue): its empty spacer's height (the round results
+ * table's flex-1 div), or where there is none (the two-player result) the footer's top less the lowest of the other
+ * children and the screen's own row gap; less any overflow of the page (a screen pushed taller than the window moves
+ * Continue down). 0 when no footer is found.
+ */
+export function replaySpare(panel: Element): number {
+  const doc = panel.ownerDocument;
+  const view = doc.defaultView;
+  const footer = (panel.closest("[data-skin]") ?? doc).querySelector("[data-room-footer]");
+  const screen = footer?.parentElement;
+  if (!footer || !screen || !view) return 0;
+  let bottom = 0;
+  let empty = 0;
+  let spacers = 0;
+  for (const child of Array.from(screen.children)) {
+    if (child === footer) continue;
+    const box = child.getBoundingClientRect();
+    if (child.childElementCount === 0) {
+      empty += box.height;
+      spacers += 1;
+    } else bottom = Math.max(bottom, box.bottom);
+  }
+  const gap = parseFloat(view.getComputedStyle(screen).rowGap) || 0;
+  const free = spacers > 0 ? empty : footer.getBoundingClientRect().top - bottom - gap;
+  const page = doc.scrollingElement;
+  const overflow = page ? Math.max(0, page.scrollHeight - view.innerHeight) : 0;
+  return bottom > 0 ? free - overflow : 0;
+}
+
 /** Where the instant replay is: the winner's run at 1×, the deciding move at ½×, then their stored score. */
 export type ReplayPhase = "play" | "slow" | "end";
 

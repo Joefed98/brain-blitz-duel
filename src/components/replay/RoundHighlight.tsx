@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -27,7 +27,7 @@ import {
   ReplayFrame,
 } from "./ReplayPanels";
 import { ReplayBoundary } from "./ReplayBoundary";
-import { REPLAY_END_HOLD_MS, REPLAY_STRIP_PX, ReplayBroadcast, ReplayFinalCard, replayBar, replayPhaseAt } from "./ReplayBroadcast";
+import { REPLAY_END_HOLD_MS, REPLAY_STRIP_PX, ReplayBroadcast, ReplayFinalCard, replayBar, replayGrowth, replayPhaseAt, replaySpare } from "./ReplayBroadcast";
 import { useRoundAnalysis } from "./useRoundAnalysis";
 
 /**
@@ -209,6 +209,21 @@ function ArcadeHighlight({
       if (!clip) return prev;
       return Math.abs(t - prev) >= 6 || replayPhaseAt(clip, t, false) !== replayPhaseAt(clip, prev, false) ? t : prev;
     });
+  // The replay's size (Joe, 3 Dec 2026): as tall as the intro's demo box where the results screen has the room, Continue
+  // in place, never smaller than today. Measured once, before the replay's first paint, from the empty space the screen
+  // leaves above Continue; the world grows into it, so nothing above the replay moves and Continue stays put.
+  const [grow, setGrow] = useState(0);
+  const settles = useRef(0);
+  useLayoutEffect(() => {
+    // Re-measured (before paint) whenever the panel's content changes, at most four times, until it settles.
+    if (!broadcast || !playing || settles.current >= 4 || typeof document === "undefined") return;
+    const panel = document.querySelector('[data-replay-panel="highlight"]');
+    if (!panel) return;
+    const next = replayGrowth(px, grow, replaySpare(panel), window.innerHeight);
+    if (Math.abs(next - grow) < 2) return;
+    settles.current += 1;
+    setGrow(next);
+  }, [broadcast, playing, px, grow, caption]);
   // The hold on the stored score, then the slim bar.
   useEffect(() => {
     if (stage !== "end") return;
@@ -267,14 +282,15 @@ function ArcadeHighlight({
         soundCue(SHARED_CUES.highlightSkip);
         setStage("done");
       }}
-      action={watch}
+      // The instant replay shows Watch only once it has ended, on the slim bar (Joe, 3 Dec 2026).
+      action={broadcast ? null : watch}
       testId="highlight"
     >
       <ClipPlayer
         timeline={analysis.timeline}
         drawer={analysis.drawer}
         clips={clips}
-        maxHeight={`${broadcast ? Math.max(HIGHLIGHT_MIN_PX, px - REPLAY_STRIP_PX) : px}px`}
+        maxHeight={`${broadcast ? Math.max(HIGHLIGHT_MIN_PX, px + grow - REPLAY_STRIP_PX) : px}px`}
         slow={analysis.slow}
         onCaption={setCaption}
         onEnd={() => {

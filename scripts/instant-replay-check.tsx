@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { REPLAY_END_HOLD_MS, ReplayBroadcast, ReplayFinalCard, replayBar, replayPhaseAt } from "../src/components/replay/ReplayBroadcast";
+import { INTRO_DEMO_CHROME_PX, REPLAY_END_HOLD_MS, REPLAY_SPARE_GAP_PX, ReplayBroadcast, ReplayFinalCard, replayBar, replayGrowth, replayPhaseAt } from "../src/components/replay/ReplayBroadcast";
 import { LiveTag } from "../src/design/components/LiveTag";
 import { finalMomentsClip, HIGHLIGHT_BUDGET_S, HIGHLIGHT_MIN_S, planHighlight } from "../src/lib/replay/pick";
 import type { Moment } from "../src/lib/replay/moments";
@@ -74,7 +74,31 @@ const moment = (tick: number): Moment => ({ game: "matchup", id: "cascade", tick
   check(/transform: scaleX\(var\(--rb-at\)\)/.test(rcss), "the bar moves by transform, never layout");
   const highlight = readFileSync("src/components/replay/RoundHighlight.tsx", "utf8");
   check(/overlay=\{broadcast && stage === "end" \? <ReplayFinalCard/.test(highlight) && /below=\{\s*broadcast \? \(\s*<ReplayBroadcast/.test(highlight), "the strip under the world, the final card over it for the hold only");
-  check(/px - REPLAY_STRIP_PX/.test(highlight), "the world gives the strip its height, so the panel keeps its size");
+  check(/px \+ grow - REPLAY_STRIP_PX/.test(highlight), "the world gives the strip its height, so the panel keeps its size");
+}
+
+/* 2b. The size (Joe, 3 Dec 2026): as tall as the intro's demo box where the screen has room, never smaller than today,
+   Continue in place (the growth only takes the empty space above it, and gives back any overflow); Watch only after. */
+{
+  for (const vh of [667, 844, 896]) {
+    for (const px of [90, 150, 230]) {
+      for (const spare of [-60, -8, 0, 12, 40, 200, 900]) {
+        for (const grow of [0, 55, 120]) {
+          const next = replayGrowth(px, grow, spare, vh);
+          check(next >= 0, `never smaller than today (${vh}, ${px}, ${spare}, ${grow}: ${next})`);
+          check(px + next <= Math.max(px, vh - INTRO_DEMO_CHROME_PX), `no taller than the intro's demo box (${vh}, ${px}: ${px + next})`);
+          check(next <= Math.max(0, grow + spare - REPLAY_SPARE_GAP_PX), `only into the space above Continue (${vh}, ${px}, ${spare}, ${grow}: ${next})`);
+        }
+      }
+    }
+  }
+  check(replayGrowth(230, 55, 12, 844) === 55, "settled: an exact fit keeps its growth");
+  check(replayGrowth(230, 75, -8, 844) === 55, "an overflow gives the growth back");
+  const highlight = readFileSync("src/components/replay/RoundHighlight.tsx", "utf8");
+  check(/replayGrowth\(px, grow, replaySpare\(panel\), window\.innerHeight\)/.test(highlight) && /useLayoutEffect\(\(\) => \{\s*\/\/ Re-measured \(before paint\)/.test(highlight), "measured before paint, from the screen's own space");
+  check(/settles\.current >= 4/.test(highlight), "settles within four measures (no loop)");
+  check(/px \+ grow - REPLAY_STRIP_PX/.test(highlight), "the world takes the growth");
+  check(/action=\{broadcast \? null : watch\}/.test(highlight), "Watch hidden while the replay plays; the slim bar after it shows it");
 }
 
 /* 3. The time. */
