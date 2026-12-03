@@ -417,7 +417,7 @@ async function runDb(db: LocalDb): Promise<void> {
     check(live.status === "live" && live.entrants === 5, `4+ entrants: live at the start (${live.status}, ${live.entrants})`);
     const notIn = await server.arenaReady(client, E, arenaId, t);
     check(notIn.state === "closed", "a player who didn't enter can't play the Arena");
-    const now = Date.now();
+    const now = t + 1_000;
     const r1 = await server.arenaReady(client, A, arenaId, now);
     const r2 = await server.arenaReady(client, C, arenaId, now);
     phoneSeen("the Arena duel view (A)", r1);
@@ -444,11 +444,11 @@ async function runDb(db: LocalDb): Promise<void> {
       ('${roomAB}', 1, 1, 150, 1000, true, 'x'), ('${roomAB}', 2, 1, 100, 1000, true, 'x'),
       ('${roomAB}', 1, 2, 140, 1000, true, 'x'), ('${roomAB}', 2, 2, 120, 1000, true, 'x'),
       ('${roomAB}', 1, 3, 10, 1000, true, 'x'), ('${roomAB}', 2, 3, 190, 1000, true, 'x')`);
-    const early = await server.arenaPoll(client, A, arenaId, Date.now());
+    const early = await server.arenaPoll(client, A, arenaId, now + 20_000);
     check(early.state === "duel" && q(`SELECT status FROM public.tournament_arena_duels WHERE id = '${duelAB}'`) === "playing", "nothing settles while the room plays");
     q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = round_count, phase_started_at = now() WHERE id = '${roomAB}'`);
-    await Promise.all([1, 2, 3].map(() => server.arenaPoll(client, A, arenaId, Date.now())));
-    await server.arenaPoll(client, B, arenaId, Date.now());
+    await Promise.all([1, 2, 3].map(() => server.arenaPoll(client, A, arenaId, now + 21_000)));
+    await server.arenaPoll(client, B, arenaId, now + 22_000);
     const slotA = duel.a_user;
     const pts = q(`SELECT string_agg(user_id::text || ':' || points || ':' || streak || ':' || played, ',' ORDER BY user_id) FROM public.tournament_arena_players WHERE event_id = '${arenaId}' AND played > 0`);
     const other = slotA === A ? B : A;
@@ -456,20 +456,20 @@ async function runDb(db: LocalDb): Promise<void> {
     check(q(`SELECT a_points || ',' || b_points || ',' || winner FROM public.tournament_arena_duels WHERE id = '${duelAB}'`) === "2,0,a", "the duel's stored result");
     check(ratedCalls === 0 && q(`SELECT count(*) FROM public.mm_matches`) === "0", "still no rating touched after settling");
     // Back in the queue: the opponent just played is passed over while someone else waits.
-    const t2 = Date.now();
+    const t2 = now + 30_000;
     await server.arenaReady(client, other, arenaId, t2);
     const next = await server.arenaReady(client, slotA, arenaId, t2 + 50);
     phoneSeen("the Arena duel view (next)", next);
     check(next.state === "searching" || (next.state === "duel" && next.duel.opponent.playerId === pub(C)), "the opponent just played isn't met again at once while someone else waits");
     // Chat: an under-18 in a tournament room picks quick phrases.
-    const kidRoom = await server.arenaReady(client, KID, arenaId, Date.now());
+    const kidRoom = await server.arenaReady(client, KID, arenaId, now + 40_000);
     void kidRoom;
     const msg = await call(chat.sendRoomMessageFn, { roomId: roomAB, text: "hello there" }, userToken(slotA));
     check(msg.ok !== false || !/quick phrases/.test(String(msg.message)), "an adult with an account types in a tournament room");
     const { tournamentChatText } = await import("../src/lib/tournaments/tournamentChat.server");
-    const kidTyped = await tournamentChatText(client, roomAB, KID, "hello there", Date.now());
-    const adultTyped = await tournamentChatText(client, roomAB, slotA, "hello there", Date.now());
-    const ordinary = await tournamentChatText(client, crypto.randomUUID(), KID, "hello there", Date.now());
+    const kidTyped = await tournamentChatText(client, roomAB, KID, "hello there", now + 41_000);
+    const adultTyped = await tournamentChatText(client, roomAB, slotA, "hello there", now + 41_000);
+    const ordinary = await tournamentChatText(client, crypto.randomUUID(), KID, "hello there", now + 41_000);
     check(kidTyped?.ok === false && adultTyped?.ok === true && ordinary === null, "stranger chat rules in a tournament room: an under-18 picks quick phrases, an adult types; other rooms unchanged");
   });
 
@@ -681,7 +681,7 @@ async function runDb(db: LocalDb): Promise<void> {
     const four = [BULK[55]!, BULK[56]!, BULK[57]!, BULK[58]!];
     for (const u of four) await server.enterEvent(client, u, { eventId: id, entry: "free" }, ev.startsAt - 60_000);
     await server.advanceEvent(client, (await data.readEvent(client, id)).data!, ev.startsAt + 1000);
-    const t = Date.now();
+    const t = ev.startsAt + 2_000;
     await server.arenaReady(client, four[0]!, id, t);
     const paired = await server.arenaReady(client, four[1]!, id, t + 13_000);
     check(paired.state === "duel", "the flagged run's duel pairs as any other");
@@ -695,21 +695,21 @@ async function runDb(db: LocalDb): Promise<void> {
       ('${room}', 1, 2, 200, 1000, true, 'x', '{}'), ('${room}', 2, 2, 50, 1000, true, 'x', NULL),
       ('${room}', 1, 3, 200, 1000, true, 'x', NULL), ('${room}', 2, 3, 50, 1000, true, 'x', NULL)`);
     q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = round_count, phase_started_at = now() WHERE id = '${room}'`);
-    await server.arenaPoll(client, cheat, id, Date.now());
-    await server.arenaPoll(client, honest, id, Date.now());
+    await server.arenaPoll(client, cheat, id, t + 20_000);
+    await server.arenaPoll(client, honest, id, t + 20_000);
     const pts = (u: string) => q(`SELECT points || ':' || streak FROM public.tournament_arena_players WHERE event_id = '${id}' AND user_id = '${u}'`);
     check(pts(cheat) === "0:0" && pts(honest) === "2:1", `the flagged player earns no points; the opponent's result stands as a win (${pts(cheat)}, ${pts(honest)})`);
     const logged = q(`SELECT string_agg(source || ':' || game_idx || ':' || reason, ',') FROM moderation.tournament_flags WHERE event_id = '${id}' AND player_id = '${cheat}'`);
     check(logged === "arena_duel:0:desync" && q(`SELECT count(*) FROM moderation.tournament_flags WHERE event_id = '${id}'`) === "1", `logged once for Joe's review, only the server's flag (${logged})`);
-    await server.arenaPoll(client, cheat, id, Date.now());
+    await server.arenaPoll(client, cheat, id, t + 21_000);
     check(q(`SELECT count(*) FROM moderation.tournament_flags WHERE event_id = '${id}'`) === "1", "logged once whatever reads it again");
-    const board = await server.arenaBoard(client, cheat, id, Date.now());
+    const board = await server.arenaBoard(client, cheat, id, t + 22_000);
     phoneSeen("the Arena board (flagged player)", board);
     check(board?.underReview === true && !board.rows.some((r) => r.playerId === pub(cheat)), "the flagged player is off the board and sees their result is under review");
-    const honestBoard = await server.arenaBoard(client, honest, id, Date.now());
+    const honestBoard = await server.arenaBoard(client, honest, id, t + 22_000);
     phoneSeen("the Arena board (opponent)", honestBoard);
     check(honestBoard?.underReview === false && honestBoard.rows[0]?.playerId === pub(honest), "the opponent sees no flag");
-    const view = await server.eventFor(client, cheat, id, Date.now());
+    const view = await server.eventFor(client, cheat, id, t + 23_000);
     check(view?.underReview === true, "the event page says the flagged player's result is under review");
     await server.advanceEvent(client, (await data.readEvent(client, id)).data!, ev.endsAt + 31 * 60_000);
     check(q(`SELECT count(*) FROM public.tournament_results WHERE event_id = '${id}' AND user_id = '${cheat}'`) === "0", "no place for a flagged player");
@@ -779,13 +779,16 @@ async function runDb(db: LocalDb): Promise<void> {
     for (const u of [w, x, y, z]) await server.enterEvent(client, u, { eventId: id, entry: "free" }, ev.startsAt - 60_000);
     await server.advanceEvent(client, (await data.readEvent(client, id)).data!, ev.startsAt + 1000);
     const ratedBefore = q(`SELECT (SELECT count(*) FROM public.rated_matches) || ':' || (SELECT count(*) FROM public.rated_match_players) || ':' || (SELECT string_agg(player_id::text || rating::text, ',' ORDER BY player_id, key) FROM public.rated_ratings) || ':' || (SELECT string_agg(player_id::text || coalesce(joulz::text, '-') || matches, ',' ORDER BY player_id) FROM public.rated_profiles)`);
-    const t = Date.now();
+    const t = ev.startsAt + 2_000;
+    // The queue's joined_at comes from the database clock; put it on this section's clock (throwaway database).
+    q(`ALTER TABLE public.tournament_arena_queue ALTER COLUMN joined_at SET DEFAULT to_timestamp(${t} / 1000.0)`);
     await server.arenaReady(client, w, id, t);
     await server.arenaReady(client, y, id, t + 10);
     const queued = q(`SELECT string_agg(user_id::text || ':' || rating, ',' ORDER BY user_id) FROM public.tournament_arena_queue WHERE event_id = '${id}'`);
     check(queued === [`${w}:1100`, `${y}:1900`].sort().join(","), `the queue holds W3a's ratings (${queued})`);
     const px = await server.arenaReady(client, x, id, t + 20);
     const pz = await server.arenaReady(client, z, id, t + 30);
+    q(`ALTER TABLE public.tournament_arena_queue ALTER COLUMN joined_at SET DEFAULT now()`);
     phoneSeen("the Arena duel view (rated pairing)", px);
     phoneSeen("the Arena duel view (rated pairing, other)", pz);
     check(px.state === "duel" && px.duel.opponent.playerId === pub(w) && pz.state === "duel" && pz.duel.opponent.playerId === pub(y), "paired by W3a's real ratings: 1100 with 1140, 1900 with 1930");
@@ -797,7 +800,7 @@ async function runDb(db: LocalDb): Promise<void> {
         ('${row.duel_id}', 1, 2, 150, 1000, true, 'x'), ('${row.duel_id}', 2, 2, 60, 1000, true, 'x')`);
       q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = 2, phase_started_at = now() WHERE id = '${row.duel_id}'`);
     }
-    for (const u of [w, x, y, z]) await server.arenaPoll(client, u, id, Date.now());
+    for (const u of [w, x, y, z]) await server.arenaPoll(client, u, id, t + 40_000);
     await server.advanceEvent(client, (await data.readEvent(client, id)).data!, ev.endsAt + 31 * 60_000);
     const settled = q(`SELECT count(*) FROM public.tournament_arena_duels WHERE event_id = '${id}' AND status = 'settled'`);
     const ratedAfter = q(`SELECT (SELECT count(*) FROM public.rated_matches) || ':' || (SELECT count(*) FROM public.rated_match_players) || ':' || (SELECT string_agg(player_id::text || rating::text, ',' ORDER BY player_id, key) FROM public.rated_ratings) || ':' || (SELECT string_agg(player_id::text || coalesce(joulz::text, '-') || matches, ',' ORDER BY player_id) FROM public.rated_profiles)`);
