@@ -27,6 +27,8 @@ const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
+import { RaceLanes } from "@/components/results/RaceLanes";
+import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { RevealBreakdown } from "./RevealBreakdown";
 import { RetroRunSummary } from "./RetroRunSummary";
@@ -381,10 +383,19 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     <>
       {!practice ? (
         <div data-chart-panel className="flex w-full flex-1 flex-col px-2.5 py-2.5">
+          {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
+          {players.length >= RACE_LANES_FROM ? (
+            <RaceLanes
+              players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
+              type={puzzle.type}
+              best={roomBest}
+            />
+          ) : (
           <ArcadeScoreChart
             players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
             type={puzzle.type}
           />
+          )}
         </div>
       ) : null}
     </>
