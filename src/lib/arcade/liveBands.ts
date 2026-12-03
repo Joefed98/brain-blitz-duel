@@ -20,7 +20,7 @@ import { CROSS_REV_LIGHT, CROSS_REV_STRICT, CROSS_V11_BAND_CURVE } from "./cross
 import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_REV_DEALT, MAHJONG_STD_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
 import { RALLY_REV_LADDER, RALLY_REV_STRICT, RALLY_STD_SPEC_V14, RALLY_V14_BAND_CURVE } from "./rally";
-import { SNAKE_REV_LADDER, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
+import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
 import { BINTOSS_REV_STRICT, BINTOSS_REV_STD, BINTOSS_STD_SPEC, BINTOSS_V9_BAND_CURVE } from "./binToss";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
@@ -120,7 +120,8 @@ export const LIVE_BANDS = {
   // and warp stars pay up to 80 more (the help says so). snakeRev 11: 120 at 27 stars (SNAKE_V11_BAND_CURVE).
   // snakeRev 13 (the Retro overhaul, 15 Nov 2026): wrap-around edges; the core full at 36 core stars.
   // snakeRev 16 (D5's ladder, 23 Nov 2026): snakeRev 15's play and core line; the feature lines lowered (snake.ts SNAKE_V16_LINES).
-  snake: { field: "snakeRev", rev: SNAKE_REV_LADDER, curve: SNAKE_V16_BAND_CURVE, strictRev: SNAKE_REV_STRICT },
+  // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): snakeRev 16's play and lines, with one seeded 8 s window where core stars count twice.
+  snake: { field: "snakeRev", rev: SNAKE_REV_OVERCHARGE, curve: SNAKE_V16_BAND_CURVE, strictRev: SNAKE_REV_STRICT },
   bintoss: { field: "binRev", rev: BINTOSS_REV_STD, curve: BINTOSS_V9_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: BINTOSS_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).

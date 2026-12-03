@@ -1199,6 +1199,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The edges wrap:", detail: "go out through one side and you come back in on the opposite side, in the same row or column. Stars make you longer and faster.", helpOnly: true },
         { action: "Hit your tail or a rock with your head", detail: "and the run ends.", helpOnly: true },
         { action: "Field:", detail: `${SNAKE_V9_COLS} squares across and ${SNAKE_V9_ROWS} down, so stars can be further away.`, helpOnly: true },
+        // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026).
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every star you eat counts twice towards your stars (a gold star four times). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Everyone gets", detail: "the same stars, and every rock lands on the same square at the same moment.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/snake.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has no rocks and no meteor shower, with 3 lives; Hard starts with 8 rocks and walls, one more every 3 seconds from 10 seconds in, with 2 lives; Expert starts with 16 rocks and walls, one more every 2 seconds from 5 seconds in, a quicker comet and 1 life.", helpOnly: true },

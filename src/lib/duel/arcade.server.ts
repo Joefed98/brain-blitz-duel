@@ -22,7 +22,7 @@ import { INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, is
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
-import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER } from "@/lib/arcade/snake";
+import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { BUB_REV_FAST, BUB_REV_STD } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
@@ -318,7 +318,9 @@ export function generateSnake(level?: Level): SnakePuzzleData {
   // written for snakeRev 15 pin snakePreLadder.
   if (dealPinned("preRetro")) return { type: "snake", seed: arcadeSeed(), snakeRev: SNAKE_REV_12 };
   if (dealPinned("snakePreLadder")) return { type: "snake", seed: arcadeSeed(), snakeRev: SNAKE_REV_GRACE };
-  return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_LADDER };
+  // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/snake.md "snakeRev 17"): snakeRev 16's play and
+  // proved deals exactly, plus one seeded 8 s window of double core stars (snakePreOvercharge: snakeRev 16 as before).
+  return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: dealPinned("snakePreOvercharge") ? SNAKE_REV_LADDER : SNAKE_REV_OVERCHARGE };
 }
 
 export function generateCross(level?: Level): CrossPuzzleData {
