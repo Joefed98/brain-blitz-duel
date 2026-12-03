@@ -541,3 +541,137 @@ button.lb-top3-in {
   justify-content: flex-end;
   font-size: var(--jz-size-caption);
 }
+
+/* ---------------------------------------------------------------- Stage 7, PR 2: the Daily board (Joe, 30 Nov 2026) */
+/* The headed columns: Place, Player, Score, Time (time used, the tie-break), each column lined up with the rows below
+   it. `slim` over the board opened on you (the slim rows' 52 px place column), `full` over the top 100 and friends. */
+[data-time-last] .lb-value {
+  min-width: 52px;
+  text-align: right;
+}
+[data-time-last] .lb-time {
+  width: 40px;
+  flex: 0 0 40px;
+  text-align: right;
+}
+.lb-colh {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(-1 * var(--jz-space-4));
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-caption);
+}
+.lb-colh[data-colh="slim"] {
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
+}
+.lb-colh[data-colh="full"] {
+  gap: var(--jz-space-12);
+  padding: 0 var(--jz-space-16);
+}
+.lb-colh-place {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.lb-colh[data-colh="slim"] .lb-colh-place {
+  min-width: 52px;
+  text-align: right;
+}
+.lb-colh[data-colh="full"] .lb-colh-place {
+  width: 40px;
+  text-align: center;
+}
+.lb-colh-player {
+  min-width: 0;
+  flex: 1;
+}
+.lb-colh-score {
+  min-width: 52px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+.lb-colh-time {
+  width: 40px;
+  flex: 0 0 40px;
+  text-align: right;
+}
+.lb-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+}
+.lb-meta-row > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-meta-row > span:last-child {
+  flex: 0 0 auto;
+}
+/* Yesterday's winner: the previous day's 1st on their chip, on a solid panel, for 24 hours after their board froze. */
+.lb-yest {
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-surface);
+}
+.lb-yest-in {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-8) var(--jz-space-16) var(--jz-space-8) var(--jz-space-12);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.lb-yest-in {
+  cursor: pointer;
+}
+.lb-yest-in .lb-chip-mark {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+.lb-yest-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.lb-yest-head {
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-caption);
+  white-space: nowrap;
+}
+.lb-yest-name {
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-black);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-yest-side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lb-yest-date {
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
+  white-space: nowrap;
+}
+.lb-yest[data-hidden-player] .lb-yest-name {
+  color: var(--jz-text-3);
+  font-weight: var(--jz-weight-medium);
+}

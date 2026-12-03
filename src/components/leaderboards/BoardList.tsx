@@ -14,7 +14,18 @@ import {
 } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import { titleName } from "@/lib/badges/catalogue";
-import { boardTime, gapLine, ordinal, rowName, top500Label, type BoardGap, type BoardRow } from "@/lib/leaderboards/boards";
+import {
+  boardTime,
+  gapLine,
+  ordinal,
+  rowName,
+  top500Label,
+  yesterdayHeading,
+  yesterdayNames,
+  type BoardGap,
+  type BoardRow,
+  type DailyYesterday,
+} from "@/lib/leaderboards/boards";
 
 /**
  * A board row's player as the shared nameplate (docs/nameplate.md): hidden (an under-18 by default, an adult who opted
@@ -66,6 +77,7 @@ export function BoardRowView({
   shared,
   pinned = false,
   showTime = false,
+  timeLast = false,
   sub,
   onOpen,
 }: {
@@ -73,6 +85,8 @@ export function BoardRowView({
   shared: boolean;
   pinned?: boolean;
   showTime?: boolean;
+  /** The Daily's headed columns (Stage 7, PR 2): score, then time, in fixed columns under the column heading. */
+  timeLast?: boolean;
   sub?: ReactNode;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
@@ -95,13 +109,14 @@ export function BoardRowView({
           </span>
         ) : null}
       </span>
-      {showTime && typeof row.timeMs === "number" ? (
+      {showTime && !timeLast && typeof row.timeMs === "number" ? (
         <span className="lb-time">{boardTime(row.timeMs)}</span>
       ) : null}
       <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+      {showTime && timeLast ? <span className="lb-time">{typeof row.timeMs === "number" ? boardTime(row.timeMs) : ""}</span> : null}
     </>
   );
-  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}`;
+  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${showTime && timeLast && typeof row.timeMs === "number" ? `, ${boardTime(row.timeMs)}` : ""}`;
   return (
     <li
       className="lb-row"
@@ -146,6 +161,7 @@ export function BoardList({
   rows,
   me,
   showTime = false,
+  timeLast = false,
   footer,
   meSub,
   label,
@@ -154,6 +170,7 @@ export function BoardList({
   rows: readonly BoardRow[];
   me: BoardRow | null | undefined;
   showTime?: boolean;
+  timeLast?: boolean;
   footer?: ReactNode;
   meSub?: ReactNode;
   label: string;
@@ -161,7 +178,7 @@ export function BoardList({
 }) {
   const meShown = rows.some((r) => r.isMe);
   return (
-    <div className="lb-board" data-board-list>
+    <div className="lb-board" data-board-list data-time-last={showTime && timeLast ? "" : undefined}>
       <ol className="lb-rows" aria-label={label}>
         {rows.map((row, i) => (
           <BoardRowView
@@ -169,6 +186,7 @@ export function BoardList({
             row={row}
             shared={sharedAt(rows, i)}
             showTime={showTime}
+            timeLast={timeLast}
             onOpen={onOpen}
           />
         ))}
@@ -181,6 +199,7 @@ export function BoardList({
             shared={false}
             pinned
             showTime={showTime}
+            timeLast={timeLast}
             sub={meSub}
             onOpen={onOpen}
           />
@@ -297,18 +316,18 @@ export function useOpenCard(): [BoardRow | null, (row: BoardRow) => void, () => 
  * Joe, 30 Nov 2026), 30 px. A row with no card (its card read failed) takes the disc's colour-and-initial form; a
  * hidden or deleted player its plain neutral disc. The slim row draws the name and tier emblem itself, beside it.
  */
-function RowChip({ row }: { row: BoardRow }) {
+function RowChip({ row, size = 30 }: { row: BoardRow; size?: 30 | 40 }) {
   const player = rowNameplate(row);
   if (player.kind === "card")
     return (
       <span className="lb-chip-mark" data-row-chip="card" aria-hidden="true">
-        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={30} />
+        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={size} />
       </span>
     );
   if (player.kind === "plain" && typeof player.colour === "number")
     return (
       <span className="lb-chip-mark" data-row-chip="plain" aria-hidden="true">
-        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={30} />
+        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={size} />
       </span>
     );
   if (player.kind === "plain")
@@ -319,7 +338,7 @@ function RowChip({ row }: { row: BoardRow }) {
     );
   return (
     <span className="lb-chip-mark" data-row-chip="hidden" data-hidden-disc="" aria-hidden="true">
-      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={30} />
+      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={size} />
     </span>
   );
 }
@@ -353,16 +372,23 @@ export function SlimRow({
   row,
   shared,
   gap,
+  gapExtra,
+  showTime = false,
   onOpen,
 }: {
   row: BoardRow;
   shared: boolean;
   gap?: BoardGap | null | undefined;
+  /** Words after the gap in your row ("top 18%" on the Daily). */
+  gapExtra?: string | null | undefined;
+  /** The Daily's Time column (time used), after the score. */
+  showTime?: boolean;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const name = rowName(row);
   const open = onOpen && canOpenCard(row) ? () => onOpen(row) : undefined;
-  const gapText = row.isMe ? gapLine(gap) : null;
+  const gapText = row.isMe ? [gapLine(gap), gapExtra].filter(Boolean).join(" · ") || null : null;
+  const time = showTime && typeof row.timeMs === "number" ? boardTime(row.timeMs) : null;
   const parts = (
     <>
       <SlimPlace rank={row.rank} shared={shared} />
@@ -381,9 +407,10 @@ export function SlimRow({
         ) : null}
       </span>
       <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+      {showTime ? <span className="lb-time">{time ?? ""}</span> : null}
     </>
   );
-  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${gapText ? `, ${gapText}` : ""}`;
+  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${time ? `, ${time}` : ""}${gapText ? `, ${gapText}` : ""}`;
   return (
     <li
       className="lb-slim"
@@ -409,19 +436,31 @@ export function SlimRow({
 export function AroundList({
   rows,
   gap,
+  gapExtra,
+  showTime = false,
   label,
   onOpen,
 }: {
   rows: readonly BoardRow[];
   gap: BoardGap | null | undefined;
+  gapExtra?: string | null | undefined;
+  showTime?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
   return (
-    <div className="lb-board" data-board-around>
+    <div className="lb-board" data-board-around data-time-last={showTime ? "" : undefined}>
       <ol className="lb-rows" aria-label={label}>
         {rows.map((row, i) => (
-          <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(rows, i)} gap={gap} onOpen={onOpen} />
+          <SlimRow
+            key={`${row.rank}-${i}`}
+            row={row}
+            shared={sharedAt(rows, i)}
+            gap={gap}
+            gapExtra={gapExtra}
+            showTime={showTime}
+            onOpen={onOpen}
+          />
         ))}
       </ol>
     </div>
@@ -468,5 +507,72 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * The Daily's column heading (Stage 7, PR 2; Joe, 30 Nov 2026): Place, Player, Score and Time (time used, the
+ * tie-break), lined up over the rows below it: `slim` over the board opened on you, `full` over the top 100 and friends.
+ */
+export function ColumnHead({ variant }: { variant: "slim" | "full" }) {
+  return (
+    <div className="lb-colh" data-colh={variant} aria-hidden="true" data-board-colh>
+      <span className="lb-colh-place">Place</span>
+      <span className="lb-colh-player">Player</span>
+      <span className="lb-colh-score">Score</span>
+      <span className="lb-colh-time">Time</span>
+    </div>
+  );
+}
+
+/**
+ * Yesterday's winner (Stage 7, PR 2; Joe, 30 Nov 2026): the same Daily's previous day's 1st on their chip, kept on the
+ * board for 24 hours after their board froze; a shared 1st names every winner. A tap opens the first winner's card
+ * (a hidden player opens nothing).
+ */
+export function YesterdayStrip({ yesterday, onOpen }: { yesterday: DailyYesterday; onOpen?: (row: BoardRow) => void }) {
+  const first = yesterday.winners[0];
+  if (!first) return null;
+  const date = new Date(`${yesterday.day}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  const heading = yesterdayHeading(yesterday);
+  const names = yesterdayNames(yesterday);
+  const value = first.value.toLocaleString("en-GB");
+  const inner = (
+    <>
+      <RowChip row={first} size={40} />
+      <span className="lb-yest-text">
+        <span className="lb-yest-head">{heading}</span>
+        <span className="lb-yest-name" data-ellipsis>
+          {names}
+        </span>
+      </span>
+      <span className="lb-yest-side">
+        <span className="lb-value">{value}</span>
+        <span className="lb-yest-date">{date}</span>
+      </span>
+    </>
+  );
+  const label = `${heading}, ${date}: ${names}, ${value}`;
+  return (
+    <div
+      className="lb-yest"
+      data-daily-yesterday={yesterday.winners.length}
+      data-hidden-player={first.hidden || first.deleted ? "" : undefined}
+    >
+      {onOpen && canOpenCard(first) ? (
+        <button type="button" className="lb-yest-in press" onClick={() => onOpen(first)} aria-label={`${label}. Open card`} data-open-card>
+          {inner}
+        </button>
+      ) : (
+        <span className="lb-yest-in" aria-label={label}>
+          {inner}
+        </span>
+      )}
+    </div>
   );
 }

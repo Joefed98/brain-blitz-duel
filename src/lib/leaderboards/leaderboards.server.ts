@@ -8,7 +8,9 @@
 import {
   readAroundBoard,
   readBoardVisibility,
+  readDailyAround,
   readDailyBoard,
+  readDailyYesterday,
   readRatingBoard,
   writeBoardVisibility,
 } from "@/lib/data/leaderboards.server";
@@ -34,7 +36,9 @@ import {
   type BoardRow,
   type AroundBoardPage,
   type BoardVisibility,
+  type DailyAroundPage,
   type DailyBoardPage,
+  type DailyYesterday,
   type RatingBoardPage,
 } from "./boards";
 
@@ -178,7 +182,75 @@ export async function dailyBoard(
   if (error || !data) return refusal("error");
   if (data.reason === "bad_board") return refusal("bad_board");
   recordEvents({ event: "daily_board_viewed", playerId: userId, props: { kind, day } });
-  return { ok: true, page: await withCards(client, data) };
+  const yesterday = await readYesterday(client, userId, DAILY_ROOM_KIND[kind], day, nowMs);
+  const withRows = await withCards(client, data);
+  return { ok: true, page: { ...withRows, yesterday: await withCardsYesterday(client, yesterday) } };
+}
+
+/**
+ * Yesterday's winner for a Daily board (Stage 7, PR 2): the same Daily's previous day's 1st, kept for 24 hours after
+ * that board froze. A failed read is no strip, never a failed board.
+ */
+async function readYesterday(
+  client: Db,
+  userId: string,
+  kind: "daily_puzzle" | "daily_arcade",
+  day: string,
+  nowMs: number,
+): Promise<DailyYesterday | null> {
+  const { data, error } = await readDailyYesterday(client, { viewer: userId, kind, day, now: new Date(nowMs).toISOString() });
+  if (error) console.warn(`[leaderboards] yesterday: ${error.message}`);
+  return error ? null : data;
+}
+
+/** Yesterday's winners with their cards and without ids. */
+async function withCardsYesterday(client: Db, y: DailyYesterday | null): Promise<DailyYesterday | null> {
+  if (!y || !Array.isArray(y.winners) || y.winners.length === 0) return null;
+  return { ...y, winners: await attachCards(client, y.winners as StoredRow[]) };
+}
+
+/**
+ * A Daily board opened on you (Stage 7, PR 2): { kind, day (today's UK day when left out) }. Your row with AROUND_SPAN
+ * rows above and below on the whole board, its top 3, the gap to the next place and yesterday's winner, with the
+ * board's own rules (the rows only once you've finished that day's Daily or the day has closed), cards in the same
+ * call. Records daily_board_viewed, as the top 100 does: the screen opens here once you're placed.
+ */
+export async function dailyAroundBoard(
+  client: Db,
+  userId: string,
+  input: unknown,
+  nowMs: number = Date.now(),
+): Promise<Answer<{ page: DailyAroundPage }>> {
+  const i = (input ?? {}) as Record<string, unknown>;
+  const kind = i["kind"];
+  const day = i["day"] ?? ukDayKey(nowMs);
+  if (!isDailyKind(kind) || !isDayKey(day)) return refusal("bad_board");
+  if (!(await withinRateLimit(client, userId, LEADERBOARD_READ_LIMIT))) return refusal("busy");
+  const { data, error } = await readDailyAround(client, {
+    viewer: userId,
+    kind: DAILY_ROOM_KIND[kind],
+    day,
+    span: AROUND_SPAN,
+    now: new Date(nowMs).toISOString(),
+  });
+  if (error || !data) return refusal("error");
+  if (data.reason === "bad_board") return refusal("bad_board");
+  recordEvents({ event: "daily_board_viewed", playerId: userId, props: { kind, day } });
+  const yesterday = await readYesterday(client, userId, DAILY_ROOM_KIND[kind], day, nowMs);
+  const rows = (data.rows ?? []) as StoredRow[];
+  const top = (data.top ?? []) as StoredRow[];
+  const me = (data.me ?? null) as StoredRow | null;
+  const done = await attachCards(client, [...rows, ...top, ...(me ? [me] : [])]);
+  return {
+    ok: true,
+    page: {
+      ...data,
+      rows: done.slice(0, rows.length),
+      top: done.slice(rows.length, rows.length + top.length),
+      me: me ? done[rows.length + top.length]! : null,
+      yesterday: await withCardsYesterday(client, yesterday),
+    },
+  };
 }
 
 /** "Show me on leaderboards": the caller's state (accounts only). */
