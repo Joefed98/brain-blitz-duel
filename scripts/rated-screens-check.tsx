@@ -973,8 +973,9 @@ const profileUi = () =>
   const room = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(room.includes("const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);") && /const ratedBetween =\s+ratedMatchId && ratedFormat && isBetweenPhase\(phase\) && betweenFor\(ratedFormat\) \? \(/.test(room), "the room route builds Between only for a rated room whose format has one");
   check((room.match(/\{dropout\}/g) ?? []).length === 4, "Between adds no dropout place of its own (still the intro, two result layouts and standings)");
-  const resultMulti = room.slice(room.indexOf("if (isMulti || ratedBetween) {"), room.indexOf("<RoundResult\n"));
-  check(/\{dropout\}[\s\S]*\{ratedBetween \?\? <RoundResultsTable/.test(resultMulti) && resultMulti.includes("<RoomChat "), "the round result: Between under the screen's own dropout banner, with its chat");
+  // Changed with Joe's approval, 2 Dec 2026 (stage 4 PR 4.4): the results branch also draws the final round's Scores are in.
+  const resultMulti = room.slice(room.indexOf("if (isMulti || ratedBetween || scoresAreIn) {"), room.indexOf("<RoundResult\n"));
+  check(/\{dropout\}[\s\S]*: ratedBetween \?\? <RoundResultsTable/.test(resultMulti) && resultMulti.includes("<RoomChat "), "the round result: Between under the screen's own dropout banner, with its chat");
   const standings = room.slice(room.indexOf('if (phase === "standings") {'), room.indexOf("const clockActive"));
   check(/\{dropout\}[\s\S]*\{ratedBetween \?\? \(isMulti \? \(/.test(standings) && standings.includes("<RoomChat "), "the standings: Between under the screen's own dropout banner, with its chat");
   check(/<RatedBetween[\s\S]*?elapsedMs=\{now - \(phaseStart \?\? now\)\}[\s\S]*?totalRounds=\{duel\.round_count \?\? TOTAL_ROUNDS\}/.test(room), "the room route passes its phase clock and the match's games");

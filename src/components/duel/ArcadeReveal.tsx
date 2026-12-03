@@ -12,6 +12,10 @@ import { arcadeWorldOf } from "@/lib/arcade/arcadeFxGames.renderer";
 import { arcadeRoomBest, recordArcadeRoomBest, runKey } from "@/lib/fx/arcadeBest";
 import { meterLine } from "@/lib/results/meter";
 import { ArcMeter } from "@/components/results/ArcMeter";
+import { useRevealSequence } from "@/components/results/useRevealSequence";
+import { topTier } from "@/lib/results/tiers";
+import { SEQUENCE } from "@/lib/results/timings";
+import { LiveWord } from "@/design/components";
 import { CLAY_FREE_EMPTY_SHOTS, CLAY_REV_BANDS } from "@/lib/arcade/clayShoot";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -46,6 +50,12 @@ export interface RevealPlayer {
 }
 
 interface ArcadeRevealProps {
+  /**
+   * Stage 4 PR 4.3: play the reveal sequence (the arc charging with its holds, the tiers and their living words, the
+   * score's settle, the chip's glide), decided by AnswerReveal (celebrations on, a fresh reveal, no reduced motion or
+   * Battery saver, the room's time). Off: the screen exactly as before.
+   */
+  sequence?: boolean;
   /** The game's own visual summary of the run (PuzzleDefinition.arcadeSummary), under the breakdown. */
   summaryVisual?: ReactNode;
   /** The reveal screen's header row (AnswerReveal's `data-reveal-head`), drawn in the template's header slot (G1). */
@@ -301,14 +311,18 @@ function useCelebration(puzzle: PuzzleData, myAnswer: string | null, myScore: nu
   return full && best ? "both" : full ? "full" : best ? "best" : null;
 }
 
-export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null }: ArcadeRevealProps) {
+export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
     if (!storedReveal) return null;
     const lines = bandStdLines(puzzle as unknown as { type: string } & Record<string, unknown>, storedReveal.lines, myScore);
     return lines ? { ...storedReveal, lines } : storedReveal;
   }, [storedReveal, puzzle, myScore]);
-  const shownScore = useCountUp(myScore);
+  const countUp = useCountUp(sequence ? null : myScore);
+  const seq = useRevealSequence(sequence, myScore, "arcade");
+  const shownScore = seq.plan ? (seq.value ?? 0) : countUp;
+  // The tier word's slot is kept from the first frame when the sequence will land a word, so nothing moves under it.
+  const seqTier = seq.plan ? topTier(myScore) : null;
   const celebration = useCelebration(puzzle, myAnswer, myScore, myReveal, personalBest, round);
   // The meter's best mark: practice's best; in a room, this device's room best for the game (only when above the score).
   const roomBest = practice ? null : arcadeRoomBest(puzzle.type);
@@ -377,14 +391,14 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   );
   // The score card (the template's second slot): the big number, the headline, practice's best and the near miss.
   const scoreCard = (
-        <div className="flex w-full flex-col items-center gap-1">
+        <div className="flex w-full flex-col items-center gap-1" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
           {aboveScore}
           {/* The hero's reserved spot (3 Nov 2026): the celebration hero lands here, beside the score, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
           <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot" />
           {/* The reveal meter (stage 4 PR 4.1): the fine gold arc charged to the stored score, the score and its label in
               its centre, the headline of a full clear or a new best under it. */}
-          <ArcMeter score={myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc} line={meterLine(practice ? "practice" : "room", myScore, meterBest)}>
+          <ArcMeter score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc} line={meterLine(practice ? "practice" : "room", myScore, meterBest)}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">
                 <WaitingLine label="Scoring…" />
@@ -393,6 +407,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
               <p
                 ref={scoreRef}
                 data-reveal-score={myScore}
+                data-seq-settle={seq.plan && seq.landed && !seq.done ? "" : undefined}
                 className={`reveal-big-score${celebration ? " arcade-score-celebrate" : ""}`}
                 aria-label={`${myScore} ${myScore === 1 ? "point" : "points"}`}
               >
@@ -401,6 +416,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
             )}
             <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
           </ArcMeter>
+          {seqTier ? (
+            <div data-reveal-tier="" className="reveal-tier-slot">
+              {seq.tier ? <LiveWord key={seq.tier.tier.word} text={seq.tier.tier.word} strength={seq.tier.tier.strength} crackle={seq.tier.tier.crackle} seed={myScore ?? 1} /> : null}
+            </div>
+          ) : null}
           {myScore !== null && celebration ? (
             <span className="flex justify-center">
               <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />

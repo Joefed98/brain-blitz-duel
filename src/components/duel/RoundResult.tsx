@@ -15,6 +15,8 @@ import {
 } from "@/lib/duel/resultPresentation";
 
 import { AnimatedScore } from "./AnimatedScore";
+import { RoundTierWord, TierBolts } from "@/components/results/RoundScoreCell";
+import { roundMargins } from "@/lib/results/margins";
 import { useGameFxOnce } from "@/components/fx/GameFx";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
 import { RoomMiniCard } from "./RoomPlayer";
@@ -22,6 +24,18 @@ import { youStyle } from "./Standings";
 
 /** A player's own colour (their bar); neutral without one. */
 const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.colour]?.hex : undefined) ?? "var(--jz-text-3)";
+
+/** Under a card's score (stage 4 PR 4.4): the tier's bolts and word (mine gold), then the margin, when either applies. */
+function TierLine({ score, mine, margin, end = false }: { score: number; mine: boolean; margin: string | null; end?: boolean }) {
+  if (score < 150 && !margin) return null;
+  return (
+    <p data-tier-line className={`mt-1 flex min-w-0 items-center gap-2 jz-text-caption ${end ? "justify-end" : ""}`}>
+      {score >= 150 ? <TierBolts score={score} mine={mine} /> : null}
+      <RoundTierWord score={score} mine={mine} />
+      {margin ? <span data-margin={margin} className="rs-margin">{margin}</span> : null}
+    </p>
+  );
+}
 
 function SummaryLine({ verdict, summary }: { verdict: RoundVerdict; summary: string }) {
   const rest = summaryWithoutTime(summary);
@@ -91,6 +105,12 @@ export function RoundResult({
   const iWon = myRoundScore > opponentRoundScore;
   const theyWon = opponentRoundScore > myRoundScore;
   const cued = useRef(false);
+  // Margins only within 5 (stage 4 PR 4.4, margins.ts): the winner's "by N", my own gap, "Level".
+  const marginRows = [
+    { slot: 0, name: myName, score: myRoundScore },
+    { slot: 1, name: opponentName, score: opponentRoundScore },
+  ].sort((a, b) => b.score - a.score);
+  const margins = finalRound ? new Map<number, string>() : roundMargins(marginRows, 0);
 
   // Winner: round-won cue then "round taken"; everyone else: the screen's own sting
   // (shared.roundResults), then "round lost" (two-player loser) or "tie". Never both stings.
@@ -139,6 +159,7 @@ export function RoundResult({
             <p className="jz-score mt-2 text-4xl tabular-nums text-foreground">
               <AnimatedScore value={myRoundScore} />
             </p>
+            <TierLine score={myRoundScore} mine margin={margins.get(0) ?? null} />
             <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-background">
               <span className="fx-bar" style={{ ...bar(myRoundScore), background: colourOf(myLook) }} />
             </div>
@@ -159,6 +180,7 @@ export function RoundResult({
             <p className="jz-score mt-2 text-4xl tabular-nums text-foreground">
               <AnimatedScore value={opponentRoundScore} />
             </p>
+            <TierLine score={opponentRoundScore} mine={false} margin={margins.get(1) ?? null} end />
             <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-background">
               <span data-from-right="" className="fx-bar" style={{ ...bar(opponentRoundScore), background: colourOf(opponentLook) }} />
             </div>

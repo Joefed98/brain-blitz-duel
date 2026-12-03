@@ -751,7 +751,7 @@ outside the repo.
   by this player's own stored score (`heroMomentFor` in `src/lib/fx/celebrations.ts`; lines `HERO_DANCE_SCORE` 190 and
   `HERO_GRAND_SCORE` 200 in `betaConfig.ts`): 150–189 the run as before; 190–199 `heroDance` (on from the left, dances
   `heroDancePose` near the left edge, off, 1.5 s); 200 `heroGrand` (a run, a leap back in the victory pose, a dance, off
-  to the right, six gold fireworks, 3 s). A tap anywhere skips it (`skipCelebration`; a passive capture listener, so the
+  to the right, 3 s; its six gold fireworks dropped on 1 Dec 2026, Joe). A tap anywhere skips it (`skipCelebration`; a passive capture listener, so the
   tap still lands); reduced motion draws the hero still with a short glow (`HERO_STILL_MS`). Cues
   `shared.celebrate.heroDance` / `heroGrand` / `firework` reuse existing files. Every game's tile (`GameIcon`) is a
   small scene drawn with the game's own art: a few of its real pieces in a hand-made state (renderer painters for the
@@ -3055,6 +3055,24 @@ outside the repo.
   to it. **Every tier word is in `src/lib/words/tiers.ts`** (combo callouts, result tiers, rating tiers; their names are
   under review): lane C's milestones and W3a's tiers read it; never type a tier word anywhere else. Uses stage 4's
   `StageBackdrop` and `LiveWord`; builds no background of its own. show-kit-check (~1 s).
+- **Stage 4 PR 4.3: the reveal sequence, tiers and living words, with the puzzle reveal's opening beat** (1 Dec 2026;
+  display and sound slots only, no stamps, no server change; the gallery's playable reveal and Joe's approved frames).
+  ONE timeline table, `src/lib/results/timings.ts` (`sequencePlan(score, surface)`, `valueAt`, `tierAt`): arcade reveals
+  charge the arc from 200 ms over min(1,400, 600 + score × 4) ms, holding 140 ms at each tier mark passed below the
+  score, then settle (1.03 → 1) and glide the chip in 260 ms after the landing; puzzle answer reveals are its puzzle row
+  (550 ms with 70 ms holds, the word at 550, the glide 750–1,050). Tiers in one file, `src/lib/results/tiers.ts`
+  (Charged 150, Supercharged 175, Overload 190, Lightning 200); the top tier's glow from lane C's pieces only
+  (`tierGlow.ts`: `edgeFlash`, `edgeHold`, the Surge motif); stings `shared.tier.*` (manifest, `url: null` until Joe's
+  files). The arcade reveal plays it through `useRevealSequence` (`ArcadeReveal` `sequence`); the puzzle reveal through
+  the fixed overlay `OpeningBeat.tsx` (`openingBeat.ts`), which glides into #547's dial while the board rises at its
+  full size (`data-beat` on the reveal: opacity only until the glide, so the board lays out at its final size from the
+  first frame; answer-board-size-check unchanged). One decision in `AnswerReveal`: celebrations on, a fresh reveal (not
+  reopened), no reduced motion or Battery saver, not under automation unless the page sets
+  `__DUELZ_ALLOW_REVEAL_BEAT__`, and in a room the landing (arcade) or the whole beat (puzzle) plus a second left; a tap
+  skips. The Captain's run and dance give way to the tier moment on a reveal that plays it (his 200 lap stays, after it).
+  `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
+  Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
+  ticking up arrive with 4.2.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

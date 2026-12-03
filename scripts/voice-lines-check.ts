@@ -278,9 +278,12 @@ const files = (dir: string): string[] => {
 const callers = files("src").filter((f) => f !== "src/lib/fx/announcer.ts" && /announceRoundResult\(/.test(readFileSync(f, "utf8")));
 check(JSON.stringify(callers) === JSON.stringify(["src/components/duel/AnswerReveal.tsx"]), `only AnswerReveal announces (${callers.join(", ")})`);
 const reveal = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
-check(/announceRoundResult\(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS \+ ANNOUNCER_AFTER_STING_MS\)/.test(reveal),
-  "AnswerReveal announces its own stored score, not on a reopened reveal, at the score cue + 150 ms");
-check(/fx\.onRevealScore\(score, def\.theme\), REVEAL_SCORE_DELAY_MS\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS");
+// Changed with Joe's approval, 2 Dec 2026 (stage 4 PR 4.3): the sting and the announcer wait for the score's landing,
+// beatLand(), which is 0 ms whenever no reveal sequence plays (pinned by the third line), so those reveals keep today's timings.
+check(/announceRoundResult\(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS \+ ANNOUNCER_AFTER_STING_MS \+ beatLand\(\)\)/.test(reveal),
+  "AnswerReveal announces its own stored score, not on a reopened reveal, at the score cue + 150 ms after the score lands");
+check(/fx\.onRevealScore\(score, def\.theme\), REVEAL_SCORE_DELAY_MS \+ beatLand\(\)\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS after the score lands");
+check(/const beatLand = \(\) => Math\.round\(beatPlan\(\)\?\.land \?\? 0\);/.test(reveal), "the landing is 0 ms when no sequence plays");
 check(/heroRun=\{false\}/.test(readFileSync("src/components/async/AsyncResults.tsx", "utf8")), "the Daily's reopened reveals pass heroRun false");
 check(/myScore=\{myResult \? myResult\.score : null\}/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "a room's reveal gets this device's own result row only");
 check(/myScore=\{graded\.score\}/.test(readFileSync("src/routes/practice.tsx", "utf8")), "Practice's reveal gets its own graded score");

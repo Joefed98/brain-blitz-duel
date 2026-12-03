@@ -8,7 +8,7 @@ import { tieMarks } from "@/lib/duel/tieDisplay";
 import type { PuzzleType } from "@/lib/duel/types";
 import type { Standing } from "@/lib/duel/scoring";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
-import { placedOf, positionChange, previousStandingOrder, shownGain, shownTotal } from "@/lib/duel/resultPresentation";
+import { placedOf, previousStandingOrder } from "@/lib/duel/resultPresentation";
 import { isNewLeader } from "@/lib/fx/roomVoices";
 import { sayCommentary, standingsMoment } from "@/lib/sound/commentary";
 import { queueVoice } from "@/lib/sound";
@@ -17,25 +17,14 @@ import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCeleb
 import { useFlipRows } from "@/components/fx/useFlipRows";
 import { useStandingsReveal } from "@/components/fx/useStandingsReveal";
 
-import { AnimatedScore } from "./AnimatedScore";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
-import { Medal } from "./Medal";
-import { LeftTag } from "./LeftTag";
-import { RoomMiniCard, RoomPlayerName } from "./RoomPlayer";
+import { RoomMiniCard } from "./RoomPlayer";
+import { StandingsRow } from "./StandingsRow";
 import { CATEGORY_NAMES } from "./GameFrame";
 import { useScrollMore } from "./RoomFooter";
 import { MetaChips } from "@/components/app/MetaChips";
 
-/** Movement since the round before: ▲ green, ▼ red, – grey. */
-export function Arrow({ standing }: { standing: Standing }) {
-  const change = positionChange(standing);
-  const move = change === "–" ? "same" : change.startsWith("▲") ? "up" : "down";
-  return (
-    <span data-move={move} className="rs-move">
-      {change}
-    </span>
-  );
-}
+export { Arrow } from "./StandingsRow";
 
 /**
  * Rooms bigger than the old cap of ten (31 Oct 2026, rooms of up to 16) show compact rows, my own row
@@ -184,48 +173,25 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
               data-left={row.status === "inactive" ? "" : undefined}
               className="rs-row room-row"
             >
-              <div className="grid w-full grid-cols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2">
-                <Medal place={row.position} shared={mark?.shared} />
-                <Arrow standing={row} />
-                {/* One identity everywhere (13 Nov 2026): the shared nameplate strip; a tap on the row opens the full card. */}
-                <RoomPlayerName
-                  slot={row.slot}
-                  name={row.name}
-                  look={look}
-                  after={
-                    isMe || row.status === "inactive" ? (
-                      <span className="flex shrink-0 items-center gap-1">
-                        {isMe ? <span className="rs-you jz-plate-you shrink-0">(you)</span> : null}
-                        {row.status === "inactive" ? <LeftTag /> : null}
-                      </span>
-                    ) : undefined
-                  }
-                />
-                {placings ? (
-                  <span data-round-gain className="rs-gain">
-                    {shownGain(row)}
-                  </span>
-                ) : (
-                <span className="whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail">
-                  +{row.roundScore}
-                </span>
-                )}
-                <AnimatedScore
-                  value={shownTotal(row)}
-                  {...(shown ? { from: shown.from, delayMs: shown.delayMs, durationMs: shown.countMs, quiet: true, skip: reveal.skipped } : {})}
-                  className="jz-score rs-total text-right"
-                />
-                {mark?.note ? <span data-tie-note className="rs-sub rs-tie-note">{mark.note}</span> : null}
-              </div>
+              <StandingsRow
+                row={row}
+                isMe={isMe}
+                look={look}
+                mark={mark}
+                placings={placings}
+                shown={shown}
+                skipped={reveal.skipped}
+                broadcast={celebrate}
+              />
             </li>
           );
         })}
       </ul>
 
-      {extras ? (
+      {/* Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): no winner card under the list. */}
+      {extras?.next ? (
         <div className="flex shrink-0 flex-col gap-2">
-          <RoundWinnerCard round={round} extras={extras} looks={looks} />
-          {extras.next ? <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} /> : null}
+          <NextRoundCard round={round} totalRounds={totalRounds} next={extras.next} />
         </div>
       ) : null}
       <div className="min-h-0 flex-1" />

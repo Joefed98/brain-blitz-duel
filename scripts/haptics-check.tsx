@@ -545,6 +545,9 @@ const CALL_SITES: Record<string, Record<string, number>> = {
   // Changed with Joe's approval, 29 Nov 2026 (lane C, the game-feel kit): the feel kit's one call site, the heartbeat
   // (tense moments, the last seconds), the charge ramp and Overcharge's power-down, through the same in-game gates.
   "lib/feel/feelHaptics.ts": { heartbeat: 1, charge: 1, powerDown: 1 },
+  // Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.3, the reveal tiers): the top tier's touch on a reveal
+  // (lib/results/tierGlow.ts tierHaptic: success at Overload, celebrate at Lightning; reveals only).
+  "lib/results/tierGlow.ts": { success: 1, celebrate: 1 },
 };
 /**
  * gameSounds' feel() calls: the arcade moments (success: goal, home run, pot x2, Blockfall's three or four rows at

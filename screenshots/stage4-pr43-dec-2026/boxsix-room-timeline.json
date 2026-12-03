@@ -1,0 +1,22 @@
+[
+ {
+  "ms": 1824,
+  "beat": "run",
+  "countdown": "8"
+ },
+ {
+  "ms": 2596,
+  "beat": "glide",
+  "countdown": "8"
+ },
+ {
+  "ms": 2895,
+  "beat": "settle",
+  "countdown": "8"
+ },
+ {
+  "ms": 3106,
+  "beat": null,
+  "countdown": "8"
+ }
+]
