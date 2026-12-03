@@ -1,6 +1,6 @@
 # Tilt upright and bigger on a computer: proposal (lane F, PR 3d, 1 Dec 2026)
 
-**Status (1 Dec 2026):** Joe chose the full version (band top 130, panels shown and hidden, the Tilt-only 960 px column, the burst clamp), with one change: hud-bands-check keeps its third-of-the-world rule for every game and gets a Tilt-only allowance (step D below). Next: build only after #548 (lane A's header build) merges; Joe will say when. Then the PR shows every changed existing check line as exact before and after, the unchanged-pixels proof and one `arcade-play-check --desktop tilt` run at 896 px. Head: the commit that adds this note on `polish/f-desktop-3d`. Nothing built yet.
+**Status (3 Dec 2026):** BUILT as draft PR 3d on `polish/f-desktop-3d` (main 0ef76c11 merged). One measured change from the proposal: the top band is 118, not 130 (hud-bands-check measures the text pop "GATE OPEN!" reaching 121.4 from the top, so 130 would cut its letters; 118 = that less 3 units, the rule every band follows). 118 + 175 is 35.7 % of the world, so the Tilt-only allowance (0.4) still applies. Everything else as approved below. Below: the proposal as approved on 1 Dec 2026.
 
 Joe (29 and 30 Nov 2026): Tilt stays upright but is drawn bigger on a computer, by trimming the empty table round the disc (the whole maze is always visible, so it is fair), without cutting the disc, rim, gates or anything the player needs, text pops kept visible (so a smaller top band, about 130).
 

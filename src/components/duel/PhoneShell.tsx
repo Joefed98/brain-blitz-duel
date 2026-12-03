@@ -680,6 +680,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-arena-left={arenaLeft ? "" : undefined}
       data-panels-hidden={panelsHidden ? "" : undefined}
       data-desktop-cap={desktop && gameScreen && modeInfo?.maxWorldWidth ? "" : undefined}
+      data-desktop-column={desktop && gameScreen && modeInfo?.wideColumn ? "" : undefined}
       style={
         gameScreen
           ? {

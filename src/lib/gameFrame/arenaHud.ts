@@ -37,8 +37,8 @@ export function useArenaHudDraw(): <T>(draw: () => T) => T {
     const onArena = arenaRef.current;
     // With the panels hidden (screenMode.ts) the HUD is drawn in the world again, as the panel listing it is gone.
     // With the HUD band cut (hudBands.ts), the success layer's frame effects follow the visible edge.
-    const cut = hudCut(Boolean(onArena && ARENA_HUD_IN_PANEL) && !arenaPanelsHidden(), hudBandRef.current);
-    const result = withHudInWorld(!(onArena && ARENA_HUD_IN_PANEL) || (arenaPanelsHidden() && !turnedRef.current), () => withArcadeFxInset(cut.top, cut.bottom, draw));
+    const cut = hudCut(Boolean(onArena && ARENA_HUD_IN_PANEL), hudBandRef.current, Infinity, arenaPanelsHidden());
+    const result = withHudInWorld(!(onArena && ARENA_HUD_IN_PANEL) || (arenaPanelsHidden() && !turnedRef.current && !(cut.top || cut.bottom)), () => withArcadeFxInset(cut.top, cut.bottom, draw));
     if (onArena) offerLiveHud(takeHud(), performance.now());
     return result;
   }, []);

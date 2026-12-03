@@ -77,19 +77,22 @@ const ok = (line: string) => {
 // 2: only the arena's live arcade round is cut.
 {
   const slot = readFileSync("src/components/puzzles/ArcadeArenaSlot.tsx", "utf8");
-  assert.match(slot, /const \{ top: crop, bottom: cropB \} = hudCut\(arenaOn && ARENA_HUD_IN_PANEL && !panelsHidden, hudBand, height\);/, "the slot crops only on the arena with the HUD in the panel, the panels showing and a band");
+  assert.match(slot, /const \{ top: crop, bottom: cropB \} = hudCut\(arenaOn && ARENA_HUD_IN_PANEL, hudBand, height, panelsHidden\);/, "the slot crops only on the arena with the HUD in the panel and a band, with the panels hidden only for a band that says so"); // Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer)
   const { hudCut } = await import("../src/lib/gameFrame/hudBands");
   const band = { top: 40, bottom: 20, stamp: ["x", 1] as const };
   assert.deepEqual(hudCut(false, band, 600), { top: 0, bottom: 0 }, "no cut off the arena, with the panels hidden or the HUD in the world");
   assert.deepEqual(hudCut(true, undefined, 600), { top: 0, bottom: 0 }, "no cut for a game with no band");
   assert.deepEqual(hudCut(true, band, 600), { top: 40, bottom: 20 }, "the band, on the arena with the HUD in the panel");
   assert.deepEqual(hudCut(true, { ...band, top: 300 }, 600), { top: 200, bottom: 20 }, "never more than a third of the world");
+  // Added with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer): with the panels hidden only a band that says so is cut.
+  assert.deepEqual(hudCut(true, { ...band, hidden: true }, 600, true), { top: 40, bottom: 20 }, "a band that says hidden is cut with the panels hidden too");
+  assert.deepEqual(hudCut(true, band, 600, true), { top: 0, bottom: 0 }, "any other band is cut for none with the panels hidden");
   // The effects' visible frame reads the same rule on both of the arena's draw paths.
   const stage = readFileSync("src/components/puzzles/ArcadeCanvasStage.tsx", "utf8");
-  assert.match(stage, /const cut = hudCut\(Boolean\(arenaRef\.current && ARENA_HUD_IN_PANEL\) && !arenaPanelsHidden\(\), hudBandRef\.current, worldH\);/, "ArcadeCanvasStage cuts the effects' frame by the same rule");
+  assert.match(stage, /const cut = hudCut\(Boolean\(arenaRef\.current && ARENA_HUD_IN_PANEL\), hudBandRef\.current, worldH, arenaPanelsHidden\(\)\);/, "ArcadeCanvasStage cuts the effects' frame by the same rule"); // Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer)
   assert.match(stage, /withArcadeFxInset\(cut\.top, cut\.bottom,/, "ArcadeCanvasStage draws inside the effects' visible frame");
   const own = readFileSync("src/lib/gameFrame/arenaHud.ts", "utf8");
-  assert.match(own, /const cut = hudCut\(Boolean\(onArena && ARENA_HUD_IN_PANEL\) && !arenaPanelsHidden\(\), hudBandRef\.current\);/, "the own-loop stages cut the effects' frame by the same rule");
+  assert.match(own, /const cut = hudCut\(Boolean\(onArena && ARENA_HUD_IN_PANEL\), hudBandRef\.current, Infinity, arenaPanelsHidden\(\)\);/, "the own-loop stages cut the effects' frame by the same rule"); // Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer)
   assert.match(own, /withArcadeFxInset\(cut\.top, cut\.bottom, draw\)/, "the own-loop stages draw inside the effects' visible frame");
   const shell = readFileSync("src/components/duel/PhoneShell.tsx", "utf8");
   // Changed with Joe's approval, 28 Nov 2026 (P4 PR 2): a turned board never gets a HUD band.
@@ -151,6 +154,9 @@ const pixels = (w: number, h: number, paint: (ctx: Ctx) => void): Buffer => {
 }
 
 // 4: nothing drawn enters a band.
+// Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer): Tilt's 118 + 175 is 35.7 % of its 820-unit world (a third is 33.3 %).
+const COMBINED_CAP_EXCEPTIONS: Readonly<Record<string, number>> = { tilt: 0.4 };
+assert.deepEqual(Object.keys(COMBINED_CAP_EXCEPTIONS), ["tilt"], "only Tilt has a larger combined share; a second exception needs its own approval");
 async function runsOf(type: string, field: string, stamps: readonly number[]): Promise<{ runs: Run[]; recorded: number }> {
   const runs: Run[] = [];
   let recorded = 0;
@@ -213,7 +219,8 @@ const failures: string[] = [];
     const seen = await seenFor(type, band, runs);
     frames += seen.frames;
     // The cut is never clamped (hudCut's third of the world), so the slot and the effects' frame always agree.
-    assert.ok(band.top + (band.bottom ?? 0) <= seen.worldH / 3, `${type}: its band (${band.top} + ${band.bottom ?? 0}) leaves more than two thirds of its ${seen.worldH}-unit world`);
+    // Changed with Joe's approval, 1 Dec 2026 (Tilt bigger on a computer): the rule stays a third of the world for every game; a game listed in COMBINED_CAP_EXCEPTIONS has its own, larger share.
+    assert.ok(band.top + (band.bottom ?? 0) <= seen.worldH * (COMBINED_CAP_EXCEPTIONS[type] ?? 1 / 3), `${type}: its band (${band.top} + ${band.bottom ?? 0}) leaves more of its ${seen.worldH}-unit world than its allowance`);
     const foot = seen.worldH - seen.bottom;
     if (REPORT)
       console.log(`  ${type}: band top ${band.top}, foot ${band.bottom ?? 0}; draws reach ${seen.top.toFixed(1)} from the top (${seen.topAt}) and ${foot.toFixed(1)} from the foot (${seen.bottomAt}); ${seen.wide} full-width draws in the band not counted; ${runs.length} runs (${recorded} recorded), ${seen.frames} frames, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
