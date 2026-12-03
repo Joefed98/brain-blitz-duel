@@ -1,10 +1,11 @@
 # Stage 12: each game's own identity, and the final art pass (plan)
 
 > **Status (3 Dec 2026)**
-> - **Done:** step 1, the plan (this folder: README, `games.md`, `plan.md`, `art-pass.md`, `questions.md`), from main fa2117ba.
-> - **Next:** step 2, the gallery (sample mock-ups for one game per family, the art direction), then the report to Joe.
+> - **Done:** step 1, the plan (README, `games.md`, `plan.md`, `art-pass.md`, `questions.md`), from main fa2117ba;
+>   step 2, the gallery (`gallery/`, published privately for Joe: https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp, version 1).
+> - **Next:** Joe's answers to `questions.md`; then the planning chat's go-ahead for PR 1 (motifs) and A1 (the studio).
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
-> - Plan only: no app code, no PR to main. Nothing is built until Joe approves; each PR below waits for the planning chat's go-ahead.
+> - Plan only: no app code, no PR to main. Nothing is built until Joe approves.
 
 ## What stage 12 is
 

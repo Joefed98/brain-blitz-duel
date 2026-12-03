@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 12 Game Identity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Press+Start+2P&display=swap">
+<style>
+/* VOICE  a calm design review for Joe: the app's own broadcast look, premium and orderly
+   IDEA   the Joulz Games shelf itself: each family a lit lane, each game a card from the app
+   PICTURE the eleven family motifs as a lit shelf across the first screen, then real mock-ups per family
+   COLOUR Joulz navy-black ground, champagne gold for the one thing that matters, each family its own colour
+   TYPE   Archivo (wide 125 for titles, normal width for text), Press Start 2P only inside Retro art
+   LAYOUT laptop: title row over the full-width shelf; sample cards two-up; phone: one column, same order */
+:root{color-scheme:dark;--bg:#06080F;--raised:#0B0F1C;--surface:#0F1424;--surface2:#1E2640;--line:#1E2640;--text:#EEF2FF;--text2:#B5C6DD;--text3:#8F9BBF;--gold:#E2C07A;--gold2:#EDB43E;--lt-bg:#F3F4F8;--lt-text:#0B1020;--lt-text3:#4A5370;
+--c-word:#4D8CFF;--c-number:#3DDC84;--c-speed:#FF8A3D;--c-attention:#FF6BD6;--c-pattern:#B26BFF;--c-logic:#2ED3B7;--c-retro:#36E2F5;--c-action:#FF4D4D;--c-cards:#FF5C93;--c-sports:#4CC24A;--c-strategy:#8E80FF;
+--font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--pixel:"Press Start 2P",monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.55 var(--font);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.6vw,52px)/1.05 var(--font);font-stretch:125%;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:800 clamp(24px,2.6vw,32px)/1.1 var(--font);font-stretch:118%;margin:0 0 8px;text-wrap:balance}
+h3{font:700 18px/1.25 var(--font);margin:0}
+p{margin:0;color:var(--text2);max-width:70ch}
+.lede{font-size:17px;color:var(--text);margin-top:12px;max-width:62ch}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--raised)}
+.nav a{flex:none;color:var(--text2);text-decoration:none;font:600 14px/1 var(--font);padding:10px 12px;border-radius:8px}
+.nav a:hover,.nav a:focus-visible{background:var(--surface);color:var(--text);outline:none}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:22px}
+.fig1{background:var(--surface);border-radius:12px;padding:12px 14px}
+.fig1 b{display:block;font:800 28px/1.1 var(--font);font-stretch:115%;white-space:nowrap}
+.fig1 span{font-size:13px;color:var(--text3)}
+.fig1.g b{color:var(--gold)}
+/* the shelf */
+.shelf{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;margin-top:28px}
+.lane{position:relative;border-radius:14px;padding:16px 8px 12px;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 26%,var(--bg)) 0%,var(--surface) 70%);border:1px solid color-mix(in srgb,var(--fc) 40%,var(--line))}
+.lane svg{width:44px;height:44px;color:var(--fc);display:block;margin:4px auto 10px}
+.lane .fam{font:700 13px/1.2 var(--font);display:block}
+.lane .n{font:800 22px/1 var(--font);font-stretch:115%;display:block;margin-top:6px}
+.lane .ex{font-size:13px;color:var(--text3);display:block;margin-top:4px;line-height:1.3}
+@media(max-width:1000px){.shelf{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:560px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.note{font-size:13px;color:var(--text3);margin-top:10px}
+/* placements */
+.place{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}
+.pl{background:var(--surface);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pl .lab{font:600 13px/1.2 var(--font);color:var(--text3)}
+.mini{background:var(--bg);border-radius:8px;padding:10px;display:flex;align-items:center;gap:8px;min-height:56px}
+.mini svg.m{flex:none;color:var(--c-logic)}
+.mini .t{font:700 14px/1.2 var(--font)}
+.mini .s{font-size:13px;color:var(--text3)}
+.mini .r{margin-left:auto;font:800 16px/1 var(--font);white-space:nowrap}
+.mini.lt{background:var(--lt-bg);color:var(--lt-text)}
+.mini.lt .s{color:var(--lt-text3)}
+.mini.lt svg.m{color:#1F937F}
+.disc{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 12px/1 var(--font);color:#06080F}
+/* sample cards */
+.samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:880px){.samples{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.card-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-h svg{width:28px;height:28px;color:var(--fc);flex:none}
+.card-h .fam{font:600 13px/1.2 var(--font);color:var(--fc)}
+.card-b{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:16px;padding:16px}
+@media(max-width:520px){.card-b{grid-template-columns:minmax(0,1fr)}}
+.fin{position:relative;border-radius:14px;aspect-ratio:5/6;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--fc) 34%,#06080F) 0%,#070709 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.fin .k{font:800 26px/1.05 var(--font);font-stretch:120%}
+.fin .sub{font:600 13px/1.3 var(--font);color:var(--text2)}
+.fin .tag{position:absolute;left:10px;top:10px;font:600 13px/1 var(--font);color:var(--text3)}
+.side{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sizes{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.sizes.lt{background:var(--lt-bg)}
+.sizes svg{color:var(--fc)}
+.sizes.lt svg{color:var(--fi)}
+.cr{font:600 13px/1 var(--font);color:var(--text3);white-space:nowrap}
+.sizes.lt .cr{color:var(--lt-text3)}
+.bug{background:#070709;border-radius:10px;padding:8px 10px 0;overflow:hidden}
+.bug-r{display:flex;align-items:center;gap:8px;height:36px}
+.bug-r svg{color:var(--fc);flex:none}
+.bug-r .nm{font:700 14px/1.1 var(--font)}
+.bug-r .rd{font-size:13px;color:var(--text3);white-space:nowrap}
+.bug-r .sc{margin-left:auto;font:800 18px/1 var(--font);font-variant-numeric:tabular-nums}
+.bug-bar{height:4px;margin:6px -10px 0;background:var(--surface2)}
+.bug-bar i{display:block;height:100%;width:62%;background:var(--gold)}
+.tiles2{display:flex;gap:10px;align-items:flex-end}
+.tiles2 figure{margin:0;display:flex;flex-direction:column;gap:4px;align-items:center}
+.tiles2 img{width:96px;height:96px;border-radius:14px;display:block;object-fit:cover}
+.tiles2 figcaption{font-size:13px;color:var(--text3)}
+.plan5{width:96px;height:96px;border-radius:14px;border:1px dashed var(--surface2);display:grid;place-items:center;font-size:13px;color:var(--text3);text-align:center;padding:6px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px}
+dt{color:var(--text3)}
+dd{margin:0;color:var(--text)}
+dd code{font:600 13px/1.4 var(--font);color:var(--text2);overflow-wrap:anywhere}
+.yes{color:var(--gold)}
+/* finish pieces */
+.ltiles{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.lt1{width:26px;height:30px;border-radius:5px;display:grid;place-items:center;font:800 16px/1 var(--font);background:linear-gradient(180deg,#F3E2B4,#D6B064);color:#2A1E05;box-shadow:0 2px 0 #8A6A2A}
+.lt2{display:inline-block;margin:2px;padding:4px 7px;border-radius:5px;font:700 13px/1 var(--font);background:#1B2C55;color:#DCE6FF}
+.eq{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font:800 22px/1 var(--font)}
+.eq i{font-style:normal;color:var(--text3)}
+.eq b{padding:6px 10px;border-radius:8px;border:2px solid var(--gold);color:var(--gold)}
+.pix{font-family:var(--pixel);letter-spacing:0}
+.marq{background:#000;border:2px solid #12343B;border-radius:6px;padding:14px 10px;width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
+.marq .big{font:400 14px/1.3 var(--pixel);color:var(--gold)}
+.marq .ln{font:400 11px/1.4 var(--pixel);color:#36E2F5;display:flex;justify-content:space-between;width:100%}
+.plaque{padding:10px 18px;border-radius:6px;background:linear-gradient(170deg,#F4F6FA 0%,#B9C1CF 40%,#E7EBF2 60%,#8E97A8 100%);color:#121722;box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 #fff}
+.plaque b{display:block;font:800 24px/1.05 var(--font);font-stretch:120%}
+.plaque span{font:600 13px/1.2 var(--font);color:#2E3646}
+.board{background:#0F1A33;border-radius:10px;padding:10px 12px;width:100%;font:700 13px/1.2 var(--font)}
+.board div{display:flex;justify-content:space-between;padding:6px 2px;border-bottom:1px solid #22325A;font-variant-numeric:tabular-nums}
+.board div:last-child{border:0;color:var(--gold)}
+/* plan */
+.lanes{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.ln1{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.ln1 .bar{height:14px;border-radius:7px;background:var(--surface2);overflow:hidden}
+.ln1 .bar i{display:block;height:100%;border-radius:7px;background:var(--text3)}
+.ln1.e .bar i{background:var(--gold)}
+.ln1 b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ln1 span{font-size:14px;color:var(--text2)}
+@media(max-width:600px){.ln1{grid-template-columns:minmax(0,1fr) 4em}.ln1 .bar{grid-column:1/-1;grid-row:2}}
+.scroll{overflow-x:auto;margin-top:18px;border-radius:12px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--text3);background:var(--raised);white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.id{white-space:nowrap;color:var(--text3);font-weight:700}
+tr.grp td{background:var(--raised);color:var(--text);font-weight:800}
+/* art */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:18px}
+.rule{background:var(--surface);border-radius:12px;padding:14px}
+.rule b{display:block;margin-bottom:4px}
+.rule p{font-size:15px}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.ref{background:var(--surface);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.ref .pic{height:120px;border-radius:8px;background:radial-gradient(90% 90% at 40% 25%,#1A2240,#06080F);display:grid;place-items:center;overflow:hidden}
+.ref .pic img{max-height:108px;max-width:100%;object-fit:contain}
+.ref .pic.wide img{max-height:none;width:100%;height:100%;object-fit:cover}
+.ref b{font-size:14px}
+.ref span{font-size:13px;color:var(--text3)}
+.ref .v{font:700 13px/1.2 var(--font)}
+.v.keep{color:#7FD8A6}.v.pass{color:var(--text2)}.v.redo{color:var(--gold)}
+.metals{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.sw i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(0,0,0,.5)}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:18px}
+.st{flex:1 1 150px;background:var(--surface);border-radius:12px;padding:12px;border-top:3px solid var(--surface2)}
+.st.gold{border-top-color:var(--gold)}
+.st b{display:block;font-size:15px}
+.st span{font-size:13px;color:var(--text3)}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px;counter-reset:q}
+@media(max-width:760px){.qs{grid-template-columns:minmax(0,1fr)}}
+.q{background:var(--surface);border-radius:12px;padding:14px 16px;counter-increment:q}
+.q h3{font-size:16px}
+.q h3::before{content:counter(q) ". ";color:var(--text3)}
+.q p{font-size:15px;margin-top:6px}
+.q .rec{color:var(--text);margin-top:8px}
+.q .rec b{color:var(--gold)}
+footer{border-top:1px solid var(--line);color:var(--text3);font-size:14px}
+footer code{font:600 13px/1.4 var(--font);color:var(--text2)}
+@media(prefers-reduced-motion:no-preference){.lane svg{transition:transform .32s cubic-bezier(.2,.8,.2,1)}.lane:hover svg{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="m-wordsmith" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M12 2.5 20.2 7.25v9.5L12 21.5 3.8 16.75v-9.5ZM12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8Z"/><circle fill="currentColor" cx="12" cy="12" r="1.9"/></symbol>
+<symbol id="m-target" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.6a6.4 6.4 0 1 1 0 12.8 6.4 6.4 0 0 1 0-12.8Z"/><circle fill="currentColor" cx="12" cy="12" r="3.4"/></symbol>
+<symbol id="m-numhunt" viewBox="0 0 24 24"><path fill="currentColor" d="M2.25 20.75v-6.5h5v-5h5v-5h9.5v16.5Z"/></symbol>
+<symbol id="m-symscan" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M1.6 12C4.5 6.9 8 4.5 12 4.5s7.5 2.4 10.4 7.5c-2.9 5.1-6.4 7.5-10.4 7.5S4.5 17.1 1.6 12Zm10-3.4a3.4 3.4 0 1 0 .001 0Z"/><circle fill="currentColor" cx="12" cy="12" r="1.7"/></symbol>
+<symbol id="m-unblock" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM7 5.6h10A1.4 1.4 0 0 1 18.4 7v10a1.4 1.4 0 0 1-1.4 1.4H7A1.4 1.4 0 0 1 5.6 17V7A1.4 1.4 0 0 1 7 5.6Z"/><rect fill="currentColor" x="7.8" y="8.2" width="5.6" height="3" rx=".8"/><rect fill="currentColor" x="14.2" y="12.6" width="2.6" height="4" rx=".8"/></symbol>
+<symbol id="m-sudoku" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4h4a1 1 0 0 1 1 1v6.2H3V6a2 2 0 0 1 2-2Zm5.5 1a1 1 0 0 1 1 1v5.2h-1.5ZM9.5 4h5v7.2h-5Zm6 0H19a2 2 0 0 1 2 2v5.2h-5.5ZM3 12.8h6.5V20H5a2 2 0 0 1-2-2Zm7.5 0h3.8V20h-3.8Zm5 0H21V18a2 2 0 0 1-2 2h-3.5Z"/></symbol>
+<symbol id="m-breaker" viewBox="0 0 24 24"><path fill="currentColor" d="M3 4h5v3H3Zm6.5 0h5v3h-5ZM16 4h5v3h-5ZM3 8.5h5v3H3Zm13 0h5v3h-5Z"/><circle fill="currentColor" cx="12.5" cy="14.6" r="2"/><rect fill="currentColor" x="6" y="18.6" width="12" height="2.6" rx="1.3"/></symbol>
+<symbol id="m-skyline" viewBox="0 0 24 24"><path fill="currentColor" d="M5 17.4h14V21H5Zm1.8-4.1h10.4v3.2H6.8Zm2-4.1h7.4v3.2H8.8ZM11.3 1.8h1.4v2.8h-1.4Z"/><rect fill="currentColor" x="8.2" y="4.4" width="7.6" height="2.9" rx=".5" transform="rotate(-6 12 5.85)"/></symbol>
+<symbol id="m-tripeaks" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M10.2 2.6h3.6A1.2 1.2 0 0 1 15 3.8v9.2a1.2 1.2 0 0 1-1.2 1.2h-3.6A1.2 1.2 0 0 1 9 13V3.8a1.2 1.2 0 0 1 1.2-1.2Zm1.8 3.4-1.7 2.6 1.7 2.6 1.7-2.6Z"/><rect fill="currentColor" x="2" y="9.4" width="5.6" height="11.6" rx="1.2"/><rect fill="currentColor" x="16.4" y="9.4" width="5.6" height="11.6" rx="1.2"/></symbol>
+<symbol id="m-pool" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M10 6.2a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm-2.5 3a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z"/><path fill="currentColor" d="m15.9 7.2 5.4-5.4 1.4 1.4-5.4 5.4Z"/></symbol>
+<symbol id="m-matchup" viewBox="0 0 24 24"><path fill-rule="evenodd" fill="currentColor" d="M7 3.5h10l4.5 5.5L12 21 2.5 9Zm.9 6.2L12 16.6l4.1-6.9Z"/></symbol>
+</defs>
+</svg>
+
+<nav class="nav" aria-label="Sections"><a href="#families">Families</a><a href="#motif">The motif</a><a href="#samples">One game per family</a><a href="#plan">The plan</a><a href="#art">The art pass</a><a href="#questions">Questions</a></nav>
+
+<header class="band" id="families"><div class="wrap">
+<h1>Stage 12: every game its own</h1>
+<p class="lede">83 active games in 11 families, each with a motif, a designed finish, a signature sound slot, named perfect moments, Overcharge where it fits and a v5 tile, built family by family from one template each, the best 20 first. Then the art pass brings every piece of identity art to one premium level before the beta.</p>
+<div class="shelf" id="shelf"></div>
+<p class="note">Counts from main’s registry on 3 Dec 2026 (fa2117ba), 21 games retired. Each family’s motif here is its sample game’s; the other games are in <code>games.md</code>.</p>
+<div class="figs">
+<div class="fig1"><b>83</b><span>active games</span></div>
+<div class="fig1"><b>20</b><span>first, every family</span></div>
+<div class="fig1 g"><b>+20</b><span>games fit Overcharge (3 have it)</span></div>
+<div class="fig1"><b>43</b><span>PRs in five lanes</span></div>
+<div class="fig1"><b>≈117</b><span>session-days, ≈6 weeks in parallel</span></div>
+</div>
+</div></header>
+
+<section class="band" id="motif" style="background:var(--raised)"><div class="wrap">
+<h2>The motif, in ten places</h2>
+<p>Solid set B on a 24 px grid, fills only, in the family colour. Every placement takes an existing icon slot or sits inside a line’s height, so no box grows and no board shrinks. Box Six shown.</p>
+<div class="place" id="place"></div>
+<p class="note">On light pages every family colour is under 3:1 (all eleven, not five): each family gets a deeper ink at 3.4:1 or better, shown in the light rows below. Game screens stay dark in every theme, so the score bug, round title and intro keep the bright colour.</p>
+</div></section>
+
+<section class="band" id="samples"><div class="wrap">
+<h2>One game per family</h2>
+<p>Each card: the designed finish (the round ends on what was achieved, after the score is locked, inside the hold the stage already has), the motif at 24, 20 and 16 px on dark and on a light page, the score bug, the tile today beside its approved v5 version where one exists, and the game’s identity lines.</p>
+<div class="samples" id="cards"></div>
+</div></section>
+
+<section class="band" id="plan" style="background:var(--raised)"><div class="wrap">
+<h2>The plan: five lanes, side by side</h2>
+<p>Lanes share no files, so they run in parallel; the art pass starts at once and sets the length. Every PR is a draft from main with a status note at the top, its checks listed by name, and check-line changes as proposals for Joe.</p>
+<div class="lanes" id="lanes"></div>
+<div class="scroll"><table><thead><tr><th>#</th><th>PR</th><th>What it includes</th><th>Full suite</th><th>Days</th></tr></thead><tbody id="prs"></tbody></table></div>
+<p class="note">Files and checks for every PR are in <code>docs/stage12-game-identity/plan.md</code>. Optional, after the beta: wider Pinball, Wavefront and Blockzone; redesigns of Ball Tracker, Top Bins and Home Run.</p>
+</div></section>
+
+<section class="band" id="art"><div class="wrap">
+<h2>The art pass: a jeweller’s bench, lit in one studio</h2>
+<p>Objects from a jeweller’s and a watchmaker’s bench, on Joulz navy-black. Classy, clean, elegant, orderly, beautiful, magnificent. Premium, never cheap.</p>
+<div class="rules" id="rules"></div>
+<div class="metals" id="metals"></div>
+<h3 style="margin-top:28px">Today’s renders, and what the pass does with each</h3>
+<div class="refs" id="refs"></div>
+<h3 style="margin-top:28px">How it renders: Blender headless, one batch</h3>
+<div class="pipe" id="pipe"></div>
+<h3 style="margin-top:28px">The order</h3>
+<div class="pipe" id="order"></div>
+</div></section>
+
+<section class="band" id="questions" style="background:var(--raised)"><div class="wrap">
+<h2>Questions for Joe</h2>
+<p>Each with one recommendation. Nothing is built until they are answered.</p>
+<div class="qs" id="qs"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Plan only, no app code. Files on branch <code>claude/trusting-turing-fbuu3a</code>: <code>docs/stage12-game-identity/</code> (README with the status note, <code>games.md</code> with all 83 games, <code>plan.md</code>, <code>art-pass.md</code>, <code>questions.md</code>, and this gallery). Finish mock-ups are drawn in HTML for this page; the real ones use each game’s own renderer. Sample scores are illustrative.</p>
+</div></footer>
+
+<script>
+{
+const FAM={word:["Word","--c-word",9,"#367DFF"],number:["Number","--c-number",8,"#1B9552"],speed:["Speed","--c-speed",6,"#E05900"],attention:["Attention","--c-attention",6,"#F700B3"],pattern:["Pattern","--c-pattern",8,"#A959FF"],logic:["Logic","--c-logic",14,"#1F937F"],retro:["Retro","--c-retro",10,"#08909F"],action:["Action","--c-action",6,"#FF2929"],cards:["Cards & Board","--c-cards",5,"#FF1A67"],sports:["Sports","--c-sports",6,"#349532"],strategy:["Strategy","--c-strategy",5,"#7E6EFF"]};
+const HEX={word:"#4D8CFF",number:"#3DDC84",speed:"#FF8A3D",attention:"#FF6BD6",pattern:"#B26BFF",logic:"#2ED3B7",retro:"#36E2F5",action:"#FF4D4D",cards:"#FF5C93",sports:"#4CC24A",strategy:"#8E80FF"};
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const x=[lum(a),lum(b)].sort((p,q)=>q-p);return (x[0]+.05)/(x[1]+.05)};
+const ic=(id,px,cls)=>`<svg class="${cls||""}" width="${px}" height="${px}" aria-hidden="true"><use href="#m-${id}"/></svg>`;
+const S=[
+{f:"word",id:"wordsmith",name:"Nucleus",first:1,moment:"Every tile",fin:"Word wall",oc:"No: a puzzle",slots:"wordsmith.signature · wordsmith.finish",
+ art:`<span class="tag">Finish · Word wall</span><div class="k">14 words</div><div class="ltiles">${[..."CENTRAL"].map(c=>`<span class="lt1">${c}</span>`).join("")}</div><div class="sub">Every tile · 7 letters</div><div>${["TRACE","LANCE","CLEAN","RENTAL","CANTER","LEARNT"].map(w=>`<span class="lt2">${w}</span>`).join("")}</div>`},
+{f:"number",id:"target",name:"Exact",first:1,moment:"Exact",fin:"The sum closes",oc:"No: a puzzle",slots:"target.signature · target.finish",
+ art:`<span class="tag">Finish · The sum closes</span><div class="sub">Target 603</div><div class="eq"><span>75</span><i>×</i><span>8</span><i>+</i><span>3</span><i>=</i><b>603</b></div><div class="k" style="color:var(--gold)">Exact</div><div class="sub">in 0:38 · no tries wasted</div>`},
+{f:"speed",id:"numhunt",name:"Ascend",first:1,moment:"Clean climb",fin:"The trace",oc:"No: a puzzle",slots:"numhunt.signature · numhunt.finish",
+ art:`<span class="tag">Finish · The trace</span><div class="k">24 of 24</div><svg viewBox="0 0 220 90" width="100%" height="90" aria-label="Each tap's time, the fastest marked"><polyline fill="none" stroke="#FF8A3D" stroke-width="2.5" stroke-linejoin="round" points="${[62,48,55,40,44,38,51,36,30,42,35,28,33,26,38,31,24,29,22,27,25,20,24,21].map((v,i)=>`${8+i*8.9},${88-v}`).join(" ")}"/><circle cx="${8+21*8.9}" cy="68" r="5" fill="#E2C07A"/></svg><div class="sub">Fastest tap 0.41 s · clean climb</div>`},
+{f:"attention",id:"symscan",name:"Eagle Eye",first:1,moment:"Eagle eye",fin:"The found",oc:"No: a puzzle",slots:"symscan.signature · symscan.finish",
+ art:`<span class="tag">Finish · The found</span><svg viewBox="0 0 200 150" width="100%" height="150" aria-label="The board with every match ringed">${Array.from({length:20},(_,i)=>{const x=24+(i%5)*38,y=22+Math.floor(i/5)*36,k=(i*7)%4,hit=[1,6,8,12,17].includes(i);const sh=k==0?`<circle cx="${x}" cy="${y}" r="9" fill="#C9D3F0"/>`:k==1?`<rect x="${x-8}" y="${y-8}" width="16" height="16" rx="3" fill="#C9D3F0"/>`:k==2?`<path d="M${x} ${y-10}l10 17h-20Z" fill="#C9D3F0"/>`:`<path d="M${x} ${y-10}l10 10-10 10-10-10Z" fill="#C9D3F0"/>`;return sh+(hit?`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#FF6BD6" stroke-width="3"/>`:"")}).join("")}</svg><div class="k">5 of 5 found</div>`},
+{f:"pattern",id:"unblock",name:"Gridlock",first:1,moment:"On par",fin:"The path lit",oc:"No: a puzzle",slots:"unblock.signature · unblock.finish",v5:"unblock",
+ art:`<span class="tag">Finish · The path lit</span><svg viewBox="0 0 160 140" width="100%" height="140" aria-label="The board with the gold car leaving by the exit"><rect x="10" y="6" width="128" height="128" rx="10" fill="#1A1530" stroke="#3A2F63" stroke-width="2"/><rect x="138" y="48" width="18" height="22" fill="#1A1530"/><rect x="18" y="16" width="20" height="40" rx="5" fill="#6C5CA8"/><rect x="60" y="14" width="40" height="18" rx="5" fill="#8473C9"/><rect x="104" y="80" width="20" height="44" rx="5" fill="#6C5CA8"/><rect x="40" y="94" width="42" height="18" rx="5" fill="#8473C9"/><path d="M50 59h88" stroke="#E2C07A" stroke-width="2" stroke-dasharray="3 5" opacity=".7"/><rect x="104" y="50" width="44" height="18" rx="5" fill="#D9B86A"/></svg><div class="k">On par</div><div class="sub">14 moves · 0:44</div>`},
+{f:"logic",id:"sudoku",name:"Box Six",first:1,moment:"No pencil",fin:"The grid closes",oc:"No: a puzzle",slots:"sudoku.signature · sudoku.finish",v5:"sudoku",
+ art:`<span class="tag">Finish · The grid closes</span><svg viewBox="0 0 150 150" width="150" height="150" aria-label="The solved grid with its boxes ruled in gold">${(()=>{const g=["123456","456123","231564","564231","312645","645312"];let o=`<rect x="3" y="3" width="144" height="144" rx="6" fill="#E9EEF5"/>`;g.forEach((r,y)=>[...r].forEach((d,x)=>{o+=`<text x="${15+x*24}" y="${21+y*24}" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="14" fill="#14324A">${d}</text>`}));for(let i=1;i<6;i++){o+=`<path d="M${3+i*24} 3v144M3 ${3+i*24}h144" stroke="#B9C7D6" stroke-width="1"/>`}o+=`<path d="M75 3v144M3 51h144M3 99h144" stroke="#E2C07A" stroke-width="3"/><rect x="3" y="3" width="144" height="144" rx="6" fill="none" stroke="#E2C07A" stroke-width="3"/>`;return o})()}</svg><div class="k">Solved in 1:12</div><div class="sub">No pencil · no mistakes</div>`},
+{f:"retro",id:"breaker",name:"Breaker",first:1,moment:"Wall cleared",fin:"Run banked",oc:"Done (brkRev 14)",slots:"breaker.signature · breaker.finish",v5:"breaker",
+ art:`<span class="tag">Finish · Run banked</span><div class="marq"><div class="big pix">WALL CLEARED</div><div class="ln"><span>BRICKS</span><span>84</span></div><div class="ln"><span>OVERCHARGE</span><span>12</span></div><div class="ln"><span>TIME LEFT</span><span>0:21</span></div></div><div class="sub">Pixel lettering only inside the game’s art; never “GAME OVER”</div>`},
+{f:"action",id:"skyline",name:"High Rise",first:1,moment:"Perfect drop",fin:"The plaque",oc:"Done (skylineRev 13)",slots:"skyline.signature · skyline.finish",v5:"skyline",
+ art:`<span class="tag">Finish · The plaque</span><svg viewBox="0 0 220 120" width="100%" height="120" aria-hidden="true"><path d="M0 120V84h18V70h14v20h12V60h16v30h10V76h18v44Z" fill="#2A1820"/><path d="M150 120V88h14V66h18v24h12V80h26v40Z" fill="#2A1820"/><g fill="#5B2E36">${Array.from({length:9},(_,i)=>`<rect x="${92-(i%2)*3}" y="${112-i*11}" width="38" height="10" rx="1.5"/>`).join("")}</g><rect x="89" y="10" width="38" height="10" rx="1.5" fill="#FF8A7A"/></svg><div class="plaque"><b>41 floors</b><span>12 perfect drops</span></div>`},
+{f:"cards",id:"tripeaks",name:"Summit",first:1,moment:"Run of ten",fin:"The table squared",oc:"Yes (new stamp)",slots:"tripeaks.signature · tripeaks.finish",
+ art:`<span class="tag">Finish · The table squared</span><svg viewBox="0 0 220 120" width="100%" height="120" aria-label="The run of ten fanned out">${["A","2","3","4","5","6","7","8","9","10"].map((r,i)=>{const a=-36+i*8,red=i%2;return `<g transform="rotate(${a} 110 190)"><rect x="96" y="38" width="28" height="40" rx="4" fill="#FBFAF6" stroke="#C8C2B4"/><text x="100" y="52" font-family="Archivo" font-weight="800" font-size="11" fill="${red?"#C0263D":"#151A26"}">${r}</text></g>`}).join("")}</svg><div class="k">Run of 10</div><div class="sub">28 of 28 cleared</div>`},
+{f:"sports",id:"pool",name:"Cue Ball",first:1,moment:"Clearance",fin:"The scoreboard",oc:"No: sparse pots",slots:"pool.signature · pool.finish",v5:"pool",
+ art:`<span class="tag">Finish · The scoreboard</span><div class="board"><div><span>Your balls potted</span><span>7 of 7</span></div><div><span>Fouls</span><span>0</span></div><div><span>Longest pot</span><span>2.1 m</span></div><div><span>Clearance</span><span>0:58</span></div></div><div class="sub">The rack fills ball by ball above the board</div>`},
+{f:"strategy",id:"matchup",name:"Gemstone",first:1,moment:"Cascade",fin:"Board at rest",oc:"Done (matchupRev 15)",slots:"matchup.signature · matchup.finish",
+ art:`<span class="tag">Finish · Board at rest</span><svg viewBox="0 0 150 120" width="150" height="120" aria-label="The board settling">${Array.from({length:30},(_,i)=>{const x=13+(i%6)*25,y=12+Math.floor(i/6)*24,c=["#E24B5B","#3FA6F2","#57D38C","#F2C14E","#B07BF0","#F28A3C"][(i*5+Math.floor(i/6))%6];return `<path d="M${x} ${y-9}l9 9-9 9-9-9Z" fill="${c}"/><path d="M${x} ${y-9}l9 9h-9Z" fill="#fff" opacity=".28"/>`}).join("")}</svg><div class="k">Goals 6 of 6</div><div class="sub">312 gems · 4 treasures</div>`}
+];
+const shelf=document.getElementById("shelf");
+shelf.innerHTML=S.map(s=>{const f=FAM[s.f];return `<div class="lane" style="--fc:var(${f[1]})">${ic(s.id,44)}<span class="fam">${f[0]}</span><span class="n">${f[2]}</span><span class="ex">${s.name}</span></div>`}).join("");
+const P=[
+["Score bug","dark",`${ic("sudoku",16,"m")}<span><span class="t">Box Six</span><br><span class="s">Round 2 of 6</span></span><span class="r">148</span>`],
+["Round title","dark",`${ic("sudoku",24,"m")}<span><span class="t">Round 2</span><br><span class="s">Box Six</span></span>`],
+["Intro","dark",`${ic("sudoku",24,"m")}<span><span class="t">Box Six</span><br><span class="s">Logic · 90 s</span></span>`],
+["Reveal header","dark",`${ic("sudoku",20,"m")}<span class="t">Answer and solution</span>`],
+["Standings","dark",`<span class="s">2</span><span class="disc" style="background:#8A65F0">J</span><span class="t">Jo</span>${ic("sudoku",16,"m")}<span class="r">598</span>`],
+["Round results","light",`${ic("sudoku",20,"m")}<span><span class="t">Round 2 · Box Six</span><br><span class="s">You 148 · 2nd of 6</span></span>`],
+["Game page","light",`${ic("sudoku",24,"m")}<span><span class="t">Box Six</span><br><span class="s">Best 186 · ★★</span></span>`],
+["Share card","dark",`<span><span class="t">I came 2nd</span><br><span class="s">Rounds</span></span><span style="margin-left:auto;display:flex;gap:6px">${["wordsmith","sudoku","breaker","pool"].map((id,i)=>`<svg width="18" height="18" style="color:${["#4D8CFF","#2ED3B7","#36E2F5","#4CC24A"][i]}"><use href="#m-${id}"/></svg>`).join("")}</span>`],
+["Daily strip","light",`<span class="s">Today</span>${["sudoku","target","symscan"].map((id,i)=>`<svg width="20" height="20" style="color:${["#1F937F","#1B9552","#F700B3"][i]}"><use href="#m-${id}"/></svg>`).join("")}<span class="r" style="font-size:14px">Play</span>`],
+["Home’s featured game","dark",`${ic("sudoku",24,"m")}<span><span class="t">Game of the day</span><br><span class="s">Box Six</span></span>`]];
+document.getElementById("place").innerHTML=P.map(p=>`<div class="pl"><span class="lab">${p[0]}${p[1]==="light"?" · light page":""}</span><div class="mini ${p[1]==="light"?"lt":""}">${p[2]}</div></div>`).join("");
+document.getElementById("cards").innerHTML=S.map(s=>{const f=FAM[s.f],hx=HEX[s.f];const dk=cr(hx,"#06080F").toFixed(1),lt=cr(f[3],"#F3F4F8").toFixed(1),old=cr(hx,"#F3F4F8").toFixed(1);
+return `<article class="card" style="--fc:var(${f[1]});--fi:${f[3]}"><div class="card-h">${ic(s.id,28)}<div><h3>${s.name}</h3><span class="fam">${f[0]}${s.first?" · first 20":""}</span></div></div>
+<div class="card-b"><div class="fin">${s.art}</div><div class="side">
+<div class="row"><div class="sizes">${ic(s.id,24)}${ic(s.id,20)}${ic(s.id,16)}<span class="cr">${dk}:1</span></div><div class="sizes lt">${ic(s.id,24)}${ic(s.id,20)}${ic(s.id,16)}<span class="cr">${lt}:1 (was ${old})</span></div></div>
+<div class="bug"><div class="bug-r">${ic(s.id,16)}<span class="nm">${s.name}</span><span class="rd">Round 2 of 6</span><span class="sc">148</span></div><div class="bug-bar"><i></i></div></div>
+<div class="tiles2"><figure><img src="img/tiles/${s.id}.webp" alt="${s.name} tile today"><figcaption>Today</figcaption></figure>${s.v5?`<figure><img src="img/v5/${s.v5}.webp" alt="${s.name} approved v5 tile"><figcaption>v5, approved</figcaption></figure>`:`<figure><div class="plan5">v5 in T1</div><figcaption>To draw</figcaption></figure>`}</div>
+<dl><dt>Perfect moment</dt><dd>${s.moment}</dd><dt>Finish</dt><dd>${s.fin}</dd><dt>Overcharge</dt><dd class="${/^Yes|^Done/.test(s.oc)?"yes":""}">${s.oc}</dd><dt>Sound slots</dt><dd><code>${s.slots}</code></dd></dl>
+</div></div></article>`}).join("");
+const L=[["A · motifs, identity kit, puzzles",26.5],["B · arcade identity",21],["C · Overcharge",16.5],["D · tiles and Joe’s game notes",24.5],["E · the art pass",28.5,1]];
+document.getElementById("lanes").innerHTML=L.map(l=>`<div class="ln1 ${l[2]?"e":""}"><span>${l[0]}</span><div class="bar"><i style="width:${l[1]/28.5*100}%"></i></div><b>${l[1]} d</b></div>`).join("");
+const R=[["Part 1: foundations"],["1","Motifs: the system and the first 20","GameMotif, the build, 11 light inks, the ten placements; game-motifs-check","yes",3],["2","Motifs: the other 63","Family by family; the check covers every active game","yes",2],["3","The identity kit","GAME_IDENTITY for 83, eleven finish templates, moments.ts, the feel table, 166 silent sound slots; game-identity-check","yes",3],
+["Wave A: the first 20"],["4","Retro A","Breaker, Meteor, Blockzone","yes",2.5],["5","Action A","High Rise, Orbit","yes",2],["6","Strategy A and Cards A","Gemstone, Coral Pop, Summit, Free Cell","yes",3],["7","Sports A","Apex, Cue Ball","yes",2],["8a","Puzzles A: Word, Number, Speed","Nucleus, Strikeout, Exact, Ascend, Pull!","yes",2.5],["8b","Puzzles A: Attention, Pattern, Logic","Eagle Eye, Gridlock, Box Six, Minefield","yes",2],
+["Wave B: the other 63"],["9","Retro B","7 games","yes",3.5],["10","Action B","4 games","yes",2.5],["11","Strategy B and Cards B","6 games","yes",3],["12","Sports B","4 games","yes",2.5],["13a","Word B","7 games","yes",2.5],["13b","Number B","7 games","yes",2.5],["14","Speed B and Attention B","9 games","yes",3],["15a","Pattern B","7 games","yes",2.5],["15b","Logic B","12 games","yes",3.5],
+["Overcharge: new stamps, each with its check-line proposal"],["O5","Retro A","Meteor, Blockzone, Hover, Fission, Wavefront","yes",4],["O6","Retro B","Pinball, Rally, Tempo, Spacewalk","yes",3.5],["O7","Action and Strategy","Moon Climb, Iron Wall, Orbit, Coral Pop, Ball Tracker","yes",4.5],["O8","Cards","Mahjong, Summit, Thirteen","yes",2.5],["O9","Speed engine games","Pull!, Bonk","yes",2],
+["The v5 tiles"],["T1","Pipeline, frame, first 20","Game-art layers → one Blender light script → 208 px and small crops; GameTile’s live frame","yes",4],["T2","Word, Number, Speed, Attention","23 tiles","yes",3],["T3","Pattern, Logic","19 tiles","yes",3],["T4","Retro, Action, Cards, Sports, Strategy","21 tiles","yes",3],
+["Joe’s game notes"],["N1","Retro edges, Tempo’s notes","Each world continued past the board; the beat note re-levelled","yes",2],["N2","Orbit’s unexplained crash","Diagnose every run end’s cause, then fix the look (a stamp only if the sim misjudges)","yes",2],["N3","Roofbound","No star lines; Captain’s eight-frame run from the A2 rig","yes",2],["N4","Coral Pop and Gemstone","Bubbles’ light back, brighter reef; sharper gems, cleaner grid","yes",1.5],["N5","Iron Wall’s background","Dunes, a ruined fort line, distant walls, all off the road","yes",1.5],["N6","Apex’s car","A Blender sprite sheet, 24 yaw × 3 steer, on the car’s box","yes",2.5],
+["Part 2: the art pass"],["A1","The studio, locked","Style sheet 3, the material library, one manifest and runner","no",2],["A2","Captain Joulz, one rig","Ready, win, run cycle, dance, victory","yes",2.5],["A3","Frames and the nameplate strip","25 frames, the strip","yes",4],["A4","Pins","54 badges, navy enamel, metal by rarity","yes",2.5],["A5","Tier card arts","7","yes",2],["A6","Card arts","14, with Diamond Plate, Frost and Aurora redrawn","yes",4],["A7","Portrait versions","11","yes",2.5],["A8","Avatars × finishes","224 renders and 10 gem swatches","yes",3],["A9","Podium, trophies, emblems","One light; the podium scene","yes",2],["A10","Everything else still flat","Emotes, celebrations, tile styles; shop and look pictures re-shot","yes",4]];
+document.getElementById("prs").innerHTML=R.map(r=>r.length===1?`<tr class="grp"><td colspan="5">${r[0]}</td></tr>`:`<tr><td class="id">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]==="yes"?"Yes":"No"}</td><td class="num">${r[4]}</td></tr>`).join("");
+const RU=[["One studio","One rig (soft key top left, cool rim, warm low fill), one camera rule (orthographic over the box the app draws), one material library. Nothing is lit differently from its neighbour."],["Real materials, few","Champagne and white gold, steel, bronze, black nickel, platinum, one navy enamel, black lacquer, cut glass. Wear and engraving in roughness and bump; never a flat colour or a plastic sheen."],["Modelled from the real thing","A pin is die-struck, a frame cast or machined, a trophy stands on a plinth. No lone blobs or arbitrary shapes."],["Calm at rest","No sparkles, glints, glitter, flares, confetti or rainbow. Light comes from the material. Slow motion only on prestige items, off under Reduce Motion."],["Order","Centred, symmetric where the object is, one margin, one weight of contact shadow, one accent a piece."],["Read at every size","Judged first at its smallest use (a 36 px pin, the 40 px strip, a 56 px avatar); a small master where a large one blurs."],["Rarity unmistakable","Everyday: one material done well. Special: two materials, a scene. Prestige: an event, precious materials, its own motif."],["Names always read","Nothing bright under a name; the card’s name side darkened gently; the strip’s veil."]];
+document.getElementById("rules").innerHTML=RU.map(r=>`<div class="rule"><b>${r[0]}</b><p>${r[1]}</p></div>`).join("");
+const M=[["Champagne gold","radial-gradient(circle at 35% 30%,#FFF1CC,#E2C07A 45%,#9A7633)"],["White gold","radial-gradient(circle at 35% 30%,#FFFFFF,#E6E1D6 45%,#A49C8C)"],["Steel","radial-gradient(circle at 35% 30%,#FFFFFF,#B9C1CF 45%,#5E6778)"],["Bronze","radial-gradient(circle at 35% 30%,#FFD9B0,#C0814A 45%,#6E4021)"],["Black nickel","radial-gradient(circle at 35% 30%,#9AA3B5,#3A4050 45%,#12151C)"],["Platinum","radial-gradient(circle at 35% 30%,#FFFFFF,#DDE3EC 45%,#8E97A8)"],["Navy enamel","radial-gradient(circle at 35% 30%,#3B4B7A,#16204A 50%,#0A0F24)"]];
+document.getElementById("metals").innerHTML=M.map(m=>`<span class="sw"><i style="background:${m[1]}"></i>${m[0]}</span>`).join("");
+const F=[["badge-flawless","Pin, round (skill)","Re-render: navy enamel, metal rim","pass"],["badge-hot-streak","Pin, hexagon (streak)","Re-render: navy enamel","pass"],["badge-first-win","Pin, shield (competition)","Re-render: navy enamel","pass"],["badge-first-star","Pin, star (collection)","Re-render: navy enamel","pass"],["emblems-lightning","Tier emblem","Keep; one-light pass","keep"],["trophies-gold","Trophy","Keep; one-light pass","keep"],["captain-win","Captain Joulz","From one rig; add run, dance, victory","pass"],["podium-1","Podium block","The scene for stage 8’s reveal","pass"],["redrawn-card-art.diamond-plate","Card art: Diamond Plate","Redraw: tread plate, raking light, no glints","redo",1],["redrawn-card-art.frost","Card art: Frost","Redraw: etched ice fern on frosted glass","redo",1]];
+document.getElementById("refs").innerHTML=F.map(r=>`<div class="ref"><div class="pic ${r[4]?"wide":""}"><img src="img/art/${r[0]}.webp" alt="${r[1]} today"></div><b>${r[1]}</b><span class="v ${r[3]}">${r[2]}</span></div>`).join("")+`<div class="ref"><div class="pic"><span style="font-size:13px;color:var(--text3);padding:10px;text-align:center">Flat today, never rendered</span></div><b>Card art: Aurora</b><span class="v redo">Redraw: one green-to-teal curtain over a dark ridge, no rainbow</span></div>`;
+const PI=[["Approved geometry","SVG outlines, CAPTAIN_POSES, Archivo static",0],["studio.py","The rig and the material library, once",1],["Builders","badge, frame, card_arts, avatar, trophy, captain_rig",0],["render_all.py","Manifest-driven, fixed seeds, Cycles + OIDN; --check by hash",1],["Contact sheet","36 / 56 / 96 / 168 px, dark and light, beside today",0],["Joe approves","One group at a time",1],["Publish","public/identity/…webp + *.data.ts; today’s art the fallback",0]];
+document.getElementById("pipe").innerHTML=PI.map(p=>`<div class="st ${p[2]?"gold":""}"><b>${p[0]}</b><span>${p[1]}</span></div>`).join("");
+const O=[["A1","Studio"],["A2","Captain rig"],["A3","Frames, strip"],["A4","Pins"],["A5–A7","Card arts"],["A8","Avatars × finishes"],["A9","Podium, trophies"],["A10","The rest, then shop pictures"]];
+document.getElementById("order").innerHTML=O.map((o,i)=>`<div class="st ${i===0?"gold":""}"><b>${o[0]}</b><span>${o[1]}</span></div>`).join("");
+const Q=[["The first 20","Nucleus, Strikeout, Exact, Ascend, Pull!, Eagle Eye, Gridlock, Box Six, Minefield, Breaker, Meteor, Blockzone, High Rise, Orbit, Summit, Free Cell, Apex, Cue Ball, Gemstone, Coral Pop.","Approve as listed: every family at least once, reusing the pilots, Overcharge games and v5 tiles."],
+["Motif colours on light pages","All eleven family colours are under 3:1 on the light page (not five).","A deeper ink per family on light pages only, 3.4:1 or better; bright colours everywhere else."],
+["Mixed Signals’ mock-up motif","It is a retired game.","Drop it; Strikeout takes its place in the first batch."],
+["Perfect-moment names","Drafts for all 83 are in games.md.","Approve them as a starting set; each family PR shows them in place for your final word."],
+["Hit-stop on perfect moments","Your 29 Nov rule holds the picture only at the run’s end.","Keep it: perfect moments get the callout, particles and sound, never a hold."],
+["The finish in rooms","It must never lengthen a round.","Only inside each stage’s existing hold (1.6 s at most), the answer already sent; a tap skips."],
+["Overcharge’s reach","20 more games fit.","Yes for Retro (9), Moon Climb, Iron Wall, Orbit, Coral Pop, Ball Tracker, Mahjong, Summit, Thirteen, Pull! and Bonk; no for Minefield (it rewards rushing a thinking game) and the discrete or time-based games."],
+["Overcharge at levels, rated play, the Daily","Breaker’s is dealt at every level.","Every level; rated play and the Daily at Normal, the window the same for everyone."],
+["The tile pipeline","The brief says the game’s own art; you asked for one Blender script.","Both: the v5 harness exports each tile’s layers from the game’s own art, one Blender script lights all 83 the same way."],
+["Signature sounds","166 slots.","Silent until you record them, except where a moment already played a library sound."],
+["Apex’s car and skins-default-check","A redrawn car changes frames that check pins.","A new pinned fixture for the new car, the old one kept, with your approval in that PR."],
+["Roofbound’s run","You asked for a real running animation.","Eight rendered frames from the Captain rig at the shipped size, inside the runner’s box, still under reduced motion."],
+["Orbit’s crash","Two rules end a flight with nothing hit: the lost flight and the off-view box.","Diagnose first; fix the look with no stamp (“Out of reach”, the rocket drifting off); a stamp only if the sim misjudges."],
+["Retro edges","The old filled-in bottom and sides.","Each game’s own world continued past the board, quiet and still, as the Action games do."],
+["The optional items","Wider boards; three redesigns.","After the beta, each as its own stage."],
+["The art pass’s scope","Emotes, celebrations, tile styles, the accessory, the special edition, shop and look pictures.","Include them all (A10), so nothing flat reaches the beta."],
+["Avatar finishes","Tint pass or whole render.","Whole renders, 32 × 7: a finish is a material."],
+["Pins","Stage 6 set one navy enamel; the live pins have enamel by rarity.","Re-render all 54 to stage 6’s rule."],
+["Diamond Plate, Frost, Aurora","They need redraws.","Tread plate under a raking light; an etched ice fern on frosted glass; one green-to-teal curtain over a dark ridge."],
+["Where the plan lives","You asked for no PR to main.","Keep it on this branch until you approve; each build PR then opens as a draft from main."]];
+document.getElementById("qs").innerHTML=Q.map(q=>`<div class="q"><h3>${q[0]}</h3><p>${q[1]}</p><p class="rec"><b>Recommendation:</b> ${q[2]}</p></div>`).join("");
+}
+</script>
+</body>
+</html>
