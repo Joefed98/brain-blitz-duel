@@ -2176,6 +2176,15 @@ outside the repo.
   `20261201100000_leaderboard_around.sql`, read-only, service role only; **not applied until merged**); with no row of
   your own, or no such read, the board opens at the top. leaderboards-around-check (PostgreSQL, shard `e`),
   leaderboards-around-ui-check (happy-dom), screens `scripts/screens/leaderboards-s7.ts`.
+- **Daily boards open on you** (Stage 7 PR 2, 3 Dec 2026, `docs/leaderboards.md` "The Daily board, opened on you"; no
+  gameplay, scoring, stamp or deal change): chips Friends, Top 100, Around you (`DAILY_VIEWS`); a placed player opens
+  on Around you (5 above, 5 below, the gap, the small top 3, "1,412th of 7,318 · top 20%"), otherwise the Top 100 as
+  before; a headed Place / Player / Score / Time column over every Daily list (`ColumnHead`); yesterday's winner for 24
+  hours after their board froze (`YesterdayStrip`; joint winners named, a hidden winner "Hidden player").
+  `dailyAroundBoardFn` → `public.daily_board_around` and `public.daily_board_yesterday` (migration
+  `20261203100000_daily_board_around.sql`, read-only, service role only; **not applied until merged**).
+  leaderboards-daily-around-check (PostgreSQL, shard `e`), leaderboards-daily-around-ui-check (happy-dom), screens
+  `scripts/screens/leaderboards-s7-daily.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards

@@ -64,6 +64,37 @@ Plan and gallery approved by Joe on 30 Nov 2026 (https://claude.ai/artifact/LEp5
   leaderboards-around-ui-check (happy-dom); the screens in `scripts/screens/leaderboards-s7.ts` (theme-check,
   no-wrap-check, dark and light at every size).
 
+## The Daily board, opened on you (Stage 7, PR 2, 3 Dec 2026)
+
+Plan and gallery approved by Joe on 30 Nov 2026 (the gallery's "Daily board: time column and yesterday's winner").
+
+- **Three views, in the order Friends, Top 100, Around you** (`DAILY_VIEWS`). The board opens on **Around you** once
+  you're placed: your row with 5 above and 5 below on the whole board (not cut at 100), the board's small top 3, and
+  over the rows "1,412th of 7,318 · top 20%" with the day's status ("Closes at midnight", "Final"). Your row says the
+  gap: "4 to pass 1,410th" (the place above's score less yours, plus one, so a level score with a faster time is passed
+  by one point; a place you share isn't one to pass; none at 1st). With no counted row of your own (a guest, a new
+  account, not played or not finished), or a server without this migration, it opens on the Top 100 as before. Only a
+  tap on a chip chooses a view; a new kind or day opens on you again. Around you chosen with no row says so and stays.
+- **A headed Time column**: Place, Player, Score, Time (time used, the tie-break) over every Daily list, the score
+  then the time in fixed columns (`ColumnHead`, `timeLast` on `BoardList`, `showTime` on the slim rows). The rows are
+  PR 1's slim rows (stage 6's `PlayerDisc`) on Around you and the existing rows on the Top 100 and Friends.
+- **Yesterday's winner** sits at the top of the board (every view) for 24 hours after their board froze (frozen 30
+  minutes after its day closed, so about 00:30 to 00:30 UK time): the winner's chip, "Yesterday's winner", their name,
+  score and date; a tap opens their card. A tie on score and time shares 1st: "Yesterday's joint winners" names each
+  (up to 3, in board order); a tie on score alone goes to the faster time as always. A hidden player is "Hidden player"
+  on a plain disc, opening nothing; never their name. Never before the board is final.
+- **Server**: `dailyAroundBoardFn` → `dailyAroundBoard` (`leaderboards.server.ts`) → `readDailyAround` →
+  `public.daily_board_around`; yesterday through `readDailyYesterday` → `public.daily_board_yesterday`, added to both
+  the Daily's answers (`yesterday`; a failed read is no strip, never a failed board). Both functions are read-only
+  (STABLE), service role only, over the stored boards (`daily_boards`, `daily_board_entries`): no table, column or row
+  added, and `daily_board_page` unchanged (`supabase/migrations/20261203100000_daily_board_around.sql`). Yesterday's
+  winner is row 1 of yesterday's frozen board. Privacy, cards and ids exactly as the top 100 (`row_json`,
+  `nameplatesFor`, ids removed before the page leaves the server); the opened-on-you read records `daily_board_viewed`.
+- **Checks**: leaderboards-daily-around-check (PostgreSQL, shard `e`: the window, ties, the gap, the board's rules,
+  privacy, yesterday's 24 hours to the second, joint and hidden winners, refusals, rights, events, agreement with the
+  top 100) and leaderboards-daily-around-ui-check (happy-dom); the screens in `scripts/screens/leaderboards-s7-daily.ts`
+  (theme-check, no-wrap-check, dark and light at every size).
+
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)
 
 A player's card, avatar and frame show wherever they appear:
