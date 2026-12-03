@@ -9,8 +9,11 @@
 - **Also done:** PR 10.1 (Home: today's three, with the jigsaw art), draft
   https://github.com/Joefed98/brain-blitz-duel/pull/561, with Joe's approved `celebrations-off.json` "home" re-record and
   his colour exceptions in DESIGN.md. Joe answered questions 21–23 (below).
-- **Next:** on hold until Joe says to carry on. 10.1 merges together with 10.2; #561 stays a draft and 10.2 is not
-  started yet.
+- **Also done:** PR 10.2 (Home: the adaptive hero), draft https://github.com/Joefed98/brain-blitz-duel/pull/565, built on
+  #561 with main 0ef76c11 merged in. It proposes two check and fixture changes for Joe (app-shell-check's
+  game-of-the-day lines; `celebrations-off.json` "home"), not applied.
+- **Next:** Joe's answer on #565's proposals; then 10.1 and 10.2 go to the merge captain together. Stop until Joe says
+  carry on.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
