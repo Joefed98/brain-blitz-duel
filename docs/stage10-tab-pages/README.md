@@ -6,8 +6,11 @@
   recommendations as written (some may change in tuning week) with seven changes, now drawn in the gallery:
   https://claude.ai/artifact/PJUgdLRR5HpZbezvw9Tu1V (same link as version 1). Its source is `gallery.html`, built by
   `build_gallery.py` (`python3 -I docs/stage10-tab-pages/build_gallery.py`; art in `assets/`). No app code here.
-- **Next:** PR 10.1 (Home: today's three, with the jigsaw art) on its own branch from main, as a draft. Joe answers
-  the three new questions (21–23) in the gallery.
+- **Also done:** PR 10.1 (Home: today's three, with the jigsaw art), draft
+  https://github.com/Joefed98/brain-blitz-duel/pull/561, with Joe's approved `celebrations-off.json` "home" re-record and
+  his colour exceptions in DESIGN.md. Joe answered questions 21–23 (below).
+- **Next:** on hold until Joe says to carry on. 10.1 merges together with 10.2; #561 stays a draft and 10.2 is not
+  started yet.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
@@ -30,7 +33,8 @@
 6. **Brain profile:** both the radar (the filled shape with its faint gold outline, each point in its family colour,
    the UK median dashed) and the compare bars (each in its family colour, the median a fine tick).
 7. **Full suite:** only PRs that change migrations, or the logic of accounts, ratings or payments: 10.1 (its server
-   read), 10.6 and 10.7. Every other PR goes through the merge captain's quick side.
+   read), 10.6, 10.7, and 10.8 once question 21 made every shelf item buyable. Every other PR goes through the merge
+   captain's quick side.
 
 ## Scope (Joe's decisions)
 
@@ -62,22 +66,24 @@ light, plus a computer view.
 | 10.5 | You: card, cabinet, badges, stars by game | Quick side |
 | 10.6 | You: the brain profile, radar and bars (hourly median snapshot) | Yes (migration) |
 | 10.7 | Home: the rival line | Yes (migration, accounts and privacy) |
-| 10.8 | Shop: the bulked-out front and try-on (podium tab after stage 8 PR 3) | Quick side; Yes if question 21 makes every item buyable any day (the purchase rule) |
+| 10.8 | Shop: the bulked-out front and try-on (podium tab after stage 8 PR 3); every shelf item buyable any day | Yes (the purchase rule, question 21) |
 | 10.9 | Games: the game page as a poster, with the category wash (waits for stage 12) | Quick side |
-| 10.10 | Docs (CLAUDE.md; DESIGN.md section 8 with Joe's colour exceptions) | Quick side |
+| 10.10 | Docs (CLAUDE.md; DESIGN.md section 8's tab-page patterns; the colour exceptions are already in DESIGN.md through #561) | Quick side |
 
 New checks: home-today-check, home-hero-check, games-moods-check, compete-strip-check, you-page-check,
 brain-profile-check, rival-line-check, shop-tryon-check, game-page-poster-check. Existing checks kept green:
 play-tab-shift-check, transitions-check, leaderboards-ui-check, player-card-check, shop-check (one added section),
 theme-check and no-wrap-check. The gallery's table lists files and checks per PR.
 
-## New questions (version 2)
+## Joe's answers to the version 2 questions (3 Dec 2026)
 
-21. The Shop's shelves show all 44 items: buyable any day, or only Today's four? Recommended: any day from its shelf
-    (Today stays the featured four, the set its week); 10.8 then needs the full suite.
-22. The Tournaments section while tournaments are off: one calm card plus any scheduled public game (recommended).
-23. Record Joe's colour exceptions (brain profile, Featured's glow, the poster's wash, the tier wash) in DESIGN.md as
-    named exceptions in PR 10.10 (recommended).
+21. Every shelf item is buyable any day for the beta (Today stays the featured four, the set its week). PR 10.8 goes
+    through the full suite.
+22. While tournaments are off, the Tournaments section keeps the one calm "open soon" card (plus any scheduled public
+    game).
+23. Joe's colour exceptions are recorded in DESIGN.md section 2 ("Category and player colours"), added in #561.
+
+Anything else that changes a check line or fixture goes to Joe first, with the exact before and after.
 
 ## Depends on other stages
 
