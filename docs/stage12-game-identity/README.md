@@ -5,7 +5,10 @@
 >   step 1, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before the
 >   beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README; step 3, the gallery's plan,
 >   art and questions sections updated at the same link (https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp).
-> - **Next:** the planning chat's go-ahead for PR 1, T1, N2 and A1 (the four sessions' first PRs), each a draft from main.
+> - **S3 started (3 Dec, from main 0ef76c11):** N2 diagnosed, nothing changed yet. Belts on today's view are drawn without the
+>   camera's sideways shift (`drawBelt(…, cam.y, …)`), so the rocks show in the wrong place and the real belt is
+>   undrawn; lost flights and the rare figure-eight crossing tap also say CRASHED with nothing hit. Frames in `n2-diagnosis/`.
+> - **Next:** Joe's go-ahead on N2's fix (display only, no stamp), then O1–O4. S1, S2 and S4 wait.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
