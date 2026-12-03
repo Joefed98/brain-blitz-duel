@@ -44,3 +44,16 @@ export function winnerRevealMsFor(
 ): number {
   return winnerScene(players, results, roundCount, mode).ms;
 }
+
+/**
+ * The scene's haptics (Joe, 30 Nov 2026): every phone a light tick as 3rd lands (rooms of three or more) and as each
+ * name drops; the winner's phone `celebrate` alone as their own name drops (no tick with it). Nothing for the bottom
+ * rows. In time order.
+ */
+export function sceneHapticPlan(plan: ScenePlan, winner: boolean): { at: number; pattern: "tick" | "celebrate" }[] {
+  const out: { at: number; pattern: "tick" | "celebrate" }[] = [];
+  if (!plan.two) out.push({ at: plan.third + 340, pattern: "tick" });
+  out.push({ at: plan.winnerName, pattern: winner ? "celebrate" : "tick" });
+  out.push({ at: plan.secondName, pattern: "tick" });
+  return out;
+}

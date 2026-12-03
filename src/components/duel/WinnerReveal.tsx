@@ -12,6 +12,7 @@ import { playSound, playVoice, stopMusicExcept, stopSound } from "@/lib/sound";
 import { prefersReducedMotion } from "@/lib/motion";
 import { RoomMomentFx } from "./RoomMomentFx";
 import { haptic } from "@/lib/haptics";
+import { sceneHapticPlan } from "@/lib/duel/winnerScene";
 import { useShowPrepareOn } from "@/components/moments/show";
 import { WinnerSceneView, sceneSkipped, type WinnerSceneProps } from "@/components/moments/show/WinnerScene";
 
@@ -47,16 +48,15 @@ function useSceneHaptics(startedAt: number, scene: WinnerSceneProps | null) {
   const winner = !!scene && scene.rows[0]?.slot === scene.mySlot;
   useEffect(() => {
     if (!plan) return;
-    const landings: { at: number; pattern: "tick" | "celebrate" }[] = [];
-    if (!plan.two) landings.push({ at: plan.third + 340, pattern: "tick" });
-    landings.push({ at: plan.winnerName, pattern: winner ? "celebrate" : "tick" });
-    landings.push({ at: plan.secondName, pattern: "tick" });
+    const landings = sceneHapticPlan(plan, winner);
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (const { at, pattern } of landings) {
       const wait = startedAt + at - serverNow();
       if (wait < 0) continue;
       timers.push(setTimeout(() => {
-        if (!sceneSkipped(startedAt)) haptic(pattern);
+        if (sceneSkipped(startedAt)) return;
+        if (pattern === "celebrate") haptic("celebrate");
+        else haptic("tick");
       }, wait));
     }
     return () => timers.forEach(clearTimeout);
