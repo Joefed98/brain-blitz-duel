@@ -125,6 +125,7 @@ import {
   hasContinued,
   isContinuePhase,
   waitedOn,
+  FINAL_SCORES_IN_MS,
 } from "@/lib/duel/roomFlow";
 import {
   duelOutcome,
@@ -186,8 +187,9 @@ import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/Pod
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
 import { dealClaimFresh } from "@/lib/duel/dealClaim";
-import { RoomCardsHost, RoomMiniCard, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
+import { RoomCardsHost, RoomMiniCard, RoomPlayerName, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
+import { winnerRevealMsFor, winnerScene } from "@/lib/duel/winnerScene";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
@@ -516,6 +518,11 @@ function DuelScreen() {
   const tieRounds = roomTieRounds(duel?.puzzles_public);
   // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total.
   const scoringMode = roomScoringMode(duel);
+  // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
+  const winnerMs = useMemo(
+    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
+    [duel?.round_count, roomPlayers, results, scoringMode], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   // Everyone's colour and icon, the same on every phone (every row, left players included).
   const looks = useMemo(() => resolvePlayerLooks(players), [players]);
   // Wave 2 E2: each player's equipped cosmetics (their win celebration and podium entrance on the final screen).
@@ -673,10 +680,13 @@ function DuelScreen() {
       due = answeredThisRound >= activeCount || (closesAt !== null && now > closesAt);
     else if (phase === "reveal") due = elapsed >= puzzleRevealMs(puzzle);
     else if (phase === "result")
-      due = elapsed >= NEXT_ROUND_AUTO_MS || allContinued(roomPlayers, round, phase, now);
+      due =
+        round >= (duel.round_count ?? TOTAL_ROUNDS)
+          ? elapsed >= FINAL_SCORES_IN_MS
+          : elapsed >= NEXT_ROUND_AUTO_MS || allContinued(roomPlayers, round, phase, now);
     else if (phase === "standings")
       due = elapsed >= STANDINGS_MS || allContinued(roomPlayers, round, phase, now);
-    else if (phase === "winner_reveal") due = elapsed >= WINNER_REVEAL_MS;
+    else if (phase === "winner_reveal") due = elapsed >= winnerMs;
 
     if (!due) {
       dueSince.current = 0;
@@ -832,7 +842,7 @@ function DuelScreen() {
     if (!finished || !duel || duel.phase !== "winner_reveal" || phaseStart === null) return;
     if (crashed.current === duel.id) return;
     crashed.current = duel.id;
-    if (serverNow() - phaseStart > WINNER_REVEAL_MS + WINNER_CRASH_GRACE_MS) return;
+    if (serverNow() - phaseStart > winnerMs + WINNER_CRASH_GRACE_MS) return;
     playSound("winner_crash");
     if (podiumShell.current && !prefersReducedMotion()) animateFx(podiumShell.current, "shake");
   }, [finished, duel?.id, duel?.phase, phaseStart]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1051,7 +1061,20 @@ function DuelScreen() {
   }
 
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
-    return <WinnerReveal startedAt={phaseStart} />;
+    const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode);
+    return (
+      <WinnerReveal
+        startedAt={phaseStart}
+        scene={{
+          rows: sceneData.rows,
+          plan: sceneData.plan,
+          close: sceneData.close,
+          mySlot: me ? me.player_slot : null,
+          cardOf: (row) => showPlayer(row.slot, row.name, looks.get(row.slot)),
+          nameOf: (row) => <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />,
+        }}
+      />
+    );
   }
 
   // A player who tapped Leave doesn't come back into a game in progress.
