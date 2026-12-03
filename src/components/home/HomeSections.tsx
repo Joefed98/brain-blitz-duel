@@ -1,12 +1,13 @@
 /**
  * Home's sections (phase 2 step 3, 14 Nov 2026; P1, 21 Nov 2026: Joe's mix of H1 and H2, plan section 3.3, mockups
- * docs/polish-plan-final/direction/pages/home-mixed-*). Under the player banner (PlayerBanner.tsx): Daily Puzzle and
- * Daily Arcade side by side, each with a visible Play or its score once played; Play friends with Create and Join;
+ * docs/polish-plan-final/direction/pages/home-mixed-*). Under the player banner (PlayerBanner.tsx): Today, the three
+ * cards (Daily Puzzle, Daily Arcade, Featured; stage 10 PR 10.1) with the streak's flame; Play friends with Create and Join;
  * Jump back in (this device's last four games). This week (the season pass's weekly challenges) and Friends are the
  * computer's side column only. Each section shows only what exists for this player today and draws nothing
  * otherwise, so a switched-off feature leaves no gap.
  */
 import { useRouter } from "@tanstack/react-router";
+import type { CSSProperties, ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { JoulesBolt } from "@/components/pass/JoulesBolt";
@@ -14,8 +15,10 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { Button, Icon, Progress, SectionHeader } from "@/design/components";
 import { MiniCard, type CardLook } from "@/design/identity";
 import type { OverviewFriend } from "@/lib/data/friends.server";
-import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
-import { DAILY_ROUNDS, type DailyKind, type DailyState, type DailyStatus } from "@/lib/duel/daily";
+import { PUZZLE_REGISTRY, puzzleInfo, puzzleName } from "@/lib/duel/catalogue";
+import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import type { DailyKind, DailyStatus } from "@/lib/duel/daily";
+import { streakFlame, streakLabel, todayCards, type TodayCard } from "@/lib/home/todayThree";
 import type { PuzzleType } from "@/lib/duel/types";
 import { statusText } from "@/lib/friends/friends";
 import { gamePageHref } from "@/lib/nav/gamePage";
@@ -24,7 +27,6 @@ import { unlockAudio } from "@/lib/sound";
 import { useClock } from "@/components/app/useClock";
 
 import { HomeArt } from "./HomeArt";
-import type { HomeArtName } from "./homeArt.data";
 
 type Router = ReturnType<typeof useRouter>;
 
@@ -40,57 +42,102 @@ export function openGame(router: Router, type: string): void {
   void router.navigate({ href: gamePageHref(type), state: { fromPlayTab: true } as never } as never);
 }
 
-/* ------------------------------------------------------------------ the dailies */
+/* ------------------------------------------------------------------ today's three */
 
 const nf = new Intl.NumberFormat("en-GB");
 
-function dailyLine(kind: DailyKind, state: DailyState): string {
-  const rounds = DAILY_ROUNDS[kind];
-  if (state.state === "continue") return `${state.roundsDone} of ${rounds} played`;
-  return `${rounds} rounds`;
+/** The Featured card's glow: its game's category colour, or its arcade group's (the tiles' border colours). */
+function featuredLight(type: PuzzleType): string {
+  const group = arcadeGroupOf(type);
+  return group ? `var(--group-${group})` : `var(--category-${puzzleInfo(type).category})`;
 }
-function dailyAction(state: DailyState): string {
-  return state.state === "continue" ? "Continue" : "Play";
+
+function TodayCardView({ card, art, light, onOpen }: { card: TodayCard; art: ReactNode; light?: string | undefined; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="hp-daily hp-today-card jz-panel press"
+      data-hp-daily={card.kind}
+      data-today-done={card.done ? "" : undefined}
+      data-daily-open={card.kind === "featured" ? undefined : card.kind}
+      onClick={onOpen}
+      aria-label={`${card.action}: ${card.title}${card.done ? ", done today" : ""}`}
+      style={light ? ({ "--hp-light": light } as CSSProperties) : undefined}
+    >
+      <span className="hp-today-art" aria-hidden="true">
+        {art}
+      </span>
+      {card.done ? (
+        <span className="hp-today-tick" aria-hidden="true">
+          <Icon name="check" size={18} />
+        </span>
+      ) : null}
+      <span data-ellipsis className="hp-daily-title">
+        {card.title}
+      </span>
+      <span data-ellipsis className="hp-daily-line">
+        {card.line}
+      </span>
+    </button>
+  );
 }
 
 /**
- * Daily Puzzle and Daily Arcade side by side (H1's middle): each card its title, its rounds and a visible Play
- * (Continue mid-way), or once played a tick and its score (a tap opens its results). The Puzzle card first.
+ * Today's three (stage 10 PR 10.1, Joe 3 Dec 2026): Daily Puzzle, Daily Arcade and Featured (the game of the day),
+ * always in that order, each a card keeping the dailies' soft gradient and glow (Featured's in its game's colour),
+ * with a cyan tick once done today; the Daily streak's flame on the Today line (lit once a Daily counts today,
+ * outlined while the streak is alive). A Daily opens the Daily (its results once played); Featured opens its game's
+ * page. Rules: lib/home/todayThree.ts.
  */
-export function DailyHero({ status, onOpen }: { status: DailyStatus; counts?: unknown; onOpen: (kind: DailyKind) => void }) {
-  const card = (kind: DailyKind, title: string, art: HomeArtName) => {
-    const state = status[kind];
-    return (
-      <article className="hp-daily jz-panel" data-hp-daily={kind} data-daily-state={state.state}>
-        <div className="hp-daily-text">
-          <h2 data-ellipsis className="hp-daily-title">
-            {title}
-          </h2>
-          <p data-ellipsis className="hp-daily-line">
-            {dailyLine(kind, state)}
-          </p>
-        </div>
-        <div className="hp-daily-foot">
-          {state.state === "done" ? (
-            <button type="button" onClick={() => onOpen(kind)} data-daily-open={kind} aria-label={`Results: ${title}`} className="hp-daily-done press">
-              <Icon name="check" size={18} />
-              <span className="sr-only">Done</span>
-              <span>{nf.format(state.total)}</span>
-            </button>
-          ) : (
-            <Button variant="secondary" size={48} onClick={() => onOpen(kind)} data-daily-open={kind} aria-label={`${dailyAction(state)}: ${title}`} className="hp-daily-play">
-              {dailyAction(state)}
-            </Button>
-          )}
-          <HomeArt name={art} width={kind === "puzzle" ? 84 : 64} className="hp-daily-art" />
-        </div>
-      </article>
-    );
-  };
+export function DailyHero({
+  status,
+  onOpen,
+  streak,
+  featured,
+}: {
+  status: DailyStatus;
+  counts?: unknown;
+  onOpen: (kind: DailyKind) => void;
+  streak: number;
+  featured: { type: PuzzleType | null; best: number | null; playedToday: boolean };
+}) {
+  const router = useRouter();
+  const [puzzle, arcade, feature] = todayCards(status, {
+    name: featured.type ? puzzleName(featured.type) : "Featured",
+    best: featured.best,
+    playedToday: featured.playedToday,
+  });
+  const flame = streakFlame(streak, status);
   return (
-    <section aria-label="Daily challenge" data-daily-card className="hp-dailies">
-      {card("puzzle", "Daily Puzzle", "dailyPuzzle")}
-      {card("arcade", "Daily Arcade", "dailyArcade")}
+    <section aria-labelledby="hp-today-title" data-daily-card className="hp-today">
+      <SectionHeader
+        title={<span id="hp-today-title">Today</span>}
+        right={
+          flame === "none" ? null : (
+            <button
+              type="button"
+              className="hp-streak press"
+              data-hp-streak={streak}
+              data-hp-flame={flame}
+              onClick={() => openFromHome(router, "/daily")}
+              aria-label={streakLabel(streak, flame)}
+            >
+              <Icon name="streak" size={20} tone={flame === "lit" ? "gold" : "text-3"} />
+              <span>{streak}</span>
+            </button>
+          )
+        }
+      />
+      <div className="hp-dailies">
+        <TodayCardView card={puzzle!} art={<HomeArt name="dailyPuzzle" width={96} />} onOpen={() => onOpen("puzzle")} />
+        <TodayCardView card={arcade!} art={<HomeArt name="dailyArcade" width={60} />} onOpen={() => onOpen("arcade")} />
+        <TodayCardView
+          card={feature!}
+          art={featured.type ? <GameIcon type={featured.type} size={60} /> : null}
+          light={featured.type ? featuredLight(featured.type) : undefined}
+          onOpen={() => (featured.type ? openGame(router, featured.type) : undefined)}
+        />
+      </div>
     </section>
   );
 }
