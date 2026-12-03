@@ -14,6 +14,7 @@ import type { ReplayTimeline } from "@/lib/replay/timeline";
 import type { TimelapsePlan } from "@/lib/replay/timelapse";
 
 import { ReplayCanvas, ReplayStill, type PlaybackPlan } from "./ReplayCanvas";
+import "./replay.css";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -84,18 +85,22 @@ export function WorldBox({
   worldH,
   maxHeight,
   children,
+  overlay,
 }: {
   worldW: number;
   worldH: number;
   maxHeight: string;
   children: ReactNode;
+  /** Drawn over the world, inside its own box (the instant replay's broadcast layer, stage 4 PR 4.6). */
+  overlay?: ReactNode;
 }) {
   return (
     <div
-      className="mx-auto overflow-hidden rounded-md border border-border bg-background"
+      className={`mx-auto overflow-hidden rounded-md border border-border bg-background${overlay ? " replay-world" : ""}`}
       style={{ aspectRatio: `${worldW} / ${worldH}`, height: maxHeight, maxWidth: "100%" }}
     >
       {children}
+      {overlay}
     </div>
   );
 }
@@ -110,6 +115,8 @@ export function ClipPlayer({
   onCaption,
   onEnd,
   label,
+  onTick,
+  overlay,
 }: {
   timeline: ReplayTimeline<any>;
   drawer: PlaybackDrawer;
@@ -119,6 +126,10 @@ export function ClipPlayer({
   onCaption: (caption: string) => void;
   onEnd: () => void;
   label: string;
+  /** The tick drawn (the instant replay's phase and progress bar, stage 4 PR 4.6). */
+  onTick?: (tick: number) => void;
+  /** Drawn over the world (the instant replay's broadcast layer). */
+  overlay?: ReactNode;
 }) {
   const [lite, setLite] = useState(slow);
   const plan = useMemo<PlaybackPlan>(() => ({ kind: "clips", clips }), [clips]);
@@ -134,7 +145,7 @@ export function ClipPlayer({
     return () => window.clearTimeout(timer);
   }, [lite]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <WorldBox worldW={drawer.worldW} worldH={drawer.worldH} maxHeight={maxHeight}>
+    <WorldBox worldW={drawer.worldW} worldH={drawer.worldH} maxHeight={maxHeight} overlay={overlay}>
       {lite ? (
         <ReplayStill
           timeline={timeline}
@@ -151,6 +162,7 @@ export function ClipPlayer({
           label={label}
           onClip={(i) => clips[i] && onCaption(clips[i]!.moment.caption)}
           onEnd={onEnd}
+          {...(onTick ? { onTick } : {})}
           onSlow={() => setLite(true)}
         />
       )}

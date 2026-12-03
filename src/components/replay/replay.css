@@ -1,0 +1,94 @@
+/* The instant replay's broadcast layer (stage 4 PR 4.6, ReplayBroadcast.tsx). It sits on the game's own art, which
+   stays dark in either theme, so its chips are the screen edge's near-black under white text, whatever the page. */
+.replay-world {
+  position: relative;
+}
+.replay-broadcast {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--jz-font);
+  color: var(--jz-white);
+}
+.replay-broadcast-tag {
+  position: absolute;
+  left: var(--jz-space-8);
+  top: var(--jz-space-8);
+}
+.replay-broadcast-bug,
+.replay-broadcast-foot,
+.replay-broadcast-final {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--jz-space-8);
+  border-radius: var(--jz-radius-sm);
+  background: color-mix(in srgb, var(--screen-edge) 82%, transparent);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.replay-broadcast-bug {
+  right: var(--jz-space-8);
+  top: var(--jz-space-8);
+  max-width: 60%;
+}
+.replay-broadcast-game {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.replay-broadcast-foot {
+  left: var(--jz-space-8);
+  bottom: 18px;
+  max-width: calc(100% - 2 * var(--jz-space-8));
+}
+.replay-broadcast-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Half speed: a plain marker, not gold (gold means act, you or first place). */
+.replay-broadcast-slow {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--jz-white);
+  color: var(--screen-edge);
+}
+.replay-broadcast-final {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--jz-size-body);
+  line-height: 24px;
+  padding: 4px var(--jz-space-8);
+}
+.replay-broadcast-bar {
+  position: absolute;
+  left: var(--jz-space-8);
+  right: var(--jz-space-8);
+  bottom: var(--jz-space-8);
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--jz-white) 22%, transparent);
+}
+/* The deciding move's stretch of the run, then the run so far (transform only: no layout per frame). */
+.replay-broadcast-mark,
+.replay-broadcast-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+.replay-broadcast-mark {
+  left: calc(var(--rb-from) * 100%);
+  right: calc((1 - var(--rb-to)) * 100%);
+  background: color-mix(in srgb, var(--jz-white) 40%, transparent);
+}
+.replay-broadcast-fill {
+  background: var(--jz-cyan);
+  transform: scaleX(var(--rb-at));
+}
