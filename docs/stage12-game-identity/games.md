@@ -1,149 +1,147 @@
-# Every game's identity (stage 12, draft for Joe)
+# Every game's identity: what it already has, and the gap (stage 12, slim plan)
 
-83 active games from main's registry (3 Dec 2026). ★ = in the first 20. Perfect-moment names are drafts: they go into
-`src/lib/words/moments.ts` once approved. Overcharge: **done** (already on main's stamps), **yes** (fits: the core earns
-steadily, an 8 s window can't land on one sparse event), **no** (with the reason). Puzzles have no sim ticks, so
-Overcharge is an arcade-engine feature only. Each family's finish template is in README.md; the column says the game's
-own touch.
+83 active games from main's registry (3 Dec 2026). Joe's rule (3 Dec 2026): **reuse first**. Most games already have an
+end moment, perfect moments and effects from the November overhauls; stage 12 **wires them into one identity slot**
+(`GAME_IDENTITY`, PR 1) and fills only the gaps. Nothing that exists is rebuilt.
 
-## Word: template "Word wall" (family colour `--category-word`)
+**Columns.** *Has: finish* = the game's round-end payoff today (from the overhaul reviews in
+`docs/design/game-reviews/`, built in each family's stage 2). *Has: moments and feel* = named moments the game already
+shows (its success-layer labels, its renderer's own callouts) and its feel. **Feel pilot** = the five games with the full
+lane C feel (run-end hit-stop, combo callouts and the charging frame, streak pitch, the last-ten-seconds surge,
+`src/lib/feel/pilot.ts`); every other game has the effects kit's moments only. *Gap* = what its family PR adds. Two gaps
+are shared by every non-pilot game and are not repeated in each row: **the feel table** (the run-end hold, the surge,
+callouts where the game has combos; one `FEEL_LOOK` line a game) and **the signature and finish sound slots** (silent).
+Perfect-moment names: an existing label is kept as the name; a game with none takes the approved draft. Overcharge:
+**done** (on main), **yes** (Joe's list, rule 5), **no**.
 
-| Game | Motif (solid) | Perfect moment | Finish touch | Overcharge |
+## Word (PR F1, with Number)
+
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| ★ Nucleus `wordsmith` | Hexagon with a core (mock B) | **Every tile** (a word using all seven) | The every-tile word lifted in gold over the list | no: puzzle |
-| Interlock `tilegrid` | Cross of tiles (mock B) | **Locked in** | The mini crossword lights across, then down | no: puzzle |
-| Slider `wordslide` | Four bars, one offset | **On par** | The five rows slide home as words | no: puzzle |
-| Forage `wordhunt` | A traced path through four dots | **Long trace** (7+ letters) | The longest trace redrawn over the grid | no: puzzle |
-| Lookout `wordsearch` | A ringed run of cells | **Sharp eye** (the bonus word) | Each found word ringed in turn | no: puzzle |
-| Roundabout `letterwheel` | Wheel with spokes | **Full wheel** | The crossword fills word by word | no: puzzle |
-| ★ Strikeout `strikeout` | Tile crossed by one bar | **Clean strike** (a word with no strikes) | The five words stack in gold order | no: puzzle |
-| Cryptogrid `codeword` | Key in a grid cell | **Cracked clean** | Numbers turn to letters across the grid | no: puzzle |
-| Swapword `swapword` | Two tiles and a swap arc | **Fewest swaps** | Each swapped tile flips once | no: puzzle |
+| Nucleus `wordsmith` | WordDropList at round end (longest word gold) | bonus words, wordFx moments | name **Every tile**; the every-tile word lifted in the drop | no |
+| Interlock `tilegrid` | Words light in order on Done | wordFx | name **Locked in** | no |
+| Slider `wordslide` | Every row a word: rows brighten | lock snap, two-note | name **On par** | no |
+| Forage `wordhunt` | WordDropList in the reveal only | trace, miss pill | an in-board finish (the longest trace redrawn); name **Long trace** | no |
+| Lookout `wordsearch` | All lines redraw at the sixth word | bonus word | name **Sharp eye** | no |
+| Roundabout `letterwheel` | The wheel's grid fills | miss vs repeat | name **Full wheel** | no |
+| Strikeout `strikeout` | WordDropList in the reveal only | key cue | an in-board finish (the words stack); name **Clean strike** | no |
+| Cryptogrid `codeword` | Diagonal flip on crack | non-words flash | name **Cracked clean** | no |
+| Swapword `swapword` | WordDropList in the reveal only | intro swap | an in-board finish (swapped tiles flip once); name **Fewest swaps** | no |
 
-## Number: template "The sum closes"
+## Number (PR F1, with Word)
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| Counterweight `balance` | Balance beam on a post | **Dead level** | The four scales settle level one by one | no: puzzle |
-| ★ Exact `target` | Ringed target (mock B) | **Exact** | The working as one line, "= 603" struck in gold | no: puzzle |
-| Operator `equation` | Two sign discs over a bar | **First try** | Each equation ticks true | no: puzzle |
-| Integer Pyramid `numpyramid` | Stepped stone pyramid | **Capstone** | Stones turn gold bottom row first (today's, kept) | no: puzzle |
-| Brimful `measure` | Jug pouring | **To the line** | The jugs fill to their marks | no: puzzle |
-| Checkout `checkout` | Price tag | **Exact change** | The receipt totals | no: puzzle |
-| Ballpark `numline` | Number line with a marker (mock B) | **On the nose** | Guesses drop on the line, the closest gold | no: puzzle |
-| Kakuro `kakuro` | Split clue cell | **No pencil** (no mistakes) | Each run's sum ticks off | no: puzzle |
+| Counterweight `balance` | Kit win | scales level | name **Dead level** | no |
+| Exact `target` | Result tile flies home, target flips gold | "4 away" near miss | name **Exact** | no |
+| Operator `equation` | Kit moment on the last equation | — | name **First try** | no |
+| Integer Pyramid `numpyramid` | Stones turn gold bottom row first | — | name **Capstone** | no |
+| Brimful `measure` | none found in the stage | pours | a finish (jugs at their marks); name **To the line** | no |
+| Checkout `checkout` | none found in the stage | — | a finish (the receipt totals); name **Exact change** | no |
+| Ballpark `numline` | Each guess stamps on the line | marker stamp | name **On the nose** | no |
+| Kakuro `kakuro` | Runs light across then down | combo on runs | name **No pencil** | no |
 
-## Speed: template "The trace"
+## Speed and Attention (PR F2)
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| Flash `reaction` | Square with a burst | **Lightning** (a reaction under 200 ms) | Reactions as bars, the fastest in gold | no: puzzle |
-| ★ Ascend `numhunt` | Rising steps (mock B) | **Clean climb** | The 1→24 route traced through the discs | no: puzzle |
-| Don’t Break the Chain `chain` | Three linked rings | **Unbroken** | The chain lights link by link | no: puzzle |
-| Bonk `whack` | Mallet over a hole | **Diamond** | The hit tally, the diamond hit marked | yes (engine game; hits are steady) |
-| Tenfall `tendrop` | Two falling blocks | **Clean ten** | Stacks summed | no: totals are judged at the end |
-| ★ Pull! `clayshoot` | Clay disc in flight (mock B) | **Double** (two clays in one shot window) | Shards for hits, hollow rings for misses | yes (engine game; 14–16 birds over 60 s) |
+| Flash `reaction` | Kit win | — | name **Lightning** | no |
+| Ascend `numhunt` | Discs pop in order | **feel pilot** | slot wiring only | no |
+| Don’t Break the Chain `chain` | none found | — | a finish (the chain lights); name **Unbroken** | no |
+| Bonk `whack` | none found | diamond | a finish (hit tally); name **Diamond** (kept) | yes |
+| Tenfall `tendrop` | none found | — | a finish (stacks summed); name **Clean ten** | no |
+| Pull! `clayshoot` | none found | — | a finish (shards and hollow rings); name **Double** | yes |
+| Eagle Eye `symscan` | Kit moment | — | name **Eagle eye** | no |
+| Double Take `spotdiff` | Kit moment | — | name **Spotted** | no |
+| Tally `countup` | none found | — | a finish (your counts beside the true ones); name **Spot on** | no |
+| Labyrinth `maze` | Today's trace | dead-end note | name **On par** | no |
+| Bomb Defusal `bomb` | DEFUSE payoff | timer beeps faster on a wrong cut | name **Clean cut** | no |
+| Matchmaker `pairmatch` | The wave, streak and gold count-up | gold pair | name **Gold pair** (kept) | no |
 
-## Attention: template "The found"
+## Pattern and Logic (PR F3)
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| ★ Eagle Eye `symscan` | Eye (mock B) | **Eagle eye** | Matches ringed in turn | no: puzzle |
-| Double Take `spotdiff` | Two overlapping frames | **Spotted** | Differences ringed on both pictures | no: puzzle |
-| Tally `countup` | Four bars and a stroke | **Spot on** | Your counts beside the true ones | no: puzzle |
-| Labyrinth `maze` | Square maze | **On par** | The route traced | no: puzzle |
-| Bomb Defusal `bomb` | Round bomb with a cut wire | **Clean cut** | Wires cut, the clock frozen: "Defused at 0:41" | no: puzzle |
-| Matchmaker `pairmatch` | Two cards, one turned | **Gold pair** | Pairs turn face up in the order found | no: puzzle |
+| Gridlock `unblock` | Drive-out | — | name **On par** | no |
+| Tessellate `blockparty` | Shine across | — | name **Perfect fit** | no |
+| Pipeline `pipes` | Water runs through | — | name **Full flow** | no |
+| Chroma Lines `flow` | Board-filled payoff | pulse along the line | name **Every cell** | no |
+| Skid `iceslide` | The ice shatters | wall tap | name **On par** | no |
+| Heave `push` | Kit moment | — | name **On par** | no |
+| Lightbender `laser` | Solve payoff | "1 gem dark" near miss | name **Every target** | no |
+| Topsy-Turvy `gravity` | Kit win | — | name **Home clean** | no |
+| Box Six `sudoku` | Lines turn gold from the last cell | — | name **No pencil** | no |
+| Hanoi `tower` | Tower stacks gold | "3 moves off" near miss | name **Fewest moves** | no |
+| Polypotions `tubes` | Kit moment | — | name **Pure** | no |
+| Safe Cracker `safe` | Bolts slide back, the door swings | — | name **First try** | no |
+| Mosaic `nonogram` | The picture flips to colour | pencil scratch | name **Clean picture** | no |
+| Colour Flood `flood` | Kit moment | — | name **Under par** | no |
+| Minefield `minesweeper` | Mines defuse one by one | — | name **No mines hit** | no (Joe, 3 Dec) |
+| Tents and Trees `tents` | Lanterns light in every tent | chime | name **Clean camp** | no |
+| Shikaku `shikaku` | Logic 2 solve effect | — | name **Clean cut** | no |
+| Lamplighter `lightup` | Logic 2 solve effect | — | name **All lit** | no |
+| Trail `trail` | The path lights 1 to 36 | — | name **No undo** | no |
+| Loopline `fences` | The loop draws | failing numbers glow | name **Closed loop** | no |
+| Regions `fillomino` | Regions fill in size order | — | name **Every region** | no |
+| Island Link `bridges` | Every bridge lights | rubber-band snap | name **All linked** | no |
 
-## Pattern: template "The path lit"
+**The puzzles' one shared gap:** a payoff plays on a solve, but a round that runs out of time ends with nothing. F1–F3
+add one family-template finish for the unfinished round ("11 of 14 words", "3 of 4 scales"), drawn from the stage's own
+progress figures (`progressFigures.ts`), inside the time the reveal already waits.
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+## Retro (PR F4)
+
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| ★ Gridlock `unblock` | Frame with two cars (mock B) | **On par** | The gold car runs out of the exit once more | no: puzzle |
-| Tessellate `blockparty` | Three locked polyominoes | **Perfect fit** | Pieces seat one by one | no: puzzle |
-| Pipeline `pipes` | Pipe elbow (mock B) | **Full flow** | Water runs from the source to every outlet | no: puzzle |
-| Chroma Lines `flow` | Two dots joined by a path | **Every cell** | Lines fill in colour order | no: puzzle |
-| Skid `iceslide` | Puck with three streaks | **On par** | The puck's route as a streak | no: puzzle |
-| Heave `push` | Crate and arrow | **On par** | Crates seat on their marks | no: puzzle |
-| Lightbender `laser` | Beam off a mirror | **Every target** | The beam traced end to end | no: puzzle |
-| Topsy-Turvy `gravity` | Ball in a tilted box | **Home clean** | The ball's path drawn | no: puzzle |
+| Hover `hover` | Fly-off, COURSE COMPLETE, barriers count up | DEAD CENTRE!, TIGHT GATE!, STAR CHAIN!, rising gate chime | slot wiring | yes |
+| Breaker `breaker` | WALL CLEARED!, TIME BONUS | FIREBALL!, **feel pilot** | slot wiring only | done |
+| Pinball `pinball` | Counter roll | J-O-U-L-Z gold border | slot wiring | yes |
+| Blockzone `blockfall` | none in the world | hard-drop streak, lock flash | a payoff (lines count up, RUN BANKED); name **Four lines** | yes |
+| Rally `rally` | none in the world | GOLD!, TARGET!, spin swirl | a payoff (gold count up); name **Spin return** | yes |
+| Tempo `beat` | FULL COMBO! (success layer) | PERFECT rays, hold crackle | accuracy count-up after FULL COMBO; name **Perfect** (kept) | yes |
+| Meteor `snake` | ALL EATEN! (success layer) | DODGED!, SHOWER DODGED!, warp vwoop | length count-up when not all eaten; name **Warp** | yes |
+| Spacewalk `cross` | none in the world | CLOSE CALL!, DOCKED!, streak count | a payoff (crossings tally); name **No-stop crossing** | yes |
+| Wavefront `wavefront` | Staged explosion, SECTOR CLEAR, ships count up | SAUCER!, DIVER DOWN! | slot wiring | yes |
+| Fission `burst` | FLAWLESS! (success layer) | FREEZE! | WAVE n CLEARED with the quick-clear bonus; name **Chain reaction** | yes |
 
-## Logic: template "The grid closes"
+## Action and Strategy (PR F5)
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| ★ Box Six `sudoku` | Six-box grid (mock B) | **No pencil** | Boxes close in gold, "Solved in 1:12" | no: puzzle |
-| Hanoi `tower` | Three discs on a peg | **Fewest moves** | The tower restacks once | no: puzzle |
-| Polypotions `tubes` | Test tube, two layers | **Pure** | Each tube glows its one colour | no: puzzle |
-| Safe Cracker `safe` | Dial with a notch | **First try** | The dial clicks open | no: puzzle |
-| Mosaic `nonogram` | Pixel grid with a clue bar | **Clean picture** | The picture fills in colour | no: puzzle |
-| Colour Flood `flood` | Square spiral | **Under par** | The flood sweeps the last corner | no: puzzle |
-| ★ Minefield `minesweeper` | Mine (mock B) | **No mines hit** | The field clears, every mine flagged | yes (arcade run; squares opened are steady): optional, see questions |
-| Tents and Trees `tents` | Tree beside a tent | **Clean camp** | Tents pitch in turn | no: puzzle |
-| Shikaku `shikaku` | Rectangle split in three | **Clean cut** | Rectangles outline in gold | no: puzzle |
-| Lamplighter `lightup` | Bulb in a cell | **All lit** | Light spreads from each lamp | no: puzzle |
-| Trail `trail` | Path through three dots | **No undo** | The path draws from start to end | no: puzzle |
-| Loopline `fences` | Closed loop round a dot | **Closed loop** | The loop draws once round | no: puzzle |
-| Regions `fillomino` | Three clustered blocks | **Every region** | Regions tint in turn | no: puzzle |
-| Island Link `bridges` | Two islands, a double bridge | **All linked** | Bridges draw island to island | no: puzzle |
+| High Rise `skyline` | Camera pulls back, floors count up | crane bell perfect drop, PERFECT IN THE WIND!, **feel pilot** | slot wiring only | done |
+| Moon Climb `ricochet` | SURVIVED! | flow streak | name **Flow** (kept) | yes |
+| Iron Wall `bastion` | End card: waves tally, WALL HELD | weak spots, drones | slot wiring | yes |
+| Roofbound `flip` | End card: SURVIVED!, flow best counts up | molten PERFECT, ALL 10 STARS!, double-flip ring | slot wiring | no |
+| Orbit `orbit` | Sun bloom, ALL 40 PLANETS!, planets count up | slingshots, perfect orbits | slot wiring | yes |
+| Grappler `swing` | COURSE CLEARED!, stretches tally | OVER THE LAVA!, streak | slot wiring | no |
+| Gemstone `matchup` | Goals tick off | PAR SMASHED!, cascades, **feel pilot** | slot wiring only | done |
+| Coral Pop `bubble` | REEF CLEARED!, bubbles count up | perfect, reef rumble, warning line | slot wiring | yes |
+| Rainbow Bridge `inkbridge` | Level dots fill, score counts up | TRICK SHOT!, coin burst, Captain cheers | slot wiring | no |
+| Tilt `tilt` | Four discs with ticks or times | rim dial, maze spin-away | slot wiring | no |
+| Ball Tracker `balltrack` | ALL 36 HOME! cascade | combo beside the cups, carry arc | slot wiring | yes |
 
-## Retro: template "Run banked" (pixel marquee; never GAME OVER)
+## Cards & Board and Sports (PR F6)
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
+| Game | Has: finish | Has: moments and feel | Gap | Overcharge |
 |---|---|---|---|---|
-| Hover `hover` | Saucer | **Thread** (a gap passed close) | "GAPS 41 · SHIELDS 2" | yes |
-| ★ Breaker `breaker` | Bricks, ball, paddle | **Wall cleared** | "WALL CLEARED" or "BRICKS 84" | done (`brkRev 14`) |
-| Pinball `pinball` | Flipper and ball | **J-O-U-L-Z** | The score plate rolls up | yes |
-| ★ Blockzone `blockfall` | L piece | **Four lines** | "LINES 38 · BEST CLEAR 4" | yes |
-| Rally `rally` | Paddle, ball, net | **Spin return** | Rally length counted | yes |
-| Tempo `beat` | Note in a lane | **Perfect** (a perfect-window hit) | "PERFECTS 112 · STREAK 64" | yes |
-| ★ Meteor `snake` | Comet | **Warp** | "STARS 31 · WARPS 4" | yes |
-| Spacewalk `cross` | Astronaut | **No-stop crossing** | "CROSSINGS 9" | yes |
-| Wavefront `wavefront` | Ship | **Wave wiped** | "WAVES 5 OF 5" | yes |
-| Fission `burst` | Atom | **Chain reaction** | "ATOMS 87 · WAVES 5" | yes |
+| Mahjong Solitaire `mahjong` | Tile shower, CLEARED! | pair matches | slot wiring | yes |
+| Free Cell `freecell` | Bouncing-cards cascade, ALL HOME! | home chime climbing a scale | slot wiring | no |
+| Summit `tripeaks` | Peaks light, score counts up | run pitch, **feel pilot** | slot wiring only | yes |
+| Five Hands `fivehands` | "+15 × 1.4" count-up | hand names | slot wiring | no |
+| Thirteen `pyramid` | Outline lights, CLEARED! | — | name **Kings out** | yes |
+| Home Run `homerun` | Landing spots on the field, distance counts up | crowd, catch groan | name **Moonshot** | no |
+| Top Bins `freekick` | The ten kicks on the goal frame | crowd goal reaction | name **Top bins** | no |
+| Apex `racing` | Chequered flag, lap times | lights out | name **Clean lap** | no |
+| Crazy Golf `minigolf` | The scorecard fills | — | name **Hole in one** | no |
+| Cue Ball `pool` | Black drops, CLEARED! | YOU’RE STRIPES banner | name **Clearance** | no |
+| Curl Champ `curling` | House zooms, counting stones light | — | name **On the button** | no |
 
-## Action: template "The plaque"
+## Totals
 
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
-|---|---|---|---|---|
-| ★ High Rise `skyline` | Tower with a hook | **Perfect drop** | "41 floors" on the plaque over the city | done (`skylineRev 13`) |
-| Moon Climb `ricochet` | Crescent over a wall | **Flow** | "245 m climbed" | yes |
-| Iron Wall `bastion` | Crosshair on a shield | **Weak spot** | "Base held · 63 armour" | yes |
-| Roofbound `flip` | Runner over an arc | **Sweet spot** | "8 sweet spots · 0 crashes" | no: the core is clean time |
-| ★ Orbit `orbit` | Planet with a ring | **Slingshot** | "Reached the sun" or "Planet 38" | yes |
-| Grappler `swing` | Vine and a hook | **Clean swing** | "Course 86 %" | no: the core is a share of the course |
-
-## Cards & Board: template "The table squared"
-
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
-|---|---|---|---|---|
-| Mahjong Solitaire `mahjong` | Tile with a bamboo stroke | **Table cleared** | The last pair lifts | yes |
-| ★ Free Cell `freecell` | Ace in a frame | **Under par** | Cards sweep home suit by suit | no: auto-moves bunch cards home |
-| ★ Summit `tripeaks` | Three card peaks | **Run of ten** | The waste fans out, the run counted | yes |
-| Five Hands `fivehands` | Fan of five | **Straight flush** (each hand named) | The five rows score in turn | no: hands score at the end |
-| Thirteen `pyramid` | Pyramid of cards | **Kings out** | The pyramid's pairs lift away | yes |
-
-## Sports: template "The scoreboard"
-
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
-|---|---|---|---|---|
-| Home Run `homerun` | Bat and ball | **Moonshot** | The board: runs, home runs, longest | no: discrete pitches |
-| Top Bins `freekick` | Ball in a top corner | **Top bins** | The ten kicks on the goal frame | no: ten discrete kicks |
-| ★ Apex `racing` | Chequered flag | **Clean lap** | Lap times on the board | no: the core is average pace |
-| Crazy Golf `minigolf` | Flag in a hole | **Hole in one** | The card: strokes per hole | no: discrete holes |
-| ★ Cue Ball `pool` | Cue ball and cue tip | **Clearance** | The rack, potted balls in order | no: sparse pots |
-| Curl Champ `curling` | Curling stone | **On the button** | The house with every stone | no: discrete ends |
-
-## Strategy: template "Board at rest"
-
-| Game | Motif | Perfect moment | Finish touch | Overcharge |
-|---|---|---|---|---|
-| ★ Gemstone `matchup` | Cut gem | **Cascade** | The board settles, "Goals 6 of 6" | done (`matchupRev 15`) |
-| ★ Coral Pop `bubble` | Three bubbles | **Reef cleared** | The reef's last bubbles drop | yes |
-| Rainbow Bridge `inkbridge` | Arch to a pot | **Pot of gold** | Coins settle in the pot | no: levels are discrete |
-| Tilt `tilt` | Marble in a disc | **Under par** | The four mazes' times | no: mazes are discrete |
-| Ball Tracker `balltrack` | Cup over a marble | **Combo** | Marbles home counted | yes |
-
-**Overcharge totals:** 3 done; 20 fit (Hover, Pinball, Blockzone, Rally, Tempo, Meteor, Spacewalk, Wavefront, Fission;
-Moon Climb, Iron Wall, Orbit; Mahjong, Summit, Thirteen; Coral Pop, Ball Tracker; Bonk, Pull!; Minefield optional);
-60 no.
+- **Finish gaps:** 16 games need a new in-game finish (Forage, Strikeout, Swapword, Brimful, Checkout, Chain, Bonk,
+  Tenfall, Pull!, Tally, Blockzone, Rally, Spacewalk, Fission's wave clear, and count-ups after Tempo's and Meteor's
+  banners). Every other game's existing payoff is wired into the slot as it is; the puzzles add the time-out finish.
+- **Feel:** 5 games have it (the pilot); 78 get a `FEEL_LOOK` line through the family PRs.
+- **Overcharge:** 3 done; 19 to add (Retro 9, Moon Climb, Iron Wall, Orbit, Coral Pop, Ball Tracker, Mahjong, Summit,
+  Thirteen, Pull!, Bonk); 61 no, Minefield included (Joe, 3 Dec 2026).
+- "None found" means no payoff was found in the stage's code; the family PR confirms it before adding one.
