@@ -46,7 +46,7 @@ import { FC_REV, FC_STD_SPEC, FC_V5_BAND_CURVE } from "./cards/freecell";
 import { TP_REV, TP_STD_SPEC, TP_V3_BAND_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
-import { BLOCKFALL_REV_ZONE, BF_ZONE_STD_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
+import { BLOCKFALL_REV_OVERCHARGE, BF_ZONE_STD_SPEC_OC, BF_V2_BAND_CURVE } from "./blockfall";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { MOON_MID_REV, MOON_MID_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV, PY_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
@@ -215,7 +215,9 @@ export const LIVE_BANDS = {
   curling: { field: "curlRev", rev: CURLING_REV, curve: stdCoreCurve(CURLING_STD_SPEC), std: CURLING_STD_SPEC, born: true },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade scoring standard at revision 1.
   // Blockzone (blockfallRev 2, 3 Nov 2026): 90 s, no hold, its own parts (lines, pieces, multi-line clears, low stack).
-  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_ZONE, curve: BF_V2_BAND_CURVE, std: BF_ZONE_STD_SPEC, born: true },
+  // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s
+  // window where lines count twice.
+  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_OVERCHARGE, curve: BF_V2_BAND_CURVE, std: BF_ZONE_STD_SPEC_OC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_DEALT, curve: AR_V2_BAND_CURVE, std: AR2_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

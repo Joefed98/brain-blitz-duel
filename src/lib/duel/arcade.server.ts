@@ -86,7 +86,7 @@ import { PY_REV, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@/lib/arcade
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
@@ -237,8 +237,11 @@ export function generateBlockfall(level?: Level): BlockfallPuzzleData {
   // held to the human limits takes it to 200 through the server replay) on the levels' new table; Normal stays
   // blockfallRev 2 from its deal. Checks written for blockfallRev 2's levels pin blockfallPreLevels.
   const room = arcadeSeed();
-  if (level && level !== "normal" && !dealPinned("blockfallPreLevels")) return { type: "blockfall", seed: blockfallLevelDealSeed(room, level), blockfallRev: BLOCKFALL_REV_LEVELS };
-  return { type: "blockfall", seed: blockfallDealSeedV2(room), blockfallRev: BLOCKFALL_REV_ZONE };
+  // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 4"): the same
+  // seeds and play at every level, plus one seeded 8 s window of double lines (blockfallPreOvercharge: 2 and 3 as before).
+  const oc = !dealPinned("blockfallPreOvercharge");
+  if (level && level !== "normal" && !dealPinned("blockfallPreLevels")) return { type: "blockfall", seed: blockfallLevelDealSeed(room, level), blockfallRev: oc ? BLOCKFALL_REV_OVERCHARGE : BLOCKFALL_REV_LEVELS };
+  return { type: "blockfall", seed: blockfallDealSeedV2(room), blockfallRev: oc && !(level && level !== "normal") ? BLOCKFALL_REV_OVERCHARGE : BLOCKFALL_REV_ZONE };
 }
 
 /**

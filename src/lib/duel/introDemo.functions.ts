@@ -24,7 +24,7 @@ import { WAV_REV_WIDE } from "@/lib/arcade/wavefront";
 import { BURST_REV_SMALL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_FLOOR, BEAT_REV_LANES } from "@/lib/arcade/beat";
-import { BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { CURLING_REV } from "@/lib/arcade/curling";
@@ -79,7 +79,9 @@ export const SAME_PLAY_DEMO_REVS = {
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).
   beat: [BEAT_REV_FLOOR, BEAT_REV_LANES],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
-  blockfall: [BLOCKFALL_REV_ZONE],
+  // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
+  // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
+  blockfall: [BLOCKFALL_REV_ZONE, BLOCKFALL_REV_OVERCHARGE],
   // skylineRev 11 (15 Nov 2026, lives): skylineRev 10's play until a miss, so a demo recorded on 10 or 11 plays.
   // skylineRev 12 (22 Nov 2026, D5 item I5) plays skylineRev 11 exactly (only the score's full lines moved), so a demo
   // recorded on 11 or 12 plays (as every other game's list: the dealt stamp and the one before it).
