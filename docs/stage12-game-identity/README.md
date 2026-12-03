@@ -1,16 +1,20 @@
 # Stage 12: each game's own identity, and the final art pass (plan)
 
-> **Status (3 Dec 2026)**
-> - **Done:** step 1, the plan (README, `games.md`, `plan.md`, `art-pass.md`, `questions.md`), from main fa2117ba;
->   step 2, the gallery (`gallery/`, published privately for Joe: https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp, version 1).
-> - **Next:** Joe's answers to `questions.md`; then the planning chat's go-ahead for PR 1 (motifs) and A1 (the studio).
+> **Status (3 Dec 2026, slim plan)**
+> - **Done:** version 1 (plan and gallery, reviewed by Joe; his 20 answers recorded in `questions.md`); step 1 of the
+>   slim plan, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before
+>   the beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README.
+> - **Next:** step 3, the gallery's plan section updated at the same link
+>   (https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp); then the report to Joe. Then the planning chat's go-ahead for
+>   PR 1, T1, N2 and A1 (the four sessions' first PRs).
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
-> - Plan only: no app code, no PR to main. Nothing is built until Joe approves.
+> - Plan only: no app code, no PR to main.
 
 ## What stage 12 is
 
 Every one of the **83 active games** (main's registry, `catalogue.data.ts` less `RETIRED_TYPES`, 21 retired) gets its own
-identity, built **family by family from one template per family** with each game's own touches, the 20 best first.
+identity, built **family by family from one template per family** with each game's own touches, reusing what the
+November overhauls built.
 Then the **art pass** brings every piece of identity art (card arts, frames, avatars and finishes, pins, tier emblems,
 trophies, Captain Joulz, nameplates, the podium) to one premium level before the beta.
 
@@ -40,33 +44,23 @@ Mixed Signals (`stroop`), was retired on 13 Nov 2026: it is dropped, and its slo
    (`src/lib/fx/kit.ts` `gameFx`, `src/lib/feel/*`, the arcade observers); the feel pilot (`FEEL_PILOT_GAMES`, five games)
    widens to every game.
 5. **Overcharge where it fits**: one seeded 8 s window a run, the same for everyone, 2× core units, capped at 200, on a
-   new stamp, through the shared `src/lib/arcade/overcharge.ts` (Breaker, Gemstone and High Rise already have it).
+   new stamp, through the shared `src/lib/arcade/overcharge.ts` (Breaker, Gemstone and High Rise already have it; 19 more
+   in the slim plan, Minefield out).
 6. **The v5 tile**: the approved v5 brief (`docs/design/game-tile-mockups-v3/README.md` on `claude/game-tile-mockups-v3`),
    for every game, from one pipeline.
 
-`games.md` has every game's line (motif idea, perfect moment, finish, Overcharge fit). `plan.md` is the PR list.
+`games.md` has every game's line: what it already has (finish, moments, feel), the gap, and its Overcharge fit. `plan.md` is the PR list.
 `art-pass.md` is part 2. `questions.md` holds the questions for Joe, each with one recommendation.
 
-## The 20 best first (proposal)
+## The slim plan (Joe, 3 Dec 2026)
 
-Chosen to prove every family's template on its strongest games, reusing what is already started (the five feel pilots,
-the three Overcharge games, the six v5 tiles, the eleven live motif mock-ups):
-
-| Family | First games |
-|---|---|
-| Word | Nucleus, Strikeout |
-| Number | Exact |
-| Speed | Ascend, Pull! |
-| Attention | Eagle Eye |
-| Pattern | Gridlock |
-| Logic | Box Six, Minefield |
-| Retro | Breaker, Meteor, Blockzone |
-| Action | High Rise, Orbit |
-| Cards & Board | Summit, Free Cell |
-| Sports | Apex, Cue Ball |
-| Strategy | Gemstone, Coral Pop |
-
-Twenty games, every family at least once. Wave B then fills the other 63 family by family on the proven templates.
+Version 1's 43 PRs did not fit before the beta (checkpoint 14 Dec, beta about 22–23 Dec). The slim plan is **20 PRs,
+about 52.5 session-days on four sessions, done by 18 Dec**: one PR for all 83 motifs and the identity slot; six family
+PRs that mostly wire what the November overhauls already built (`games.md`) and fill the gaps; two tile PRs from one
+Blender script; four Overcharge PRs (19 games, about five each, new stamps, no band tuning); three PRs of Joe's game
+notes; four art PRs for what isn't yet rendered and the withdrawn items. Only the Overcharge PRs, a possible Orbit
+stamp and the restore migration take the full suite; everything else goes through the captain's quick side. The
+"first 20" ordering of version 1 is gone: each family PR covers all of its games.
 
 ## Motif
 

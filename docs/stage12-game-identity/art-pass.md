@@ -1,5 +1,9 @@
 # Part 2: the art pass, before the beta
 
+**Slim scope (Joe, 3 Dec 2026):** only what isn't yet rendered in Blender, plus the withdrawn cosmetics brought back
+through Blender (`docs/economy/withdrawn.md`: 28 of the 72 are still withdrawn), in four PRs, A1–A4 in `plan.md`.
+The direction below stands; the pieces and the order are the slim ones.
+
 Every piece of identity art at one level: classy, clean, elegant, orderly, beautiful, magnificent. Premium, never
 cheap. This builds on what is already on main (S5's Blender identity art: the 32 avatars, the 10 gems, the 54 badges,
 the tier emblems, trophies, medals, podium blocks, awards and Captain Joulz's two poses, `scripts/identity-art/`,
@@ -32,19 +36,26 @@ and takes in stage 6's art PRs (3a pins, 3b tier arts, 3c the other 14 arts, 3d 
    event: precious materials, its own motif, slow motion). Each step reads at the strip's size.
 8. **Names always read.** Nothing bright or busy under a name; the card's name side darkened gently; the strip's veil.
 
-### The pieces
+### The pieces (slim scope)
 
-| Piece | Today on main | The art pass |
+Not yet rendered, or withdrawn and still out (checked against `src/config/cosmeticRedraws.ts`, the withdrawal and the
+two restore migrations, 3 Dec 2026):
+
+| PR | Pieces | Count |
 |---|---|---|
-| **Card arts** | 14 rendered and on; 9 rendered and off; 9 flat (inventory 28 Nov) | Stage 6's 3b (the 7 tier arts) and 3c (the other 14), each a whole scene with depth, the subject's weight on the right two-fifths; **Diamond Plate** (steel tread plate under a raking light, no glints), **Frost** (frosted glass with an etched fern of ice, a cool rim light, no snowflake sparkle) and **Aurora** (one green-to-teal curtain over a dark ridge, no rainbow bands) redrawn; 3d's portrait crops of the 11 kept |
-| **Frames** | Bronze, silver, obsidian rendered; the rest flat or off | S5 PR D: all 16, Championship, the 7 season frames, Founding Supporter; each prestige frame its own crafted object (Founding a crest and plaque, Top 500 a coronet, Season 1 its gem and numeral) |
-| **Avatars × finishes** | 32 avatars rendered (helmet tint passes for the 32 player colours) | Each finish (chrome, carbon, holographic as a calm thin-film, neon glow as lit edges, …) is a material, so each avatar × finish is a whole render: 224, plus the 10 gem swatches as cut stones |
-| **Badges** | 54 enamel pins in the four shapes, enamel by rarity | Stage 6's rule: one dark navy enamel, the metal (by rarity) sets the rim and the raised icon; re-rendered in the locked studio |
-| **Tier emblems** | 8 rendered (S5 B, Joe's revision) | A consistency pass only; the season emblem follows |
-| **Trophies, medals, podium** | Rendered (S5 C) | One-light consistency; the podium scene for stage 8's winner reveal |
-| **Captain Joulz** | Two app poses rendered; celebrations on an older 3D Captain | One rigged model posed from `CAPTAIN_POSES`: ready, win, the run cycle (Roofbound), dance and victory, so every Captain in the app is the same figure |
-| **Nameplates** | Flat strip with a veil | The strip as a lit plate under the card art, the veil kept |
-| **The rest (PR E)** | 18 emotes, 7 celebrations, 5 tile styles, the accessory, the special edition; 78 shop and 27 look pictures are flat stills | Rendered in the studio; the pictures re-shot from the renders |
+| A1 | The studio, locked; **Captain Joulz on one rig** (ready and win as approved, the run cycle for Roofbound, dance and victory); on it the celebrations: Spotlight, Shockwave, Circuit Overload (withdrawn) and Confetti Pop, Fireworks, Gold Rush, Power Surge (flat), restyled without confetti or sparkle; the special edition, Neon Captain Joulz | 1 rig, 7 celebrations, 1 special edition |
+| A2 | **Frames**: Plain, Gold, Diamond, Neon Circuit (live, flat); Founding, Top 500, Championship and the seven Season 1 frames (withdrawn); Founding Supporter (new); the nameplate strip | 15 frames |
+| A3 | **Card arts**: Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top 500 (withdrawn; Top 500 in its platinum-white and gold); Circuit, Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit (flat). **Name colours**: Electric Orange, Neon Cyan, Neon Pink, Neon Red (withdrawn) as material textures, Chrome's method | 16 card arts, 4 name colours |
+| A4 | **Emotes**: Banter, Holo Stickers, Live Wire (12, flat) and Spark, Zap, Retro Arcade (6 emotes; the 3 packs withdrawn); **tile styles**: Brushed Gold, Blueprint, Obsidian Glass, Neon Dots, Neon Grid (flat); the Neon Bolt accessory (withdrawn); the 10 gem swatches as cut stones; the 78 shop and 27 look pictures re-shot from the renders; then **one restore migration** for every withdrawn item Joe approved | 18 emotes, 5 tile styles, 1 accessory, 10 swatches, 105 pictures |
+
+Directions for the three named redraws: **Diamond Plate** steel tread plate under a raking light, no glints; **Frost**
+frosted glass with an etched fern of ice and a cool rim light, no snowflake sparkle; **Aurora** one green-to-teal curtain
+over a dark ridge, no rainbow bands.
+
+**Already rendered, so not in stage 12:** the 32 avatars and the four finishes (restored 18 Nov), the 54 pins, the
+eight tier emblems, trophies, medals, podium blocks and awards, Captain's two app poses (re-matched on the rig only),
+the 14 card arts and the Bronze, Silver and Obsidian frames already rendered and live, the three card backs. Stage 6's
+own art PRs (the pins' navy-enamel re-render, the portrait crops) stay in stage 6.
 
 ## How to render: Blender headless, in one batch
 
@@ -63,16 +74,15 @@ The Orbit-planets and identity-art method, made one pipeline:
   where today's are.
 - **Approval** from contact sheets (`contact_sheet.py`: 36 / 56 / 96 / 168 px, dark and light pages, beside today's), one
   group at a time; nothing is published unapproved.
-- **Time**: about 20 s a piece at 64 samples on a 4-core runner; the 224 avatar renders about 75 minutes, the rest under
-  an hour a group. Renders run in a session, never in CI (CI runs the hash checks only).
+- **Time**: about 20 s a piece at 64 samples on a 4-core runner, so each group renders in under an hour. Renders run
+  in a session, never in CI (CI runs the hash checks only).
 
 ## The order
 
-1. **A1 the studio, locked** (everything after it uses it).
-2. **A2 Captain Joulz's rig** (the podium, celebrations and Roofbound's run cycle depend on it).
-3. **A3 frames and the nameplate strip** (the most visible: every player row).
-4. **A4 pins.**
-5. **A5 tier card arts**, then **A6 the other card arts** with the three redraws, then **A7 portrait versions**.
-6. **A8 avatars × finishes.**
-7. **A9 podium, trophies and emblems** in one light.
-8. **A10 everything else**, then the shop and look pictures re-shot last, since they show the finished items.
+1. **A1** the studio and Captain Joulz's rig (N3's Roofbound run and the celebrations depend on it).
+2. **A2** frames and the nameplate strip (every player row shows them).
+3. **A3** card arts and name colours.
+4. **A4** the rest, the re-shot pictures, then the restore migration (the only full-suite PR of the four).
+
+Each group is approved by Joe from its contact sheet before it is published; a withdrawn item stays off until the
+restore migration brings it back.

@@ -1,6 +1,11 @@
 # Questions for Joe (stage 12)
 
-Each has one recommendation. Nothing is built until these are answered.
+**Answered (Joe, 3 Dec 2026): every recommendation below is approved**, with these changes: Overcharge goes on the 19
+games of rule 5 (Minefield out), batched about five a PR, with no band measuring or tuning (Joe's tuning week); the new
+Apex fixture's exact check change is shown to Joe in its PR before he approves it; and the slim plan's art pass covers
+only what isn't yet rendered in Blender plus the withdrawn cosmetics, so 17 (avatar finishes) and 18 (re-rendering the
+pins) leave stage 12 (the finishes are rendered and live; the pins' navy-enamel re-render stays with stage 6). Question 1's
+"first 20" order is superseded: each family PR now covers all of its games at once.
 
 1. **The first 20.** Nucleus, Strikeout, Exact, Ascend, Pull!, Eagle Eye, Gridlock, Box Six, Minefield, Breaker,
    Meteor, Blockzone, High Rise, Orbit, Summit, Free Cell, Apex, Cue Ball, Gemstone, Coral Pop.
