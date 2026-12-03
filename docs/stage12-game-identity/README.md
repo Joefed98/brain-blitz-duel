@@ -5,10 +5,11 @@
 >   step 1, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before the
 >   beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README; step 3, the gallery's plan,
 >   art and questions sections updated at the same link (https://claude.ai/artifact/Bm6Sj9KLuJs9ndLYtCNTvp).
-> - **S3 started (3 Dec, from main 0ef76c11):** N2 diagnosed, nothing changed yet. Belts on today's view are drawn without the
->   camera's sideways shift (`drawBelt(…, cam.y, …)`), so the rocks show in the wrong place and the real belt is
->   undrawn; lost flights and the rare figure-eight crossing tap also say CRASHED with nothing hit. Frames in `n2-diagnosis/`.
-> - **Next:** Joe's go-ahead on N2's fix (display only, no stamp), then O1–O4. S1, S2 and S4 wait.
+> - **S3 started (3 Dec, from main 0ef76c11):** N2 built as draft PR #564 (https://github.com/Joefed98/brain-blitz-duel/pull/564):
+>   belts drawn at the camera's x, OUT OF REACH and AT THE CROSSING in the hold, the lost rocket drifting off, the crossing
+>   marked, orbit-crash-check; display only, no stamp; every local check passed. Frames in `n2-diagnosis/` and `after/`.
+> - **Next:** Joe's review of #564 and his "carry on"; then O1 (Overcharge: Meteor, Blockzone, Hover, Fission, Wavefront).
+>   S1, S2 and S4 wait.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
