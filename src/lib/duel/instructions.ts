@@ -1046,6 +1046,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Dusk to night:", detail: "the city lights come on as your tower climbs.", helpOnly: true },
         { action: "Next-block preview:", detail: "five gold blocks come in every run, at the same places for everyone; land one perfectly to score it. Narrow is harder and wide easier; both count as a floor like any other.", helpOnly: true },
         { action: "Every 10 floors", detail: "the camera pulls back to show the city.", helpOnly: true },
+        // skylineRev 13 (Overcharge, 29 Nov 2026).
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every floor you place counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // skylineRev 12's ladder (D5, 23 Nov 2026): no wind on Easy, from block 8 on Hard and from the first block on Expert.
         { action: `From block ${SKYLINE_WIND_FROM}`, detail: `a waving flag warns of wind (none on Easy, from block ${SKYLINE_V12_LEVEL_RULES.hard.windFrom} on Hard, from the first block on Expert).`, helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/skyline.md "Levels (D5, 23 Nov 2026)"): skylineRev 12's block-width ladder.
@@ -1166,11 +1168,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A line of 5 and an L / T in one swap", detail: "makes a jackpot gem: it clears every gem of its colour plus its row and column.", helpOnly: true },
         { action: "Specials", detail: "go off when you swap them or match next to them, and set each other off.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues.", helpOnly: true },
+        // matchupRev 15 (Overcharge, 29 Nov 2026).
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gem you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
       ],
       // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core on its straight line, then fixed
       // amounts, to 200. matchupRev 13 (two-hit ice and levels): Normal's figures, the same as matchupRev 12's.
       score: scoreList([
-        { label: "Gems", how: "every gem cleared counts the same, in a line, a cascade or a blast", max: MATCHUP_V12_CORE_MAX },
+        { label: "Gems", how: "every gem cleared counts the same, in a line, a cascade or a blast, twice in Overcharge", max: MATCHUP_V12_CORE_MAX },
         { label: "Treasure", how: `${MATCHUP_V12_TREASURE_PTS} for each treasure brought down`, max: MATCHUP_V12_TREASURE_MAX },
         { label: "Goals", how: `${MATCHUP_V12_GOAL_PTS} for each of the ${MATCHUP_V12_GOALS} colour goals met`, max: MATCHUP_V12_GOALS_MAX },
         { label: "Ice", how: `${MATCHUP_V12_ICE_PTS} for each frozen cell broken`, max: MATCHUP_V12_ICE_MAX },
@@ -1253,7 +1257,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag the paddle;", detail: "tap to fire a power-up." },
         { action: "Gold:", detail: `${BRK_V10_GOLD_HITS} hits; ${BRK_V13_GOLD_EACH} each (${BRK_V11_GOLD_MAX} for ${BRK_V11_GOLD_MAX / BRK_V13_GOLD_EACH} of the ${BRK_V9_GOLD}).` },
-        { action: "Every brick scores;", detail: "a fast clear scores more." },
+        // brkRev 14 (Overcharge, 29 Nov 2026): the intro keeps three HOW lines, so Overcharge rides on this one.
+        { action: "Every brick scores;", detail: "twice in Overcharge." },
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every brick you break counts twice. The edge glows gold as it starts and pulses three times as it ends. A fast clear scores more.", helpOnly: true },
         { action: "Catch power-ups:", detail: "laser, ×3, ×2, Fireball.", helpOnly: true },
         { action: "Keep the ball up", detail: "– it gets faster with bricks and with time. Losing the last ball costs 3 seconds.", helpOnly: true },
         { action: "Cracked bricks take 2 or 3 hits", detail: "– each hit cracks them further.", helpOnly: true },
@@ -1270,7 +1276,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       // brkRev 11 (the arcade scoring standard): four fixed parts that total 200; brkRev 13 (D5, 23 Nov 2026): Normal's lines refitted.
       score: scoreList([
-        { label: "Bricks", how: `every brick broken counts the same, the ${BRK_V9_GOLD} gold bricks too, all of it at ${BRK_V9_COLS * BRK_V12_ROWS - BRK_V13_CORE_SHORT} of the ${BRK_V9_COLS * BRK_V12_ROWS}`, max: BRK_V11_CORE_MAX },
+        { label: "Bricks", how: `every brick broken counts the same, the ${BRK_V9_GOLD} gold bricks too, twice in Overcharge, all of it at ${BRK_V9_COLS * BRK_V12_ROWS - BRK_V13_CORE_SHORT} of the ${BRK_V9_COLS * BRK_V12_ROWS}`, max: BRK_V11_CORE_MAX },
         { label: "Clear", how: "break every brick", max: BRK_V11_CLEAR_POINTS },
         { label: "Speed", how: `clear the wall with ${BRK_RUN_SECONDS - BRK_V13_SPEED_FULL_S} seconds left for all of it, falling to 0 at the buzzer`, max: BRK_V11_SPEED_MAX },
         { label: "Gold bricks", how: `${BRK_V13_GOLD_EACH} each (${BRK_V11_GOLD_MAX} for ${BRK_V11_GOLD_MAX / BRK_V13_GOLD_EACH} of the ${BRK_V9_GOLD})`, max: BRK_V11_GOLD_MAX },

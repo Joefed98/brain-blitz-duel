@@ -209,6 +209,12 @@ const ENTRIES = {
   "shared.celebrate.heroDance": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/sfx_streak_flourish.mp3", gapMs: 1000 },
   "shared.celebrate.heroGrand": { channel: "effects", frequency: 0, ms: 1993, url: "/sounds/sfx_streak_flourish_big.mp3", gapMs: 1000 },
   "shared.celebrate.firework": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6, gapMs: 300 },
+  // The reveal's win tiers (stage 4 PR 4.3, src/lib/results/timings.ts): a sting as each tier arrives on its mark,
+  // silent until Joe's recordings (docs/sound-cues/shared.md "Reveal tiers").
+  "shared.tier.charged": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "shared.tier.supercharged": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "shared.tier.overload": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "shared.tier.lightning": { channel: "effects", frequency: 0, ms: 1200, url: null },
   // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "shared.ui.tap": { channel: "effects", frequency: 0, ms: 60, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
   "shared.ui.on": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },

@@ -6,6 +6,7 @@
  * read the global and Daily boards (with no row of their own).
  */
 import {
+  readAroundBoard,
   readBoardVisibility,
   readDailyBoard,
   readRatingBoard,
@@ -19,6 +20,7 @@ import { nameplatesFor } from "@/lib/identity/nameplates.server";
 import { withinRateLimit, type RateLimit } from "@/lib/duel/rateLimit.server";
 
 import {
+  AROUND_SPAN,
   DAILY_ROOM_KIND,
   RATING_BOARD_TOP,
   RATING_PAGE,
@@ -30,6 +32,7 @@ import {
   isScope,
   type BoardCard,
   type BoardRow,
+  type AroundBoardPage,
   type BoardVisibility,
   type DailyBoardPage,
   type RatingBoardPage,
@@ -84,6 +87,20 @@ async function attachCards(client: Db, rows: readonly StoredRow[]): Promise<Boar
   });
 }
 
+/** A board opened on you: its rows, top 3 and own row, with cards and without ids, in one read of the cards. */
+async function withCardsAround(client: Db, page: AroundBoardPage): Promise<AroundBoardPage> {
+  const rows = (page.rows ?? []) as StoredRow[];
+  const top = (page.top ?? []) as StoredRow[];
+  const me = (page.me ?? null) as StoredRow | null;
+  const done = await attachCards(client, [...rows, ...top, ...(me ? [me] : [])]);
+  return {
+    ...page,
+    rows: done.slice(0, rows.length),
+    top: done.slice(rows.length, rows.length + top.length),
+    me: me ? done[rows.length + top.length]! : null,
+  };
+}
+
 /** The page's rows and pinned row, with cards and without ids, in one read of the cards. */
 async function withCards<P extends { rows?: BoardRow[] | undefined; me?: BoardRow | null | undefined }>(client: Db, page: P): Promise<P> {
   const rows = (page.rows ?? []) as StoredRow[];
@@ -121,6 +138,26 @@ export async function ratingBoard(client: Db, userId: string, input: unknown): P
   if (data.reason === "bad_board") return refusal("bad_board");
   if (offset === 0) recordEvents({ event: "leaderboard_viewed", playerId: userId, props: { board, scope, period } });
   return { ok: true, page: await withCards(client, data) };
+}
+
+/**
+ * A rating board opened on you (Stage 7, PR 1): { board, scope, period }. Your row with AROUND_SPAN rows above and
+ * below, the scope's top 3 and the gap to the next place, privacy as the board's, cards in the same call. Records
+ * leaderboard_viewed, as the top page's first page does: the screen opens here, and "Top of the board" is a view of its own.
+ */
+export async function aroundBoard(client: Db, userId: string, input: unknown): Promise<Answer<{ page: AroundBoardPage }>> {
+  const i = (input ?? {}) as Record<string, unknown>;
+  const board = i["board"];
+  const scope = i["scope"];
+  const period = i["period"];
+  if (!isRatingBoard(board) || !isScope(scope) || !isPeriod(period)) return refusal("bad_board");
+  if (scope === "friends" && !(await isAccount(client, userId))) return refusal("account");
+  if (!(await withinRateLimit(client, userId, LEADERBOARD_READ_LIMIT))) return refusal("busy");
+  const { data, error } = await readAroundBoard(client, { viewer: userId, board, period, scope, span: AROUND_SPAN });
+  if (error || !data) return refusal("error");
+  if (data.reason === "bad_board") return refusal("bad_board");
+  recordEvents({ event: "leaderboard_viewed", playerId: userId, props: { board, scope, period } });
+  return { ok: true, page: await withCardsAround(client, data) };
 }
 
 /** A Daily board: { kind, day (YYYY-MM-DD, today's UK day when left out), scope }. Records daily_board_viewed. */

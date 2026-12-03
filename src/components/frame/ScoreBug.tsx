@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import type { PuzzleType } from "@/lib/duel/types";
 import { SCORE_CEILING } from "@/lib/duel/roundMax";
-import { contextLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
+import { useOvercharge } from "@/lib/feel/useOvercharge";
+import { contextLine, overchargeLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
 import { useReducedMotion } from "@/lib/motion";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import "./score-bug.css";
@@ -51,7 +52,7 @@ function useLiveRun(on: boolean): number | null {
  * app's setting or the system's, there is no tick and the line steps instead of sliding. The number remounts on each change so
  * the tick runs again; the first reading and the first paint have none.
  */
-function LiveScore({ value }: { value: number }) {
+function LiveScore({ value, best }: { value: number; best: number | null }) {
   const reduced = useReducedMotion();
   const last = useRef(value);
   const [ticks, setTicks] = useState(0);
@@ -66,14 +67,19 @@ function LiveScore({ value }: { value: number }) {
       <span key={ticks} data-score-tick={ticks > 0 && !reduced ? "" : undefined} className="game-frame-score-value jz-score-m">
         {value}
       </span>
-      <span aria-hidden="true" className="game-frame-score-line">
-        <span
-          data-score-line-fill
-          data-calm={reduced ? "" : undefined}
-          className="game-frame-score-line-fill"
-          style={{ transform: `scaleX(${scoreShare(value, SCORE_CEILING)})` }}
-        />
+      <span aria-hidden="true" className="game-frame-score-track">
+        <span className="game-frame-score-line">
+          <span
+            data-score-line-fill
+            data-calm={reduced ? "" : undefined}
+            className="game-frame-score-line-fill"
+            style={{ transform: `scaleX(${scoreShare(value, SCORE_CEILING)})` }}
+          />
+        </span>
+        {/* Arcade Practice: your best on this game, a small cyan tick on the line (--jz-cyan); none before a first best. */}
+        {best !== null ? <span data-score-best className="game-frame-score-tick" style={{ left: `${scoreShare(best, SCORE_CEILING) * 100}%` }} /> : null}
       </span>
+      {best !== null ? <span className="sr-only">Best {best}</span> : null}
     </>
   );
 }
@@ -94,28 +100,40 @@ export function ScoreBug({
   const place = useContext(ScorePlaceContext);
   const face = frame ? scoreFace(frame) : null;
   const run = useLiveRun(Boolean(face?.live));
-  // The live run score: a gold number and its line.
+  // Overcharge (lane C's 8 s window; the header build, 30 Nov 2026): "Double points · 6s" in the sub-line under the figure, in
+  // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
+  const overcharge = useOvercharge();
+  const sub = overcharge.active ? (
+    <span data-score-overcharge className="game-frame-score-sub">
+      {overchargeLine(overcharge.msLeft)}
+    </span>
+  ) : null;
+  const ocAttr = overcharge.active ? "" : undefined;
+  // The live run score: a gold number and its line (and, in arcade Practice, your best as a tick on it).
   if (face?.live) {
     return (
-      <div data-frame-score data-score-bug data-score-source="run" data-score-place={place} className="game-frame-score">
-        <LiveScore value={run ?? 0} />
+      <div data-frame-score data-score-bug data-score-source="run" data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
+        <LiveScore value={run ?? 0} best={face.mode === "practice" ? value : null} />
+        {sub}
         {extra}
       </div>
     );
   }
-  // The context, in quiet text: Best n, the room's place, the Daily's. Nothing to show: nothing at all (the block stays in the
-  // markup, empty and taking no room, for the header's right slot and its hooks).
-  const line = face ? contextLine(face.mode, value, note) : value === null ? null : { source: "legacy", text: note ?? `${label} ${value}` };
+  // The context, in quiet text: Practice's best, a room puzzle's place. Nothing to show: nothing at all (the block stays in the
+  // markup, empty and taking no room, for the header's right slot and its hooks), except Overcharge's sub-line.
+  const line = face ? contextLine(face.mode, value, note, frame?.arcade ?? false) : value === null ? null : { source: "legacy", text: note ?? `${label} ${value}` };
   if (!line) {
     return (
-      <div data-frame-score data-score-bug data-score-empty data-score-place={place} className="game-frame-score">
+      <div data-frame-score data-score-bug data-score-empty={sub ? undefined : ""} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
+        {sub}
         {extra}
       </div>
     );
   }
   return (
-    <div data-frame-score data-score-bug data-score-source={line.source} data-score-place={place} className="game-frame-score">
+    <div data-frame-score data-score-bug data-score-source={line.source} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
       <span className="game-frame-score-context game-frame-score-note">{line.text as ReactNode}</span>
+      {sub}
       {extra}
     </div>
   );

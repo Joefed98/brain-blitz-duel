@@ -1,31 +1,21 @@
 /*
  * The score bug (stage 2a PR 2, 29 Nov 2026; Joe's design "F without the bolt"). No box, background or border, and no bolt.
  *
- *  - Left: a thin category-colour stripe (3 px, 26 px tall, --category-accent) before the game name and its sub-line, in the
- *    gap the avatar's row already leaves, so the name keeps every pixel it had.
+ *  - (The tall category stripe at the left was removed in the header build, 30 Nov 2026: the category colour is now a 2 x 14 px line
+ *    beside the motif in the label, header-line.css.)
  *  - Right: the live score as a large gold number (--jz-gold-ink; the Title score role .jz-score-m: Archivo 800, 120 % width,
  *    tabular) with a very fine gold line under it (2 px, 58 px wide, track --jz-line) that fills towards 200 at the score's
  *    share. A subtle tick on the number when it changes; with reduced motion no tick and the line steps.
- *  - Where the canvas HUD already shows the score (or the game publishes none): the context in quiet text (Best n, the room's
- *    place), no gold and no line. Nothing to show draws nothing.
+ *  - Where the canvas HUD already shows the score (or the game publishes none): the context in quiet text (Practice's best, a room
+ *    puzzle's place), no gold and no line. Nothing to show draws nothing.
+ *  - The header build (30 Nov 2026): arcade Practice marks your best with a cyan tick on the fine line; Overcharge puts "Double
+ *    points · 6s" in gold under the line and makes the line glow (data-overcharge).
  *
  * The block's box, its shrinking and its 4 px margin are game-frame.css's, as they were. Tokens only.
  */
 [data-round-layout] .game-frame-titles {
   position: relative;
 }
-[data-round-layout] .game-frame-titles::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -6px;
-  width: 3px;
-  height: 26px;
-  border-radius: var(--jz-round);
-  background: var(--category-accent);
-  transform: translateY(-50%);
-}
-
 .game-frame-score[data-score-bug] .game-frame-score-value {
   font-size: var(--jz-size-title);
   line-height: var(--jz-line-title);
@@ -43,15 +33,46 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.game-frame-score-line {
+/* The line sits in a track (58 px, the panel's 160 px) so a tick can stand over it; the line itself clips its fill. */
+.game-frame-score-track {
+  position: relative;
   display: block;
   width: 58px;
   max-width: 100%;
-  height: 2px;
   margin-top: 1px;
+}
+.game-frame-score-line {
+  display: block;
+  width: 100%;
+  height: 2px;
   overflow: hidden;
   border-radius: var(--jz-round);
   background: var(--jz-line);
+}
+/* Arcade Practice: your best, a small cyan tick (--jz-cyan, the app's accent for "your best") on the fine line. */
+.game-frame-score-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: var(--jz-round);
+  background: var(--jz-cyan);
+}
+/* Overcharge (lane C's window): "Double points · 6s" in gold under the line, the line glowing. Nothing beside the number, no pill. */
+.game-frame-score-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 12px;
+  color: var(--jz-gold-ink);
+  white-space: nowrap;
+}
+.game-frame-score[data-overcharge] .game-frame-score-line {
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--jz-gold-ink) 80%, transparent);
+}
+.game-frame-score[data-overcharge] .game-frame-score-line-fill {
+  filter: brightness(1.35);
 }
 .game-frame-score-line-fill {
   display: block;
@@ -117,10 +138,21 @@
   line-height: 64px;
   transform-origin: left center;
 }
-.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-line {
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-track {
   width: 160px;
-  height: 3px;
   margin-top: 4px;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-line {
+  height: 3px;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-tick {
+  top: -4px;
+  height: 11px;
+}
+.game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-sub {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 16px;
 }
 .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-context {
   max-width: 200px;

@@ -1,0 +1,8990 @@
+{
+ "01-room-arcade-6@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "02-room-arcade-2@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "03-room-arcade-16@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "04-room-arcade-long@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   117.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Rainbow Bridge",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   30.4,
+   52,
+   314.2,
+   543
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "05-room-puzzle@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "06-room-puzzle-long@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   151.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Don\u2019t Break the Chain",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   204.4,
+   351,
+   434.6
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "07-practice-arcade@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": true,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "08-practice-arcade-new@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "09-practice-puzzle@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   266.4,
+   14,
+   52.6,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Best 120"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "10-practice-puzzle-new@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   323,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "11-daily-arcade@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "12-daily-puzzle@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   323,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "13-overcharge@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "14-final@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "15-final-score@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "16-final-overcharge@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "19-cat-word@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   73.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Nucleus",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   130,
+   351,
+   353
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(77, 140, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "20-cat-number@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   77.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Operator",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   367,
+   553
+  ],
+  "arena": [
+   12,
+   122,
+   351,
+   437
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(61, 220, 132)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "21-cat-speed@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70.1,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Ascend",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   176,
+   351,
+   465
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "22-cat-attention@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   84.3,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Eagle Eye",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   367,
+   553
+  ],
+  "arena": [
+   12,
+   228,
+   351,
+   359
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 107, 214)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "23-cat-pattern@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   72.4,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Pipeline",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   563
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(178, 107, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "24-cat-logic@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "25-room-puzzle-1v1@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   231,
+   14,
+   88,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Another long player name 0"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "17-timer-ring@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   149.5,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   149.5,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "ring",
+  "timerBox": [
+   173.5,
+   12,
+   28,
+   28
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "18-timer-chip@375x667@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   141.5,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   141.5,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "chip",
+  "timerBox": [
+   165.5,
+   22,
+   44,
+   8
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "01-room-arcade-6@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "02-room-arcade-2@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "03-room-arcade-16@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "04-room-arcade-long@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   117.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Rainbow Bridge",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   30.4,
+   52,
+   314.2,
+   543
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "05-room-puzzle@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "06-room-puzzle-long@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   151.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Don\u2019t Break the Chain",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   204.4,
+   351,
+   434.6
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "07-practice-arcade@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": true,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "08-practice-arcade-new@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "09-practice-puzzle@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   266.4,
+   14,
+   52.6,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Best 120"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "10-practice-puzzle-new@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   323,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "11-daily-arcade@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "12-daily-puzzle@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   323,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "13-overcharge@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "14-final@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "15-final-score@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   27,
+   52,
+   320.9,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "16-final-overcharge@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   204,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   116.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   228.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   228.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "19-cat-word@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   73.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Nucleus",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   130,
+   351,
+   353
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(77, 140, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "20-cat-number@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   77.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Operator",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   367,
+   553
+  ],
+  "arena": [
+   12,
+   122,
+   351,
+   437
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(61, 220, 132)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "21-cat-speed@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70.1,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Ascend",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   176,
+   351,
+   465
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "22-cat-attention@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   84.3,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Eagle Eye",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   367,
+   553
+  ],
+  "arena": [
+   12,
+   228,
+   351,
+   359
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 107, 214)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "23-cat-pattern@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   72.4,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Pipeline",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   563
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(178, 107, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "24-cat-logic@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   275.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "25-room-puzzle-1v1@375x667@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   367,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   231,
+   14,
+   88,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   343,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   163.5,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   367,
+   563
+  ],
+  "arena": [
+   12,
+   88,
+   351,
+   427
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Another long player name 0"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "17-timer-ring@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   149.5,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   149.5,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "ring",
+  "timerBox": [
+   173.5,
+   12,
+   28,
+   28
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "18-timer-chip@375x667@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   375,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   141.5,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   141.5,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   261,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   323,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "chip",
+  "timerBox": [
+   165.5,
+   22,
+   44,
+   8
+  ],
+  "region": [
+   0,
+   52,
+   375,
+   599
+  ],
+  "arena": [
+   26.8,
+   52,
+   321.3,
+   599
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "01-room-arcade-6@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "02-room-arcade-2@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "03-room-arcade-16@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "04-room-arcade-long@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   117.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Rainbow Bridge",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   674
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "05-room-puzzle@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "06-room-puzzle-long@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   151.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Don\u2019t Break the Chain",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   204.4,
+   366,
+   611.6
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "07-practice-arcade@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": true,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "08-practice-arcade-new@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "09-practice-puzzle@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   281.4,
+   14,
+   52.6,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Best 120"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "10-practice-puzzle-new@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   338,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "11-daily-arcade@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "12-daily-puzzle@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   338,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "13-overcharge@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "14-final@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "15-final-score@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "16-final-overcharge@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "19-cat-word@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   73.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Nucleus",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   262,
+   366,
+   398
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(77, 140, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "20-cat-number@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   77.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Operator",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   382,
+   730
+  ],
+  "arena": [
+   12,
+   122,
+   366,
+   614
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(61, 220, 132)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "21-cat-speed@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70.1,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Ascend",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   176,
+   366,
+   642
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "22-cat-attention@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   84.3,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Eagle Eye",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   382,
+   730
+  ],
+  "arena": [
+   12,
+   390,
+   366,
+   374
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 107, 214)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "23-cat-pattern@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   72.4,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Pipeline",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(178, 107, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "24-cat-logic@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "25-room-puzzle-1v1@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   246,
+   14,
+   88,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Another long player name 0"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "17-timer-ring@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "ring",
+  "timerBox": [
+   181,
+   12,
+   28,
+   28
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "18-timer-chip@390x844@dark": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "chip",
+  "timerBox": [
+   173,
+   22,
+   44,
+   8
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "01-room-arcade-6@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "02-room-arcade-2@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "03-room-arcade-16@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "04-room-arcade-long@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   117.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Rainbow Bridge",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   674
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "05-room-puzzle@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "06-room-puzzle-long@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   151.5,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Don\u2019t Break the Chain",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   204.4,
+   366,
+   611.6
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "07-practice-arcade@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": true,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "08-practice-arcade-new@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "09-practice-puzzle@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   281.4,
+   14,
+   52.6,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Best 120"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "10-practice-puzzle-new@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   338,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "11-daily-arcade@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "12-daily-puzzle@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   338,
+   23,
+   0,
+   0
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 23,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "13-overcharge@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "14-final@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "15-final-score@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   71.2,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Breaker",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 9.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "16-final-overcharge@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   219,
+   18
+  ],
+  "strip": [
+   103.6,
+   21,
+   131.4,
+   18
+  ],
+  "finalTag": [
+   16,
+   21,
+   79.6,
+   18
+  ],
+  "score": [
+   243.3,
+   2.5,
+   90.7,
+   41
+  ],
+  "sub": [
+   243.3,
+   31.5,
+   90.7,
+   12
+  ],
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 2.5,
+  "stripClearOfScore": true,
+  "lineClearOfBar": true,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "19-cat-word@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   73.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Nucleus",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   262,
+   366,
+   398
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(77, 140, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "20-cat-number@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   77.6,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Operator",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   382,
+   730
+  ],
+  "arena": [
+   12,
+   122,
+   366,
+   614
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(61, 220, 132)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "21-cat-speed@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70.1,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Ascend",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   176,
+   366,
+   642
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 138, 61)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "22-cat-attention@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   84.3,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Eagle Eye",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   98,
+   382,
+   730
+  ],
+  "arena": [
+   12,
+   390,
+   366,
+   374
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 107, 214)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "23-cat-pattern@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   72.4,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Pipeline",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   728
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(178, 107, 255)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "24-cat-logic@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   290.9,
+   14,
+   43.1,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "1st of 6"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "25-room-puzzle-1v1@390x844@light": {
+  "headerH": 52,
+  "header": [
+   4,
+   0,
+   382,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   70,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Box Six",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": null,
+  "strip": null,
+  "finalTag": null,
+  "score": [
+   246,
+   14,
+   88,
+   18
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": [
+   16,
+   46,
+   358,
+   4
+  ],
+  "timerLook": "bar",
+  "timerBox": [
+   171,
+   2,
+   48,
+   48
+  ],
+  "region": [
+   4,
+   88,
+   382,
+   740
+  ],
+  "arena": [
+   12,
+   88,
+   366,
+   604
+  ],
+  "scoreClearOfBar": true,
+  "airAboveBar": 14,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [
+   "Another long player name 0"
+  ],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(46, 211, 183)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": []
+ },
+ "17-timer-ring@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   157,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "ring",
+  "timerBox": [
+   181,
+   12,
+   28,
+   28
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ },
+ "18-timer-chip@390x844@light": {
+  "headerH": 52,
+  "header": [
+   0,
+   0,
+   390,
+   52
+  ],
+  "label": [
+   16,
+   3,
+   56,
+   16
+  ],
+  "motif": [
+   22,
+   4,
+   14,
+   14
+  ],
+  "nameText": "Apex",
+  "nameFont": [
+   13,
+   "400"
+  ],
+  "nameTruncated": false,
+  "line": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "strip": [
+   16,
+   21,
+   149,
+   18
+  ],
+  "finalTag": null,
+  "score": [
+   276,
+   9.5,
+   58,
+   27
+  ],
+  "sub": null,
+  "menu": [
+   338,
+   1,
+   36,
+   44
+  ],
+  "bar": null,
+  "timerLook": "chip",
+  "timerBox": [
+   173,
+   22,
+   44,
+   8
+  ],
+  "region": [
+   0,
+   52,
+   390,
+   776
+  ],
+  "arena": [
+   0,
+   52,
+   390,
+   727
+  ],
+  "scoreClearOfBar": false,
+  "airAboveBar": null,
+  "stripClearOfScore": true,
+  "lineClearOfBar": false,
+  "best": false,
+  "bestText": [],
+  "catLine": [
+   16,
+   4,
+   2,
+   14
+  ],
+  "catColour": "rgb(255, 77, 77)",
+  "tallStripe": "none",
+  "oldDot": false,
+  "errors": [
+   "Cannot convert undefined or null to object"
+  ]
+ }
+}

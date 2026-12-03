@@ -43,7 +43,7 @@ import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
-import { StakesLine } from "./RatedMatchHeader";
+import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
@@ -153,7 +153,17 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
           </span>
         )}
       </div>
-      <VsSide player={match.them} side="them" />
+      <VsSide
+        player={match.them}
+        side="them"
+        under={
+          record ? (
+            <p className="rt-vs-record" data-head-to-head data-one-line>
+              {record}
+            </p>
+          ) : null
+        }
+      />
       <div className="rt-vs-rail" aria-hidden="true">
         <span className="rt-vs-line" />
         <span className="rt-vs-mark jz-cut-sm" data-one-line>
@@ -161,15 +171,7 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
         </span>
         <span className="rt-vs-line" />
       </div>
-      <VsSide player={match.me} side="me" />
-      <div className="rt-vs-foot">
-        {record ? (
-          <p className="rt-vs-record" data-head-to-head data-one-line>
-            {record}
-          </p>
-        ) : null}
-        <StakesLine stakes={match.stakes} />
-      </div>
+      <VsSide player={match.me} side="me" under={<StakesChips stakes={match.stakes} />} />
     </div>
   );
 }
@@ -180,7 +182,21 @@ function vsTint(player: RatedPlayer): Record<string, string> {
   return { ["--vs-tint" as string]: typeof colour === "number" && colour >= 0 && colour < 32 ? `var(--jz-player-${colour})` : "var(--jz-surface-3)" };
 }
 
-function VsSide({ player, side }: { player: RatedPlayer; side: "me" | "them" }) {
+/**
+ * The 26 Nov canvas's stakes under your card (stage 8 PR 2): "+14 win" and "−11 loss" as two chips, the same figures as
+ * the line they replace (the server's stakes; none in placement).
+ */
+function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
+  if (!stakes) return null;
+  return (
+    <span className="rt-vs-stakes" data-stakes-line aria-label={`Rated. ${stakesText(stakes)}`}>
+      <span className="jz-show-chip" data-win>+{stakes.win} win</span>
+      <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
+    </span>
+  );
+}
+
+function VsSide({ player, side, under }: { player: RatedPlayer; side: "me" | "them"; under?: ReactNode }) {
   return (
     <div className={`rt-vs-side rt-vs-${side}`} data-vs-side={side} style={vsTint(player)}>
       <div className="rt-vs-card">
@@ -190,6 +206,7 @@ function VsSide({ player, side }: { player: RatedPlayer; side: "me" | "them" }) 
         {player.rank ? <RankEmblem rank={player.rank} size={48} /> : <UnplacedEmblem />}
         <span className="rt-vs-tier" data-one-line>{player.deleted ? "" : player.guest ? "Guest" : player.rank ? player.rank.label : "Placement"}</span>
       </span>
+      {under ? <div className="rt-vs-under">{under}</div> : null}
     </div>
   );
 }

@@ -6,6 +6,7 @@
  */
 
 import type {
+  AroundBoardPage,
   BoardVisibility,
   DailyBoardPage,
   DailyBoardScope,
@@ -36,6 +37,21 @@ export async function readRatingBoard(
     p_limit: input.limit,
   });
   return { data: jsonAs<RatingBoardPage>(data), error };
+}
+
+/** A rating board opened on the viewer: their row, `span` rows above and below, the top 3 and the gap (Stage 7). */
+export async function readAroundBoard(
+  client: Db,
+  input: { viewer: string; board: RatingBoard; period: BoardPeriod; scope: BoardScope; span: number },
+): Promise<Result<AroundBoardPage | null>> {
+  const { data, error } = await client.rpc("leaderboard_around", {
+    p_viewer: input.viewer,
+    p_board: input.board,
+    p_period: input.period,
+    p_scope: input.scope,
+    p_span: input.span,
+  });
+  return { data: jsonAs<AroundBoardPage>(data), error };
 }
 
 export async function readDailyBoard(

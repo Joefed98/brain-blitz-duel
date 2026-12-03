@@ -391,7 +391,8 @@ const BUILDERS: Record<string, Builder> = {
     if (std)
       return {
         axis: { value: std.bricks, max: std.all, label: "Bricks destroyed" },
-        lines: [head(`${std.bricks} / ${std.all} bricks`, s, done)],
+        // brkRev 14: the bricks destroyed in Overcharge (each counted twice by the core) named on the line.
+        lines: [head(`${std.bricks} / ${std.all} bricks${std.ocBricks ? ` (${std.ocBricks} in Overcharge)` : ""}`, s, done)],
         tiles: [
           { label: "Gold bricks", value: `${std.goldBroken} / ${std.goldDealt}` },
           { label: "Power-ups", value: String(n(r, "powerUps")) },

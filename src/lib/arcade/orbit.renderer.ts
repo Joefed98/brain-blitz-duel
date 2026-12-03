@@ -816,6 +816,8 @@ import {
 } from "./orbitCamera";
 import { orbitHoleLive, orbitRev3Game, orbitWorldHFor, orbitXpCounts, orbitTankOf, ORBIT_DUST_R, ORBIT_HOLE_R, ORBIT_MOON_ASSIST, ORBIT_MOON_R, ORBIT_REV3_BG, ORBIT_REV3_RED, type OrbitRev3State } from "./orbitRev3";
 import { devDisplayAllowed } from "@/lib/devDisplay";
+import { noteHud } from "./hudPlacement";
+import { spriteTurn } from "./uprightSprites";
 import { drawHudTextPillRow, HUD_TEXT_PILL_H, type HudTextPill } from "./hudPill.renderer";
 
 /** The checkpoint's pill: gold while its one respawn is left, grey once used; none before a checkpoint is set. */
@@ -1936,6 +1938,13 @@ function drawFuelMeter(ctx: CanvasRenderingContext2D, state: OrbitRev3State, spu
   const tank = orbitTankOf(state);
   const fuel = Math.max(0, Math.min(tank, state.fuel ?? 0));
   const share = fuel / tank;
+  // A turned world (the landscape board; uprightSprites.ts): the meter is not drawn in the world, its level goes to the
+  // panel (a Fuel row, gold at a quarter or less), the words of a dry tank are drawn as ever (text, upright by its wrapper).
+  if (spriteTurn() !== 0) {
+    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25 });
+    if (sputter && !(state.xp && (state.hold ?? 0) > 0)) drawSputterWords(ctx, sputter, W, H, still);
+    return;
+  }
   const draining = state.flying > 0;
   const x = W - m.right - m.w;
   const y = H - m.bottom - m.h;

@@ -49,7 +49,7 @@ import { decodeRingTaps, replayRings } from "./rings";
 import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
-import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
@@ -1300,9 +1300,9 @@ function gradeUnderRev(
         // skylineRev 9 (the arcade scoring standard): gold blocks landed perfectly (of 5) and height milestones (no multiplier).
         // skylineRev 10 (the scoring audit): the same fields (rev 9's play; perfect drops counted, not shared).
         // skylineRev 12 (D5 item I5): skylineRev 11's play and fields (only the full lines changed).
-        ...(puzzle.skylineRev === SKYLINE_REV_STD || puzzle.skylineRev === SKYLINE_REV_COUNT || puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS ? { golds: run.golds, milestones: run.milestones } : {}),
+        ...(puzzle.skylineRev === SKYLINE_REV_STD || puzzle.skylineRev === SKYLINE_REV_COUNT || puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { golds: run.golds, milestones: run.milestones } : {}),
         // skylineRev 11 (lives): lives lost (display only; the score never reads it).
-        ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS ? { livesLost: run.livesLost } : {}),
+        ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { livesLost: run.livesLost } : {}),
         survived: run.survived,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -1513,7 +1513,7 @@ function gradeUnderRev(
         ...(run.state.deep && !run.state.std ? { wall: brkWallSize(run.state), goldBroken: run.state.goldBroken ?? 0, comboPts: run.state.comboPts ?? 0, bestChain: run.state.bestChain ?? 0, skill: brkSkillPaid(run.state) } : {}),
         // brkRev 11 (the arcade scoring standard): the four parts instead of the skill points (combos pay nothing).
         ...(run.state.std
-          ? (({ bricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0 }))(breakerStdParts(run.state))
+          ? (({ bricks, ocBricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0, ...(run.state.oc ? { ocBricks } : {}) }))(breakerStdParts(run.state))
           : {}),
         cleared: run.cleared,
         endedSeconds: run.endedSeconds,

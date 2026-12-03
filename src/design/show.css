@@ -1,0 +1,362 @@
+/*
+ * Stage 8's show kit (PR 1; Joe's plan v5, 30 Nov 2026): the gold rule, the card arc and the card slot. Timings match
+ * src/lib/fx/showTimings.ts. Classy and orderly: arrivals slide or drop and settle 2 px, never bounce. Every animation
+ * ends visible; under reduced motion each is a fade in place.
+ */
+
+/* ------------------------------------------------------------------ the gold rule: a hairline drawn from its centre */
+.jz-gold-rule {
+  height: 2px;
+  width: 100%;
+  background: var(--jz-gold-ink);
+  opacity: 0.9;
+  transform-origin: 50% 50%;
+}
+.jz-gold-rule[data-play] {
+  animation: jz-show-rule 280ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-rule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ------------------------------------------------------------------ the card arc: stage 1's Arc, struck once */
+.jz-card-arc {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.jz-card-arc[data-play] {
+  animation: jz-show-arc-dim 600ms var(--jz-ease) var(--show-dim-at, 1320ms) both;
+}
+.jz-card-arc .jz-arc-bolt {
+  animation-delay: var(--show-delay, 0ms);
+}
+.jz-card-arc[data-play] .jz-arc-bolt {
+  /* The strike only: no flicker afterwards (the moment's one beat is VS landing). */
+  animation: jz-arc-strike 200ms var(--jz-ease-out) var(--show-delay, 0ms) both;
+}
+.jz-card-arc:not([data-play]) {
+  opacity: 0.35;
+}
+.jz-card-arc:not([data-play]) .jz-arc-bolt {
+  animation: none;
+}
+@keyframes jz-show-arc-dim {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+[data-battery-saver] .jz-card-arc[data-play] {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ the card slot: where a player card stands */
+.jz-card-slot {
+  position: relative;
+  --show-from-x: 0px;
+  --show-from-y: 0px;
+  --show-past-x: 0px;
+  --show-past-y: 0px;
+  --show-ms: 420ms;
+}
+.jz-card-slot[data-arrive="left"] {
+  --show-from-x: -110%;
+  --show-past-x: 2px;
+}
+.jz-card-slot[data-arrive="right"] {
+  --show-from-x: 110%;
+  --show-past-x: -2px;
+}
+.jz-card-slot[data-arrive="drop"] {
+  --show-from-y: -20px;
+  --show-past-y: 2px;
+  --show-ms: 340ms;
+}
+.jz-card-slot[data-play] {
+  animation: jz-show-arrive var(--show-ms) linear var(--show-delay, 0ms) both;
+}
+/* Travel on the one curve, carry 2 px past, come back: a settle, never a bounce. */
+@keyframes jz-show-arrive {
+  0% {
+    transform: translate(var(--show-from-x), var(--show-from-y));
+    opacity: 0;
+    animation-timing-function: var(--jz-ease);
+  }
+  12% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(var(--show-past-x), var(--show-past-y));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+}
+
+/* The blank (stage 6's MiniPlayerCard, blank) under a card that lands on it: the blank fades as the card lands, so
+   nothing of it shows. Both are the same size and shape. A transition, not an animation: the blank element is kept
+   from the blank state. */
+.jz-card-slot-blank {
+  transition: opacity 360ms var(--jz-ease);
+}
+.jz-card-slot:not([data-blank]) .jz-card-slot-blank {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.jz-card-slot-card {
+  position: relative;
+}
+
+/* ------------------------------------------------------------------ reduced motion: fades in place */
+@media (prefers-reduced-motion: reduce) {
+  .jz-gold-rule[data-play],
+  .jz-card-slot[data-play] {
+    animation: jz-show-fade var(--jz-dur-reduced) ease-out var(--show-delay, 0ms) both !important;
+  }
+  .jz-card-arc[data-play] {
+    animation: none !important;
+  }
+}
+@keyframes jz-show-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ the components sheet's show kit cells (/dev-design) */
+.jz-gallery-show-rule {
+  width: 200px;
+  padding: var(--jz-space-12) 0;
+}
+.jz-gallery-show-versus {
+  position: relative;
+  width: 240px;
+  height: 170px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+}
+.jz-gallery-show-versus > .jz-card-slot {
+  position: absolute;
+}
+.jz-gallery-show-a {
+  top: var(--jz-space-12);
+  left: var(--jz-space-12);
+}
+.jz-gallery-show-b {
+  bottom: var(--jz-space-12);
+  right: var(--jz-space-12);
+}
+.jz-gallery-show-mid {
+  position: absolute;
+  left: var(--jz-space-12);
+  right: var(--jz-space-12);
+  top: 84px;
+  width: auto;
+}
+
+/* ------------------------------------------------------------------ Prepare to Duel's versus screen and lineup (PR 2) */
+/* The screen: today's Prepare to Duel box (fixed, over everything, the home-bar strip in the page's black). */
+.jz-show-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background:
+    linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat,
+    var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  touch-action: none;
+  user-select: none;
+}
+/* The stage backdrop stops 16 px above the home-bar strip and fades over its last 48 px (as the lightning did). */
+.jz-show-stage {
+  position: absolute;
+  inset: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px) 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, var(--jz-bg) calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, var(--jz-bg) calc(100% - 48px), transparent);
+}
+.jz-show-safe {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) calc(env(safe-area-inset-bottom, 0px) + 16px) env(safe-area-inset-left, 0px);
+}
+.jz-show-pos {
+  position: absolute;
+}
+/* Every line fades in place at its time. */
+.jz-show-line {
+  animation: jz-show-fade 320ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+.jz-show-head {
+  position: absolute;
+  left: var(--jz-space-16);
+  right: var(--jz-space-16);
+  text-align: center;
+}
+.jz-show-head p,
+.jz-show-lineup-head p,
+.jz-show-note {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jz-show-head1 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.jz-show-head2 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-2);
+}
+.jz-show-title {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+  font-stretch: 115%;
+  color: var(--jz-text);
+}
+.jz-show-note {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.jz-show-stakes {
+  display: flex;
+  gap: var(--jz-space-8);
+}
+.jz-show-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--jz-round);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.jz-show-chip[data-win] {
+  color: var(--jz-win);
+  background: color-mix(in srgb, var(--jz-win) 14%, transparent);
+}
+.jz-show-chip[data-loss] {
+  color: var(--jz-loss);
+  background: color-mix(in srgb, var(--jz-loss) 14%, transparent);
+}
+/* On a phone the rule crosses VS: it stops 12 px short of the letters either side (the mask only cuts; centred, as the
+   rule and VS both are). */
+.jz-gold-rule.jz-show-rule-gap {
+  -webkit-mask-image: linear-gradient(to right, var(--jz-bg) calc(50% - 52px), transparent calc(50% - 52px), transparent calc(50% + 52px), var(--jz-bg) calc(50% + 52px));
+  mask-image: linear-gradient(to right, var(--jz-bg) calc(50% - 52px), transparent calc(50% - 52px), transparent calc(50% + 52px), var(--jz-bg) calc(50% + 52px));
+}
+/* VS: lands from a touch larger, once (1300 ms). */
+.jz-show-vs {
+  transform: translateX(-50%);
+  padding: 4px 18px;
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 800;
+  font-stretch: 125%;
+  color: var(--jz-text);
+  animation: jz-show-vs 200ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-vs {
+  from { opacity: 0; transform: translateX(-50%) scale(1.06); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.jz-show-foot {
+  position: absolute;
+  left: var(--jz-space-16);
+  right: var(--jz-space-16);
+  bottom: 24px;
+  text-align: center;
+}
+.jz-show-bar {
+  display: block;
+  height: 4px;
+  margin-top: var(--jz-space-8);
+  border-radius: 2px;
+  background: var(--jz-surface-2);
+  overflow: hidden;
+}
+.jz-show-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--jz-gold);
+  transform-origin: 0 50%;
+  animation: jz-show-charge 3000ms linear var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-charge {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* The cyan edge flash as VS lands: a frame of light round the screen that goes out (the element stays). */
+.jz-show-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: jz-show-edge 500ms ease-out var(--show-delay, 0ms) both;
+}
+@keyframes jz-show-edge {
+  0% { box-shadow: inset 0 0 0 0 transparent; }
+  20% { box-shadow: inset 0 0 36px 4px color-mix(in srgb, var(--jz-cyan) 55%, transparent); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+/* The closing fade to the page's black at 5.65 s, set by the shared clock (never an animation delay, which reduced
+   motion would cut to the start). */
+.jz-show-out {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--screen-edge);
+  opacity: 0;
+  transition: opacity 350ms linear;
+}
+.jz-show-out[data-on] {
+  opacity: 1;
+}
+
+/* The lineup: the room line, the rule, the cards in two columns (three on a tablet or computer), the next round. */
+.jz-show-lineup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-12);
+  padding: 0 var(--jz-space-16);
+}
+.jz-show-lineup-head {
+  text-align: center;
+  max-width: 100%;
+}
+.jz-show-lineup-rule {
+  width: calc(var(--lineup-cols) * var(--lineup-card-w) + (var(--lineup-cols) - 1) * var(--jz-space-8));
+  max-width: 100%;
+}
+/* The lineup's cards come a short way (64 px, the gallery's), not from off-screen as the versus pair do. */
+.jz-show-lineup-grid .jz-card-slot[data-arrive="left"] {
+  --show-from-x: -64px;
+}
+.jz-show-lineup-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lineup-cols), var(--lineup-card-w));
+  gap: var(--jz-space-8);
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No arc and no flash (the gallery's reduced motion: fades only). */
+  .jz-show-screen .jz-card-arc,
+  .jz-show-edge {
+    display: none;
+  }
+}

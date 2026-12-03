@@ -38,12 +38,13 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Meteor: a star's pop flies up to 23.9 (the board itself from SNAKE_BOARD_Y = 44).
   snake: { top: 20, stamp: ["snakeRev", 16] },
   // Breaker: the ball's glow and a brick's burst reach 31.1.
-  breaker: { top: 28, stamp: ["brkRev", 13] },
+  // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
+  breaker: { top: 28, stamp: ["brkRev", 14] },
   // Pinball: a bumper's glow reaches 23.1.
   pinball: { top: 20, stamp: ["pinRev", 9] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
-  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 14] },
+  matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
   // Tilt: a marble's success burst flies up to 78.6; the empty table under the disc, 190.2 from the foot.
   tilt: { top: 75, bottom: 175, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.

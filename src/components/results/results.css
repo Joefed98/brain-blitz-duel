@@ -162,3 +162,215 @@
 .arc-meter[data-inline] .arc-meter-centre {
   transform: translateY(-50%);
 }
+/* The puzzle reveal's opening beat (OpeningBeat.tsx, src/lib/results/openingBeat.ts): a fixed overlay outside the
+   reveal's layout. A tap anywhere skips it, so it takes the taps while it runs. */
+.jz-opening-beat {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  touch-action: none;
+}
+.jz-opening-beat-arc {
+  position: absolute;
+  will-change: transform;
+}
+.jz-opening-beat-arc[data-gliding] .arc-meter-mark,
+.jz-opening-beat-arc[data-gliding] .arc-meter-star,
+.jz-opening-beat-arc[data-gliding] .arc-meter-best {
+  opacity: calc(1 - var(--beat-glide, 0));
+}
+.jz-opening-beat-number {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: var(--jz-type-display);
+  font-size: 56px;
+  line-height: 1;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  color: var(--jz-text);
+}
+.jz-opening-beat-points {
+  margin-top: 4px;
+  font: var(--jz-type-caption);
+  color: var(--reveal-text-2, var(--jz-text-2));
+}
+.jz-opening-beat-glow {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.jz-opening-beat-glow circle {
+  stroke: var(--jz-gold);
+}
+.jz-opening-beat-tier {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+}
+/* The reveal under the beat (AnswerReveal's data-beat): while the arc charges, the answer and the lines under the row
+   wait (opacity only, so the board is laid out at its final size from the first frame) and the dial's place is kept;
+   as the arc glides the board rises 24 px into place; then the dial settles in with a 2 % step, no overshoot. */
+[data-beat="run"] .answer-reveal-content,
+[data-beat="run"] [data-verdict-row] ~ *,
+[data-beat="run"] .reveal-payoff {
+  opacity: 0 !important;
+  animation: none !important;
+}
+[data-beat="glide"] .answer-reveal-content {
+  animation: jz-beat-rise 300ms var(--jz-ease) both !important;
+}
+[data-beat="glide"] [data-verdict-row] ~ *,
+[data-beat="glide"] .reveal-payoff {
+  animation: jz-beat-fade 300ms var(--jz-ease) both !important;
+}
+[data-beat="run"] .arc-meter[data-inline],
+[data-beat="glide"] .arc-meter[data-inline] {
+  visibility: hidden;
+}
+[data-beat="settle"] .arc-meter[data-inline] {
+  animation: jz-beat-settle 140ms var(--jz-ease) both;
+}
+@keyframes jz-beat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes jz-beat-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes jz-beat-settle {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: none;
+  }
+}
+/* The arc's lines keep their pixel widths as it shrinks into the dial (the dial draws its own the same way). */
+.jz-opening-beat-arc .arc-meter-svg circle,
+.jz-opening-beat-arc .arc-meter-svg line {
+  vector-effect: non-scaling-stroke;
+}
+/* The arcade reveal's sequence (PR 4.3, useRevealSequence): the tier word's slot kept from the first frame, the score's
+   settle as it lands, and the chip waiting, then gliding up 6 px. */
+.reveal-tier-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 34px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+}
+[data-seq-settle] {
+  animation: jz-seq-settle 320ms var(--jz-ease) both;
+}
+[data-seq-chip="wait"] .arc-meter-line {
+  opacity: 0;
+}
+[data-seq-chip="in"] .arc-meter-line {
+  animation: jz-seq-chip 320ms var(--jz-ease) both;
+}
+@keyframes jz-seq-settle {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes jz-seq-chip {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Round results' rows (PR 4.4, RoundScoreCell.tsx): the tier's four bolts before the score, gold only on my own row;
+   the tier word (mine a LiveWord in gold, anyone else's grey); the margin (margins.ts) in the live cyan. */
+.round-score-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.round-score-number {
+  min-width: 44px;
+  text-align: right;
+}
+.tier-bolts {
+  display: inline-flex;
+  gap: 3px;
+}
+.tier-bolts i {
+  display: block;
+  width: 8px;
+  height: 14px;
+  clip-path: polygon(55% 0, 0 58%, 45% 58%, 35% 100%, 100% 40%, 55% 40%);
+  background: var(--jz-surface-2);
+}
+.tier-bolts i[data-on] {
+  background: var(--jz-text-3);
+}
+.tier-bolts[data-mine] i[data-on] {
+  background: var(--jz-gold-ink);
+}
+.round-tier-word {
+  font-weight: 700;
+  color: var(--jz-text-3);
+}
+.round-tier-word[data-mine] {
+  color: var(--jz-gold-ink);
+}
+.rs-margin {
+  font-weight: 700;
+  color: var(--jz-cyan);
+}
+
+/* "Scores are in" (PR 4.4, the final round's results): rows rise 8 px, 40 ms apart, 320 ms each, all still by 1.2 s;
+   then the frame holds (stage 8's winner reveal starts from it). Reduced motion: the global rule lands them at once. */
+[data-scores-in] .scores-in-row {
+  animation: jz-scores-in-row 320ms var(--jz-ease) both;
+  animation-delay: calc(var(--row-i, 0) * 40ms);
+}
+@keyframes jz-scores-in-row {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scores-in-tick {
+  font-weight: 700;
+  color: var(--jz-text-3);
+  white-space: nowrap;
+}
+.scores-in-tick b {
+  color: var(--jz-cyan);
+}

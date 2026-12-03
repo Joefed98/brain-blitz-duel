@@ -5,6 +5,27 @@ before). Every older stamp replays and scores exactly as before. gemstone-standa
 on main before the change (`scripts/fixtures/gemstone-standard-legacy.json`, from `scripts/gemstone-standard-legacy.ts`),
 covering unstamped rounds and `matchupRev 2`–`10`, and gets the same score and final state for each.
 
+## matchupRev 15 (Overcharge, 29 Nov 2026)
+
+Rooms, rated play and the Daily deal **`matchupRev 15`** (`MATCHUP_REV_OVERCHARGE`, `matchupOverchargeGameFor`), Joe's
+decisions of 29 Nov 2026 (lane C, set 2). It is matchupRev 14's game exactly at every level (the same boards, queues,
+goals, ice, treasure and lines) with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the 90 s run; the same for every player and every level of the
+  seed, never from how a run is going.
+- **Scoring:** every gem cleared inside the window (a line, a cascade or a blast) counts twice towards the Gems part
+  (`ocExtra`; the part's straight line takes gems + those, still capped at 108, and the total at 200). Treasure, goals,
+  ice and big lines are matchupRev 14's. The reveal's line reads "357 gems (24 in Overcharge)".
+- **On screen:** the shared game-feel layer (presentation only): the gold edge building in the last 1.5 s before it, the
+  steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during it, three slow end pulses (three gentle steps
+  under reduced motion), then the power-down haptic and `shared.overchargeEnd`.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so matchupRev 14's checksums are
+  unchanged. The pin `matchupPreOvercharge` deals matchupRev 14 as before.
+- **Intro demo:** the live demo (recorded on matchupRev 14) keeps replaying on its own stamp with no window; re-recording
+  on 15 comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. gemstone-overcharge-check proves it.
+
 ## Parts (total 200)
 
 | Part | Max | Rule |

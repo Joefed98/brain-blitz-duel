@@ -1,5 +1,27 @@
 # Breaker under the arcade scoring standard (brkRev 11)
 
+## brkRev 14 (Overcharge, 29 Nov 2026)
+
+Rooms, rated play and the Daily deal **`brkRev 14`** (`BRK_REV_OVERCHARGE`, `breakerOverchargeGameFor`), Joe's decisions of
+29 Nov 2026 (lane C, set 2). It is brkRev 13's game exactly at every level (the same proved deals, walls, ball, paddle,
+power-ups and lines) with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream
+  (`ocWindow` in `src/lib/arcade/overcharge.ts`, the seed salted), inside 25 %–65 % of the 90 s run. The same for every
+  player and every level of the seed, and never from how a run is going.
+- **Scoring:** every brick destroyed inside the window counts twice towards the Bricks part (`ocExtra`; the part's
+  straight line takes bricks + those, still capped at 140, and the total at 200). Wall cleared, Speed and Gold bricks are
+  brkRev 13's. The reveal's line reads "75 / 81 bricks (3 in Overcharge)"; the grade stores `ocBricks`.
+- **On screen** (the shared game-feel layer, presentation only): a charge haptic and the gold edge building in the last
+  1.5 s before it, the steady gold edge, the "2× OVERCHARGE" pill with its draining bar and `shared.overchargeStart`
+  during it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`.
+- **States** add `oc` (the window) and `ocExtra`, folded into the checkpoint checksum last, so brkRev 13's checksums are
+  unchanged. The pin `breakerPreOvercharge` deals brkRev 13 as before.
+- **Intro demo:** the live demo (recorded on brkRev 13) keeps replaying on its own stamp with no window; re-recording on
+  14 comes in the final pass.
+- No score simulations or tuning were made: Joe tunes the numbers later. breaker-overcharge-check proves it.
+
 ## brkRev 13 (D5's ladder, 23 Nov 2026): Normal's refit
 
 Rooms, rated play and the Daily deal **`brkRev 13`** (`BRK_REV_LADDER`, `breakerLadderGame`). At Normal it is brkRev

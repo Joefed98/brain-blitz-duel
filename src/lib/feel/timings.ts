@@ -10,6 +10,10 @@
  *  - overcharge: the gold edge building up before the window and its three slow end pulses (in proportion: each lengthened
  *    as the rest were, the three pulses as long as the callout's hold).
  *  - goFlashMs: GO's green edge flash (Joe, 30 Nov 2026): in at once, then a gentle fade (`edgeFlash("green", "go")`).
+ *  - edges: the shared screen edge's stronger looks (Joe, 2 Dec 2026: more emphatic; edges only, never the middle):
+ *    GO's green edge brighter and wider; the last ten seconds' beats building a step a second from faint (9 s left) to
+ *    strongest (1 s); Overcharge's gold edge stronger, held the whole window with a slow deep pulse. Reduced motion and
+ *    Battery saver keep the calm edge as it was (ScreenEdge).
  *  - finalRound: the final round's ambience (Joe, 30 Nov 2026; lib/feel/finalRound.ts): the embers' pace, count, life,
  *    rise and size, and the spotlight's darkness and soft edge.
  */
@@ -19,6 +23,14 @@ export const FEEL_TIMINGS = {
   comboDrainMs: 1000,
   overcharge: { buildMs: 2400, endMs: 2400 },
   goFlashMs: 1200,
+  edges: {
+    /** GO's flash: the line's width, the glow's blur and spread (px), and how much white brightens the line (share). */
+    go: { linePx: 4, glowPx: 26, spreadPx: 8, whiten: 0.4 },
+    /** The last ten seconds' red beats (Joe's verdict, 2 Dec 2026: the build starts visibly), [first at 9 s, strongest at 1 s]: peak opacity, line, glow blur and spread. */
+    surgeBeat: { opacity: [0.55, 1], linePx: [2.25, 4], glowPx: [16, 24], spreadPx: [3, 8] },
+    /** Overcharge's held gold edge: line, glow blur and spread, and its slow deep pulse (ms a cycle, opacity low to high). */
+    overcharge: { linePx: 5, glowPx: 32, spreadPx: 10, pulseMs: 2000, pulseLow: 0.5, pulseHigh: 1 },
+  },
   finalRound: {
     /** A new ember every this many ms (a random gap between the two), at most `emberMax` at once (`emberMaxLite` on
      *  reduced effects: a slow phone, the battery saver). Joe's review of #541 (30 Nov 2026): more present. */

@@ -58,6 +58,11 @@
  *    background; reveal150 gains the backdrop (depth) and draws its stored score inside the inline dial in the verdict
  *    row (data-has-meter), its board byte-identical to main's (every cell radius as before); "podium", "final2",
  *    "lobby3" and "home" are byte-identical.
+ *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.5, option A): only "standings" changed, by exactly the
+ *    winner card's block ([data-round-winner] and its wrapper) removed under the list; every other entry byte-identical.
+ *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4's harness line, in-progress rooms read "Round N of N+1"):
+ *    "reveal150" "Round 1 of 1" → "Round 1 of 2" (its label and aria-label) and "standings" "After round 2 of 2" →
+ *    "After round 2 of 3", re-recorded with --record-off; nothing else changed.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
@@ -526,7 +531,7 @@ try {
     await p.close();
   }
 
-  // On: 189 runs; 190 and 199 dance; 200 laps the screen under fireworks; a tap skips it and still lands.
+  // On: 189 runs; 190 and 199 dance; 200 laps the screen (no fireworks since 1 Dec 2026); a tap skips it and still lands.
   {
     for (const [key, want] of [["reveal189", "run"], ["reveal190", "dance"], ["reveal199", "dance"]] as const) {
       const o = await open(browser, server.origin, key, true);
@@ -563,7 +568,7 @@ try {
     check(mid.shown, "reveal 200: the lap is not on screen 1 s in"); // Changed with Joe's approval, 23 Nov 2026
     check(mid.under.every((x) => !x), "reveal 200: the layer is what is under the score or a point");
     await o.page.waitForTimeout(250);
-    check((await o.log()).some((e) => e.kind === "sound:firework"), "reveal 200: the fireworks make no sound");
+    check(!(await o.log()).some((e) => e.kind === "sound:firework"), "reveal 200: a firework sounds (the lap has none)"); // Changed with Joe's approval, 1 Dec 2026
     const box = await o.page.locator("[data-reveal-score]").boundingBox();
     await o.page.evaluate(() => {
       (window as unknown as { __celTapped: number }).__celTapped = 0;

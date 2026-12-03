@@ -160,6 +160,12 @@ export const DEAL_PINS = {
   rallyPreLadder: { texts: false },
   /** arcade.server.ts: Breaker brkRev 12 at every level, before brkRev 13's ladder (D5, 23 Nov 2026). */
   breakerPreLadder: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 13 at every level, before brkRev 14's Overcharge (lane C, 29 Nov 2026). */
+  breakerPreOvercharge: { texts: false },
+  /** arcade.server.ts: Gemstone matchupRev 14 at every level, before matchupRev 15's Overcharge (lane C, 29 Nov 2026). */
+  matchupPreOvercharge: { texts: false },
+  /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
+  skylinePreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

@@ -12,22 +12,27 @@
  * Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13, the ladder): the entry moved to the
  * dealt stamp, brkRev 13 (brkRev 12's wall, the bricks full at 79 of 81, the gold bricks 15 each), its perfect run
  * scripts/fixtures/breaker-ladder-perfect.json.
+ * Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): the entry moved to the dealt
+ * stamp, brkRev 14 (brkRev 13's play with one seeded 8 s window where bricks count twice), its perfect run
+ * scripts/fixtures/breaker-overcharge-perfect.json (breaker-ladder-perfect.json's run with brkRev 14's checkpoints,
+ * scripts/breaker-overcharge-perfect-record.ts).
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { BRK_REV_LADDER, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX, breakerStdParts } from "../../src/lib/arcade/breaker";
+import { BRK_REV_OVERCHARGE, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX, breakerStdParts } from "../../src/lib/arcade/breaker";
 import { replayBreakerRun } from "../../src/lib/duel/breaker";
 import type { StdEntry, StdRun } from "./entry";
 
-const FIXTURE = new URL("../fixtures/breaker-ladder-perfect.json", import.meta.url); // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13)
+const FIXTURE = new URL("../fixtures/breaker-overcharge-perfect.json", import.meta.url); // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
 
 export const entry: StdEntry = {
   type: "breaker",
   field: "brkRev",
-  rev: BRK_REV_LADDER, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13)
+  rev: BRK_REV_OVERCHARGE, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
   parts: [
     // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13): the three labels below state its lines.
-    { key: "core", label: "Bricks destroyed (full at 79 of 81, gold included)", max: BRK_V11_CORE_MAX },
+    // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): the core's label names Overcharge.
+    { key: "core", label: "Bricks destroyed (full at 79 of 81, gold included, twice in Overcharge)", max: BRK_V11_CORE_MAX },
     { key: "clear", label: "Wall cleared", max: BRK_V11_CLEAR_POINTS },
     { key: "speed", label: "Speed (cleared by 80 s: full)", max: BRK_V11_SPEED_MAX },
     { key: "gold", label: "Gold bricks (15 each, 2 of 3 fill it)", max: BRK_V11_GOLD_MAX },
