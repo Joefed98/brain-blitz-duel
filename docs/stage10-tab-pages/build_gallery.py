@@ -27,9 +27,44 @@ for t in TODAY_TILES:
     IMG[f"t-{t}"] = b64(os.path.join(REPO, "public", "tiles", f"{t}.webp"), "image/webp")
 for n in ("home", "games", "tournaments", "shop", "profile"):
     IMG[f"nav-{n}"] = b64(os.path.join(REPO, "public", "nav", f"{n}-2x.webp"), "image/webp")
+IMG["jigsaw"] = b64(os.path.join(HERE, "assets", "jigsaw.webp"), "image/webp")
+import json as _json
+GAMES = _json.load(open(os.path.join(HERE, "assets", "games.json")))  # [id, name, family] for the 83 live games, from main
+for _id, _n, _f in GAMES:
+    if f"t-{_id}" not in IMG:
+        IMG[f"t-{_id}"] = b64(os.path.join(REPO, "public", "tiles", f"{_id}.webp"), "image/webp")
+SHOP_ITEMS = [  # the 44 items on sale today: shop items, not withdrawn (or restored), not a retired game's (catalogue.json, migrations)
+    ("card-art.aurora", "Aurora", "Card art", "Legendary", 2800), ("card-art.neon-city", "Neon City", "Card art", "Elite", 1600),
+    ("card-art.gold-circuit", "Gold Circuit", "Card art", "Elite", 1600), ("card-art.galaxy", "Galaxy", "Card art", "Epic", 1000),
+    ("card-art.sunset", "Sunset", "Card art", "Epic", 1000), ("card-art.lava", "Lava", "Card art", "Epic", 1000),
+    ("card-art.crimson", "Crimson", "Card art", "Epic", 1000), ("card-art.emerald", "Emerald", "Card art", "Epic", 1000),
+    ("frame.diamond", "Diamond", "Frame", "Legendary", 2800), ("frame.obsidian", "Obsidian", "Frame", "Elite", 1600),
+    ("frame.gold", "Gold", "Frame", "Epic", 1000),
+    ("name-colour.prism", "Prism", "Name colour", "Legendary", 2800), ("name-colour.amethyst", "Amethyst", "Name colour", "Elite", 1600),
+    ("name-colour.emerald-glow", "Emerald Glow", "Name colour", "Elite", 1600), ("name-colour.gold-leaf", "Gold Leaf", "Name colour", "Epic", 1000),
+    ("name-colour.chrome", "Chrome", "Name colour", "Epic", 1000), ("name-colour.sapphire", "Sapphire", "Name colour", "Epic", 1000),
+    ("card-back.holo-foil", "Holo Foil", "Card back", "Elite", 1600), ("card-back.royal-damask", "Royal Damask", "Card back", "Epic", 1000),
+    ("tile-style.obsidian-glass", "Obsidian Glass", "Tile style", "Elite", 1600), ("tile-style.brushed-gold", "Brushed Gold", "Tile style", "Epic", 1000),
+    ("tile-style.blueprint", "Blueprint", "Tile style", "Epic", 1000),
+    ("avatar-finish.lightning-core", "Lightning Core", "Avatar finish", "Legendary", 2800), ("avatar-finish.holographic", "Holographic", "Avatar finish", "Elite", 1600),
+    ("avatar-finish.wireframe", "Wireframe", "Avatar finish", "Elite", 1600), ("avatar-finish.chrome", "Chrome", "Avatar finish", "Epic", 1000),
+    ("avatar-finish.carbon", "Carbon", "Avatar finish", "Epic", 1000), ("avatar-finish.comic-ink", "Comic Ink", "Avatar finish", "Epic", 1000),
+    ("celebration.gold-rush", "Gold Rush", "Celebration", "Legendary", 2800), ("celebration.fireworks", "Fireworks", "Celebration", "Elite", 1600),
+    ("celebration.confetti-pop", "Confetti Pop", "Celebration", "Epic", 1000),
+    ("reaction.holo-stickers", "Holo Stickers", "Reactions", "Elite", 1600), ("reaction.banter", "Banter", "Reactions", "Epic", 1000),
+    ("reaction.captains-calls", "Captain’s Calls", "Reactions", "Epic", 1000),
+    ("game-skin.apex.molten-gold", "Molten Gold", "Apex skin", "Legendary", 2800), ("game-skin.apex.racing-stripes", "Racing Stripes", "Apex skin", "Epic", 1000),
+    ("game-skin.cue-ball.galaxy-set", "Galaxy Set", "Cue Ball skin", "Elite", 1600), ("game-skin.cue-ball.pixel-pool", "Pixel Pool", "Cue Ball skin", "Epic", 1000),
+    ("game-skin.curl-champ.aurora", "Aurora", "Curl Champ skin", "Elite", 1600), ("game-skin.curl-champ.glacier", "Glacier", "Curl Champ skin", "Epic", 1000),
+    ("game-skin.crazy-golf.watermelon", "Watermelon", "Crazy Golf skin", "Epic", 1000), ("game-skin.crazy-golf.disco", "Disco", "Crazy Golf skin", "Epic", 1000),
+    ("game-skin.top-bins.comet", "Comet", "Top Bins skin", "Epic", 1000), ("game-skin.top-bins.retro-leather", "Retro Leather", "Top Bins skin", "Epic", 1000),
+]
+SHOP = {i[0]: i for i in SHOP_ITEMS}
+for _i in SHOP_ITEMS:
+    IMG["s-" + _i[0].replace(".", "_")] = b64(os.path.join(REPO, "public", "shop", f"{_i[0]}.webp"), "image/webp")
 for n in ("dailyPuzzle", "dailyArcade"):
     IMG[f"home-{n}"] = b64(os.path.join(REPO, "public", "home", f"{n}-2x.webp"), "image/webp")
-for n in ("emblem-volt", "emblem-surge", "trophy-gold", "trophy-silver", "trophy-championship", "trophy-bronze",
+for n in ("emblem-volt", "emblem-surge", "emblem-storm", "trophy-gold", "trophy-silver", "trophy-championship", "trophy-bronze",
           "medal-gold", "medal-silver", "medal-bronze", "captain-joulz-win"):
     IMG[n] = b64(os.path.join(REPO, "docs", "art", "svg", f"{n}.svg"), "image/svg+xml")
 for n in ("first-star", "daily-habit", "friendly", "first-win", "hot-streak", "founding-player", "century", "challenger"):
@@ -59,6 +94,8 @@ G = {  # id: (name, family, art key)
     "target": ("Exact", "number", None), "beat": ("Tempo", "retro", None), "wavefront": ("Wavefront", "retro", None),
     "spotdiff": ("Double Take", "attention", None), "minigolf": ("Crazy Golf", "sports", None),
 }
+for _id, _n, _f in GAMES:
+    G.setdefault(_id, (_n, _f, None))
 MOTIF = {  # the v5 brief's motifs; other games show their family diamond until stage 12 draws theirs
     "sudoku": '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16M3 12h18"/>',
     "unblock": '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="6" y="10" width="8" height="4" rx="1.5"/><path d="M21 10v4"/>',
@@ -187,21 +224,21 @@ def rival(kind="daily"):
 
 
 def today3(done=(True, False, False)):
-    def card(title, sub, key, d, cls=""):
+    def card(title, sub, key, d, cls="", hl="#4D8CFF"):
         tick = f'<span class="tick">{CHECK}</span>' if d else ""
-        return (f'<div class="t3 {cls}">{tick}<span class="t3a">{art(key, "t3i")}</span>'
+        return (f'<div class="t3 {cls}" style="--hl:{hl}">{tick}<span class="t3a">{art(key, "t3i")}</span>'
                 f'<b>{esc(title)}</b><span class="t3s">{sub}</span></div>')
     return (sec("Today", f'{streak(4, done[0] or done[1])}<span class="cap">day streak</span>') +
             '<div class="tthree">' +
-            card("Daily Puzzle", "742" if done[0] else "6 rounds", "home-dailyPuzzle", done[0], "dp") +
-            card("Daily Arcade", "512" if done[1] else "3 rounds", "home-dailyArcade", done[1], "da") +
-            card("Cue Ball", "Best 168" if not done[2] else "Played", "v5-pool", done[2], "ft") + '</div>')
+            card("Daily Puzzle", "742" if done[0] else "6 rounds", "jigsaw", done[0], "dp", CAT["word"]) +
+            card("Daily Arcade", "512" if done[1] else "3 rounds", "home-dailyArcade", done[1], "da", "#22E4FF") +
+            card("Cue Ball", "Best 168" if not done[2] else "Played", "v5-pool", done[2], "ft", CAT["sports"]) + '</div>')
 
 
 def home_page(hstate="back", rk="daily", done=(True, False, False)):
     lead = '<span class="hn">Valkyrie</span>'
     return (header(lead=lead, right=coins()) + '<div class="pgc">' + hero(hstate) + rival(rk) + today3(done) +
-            f'<div class="panel pf"><div><b>Play friends</b><span class="cap">Rooms for up to 16</span></div>'
+            f'<div class="panel pf glowf"><div><b>Play friends</b><span class="cap">Rooms for up to 16</span></div>'
             f'{btn("Create", "sec", 44)}{btn("Join", "sec", 44)}</div>' +
             sec("Jump back in", '<span class="link">All games</span>') +
             '<div class="row4">' + "".join(obj(g, 76) for g in ("sudoku", "breaker", "freecell", "skyline")) + '</div></div>')
@@ -243,18 +280,39 @@ def games_page():
             '</div>')
 
 
+PUZZLE_FAMS = ["word", "number", "speed", "attention", "pattern", "logic"]
+ARCADE_FAMS = ["retro", "action", "strategy", "sports", "cards"]
+ALL_STARS = {"sudoku": 2, "unblock": 3, "breaker": 2, "freecell": 1, "skyline": 1, "pool": 1, "wordsmith": 1, "kakuro": 1}
+
+
+def games_all_page(side="puzzles"):
+    fams = PUZZLE_FAMS if side == "puzzles" else ARCADE_FAMS
+    count = sum(1 for g in GAMES if g[2] in fams)
+    right = f'<span class="pill">{stars(1, cls="one")}<b>37 / 249</b></span><span class="ib">{SEARCH}</span>'
+    out = (header("Games", right=right) + '<div class="pgc">' +
+           '<div class="seg"><span>Shelves</span><span class="on">All</span></div>' +
+           f'<div class="seg sm side"><span class="{"on" if side == "puzzles" else ""}">Puzzles 51</span>'
+           f'<span class="{"on" if side == "arcade" else ""}">Arcade 32</span></div>')
+    for f in fams:
+        ids = [g[0] for g in GAMES if g[2] == f]
+        out += (f'<div class="sh"><h4><i class="dia" style="--c:{CAT[f]}"></i>{esc(FAMILY_NAME[f])}</h4>'
+                f'<span class="sr"><span class="cap">{len(ids)} games</span></span></div>'
+                f'<div class="allgrid">' + "".join(tile(g, 110, 137, ALL_STARS.get(g, 0)) for g in ids) + '</div>')
+    return out + '</div>'
+
+
 def game_page(level=2, w=390):
     names = ["Easy", "Normal", "Hard", "Expert"]
     got = [True, True, False, False]
     pips = "".join(
         f'<span class="pip lv{k}{" on" if k == level else ""}"><i></i><b>{names[k]}</b>'
         f'<em>{(CROWN if k == 3 else STAR) if got[k] else ""}</em></span>' for k in range(4))
-    return (f'<div class="gp"><div class="poster" style="height:{232 if w == 375 else 300}px">{art("v5-sudoku", "part")}<span class="pfade"></span>'
+    return (f'<div class="gp" style="--c:{CAT["logic"]}"><div class="poster" style="height:{232 if w == 375 else 300}px">{art("v5-sudoku", "part")}<span class="pfade"></span>'
             f'<span class="pbar"><span class="ib">{BACK}</span><span class="ib">{HELP}</span></span>'
             f'<span class="mo big" style="--c:{CAT["logic"]}"><svg viewBox="0 0 24 24">{MOTIF["sudoku"]}</svg></span>'
             f'<div class="pcopy"><span class="fam"><i class="dia" style="--c:{CAT["logic"]}"></i>Logic, 90 seconds</span>'
             f'<b class="pname">Box Six</b></div></div>'
-            f'<div class="pgc"><p class="goal">Fill the grid so every row, column and box holds 1 to 6.</p>'
+            f'<div class="pgc wash"><p class="goal">Fill the grid so every row, column and box holds 1 to 6.</p>'
             f'<div class="pstats"><div><span class="cap">Best</span><b class="sc">168</b><span class="cap">on Normal</span></div>'
             f'<div><span class="cap">Stars</span>{stars(2, cls="pst")}<span class="cap">Easy and Normal</span></div></div>'
             f'<div class="pips" role="radiogroup">{pips}</div><p class="lvl">Hard: four fewer givens, 75 seconds.</p>'
@@ -265,27 +323,35 @@ GP_PIN = btn("Play Hard", "gold", 56, "blk")
 
 
 # ---------------------------------------------------------------- Compete
-def standing(state="placed"):
+TIERS = {"volt": ("Volt II", "1,278", "122 to Volt I", "#E2C07A", "emblem-volt", 62),
+         "storm": ("Storm I", "1,914", "86 to Lightning", "#C79BFF", "emblem-storm", 78)}
+
+
+def standing(state="placed", tier="volt"):
     if state == "off":
         return (f'<div class="std cut plain"><span class="kick">Ranked play</span><b class="hname s">Opens after the beta’s first week</b>'
                 f'<span class="hsub">Your best Daily place this week: <b class="w">214th</b></span>'
                 f'<div class="hact">{btn("Play today’s Daily", "gold", 48)}</div></div>')
-    return (f'<div class="std cut plain"><div class="hrow"><div><span class="kick tier">Volt II</span>'
-            f'<b class="hscore big">1,278</b></div><i class="emb lg i-emblem-volt"></i></div>'
-            f'<div class="bar"><i style="width:62%"></i></div><div class="hmeta"><span>122 to Volt I</span>'
-            f'<span class="up">▲ 22 this week</span></div><div class="hact">{btn("Find a match", "gold", 48)}</div></div>')
+    name, score, to, _c, emb, pc = TIERS[tier]
+    return (f'<div class="std cut plain"><div class="hrow"><div><span class="kick tier">{name}</span>'
+            f'<b class="hscore big">{score}</b></div><i class="emb lg i-{emb}"></i></div>'
+            f'<div class="bar"><i style="width:{pc}%"></i></div><div class="hmeta"><span>{to}</span>'
+            f'<span class="up">▲ 22 this week</span></div><div class="hmeta s"><span>Season 1 ends in 12 days</span><span>Peak {"Volt I" if tier == "volt" else "Storm I"}</span></div>'
+            f'<div class="hact">{btn("Find a match", "gold", 48)}</div></div>')
 
 
 def tonight(with_t=True):
-    items = ([("live", "Live", "The Arena", "Ends 8:45 pm"), ("t", "8:00 pm", "Score Attack", "Strategy, 50 coins"),
-              ("t", "Midnight", "Daily closes", f'<span class="ok">{CHECK}Done</span>')] if with_t else
-             [("t", "Midnight", "Daily closes", "Daily Arcade to play"), ("t", "Sunday", "Weekly challenges", "Reset 23:59"),
-              ("t", "12 days", "Season 1 ends", "Rewards by tier")])
+    if not with_t:
+        return (sec("Tournaments") +
+                f'<div class="tcalm"><i class="tro i-trophy-gold"></i><div><b>Tournaments open soon</b>'
+                f'<span class="cap">The Arena, Score Attack and the Category Cup, each with prizes. A public game shows here when one is scheduled.</span></div></div>')
+    items = [("live", "Live", "The Arena", "Ends 8:45 pm"), ("t", "8:00 pm", "Score Attack", "Strategy, 50 coins"),
+             ("t", "Saturday", "Category Cup", "Logic, 150 coins")]
     cards = ""
     for kind, when, what, sub in items:
         w = f'<span class="lt">{when}</span>' if kind == "live" else f'<b class="when">{when}</b>'
         cards += f'<div class="tn-c{" live" if kind == "live" else ""}">{w}<b>{what}</b><span class="cap">{sub}</span></div>'
-    return sec("Tonight", '<span class="link">Schedule</span>' if with_t else "") + f'<div class="tnight">{cards}</div>'
+    return sec("Tournaments", '<span class="link">All</span>') + f'<div class="tnight">{cards}</div>'
 
 
 def boards():
@@ -299,27 +365,71 @@ def boards():
             f'<div class="panel bd">{top}<div class="gap">9 to pass 8th</div>{nr}{me}</div>')
 
 
-def compete_page(with_t=True, state="placed"):
-    return header("Compete", right=btn("Tiers", "sec", 36, "sm")) + '<div class="pgc">' + standing(state) + tonight(with_t) + boards() + '</div>'
+def compete_page(with_t=True, state="placed", tier="volt"):
+    wash = f' style="--tc:{TIERS[tier][3]}"' if state != "off" else ""
+    return (f'<div class="cwash{" none" if state == "off" else ""}"{wash}>' + header("Compete", right=btn("Tiers", "sec", 36, "sm")) +
+            '<div class="pgc">' + standing(state, tier) + tonight(with_t) + boards() + '</div></div>')
 
 
 # ---------------------------------------------------------------- Shop
+RARITY = {"Epic": "epic", "Elite": "elite", "Legendary": "legendary"}
+
+
+def prev(item_id, cls="iprev"):
+    return f'<span class="{cls} i-s-{item_id.replace(".", "_")}" aria-hidden="true"></span>'
+
+
+def price(n):
+    return f'<span class="pr">{COIN}{n:,}</span>'
+
+
+def shop_card(item_id, size="m", note=""):
+    """One item: its real picture on the dark well, name, kind and rarity, price. The picture is always the item."""
+    _id, name, kind, rar, p = SHOP[item_id]
+    n = f'<span class="inote">{esc(note)}</span>' if note else ""
+    return (f'<div class="item {size} r-{RARITY[rar]}">{prev(item_id)}{n}<b>{esc(name)}</b>'
+            f'<span class="ik"><i class="rd"></i>{esc(kind)}</span>{price(p)}</div>')
+
+
+SET = ("City Lights", ["card-art.neon-city", "name-colour.emerald-glow", "card-art.sunset", "card-art.galaxy", "card-art.lava",
+                       "avatar-finish.chrome"], 5500)
+
+
 def set_card():
-    items = [("Neon Circuit card art", "art", "900"), ("Circuit frame", "frame", "700"), ("Voltage name colour", "name", "400"),
-             ("Circuit avatar finish", "fin", "500")]
-    rows = "".join(f'<div class="si"><span class="sw {k}"></span><span class="sn">{n}</span><b class="pr">{COIN}{p}</b></div>' for n, k, p in items)
-    return (f'<div class="set cut"><div class="shead"><span class="kick">This week’s set</span><b class="hname s">Neon Circuit</b>'
-            f'<span class="cap">4 items, every one shown below</span></div>{rows}'
-            f'<div class="sfoot"><span><span class="cap">Set price</span><b class="pr big">{COIN}2,000</b></span>{btn("Try it on", "gold", 44, "sm")}</div></div>')
+    name, ids, p = SET
+    full = sum(SHOP[i][4] for i in ids)
+    thumbs = "".join(f'<div class="st"><span class="stw">{prev(i, "iprev")}</span><b>{esc(SHOP[i][1])}</b><span class="cap">{esc(SHOP[i][2])}</span></div>' for i in ids)
+    return (f'<div class="set cut"><div class="shead"><span class="kick">This week’s set · ends Monday</span><b class="hname s">{name}</b>'
+            f'<span class="cap">6 items, every one shown. Bought together or one at a time.</span></div><div class="sgrid">{thumbs}</div>'
+            f'<div class="sfoot"><span><span class="cap">Bought one by one <s>{full:,}</s></span><b class="pr big">{COIN}{p:,}</b></span>'
+            f'{btn("Try the set on", "gold", 44, "sm")}</div></div>')
+
+
+TODAY4 = ["frame.obsidian", "card-back.holo-foil", "name-colour.gold-leaf", "game-skin.cue-ball.galaxy-set"]
+LEGEND = ["card-art.aurora", "frame.diamond", "name-colour.prism", "avatar-finish.lightning-core", "celebration.gold-rush", "game-skin.apex.molten-gold"]
+SHELF_KINDS = [("Card art", ("Card art",)), ("Frames and name colours", ("Frame", "Name colour")), ("Avatar finishes", ("Avatar finish",)),
+               ("Celebrations and reactions", ("Celebration", "Reactions")), ("Card backs and tile styles", ("Card back", "Tile style")),
+               ("Game skins", ("Apex skin", "Cue Ball skin", "Curl Champ skin", "Crazy Golf skin", "Top Bins skin"))]
+SHELVES = []
+for _t, _ks in SHELF_KINDS:
+    _ids = [i[0] for i in SHOP_ITEMS if i[2] in _ks]
+    SHELVES.append((_t, f"{len(_ids)} items", _ids))
+assert sum(len(x[2]) for x in SHELVES) == len(SHOP_ITEMS) == 44
+SETS = [("Card Table", 5, 5500, ["card-back.holo-foil", "card-art.aurora", "card-art.crimson"]),
+        ("Hologram", 8, 10000, ["frame.diamond", "name-colour.prism", "avatar-finish.holographic"]),
+        ("Sports Day", 7, 5500, ["game-skin.cue-ball.galaxy-set", "game-skin.top-bins.comet", "game-skin.apex.racing-stripes"])]
 
 
 def shop_page():
-    tiles = [("Royal Damask card back", "back", "600"), ("Storm frame", "storm", "800"), ("Ember name colour", "ember", "400")]
-    grid = "".join(f'<div class="item"><span class="iprev {k}"></span><b>{n}</b><span class="pr">{COIN}{p}</span></div>' for n, k, p in tiles)
+    today = "".join(shop_card(i, "m") for i in TODAY4)
+    legend = "".join(shop_card(i, "l") for i in LEGEND)
+    shelves = "".join(sec(t, f'<span class="cap">{c}</span>') + '<div class="ishelf">' + "".join(shop_card(i, "s") for i in ids) + '</div>' for t, c, ids in SHELVES)
+    sets = "".join(f'<div class="setc2"><div class="sct">' + "".join(prev(i, "iprev") for i in ids) + f'</div><b>{n}</b><span class="cap">{k} items · {COIN}{p:,}</span></div>' for n, k, p, ids in SETS)
     return (header("Shop", right=coins()) + '<div class="pgc"><div class="seg"><span class="on">Shop</span><span>Pass</span><span>Plus</span></div>' +
-            set_card() + sec("Themed sets", '<span class="link">All 6</span>') +
-            '<div class="sets"><span class="setc royal">Royal</span><span class="setc deep">Deep sea</span><span class="setc arc">Arcade night</span></div>' +
-            sec("Today", '<span class="cap">New at midnight</span>') + f'<div class="items">{grid}</div></div>')
+            set_card() + sec("Today", '<span class="cap">New at midnight</span>') + f'<div class="items">{today}</div>' +
+            sec("Legendary", '<span class="cap">6 items</span>') + f'<div class="ishelf">{legend}</div>' + shelves +
+            sec("Themed sets", '<span class="cap">Each in its own week</span>') + f'<div class="ishelf">{sets}</div>' +
+            '<p class="cap ctr">44 items. Every item and every set shows exactly what you get before you buy. No random boxes.</p></div>')
 
 
 def tryon_page(mode="card"):
@@ -330,9 +440,9 @@ def tryon_page(mode="card"):
         body = (f'<div class="podium"><div class="ps p2"><span class="mini i-cardn"></span><i class="med i-medal-silver"></i><span class="blk">2</span></div>'
                 f'<div class="ps p1"><span class="mini i-card framed sm"></span><i class="med i-medal-gold"></i><span class="blk">1</span></div>'
                 f'<div class="ps p3"><span class="mini i-cardn"></span><i class="med i-medal-bronze"></i><span class="blk">3</span></div></div>'
-                f'<p class="cap ctr">Your card wins the room, wearing the Circuit frame. A still from stage 8’s podium.</p>')
-    return (f'<div class="sheet"><span class="grab"></span><div class="shd"><b>Circuit frame</b><span class="cap">Epic frame, from the Neon Circuit set</span></div>'
-            f'{seg}{body}<div class="sfoot2">{btn("Buy for 700", "gold", 52, "blk")}<span class="cap ctr">Coins only. Your balance: 1,240</span></div></div>')
+                f'<p class="cap ctr">Your card wins the room, wearing the Diamond frame. A still from stage 8’s podium.</p>')
+    return (f'<div class="sheet"><span class="grab"></span><div class="shd"><b>Diamond frame</b><span class="cap">Legendary frame, also in the Hologram set</span></div>'
+            f'{seg}{body}<div class="sfoot2">{btn("Buy for 2,800", "gold", 52, "blk")}<span class="cap ctr">Coins only. Your balance: 3,240</span></div></div>')
 
 
 # ---------------------------------------------------------------- You
@@ -346,10 +456,10 @@ def brain_bars(n=11):
     rows = ""
     for name, fam, you, med, empty in sorted(BRAIN, key=lambda b: -b[2])[:n]:
         if not you:
-            rows += (f'<div class="bb"><span class="bl"><i class="dia" style="--c:{CAT[fam]}"></i>{name}</span>'
+            rows += (f'<div class="bb" style="--c:{CAT[fam]}"><span class="bl"><i class="dia"></i>{name}</span>'
                      f'<span class="bt"><span class="md" style="left:{med / 2}%"></span></span><span class="bv cap">{empty}</span></div>')
             continue
-        rows += (f'<div class="bb"><span class="bl"><i class="dia" style="--c:{CAT[fam]}"></i>{name}</span>'
+        rows += (f'<div class="bb" style="--c:{CAT[fam]}"><span class="bl"><i class="dia"></i>{name}</span>'
                  f'<span class="bt"><i style="width:{you / 2}%"></i><span class="md" style="left:{med / 2}%"></span></span><b class="bv">{you}</b></div>')
     return rows
 
@@ -363,8 +473,8 @@ def you_page():
             '<div class="ycard"><span class="cardimg i-card"></span></div><div class="ctr">' + btn("Customise", "quiet", 40) + '</div>' +
             sec("Trophy cabinet", '<span class="link">All 6</span>') + f'<div class="cab"><div class="shelfrow">{cab}</div></div>' +
             sec("Badges", '<span class="link">14 of 54</span>') + f'<div class="bgrid">{badges}</div>' +
-            sec("Brain profile", '<span class="cap">You and the UK median</span>') + f'<div class="panel brain">{brain_bars(11)}</div>' +
-            sec("Stars by game", '<span class="link">37 of 249</span>') +
+            sec("Brain profile", '<span class="cap">You and the UK median</span>') + f'<div class="panel brain">{radar()}<p class="rkey cap">Shape: you. Dashed: the UK median.</p></div>' +
+            f'<div class="panel brain">{brain_bars(11)}</div>' + sec("Stars by game", '<span class="link">37 of 249</span>') +
             '<div class="seg sm"><span class="on">Logic</span><span>Pattern</span><span>Retro</span><span>More</span></div>' +
             f'<div class="panel spl">{srows}</div></div>')
 
@@ -424,10 +534,10 @@ def dk_games():
 def dk_gamepage():
     names = ["Easy", "Normal", "Hard", "Expert"]
     pips = "".join(f'<span class="pip lv{k}{" on" if k == 2 else ""}"><i></i><b>{names[k]}</b><em>{(STAR if k < 2 else "")}</em></span>' for k in range(4))
-    main = (f'<div class="dkgp"><div class="poster dkp">{art("v5-sudoku", "part")}<span class="pfade"></span>'
+    main = (f'<div class="dkgp gp" style="--c:{CAT["logic"]}"><div class="poster dkp">{art("v5-sudoku", "part")}<span class="pfade"></span>'
             f'<span class="mo big" style="--c:{CAT["logic"]}"><svg viewBox="0 0 24 24">{MOTIF["sudoku"]}</svg></span>'
             f'<div class="pcopy"><span class="fam"><i class="dia" style="--c:{CAT["logic"]}"></i>Logic, 90 seconds</span><b class="pname">Box Six</b></div></div>'
-            f'<div class="dkgr"><p class="goal">Fill the grid so every row, column and box holds 1 to 6.</p>'
+            f'<div class="dkgr wash"><p class="goal">Fill the grid so every row, column and box holds 1 to 6.</p>'
             f'<div class="pstats"><div><span class="cap">Best</span><b class="sc">168</b><span class="cap">on Normal</span></div>'
             f'<div><span class="cap">Stars</span>{stars(2, cls="pst")}<span class="cap">Easy and Normal</span></div></div>'
             f'<div class="pips">{pips}</div><p class="lvl">Hard: four fewer givens, 75 seconds.</p>{btn("Play Hard", "gold", 60, "blk")}'
@@ -437,21 +547,25 @@ def dk_gamepage():
 
 
 def dk_compete():
-    main = header("Compete", right=btn("Tiers", "sec", 36, "sm")) + '<div class="pgc">' + standing() + tonight(True) + boards() + '</div>'
+    main = compete_page(True)
     aside = sec("Your season") + '<div class="panel"><div class="brow"><span class="bn">Season 1 peak</span><b class="sc">Volt I</b></div><div class="brow"><span class="bn">Rated matches</span><b class="sc">71</b></div><div class="brow"><span class="bn">Ends in</span><b class="sc">12 days</b></div></div>'
-    return desktop(main, aside, "tournaments", label="Compete on a computer: the standing, tonight and the boards in one column; the season beside it")
+    return desktop(main, aside, "tournaments", label="Compete on a computer: the standing (with the tier’s wash), Tournaments and the boards in one column; the season beside it")
 
 
 def dk_shop():
-    main = header("Shop", right=coins()) + '<div class="pgc dkshop"><div>' + set_card() + '</div><div class="dkton"><span class="cardimg i-card framed"></span><span class="cap ctr">Try-on: your card in the Circuit frame</span></div></div>'
-    aside = sec("Themed sets") + '<div class="panel">' + "".join(f'<div class="brow"><span class="setc {c} mini2"></span><span class="bn">{n}</span><span class="cap">{k} items</span></div>' for c, n, k in (("royal", "Royal", 5), ("deep", "Deep sea", 4), ("arc", "Arcade night", 4))) + '</div>'
-    return desktop(main, aside, "shop", label="Shop on a computer: the set and its try-on side by side")
+    today = "".join(shop_card(i, "m") for i in TODAY4)
+    legend = "".join(shop_card(i, "s") for i in LEGEND[:5])
+    main = (header("Shop", right=coins()) + '<div class="pgc"><div class="dkshop"><div>' + set_card() + '</div><div class="dkton"><span class="cardimg i-card framed"></span><span class="cap ctr">Try-on: your card in the Diamond frame</span></div></div>' +
+            sec("Today", '<span class="cap">New at midnight</span>') + f'<div class="items four">{today}</div>' +
+            sec("Legendary", '<span class="cap">6 items</span>') + f'<div class="items five">{legend}</div></div>')
+    aside = sec("Browse") + '<div class="panel">' + "".join(f'<div class="brow"><span class="bn">{t}</span><span class="cap">{c}</span></div>' for t, c, _ in SHELVES) + '</div>' + sec("Themed sets") + '<div class="panel">' + "".join(f'<div class="brow"><span class="bn">{n}</span><span class="cap">{k} items</span></div>' for n, k, _p, _ids in SETS) + '</div>'
+    return desktop(main, aside, "shop", label="Shop on a computer: the week’s set beside its try-on, Today four across, Legendary, the shelves listed beside")
 
 
 def dk_you():
     main = (header("You", right=f'<span class="ib">{GEAR}</span>') + '<div class="pgc dkyou"><div><div class="ycard"><span class="cardimg i-card"></span></div><div class="ctr">' +
             btn("Customise", "quiet", 40) + '</div></div><div>' + sec("Brain profile", '<span class="cap">You and the UK median</span>') +
-            f'<div class="panel brain">{brain_bars(11)}</div></div></div>')
+            f'<div class="panel brain dkbr"><div>{radar()}</div><div>{brain_bars(11)}</div></div></div></div>')
     cab = "".join(f'<i class="tro i-{k}"></i>' for k in ("trophy-championship", "trophy-gold", "trophy-silver"))
     badges = "".join(f'<i class="bdg i-b-{k}"></i>' for k in ("founding-player", "first-star", "daily-habit", "friendly", "first-win", "hot-streak"))
     aside = sec("Trophy cabinet") + f'<div class="cab"><div class="shelfrow">{cab}</div></div>' + sec("Badges") + f'<div class="bgrid three">{badges}</div>'
@@ -469,48 +583,49 @@ def radar():
     rings = "".join(f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, r) for i in range(n)))}" class="rg"/>' for r in (50, 100, 150, 200))
     spokes = "".join(f'<line x1="{cx}" y1="{cy}" x2="{pt(i, 200)[0]:.1f}" y2="{pt(i, 200)[1]:.1f}" class="rg"/>' for i in range(n))
     you = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, b[2]) for i, b in enumerate(BRAIN)))
+    dots = "".join(f'<circle cx="{pt(i, b[2])[0]:.1f}" cy="{pt(i, b[2])[1]:.1f}" r="5.5" fill="{CAT[b[1]]}" class="rdot"/>' for i, b in enumerate(BRAIN) if b[2])
+    gaps = "".join(f'<circle cx="{pt(i, 0)[0]:.1f}" cy="{pt(i, 0)[1]:.1f}" r="0" />' for i, b in enumerate(BRAIN) if not b[2])
     med = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, b[3]) for i, b in enumerate(BRAIN)))
     labels = ""
     for i, b in enumerate(BRAIN):
         x, y = pt(i, 232)
         anchor = "middle" if abs(x - cx) < 20 else ("start" if x > cx else "end")
-        labels += f'<text x="{x:.1f}" y="{y + 4:.1f}" text-anchor="{anchor}">{b[0].replace(" & Board", "")}</text>'
-    return (f'<svg viewBox="-40 -10 380 320" class="radar" role="img" aria-label="The radar alternative">{rings}{spokes}'
-            f'<polygon points="{med}" class="rmed"/><polygon points="{you}" class="ryou"/>{labels}</svg>')
+        labels += f'<text x="{x:.1f}" y="{y + 4:.1f}" text-anchor="{anchor}"><tspan fill="{CAT[b[1]]}">◆</tspan> {b[0].replace(" & Board", "")}</text>'
+    return (f'<svg viewBox="-58 -14 416 328" class="radar" role="img" aria-label="Brain profile radar: your score in each family against the UK median">{rings}{spokes}'
+            f'<polygon points="{med}" class="rmed"/><polygon points="{you}" class="ryou"/>{dots}{labels}</svg>')
 
 
 # ---------------------------------------------------------------- the plan's tables
 PRS = [
-    ("10.1", "Home: today’s three", "Replaces the two Daily cards with three equal cards (Daily Puzzle, Daily Arcade, Featured: the game of the day), each with a cyan tick when done today; the streak flame on the section line (lit once today counts, outlined while the streak is alive but today isn’t played).",
-     "src/components/home/TodayThree.tsx, src/lib/home/todayThree.ts, src/lib/practice/featuredToday.functions.ts, src/lib/data/practice.server.ts (one read: a counted play of a game today, UK day), src/lib/playCards.ts (the row’s reserve), src/routes/index.tsx, home CSS",
-     "home-today-check (new, happy-dom: ticks, flame states, fixed order, reserve); play-tab-shift-check; server-functions-check and server-input-check entries for the new read; theme-check and no-wrap-check through scripts/screens/home-s10.ts", "Yes (server read; page screens)"),
+    ("10.1", "Home: today’s three", "The two Daily cards become three equal cards (Daily Puzzle, Daily Arcade, Featured: the game of the day), each keeping today’s soft gradient and glow (Featured in its game’s category colour), a cyan tick on each done today, and the streak flame on the Today line. Daily Puzzle’s art becomes a finished jigsaw of the Joulz logo (a Blender render).",
+     "src/components/home/HomeSections.tsx (DailyHero renders the three), src/lib/home/todayThree.ts (pure), src/lib/data/practice.server.ts and src/lib/home/featuredToday.functions.ts (one read: a counted play of a game today, UK day), src/routes/index.tsx, src/polish-layout/home-play.css, scripts/home-jigsaw/jigsaw.py, docs/design/style-guide/art/key-jigsaw.png, scripts/home-art.ts, public/home/dailyPuzzle-*.webp",
+     "home-today-check (new); home-art-check; play-tab-shift-check; daily-check; server-functions-check (a new section); theme-check and no-wrap-check through scripts/screens/home-s10.ts", "Yes (server read)"),
     ("10.2", "Home: the adaptive hero", "PlayerBanner gains a priority order, one height and one gold button: a room you’re in that’s playing, a challenge waiting for you, a live event you’ve entered (only where tournaments are open), ranked play (placed or placement), a new player’s first game, else pick up where you left off.",
      "src/components/home/PlayerBanner.tsx, src/lib/home/heroPriority.ts (pure), src/lib/playCards.ts (`hero` record carries the state), Home CSS",
-     "home-hero-check (new, pure + happy-dom: the priority table, each state’s one gold button, no state jumps height); play-tab-shift-check; screens", "Yes (page screens, shift check)"),
-    ("10.3", "Games: mood shelves and Game of the week", "Eight curated moods holding every active game once, two personal shelves (Close to a star; Not tried yet) and Game of the week as the hero (one game a UK week, the same for everyone; the day’s Featured skips it). Shelves · All stays.",
-     "src/lib/games/moods.ts (data), src/lib/games/gameOfTheWeek.ts, src/lib/duel/gameOfTheDay.ts (skip rule), src/components/games/GamesCatalogue.tsx",
-     "games-moods-check (new, pure: every active game in exactly one mood, none retired, the week pick is deterministic and never the day’s); transitions-check (the tile still flies to its page); practice-switch-check unchanged; screens", "Yes (page screens, transitions)"),
-    ("10.4", "Compete: standing, tonight, boards", "The standing panel (emblem, tier, rating, bar, the week’s change, Find a match; placement pips; a calm panel where ranked play isn’t open), the tonight strip from whatever is on (tournaments only where open; the Daily’s close, public games, the weekly reset, the season’s end otherwise), then stage 7’s boards as they are.",
-     "src/routes/tournaments.tsx, src/components/compete/StandingPanel.tsx, TonightStrip.tsx, src/lib/compete/tonight.ts (pure, one adapter a source), Compete CSS",
-     "compete-tonight-check (new, pure: items with and without tournaments, UK times, order, empty strip hidden and reserved); leaderboards-ui-check and leaderboards-around-ui-check unchanged; screens", "Yes (page screens)"),
+     "home-hero-check (new, pure + happy-dom); play-tab-shift-check; screens", "Quick side (merge captain)"),
+    ("10.3", "Games: moods, Game of the week, All by category", "Eight curated moods holding every active game once, two personal shelves (Close to a star; Not tried yet) and Game of the week as the hero. All gains the Puzzles | Arcade switch and lists every game under its category or group heading.",
+     "src/lib/games/moods.ts (data), src/lib/games/gameOfTheWeek.ts, src/lib/duel/gameOfTheDay.ts (skip rule), src/components/games/GamesCatalogue.tsx, GamesAll.tsx",
+     "games-moods-check (new, pure: every active game in exactly one mood, none retired, the week pick deterministic and never the day’s; All lists every live game once under its family); transitions-check; practice-switch-check; screens", "Quick side (merge captain)"),
+    ("10.4", "Compete: standing, Tournaments, boards", "The standing panel (emblem, tier, rating, bar, the week’s change, the season’s end, Find a match; placement pips; a calm panel where ranked play isn’t open), a soft wash in the tier’s colour, the Tournaments section (events where open; a calm card and public games otherwise), then stage 7’s boards as they are.",
+     "src/routes/tournaments.tsx, src/components/compete/StandingPanel.tsx, TournamentsStrip.tsx, src/lib/compete/strip.ts (pure), Compete CSS",
+     "compete-strip-check (new, pure: items with and without tournaments, UK times, order, the calm card); leaderboards-ui-check and leaderboards-around-ui-check unchanged; screens", "Quick side (merge captain)"),
     ("10.5", "You: card, cabinet, badges, stars", "The full card at the page’s width (343 px on a 375 phone), Customise under it, the trophy cabinet as a lit shelf, badges earned first, and stars by game (object tiles, three stars and the crown) per family.",
      "src/routes/profile.tsx, src/components/you/YouCard.tsx, TrophyShelf.tsx, BadgeGrid.tsx, StarsByGame.tsx",
-     "you-page-check (new, happy-dom: one card, guests unchanged, the cabinet only with real trophies, stars from the server’s progress); player-card-check and identity-screens-check unchanged; screens", "Yes (page screens)"),
-    ("10.6", "You: the brain profile", "Compare bars for the 11 families: your score (the mean of your best Normal scores over the family’s games you’ve played, 2 at least) beside a fine tick for the UK median, from an hourly snapshot; ratings shown where ranked play is open.",
-     "supabase/migrations/2026120xxxxxxx_brain_profile.sql (snapshot table and refresh, service role only, pg_cron and the Worker cron), src/lib/data/brainProfile.server.ts, src/lib/you/brainProfile.functions.ts, src/components/you/BrainProfile.tsx, vite.config.ts (cron task)",
-     "brain-profile-check (new, PostgreSQL shard e: the measure, the 2-game rule, retired games out, medians only from 20+ players, no account ids out); migrations-check; server-input-check; screens", "Yes (migration, server)"),
-    ("10.7", "Home: the rival line", "One line from real results, accounts only: a challenge someone beat, a friend ahead of you on today’s Daily, or your record with the player you’ve met most in 14 days. Under the list rules (never an under-18 outside friends, never a blocked player); public ids only.",
+     "you-page-check (new, happy-dom); player-card-check and identity-screens-check unchanged; screens", "Quick side (merge captain)"),
+    ("10.6", "You: the brain profile", "The radar and the compare bars for the 11 families, each in its family’s colour: your score (the mean of your best Normal scores over the family’s games you’ve played, 2 at least) against the UK median, from an hourly snapshot.",
+     "supabase/migrations/2026120xxxxxxx_brain_profile.sql (snapshot table and refresh, service role only, pg_cron and the Worker cron), src/lib/data/brainProfile.server.ts, src/lib/you/brainProfile.functions.ts, src/components/you/BrainProfile.tsx, BrainRadar.tsx, vite.config.ts (cron task)",
+     "brain-profile-check (new, PostgreSQL shard e); migrations-check; server-input-check; screens", "Yes (migration)"),
+    ("10.7", "Home: the rival line", "One line from real results, accounts only: a challenge someone beat, a friend ahead of you on today’s Daily, or your record with the player you’ve met most in 14 days. Under the list rules; public ids only.",
      "supabase/migrations/2026120xxxxxxx_rival_candidates.sql (read-only, service role), src/lib/data/rivals.server.ts, src/lib/home/rival.functions.ts, src/components/home/RivalLine.tsx, src/lib/playCards.ts",
-     "rival-line-check (new, PostgreSQL shard e: priority, privacy, blocks, guests none, public ids only, a deleted account never named); server-functions-check flow; play-tab-shift-check; screens", "Yes (migration, server, privacy)"),
-    ("10.8", "Shop: try-on and themed sets", "Every item opens a try-on sheet: on your own card (stage 6’s FullCard wearing it) or on the podium (stage 8’s podium still with your card on top). Themed sets group the kept items; every set and bundle lists each item with its picture and price before any buy button. No random boxes.",
-     "src/components/shop/TryOn.tsx, ShopFront.tsx, src/lib/shop/sets.ts (data over kept items), LookPreview reuse",
-     "shop-tryon-check (new, happy-dom: every buy button sits under a full contents list, the preview uses the player’s own card); shop-check (an added section: no purchasable thing without contents); cosmetics-screens-check unchanged; screens", "Yes (page screens)"),
-    ("10.9", "Games: the game page as a poster", "The poster: big art (stage 12’s render), name over the fade, motif chip, best, stars, four difficulty pips with their star or crown, one gold Play; How to play and Challenges small. The UK top 3 slot is left out until per-game boards (after the beta).",
-     "src/components/games/GamePage.tsx, gamePage CSS, src/lib/gameFrame/motif.ts (reads stage 12’s MOTIFS), src/components/transitions/sharedElement.ts (the poster is the flight’s end)",
-     "game-page-poster-check (new, happy-dom: one gold button, the pips as a radio group, ellipsis rules at 320 px); transitions-check; screens", "Yes (page screens, transitions)"),
-    ("10.10", "Docs", "CLAUDE.md’s stage 10 entry and DESIGN.md section 8’s tab-page patterns (hero, today row, shelves, poster, standing, strip, try-on).", "CLAUDE.md, DESIGN.md", "none", "No (docs only)"),
+     "rival-line-check (new, PostgreSQL shard e); server-functions-check flow; play-tab-shift-check; screens", "Yes (migration, accounts and privacy)"),
+    ("10.8", "Shop: the bulked-out front and try-on", "The week’s set first, Today’s four, a Legendary shelf, a shelf per kind holding every item on sale, the themed sets; every card the item’s real picture, name, kind, rarity and price. Every item opens a try-on sheet: on your own card or on the podium. No random boxes.",
+     "src/components/shop/ShopFront.tsx, ShopShelf.tsx, TryOn.tsx, src/lib/shop/shelves.ts (data over kept items), LookPreview reuse",
+     "shop-tryon-check (new, happy-dom: every buy button sits under a full contents list, shelves hold exactly the items on sale); shop-check (an added section); cosmetics-screens-check unchanged; screens", "Quick side (merge captain); Yes if question 21’s answer makes every item buyable any day (the purchase rule)"),
+    ("10.9", "Games: the game page as a poster", "The poster: big art (stage 12’s render), name over the fade, motif chip, best, stars, four difficulty pips with their star or crown, one gold Play, and a light wash of the game’s category colour under the art. The UK top 3 slot is left out until per-game boards.",
+     "src/components/games/GamePage.tsx, gamePage CSS, src/lib/gameFrame/motif.ts, src/components/transitions/sharedElement.ts",
+     "game-page-poster-check (new, happy-dom); transitions-check; screens", "Quick side (merge captain)"),
+    ("10.10", "Docs", "CLAUDE.md’s stage 10 entry and DESIGN.md section 8’s tab-page patterns, with Joe’s colour exceptions (the brain profile’s family colours, Featured’s glow, the poster’s wash, the tier wash).", "CLAUDE.md, DESIGN.md", "none", "Quick side (merge captain)"),
 ]
-
 DEPS = [
     ("Stage 3 (live channels, Follow)", "Watching a live event from the tonight strip, and “Nova is live” on Home, wait for stage 3’s Follow. Neither is in stage 10."),
     ("Stage 4 (reveal sequence, #556 open)", "Stage 10 touches no reveal file. Stars use the same 175 line as the meter’s ★. StageBackdrop is not used on tab pages (the stripes stay the tab pages’ texture)."),
@@ -535,14 +650,17 @@ QUESTIONS = [
     ("The poster’s UK top 3: leave it out with no gap, or keep an empty space?", "Leave it out with no gap. The stats row closes up and the slot returns with per-game boards after the beta."),
     ("Build the poster before stage 12 has drawn every game?", "No: PR 10.9 waits for stage 12’s first batch. Games not yet redrawn show today’s tile on their family colour at its own size, never stretched."),
     ("Compete’s top panel for players ranked play isn’t open to (everyone but testers today).", "A calm panel: your best Daily place this week and one gold “Play today’s Daily”. No emblem until ranked play opens."),
-    ("What goes in the tonight strip without tournaments?", "Anything in the next 12 hours or a dated end: the Daily’s close (ticked if done), scheduled public games, the weekly reset, the season’s end. Hidden when empty, reserved so it never pops in."),
-    ("Who owns the tonight strip, stage 10 or stage 9?", "Stage 10 builds it with a tournament slot; stage 9’s PR 7 fills that slot and adds the week guide."),
+    ("What goes in the strip without tournaments? (v2: now the Tournaments section; see 22)", "Approved, then superseded by Joe’s rename: see question 22."),
+    ("Who owns the Tournaments section, stage 10 or stage 9?", "Stage 10 builds it with a tournament slot; stage 9’s PR 7 fills that slot and adds the week guide."),
     ("The Shop’s podium try-on before stage 8’s PR 3 lands.", "Ship the card try-on first; the podium tab shows a still from stage 8’s podium once PR 3 is on main."),
     ("Themed sets: sold whole, item by item, or both?", "Both: each item at its own price on its day, and the whole set at the bundle price only in its bundle week (today’s rule). Every item shown first, always."),
-    ("Brain profile: compare bars or a radar?", "Compare bars. They read in one glance on a 375 phone, stay exact with 11 families, sort by strength, need no colour to tell you from the median, and work for screen readers as a list. A radar’s area exaggerates differences, and its labels crowd at 375 px."),
+    ("Brain profile: compare bars or a radar? (v2: Joe kept both)", "Both: the radar first (the filled shape with its faint gold outline, each point in its family colour), then the bars, each in its family colour."),
     ("What do the bars compare against?", "The UK median of players who’ve played that family in the last 30 days, from an hourly snapshot, shown only when 20 or more have. No friend comparison in the beta."),
     ("The brain profile’s measure for players without ranked play.", "The mean of your best Normal scores across the family’s games you’ve played, 2 games at least; ranked players also see the family rating as a figure."),
     ("Stars by game: every game, or only families you’ve started?", "Families you’ve started, one at a time on a chip row, each game an object tile with three stars and the crown."),
+    ("New (v2). The Shop’s shelves show all 44 items on sale. Make every one buyable any day, or only Today’s four (today’s daily shop)?", "Every item buyable any day from its shelf, at its listed price; Today stays as the day’s featured four and the set keeps its week. Nothing scarce or timed for anything sold for coins. This changes the purchase rule, so PR 10.8 would then need the full suite (payments). If you’d rather keep the daily rotation, the shelves show the rest with “In the shop on …” and no buy button."),
+    ("New (v2). The Tournaments section while tournaments are off (everyone but testers today).", "One calm card, “Tournaments open soon”, naming the Arena, Score Attack and the Category Cup, plus any scheduled public game. The season’s end moves into the standing panel and the Daily’s close stays on Home, so nothing shows twice."),
+    ("New (v2). The colours Joe asked for go beyond DESIGN.md’s three places for category colour (the brain profile, Featured’s glow, the poster’s wash) and add a tier wash. Record them?", "Yes: PR 10.10 adds them to DESIGN.md as named exceptions, each with its strength (washes 5–22 %, glows as today’s .hp-daily), so later screens don’t copy them as a general rule."),
 ]
 
 
@@ -590,7 +708,7 @@ th{color:var(--t3);font-weight:600;font-size:13px}td{color:var(--t2)}td b{color:
 .cmp .panel{padding:16px}
 .radar{width:100%;max-width:360px;display:block;margin:auto}
 .radar .rg{fill:none;stroke:#2A3352;stroke-width:1}.radar .ryou{fill:rgba(226,192,122,.22);stroke:var(--gold);stroke-width:2}
-.radar .rmed{fill:none;stroke:var(--t3);stroke-width:1.5;stroke-dasharray:4 3}.radar text{fill:var(--t2);font-size:11px;font-weight:600}
+.radar .rmed{fill:none;stroke:var(--t3);stroke-width:1.5;stroke-dasharray:4 3}.radar text{fill:var(--t2);font-size:14px;font-weight:600}
 .pick{outline:2px solid var(--gold);outline-offset:4px;border-radius:16px}
 .tag{display:inline-block;font-size:12px;font-weight:800;color:var(--bg);background:var(--gold);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:2px}
 @media(max-width:900px){.topgrid{grid-template-columns:minmax(0,1fr)}}
@@ -706,7 +824,7 @@ th{color:var(--t3);font-weight:600;font-size:13px}td{color:var(--t2)}td b{color:
 .gfade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,15,0) 30%,rgba(6,8,15,.92) 88%)}
 .gcopy{position:absolute;left:16px;bottom:14px;display:flex;flex-direction:column}
 .gcopy .kick{color:#E2C07A}.gname{font-weight:800;font-stretch:125%;font-size:26px;line-height:30px;text-transform:uppercase}
-.gsub{font-size:14px;color:#B5C6DD;font-weight:600;display:flex;gap:6px;align-items:center}
+.gsub{font-size:14px;color:#B5C6DD;font-weight:600;display:flex;gap:6px;align-items:center}.st{display:inline-flex;gap:1px;vertical-align:-1px}
 .gact{position:absolute;right:14px;bottom:12px}
 /* the game page poster */
 .gp{display:flex;flex-direction:column}
@@ -823,6 +941,66 @@ th{color:var(--t3);font-weight:600;font-size:13px}td{color:var(--t2)}td b{color:
 .pin{flex:none;padding:10px 20px 6px;background:var(--a-bg);border-top:1px solid var(--a-line)}
 .ph.crop .pgv{background:none}
 .dkyou{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}.ycard.dk{flex-direction:column;gap:6px;zoom:1}
+/* v2: today's glow kept (home-play.css: .hp-daily and .hp-friends-play) */
+.t3{background:radial-gradient(90% 70% at 100% 100%,color-mix(in srgb,var(--hl) 22%,transparent),transparent 70%),var(--a-s1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hl) 35%,var(--a-line))}
+.light .t3{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hl) 35%,var(--a-line))}
+.dp .t3i{background-size:cover;background-position:center 46%}
+.glowf{background:radial-gradient(70% 120% at 0% 50%,color-mix(in srgb,#16C35B 16%,transparent),transparent 70%),var(--a-s1);box-shadow:inset 0 0 0 1px color-mix(in srgb,#16C35B 30%,var(--a-line))}
+.light .glowf{box-shadow:inset 0 0 0 1px color-mix(in srgb,#0B6F33 30%,var(--a-line))}
+/* v2: Games, All by category */
+.seg.side{margin-top:-6px}
+.sh h4 .dia{margin-right:9px;vertical-align:3px}
+.allgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:-4px}
+.allgrid .gt{width:auto!important;height:auto!important;aspect-ratio:132/164}
+.allgrid .tn{font-size:12px;line-height:14px;bottom:8px}.allgrid .tst{bottom:23px}.allgrid .tst i{width:11px;height:11px}
+.allgrid .mo{width:22px;height:22px;top:6px;right:6px}.allgrid .mo svg{width:13px;height:13px}
+/* v2: the poster's category wash under the art */
+.wash{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,transparent) 0,color-mix(in srgb,var(--c) 5%,transparent) 260px,transparent 420px)}
+.light .wash{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,transparent) 0,transparent 380px)}
+.gp .pgc.wash{padding-top:14px}.dkgr.wash{padding:16px;border-radius:16px}
+/* v2: Compete, the tier's wash */
+.cwash{min-height:100%;background:radial-gradient(150% 460px at 100% 0,color-mix(in srgb,var(--tc) 24%,transparent),transparent 75%)}.cwash .kick.tier{color:var(--tc)}.light .cwash .kick.tier{color:var(--a-gink)}
+.light .cwash{background:radial-gradient(120% 340px at 100% 0,color-mix(in srgb,var(--tc) 22%,transparent),transparent 72%)}
+.light .cwash[style*="E2C07A"]{--tc:#B48A2E}
+.std{background:color-mix(in srgb,var(--tc,transparent) 6%,var(--a-s1))}
+.hmeta.s{font-size:13px;color:var(--a-t3);margin-top:2px}
+.tcalm{display:flex;gap:12px;align-items:center;background:var(--a-s1);border-radius:16px;padding:12px 14px}.tcalm>div{display:flex;flex-direction:column;gap:2px}.tcalm b{font-size:16px}
+.tcalm .tro{width:40px;height:50px;flex:none}
+.light .tcalm{box-shadow:0 0 0 1px var(--a-line)}
+/* v2: the Shop */
+.iprev{display:block;height:auto;aspect-ratio:4/3;border-radius:10px;background:#0B1124 center/contain no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.item{position:relative;background:var(--a-s1);border-radius:14px;padding:7px 7px 9px;display:flex;flex-direction:column;gap:2px;flex:none}
+.item b{font-size:14px;line-height:18px;font-weight:700;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.ik{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--a-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd{width:7px;height:7px;transform:rotate(45deg);flex:none;background:var(--rc)}
+.r-epic{--rc:#E2C07A}.r-elite{--rc:#A99BFF}.r-legendary{--rc:#AEEAF7}
+.light .r-epic{--rc:#7A5C1C}.light .r-elite{--rc:#5B4BC4}.light .r-legendary{--rc:#0D6478}
+.item.l{width:150px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 40%,transparent)}.item.l .iprev{aspect-ratio:1}
+.light .item.l{box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 45%,var(--a-line))}
+.item.s{width:124px}.item.s b{font-size:13px}
+.item .pr{font-size:14px;margin-top:2px}
+.inote{position:absolute;left:12px;top:12px;font-size:11px;font-weight:700;color:#EEF2FF;background:rgba(6,8,15,.75);padding:1px 6px;border-radius:6px}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.items.four{grid-template-columns:repeat(4,minmax(0,1fr))}.items.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.items .item.m .iprev{aspect-ratio:16/10}
+.ishelf{display:flex;gap:8px;overflow:hidden;margin-right:-20px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+.st{display:flex;flex-direction:column;gap:1px}.st b{font-size:13px;line-height:17px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st .cap{font-size:12px;line-height:15px}
+.st .iprev{aspect-ratio:4/3}
+.sfoot s{color:var(--a-t3);text-decoration-thickness:1.5px}
+.setc2{flex:none;width:176px;background:var(--a-s1);border-radius:14px;padding:7px;display:flex;flex-direction:column;gap:2px}
+.sct{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:4px;height:92px;margin-bottom:5px}.sct .iprev{aspect-ratio:auto;height:100%}.sct .iprev:first-child{grid-row:span 2}
+.setc2 b{font-size:15px}
+.light .item,.light .setc2{box-shadow:0 0 0 1px var(--a-line)}
+.cardimg.framed{box-shadow:0 0 0 4px #EAF6FF,0 0 0 6px #9CC7F5,0 0 18px 2px rgba(174,234,247,.55)}
+.ps .mini.framed{box-shadow:0 0 0 3px #EAF6FF,0 0 0 4px #9CC7F5}
+/* v2: brain profile in family colours */
+.bb .dia{background:var(--c)}.bt i{background:var(--c)}
+.radar .ryou{fill:rgba(226,192,122,.18);stroke:rgba(226,192,122,.55);stroke-width:1.5}
+.light .radar .ryou{fill:rgba(122,92,28,.14);stroke:rgba(122,92,28,.5)}
+.light .radar .rg{stroke:#D6DBE8}.light .radar text{fill:#39425F}.light .radar .rmed{stroke:#59617F}
+.radar .rdot{stroke:var(--a-s1,#0F1424);stroke-width:2}
+.rkey{margin:2px 0 4px;text-align:center}
+.dkbr{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
 """
 
 
@@ -855,83 +1033,95 @@ def build():
         quad(lambda: home_page(), "home") + [phone(home_page("back", "daily", (True, True, True)), 390, "dark", "home", 0, label="390 × 844, dark: all three done today, the flame lit")],
         [("The adaptive hero", ul(["One height (208 px) and one gold button in every state, so nothing below it moves.", "Order: your room is playing; a challenge waiting; a live event you’ve entered; ranked play; a new player’s first game; else pick up where you left off.", "Drawn from the play-cards record on the first frame, updated in place (play-tab-shift-check)."])),
          ("The rival line", ul(["One line, real results only, accounts only.", "A challenge someone beat, then a friend ahead on today’s Daily, then your 14-day record with the player you met most.", "Never an under-18 outside your friends, a blocked player or a guest; public ids only. A tap opens the challenge, the Daily board or their card."])),
-         ("Today’s three", ul(["Daily Puzzle, Daily Arcade and Featured (the game of the day), always in that order.", "A cyan tick on each one done today (cyan means done; gold stays for act).", "The flame and count on the section line: lit once today counts, outlined while the streak is still alive."])),
+         ("Today’s three (v2: Joe’s changes)", ul(["Daily Puzzle, Daily Arcade and Featured (the game of the day), always in that order.", "Each keeps today’s soft gradient and glow: Daily Puzzle in Word blue, Daily Arcade in cyan, Featured in its game’s category colour (Cue Ball: Sports green). Play friends keeps its green glow.", "Daily Puzzle’s art is a finished jigsaw of the Joulz logo (a Blender render, scripts/home-jigsaw/jigsaw.py, in PR 10.1).", "A cyan tick on each one done today; the flame and count on the section line, lit once today counts."])),
          ("Kept from today", ul(["Play friends (Create, Join) and Jump back in, under the three.", "The top line keeps the avatar, name and coins (where the Shop is on); the streak moves from it to the Today line, so nothing shows twice."]))],
         "<div class=rowph>" + hero_states + "</div>" + dk_home()))
     # Games
     mood_rows = "".join(f"<tr><td><b>{esc(m)}</b></td><td>{esc(s)}</td><td>{c}</td></tr>" for (m, s, _), c in zip(MOODS, MOOD_COUNTS))
     bands.append(page_band("games", "Games",
         "Mood shelves in place of family shelves: the same 83 games, grouped by how you feel like playing. Game of the week leads. The two personal shelves sit above the moods. Tiles use the approved v5 frame (name bottom left, wide and heavy; stars above it; the motif chip top right); the six v5 renders are real, the rest show today’s art in the new frame, marked “old art”, until stage 12 draws them.",
-        quad(games_page, "games") + [phone(games_page(), 390, "dark", "games", 520, label="390 × 844, dark, scrolled: the moods")],
+        quad(games_page, "games") + [phone(games_page(), 390, "dark", "games", 520, label="390 × 844, dark, scrolled: the moods"),
+                                     phone(games_all_page("puzzles"), 375, "dark", "games", label="All: Puzzles, by category, 375 dark"),
+                                     phone(games_all_page("puzzles"), 390, "light", "games", 860, label="All: Puzzles scrolled to Logic, 390 light"),
+                                     phone(games_all_page("arcade"), 390, "dark", "games", label="All: Arcade, by group, 390 dark"),
+                                     phone(games_all_page("arcade"), 375, "light", "games", 420, label="All: Arcade scrolled, 375 light")],
         [("Moods (each active game once)", f'<div class="scroll"><table><thead><tr><th>Mood</th><th>What’s in it</th><th>Games</th></tr></thead><tbody>{mood_rows}<tr><td><b>Total</b></td><td></td><td>83</td></tr></tbody></table></div>'),
          ("Personal shelves", ul(["Close to a star: your best on a level is 150 to 174 (from the server’s practice progress).", "Not tried yet: games with no counted play. Both hide when empty."])),
          ("Game of the week", ul(["One game a UK week (Monday 00:00), worked out on the phone, the same for everyone.", "The day’s Featured game skips it, so Home and Games never show the same game.", "Its own art at full width, the name in the tile’s type, best and stars, gold Play."])),
-         ("Kept", ul(["Shelves · All, the search and the star total in the header.", "The tile still flies to its page (stage 11)."]))],
+         ("All (v2: Joe’s change)", ul(["Shelves · All stays; All now has the Puzzles | Arcade switch (counts from the registry: 51 and 32) and lists every game under its category or group heading, three across, in the v5 frame.", "Puzzles: Word, Number, Speed, Attention, Pattern, Logic. Arcade: Retro, Action, Strategy, Sports, Cards & Board.", "The side is remembered as today’s (duelz-practice-side:v1)."])),
+         ("Kept", ul(["The search and the star total in the header.", "The tile still flies to its page (stage 11)."]))],
         dk_games()))
     # Game page
     bands.append(page_band("gamepage", "A game’s page: the poster",
         "A poster for each game: its own art large, the name over the fade, the motif chip, best and stars, four difficulty pips and one gold Play. Per-game leaderboards come after the beta, so the UK top 3 is left out and the stats close up with no gap.",
         [phone(game_page(2, 375), 375, "dark", "games", pin=GP_PIN), phone(game_page(), 390, "dark", "games", pin=GP_PIN), phone(game_page(2, 375), 375, "light", "games", pin=GP_PIN), phone(game_page(), 390, "light", "games", pin=GP_PIN),
          phone(game_page(2, 375), 375, "dark", "games", 250, pin=GP_PIN, label="375 × 667, dark, scrolled: the pips and the two small buttons")],
-        [("The poster", ul(["Gold Play is pinned above the tab bar, so it is on the first screen at every size.", "Stage 12’s render, 232 px tall on a 375 × 667 phone and 300 px from 390 × 844 (a 720 px source for sharp 2× and 3× screens).", "The poster stays dark in the light theme: it is game art.", "The tile’s flight from Games lands on the poster’s art."])),
+        [("The poster", ul(["v2: under the art, a light wash of the game’s category colour fades down behind the goal, stats and pips (Logic teal for Box Six), in both themes.", "Gold Play is pinned above the tab bar, so it is on the first screen at every size.", "Stage 12’s render, 232 px tall on a 375 × 667 phone and 300 px from 390 × 844 (a 720 px source for sharp 2× and 3× screens).", "The poster stays dark in the light theme: it is game art.", "The tile’s flight from Games lands on the poster’s art."])),
          ("Difficulty pips", ul(["Easy, Normal, Hard, Expert as a radio group in the level colours, each carrying its star (or Expert’s crown) when earned.", "The chosen level names its lever in one line; the gold button says it: “Play Hard”.", "The lever pictures move into How to play."])),
          ("Left out for now", ul(["UK top 3 (per-game boards, stage 7 PR 5, after the beta).", "This week’s hill deal (stage 7 PR 6), see question 9."]))],
         dk_gamepage()))
     # Compete
     bands.append(page_band("compete", "Compete",
-        "Your standing (emblem, tier, rating, the bar to the next division, Find a match), tonight, then the boards. The dark mock-ups show it with tournaments, the light ones without: the strip fills from whatever is on, and the boards are stage 7’s, unchanged.",
+        "Your standing (emblem, tier, rating, the bar to the next division, the season’s end, Find a match), Tournaments, then the boards. The page carries a soft wash in your tier’s colour. The dark mock-ups show it with tournaments, the light ones without; the boards are stage 7’s, unchanged.",
         [phone(compete_page(True), 375, "dark", "tournaments"), phone(compete_page(True), 390, "dark", "tournaments"),
          phone(compete_page(False), 375, "light", "tournaments"), phone(compete_page(False), 390, "light", "tournaments"),
-         phone(compete_page(False, "off"), 390, "dark", "tournaments", label="390 × 844, dark: ranked play not open yet")],
+         phone(compete_page(True, "placed", "storm"), 390, "dark", "tournaments", label="390 × 844, dark: a Storm player’s wash"),
+         phone(compete_page(False, "off"), 390, "dark", "tournaments", label="390 × 844, dark: ranked play not open yet (no tier, no wash)")],
         [("Standing", ul(["Placed: the tier’s emblem art, the tier word from tiers.ts, the rating at score size, the gold bar, “122 to Volt I” and the week’s change (cyan, with its arrow).", "Placement: five pips; stage 7’s sealed emblem drops in when its PR 3 lands.", "Ranked play not open: a calm panel, your best Daily place this week, gold “Play today’s Daily”."])),
-         ("Tonight", ul(["Up to three cards, soonest first, times in UK time.", "With tournaments: live events (LIVE tag), tonight’s fixtures; stage 9’s PR 7 owns their content.", "Without: the Daily’s close (ticked when done), public games, the weekly reset, the season’s end. Hidden when empty, reserved so it never pops in."])),
+         ("Tournaments (v2: renamed from Tonight)", ul(["So Compete reads as ranked matches and tournaments together.", "With tournaments: live and coming events, soonest first, UK times; stage 9’s PR 7 owns their content.", "Without: one calm card, “Tournaments open soon”, naming the three, plus any scheduled public game (question 22). The season’s end moved into the standing panel; the Daily’s close stays on Home."])),
+         ("The tier’s wash (v2)", ul(["A soft radial wash from the top right in the tier’s own token (--jz-tier-*), about 24 % at its brightest in dark and 22 % in light; the standing panel takes a 6 % tint and the tier word its tier colour.", "No tier yet (placement or ranked play not open): no wash."])),
          ("Boards", ul(["Stage 7’s boards as they are: Friends, Country, Global, opening on you with the gap.", "Stage 10 edits no leaderboard file."]))],
         dk_compete()))
     # Shop
     scrim = '<span class="scrim"></span>'
     bands.append(page_band("shop", "Shop",
-        "Themed sets with every item shown, and a try-on for anything: on your own card or on the podium. Coins only on cards; the £ value once, on the confirmation (today’s rule). No random boxes anywhere.",
-        quad(shop_page, "shop") + [phone(shop_page(), 390, "dark", "shop", 0, overlay=scrim + tryon_page("card"), label="Try-on: on your card"),
+        "v2, bulked out: the week’s set at the top with all six items shown, Today’s four as large cards, a Legendary shelf, then one shelf per kind holding every item on sale (44: shop items not withdrawn and not for a retired game), then the themed sets. Every card shows the item’s real picture (public/shop), its name, kind, a rarity diamond and the price. Try-on for anything, on your card or on the podium. No random boxes anywhere.",
+        quad(shop_page, "shop") + [phone(shop_page(), 390, "dark", "shop", 600, label="390 × 844, dark, scrolled: Today and Legendary"),
+                                   phone(shop_page(), 390, "dark", "shop", 1240, label="390 × 844, dark, scrolled: the shelves"),
+                                   phone(shop_page(), 375, "light", "shop", 1760, label="375 × 667, light, scrolled: game skins and themed sets"),
+                                   phone(shop_page(), 390, "dark", "shop", 0, overlay=scrim + tryon_page("card"), label="Try-on: on your card"),
                                    phone(shop_page(), 375, "light", "shop", 0, overlay=scrim + tryon_page("card"), label="Try-on: on your card, 375 light"),
                                    phone(shop_page(), 390, "dark", "shop", 0, overlay=scrim + tryon_page("podium"), label="Try-on: on the podium")],
-        [("Try-on", ul(["Your own card (stage 6’s FullCard) wearing the item, at the sheet’s full height.", "On the podium: a still from stage 8’s podium with your card on top; until stage 8’s PR 3, the card try-on ships alone.", "Game skins keep today’s in-game previews."])),
-         ("Themed sets", ul(["Sets are data over kept items (withdrawn items never appear).", "Each set lists every item with its picture and price before any buy button.", "The set price only in its bundle week; items on their own days (question 16)."])),
+        [("Layout and counts (v2)", ul(["First screen: the week’s set (6 items in a 3 × 2 grid, the struck-through total beside the set price, one gold button).", "Today: 4 large cards, 2 × 2 (today’s daily shop).", "Legendary: 6, larger, a fine rim in the Legendary colour.", "Shelves, sideways, about 2.7 cards visible so the next one shows: Card art 8, Frames and name colours 9, Avatar finishes 6, Celebrations and reactions 6, Card backs and tile styles 5, Game skins 10.", "Themed sets: the bundles whose every item is on sale (Card Table, Hologram, Sports Day, City Lights).", "Rarity is a small diamond and a word, never a coloured card: the pictures carry the colour."])),
+         ("Try-on", ul(["Your own card (stage 6’s FullCard) wearing the item, at the sheet’s full height.", "On the podium: a still from stage 8’s podium with your card on top; until stage 8’s PR 3, the card try-on ships alone.", "Game skins keep today’s in-game previews."])),
+         ("Themed sets", ul(["Sets are data over kept items (withdrawn items never appear; a bundle holding one isn’t offered, today’s rule).", "Each set lists every item with its picture and price before any buy button.", "Whether the shelves’ items are buyable every day is question 21."])),
          ("Contents first", ul(["A check proves no purchasable thing exists without its full contents list.", "No mystery, chance or random reward of any kind."]))],
         dk_shop()))
     # You
     bands.append(page_band("you", "You",
         "Your card, huge, then the cabinet, badges, the brain profile and stars by game. The card is stage 6’s FullCard at the page’s width (343 px on a 375 phone): the whole first screen is you. The card stays dark in the light theme, as every card does.",
         [phone(you_page(), 375, "dark", "profile"), phone(you_page(), 390, "dark", "profile"), phone(you_page(), 375, "light", "profile"), phone(you_page(), 390, "light", "profile"),
-         phone(you_page(), 390, "dark", "profile", 560, label="390 × 844, dark, scrolled: cabinet, badges, brain profile"),
-         phone(you_page(), 375, "light", "profile", 1180, label="375 × 667, light, scrolled: stars by game")],
+         phone(you_page(), 390, "dark", "profile", 560, label="390 × 844, dark, scrolled: cabinet, badges, the radar"),
+         phone(you_page(), 390, "dark", "profile", 1120, label="390 × 844, dark, scrolled: the radar and the bars"),
+         phone(you_page(), 375, "light", "profile", 1640, label="375 × 667, light, scrolled: the bars and stars by game")],
         [("Card and cabinet", ul(["The card at the width less 40 px, Customise under it (quiet: the page’s gold is left for nothing).", "The cabinet: real trophies and room medals on one lit shelf, never placeholders; hidden without any."])),
          ("Badges and stars", ul(["Earned badges first, four across; the count opens the collection.", "Stars by game: one family at a time on a chip row, each game an object tile (no name in the art, below 100 px) with three stars and Expert’s crown."])),
-         ("Brain profile", ul(["Compare bars, recommended over a radar (below): your score in gold (gold means you), the UK median as a fine tick.", "The family diamond is the only category colour (DESIGN.md: three places only).", "“Play 2 to show” for a family with fewer than two games played."]))],
+         ("Brain profile (v2: both)", ul(["The radar first (your filled shape with its faint gold outline, each point in its family’s colour, the UK median dashed), then the compare bars.", "Each bar in its family’s colour, the median a fine white tick, the score at the end.", "A new use of category colour beyond DESIGN.md’s three places: PR 10.10 records it there as Joe’s exception.", "“Play 2 to show” for a family with fewer than two games played; on the radar it sits at the centre with no dot."]))],
         dk_you()))
 
-    brain_cmp = (f'<section class="band" id="brain"><div class="wrap"><h2>Brain profile: bars or a radar</h2>'
-                 f'<p>Both drawn from the same 11 families. Recommendation: compare bars.</p><div class="cmp">'
-                 f'<div class="pick"><div class="panel" style="--a-s1:#0F1424;--a-s2:#1E2640;--a-t1:#EEF2FF;--a-t2:#B5C6DD;--a-t3:#8F9BBF;--a-line:#1E2640"><h3>Compare bars <span class="tag">Recommended</span></h3>{brain_bars(11)}</div></div>'
-                 f'<div class="panel" style="background:#0F1424"><h3>Radar</h3>{radar()}<p class="meta">Gold: you. Dashed: the UK median.</p></div>'
-                 f'<div class="note"><h3>Why bars</h3>{ul(["Exact to read at a glance on a 375 phone; a radar’s 11 labels crowd and its area exaggerates gaps.", "Sort by strength, so the top row is your best family.", "You and the median differ by shape (bar and tick), not colour alone.", "A list for screen readers: “Logic 168, median 131.”", "Missing families show as an empty row; a radar draws them as a misleading dent."])}</div></div></div></section>')
+    brain_cmp = (f'<section class="band" id="brain"><div class="wrap"><h2>Brain profile: both, in family colours</h2>'
+                 f'<p>Joe kept both. The radar gives the shape at a glance; the bars give the exact numbers. Both draw each family in its own colour, and the median stays neutral.</p><div class="cmp">'
+                 f'<div class="panel" style="background:#0F1424;--a-s1:#0F1424"><h3>Radar</h3>{radar()}<p class="meta">Filled shape: you (faint gold outline). Dots: each family’s colour. Dashed: the UK median.</p></div>'
+                 f'<div class="panel" style="--a-s1:#0F1424;--a-s2:#1E2640;--a-t1:#EEF2FF;--a-t2:#B5C6DD;--a-t3:#8F9BBF;--a-line:#1E2640;background:#0F1424"><h3>Compare bars</h3>{brain_bars(11)}</div>'
+                 f'<div class="note"><h3>Reading it</h3>{ul(["You and the median differ by shape (filled shape against dashed line; bar against tick), never by colour alone.", "Bars sort by strength, so the top row is your best family.", "Screen readers get the bars as a list (“Logic 168, median 131”); the radar is one labelled picture.", "Families you have not played twice show as an empty row and sit at the radar’s centre."])}</div></div></div></section>')
 
     pr_rows = "".join(f'<tr><td><b>{n}</b></td><td><b>{esc(t)}</b><br>{esc(w)}</td><td>{esc(f)}</td><td>{esc(c)}</td><td class="{"yes" if v.startswith("Yes") else "no"}">{esc(v)}</td></tr>' for n, t, w, f, c, v in PRS)
     dep_rows = "".join(f"<tr><td><b>{esc(a)}</b></td><td>{esc(b)}</td></tr>" for a, b in DEPS)
     qs = "".join(f'<div class="q"><span class="n">{i}</span><div><b>{esc(q)}</b><div class="rec">{esc(r)}</div></div></div>' for i, (q, r) in enumerate(QUESTIONS, 1))
     plan = (f'<section class="band" id="prs"><div class="wrap"><h2>The PRs, in order</h2>'
-            f'<p>Ten PRs. Each is a draft from main with a status note at its top, its own review shots (375 × 667 and 390 × 844, dark and light, plus a computer view) and its screens in theme-check and no-wrap-check through its own <code>scripts/screens/&lt;area&gt;.ts</code> (never THEME_SCREENS). Every code PR merges only after the full suite (the merge rule); the last column marks why the browser jobs matter for it. 10.1–10.6 can start now; 10.7 waits for your answers on privacy; 10.8’s podium tab waits for stage 8 PR 3; 10.9 waits for stage 12.</p>'
+            f'<p>Ten PRs. Each is a draft from main with a status note at its top, its own review shots (375 × 667 and 390 × 844, dark and light, plus a computer view) and its screens in theme-check and no-wrap-check through its own <code>scripts/screens/&lt;area&gt;.ts</code> (never THEME_SCREENS). Under the current process only PRs that change migrations, or the logic of accounts, ratings or payments, need the full suite: 10.1 (its server read), 10.6 and 10.7. Every other PR goes through the merge captain’s quick side. 10.1 has started; 10.2–10.6 can start now; 10.7 waits for privacy sign-off in review; 10.8’s podium tab waits for stage 8 PR 3; 10.9 waits for stage 12.</p>'
             f'<div class="scroll"><table><thead><tr><th>PR</th><th>What it includes</th><th>Files</th><th>Checks</th><th>Full suite</th></tr></thead><tbody>{pr_rows}</tbody></table></div></div></section>'
             f'<section class="band" id="deps"><div class="wrap"><h2>Where pages depend on other stages</h2><p>Stage 10 keeps clear of stages 3, 4, 7 and 8’s open work: it edits none of their files and waits where it needs them.</p>'
             f'<div class="scroll"><table><tbody>{dep_rows}</tbody></table></div></div></section>'
-            f'<section class="band" id="questions"><div class="wrap"><h2>Questions for Joe</h2><p>Each with one recommendation. Nothing is built until you answer.</p>{qs}</div></section>')
+            f'<section class="band" id="questions"><div class="wrap"><h2>Questions for Joe</h2><p>1–20 approved as written on 3 Dec 2026 (some may change in tuning week); 13 and 17 changed by Joe. 21–23 are new in version 2, each with one recommendation.</p>{qs}</div></section>')
 
     head = f"""<header class="band top"><div class="wrap topgrid"><div>
-<p class="meta">Stage 10 plan, version 1, 3 Dec 2026. From main fa2117ba. Plan only: nothing is built until you approve it.</p>
+<p class="meta">Stage 10 plan, version 2, 3 Dec 2026. From main fa2117ba. Approved by Joe with seven changes, drawn here; PR 10.1 has started.</p>
 <h1>The tab pages</h1>
 <p class="lede">Home that changes with your day, Games as moods and posters, Compete as your standing and tonight, a Shop you can try on, and You as your card, your cabinet and how your brain plays.</p>
 <p>Every phone is drawn at true pixel size with the real tokens, the approved v5 tiles, stage 6’s player card and the reward art. Tabs are today’s: Home, Games, Compete, Shop, You. Nothing here touches a game screen, so no board gets smaller.</p>
 <nav class="toc"><a href="#home">Home</a><a href="#games">Games</a><a href="#gamepage">Game page</a><a href="#compete">Compete</a><a href="#shop">Shop</a><a href="#you">You</a><a href="#brain">Brain profile</a><a href="#prs">The PRs</a><a href="#deps">Dependencies</a><a href="#questions">Questions</a></nav>
-</div><div class="facts"><div><b>10</b><span>PRs, 3 touching server or data</span></div><div><b>6</b><span>pages, each in 4 phone views and a computer view</span></div><div><b>0</b><span>boards made smaller</span></div><div><b>{len(QUESTIONS)}</b><span>questions, each with a recommendation</span></div></div></div></header>"""
+</div><div class="facts"><div><b>10</b><span>PRs, 3 needing the full suite</span></div><div><b>6</b><span>pages, each in 4 phone views and a computer view</span></div><div><b>0</b><span>boards made smaller</span></div><div><b>{len(QUESTIONS)}</b><span>questions, each with a recommendation</span></div></div></div></header>"""
 
     doc = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
            f'<title>Stage 10 tab pages</title><link rel="preconnect" href="https://fonts.googleapis.com">'
