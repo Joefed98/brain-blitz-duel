@@ -47,6 +47,7 @@ export function GamePage({
   onLevel,
   onPlay,
   onBack,
+  hill,
 }: {
   type: PuzzleType;
   name: string;
@@ -62,6 +63,8 @@ export function GamePage({
   onLevel?: (level: Level) => void;
   onPlay: () => void;
   onBack: () => void;
+  /** King of the Hill (Stage 7 PR 6): the game's hill this week, at the bottom of the page (only for a game with a hill). */
+  hill?: ReactNode;
 }) {
   useEffect(() => {
     preloadGame(type);
@@ -205,6 +208,7 @@ export function GamePage({
           <ChallengeRows states={challenges} joules={joules} account={account} label={`${name} challenges`} />
         </section>
       ) : null}
+      {hill}
       {helpOpen ? (
         <div className="gm-page-help">
           <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />

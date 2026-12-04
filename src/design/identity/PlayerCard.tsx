@@ -18,6 +18,8 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 
+import { useFitName } from "./fitName";
+
 import { Emblem, type Tier } from "@/design/art";
 import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
@@ -70,6 +72,9 @@ export function knownLook(look: CardLook): { cardArt: string; frame: string; nam
   };
 }
 
+/** No box: the fit stays off (useFitName with a box that is never set). */
+const NO_BOX = { current: null };
+
 export function PlayerCard({
   look,
   name,
@@ -81,6 +86,7 @@ export function PlayerCard({
   rank = null,
   label,
   className,
+  fitName = false,
 }: {
   look: CardLook;
   name: string;
@@ -104,8 +110,23 @@ export function PlayerCard({
   /** The card's accessible name (defaults to "{name}'s card"). */
   label?: string | undefined;
   className?: string;
+  /**
+   * The name drawn whole at any length (useFitName: its font cut just enough to fit, never "…"; King of the Hill's
+   * king's card, Joe's rule of 4 Dec 2026). Off: the name exactly as before.
+   */
+  fitName?: boolean;
 }) {
   ensureCardStyles();
+  const nameBox = useRef<HTMLSpanElement>(null);
+  const nameText = useRef<HTMLSpanElement>(null);
+  useFitName(fitName ? nameBox : NO_BOX, nameText, fitName ? name : null);
+  const nameInner = fitName ? (
+    <span ref={nameText} data-fit-text="">
+      {name}
+    </span>
+  ) : (
+    name
+  );
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const prefix = `pc${id}-`;
   const known = knownLook(look);
@@ -156,12 +177,18 @@ export function PlayerCard({
           )}
           <span className="pcard-text">
             {nameStyle ? (
-              <span data-card-name="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
-                {name}
+              <span
+                ref={nameBox}
+                data-card-name=""
+                data-fit-name={fitName ? "" : undefined}
+                className={`pcard-name ${nameStyle.className}`}
+                style={nameStyle.style}
+              >
+                {nameInner}
               </span>
             ) : (
-              <span data-card-name="" data-plain="" className="pcard-name">
-                {name}
+              <span ref={nameBox} data-card-name="" data-fit-name={fitName ? "" : undefined} data-plain="" className="pcard-name">
+                {nameInner}
               </span>
             )}
             {title ? (
