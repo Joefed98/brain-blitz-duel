@@ -321,7 +321,7 @@ function ProfileScreen() {
                       </span>
                       <span className="jz-row-text">
                         <span className="jz-row-title">{step.title}</span>
-                        <span data-ellipsis className="jz-row-sub">
+                        <span data-wrap-ok className="jz-row-sub pf-step-sub">
                           {step.sub}
                         </span>
                       </span>

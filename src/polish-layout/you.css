@@ -105,3 +105,10 @@
   align-items: center;
   gap: var(--jz-space-8);
 }
+
+/* ------------------------------------------------------------------ Get started */
+/* A step's line wraps rather than ending in an ellipsis ("Rooms, wins and podiums start counting" at 375 px). */
+.pf-step-sub {
+  overflow: visible;
+  white-space: normal;
+}

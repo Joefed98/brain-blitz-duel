@@ -71,13 +71,16 @@ try {
       console.log(`${path} (cut: ${r.cut.length ? r.cut.join(" | ") : "none"}; "…": ${r.dots ? "YES" : "none"})`);
       await context.close();
     }
-  // A computer: the card in the side column beside the page.
+  // A computer: the card in the side column beside the page, the screen as it opens (a full-page capture would pin
+  // the rail and the side column halfway down).
   for (const theme of ["dark", "light"] as const) {
     const viewport: ThemeViewport = { name: "desktop 1366x768", w: 1366, h: 768, desktop: true, scale: 1 };
     const { context, page } = await openThemeScreen(browser, server.origin, { ...themed(byName("you s10: stars by game"), theme), sizes: [] }, viewport);
     const path = join(out, `4-computer-${theme}-1366x768.png`);
     const r = await page.evaluate(report);
-    await page.screenshot({ path, fullPage: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path });
     console.log(`${path} (cut: ${r.cut.length ? r.cut.join(" | ") : "none"}; "…": ${r.dots ? "YES" : "none"})`);
     await context.close();
   }
