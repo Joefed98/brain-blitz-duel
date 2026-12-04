@@ -29,11 +29,15 @@
 import { APP_LOGO_URL } from "@/lib/brand";
 import { BAND_SPECS } from "@/lib/arcade/bandParts";
 import { bandTotal } from "@/lib/arcade/scoreBands";
-import { scaledToMax } from "@/lib/duel/roundMax";
+import { roundMaxFor, scaledToMax } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { demoHushed, playVoice } from "@/lib/sound";
 import { ANNOUNCER_MIN_SCORE } from "./announcer";
+import { FINISH_MS, finishCueFor, finishMomentUntil, finishRecentlyPlayed } from "./finishMoment";
+import { perfectMomentName } from "@/lib/words/moments";
+import { SOUND_MANIFEST } from "./manifest";
+import { puzzleInfo } from "@/lib/duel/catalogue";
 import { soundCue } from "./soundCues";
 
 export type SignatureTier = "solve" | "fast";
@@ -42,8 +46,12 @@ export type SignatureTier = "solve" | "fast";
 export const SIGNATURE_DELAY_MS = 1000;
 /** How long the beat lasts (ms), both tiers. */
 export const SIGNATURE_MS = 600;
+/** A perfect run's beat, with its moment name (ms): still inside SIGNATURE_HOLD_MAX_MS from the solve. */
+export const SIGNATURE_MOMENT_MS = 950;
 /** The perfect-score burst on the reveal (ms). */
 export const PERFECT_MS = 500;
+/** A perfect puzzle's moment name over the reveal's score (ms). */
+export const PERFECT_MOMENT_MS = 1600;
 /** Games with no finish state need at least this on the run to earn the beat (on the 150 scale). */
 export const SIGNATURE_MIN_SCORE = 120;
 
@@ -55,6 +63,8 @@ export function signatureMinScore(type: string): number {
 export const SIGNATURE_LATE_MS = 4000;
 /** The longest the shared frame holds the board for the beat, from the solve or run's end (ms). */
 export const SIGNATURE_HOLD_MAX_MS = 2000;
+/** The longest the shared finish holds it, from the buzzer or the run's end (ms): FINISH_MS after a slow grade. */
+export const FINISH_HOLD_MAX_MS = 2600;
 
 export const SIGNATURE_CUES: Record<SignatureTier, string> = {
   solve: "shared.signature.solve",
@@ -173,9 +183,15 @@ let arcadeBeat: { type: PuzzleType; startsAt: number; scheduledAt: number } | nu
  * recent submit on this phone (a reload mid-round) and reduced motion get none.
  */
 export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()): number | null {
-  if (prefersReducedMotion()) return null;
   const solvedAt = recentSignatureSubmit(verdict.type);
   if (solvedAt === null) return null;
+  // Stage 12's shared finish: a puzzle round with no beat has its finish instead (at the buzzer, or a run's final
+  // tally), held until it ends, reduced motion included (it is the figure, not motion).
+  if (!verdict.arcade && signatureTierForVerdict(verdict) === null) {
+    const until = finishMomentUntil(verdict.type, now) ?? (finishRecentlyPlayed(verdict.type, now) ? null : now + FINISH_MS);
+    return until !== null && until > now ? Math.min(until, solvedAt + FINISH_HOLD_MAX_MS) : null;
+  }
+  if (prefersReducedMotion()) return null;
   let startsAt: number | null = null;
   if (verdict.arcade) {
     const beat = arcadeBeat;
@@ -185,7 +201,8 @@ export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()):
     startsAt = Math.max(solvedAt + SIGNATURE_DELAY_MS, now);
   }
   if (startsAt === null) return null;
-  const until = Math.min(startsAt + SIGNATURE_MS, solvedAt + SIGNATURE_HOLD_MAX_MS);
+  const perfect = !verdict.arcade && verdict.score >= roundMaxFor(verdict.type);
+  const until = Math.min(startsAt + (perfect ? SIGNATURE_MOMENT_MS : SIGNATURE_MS), solvedAt + SIGNATURE_HOLD_MAX_MS);
   return until > now ? until : null;
 }
 
@@ -213,14 +230,14 @@ const pending = new Set<ReturnType<typeof setTimeout>>();
  * Fires at once if that moment has passed, and not at all when more than
  * SIGNATURE_LATE_MS late. Returns a cancel function.
  */
-export function scheduleSignature(tier: SignatureTier, solvedAt: number): () => void {
+export function scheduleSignature(tier: SignatureTier, solvedAt: number, game?: SignatureGame): () => void {
   if (typeof window === "undefined") return () => undefined;
   const now = Date.now();
   if (now - solvedAt > SIGNATURE_LATE_MS) return () => undefined;
   const wait = Math.max(0, solvedAt + SIGNATURE_DELAY_MS - now);
   const timer = setTimeout(() => {
     pending.delete(timer);
-    playSignature(tier);
+    playSignature(tier, game);
   }, wait);
   pending.add(timer);
   return () => {
@@ -240,10 +257,40 @@ function beatRect(): { left: number; top: number; width: number; height: number 
   return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 }
 
-/** Draws the beat now: a gold flash and an app-logo burst. */
-export function playSignature(tier: SignatureTier): void {
+/**
+ * The puzzle on screen as its beat plays (stage 12's shared finish): its own `<game>.finish` slot fires on every solve
+ * (while it has no file; a game with a recorded one plays it from its stage), and a perfect run (the stored score at
+ * the game's maximum) draws its perfect moment's name (src/lib/words/moments.ts) under the logo and fires its
+ * `<game>.signature` slot. Arcade games pass none: their finishes are the arcade session's.
+ */
+export interface SignatureGame {
+  type: string;
+  perfect: boolean;
+}
+
+/** The moment name a beat draws: a puzzle's perfect run only. */
+export function signatureMomentName(game: SignatureGame | undefined): string | null {
+  if (!game || !game.perfect) return null;
+  if (puzzleInfo(game.type as PuzzleType).category === "arcade") return null;
+  return perfectMomentName(game.type);
+}
+
+/** A game's own signature slot, when the manifest holds one. */
+export function signatureCueFor(type: string): string | null {
+  return Object.prototype.hasOwnProperty.call(SOUND_MANIFEST, `${type}.signature`) ? `${type}.signature` : null;
+}
+
+/** Draws the beat now: a gold flash and an app-logo burst (and a perfect run's moment name). */
+export function playSignature(tier: SignatureTier, game?: SignatureGame): void {
   if (typeof document === "undefined" || !document.body) return;
   soundCue(SIGNATURE_CUES[tier]);
+  const moment = signatureMomentName(game);
+  if (game && puzzleInfo(game.type as PuzzleType).category !== "arcade") {
+    const finish = finishCueFor(game.type);
+    if (finish) soundCue(finish);
+    const signature = moment ? signatureCueFor(game.type) : null;
+    if (signature) soundCue(signature);
+  }
   const reduced = prefersReducedMotion();
   const fast = tier === "fast";
   const rect = beatRect();
@@ -284,6 +331,29 @@ export function playSignature(tier: SignatureTier): void {
     opacity: "0",
   });
   layer.appendChild(logo);
+  // A perfect run's moment name (stage 12): gold capitals under the logo, punched in with a glow, held a little longer.
+  let name: HTMLElement | null = null;
+  if (moment) {
+    name = document.createElement("div");
+    name.textContent = moment;
+    name.dataset["signatureMoment"] = "";
+    Object.assign(name.style, {
+      position: "absolute",
+      left: "16px",
+      right: "16px",
+      top: `calc(50% + ${Math.round(size / 2) + 18}px)`,
+      textAlign: "center",
+      whiteSpace: "nowrap",
+      color: GOLD,
+      fontFamily: "var(--jz-font, Archivo), Archivo, sans-serif",
+      fontWeight: "900",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      textShadow: `0 0 18px ${GOLD}, 0 0 4px ${GOLD}`,
+      opacity: "0",
+    });
+    layer.appendChild(name);
+  }
   const rays: HTMLElement[] = [];
   if (!reduced) {
     const count = fast ? 12 : 8;
@@ -306,6 +376,22 @@ export function playSignature(tier: SignatureTier): void {
     }
   }
   document.body.appendChild(layer);
+  if (name) {
+    // One line, never an ellipsis: 34 px down to 18 px to fit the region.
+    let px = 34;
+    name.style.fontSize = `${px}px`;
+    while (px > 18 && name.scrollWidth > name.clientWidth) name.style.fontSize = `${--px}px`;
+    const frames: Keyframe[] = reduced
+      ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+      : [
+          { opacity: 0, transform: "scale(0.55)" },
+          { opacity: 1, transform: "scale(1.12)", offset: 0.22 },
+          { opacity: 1, transform: "scale(1)", offset: 0.34 },
+          { opacity: 1, transform: "scale(1)", offset: 0.82 },
+          { opacity: 0, transform: "scale(1.06)" },
+        ];
+    if (typeof name.animate === "function") name.animate(frames, { duration: SIGNATURE_MOMENT_MS, easing: "ease-out", fill: "forwards" });
+  }
   const timing = { duration: SIGNATURE_MS, easing: "ease-out", fill: "forwards" as const };
   const animate = (el: HTMLElement, frames: Keyframe[]) => {
     if (typeof el.animate === "function") el.animate(frames, timing);
@@ -338,7 +424,7 @@ export function playSignature(tier: SignatureTier): void {
       ]);
     });
   }
-  setTimeout(() => layer.remove(), SIGNATURE_MS + 50);
+  setTimeout(() => layer.remove(), (name ? SIGNATURE_MOMENT_MS : SIGNATURE_MS) + 50);
 }
 
 /**
@@ -347,7 +433,7 @@ export function playSignature(tier: SignatureTier): void {
  * maximum under the announcer's 175 (a 150-point game): from 175 the announcer's own line is the round's one voice
  * line (src/lib/fx/announcer.ts, 18 Nov 2026).
  */
-export function perfectBurst(target: HTMLElement, score?: number): void {
+export function perfectBurst(target: HTMLElement, score?: number, type?: string): void {
   if (typeof document === "undefined" || !document.body) return;
   soundCue(PERFECT_CUE);
   if (score === undefined || score < ANNOUNCER_MIN_SCORE) playVoice("voice.perfect");
@@ -396,7 +482,44 @@ export function perfectBurst(target: HTMLElement, score?: number): void {
       sparks.push(spark);
     }
   }
+  // A perfect puzzle's moment name (stage 12) rises over the score and fades: drawn over the reveal, never in its layout.
+  const moment = type ? signatureMomentName({ type, perfect: true }) : null;
+  let label: HTMLElement | null = null;
+  if (moment) {
+    label = document.createElement("span");
+    label.textContent = moment;
+    label.dataset["perfectMoment"] = "";
+    Object.assign(label.style, {
+      position: "absolute",
+      left: "0",
+      top: `${-Math.round(box.height / 2) - 30}px`,
+      transform: "translateX(-50%)",
+      whiteSpace: "nowrap",
+      color: GOLD,
+      fontFamily: "var(--jz-font, Archivo), Archivo, sans-serif",
+      fontSize: "18px",
+      fontWeight: "900",
+      letterSpacing: "0.08em",
+      textTransform: "uppercase",
+      textShadow: `0 0 12px ${GOLD}`,
+      opacity: "0",
+    });
+    layer.appendChild(label);
+  }
   document.body.appendChild(layer);
+  if (label && typeof label.animate === "function") {
+    label.animate(
+      reduced
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+        : [
+            { opacity: 0, transform: "translate(-50%, 10px) scale(0.7)" },
+            { opacity: 1, transform: "translate(-50%, 0) scale(1.1)", offset: 0.15 },
+            { opacity: 1, transform: "translate(-50%, -4px) scale(1)", offset: 0.8 },
+            { opacity: 0, transform: "translate(-50%, -12px) scale(1)" },
+          ],
+      { duration: PERFECT_MOMENT_MS, easing: "ease-out", fill: "forwards" },
+    );
+  }
   const timing = { duration: PERFECT_MS, easing: "ease-out", fill: "forwards" as const };
   if (typeof glow.animate === "function") {
     glow.animate(
@@ -424,5 +547,5 @@ export function perfectBurst(target: HTMLElement, score?: number): void {
       );
     });
   }
-  setTimeout(() => layer.remove(), PERFECT_MS + 50);
+  setTimeout(() => layer.remove(), (label ? PERFECT_MOMENT_MS : PERFECT_MS) + 50);
 }

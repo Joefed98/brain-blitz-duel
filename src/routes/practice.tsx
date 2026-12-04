@@ -85,6 +85,7 @@ import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
 import { APP_NAME } from "@/lib/brand";
 import { noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticePlayed } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
@@ -725,6 +726,8 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage !== "puzzle" || !puzzle) return;
     if (now - startedAt <= durationMs) return;
+    // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up.
+    playTimeoutFinish(puzzle.type);
     void grade(draftAnswer.current);
   }, [stage, now, startedAt, durationMs, puzzle, grade]);
 
@@ -971,7 +974,7 @@ function PracticeScreen() {
             <TimerBar
               msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
-              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
               active={clockActive && !holding}
             />
           ) : undefined

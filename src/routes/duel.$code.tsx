@@ -178,6 +178,7 @@ import { roomInvite } from "@/lib/duel/roomLink";
 import { APP_URL } from "@/config/appUrl";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureHold, useSignatureVerdict } from "@/lib/fx/useSignature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
@@ -649,6 +650,8 @@ function DuelScreen() {
       if (deadline === null || now < deadline) return;
     } else if (phase !== "reveal") return;
     if (sender.claimed(key)) return;
+    // Stage 12's shared finish: "At the buzzer" over the board (never once the room has moved on to the reveal).
+    if (phase === "puzzle") playTimeoutFinish(puzzle.type);
     noteSignatureSubmit(puzzle.type);
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1574,7 +1577,7 @@ function DuelScreen() {
             <TimerBar
               msRemaining={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
-              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (!!myResult && myResult.ms_remaining > 250)}
               active={clockActive && !myResult}
             />
           ) : undefined

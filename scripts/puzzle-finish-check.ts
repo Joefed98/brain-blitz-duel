@@ -1,0 +1,105 @@
+/**
+ * puzzle-finish-check (stage 12's shared puzzle finish, 4 Dec 2026): every active puzzle-category game says what a round
+ * achieved, in plain words, from the answer it holds.
+ *
+ *  1. Every active puzzle-category game's definition gives `achieved` (src/lib/finish/achieved.ts).
+ *  2. On three deals each, for the answer of a player who did nothing, the kit's spam answers, a half-played answer and
+ *     the near-perfect kit's final answer, on the full puzzle (the reveal's headline) and on its public half (the time-out
+ *     finish, which only has that): a figure, never a crash; one line of at most ACHIEVED_MAX_CHARS with no "…"; whole
+ *     counts, never past their total.
+ *  3. A round the server grades correct reads as all of it (done = of) on the full puzzle; nothing done reads 0 where
+ *     the game counts toward a total from nothing.
+ *  4. The words: "3 of 15 pairs", "1 of 1 pair", "14 words", "1 word", "Defused 3 of 6 steps"; never "Not solved".
+ *
+ * Display only: no grade, score or stored row is touched. ~1 min.
+ */
+import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+import { ACTIVE_PUZZLE_TYPES, puzzleInfo } from "../src/lib/duel/catalogue";
+import { puzzleDef } from "../src/lib/duel/registry";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
+import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { ACHIEVED_MAX_CHARS, achievedText, count, isCount, safeAchieved, type Achieved } from "../src/lib/finish/achieved";
+import { KITS } from "./puzzle-fairness/kits";
+import { makeRng, SKILLS } from "./puzzle-fairness/kit";
+
+let failures = 0;
+const fail = (msg: string) => {
+  failures++;
+  console.log(`FAIL ${msg}`);
+};
+const ok = (cond: unknown, msg: string) => {
+  if (!cond) fail(msg);
+};
+
+// 4. The words.
+ok(achievedText(count(3, 15, "pairs")) === "3 of 15 pairs", "3 of 15 pairs");
+ok(achievedText(count(1, 1, "pairs")) === "1 of 1 pair", "1 of 1 pair");
+ok(achievedText(count(14, null, "words")) === "14 words", "14 words");
+ok(achievedText(count(1, null, "words")) === "1 word", "1 word");
+ok(achievedText(count(3, 6, "steps", { verb: "Defused" })) === "Defused 3 of 6 steps", "Defused 3 of 6 steps");
+ok(achievedText(count(9, 4, "dials")) === "4 of 4 dials", "a count never past its total");
+ok(achievedText(count(-2, 4, "dials")) === "0 of 4 dials", "a count never below 0");
+ok(safeAchieved(() => { throw new Error("x"); }, {}, "") === null, "a throwing figure gives none");
+ok(safeAchieved(() => ({ text: "x".repeat(ACHIEVED_MAX_CHARS + 1) }), {}, "") === null, "an over-long line gives none");
+
+const allPuzzleTypes = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arcade") as PuzzleType[];
+ok(allPuzzleTypes.length === 51, `51 active puzzle-category games (${allPuzzleTypes.length})`);
+// `bun scripts/puzzle-finish-check.ts <type…>` checks only those games (while writing their figures).
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const puzzleTypes = only.length ? allPuzzleTypes.filter((t) => only.includes(t)) : allPuzzleTypes;
+
+function lineOk(type: string, what: string, a: Achieved | null): void {
+  if (!a) return fail(`${type} ${what}: no figure`);
+  const text = achievedText(a);
+  if (text.length > ACHIEVED_MAX_CHARS) fail(`${type} ${what}: "${text}" is over ${ACHIEVED_MAX_CHARS} characters`);
+  if (/…|\.\.\./.test(text)) fail(`${type} ${what}: "${text}" has an ellipsis`);
+  if (/not solved|exploded|game over/i.test(text)) fail(`${type} ${what}: "${text}" reads as a fail stamp`);
+  if (isCount(a)) {
+    if (!Number.isInteger(a.done) || a.done < 0) fail(`${type} ${what}: done ${a.done}`);
+    if (a.of !== null && (!Number.isInteger(a.of) || a.of <= 0 || a.done > a.of)) fail(`${type} ${what}: ${a.done} of ${a.of}`);
+  }
+}
+
+const SEEDS = [11, 2026, 90417];
+let rows = 0;
+for (const type of puzzleTypes) {
+  const def = puzzleDef(type) as { achieved?: (p: PuzzleData, a: string) => Achieved | null };
+  if (typeof def.achieved !== "function") {
+    fail(`${type}: no achieved() in its definition`);
+    continue;
+  }
+  const kit = KITS[type];
+  for (const seed of SEEDS) {
+    const full = withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed })) as PuzzleData;
+    const pub = splitPuzzle(full).pub;
+    const limit = puzzleTimeLimitMs(full);
+    const answers: { what: string; answer: string }[] = [];
+    if (kit) {
+      answers.push({ what: "nothing", answer: kit.nothing(full) });
+      for (const s of kit.spam(full, makeRng(seed), limit)) answers.push({ what: `spam ${s.label}`, answer: s.answer });
+      const play = kit.play(full, makeRng(seed + 1), SKILLS.near, limit);
+      const half = play.steps[Math.floor(play.steps.length / 2)];
+      if (half) answers.push({ what: "half", answer: half.answer });
+      const last = play.steps.at(-1);
+      if (last) answers.push({ what: "near", answer: last.answer });
+    } else {
+      answers.push({ what: "empty", answer: "" });
+    }
+    for (const { what, answer } of answers) {
+      rows++;
+      const onFull = safeAchieved(def.achieved, full, answer);
+      lineOk(type, `seed ${seed} ${what} (full)`, onFull);
+      lineOk(type, `seed ${seed} ${what} (public half)`, safeAchieved(def.achieved, pub, answer));
+      if (what === "near" && onFull && isCount(onFull) && onFull.of !== null) {
+        const graded = gradeAnswer(full, answer, 1000);
+        if (graded.isCorrect && onFull.done !== onFull.of)
+          fail(`${type} seed ${seed}: graded correct but reads "${achievedText(onFull)}"`);
+      }
+    }
+  }
+}
+
+console.log(`${failures ? "FAIL" : "PASS"} puzzle-finish-check: ${puzzleTypes.length} games, ${rows} answers, ${failures} failure(s)`);
+process.exit(failures ? 1 : 0);

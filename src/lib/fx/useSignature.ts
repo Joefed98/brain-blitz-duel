@@ -9,8 +9,12 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
+import { latestFinishFigure, playFinishMoment } from "./finishMoment";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
+
+/** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
+const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
 
 /**
  * Rooms and practice: once per round (`key`), when this player's verdict lands,
@@ -25,8 +29,18 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     fired.current = key;
     const tier = signatureTierForVerdict(verdict);
     const solvedAt = recentSignatureSubmit(verdict.type);
+    // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
+    // its finish instead, on every run; at the buzzer it has usually played already (one a round).
+    if (!tier && !verdict.arcade && solvedAt !== null) {
+      playFinishMoment({
+        type: verdict.type,
+        achieved: latestFinishFigure(verdict.type),
+        kind: verdict.msRemaining <= 0 && !RUN_ENDS_ITSELF.has(verdict.type) ? "timeout" : "run",
+      });
+      return;
+    }
     if (tier && solvedAt !== null) {
-      scheduleSignature(tier, solvedAt);
+      scheduleSignature(tier, solvedAt, verdict.arcade ? undefined : { type: verdict.type, perfect: verdict.score >= roundMaxFor(verdict.type) });
       // Haptics (lib/haptics.ts): a puzzle's completion, as its verdict lands while the board is still
       // up (arcade runs feel their own moments and the buzzer instead).
       if (!verdict.arcade) haptic("success", { inGame: true });
@@ -52,6 +66,6 @@ export function usePerfectBurst(ref: RefObject<HTMLElement | null>, score: numbe
   useEffect(() => {
     if (score !== roundMaxFor(type) || burst.current || !ref.current) return;
     burst.current = true;
-    perfectBurst(ref.current, score);
+    perfectBurst(ref.current, score, type);
   }, [ref, score, type]);
 }

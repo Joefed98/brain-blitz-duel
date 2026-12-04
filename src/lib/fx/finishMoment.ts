@@ -1,0 +1,351 @@
+/**
+ * The shared puzzle finish (stage 12, 4 Dec 2026; Joe: bold colour, glow and motion, not muted; nothing under 10 px and
+ * no "…"): the moment a round ends on every run, not only on a solve or a strong score.
+ *
+ * - **At the buzzer** (`kind: "timeout"`): the clock ran out on an unsolved board. FeedbackStage plays it the instant the
+ *   stage locks, from the game's own figure for the draft it holds ("3 of 15 pairs", src/lib/finish/achieved.ts): a flash
+ *   in the game's category colour, the count racing up inside a ring that sweeps to the share done, the unit under it.
+ * - **Final tally** (`kind: "run"`): a run that ends itself (Flash, Bonk, Tenfall, Pull!, Nucleus or Forage at the
+ *   buzzer) below the signature beat's threshold, so every run has a finish; at or above it the gold beat plays instead.
+ *
+ * It fires the game's own `<game>.finish` slot (stage 12's silent slots, src/lib/fx/manifest.ts) when that slot has no
+ * file yet; a game whose `.finish` is already recorded plays it from its own stage. It is drawn over the game region
+ * (below the timer), takes no taps (pointer-events none), lasts FINISH_MS, and practice holds the reveal until it ends
+ * (finishMomentUntil → signatureHoldUntil); in a room the reveal follows the buzzer by 800 ms and the last of the fade
+ * crosses into it. Reduced motion: no count, sweep or flash, the figure fading in and out. Display only.
+ */
+import { MOTIF_PARTS, type MotifKey } from "@/design/game-motifs/motifs.data";
+import { achievedShare, achievedText, isCount, type Achieved } from "@/lib/finish/achieved";
+import { puzzleInfo } from "@/lib/duel/catalogue";
+import type { PuzzleType } from "@/lib/duel/types";
+import { prefersReducedMotion } from "@/lib/motion";
+import { demoHushed } from "@/lib/sound";
+import { SOUND_MANIFEST } from "./manifest";
+import { soundCue } from "./soundCues";
+
+export type FinishKind = "timeout" | "run";
+
+/** How long the finish is on screen (ms). */
+export const FINISH_MS = 1150;
+/** The count races up over this long (ms), from FINISH_COUNT_AT. */
+export const FINISH_COUNT_MS = 560;
+export const FINISH_COUNT_AT = 140;
+
+/** The label over the figure. */
+export const FINISH_LABELS: Record<FinishKind, string> = { timeout: "At the buzzer", run: "Final tally" };
+
+/** The cue this game's finish fires: its own silent slot, or nothing when the game already plays a recorded one. */
+export function finishCueFor(type: string): string | null {
+  const slot = (SOUND_MANIFEST as Record<string, { url: string | null } | undefined>)[`${type}.finish`];
+  return slot && slot.url === null ? `${type}.finish` : null;
+}
+
+/** The colour a game's finish is drawn in: its category's (game screens are dark in either theme). */
+export function finishColour(type: string): string {
+  const category = puzzleInfo(type as PuzzleType).category;
+  return `var(--category-${category})`;
+}
+
+let shown: { type: string; at: number; until: number } | null = null;
+/** Two paths can reach a round's finish (the buzzer in FeedbackStage, the verdict for a run that ends itself): one plays. */
+export const FINISH_DEDUPE_MS = 6000;
+
+/** Until when this game's finish is on screen (Date.now() clock), or null: practice holds its reveal until then. */
+export function finishMomentUntil(type: string, now = Date.now()): number | null {
+  return shown && shown.type === type && shown.until > now ? shown.until : null;
+}
+
+/** True when this game's round already had its finish (one a round, whichever path got there first). */
+export function finishRecentlyPlayed(type: string, now = Date.now()): boolean {
+  return shown !== null && shown.type === type && now - shown.at < FINISH_DEDUPE_MS;
+}
+
+/** Checks only: forget the last finish, as if the page had just loaded. */
+export function resetFinishMoment(): void {
+  shown = null;
+}
+
+function liveGameOnScreen(): boolean {
+  return typeof document !== "undefined" && document.querySelector("[data-game-stage]") !== null;
+}
+
+function regionRect(): { left: number; top: number; width: number; height: number } {
+  const region = document.querySelector<HTMLElement>("[data-game-region]");
+  const box = region?.getBoundingClientRect();
+  if (box && box.width > 0 && box.height > 0) return { left: box.left, top: box.top, width: box.width, height: box.height };
+  return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function motifSvg(type: string, size: number, colour: string): SVGSVGElement | null {
+  const parts = (MOTIF_PARTS as Record<string, readonly (readonly [string, boolean])[] | undefined>)[type as MotifKey];
+  if (!parts) return null;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("aria-hidden", "true");
+  for (const [d, evenOdd] of parts) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", colour);
+    if (evenOdd) path.setAttribute("fill-rule", "evenodd");
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, style: Partial<CSSStyleDeclaration>, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  Object.assign(node.style, style);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Shrinks a line's font until it fits its box on one line (never an ellipsis), down to `min` px. */
+function fitLine(node: HTMLElement, max: number, min: number, width: number): void {
+  let size = max;
+  node.style.fontSize = `${size}px`;
+  while (size > min && node.scrollWidth > width) {
+    size -= 1;
+    node.style.fontSize = `${size}px`;
+  }
+}
+
+export interface FinishMomentOptions {
+  type: string;
+  achieved: Achieved | null;
+  kind: FinishKind;
+}
+
+/**
+ * Plays the finish now, over the game region. Returns false when it isn't played: a demo, no live stage, or this game
+ * had its finish moments ago (FINISH_DEDUPE_MS).
+ */
+export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions): boolean {
+  if (typeof document === "undefined" || !document.body || demoHushed() || !liveGameOnScreen()) return false;
+  if (finishRecentlyPlayed(type)) return false;
+  const at = Date.now();
+  shown = { type, at, until: at + FINISH_MS };
+  const cue = finishCueFor(type);
+  if (cue) soundCue(cue);
+
+  const reduced = prefersReducedMotion();
+  const colour = finishColour(type);
+  const rect = regionRect();
+  const layer = el("div", {
+    position: "fixed",
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    pointerEvents: "none",
+    zIndex: "46",
+    overflow: "hidden",
+    display: "grid",
+    placeItems: "center",
+    fontFamily: "var(--jz-font, Archivo), Archivo, sans-serif",
+  });
+  layer.dataset["finishMoment"] = kind;
+  // Game screens are dark in either theme: the overlay takes their tokens (tokens.css, [data-skin-off]).
+  layer.dataset["skinOff"] = "";
+  layer.dataset["finishGame"] = type;
+  layer.setAttribute("aria-hidden", "true");
+
+  // The board dims under a deep vignette so the figure reads, then the category flash blooms from the centre.
+  const scrim = el("div", {
+    position: "absolute",
+    inset: "0",
+    background:
+      "radial-gradient(circle at 50% 50%, var(--jz-scrim) 0%, color-mix(in srgb, var(--jz-scrim) 82%, transparent) 55%, color-mix(in srgb, var(--jz-scrim) 50%, transparent) 100%)",
+    opacity: "0",
+  });
+  const flash = el("div", {
+    position: "absolute",
+    inset: "0",
+    background: `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${colour} 70%, transparent) 0%, color-mix(in srgb, ${colour} 22%, transparent) 40%, transparent 72%)`,
+    opacity: "0",
+  });
+  layer.append(scrim, flash);
+
+  const column = el("div", {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "10px",
+    width: `${Math.min(rect.width - 32, 340)}px`,
+    opacity: "0",
+  });
+  layer.appendChild(column);
+
+  const head = el("div", { display: "flex", alignItems: "center", gap: "8px" });
+  const motif = motifSvg(type, 24, colour);
+  if (motif) {
+    motif.style.filter = `drop-shadow(0 0 6px ${colour})`;
+    head.appendChild(motif);
+  }
+  head.appendChild(
+    el(
+      "span",
+      {
+        color: colour,
+        fontSize: "14px",
+        fontWeight: "900",
+        letterSpacing: "0.2em",
+        textTransform: "uppercase",
+        textShadow: `0 0 12px ${colour}`,
+        whiteSpace: "nowrap",
+      },
+      FINISH_LABELS[kind],
+    ),
+  );
+  column.appendChild(head);
+
+  const ringSize = Math.round(Math.max(120, Math.min(168, Math.min(rect.width, rect.height) * 0.42)));
+  let numberNode: HTMLElement | null = null;
+  let arc: SVGCircleElement | null = null;
+  let circumference = 0;
+  const share = achieved ? achievedShare(achieved) : null;
+  const done = achieved && isCount(achieved) ? achieved.done : 0;
+
+  if (achieved && isCount(achieved)) {
+    const ring = el("div", { position: "relative", width: `${ringSize}px`, height: `${ringSize}px`, display: "grid", placeItems: "center" });
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("width", String(ringSize));
+    svg.setAttribute("height", String(ringSize));
+    Object.assign(svg.style, { position: "absolute", inset: "0", transform: "rotate(-90deg)", overflow: "visible" });
+    const r = 44;
+    circumference = 2 * Math.PI * r;
+    const track = document.createElementNS(SVG, "circle");
+    for (const [k, v] of Object.entries({ cx: "50", cy: "50", r: String(r), fill: "none", stroke: "color-mix(in srgb, var(--jz-white) 16%, transparent)", "stroke-width": "7" }))
+      track.setAttribute(k, v);
+    arc = document.createElementNS(SVG, "circle");
+    for (const [k, v] of Object.entries({ cx: "50", cy: "50", r: String(r), fill: "none", "stroke-width": "7", "stroke-linecap": "round" }))
+      arc.setAttribute(k, v);
+    arc.style.stroke = colour;
+    arc.style.filter = `drop-shadow(0 0 5px ${colour})`;
+    arc.setAttribute("stroke-dasharray", `${circumference}`);
+    // An open count fills the ring; a share sweeps to it (a sliver shows for 0 so the ring still reads as a dial).
+    const target = share === null ? 1 : share;
+    arc.setAttribute("stroke-dashoffset", `${reduced ? circumference * (1 - target) : circumference}`);
+    arc.dataset["share"] = String(target);
+    svg.append(track, arc);
+    ring.appendChild(svg);
+
+    const inner = el("div", { display: "flex", flexDirection: "column", alignItems: "center", lineHeight: "1" });
+    numberNode = el(
+      "span",
+      {
+        color: "var(--jz-white)",
+        fontSize: `${Math.round(ringSize * 0.36)}px`,
+        fontWeight: "900",
+        fontVariantNumeric: "tabular-nums",
+        textShadow: `0 0 18px ${colour}, 0 2px 0 var(--jz-scrim)`,
+      },
+      reduced ? String(done) : "0",
+    );
+    numberNode.dataset["finishNumber"] = "";
+    inner.appendChild(numberNode);
+    if (achieved.of !== null)
+      inner.appendChild(
+        el("span", { color: "var(--jz-text)", fontSize: "15px", fontWeight: "800", marginTop: "6px", letterSpacing: "0.04em" }, `of ${achieved.of}`),
+      );
+    ring.appendChild(inner);
+    column.appendChild(ring);
+  }
+
+  const line = el(
+    "span",
+    {
+      color: "var(--jz-white)",
+      fontWeight: "900",
+      whiteSpace: "nowrap",
+      textAlign: "center",
+      textShadow: `0 0 14px color-mix(in srgb, ${colour} 80%, transparent), 0 2px 0 var(--jz-scrim)`,
+      maxWidth: "100%",
+    },
+    achieved ? (isCount(achieved) ? achievedText(achieved) : achieved.text) : FINISH_LABELS[kind],
+  );
+  line.dataset["finishLine"] = "";
+  column.appendChild(line);
+
+  document.body.appendChild(layer);
+  // One line, fitted: 26 px down to 14 px (never an ellipsis), measured once it is in the page.
+  fitLine(line, achieved && !isCount(achieved) ? 28 : 22, 14, Math.min(rect.width - 32, 340));
+
+  const animate = (node: Element, frames: Keyframe[], duration = FINISH_MS, delay = 0) => {
+    if (typeof (node as HTMLElement).animate === "function")
+      (node as HTMLElement).animate(frames, { duration, delay, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  };
+  if (reduced) {
+    animate(scrim, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]);
+    animate(column, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]);
+  } else {
+    animate(scrim, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]);
+    animate(flash, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0.9, offset: 0.62 }, { opacity: 0 }]);
+    animate(column, [
+      { opacity: 0, transform: "scale(0.7)" },
+      { opacity: 1, transform: "scale(1.08)", offset: 0.16 },
+      { opacity: 1, transform: "scale(1)", offset: 0.26 },
+      { opacity: 1, transform: "scale(1)", offset: 0.8 },
+      { opacity: 0, transform: "scale(1.04)" },
+    ]);
+    if (arc) {
+      const target = Number(arc.dataset["share"] ?? "1");
+      animate(arc, [{ strokeDashoffset: `${circumference}` }, { strokeDashoffset: `${circumference * (1 - target)}` }], FINISH_COUNT_MS, FINISH_COUNT_AT);
+    }
+    if (numberNode && done > 0) {
+      const node = numberNode;
+      const start = performance.now() + FINISH_COUNT_AT;
+      const step = (t: number) => {
+        const k = Math.max(0, Math.min(1, (t - start) / FINISH_COUNT_MS));
+        const eased = 1 - (1 - k) ** 3;
+        node.textContent = String(Math.round(done * eased));
+        if (k < 1 && node.isConnected) requestAnimationFrame(step);
+        else if (k >= 1) animate(node, [{ transform: "scale(1.22)" }, { transform: "scale(1)" }], 260);
+      };
+      requestAnimationFrame(step);
+    }
+  }
+  setTimeout(() => layer.remove(), FINISH_MS + 60);
+  return true;
+}
+
+/* --------------------------------------------------------------- the figure on screen */
+
+let figure: { type: string; get: () => Achieved | null } | null = null;
+
+/**
+ * FeedbackStage notes, on every draft and submit, how to work out the game's figure for the answer as it stands (the
+ * game's `achieved`, lazily: only a finish asks for it). Display only.
+ */
+export function noteFinishFigure(type: string, get: () => Achieved | null): void {
+  figure = { type, get };
+}
+
+/** The figure for the latest answer this game's stage noted, or null. */
+export function latestFinishFigure(type: string): Achieved | null {
+  if (!figure || figure.type !== type) return null;
+  try {
+    return figure.get();
+  } catch {
+    return null;
+  }
+}
+
+/** Checks only: forget the noted figure. */
+export function resetFinishFigure(): void {
+  figure = null;
+}
+
+/**
+ * The buzzer on an unsolved puzzle: practice's, a room's and an async round's time-out call this as they send the
+ * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
+ */
+export function playTimeoutFinish(type: string): boolean {
+  if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
+  return playFinishMoment({ type, achieved: latestFinishFigure(type), kind: "timeout" });
+}

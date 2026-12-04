@@ -547,8 +547,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
       <p className="flex items-center justify-center gap-2 font-display text-xl font-bold" data-bomb-outcome="">
         <BombLamp defused={myCorrect && replay.defused} />
         <span className={myCorrect ? "text-ok" : "text-warn"}>
+          {/* Stage 12 (Joe): what was achieved, never "Exploded at step 4". */}
           {replay.exploded
-            ? `Exploded at step ${replay.correctPrefix + 1}`
+            ? `Defused ${replay.correctPrefix} of ${required.length} step${required.length === 1 ? "" : "s"}`
             : replay.defused
               ? "Defused"
               : `${replay.correctPrefix} of ${required.length} steps right`}
