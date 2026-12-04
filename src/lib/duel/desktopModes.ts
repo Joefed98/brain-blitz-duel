@@ -44,6 +44,11 @@ export interface DesktopModeInfo {
    * aim keys turn the aim the same way on any orientation and up and down set a power). Presentation and input mapping only.
    */
   landscape?: { keys?: RotatedKeys };
+  /**
+   * A 960 px game column on the desktop layout in place of the tall mode's 640 px (Tilt, 3 Dec 2026): the world's
+   * scale is set by the height there, so a narrow column would cap it. Presentation only; never applies to a phone.
+   */
+  wideColumn?: boolean;
   /** One line for the report: why this mode. */
   why: string;
 }
@@ -161,7 +166,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   minigolf: { mode: "tall", landscape: {}, why: "top-down course, kept upright at full height; the landscape board turns it on its side (its aim and power keys do not turn)" },
   orbit: { mode: "tall", landscape: {}, why: "top-down space flight, kept upright at full height; the landscape board turns it on its side (Space and C do not turn)" },
   snake: { mode: "tall", landscape: { keys: "all" }, why: "top-down grid, kept upright at full height; the landscape board turns it on its side (its arrows and WASD turn with it)" },
-  tilt: { mode: "tall", why: "top-down maze, kept upright at full height" },
+  tilt: { mode: "tall", wideColumn: true, why: "top-down maze, kept upright at full height; its column is 960 px so the disc fills the height" },
   cross: { mode: "tall", why: "top-down space lanes (Spacewalk), kept upright at full height" },
   curling: { mode: "tall", why: "top-down sheet, kept upright at full height" },
   blockfall: { mode: "tall", why: "a tall well of falling pieces: kept upright at full height, the cabinet glow carried to the sides" },

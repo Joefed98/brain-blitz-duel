@@ -12,6 +12,7 @@ export interface LiveHudItem {
   value: string;
   gold?: boolean | undefined;
   main?: boolean | undefined;
+  bar?: number | undefined;
 }
 
 /** The fastest the panel is updated. */
@@ -26,7 +27,7 @@ function same(a: readonly LiveHudItem[], b: readonly LiveHudItem[]): boolean {
   for (let i = 0; i < a.length; i++) {
     const x = a[i]!;
     const y = b[i]!;
-    if (x.label !== y.label || x.value !== y.value || !x.gold !== !y.gold || !x.main !== !y.main) return false;
+    if (x.label !== y.label || x.value !== y.value || !x.gold !== !y.gold || !x.main !== !y.main || x.bar !== y.bar) return false;
   }
   return true;
 }

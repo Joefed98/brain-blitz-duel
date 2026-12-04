@@ -245,8 +245,10 @@ try {
       // became Your next match's Practice suggestion (a device with no rated play or friends), with its game's icon.
       // Changed with Joe's approval, 21 Nov 2026 (P1: Home's player banner replaces Your next match; with rated play off
       // it is Play now on the game of the day, with that game's icon).
-      check((await page.locator("[data-hp-banner='off']").count()) === 1, "Home's banner: Play now on the game of the day"); // Changed with Joe's approval, 21 Nov 2026
-      check((await page.locator("[data-hp-banner='off'] [data-game-icon]").count()) === 1, "Home's banner: the game of the day's icon"); // Changed with Joe's approval, 21 Nov 2026
+      // Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2: the adaptive hero; a fresh device's banner is a new
+      // player's first game, never the game of the day, which today's three's Featured card shows).
+      check((await page.locator("[data-hp-banner='new']").count()) === 1, "Home's banner: a new player's first game"); // Changed with Joe's approval, 3 Dec 2026
+      check((await page.locator("[data-hp-banner='new'] [data-game-icon]").count()) === 1, "Home's banner: the first game's icon"); // Changed with Joe's approval, 3 Dec 2026
       // The public game card moved to the Rooms page (checked on its own page below); the clock moves on to lobby
       // time here too, for Tournaments' Join now further down.
       await page.clock.fastForward(45_000);
@@ -445,13 +447,14 @@ try {
     try {
       // Changed with Joe's approval, 21 Nov 2026 (P1: Home's player banner replaces Your next match; with rated play off
       // its gold Play opens the game of the day's round, passing quick=1 for the Games page to start it in its 3-2-1).
-      const card = page.locator("[data-hp-banner='off']");
+      // Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2: on a fresh device the banner is a new player's first game).
+      const card = page.locator("[data-hp-banner='new']");
       await card.waitFor({ timeout: 60_000 });
-      await hydrated(page, "[data-hp-banner='off'] [data-hp-hero='play']");
+      await hydrated(page, "[data-hp-banner='new'] [data-hp-hero='play']");
       const type = await card.getAttribute("data-hp-game");
       await card.locator("[data-hp-hero='play']").click();
       await page.locator(".round-intro").first().waitFor({ timeout: 60_000 }); // Changed with Joe's approval, 21 Nov 2026
-      check(new URL(page.url()).pathname === "/practice" && !!type, `Home's Play opens the game of the day's round (${type}) in practice`); // Changed with Joe's approval, 21 Nov 2026
+      check(new URL(page.url()).pathname === "/practice" && !!type, `Home's Play opens the first game's round (${type}) in practice`); // Changed with Joe's approval, 3 Dec 2026
       check((await tabBar(page)) === 0, "the Practice round has no tab bar");
     } finally {
       await context.close();

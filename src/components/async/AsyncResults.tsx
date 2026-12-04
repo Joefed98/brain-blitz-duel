@@ -1,6 +1,7 @@
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 import type { OneGameSource } from "@/lib/duel/oneGameChallenge";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { JoulesLine } from "@/components/pass/JoulesLine";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { VerdictLabel } from "@/components/duel/VerdictLabel";
@@ -24,6 +25,7 @@ import {
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import type { PuzzleType } from "@/lib/duel/types";
 import { Button, Icon } from "@/design/components";
+import { DailyGrid } from "@/components/async/DailyGrid";
 
 /**
  * An async room's results for the player who has finished it (21 Oct 2026; the daily challenge):
@@ -44,6 +46,8 @@ export function AsyncResults({
   footer,
   onHome,
   challengeFrom,
+  grid = false,
+  streakLine = null,
 }: {
   roomId: string;
   view: AsyncAttemptView;
@@ -65,6 +69,11 @@ export function AsyncResults({
    * from this player's own result on it (null: not offered, e.g. before the close).
    */
   challengeFrom?: ((round: number) => OneGameSource | null) | undefined;
+  /** The Daily's results grid (stage 8 PR 11, DailyGrid): a tile a game in place of the rows, Share the gold action
+   *  ahead of Leaderboard. Challenges and the Daily archive keep the rows. */
+  grid?: boolean;
+  /** Under the place line on the grid ("4-day streak"); nothing when null. */
+  streakLine?: string | null;
 }) {
   const enter = useMomentEnter("rise");
   const [reveals, setReveals] = useState<(AsyncReveal | null | undefined)[]>(() =>
@@ -92,6 +101,60 @@ export function AsyncResults({
     const id = window.setInterval(() => setNow(Date.now()), 100);
     return () => window.clearInterval(id);
   }, [revealing]);
+
+  /** A round's breakdown (its detail line, the player's replay, See the reveal), under its row or its tile. */
+  const detailOf = (index: number) => {
+    const round = view.rounds[index]!;
+    const reveal = reveals[index];
+    const replay: ReplayRound | null =
+      reveal && !round.missed
+        ? {
+            round: round.round,
+            puzzle: reveal.puzzle,
+            winner: {
+              slot: 1,
+              name: "You",
+              score: reveal.result.score,
+              isCorrect: reveal.result.is_correct,
+              answer: reveal.result.answer,
+              extra: reveal.result.extra as never,
+              reactionAvgMs: reveal.result.reaction_avg_ms,
+              msRemaining: reveal.result.ms_remaining,
+              look: (reveal.look ?? null) as never,
+            },
+            runnerUp: 0,
+            answered: 1,
+          }
+        : null;
+    return (
+      <>
+        {reveal ? (
+          <>
+            {reveal.detail.length > 0 ? (
+              <p className="jz-text-caption text-muted-foreground">
+                {reveal.detail.join(", ")}
+              </p>
+            ) : null}
+            {replay ? (
+              <ReplayBoundary>
+                <RoundHighlightView round={replay} players={2} />
+              </ReplayBoundary>
+            ) : null}
+            <Button
+              variant="secondary"
+              block
+              data-async-reveal={round.round}
+              onClick={() => setRevealing(round.round)}
+            >
+              See the reveal
+            </Button>
+          </>
+        ) : (
+          <WaitingLine label="Loading" />
+        )}
+      </>
+    );
+  };
 
   const shown = revealing !== null ? reveals[revealing - 1] : null;
   if (revealing !== null && shown) {
@@ -144,8 +207,21 @@ export function AsyncResults({
           >
             {placeLine ?? " "}
           </p>
+          {grid && streakLine ? (
+            <p className="jz-daily-streak" data-daily-streak="">
+              {streakLine}
+            </p>
+          ) : null}
         </header>
 
+        {grid ? (
+          <DailyGrid
+            rounds={view.rounds}
+            open={open}
+            onToggle={(round) => setOpen((value) => (value === round ? null : round))}
+            detail={(round) => detailOf(view.rounds.findIndex((r) => r.round === round))}
+          />
+        ) : (
         <ol className="rs-list">
           {view.rounds.map((round, index) => {
             const reveal = reveals[index];
@@ -161,26 +237,6 @@ export function AsyncResults({
                 : summaryWithoutTime(reveal.summary)
               : "";
             const expanded = open === round.round;
-            const replay: ReplayRound | null =
-              reveal && !round.missed
-                ? {
-                    round: round.round,
-                    puzzle: reveal.puzzle,
-                    winner: {
-                      slot: 1,
-                      name: "You",
-                      score: reveal.result.score,
-                      isCorrect: reveal.result.is_correct,
-                      answer: reveal.result.answer,
-                      extra: reveal.result.extra as never,
-                      reactionAvgMs: reveal.result.reaction_avg_ms,
-                      msRemaining: reveal.result.ms_remaining,
-                      look: (reveal.look ?? null) as never,
-                    },
-                    runnerUp: 0,
-                    answered: 1,
-                  }
-                : null;
             return (
               <li key={round.round} data-async-round={round.round} className="rs-row block p-0">
                 <button
@@ -191,7 +247,11 @@ export function AsyncResults({
                 >
                   <GameIcon type={type} size={36} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="rs-name leading-tight">{puzzleName(type)}</span>
+                    <span className="rs-name leading-tight">
+                      {/* Stage 12: the round's game motif before its name (the Daily strip), inside the line. */}
+                      <GameMotif type={type} size={14} data-daily-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} />
+                      {puzzleName(type)}
+                    </span>
                     <span
                       data-ellipsis
                       data-row-line
@@ -222,39 +282,28 @@ export function AsyncResults({
                   </span>
                 </button>
                 {expanded ? (
-                  <div className="flex flex-col gap-2 border-t border-border px-3 py-2">
-                    {reveal ? (
-                      <>
-                        {reveal.detail.length > 0 ? (
-                          <p className="jz-text-caption text-muted-foreground">
-                            {reveal.detail.join(", ")}
-                          </p>
-                        ) : null}
-                        {replay ? (
-                          <ReplayBoundary>
-                            <RoundHighlightView round={replay} players={2} />
-                          </ReplayBoundary>
-                        ) : null}
-                        <Button
-                          variant="secondary"
-                          block
-                          data-async-reveal={round.round}
-                          onClick={() => setRevealing(round.round)}
-                        >
-                          See the reveal
-                        </Button>
-                      </>
-                    ) : (
-                      <WaitingLine label="Loading" />
-                    )}
-                  </div>
+                  <div className="flex flex-col gap-2 border-t border-border px-3 py-2">{detailOf(index)}</div>
                 ) : null}
               </li>
             );
           })}
         </ol>
+        )}
 
-        {actions ?? (
+        {actions ?? (grid ? (
+          <div className="mt-auto flex gap-2" data-daily-actions="">
+            {share}
+            <Button
+              variant="secondary"
+              size={52}
+              data-async-board
+              onClick={onBoard}
+              className="min-w-0 flex-1"
+            >
+              {boardLabel}
+            </Button>
+          </div>
+        ) : (
           <div className="mt-auto flex gap-2">
             <Button
               variant="secondary"
@@ -267,7 +316,7 @@ export function AsyncResults({
             </Button>
             {share}
           </div>
-        )}
+        ))}
         {onHome ? (
           <Button variant="quiet" size={48} block data-async-home onClick={onHome}>
             Home
