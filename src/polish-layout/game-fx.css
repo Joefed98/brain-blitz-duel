@@ -665,6 +665,10 @@
   flex-wrap: wrap;
   row-gap: var(--jz-space-4);
 }
+/* The label in capitals like the Retro rows above it, whose source strings are capitals (the Fuel label's text is pinned by landscape-check). */
+.arena-hud-row:has(.arena-hud-bar) .arena-hud-label {
+  text-transform: uppercase;
+}
 .arena-hud-bar {
   position: relative;
   flex: 0 0 100%;
