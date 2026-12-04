@@ -217,19 +217,17 @@ account waiting for deletion, the intro example, a flagged run, another game or 
 
 **Where it shows.**
 
-- The Games tab: each tile with a king this week shows the king's avatar (18 px) with a small crown in the
-  tile's star row, after the stars (GameTile's `badge`), off the game's pieces (one only, never "and others"; no name, since no name is ever cut and 16 characters
-  can't fit a tile; yours ringed in gold; a hidden king a plain disc; the tile's description names the king). One read
-  for the whole tab (`hillKingsFn`).
-- A game's page, under Play: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, the
-  king's card with "1st · 196 · 0:48", the top 5 with their times (Place, Player, Score, Time), your best when it's
-  outside the top 5, the tie-break written out once, and "Play this week's hill deal" (`hillBoardFn`).
+- Only on the game's own page (Joe, 4 Dec 2026: no King of the Hill on the Games catalogue tiles, for anyone), at
+  the bottom: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, then the hill's board
+  (Place, Player, Score, Time): the king's row leads it, their card band with a crown and "King of the Hill" under the
+  name, then 2nd to 5th with their times, your best when it's outside the top 5, the tie-break written out once, and
+  "Play this week's hill deal" (`hillBoardFn`). A hidden king is a plain neutral disc, "Hidden player", nothing to open.
 - After a hill run, Back returns to the game's page, where the hill opens with that run's line (never on the reveal,
   so nothing there can make the board smaller): "You're King of the Hill", "Counted for this week's hill · 3rd",
   "Only your first try on this week's deal counts.", or for a guest whose run would have taken the hill "That beats
   this week's king. Save your progress to claim the hill." with Save.
 - Play again replays the hill deal on arcade hills, and deals an ordinary round on puzzle and card hills.
-- Names in the hill's rows and on the king's card are never cut with "…" (Joe, 4 Dec 2026): `useFitName`
+- Names in the hill's rows, the king's included, are never cut with "…" (Joe, 4 Dec 2026): `useFitName`
   (`@/design/identity`) drops the tier emblem, then shrinks the name down to 10 px, and only past that takes two lines;
   no-wrap-check proves it on 16-character names at 375 px.
 

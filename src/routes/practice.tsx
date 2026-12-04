@@ -104,8 +104,8 @@ import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoic
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
 import { swapScreen } from "@/components/transitions/screenSwap";
-import { HillPanel, hillKingWords, useHillKings } from "@/components/leaderboards/Hills";
-import { HILL_LEVEL, hasHill, hillRule, type HillRow, type HillRunOutcome } from "@/lib/leaderboards/hills";
+import { HillPanel } from "@/components/leaderboards/Hills";
+import { HILL_LEVEL, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -226,7 +226,7 @@ function PracticeFooter() {
  * the best lives on the game's page). Not drawn. `data-card-best` / `data-none` / `data-pending` still carry the
  * account's best and a queued run's clock for the checks that read them.
  */
-function TileBest({ type, pending, progress, king }: { type: PuzzleType; pending: boolean; progress: PracticeProgressView | null; king?: HillRow | undefined }) {
+function TileBest({ type, pending, progress }: { type: PuzzleType; pending: boolean; progress: PracticeProgressView | null }) {
   // The best at the level this player plays the game at (the catalogue's difficulty switch).
   const best = bestOf(progress, type, storedLevelKey(playLevel(type)));
   return (
@@ -239,7 +239,6 @@ function TileBest({ type, pending, progress, king }: { type: PuzzleType; pending
     >
       {pending ? <PendingClock /> : null}
       {`${starCountOf(progress, type)} of 3 stars`}
-      {king ? `. ${hillKingWords(king)}` : ""}
     </span>
   );
 }
@@ -345,8 +344,6 @@ function PracticeScreen() {
   const [newBest, setNewBest] = useState(false);
   // Practice progress (wave 2 C1a): the account's stars and bests, from the server.
   const progressView = usePracticeProgress();
-  // King of the Hill (Stage 7 PR 6): each game's king this week, over its tile (read each time the list shows).
-  const hillKings = useHillKings(stage === "list");
   // The one-time refresh note: shown once on the list, then remembered on the server.
   const noteShown = useRef(false);
   useEffect(() => {
@@ -819,7 +816,6 @@ function PracticeScreen() {
           tileStyle={myTileStyle}
           onOpen={openPage}
           onPlay={(next) => void load(next, true)}
-          kings={hillKings}
           tileExtra={(key) => {
             const mark = offlineMark(key);
             const pending = pendingTypes.has(key);
@@ -831,7 +827,7 @@ function PracticeScreen() {
                     {mark ?? <PendingClock />}
                   </span>
                 ) : null}
-                <TileBest type={key} pending={pending} progress={progressView} king={hillKings.get(key)} />
+                <TileBest type={key} pending={pending} progress={progressView} />
               </>
             );
           }}
