@@ -786,9 +786,8 @@ button.lb-yest-in {
    top after a hill run, what the run did. Calm: the crown is the level crown, no
    glow or motion. */
 .hl-king-slot {
-  position: absolute;
-  top: var(--jz-space-8);
-  left: var(--jz-space-8);
+  position: static;
+  display: block;
   pointer-events: none;
 }
 .hl-king {
@@ -799,6 +798,9 @@ button.lb-yest-in {
 }
 .hl-king > .lb-chip-mark {
   display: block;
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
 }
 .hl-king[data-hill-king="you"] {
   box-shadow:
@@ -807,13 +809,13 @@ button.lb-yest-in {
 }
 .hl-king-crown {
   position: absolute;
-  right: -6px;
+  right: -5px;
   bottom: -4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 12px;
+  height: 12px;
   border-radius: 999px;
   background: var(--jz-bg);
 }

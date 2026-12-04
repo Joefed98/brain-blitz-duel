@@ -947,6 +947,12 @@
     /* The art is always dark (key art on the game's colour), so the band and name don't follow the theme. */
     background: linear-gradient(transparent, color-mix(in srgb, var(--jz-art-edge) 78%, transparent));
   }
+  .jz-tile-stars-row {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--jz-space-4);
+  }
   .jz-tile[data-size="card"] .jz-tile-name {
     color: var(--jz-white);
     font: var(--jz-type-label);

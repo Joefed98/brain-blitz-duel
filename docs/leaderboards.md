@@ -170,8 +170,8 @@ account waiting for deletion, the intro example, a flagged run, another game or 
 
 **Where it shows.**
 
-- The Games tab: each tile with a king this week shows the king's avatar with a small crown, top left, clear of the
-  tile's bottom name and motif band (one only, never "and others"; no name, since no name is ever cut and 16 characters
+- The Games tab: each tile with a king this week shows the king's avatar (18 px) with a small crown in the
+  tile's star row, after the stars (GameTile's `badge`), off the game's pieces (one only, never "and others"; no name, since no name is ever cut and 16 characters
   can't fit a tile; yours ringed in gold; a hidden king a plain disc; the tile's description names the king). One read
   for the whole tab (`hillKingsFn`).
 - A game's page, under Play: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, the
