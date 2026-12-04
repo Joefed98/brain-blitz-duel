@@ -43,6 +43,50 @@ async function towerMove(page: Page, from: number, to: number, last = false) {
   await page.waitForTimeout(120);
 }
 
+/** A flask's button: named with its contents ("Flask 3: red, blue on top"), so a pour that lands changes the name. */
+const flask = (n: number) => `${STAGE} button[aria-label^="Flask ${n + 1}:"]`;
+/** The lifted flask is the one drawn with the full primary border (a corked one has border-primary/60). */
+const liftedFlask = `${STAGE} [data-flask].border-primary`;
+
+/**
+ * One Polypotions pour, confirmed on the board: the source lifts, then the destination's contents change. A tap the
+ * stage missed while a pour animated is tried again (up to three times), and a lift left over is put down first, so
+ * one missed tap can't send every later pour to the wrong flask.
+ */
+async function tubesPour(page: Page, from: number, to: number, last = false) {
+  const label = () => page.locator(flask(to)).first().getAttribute("aria-label");
+  const before = await label();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await page.locator(liftedFlask).count()) {
+      await page.locator(liftedFlask).first().click();
+      await page.waitForTimeout(150);
+    }
+    await page.locator(flask(from)).first().click();
+    const lifted = await page
+      .locator(`${STAGE} [data-flask="${from}"].border-primary`)
+      .first()
+      .waitFor({ timeout: 1_000 })
+      .then(() => true, () => false);
+    if (!lifted) continue;
+    await page.locator(flask(to)).first().click();
+    // The solving pour: the driver resolves on the tap (the shots are timed from here).
+    if (last) return;
+    const landed = await page
+      .waitForFunction(
+        ({ sel, was }) => document.querySelector(sel)?.getAttribute("aria-label") !== was,
+        { sel: flask(to), was: before },
+        { timeout: 2_000, polling: 16 },
+      )
+      .then(() => true, () => false);
+    if (landed) {
+      // The pour's flight settles before the next lift.
+      await page.waitForTimeout(150);
+      return;
+    }
+  }
+  throw new Error(`tubes: ${from}>${to} did not pour`);
+}
+
 /** One input step per entry; the last step solves the puzzle. */
 function steps(type: PuzzleType, p: FullPuzzle): Step[] {
   const tap =
@@ -80,17 +124,13 @@ function steps(type: PuzzleType, p: FullPuzzle): Step[] {
           const [from, to] = move.split(">").map(Number);
           await towerMove(page, from!, to!, i === all.length - 1);
         });
-    case "tubes": {
+    case "tubes":
       return String(p.solution)
         .split(",")
-        .map((move) => async (page: Page) => {
+        .map((move, i, all) => async (page: Page) => {
           const [from, to] = move.split(">").map(Number);
-          // Flasks are named with their contents ("Flask 3: red, blue on top").
-          const pick = (n: number) => `button[aria-label^="Flask ${n}:"]`;
-          await tap(pick(from! + 1))(page);
-          await tap(pick(to! + 1))(page);
+          await tubesPour(page, from!, to!, i === all.length - 1);
         });
-    }
     case "safe":
       return [
         ...(p.combination as number[]).flatMap((digit, dial) =>
