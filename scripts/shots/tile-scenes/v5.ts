@@ -63,7 +63,31 @@ export interface Lift {
   grade: string;
   /** CSS for the hero, scoped to this tile's scene by the harness. */
   hero?: string;
+  /** The scene cut off below this row (scene px): the comparison's C windows end a scene's next row of glyphs here. */
+  cut?: number;
 }
+
+/**
+ * Design comparisons only (scripts/shots/tile-v5-compare.ts): the harness's page sets `__TILE_V5_VARIANT__` to "c" for
+ * the middle way (the picture down to just above the name, then fading into the band) or "raw" (each scene whole, for
+ * reading its rows). The app's tiles are always the default.
+ */
+export function tileVariant(): "" | "c" | "raw" {
+  return ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ ?? "") as "" | "c" | "raw";
+}
+/** Variant C: glyph rows end by C_GLYPH_END (tile px, above the stars); plain board runs on, faded into the band. */
+export const C_GLYPH_END = 64;
+const C_H = C_GLYPH_END - CONTENT_TOP;
+const C_LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
+  wordsmith: { top: 6, bottom: 80, cut: 77 },
+  balance: { top: 22, bottom: 86 },
+  sudoku: { top: 0, bottom: 52, cx: 46, clipX: [0, 88], cut: 59 },
+  tubes: { top: 34, zoom: 1.2 },
+  wordsearch: { top: 0, bottom: 54, cut: 55 },
+  checkout: { top: -6, bottom: 50 },
+  measure: { top: 2, bottom: 64, cut: 84 },
+  bridges: { top: 2, zoom: 1.04 },
+};
 
 const DEFAULT: Lift = { top: 0, bottom: 104, grade: "saturate(1.2) contrast(1.08)" };
 
@@ -134,23 +158,29 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
 };
 
 export function liftOf(type: string): Lift {
+  const v = tileVariant();
+  if (v === "raw") return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}), top: 0, bottom: undefined, zoom: 1, cx: undefined, clipX: undefined, cut: undefined };
+  if (v === "c" && C_LIFTS[type as PuzzleType]) return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}), cx: undefined, clipX: undefined, ...C_LIFTS[type as PuzzleType] };
   return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}) };
 }
 
 /** The crop as a CSS transform (origin 0 0) and its scale. */
 export function cropOf(type: string): { transform: string; zoom: number; clip: string } {
   const lift = liftOf(type);
-  const zoom = lift.zoom ?? CONTENT_H / ((lift.bottom ?? 104) - lift.top);
+  const raw = tileVariant() === "raw";
+  const h = tileVariant() === "c" ? C_H : CONTENT_H;
+  const zoom = lift.zoom ?? h / ((lift.bottom ?? 104) - lift.top);
   const cx = lift.cx ?? TILE / 2;
   const tx = TILE / 2 - cx * zoom;
-  const ty = CONTENT_TOP - lift.top * zoom;
+  const ty = raw ? 0 : CONTENT_TOP - lift.top * zoom;
   const [l, r] = lift.clipX ?? [0, TILE];
-  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(-80px ${TILE - r}px -80px ${l}px)` };
+  const b = lift.cut === undefined ? -80 : TILE - lift.cut;
+  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(-80px ${TILE - r}px ${b}px ${l}px)` };
 }
 
 /** The spotlight: x, y and radius (tile px), on the art's area. */
 export function spotOf(type: string): [number, number, number] {
-  return [TILE / 2, (CONTENT_TOP + CONTENT_END) / 2, liftOf(type).light ?? 40];
+  return [TILE / 2, (CONTENT_TOP + (tileVariant() === "c" ? C_GLYPH_END : CONTENT_END)) / 2, liftOf(type).light ?? 40];
 }
 
 /** The small crop's scale in the app (GameIcon under 100 px draws the art alone, this much larger). */

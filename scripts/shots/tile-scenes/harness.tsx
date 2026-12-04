@@ -15,7 +15,7 @@ import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { puzzleDef } from "@/lib/duel/catalogue";
 
 import { TILE, type SceneSet, type TileScene } from "./scene";
-import { CAT_GLOW, CONTENT_END, OWN_WORLD, cropOf, isV5, liftOf, spotOf } from "./v5";
+import { CAT_GLOW, CONTENT_END, C_GLYPH_END, OWN_WORLD, cropOf, isV5, liftOf, spotOf, tileVariant } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -80,7 +80,13 @@ function V5Box({ type, scene }: { type: string; scene: TileScene }) {
   const cat = puzzleDef(type as never).category;
   const own = OWN_WORLD.has(type);
   const crop = cropOf(type);
-  const fade = `linear-gradient(180deg, #000 0, #000 ${CONTENT_END - 6}px, transparent ${CONTENT_END}px)`;
+  // Variant C (a design comparison): solid to the glyph line, then the plain board fades out down the band.
+  const fade =
+    tileVariant() === "raw"
+      ? "none"
+      : tileVariant() === "c"
+        ? `linear-gradient(180deg, #000 0, #000 ${C_GLYPH_END + 4}px, rgba(0,0,0,.6) ${C_GLYPH_END + 18}px, transparent 102px)`
+        : `linear-gradient(180deg, #000 0, #000 ${CONTENT_END - 6}px, transparent ${CONTENT_END}px)`;
   return (
     <>
       {own ? <BackgroundBox type={type} /> : <div style={{ position: "absolute", inset: 0, background: CAT_GLOW[cat] }} />}

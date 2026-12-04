@@ -23,7 +23,9 @@ import { chromium } from "playwright";
 import { startSafeAreaServer } from "./../safe-area-server";
 import { CHROMIUM_PATHS, THEME_SCREENS, VIEWPORTS, openThemeScreen } from "./../theme-screens";
 
-const OUT_DIR = "public/tiles";
+// TILE_V5_VARIANT (c / raw) renders a design comparison's variant into TILE_V5_OUT instead (no data file written).
+const VARIANT = process.env["TILE_V5_VARIANT"] ?? "";
+const OUT_DIR = VARIANT ? (process.env["TILE_V5_OUT"] ?? `.shots/tiles-${VARIANT}`) : "public/tiles";
 const DATA = "src/components/app/gameIcons/tileScenes.data.ts";
 /** WebP quality: the first that keeps the file at or under MAX_BYTES (5–15 KB is the aim). */
 const QUALITIES = [86, 80, 74, 68, 60];
@@ -59,6 +61,7 @@ try {
   try {
     // Reduced motion pins every renderer clock at 0 (retroClock and friends), so a scene is the same picture every build.
     await page.emulateMedia({ reducedMotion: "reduce" });
+    if (VARIANT) await page.evaluate((v) => ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ = v), VARIANT);
     const types = await page.evaluate(async (wanted) => {
       const mod = await import(/* @vite-ignore */ "/scripts/shots/tile-scenes/harness.tsx");
       return (mod as { mountScenes: (t: string[]) => Promise<string[]> }).mountScenes(wanted);
@@ -84,6 +87,10 @@ try {
   await server.close();
 }
 
+if (VARIANT) {
+  console.log(`variant ${VARIANT}: wrote ${Object.keys(written).length} images to ${OUT_DIR}`);
+  process.exit(errors.length ? 1 : 0);
+}
 // The data file lists every image on disk (a partial run keeps the others), and the v5 tiles' spots (the small crop's centre).
 const { isV5, spotShare } = await import("./tile-scenes/v5");
 const entries = readdirSync(OUT_DIR)
