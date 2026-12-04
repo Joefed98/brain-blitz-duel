@@ -60,7 +60,7 @@ import {
   mahjongParts,
   MAHJONG_SHUFFLE_COST,
   MAHJONG_REV_UNDO,
-  MAHJONG_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  MAHJONG_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   MAHJONG_INPUT_BUTTON,
   MAHJONG_BUTTON_RESET,
   MAHJONG_BUTTON_UNDO,
@@ -222,7 +222,7 @@ const extra = Array.from({ length: FULL ? 3000 : 1500 }, (_, n) => roomSeed(2000
   ok(perfect === tuning.length + fresh.length, `mahjong: the oracle scores 200 on all ${tuning.length + fresh.length} tuning and fresh seeds (${perfect})`);
   for (let i = 0; i < 40; i++) {
     const p = generatePuzzle("mahjong") as any;
-    ok(p.mahjongRev === MAHJONG_REV_OC && MAHJONG_REV_DEALT === MAHJONG_REV_UNDO && mahjongBuildClears(p.seed), `mahjong: a room deal (seed ${p.seed}) is mahjongRev 4 (mahjongRev 2's deal and play with one Overcharge window) and proved`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+    ok(p.mahjongRev === MAHJONG_REV_OC && MAHJONG_REV_DEALT === MAHJONG_REV_UNDO && mahjongBuildClears(p.seed), `mahjong: a room deal (seed ${p.seed}) is mahjongRev 4 (mahjongRev 2's deal and play with one Overcharge window) and proved`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   }
 
   // mahjongRev 2 (31 Oct 2026): Undo and Reset. The same deal; the oracle reaches 200 on every tuning and fresh seed through

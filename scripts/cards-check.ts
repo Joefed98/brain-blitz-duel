@@ -49,7 +49,7 @@ import {
   FC_INPUT_TAP, FC_PILE_CELL, FC_PILE_HOME, fcApply, fcBestTarget, fcCapacity, fcHomeCount, fcInitFrom, freecellGame, type FcState,
 } from "../src/lib/arcade/cards/freecell";
 import { TP_DEALS } from "../src/lib/arcade/cards/tripeaksDeals.data";
-import { TP_REV, TP_REV_OC, TP_STOCK_PILE, tpApply, tpFree, tpNext, tpPlayable, tripeaksGame } from "../src/lib/arcade/cards/tripeaks"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): TP_REV_OC
+import { TP_REV, TP_REV_OC, TP_STOCK_PILE, tpApply, tpFree, tpNext, tpPlayable, tripeaksGame } from "../src/lib/arcade/cards/tripeaks"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): TP_REV_OC
 import { FC_DEALS_V4 } from "../src/lib/arcade/cards/freecellDealsV4.data";
 import { PS_CORE_FULL, PS_CORE_FULL_V2, PS_HANDS, PS_INPUT_PLACE, psHand, psTargetGrid, psTotals, pokerSquaresGame, pokerSquaresGameFor, pokerSquaresStdParts } from "../src/lib/arcade/cards/pokerSquares";
 import {
@@ -147,7 +147,7 @@ for (let k = 0; k < 20; k++) {
   const ps = generatePuzzle("pokersquares") as { seed: number; pokerSquaresRev: number };
   const fh = generatePuzzle("fivehands") as { seed: number; fiveHandsRev: number };
   ok(fc.freecellRev === FC_REV && fc.seed >= 0 && fc.seed < FC_DEALS_V4.length, `freecell: rooms deal a bank index on freecellRev ${FC_REV}`);
-  ok(tp.tripeaksRev === TP_REV_OC && tp.seed >= 0 && tp.seed < TP_DEALS.length, `tripeaks: rooms deal a bank index on tripeaksRev ${TP_REV_OC}`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5 deals tripeaksRev 4's bank
+  ok(tp.tripeaksRev === TP_REV_OC && tp.seed >= 0 && tp.seed < TP_DEALS.length, `tripeaks: rooms deal a bank index on tripeaksRev ${TP_REV_OC}`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5 deals tripeaksRev 4's bank
   ok(ps.pokerSquaresRev === 2 && ps.seed > 0, "pokersquares: rooms deal a seed on pokerSquaresRev 2");
   ok(fh.fiveHandsRev === FH_REV && fh.seed > 0, `fivehands: rooms deal a seed on fiveHandsRev ${FH_REV}`);
 }
@@ -546,7 +546,7 @@ const x14 = (total: number) => Math.min(200, Math.floor((total * 7) / 5));
 
   // Summit rev 2: the stock par from the bank's pars, every par line clearing with a run of ten at par and 200.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
-  ok(TP_REV === 4 && (generatePuzzle("tripeaks") as { tripeaksRev: number }).tripeaksRev === 5, "tripeaks: rooms deal tripeaksRev 5 (tripeaksRev 4's play with one Overcharge window)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  ok(TP_REV === 4 && (generatePuzzle("tripeaks") as { tripeaksRev: number }).tripeaksRev === 5, "tripeaks: rooms deal tripeaksRev 5 (tripeaksRev 4's play with one Overcharge window)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   ok(TP_STOCK_PARS.length === TP_DEALS.length && TP_STOCK_PARS.every((p) => Number.isInteger(p) && p >= 0 && p <= 23), `tripeaks rev 2: a stock par for each of the ${TP_DEALS.length} bank deals (0–23)`);
   let tp2 = true;
   for (let i = 0; i < TP_DEALS.length; i++) {

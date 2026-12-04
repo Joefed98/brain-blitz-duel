@@ -20,7 +20,7 @@ const maxes = (s: PyState) => Object.fromEntries((pyramidStdParts(s) ?? []).map(
 const game = pyramidGameFor(3);
 /** pyramidRev 4 (D6): the dealt stamp's game. Changed with Joe's approval, 23 Nov 2026. */
 const game4 = pyramidGameFor(4);
-// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): rooms deal pyramidRev 5, pyramidRev 4's deal, play and parts with one Overcharge window; the entry follows the dealt stamp.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): rooms deal pyramidRev 5, pyramidRev 4's deal, play and parts with one Overcharge window; the entry follows the dealt stamp.
 const game5 = pyramidGameFor(5);
 /** A rev-1 state (stored rounds): its own parts. */
 const at1 = (over: Partial<PyState>): PyState => ({ ...pyramidGame.init(5), acted: 1, ...over });
@@ -31,19 +31,19 @@ const removed = (v: number): PyState => at({ removed: v, gone: Array.from({ leng
 export const entry: StdEntry = {
   type: "pyramid",
   field: "pyramidRev",
-  rev: 5, // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5
-  before: 4, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  rev: 5, // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5
+  before: 4, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     [0, 1, 2, 77, 10000, 123456789].map((seed) => {
-      const { raw } = pyramidFlawless(seed, 15, 5); // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-      const r = replayPyramidRun(seed, raw, 5); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+      const { raw } = pyramidFlawless(seed, 15, 5); // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+      const r = replayPyramidRun(seed, raw, 5); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
       return { label: `seed ${seed}'s witness through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
-  played: () => [{ label: "a tap on a covered card", score: game5.score({ ...game5.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-  idle: () => [{ label: "an untouched init(12)", score: game5.score(game5.init(12)) }], // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  played: () => [{ label: "a tap on a covered card", score: game5.score({ ...game5.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  idle: () => [{ label: "an untouched init(12)", score: game5.score(game5.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   help: { terms: ["28", "pair"] },
   core: { fullAt: PY_CARDS, at: (v) => removed(v), parts: (s) => pyramidStdParts(s), finishParts: [] },
   extra(ok) {
@@ -75,8 +75,8 @@ export const entry: StdEntry = {
     ok(rising, "pyramid rev 2: each card removed never lowers the score");
     const bestMiss = game.score({ ...removed(27), ppPairs: 10 });
     const poorestClear = game.score(done(PY_RUN_TICKS, 0));
-    ok(poorestClear >= bestMiss, `pyramid rev 2: the poorest clear (${poorestClear}) scores at least the best run that misses one (${bestMiss})`);    // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5 starts from pyramidRev 4's deal and state, with only the Overcharge fields added.
+    ok(poorestClear >= bestMiss, `pyramid rev 2: the poorest clear (${poorestClear}) scores at least the best run that misses one (${bestMiss})`);    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5 starts from pyramidRev 4's deal and state, with only the Overcharge fields added.
     const { oc: _oc, ocExtra: _x, ocHigh: _h, ...plain5 } = game5.init(7) as PyState & { oc?: unknown; ocExtra?: unknown; ocHigh?: unknown };
-    ok(JSON.stringify(plain5) === JSON.stringify(game4.init(7)), "pyramid rev 5: rev 4's deals and start"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+    ok(JSON.stringify(plain5) === JSON.stringify(game4.init(7)), "pyramid rev 5: rev 4's deals and start"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   },
 };
