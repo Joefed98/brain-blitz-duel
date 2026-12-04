@@ -4,6 +4,9 @@ Every player can see where they stand, honestly, and privately enough for under-
 `docs/mockups/wave-4/01-leaderboards`, `02-daily-leaderboard-top-100`, `03-top-500-emblem` (the built look wins).
 No gameplay, scoring, stamp, rating or deal change.
 
+Stage 7 (30 Nov – 4 Dec 2026) reshaped the boards around the player; "Stage 7 at a glance" below lists what each pull
+request did, where its details are, and what is still to come.
+
 ## What there is
 
 - **Rating boards** (`/leaderboards`, Profile → Leaderboards): Joulz Rating, Puzzles and Arcade; Friends, your country
@@ -12,10 +15,13 @@ No gameplay, scoring, stamp, rating or deal change.
   "Top 500 #37" with mockup 03's emblem (`public/art/emblems/top-500.svg`, the 28 px art byte for byte) on this
   season's Joulz Rating board, from W3a's tier (`top500`).
 - **Category boards** ("Top Logic players"): the 11 categories' boards, top 5 and your place, in Profile's stats area
-  (accounts) and under the rating boards.
+  (accounts) and under the rating boards; opened in full, each in its own colour, headed by its 1st player's card
+  (Stage 7 PR 4).
+- **King of the Hill** (Stage 7 PR 6): one weekly hill per live game with an Expert level, on a shared hill deal; the
+  king on the Games tab's tiles and the hill on each game's page.
 - **The Daily top 100** (`/daily-board`, the Daily page's "Top 100", Profile → Daily top 100): Daily Puzzle and Daily
-  Arcade, today and every earlier day (arrows to the nearest days with a board), Top 100 or Friends, your place
-  pinned ("You came 412th of 2,318 · 694, top 18%"), each row's time and score. Ties go to the faster time; level on
+  Arcade, today and every earlier day (arrows to the nearest days with a board), Friends, Top 100 or Around you (Stage 7 PR 2: a
+  placed player opens on Around you), your place pinned ("You came 412th of 2,318 · 694, top 18%"), each row's time and score. Ties go to the faster time; level on
   both shares a place (1, 2, 2, 4), exactly `src/lib/duel/ranking.ts` (proved against `daily.ts` `rankBoard`).
   Today's board opens once you've finished, or at midnight (the Daily's own rule).
   - Counts only: accounts (a profile), each account's one attempt that day (unique per room and player), finished,
@@ -32,6 +38,47 @@ No gameplay, scoring, stamp, rating or deal change.
 - **Badges** (C2's `badge_award` through `syncBadges`): Daily Champion (first on a final Daily board of **100+**
   counted players) and Daily Top 100 (top 100 on a final board of **500+**) are earnable (`daily_board_badge_facts`;
   field sizes `DAILY_CHAMPION_FIELD` / `DAILY_TOP100_FIELD` in `src/lib/leaderboards/boards.ts`).
+
+## Stage 7 at a glance
+
+The plan and gallery Joe approved on 30 Nov 2026 (https://claude.ai/artifact/LEp5NsEgTVgUcS6trHpSPx) had seven pull
+requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026). PR 5 comes after the beta.
+
+| PR | What it does | Details | Checks | Review shots |
+|---|---|---|---|---|
+| 1 ([#552](https://github.com/Joefed98/brain-blitz-duel/pull/552), merged 2 Dec) | Rating boards open on you: 5 above, 5 below, the gap to the next place; a small top 3; "Top of the board" for the full-card podium; scopes Friends, Country, Global | "Opening on you" | leaderboards-around-check, leaderboards-around-ui-check | `screenshots/stage7-pr1-dec-2026/` |
+| 2 ([#563](https://github.com/Joefed98/brain-blitz-duel/pull/563)) | Daily boards: Friends, Top 100, Around you; the headed Place / Player / Score / Time columns; yesterday's winner for 24 hours | "The Daily board, opened on you" | leaderboards-daily-around-check, leaderboards-daily-around-ui-check, leaderboards-daily-fit-check | `screenshots/stage7-pr2/` |
+| 3 ([#574](https://github.com/Joefed98/brain-blitz-duel/pull/574)) | The Daily's top three drawn once; tier moments: the sealed placement emblem, the full-screen promotion, a division up, the kind demotion | "Tier moments" | rated-screens-check | `screenshots/stage7-pr3/` |
+| 4 ([#581](https://github.com/Joefed98/brain-blitz-duel/pull/581)) | Category boards in their own colour, headed by 1st's card; the phone's board picker scrolls | "Category boards" | leaderboards-around-ui-check (section 7) | `screenshots/stage7-pr4/` |
+| 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only; names in its rows and on the king's card fit, never "…" | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
+| 7 (this page) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
+| 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
+
+PRs 2–6 are stacked drafts, each on the one before (#563 on main); they merge in order, each after its full suite.
+
+**Review shots.** `screenshots/stage7-review/` holds every Stage 7 screen drawn on the final stacked tree (PR 6's head),
+dark and light at 375×667 and 390×844, from the five area files `scripts/screens/leaderboards-s7.ts`,
+`leaderboards-s7-daily.ts`, `leaderboards-s7-category.ts`, `rated-s7.ts` and `leaderboards-s7-hills.ts` (the same
+screens theme-check and no-wrap-check draw). The `00-sheet-*` files put each theme and size on one contact sheet.
+
+**Sounds.** The tier moments' slots `rated.promote`, `rated.promoteSweep`, `rated.divisionUp` and `rated.demote` are in
+the manifest and described in `docs/sound-cues/shared.md` "Rating tier moments" (silent, or a stand-in, until Joe's
+files). Nothing else in Stage 7 plays a new sound.
+
+**Still to come (none of it blocks the beta):**
+
+- PR 5, per-game boards, after the beta (its own `game_board_bests` table: `practice_progress` keeps a best only on a
+  strictly higher score, so a faster equal score would never count).
+- StageBackdrop behind the boards: stage 4's `StageBackdrop` is on main now, but the boards still draw today's
+  background (PR 1 shipped without it, as the plan allowed); a small follow-up swaps it in. The full-screen promotion
+  (PR 3) already uses it.
+- King of the Hill: its analytics event and the `hill.crowned` sound (a follow-up Joe agreed on 4 Dec 2026).
+- The tile's king (polish week, Joe, 4 Dec 2026): once T1's look C (#583) lands, the avatar moves from the top-left of
+  the art onto the tile's dark bottom band, to the right of the stars, clear of the name and motif (today it can cover
+  a game's pieces, such as Exact's "462" and Nucleus's "S").
+- Tier names are under review; every tier word comes from `src/lib/words/tiers.ts`, so a rename touches that file only.
+- For Joe's tuning: `docs/leaderboards-stage7/hill-ties-at-200.md` (the realistic elite scores exactly 200 on 21–42 %
+  of Expert runs in all 16 Retro and Action games, so many arcade hills will be decided by who got there first).
 
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 
@@ -269,3 +316,16 @@ ratings and what `getRatingsFor` answers, and the peak.
 - Checks: leaderboards-check (PostgreSQL, ~30 s, shard `e`), leaderboards-ui-check (happy-dom, ~2 s); the screens in
   theme-check and no-wrap-check (`LEADERBOARD_SCREENS` in `scripts/theme-screens.ts`, answers from
   `scripts/leaderboards-fixture.ts`).
+- Stage 7's additions:
+  - SQL: `20261201100000_leaderboard_around.sql` (`public.leaderboard_around`), `20261203100000_daily_board_around.sql`
+    (`public.daily_board_around`, `public.daily_board_yesterday`), `20261204100000_hills.sql` (`hill_deals`,
+    `hill_runs`, `hill_bests`, `public.hill_record_run`, the `hills-purge` job). As with the rest, anon and authenticated
+    reach none of it; the server calls the service-role functions.
+  - Functions: `aroundBoardFn`, `dailyAroundBoardFn` (`leaderboards.functions.ts`); `hillBoardFn`,
+    `hillKingsFn` (`src/lib/leaderboards/hills.functions.ts`); the hill deal through `practiceGenerateFn({ type, hill:
+    true })` (`weekHillDeal` in `hills.server.ts`, data `src/lib/data/hills.server.ts`).
+  - Screens: `BoardList.tsx` (slim rows, the around view, `CategoryLead`), `Hills.tsx` (`HillKingPill`, `HillPanel`,
+    `HillRunLine`), `src/components/rated/TierMoment.tsx`; names fitted by `useFitName` (`src/design/identity/fitName.ts`).
+  - Checks: leaderboards-around-check, leaderboards-daily-around-check, hills-check (PostgreSQL, shard `e`);
+    leaderboards-around-ui-check, leaderboards-daily-around-ui-check, hills-ui-check, rated-screens-check (happy-dom);
+    leaderboards-daily-fit-check (Chromium). Screens in the five `scripts/screens/*s7*.ts` area files.
