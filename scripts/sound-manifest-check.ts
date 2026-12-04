@@ -177,6 +177,8 @@ for (const slot of screenSlots)
 // 3. Every file with a URL is played somewhere.
 const NOT_PLAYED: Record<string, string> = {
   warning_5: "the 5 s mark is visual only (src/lib/fx/index.ts)",
+  // Changed with Joe's approval, 4 Dec 2026 (stage 12 finishes: Crazy Golf's confetti removed)
+  "minigolf.confetti": "the party popper was removed on 4 Dec 2026 (Joe); a birdie lifts the flag",
 };
 for (const id of ids) {
   const e = manifest[id]!;

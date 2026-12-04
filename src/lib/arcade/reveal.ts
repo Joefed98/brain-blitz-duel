@@ -25,6 +25,7 @@ import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS,
 import { MG_CORE_FULL } from "./cards/muggins";
 import { arcadeStdParts } from "./standard";
 import { revealStdParts } from "./revealStdParts";
+import { BUB_V9_CREDIT_PER, bubStdCleared, type BubState } from "./bubble";
 
 export interface ArcadeRevealTile {
   label: string;
@@ -543,7 +544,23 @@ const BUILDERS: Record<string, Builder> = {
     // also carry startCount. Neither popped nor shots is the starting total.
     const state = r["state"];
     const start = n(r, "startCount") || (state && typeof state === "object" ? n(state as Run, "startCount") : 0);
-    const pct = start > 0 ? Math.max(0, Math.min(100, Math.round((100 * (start - n(r, "bubblesLeft"))) / start))) : 0;
+    // The standard's runs (bubbleRev 11+) count the reef as the Bubbles cleared row does (bubStdCleared: the net shrink,
+    // or a quarter of the bubbles burst or dropped), so "% of the reef" agrees with "8 of 86 bubbles" when the reef grew
+    // (4 Dec 2026). Older runs keep the net shrink.
+    const st = state && typeof state === "object" ? (state as BubState) : null;
+    const stdCleared =
+      st?.std && start > 0
+        ? bubStdCleared(st)
+        : r["chests"] !== undefined && start > 0
+          ? Math.max(
+              Math.max(0, Math.min(start, start - n(r, "bubblesLeft"))),
+              Math.max(0, Math.min(start, Math.floor((n(r, "popped") + n(r, "dropped")) / BUB_V9_CREDIT_PER))),
+            )
+          : null;
+    const pct =
+      start > 0
+        ? Math.max(0, Math.min(100, Math.round((100 * (stdCleared ?? start - n(r, "bubblesLeft"))) / start)))
+        : 0;
     const done = b(r, "cleared");
     return {
       axis: { value: done ? 100 : pct, max: 100, label: "% cleared" },
