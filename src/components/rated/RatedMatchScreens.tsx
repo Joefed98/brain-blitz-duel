@@ -483,7 +483,7 @@ function ChallengeButton({
     kind: "idle",
   });
   if (state.kind === "ready")
-    return <ChallengeShareButton code={state.code} kind="invite" total={total} rounds={rounds} label={`Challenge ${shortName(them)}`} />;
+    return <ChallengeShareButton code={state.code} kind="invite" total={total} rounds={rounds} label={`Challenge ${them}`} fitLabel />;
   return (
     <span className="rt-challenge">
       <Button
@@ -500,20 +500,14 @@ function ChallengeButton({
           );
         }}
       >
-        Challenge{" "}
-        <span className="rt-cut-name" data-ellipsis>
-          {them}
-        </span>
+        {/* The whole label shrinks to fit, never "…" (Joe's rule, 4 Dec 2026), as the result title does. */}
+        <FitName className="jz-fit-label" text={`Challenge ${them}`}>
+          Challenge <span data-challenge-name="">{them}</span>
+        </FitName>
       </Button>
       {state.kind === "error" ? <span className="rt-error">{state.message}</span> : null}
     </span>
   );
-}
-
-/** A name inside a fixed label (the share button's): up to 12 characters, then an ellipsis. */
-function shortName(name: string): string {
-  const chars = [...name];
-  return chars.length > 12 ? `${chars.slice(0, 11).join("")}…` : name;
 }
 
 /* ------------------------------------------------------------------ the reveal (mockup 13) */

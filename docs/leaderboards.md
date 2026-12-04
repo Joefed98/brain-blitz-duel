@@ -96,8 +96,10 @@ Joe's rule: no name is ever cut with "…"; it shrinks to fit, down to 10 px, or
 One hook does it, `useFitName` (`src/design/identity/fitName.ts`), with `FitName` (`NameFit.tsx`) for a plain name; a name
 on two lines keeps its box's width, so a flex row can't squeeze it to one letter. names-fit-check (Chromium, in sixths on
 play22–play25) draws every Stage 7 screen at 375×667 and 390×844, dark and light, with 16-character usernames, and fails
-on any name past its box, under 10 px, over two lines or ending in "…". Not covered yet: the rated result's Challenge
-button and the share label, which still shorten a long name.
+on any name past its box, under 10 px, over two lines or ending in "…". The rated result's "Challenge Sam" button and,
+once made, its share label (the full name, no longer 12 characters and "…") are fitted the same way
+(`ShareResultButton` / `ChallengeShareButton` `fitLabel`, off everywhere else); the check measures both on a friend's
+result of its own.
 
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 

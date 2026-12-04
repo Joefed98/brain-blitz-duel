@@ -3,7 +3,8 @@
  * `scripts/screens/*s7*.ts` area files: rating, Daily, category and hill boards, and the rated result) at 375×667 and
  * 390×844, dark and light. On each screen, every player name a board draws (slim and full rows, the small top three,
  * the full-card podium, the category's 1st, yesterday's winners, a card opened from a row) and the rated result's
- * "Sam wins" title (fitted as a whole, so "wins" keeps the name's size):
+ * "Sam wins" title (fitted as a whole, so "wins" keeps the name's size), and, on a friend's result, the "Challenge Sam"
+ * button and, once tapped, its share label with the full name:
  *
  *  1. is whole: nothing past its box across (scrollWidth), nor down when it takes two lines;
  *  2. is drawn at 10 px or more (FIT_NAME_MIN_PX), and in at most two lines;
@@ -45,7 +46,18 @@ type NameReport = { where: string; text: string; cut: boolean; px: number; lines
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith("--"));
 const part = /^--part=(\d+)\/(\d+)$/.exec(args.find((a) => a.startsWith("--part=")) ?? "");
-const stage7 = (await allThemeScreens()).filter((s) => AREAS.test(s.name) && (only.length === 0 || only.some((o) => s.name.includes(o))));
+// A friend's rated result (rated-fixture's "result-won": Sam_Speedrunner1, a friend), here only, for its "Challenge Sam"
+// button and share label; the Stage 7 tier screens are strangers' results, with no Challenge.
+const friendResult = (light: boolean): ThemeScreen => ({
+  name: `rated s7: a friend's result (names-fit-check)${light ? ", light" : ""}`,
+  mode: "rated",
+  plain: true,
+  globals: { __harnessRated: { screen: "result-won" }, ...(light ? { __harnessTheme: "light" } : {}) },
+  waitMs: 1600,
+});
+const stage7 = [...(await allThemeScreens()), friendResult(false), friendResult(true)].filter(
+  (s) => AREAS.test(s.name) && (only.length === 0 || only.some((o) => s.name.includes(o))),
+);
 check(only.length > 0 ? stage7.length > 0 : stage7.length >= 50, `the Stage 7 screens, dark and light (${stage7.length})`);
 const screens = part ? stage7.filter((_, i) => i % Number(part[2]) === Number(part[1]) - 1) : stage7;
 if (part) check(screens.length > 0, `part ${part[1]} of ${part[2]}: ${screens.length} screens`);
@@ -61,13 +73,14 @@ try {
     let longest = 0;
     let twoLines = 0;
     let smallest = Infinity;
+    let challenges = 0;
     for (const screen of screens as ThemeScreen[]) {
       const where = `${screen.name} (${viewport.name})`;
       const { context, page } = await openThemeScreen(browser, server.origin, { ...screen, sizes: undefined }, viewport);
       try {
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await page.waitForTimeout(300);
-        const found: NameReport[] = await page.evaluate(() => {
+        const measure = () => page.evaluate(() => {
           // The board's names, and the rated result's title name (the rated screens' other cards are not boards).
           const SEL = [
             ".lb-slim-text",
@@ -76,11 +89,13 @@ try {
             "[data-card-name]",
             ".nameplate-name",
             ".rt-result-title .rt-title-fit",
+            "[data-rated-challenge] .jz-fit-label",
+            "[data-share-button] .jz-fit-label",
           ].join(", ");
           const rated = !!document.querySelector(".rt-screen");
           const out: NameReport[] = [];
           for (const el of document.querySelectorAll<HTMLElement>(SEL)) {
-            if (rated && !el.closest(".rt-result-title")) continue;
+            if (rated && !el.closest(".rt-result-title, [data-rated-challenge], [data-share-button]")) continue;
             const r = el.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) continue;
             const text = el.querySelector<HTMLElement>("[data-fit-text]") ?? el;
@@ -101,6 +116,17 @@ try {
           }
           return out;
         });
+        const found: NameReport[] = await measure();
+        // A friend's rated result: "Challenge Sam…" on the button, then, once made, the share button's
+        // "Challenge Sam_Speedrunner1" (the full name since 4 Dec 2026), both fitted whole.
+        if (await page.locator("[data-rated-challenge]").count()) {
+          await page.evaluate(() => (document.querySelector("[data-rated-challenge]") as HTMLElement).click());
+          const made = await page.locator("[data-share-button] .jz-fit-label").first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+          check(made, `${where}: the Challenge made, its share label drawn`);
+          await page.waitForTimeout(200);
+          found.push(...(await measure()).filter((n) => n.where.includes("jz-fit-label")));
+          challenges++;
+        }
         for (const n of found) {
           names++;
           const bare = n.text.replace(/ \((you|friend)\)$/, "");
@@ -118,6 +144,7 @@ try {
       }
     }
     check(longest > 0, `${viewport.name}: 16-character names drawn (${longest})`);
+    if (!part && screens.some((s) => s.name.includes("a friend's result"))) check(challenges > 0, `${viewport.name}: a friend's Challenge and share labels measured (${challenges})`);
     console.log(`${viewport.name}: ${names} names, ${longest} of 16 characters, smallest ${smallest.toFixed(1)} px, ${twoLines} on two lines`);
   }
 } finally {

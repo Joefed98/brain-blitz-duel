@@ -708,3 +708,11 @@ button.cz-gem {
   white-space: normal;
   line-height: 1.15;
 }
+/* A button's label fitted whole (FitName in a Button, an inline flex row): a block that may shrink to the button's width;
+   ShareResultButton's `fitLabel` wraps it in its aria-live span, which shrinks the same way. */
+.jz-fit-live,
+.jz-fit-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
