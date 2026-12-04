@@ -9,9 +9,16 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   top, the electric-blue strike and rim, the gold-rimmed blue-black Neon Captain disc. Glow only on the visor, the
   chest bolt and a lightning strike.
 - `render_all.py --check`'s average limit 0.25 → 0.5 (the denoiser's own noise); the worst-block limit stays 10.
-- Live now: the redraws of Confetti Pop, Fireworks, Gold Rush and Power Surge (their switches on).
+- Confetti Pop, Fireworks, Gold Rush and Power Surge: switched back off on 4 Dec 2026 (Joe, option (a)). The seven
+  redraws drew Captain Joulz in the winner's place; the flat ones draw the winner's own avatar
+  (cosmetics-art-check's "a celebration draws the player's own avatar and place").
 - Live now: the Neon Captain Joulz special edition on the rig (`se4.neon-captain`, its switch on), with the two
-  approved lines in `cosmetic-redraws-check.ts`.
+  approved lines in `cosmetic-redraws-check.ts` and one in `cosmetics-art-check.ts` (the disc may be the redraw's image).
+
+## After A2, before A3: the celebrations again
+
+- Redraw all seven celebrations with the winner's own avatar disc on the plinth; Captain Joulz may cheer beside it
+  where it fits. They switch on again only once Joe has seen them.
 - The run sheet (`public/identity/captain-rig/run.webp`) goes to N3 (Roofbound's runner).
 
 ## A4 carries, in addition to its plan row
