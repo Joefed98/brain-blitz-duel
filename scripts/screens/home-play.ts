@@ -1,7 +1,7 @@
 /**
  * Home and Rooms (phase 2 step 3, 14 Nov 2026; P1, 21 Nov 2026: Joe's mix of H1 and H2, plan section 3.3): Home in its
- * player banner's three states (placed, with the two rating chips; placement; rated play off, "Play now" on the game
- * of the day) for an account with everything on (the Shop and pass, friends, Jump back in, today's dailies), Home for a
+ * player banner's three states (placed, with the two rating chips; placement; rated play off, "Last played" since
+ * stage 10 PR 10.2's adaptive hero) for an account with everything on (the Shop and pass, friends, Jump back in, today's dailies), Home for a
  * new guest, and the Rooms page, in the dark theme and the light theme at every size. The Play page folded into Home
  * (/play redirects there). Drawn by theme-check and no-wrap-check after the core list (scripts/area-screens.ts finds
  * this file, 14 Nov 2026).
@@ -95,11 +95,11 @@ export const HOME_PLAY_SCREENS = (ALL_SIZES: ThemeViewport[]): ThemeScreen[] => 
   const screens: ThemeScreen[] = [
     { name: "home: an account with rated play, the pass and friends", mode: "home", daily: () => dailyFixture().before, globals: everything, go: withRecent, waitMs: 800 },
     { name: "home: placement matches to play", mode: "home", daily: () => dailyFixture().before, globals: placement, go: withRecent, waitMs: 800 },
-    { name: "home: rated play off, play now", mode: "home", daily: () => dailyFixture().before, globals: ratedOff, go: withRecent, waitMs: 800 },
+    { name: "home: rated play off, last played", mode: "home", daily: () => dailyFixture().before, globals: ratedOff, go: withRecent, waitMs: 800 },
     { name: "home: a new guest", mode: "home", daily: () => dailyFixture().before, waitMs: 800 },
     { name: "home: rooms", mode: "rooms" },
     { name: "home light: home, an account with everything", mode: "home", daily: () => dailyFixture().before, globals: { ...everything, ...light }, go: withRecent, waitMs: 800 },
-    { name: "home light: rated play off, play now", mode: "home", daily: () => dailyFixture().before, globals: { ...ratedOff, ...light }, go: withRecent, waitMs: 800 },
+    { name: "home light: rated play off, last played", mode: "home", daily: () => dailyFixture().before, globals: { ...ratedOff, ...light }, go: withRecent, waitMs: 800 },
     { name: "home light: rooms", mode: "rooms", globals: light },
   ];
   return screens.map((s) => ({ ...s, sizes: ALL_SIZES }));

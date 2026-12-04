@@ -102,8 +102,9 @@ export function ScoreBug({
   const run = useLiveRun(Boolean(face?.live));
   // Overcharge (lane C's 8 s window; the header build, 30 Nov 2026): "Double points · 6s" in the sub-line under the figure, in
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
+  // Since 4 Dec 2026 (Joe): in the header the text stands on the round line instead (HeaderLine); the panel keeps its sub-line.
   const overcharge = useOvercharge();
-  const sub = overcharge.active ? (
+  const sub = overcharge.active && place === "panel" ? (
     <span data-score-overcharge className="game-frame-score-sub">
       {overchargeLine(overcharge.msLeft)}
     </span>

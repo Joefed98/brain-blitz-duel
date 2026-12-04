@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { useGuestLook } from "@/components/nav/AvatarButton";
@@ -399,6 +399,9 @@ export function HudRows({ items }: { items: readonly LiveHudItem[] }) {
         >
           {item.label ? <span className="arena-hud-label">{item.label}</span> : null}
           <span className="arena-hud-value">{item.value}</span>
+          {item.bar !== undefined ? (
+            <span className="arena-hud-bar" aria-hidden="true" style={{ "--arena-hud-bar": item.bar } as CSSProperties} />
+          ) : null}
         </li>
       ))}
     </ul>
