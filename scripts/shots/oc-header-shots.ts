@@ -11,7 +11,7 @@
  *
  *   bun scripts/shots/oc-header-shots.ts [--out=<dir>] [--sizes=375x667,390x844] [--themes=dark,light] [--crop=220]
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { chromium, type Browser, type Page } from "playwright";
@@ -73,6 +73,36 @@ async function shoot(page: Page, name: string, w: number) {
   await page.screenshot({ path: join(OUT, `${name}.png`), clip: { x: 0, y: 0, width: w, height: CROP } });
   console.log(`  ${name}.png`);
 }
+/** The text during the window: its size, whether it fits on one line, and that it overlaps nothing (the name, the score,
+ *  the timer's bar, the board) and stays inside the 52 px header. */
+const measures: object[] = [];
+async function measure(page: Page) {
+  return page.evaluate(() => {
+    const r = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+    const el = document.querySelector("[data-line-overcharge]") as HTMLElement | null;
+    if (!el) return { missing: true };
+    const t = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const ink = range.getBoundingClientRect();
+    const header = r("[data-game-frame-header]");
+    const name = r("[data-frame-name]") ?? r(".game-frame-label-text");
+    const score = r("[data-game-frame-header] [data-frame-score]");
+    const bar = r("[data-game-frame-header] .game-timer-bar");
+    const board = r("[data-arena-slot]");
+    const apart = (a: DOMRect | null) => !a || ink.right <= a.left || ink.left >= a.right || ink.bottom <= a.top || ink.top >= a.bottom;
+    return {
+      text: el.textContent,
+      fontPx: parseFloat(getComputedStyle(el).fontSize),
+      oneLine: el.scrollWidth <= el.clientWidth + 0.5 && ink.height <= t.height + 0.5,
+      headerH: header?.height,
+      insideHeader: !!header && ink.top >= header.top && ink.bottom <= header.bottom,
+      clearOfName: apart(name), clearOfScore: apart(score), clearOfBar: apart(bar), clearOfBoard: !board || ink.bottom <= board.top,
+      centredIn: { slotMid: Math.round((t.left + t.right) / 2), textMid: Math.round((ink.left + ink.right) / 2) },
+    };
+  });
+}
+
 /** Before (the window idle), during (5 s left) and 200 ms into the return glide. */
 async function sequence(page: Page, base: string, w: number, n: number) {
   if (n) await feed(page, racers(n, false));
@@ -83,6 +113,7 @@ async function sequence(page: Page, base: string, w: number, n: number) {
   if (n) await feed(page, racers(n, true));
   await page.waitForTimeout(300);
   await shoot(page, `${base}-2-during`, w);
+  measures.push({ shot: base, ...(await measure(page)) });
   await oc(page, 1400);
   await page.waitForTimeout(200);
   await shoot(page, `${base}-3-after`, w);
@@ -158,6 +189,8 @@ try {
       await sequence(page, `practice-${w}x${h}-${t}`, w, 0);
       await page.context().close();
     }
+  writeFileSync(join(OUT, "measures.json"), JSON.stringify(measures, null, 1));
+  for (const m of measures) console.log(JSON.stringify(m));
 } finally {
   await browser.close();
   await server.close();

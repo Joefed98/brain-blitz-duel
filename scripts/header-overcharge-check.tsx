@@ -1,8 +1,9 @@
 /**
  * Overcharge on the header's round line (Joe, 4 Dec 2026; display only, no stamp; src/components/frame/HeaderLine.tsx,
  * RaceStrip.tsx, ScoreBug.tsx, header-line.css, race-strip.css). No browser, ~2 s. Fails unless:
- *  1. the look holds: the text on the line is Overcharge's gold (--jz-gold-ink, the score's sub-line's), 18 px on the 18 px line,
- *     one line with an ellipsis, laid over the strip's slot (absolute, so it adds no width or height); the held strip is hidden
+ *  1. the look holds (Joe's second pass, 4 Dec 2026): the text is Overcharge's gold (--jz-gold-ink, the score's sub-line's), at the
+ *     score's size (Archivo 800, --jz-size-heading, fitted down to the slot with a container unit), centred in the strip's slot,
+ *     one line, laid over the slot 24 px tall inside the 52 px header (absolute, so it adds no width or height); the held strip is hidden
  *     with `visibility` (it keeps its width and height; never `display: none`); the return glides 600 ms (RACE_RETURN_MS) on
  *     transforms only, with none under reduced motion; the header stays 52 px;
  *  2. a room's arcade round, in happy-dom, driven through lane C's own `overchargeFrame` on a live stage: before the window the
@@ -34,7 +35,10 @@ const rule = (css: string, selector: string) => css.match(new RegExp(`${selector
   const strip = read("src/components/frame/race-strip.css");
   const oc = rule(line, ".game-frame-line-oc");
   check(/color:\s*var\(--jz-gold-ink\)/.test(oc), "the line's text is Overcharge's gold (--jz-gold-ink)");
-  check(/position:\s*absolute/.test(oc) && /line-height:\s*18px/.test(oc), "the text is laid over the slot on the 18 px line (no width or height of its own)");
+  check(/position:\s*absolute/.test(oc) && /line-height:\s*24px/.test(oc) && /height:\s*24px/.test(oc) && /top:\s*-3px/.test(oc), "the text is laid over the slot, 24 px centred on the 18 px line (no width or height of its own)");
+  check(/text-align:\s*center/.test(oc) && /left:\s*0/.test(oc) && /right:\s*0/.test(oc), "the text is centred in the strip's slot");
+  check(/font-size:\s*min\(var\(--jz-size-heading\),\s*[\d.]+cqw\)/.test(oc) && /font-weight:\s*var\(--jz-weight-bold\)/.test(oc), "the text is at the score's size (--jz-size-heading, Archivo 800), fitted down to the slot");
+  check(/container:\s*frame-line-slot \/ inline-size/.test(rule(line, ".game-frame-line-slot")), "the slot is the text's container (its width fits the text)");
   check(/white-space:\s*nowrap/.test(oc) && /text-overflow:\s*ellipsis/.test(oc) && /overflow:\s*hidden/.test(oc), "the text is one line with an ellipsis");
   const slot = rule(line, ".game-frame-line-slot");
   check(/height:\s*18px/.test(slot) && /flex:\s*1 1 auto/.test(slot) && /min-width:\s*0/.test(slot), "the slot is the strip's place: 18 px, filling the line");
