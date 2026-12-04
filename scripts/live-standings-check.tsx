@@ -145,6 +145,31 @@ const { resolvePlayerLooks } = await import("../src/lib/duel/playerLook");
   chatRoot.unmount();
 }
 
+/* ------------------------------------------- 3b. the header after finishing */
+// A room's arcade round: once this player's result is stored the header shows that score, never the stage's reading (0 when
+// the stage holds no finished run, as after a reload).
+{
+  const { ScoreBug, ScoreFrameContext } = await import("../src/components/frame/ScoreBug");
+  const { publishLiveScore } = await import("../src/lib/rated/liveScore");
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host as unknown as HTMLElement);
+  const bugValue = async (stored: number | null) => {
+    await act(async () => {
+      root.render(React.createElement(ScoreFrameContext.Provider, { value: { type: "breaker", arcade: true, mode: "room" } }, React.createElement(ScoreBug, { value: 104, stored })));
+    });
+    await act(async () => {
+      publishLiveScore(0);
+      await new Promise((r) => setTimeout(r, 600));
+    });
+    return host.querySelector(".game-frame-score-value")?.textContent ?? "none";
+  };
+  check((await bugValue(null)) === "0", "before finishing the header shows the stage's live reading");
+  const after = await bugValue(118);
+  check(after === "118", `after finishing the header shows the stored score (${after})`);
+  root.unmount();
+}
+
 /* ------------------------------------------------------------ 4. the wiring */
 {
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
@@ -153,6 +178,7 @@ const { resolvePlayerLooks } = await import("../src/lib/duel/playerLook");
   check(/<div className="absolute inset-0 z-10">\s*<LiveStandings/.test(route) && /<SteadyOrPlain[\s\S]*locked=\{!!myResult\}/.test(route), "drawn over the locked board, which keeps its place and size");
   check(/showRoundChatDot\(chat\.unread, chatAvailable\) && !chatHeld \?/.test(route), "no chat dot for a player still playing");
   check(/const chatAvailable = \(chatActive && !countdownBegun\) \|\| finishedWatching;/.test(route), "chat opens for a finished player");
+  check((route.match(/stored=\{myResult \? myResult\.score : null\}/g) ?? []).length === 2, "both room score blocks hand the header the stored score once it is in");
   check(/heldNote=\{heldChatLine\(stillPlayingNames\(players, round, mySlot\)\)\}/.test(route) && /chatHeldNote=\{finishedWatching/.test(route), "the phone's composer and the computer's panel both say who sees it later");
   const chatFns = readFileSync("src/lib/duel/chat.functions.ts", "utf8");
   check(!/phase/.test(chatFns.slice(chatFns.indexOf("sendRoomMessageFn"), chatFns.indexOf("sendRoomMessageFn") + 4000)), "the server's chat rules are unchanged (no phase rule)");

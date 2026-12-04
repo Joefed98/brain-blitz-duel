@@ -1553,12 +1553,14 @@ function DuelScreen() {
       value={myStanding?.points ?? myTotal}
       note={`${ordinal(myStanding?.position ?? 1)} of ${roomPlayers.length}`}
       extra={chatDot}
+      stored={myResult ? myResult.score : null}
     />
   ) : (
     <FrameScore
       value={myStanding?.points ?? myTotal}
       note={<span className="text-opponent">{opponent?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
       extra={chatDot}
+      stored={myResult ? myResult.score : null}
     />
   );
   // The final round's gold "FINAL ROUND" replaces the header's "Round n of N" (lane B PR 4); the label below stays the one source of

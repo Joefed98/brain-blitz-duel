@@ -39,7 +39,9 @@ function room(type: string, puzzle: unknown) {
       round_started_at: iso(now - 30_000), next_duel_id: null, created_at: iso(now - 60_000),
     },
     players: [1, 2, 3, 4, 5].map(player),
+    // Round 1's stored scores, so the header shows a real room total (it counts rounds up to the last one fully over).
     results: [
+      ...[104, 131, 92, 140, 77].map((score, i) => ({ id: `q${i + 1}`, duel_id: "d0000000-0000-4000-8000-000000000001", player_slot: i + 1, round_number: 1, answer: "", is_correct: true, ms_remaining: 15_000, reaction_avg_ms: null, correct_count: null, errors: null, extra: null, score, submitted_at: iso(now - 120_000) })),
       { id: "r1", duel_id: "d0000000-0000-4000-8000-000000000001", player_slot: 1, round_number: 2, answer: "", is_correct: true, ms_remaining: 20_000, reaction_avg_ms: null, correct_count: null, errors: null, extra: null, score: 118, submitted_at: iso(now - 2_000) },
     ],
   };
