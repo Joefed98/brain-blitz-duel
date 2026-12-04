@@ -25,7 +25,7 @@ import numpy as np
 import card_arts as C
 import card_showpieces as S
 import studio
-from card_arts import P, hexc
+from card_arts import H, P, W, hexc, tower, water, windows
 
 # ================================================================================================= Neon Wave
 
@@ -157,9 +157,10 @@ def neon_wave(layer=None):
 
 # ================================================================================================= Neon Pulse
 
-BEAT = [(-8, 98), (180, 98), (188, 94), (194, 92), (200, 98), (214, 98), (219, 103), (228, 8), (239, 108), (246, 98),
-        (258, 98), (265, 88), (274, 86), (281, 98), (308, 98)]
-PEAK = (228.0, 56.0)
+# The peak at x 236: inside the mini card's view, left of its badges (Joe, 4 Dec 2026: the beat must read there).
+BEAT = [(-8, 98), (188, 98), (196, 94), (202, 92), (208, 98), (222, 98), (227, 103), (236, 8), (247, 108), (254, 98),
+        (264, 98), (270, 88), (278, 86), (285, 98), (308, 98)]
+PEAK = (236.0, 56.0)
 
 
 def rings_plate():
@@ -218,7 +219,7 @@ def neon_pulse(layer=None):
         rx.objects.link(ob)
     lit = layer == "beat"
     core = "#3D8BFF"
-    m = studio.emissive(core, 0.6, glass_colour=core, name="beat.on", glow=1.8) if lit else studio.emissive(core, 0.1, glass_colour="#1A2C5A", name="beat.off")
+    m = studio.emissive(core, 0.75, glass_colour=core, name="beat.on", glow=2.3) if lit else studio.emissive(core, 0.1, glass_colour="#1A2C5A", name="beat.off")
     pts = C.rounded([(x, y, 2.6) for x, y in BEAT], 2.2, steps=5)
     C.tube(pts, 1.4, m, "beat")
     if lit:
@@ -237,7 +238,7 @@ def neon_pulse(layer=None):
 
 # ================================================================================================= Sunset
 
-SUN_DEG = (3.1, 0.0)  # degrees right and up of the camera's aim
+SUN_DEG = (2.95, 0.0)  # degrees right and up of the camera's aim: card x 228, bright on the mini card and left of its badges
 
 
 def cloud_sky(w, sun_dir):
@@ -340,8 +341,10 @@ def sunset(layer=None):
     """A great sun half sunk in a calm sea on the card's right, under long cloud bands lit coral and gold, a sailboat
     and three gulls against it, headlands on the horizon. layer None: the dusk without the sun; "a" / "b" / "c": the
     sun with its road on the swell in three phases (the app cross-fades them: the road shimmers)."""
+    # AgX's Punchy look (as Aurora): it keeps the sun orange where the plain look turns its top pale.
+    bpy.context.scene.view_settings.look = "AgX - Punchy"
     sun_dir = (math.sin(math.radians(SUN_DEG[0])), math.cos(math.radians(SUN_DEG[0])), math.sin(math.radians(0.6)))
-    w = C.sky_world([(-2.0, "#E8743A"), (0.0, "#F08A44"), (0.3, "#D2504A"), (0.9, "#8A2258"), (1.7, "#3E1048"), (2.6, "#12061E")], strength=1.0)
+    w = C.sky_world([(-2.0, "#E8743A"), (0.0, "#F08A44"), (0.3, "#D2504A"), (0.9, "#8A2258"), (1.7, "#3E1048"), (2.6, "#12061E")], strength=0.9)
     cloud_sky(w, sun_dir)
     C.scene_cam(lens=180.0, height=0.05, tilt=0.12)
     phase = {"a": 0.0, "b": 1.0, "c": 2.0}.get(layer, 0.0)
@@ -373,12 +376,45 @@ def sunset(layer=None):
         silhouette(wing, d - 2, ink, "gull")
     if layer is None:
         return
-    sun = C.graded_light("sun", "#FFA030", "#FF2A3A", 1.0)
+    sun = C.graded_light("sun", "#FF9A22", "#FF3414", 1.5)
     at = (d * tan(math.radians(SUN_DEG[0])), d + 30, hz + d * tan(math.radians(0.05)))
-    C.disc(at, d * tan(math.radians(1.25)), sun)
+    R = d * tan(math.radians(0.95))
+    C.disc(at, R, sun)
     # Its road: the same sun, brighter, seen only in the water (the disc itself stays the colour above).
-    glint = C.disc((at[0], at[1] + 1, at[2]), d * tan(math.radians(1.25)), studio.pure_light("#FFB050", 7.0, name="sun.glint"))
+    glint = C.disc((at[0], at[1] + 1, at[2]), R, studio.pure_light("#FFB050", 7.0, name="sun.glint"))
     glint.visible_camera = glint.visible_diffuse = glint.visible_shadow = glint.visible_transmission = False
+    # Its glow: a wide soft halo behind it in the haze, warm gold falling to nothing.
+    halo_r = R * 3.2
+    m = bpy.data.materials.new("sun.halo")
+    m.use_nodes = True
+    nt = m.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(tc.outputs["Object"], ln.inputs[0])
+    fall = C.node(nt, "ShaderNodeMapRange", **{"From Min": halo_r, "From Max": 0.0})
+    nt.links.new(ln.outputs["Value"], fall.inputs["Value"])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 2.6
+    nt.links.new(fall.outputs["Result"], pw.inputs[0])
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation = "MULTIPLY"
+    k.inputs[1].default_value = 1.5
+    nt.links.new(pw.outputs[0], k.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs[0].default_value = hexc("#FF8A2E")
+    nt.links.new(k.outputs[0], em.inputs[1])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(em.outputs[0], add.inputs[0])
+    nt.links.new(tr.outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], out.inputs[0])
+    halo = C.disc((at[0], at[1] + 40, at[2]), halo_r, m)
+    halo.visible_glossy = False
 
 
 # ================================================================================================= Grid Runner
@@ -528,9 +564,402 @@ def grid_runner(layer=None):
         bpy.context.object.data.materials.append(head)
 
 
+# ================================================================================================= Neon Skyline
+
+
+def _tower_x(card_x, dist=34.0, lens=180.0):
+    """A card x (0..300) as world x at `dist` from the camera through a `lens` mm lens (36 mm wide sensor)."""
+    half = dist * 18.0 / lens
+    return (card_x - 150.0) / 150.0 * half
+
+
+def neon_skyline(layer=None):
+    """A night skyline across the card's right over still black water under a full moon: dark glass towers with
+    dense lit windows, a hazier far skyline behind, spires and masts; magenta and cyan neon along roof lines and
+    edges; red beacons on the masts; everything held again in the water. layer None: the city with its windows,
+    the neon dark; "neon": the roof and edge neon lit; "beacons": the masts' red lamps."""
+    # The city's glow on the haze: magenta low on the horizon, deep violet above.
+    w = C.sky_world([(-3.0, "#5A1A6A"), (0.0, "#7A2272"), (0.35, "#4A1660"), (1.0, "#1E0C40"), (2.5, "#04061A")])
+    S.star_sky(w, layers=((420.0, 0.08, 1.8), (160.0, 0.06, 5.0)), nebula=(("#5A1A6E", 0.08), ("#1A2A6E", 0.06)))
+    C.scene_cam(lens=180.0, height=0.2, tilt=0.15)
+    base = -0.75
+    C.ground(sea(0.0), z_world=base, depth=4000)
+    rng = np.random.default_rng(5)
+    glassy = studio.enamel("#0A0C1A", 0.08, "tower")
+    far = studio.enamel("#141A3A", 0.3, "tower.far")
+    warm = studio.pure_light("#FFC27A", 2.0, name="win.warm", glow=0.35)
+    cool = studio.pure_light("#9FD8FF", 1.8, name="win.cool", glow=0.3)
+    dim = studio.pure_light("#6A7AB8", 1.0, name="win.far")
+    on = layer == "neon"
+    cyan = studio.emissive("#38E8FF", 6.0, glass_colour="#C8F8FF", name="neon.cyan", glow=1.4) if on else studio.enamel("#0E2A33", 0.2, "neon.off.c")
+    mag = studio.emissive("#FF46C8", 6.0, glass_colour="#FFC8EE", name="neon.mag", glow=1.4) if on else studio.enamel("#2E0F26", 0.2, "neon.off.m")
+    red = studio.pure_light("#FF2A2A", 6.0, name="beacon", glow=1.6) if layer == "beacons" else studio.enamel("#2A0A0A", 0.3, "beacon.off")
+    steel = studio.metal("steel", "polished", name="mast")
+    # The far skyline: low and hazy, the whole right half and a little behind the name (no neon there).
+    for cx in np.arange(70, 312, 9):
+        x = _tower_x(cx, 42.0)
+        wd = float(rng.uniform(0.12, 0.24))
+        h = float(rng.uniform(0.35, 1.0)) * (0.5 + 0.5 * _smooth(110, 200, cx))
+        tower(x, wd, h, 0.3, far, y=12.0, base=base)
+        C.windows(x, wd, h, base, dim, rng, y=12.0 - 0.001, rate=0.12)
+    # The near towers, card x 160..305, a few with spires and masts.
+    xs = [168, 186, 203, 222, 238, 254, 270, 288, 304]
+    tops = []
+    for i, cx in enumerate(xs):
+        x = _tower_x(cx)
+        wd = float(rng.uniform(0.2, 0.32))
+        h = float(rng.uniform(1.1, 2.0)) * (0.6 + 0.4 * min(1.0, (cx - 150) / 90))
+        tower(x, wd, h, 0.4, glassy, base=base)
+        C.windows(x, wd, h, base, warm if i % 2 else cool, rng, rate=0.34)
+        tops.append((x, wd, h))
+        if i in (1, 3, 6, 8):
+            # Neon round the crown: the roof line and down both edges for the top third.
+            z1, z0 = base + h, base + h * 0.66
+            C._line([(x - wd / 2, 3.99, z0), (x - wd / 2, 3.99, z1), (x + wd / 2, 3.99, z1), (x + wd / 2, 3.99, z0)], 0.014, mag if i in (3, 8) else cyan)
+            C._line([(x - wd / 2 + 0.04, 3.99, z1 - 0.06), (x + wd / 2 - 0.04, 3.99, z1 - 0.06)], 0.008, cyan if i in (3, 8) else mag)
+        if i in (4, 7):
+            # A neon edge down the tower's corner.
+            C._line([(x + wd / 2, 3.99, base + 0.1), (x + wd / 2, 3.99, base + h)], 0.012, cyan if i == 4 else mag)
+        if i in (2, 5, 8):
+            mh = float(rng.uniform(0.25, 0.45))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.008, depth=mh, location=(x, 4.2, base + h + mh / 2))
+            bpy.context.object.data.materials.append(steel)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, location=(x, 4.18, base + h + mh))
+            bpy.context.object.data.materials.append(red)
+    # The full moon, high on the right, with its halo.
+    moon = studio.pure_light("#FFE9C8", 1.8, name="moon", glow=0.8)
+    dm = 600.0
+    mx, mz = dm * math.tan(math.radians(4.4)), 0.2 + dm * math.tan(math.radians(1.6))
+    C.disc((mx, dm, mz), dm * math.tan(math.radians(0.3)), moon)
+    studio.area("street", (1.5, -4.0, 1.5), (1.5, 4.0, 0.0), 24, 6.0, "#B8C8FF")
+
+
+# ================================================================================================= Neon City
+
+
+def blade_sign(x, y, z0, h, colour, on, w=0.05, d=0.12):
+    """A vertical blade sign standing off a tower's face: a dark box with a lit face."""
+    body = studio.enamel("#0A0810", 0.2, "sign.body")
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y - d / 2, z0 + h / 2))
+    ob = bpy.context.object
+    ob.scale = (w, d, h)
+    ob.data.materials.append(body)
+    face = studio.emissive(colour, 3.2, glass_colour=colour, name=f"sign.{colour}", glow=1.1) if on else studio.enamel(colour, 0.3, f"sign.off.{colour}")
+    if not on:
+        face.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = tuple(c * 0.12 for c in hexc(colour)[:3]) + (1.0,)
+    # Segments down its front (the letters' places, never a word), facing the street.
+    n = max(3, int(h / 0.09))
+    for k in range(n):
+        zz = z0 + h * (k + 0.5) / n
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y - d - 0.003, zz))
+        o = bpy.context.object
+        o.scale = (w * 0.72, 0.004, h / n * 0.72)
+        o.data.materials.append(face)
+
+
+def neon_city(layer=None):
+    """Neon City (Elite): towers close up from street level in the violet dusk, window grids lit in rows of magenta,
+    cyan and warm white, blade signs down their faces and a glowing billboard, over a wet black street that carries
+    every light and the long red and white trails of traffic. layer None: the towers and windows; "signs": the
+    blade signs and billboard lit; "traffic": the trails on the street."""
+    w = C.sky_world([(-4.0, "#5A1870"), (0.0, "#7A2286"), (2.5, "#36105E"), (6.0, "#0A0420")])
+    S.star_sky(w, layers=((360.0, 0.07, 1.2),), nebula=(("#7A2A8A", 0.08),))
+    C.scene_cam(lens=120.0, height=-0.4, tilt=0.35)
+    street = water("#05050B", 0.1)
+    C.ground(street, z_world=-1.05, depth=4000)
+    body = studio.enamel("#0B0A18", 0.1, "tower")
+    mag = studio.pure_light("#FF4FD0", 2.6, name="win.mag", glow=0.5)
+    cyan = studio.pure_light("#3FE6FF", 2.6, name="win.cyan", glow=0.5)
+    warm = studio.pure_light("#FFC27A", 1.8, name="win.warm", glow=0.3)
+    rng = np.random.default_rng(9)
+    on = layer == "signs"
+    for x, wd, h, dy, m in ((0.55, 0.42, 1.9, 1.2, warm), (1.05, 0.5, 2.7, 0.2, mag), (1.62, 0.44, 2.2, 0.8, cyan), (2.15, 0.6, 3.2, 0.0, mag),
+                            (2.78, 0.48, 2.4, 0.6, cyan), (3.3, 0.5, 2.9, 0.3, mag), (-0.1, 0.4, 1.4, 1.6, warm), (3.8, 0.5, 3.4, 1.0, warm)):
+        tower(x, wd, h, 0.6, body, y=4.0 + dy, base=-1.05)
+        windows(x, wd, h, -1.05, m, rng, y=4.0 + dy, rate=0.46, size=(0.06, 0.045))
+    # The far city behind the name: dim towers in the haze, a few windows.
+    hazy = studio.enamel("#1E1438", 0.3, "tower.far")
+    faint = studio.pure_light("#B07AD8", 0.8, name="win.faint")
+    for x in np.arange(-3.2, 0.6, 0.34):
+        h = float(rng.uniform(0.8, 2.2))
+        tower(float(x), 0.3, h, 0.4, hazy, y=9.0, base=-1.05)
+        windows(float(x), 0.3, h, -1.05, faint, rng, y=9.0, rate=0.08, size=(0.05, 0.04))
+    # Blade signs on the near faces (magenta, cyan, amber), and a billboard high on the tall tower.
+    for x, y, z0, h, col in ((1.32, 4.15, -0.55, 1.1, "#FF3AC8"), (1.87, 4.75, -0.7, 0.9, "#2EE8FF"), (2.47, 3.95, -0.4, 1.3, "#FFB02E"), (3.02, 4.55, -0.6, 1.0, "#FF3AC8"), (3.55, 4.25, -0.3, 1.4, "#2EE8FF")):
+        blade_sign(x, y, z0, h, col, on, w=0.1, d=0.16)
+    bb = C.mesh("billboard", [C.Vector(v) for v in ((1.88, 3.98, 1.0), (2.42, 3.98, 1.0), (2.42, 3.98, 1.45), (1.88, 3.98, 1.45))], [(0, 1, 2, 3)])
+    if on:
+        m = bpy.data.materials.new("billboard")
+        m.use_nodes = True
+        nt = m.node_tree
+        for nd in list(nt.nodes):
+            nt.nodes.remove(nd)
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = hexc("#FF2EC4")
+        ramp.color_ramp.elements[1].color = hexc("#1EC8FF")
+        e = ramp.color_ramp.elements.new(0.5)
+        e.color = hexc("#7A2AFF")
+        nt.links.new(sep.outputs["X"], ramp.inputs[0])
+        em = nt.nodes.new("ShaderNodeEmission")
+        # Bands across it, a screen's graphic (no words).
+        bands = C.node(nt, "ShaderNodeTexWave", Scale=4.0, Distortion=0.0)
+        bands.wave_type = "BANDS"
+        bands.bands_direction = "Y"
+        nt.links.new(tc.outputs["Generated"], bands.inputs["Vector"])
+        bm = C.node(nt, "ShaderNodeMapRange", **{"From Min": 0.0, "From Max": 1.0, "To Min": 0.35, "To Max": 0.9})
+        nt.links.new(bands.outputs["Fac"], bm.inputs["Value"])
+        nt.links.new(bm.outputs["Result"], em.inputs[1])
+        nt.links.new(ramp.outputs[0], em.inputs[0])
+        nt.links.new(em.outputs[0], out.inputs[0])
+        studio._glow(m, "#6A6AFF", 0.6)
+    else:
+        m = studio.enamel("#0C0A1C", 0.15, "billboard.off")
+    bb.data.materials.append(m)
+    if layer == "traffic":
+        # Sky traffic: long exposures of flying cars curving between the towers (red tails and white heads).
+        red = studio.pure_light("#FF3A5A", 2.6, name="tail", glow=0.9)
+        white = studio.pure_light("#E8F6FF", 2.6, name="head", glow=0.9)
+        for z, m, sag in ((1.9, white, 0.18), (1.96, red, 0.18), (0.75, red, -0.12), (0.81, white, -0.12)):
+            pts = [(0.4 + 4.0 * t, 3.3, z - sag * 4 * t * (1 - t)) for t in np.linspace(0, 1, 40)]
+            C._line(pts, 0.008, m)
+    studio.area("street", (1.5, -4.0, 1.2), (1.5, 4.0, -0.8), 20, 6.0, "#C8B8FF")
+
+
+# ================================================================================================= Static
+
+
+def static_snow(phase):
+    """Colour television static: white noise on a fine grid of phosphor stripes (red, green, blue), soft scanlines,
+    brightest on the card's right and falling to black under the name, in a cool cyan cast; `phase` is the frame."""
+    m = bpy.data.materials.new(f"snow.{phase}")
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = C.node(nt, "ShaderNodeMapping")
+    # Cells two card units square (about 2.4 px on a phone's card): fine snow, and a frame that compresses to ~25 KB.
+    mp.inputs["Scale"].default_value = (150.0, 1.0, 56.0)
+    mp.inputs["Location"].default_value = (0.0, 0.0, 0.0)
+    nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+    snap = nt.nodes.new("ShaderNodeVectorMath")
+    snap.operation = "FLOOR"
+    nt.links.new(mp.outputs["Vector"], snap.inputs[0])
+    wn = nt.nodes.new("ShaderNodeTexWhiteNoise")
+    wn.noise_dimensions = "4D"
+    wn.inputs["W"].default_value = 11.0 + phase * 7.0
+    nt.links.new(snap.outputs[0], wn.inputs["Vector"])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 1.8
+    nt.links.new(wn.outputs["Value"], pw.inputs[0])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    ramp = C.node(nt, "ShaderNodeMapRange", **{"From Min": 0.3, "From Max": 0.92})
+    ramp.interpolation_type = "SMOOTHSTEP"
+    nt.links.new(sep.outputs["X"], ramp.inputs["Value"])
+    # Phosphor stripes: x in thirds of a stripe (600 stripes across) → red, green, blue.
+    ph = nt.nodes.new("ShaderNodeMath")
+    ph.operation = "MULTIPLY"
+    ph.inputs[1].default_value = 600.0
+    nt.links.new(sep.outputs["X"], ph.inputs[0])
+    fr = nt.nodes.new("ShaderNodeMath")
+    fr.operation = "FRACT"
+    nt.links.new(ph.outputs[0], fr.inputs[0])
+    rg = nt.nodes.new("ShaderNodeValToRGB")
+    rg.color_ramp.interpolation = "CONSTANT"
+    el = rg.color_ramp.elements
+    el[0].position, el[0].color = 0.0, (1.0, 0.25, 0.45, 1.0)
+    el[1].position, el[1].color = 0.667, (0.35, 0.55, 1.0, 1.0)
+    e = el.new(0.333)
+    e.color = (0.3, 1.0, 0.75, 1.0)
+    nt.links.new(fr.outputs[0], rg.inputs[0])
+    lines = nt.nodes.new("ShaderNodeMath")
+    lines.operation = "MULTIPLY"
+    lines.inputs[1].default_value = 112 * math.pi
+    nt.links.new(sep.outputs["Y"], lines.inputs[0])
+    ls = nt.nodes.new("ShaderNodeMath")
+    ls.operation = "SINE"
+    nt.links.new(lines.outputs[0], ls.inputs[0])
+    lm = nt.nodes.new("ShaderNodeMath")
+    lm.operation = "MULTIPLY_ADD"
+    lm.inputs[1].default_value = 0.3
+    lm.inputs[2].default_value = 0.7
+    nt.links.new(ls.outputs[0], lm.inputs[0])
+    a = nt.nodes.new("ShaderNodeMath")
+    a.operation = "MULTIPLY"
+    nt.links.new(pw.outputs[0], a.inputs[0])
+    nt.links.new(ramp.outputs["Result"], a.inputs[1])
+    b = nt.nodes.new("ShaderNodeMath")
+    b.operation = "MULTIPLY"
+    nt.links.new(a.outputs[0], b.inputs[0])
+    nt.links.new(lm.outputs[0], b.inputs[1])
+    k = nt.nodes.new("ShaderNodeMath")
+    k.operation = "MULTIPLY"
+    k.inputs[1].default_value = 3.4
+    nt.links.new(b.outputs[0], k.inputs[0])
+    # Each cell's own colour: mostly ice-white, the rest neon cyan or magenta (the cell's second random number).
+    cs = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(wn.outputs["Color"], cs.inputs[0])
+    hue = nt.nodes.new("ShaderNodeValToRGB")
+    hue.color_ramp.interpolation = "CONSTANT"
+    he = hue.color_ramp.elements
+    he[0].position, he[0].color = 0.0, hexc("#2EE8FF")
+    he[1].position, he[1].color = 0.62, hexc("#FF3AC8")
+    e2 = hue.color_ramp.elements.new(0.3)
+    e2.color = hexc("#DFF4FF")
+    e3 = hue.color_ramp.elements.new(0.8)
+    e3.color = hexc("#8A7AFF")
+    nt.links.new(cs.outputs["Green"], hue.inputs[0])
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 0.35
+    nt.links.new(hue.outputs[0], tint.inputs["A"])
+    nt.links.new(rg.outputs[0], tint.inputs["B"])
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(tint.outputs["Result"], em.inputs[0])
+    nt.links.new(k.outputs[0], em.inputs[1])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    studio._glow(m, "#7FE0FF", 0.25)
+    return m
+
+
+def static(layer=None):
+    """Colour static on a curved CRT (Rare): phosphor-striped snow and scanlines in a cool cyan cast, brightest on the
+    card's right, behind bulged dark glass that holds the room's light; a deep blue-black screen when off. layer
+    None: the tube dark; "a" / "b" / "c": three frames of snow (the app cycles them: the static boils)."""
+    studio.world(0.18)
+    C.camera_flat()
+    # The tube's own phosphor glow: deep violet at the edges, cyan towards the bright side.
+    C.emit_plane("tube.glow", [(0.0, "#0E4466"), (0.5, "#0C1C46"), (1.0, "#1A0A34")], z=-2.4, strength=0.8, axis="x")  # 0 = the right edge
+    if layer is not None:
+        C.plate(static_snow({"a": 0, "b": 1, "c": 2}[layer]), z=-2.0)
+    nx, ny = 64, 24
+    verts, faces = [], []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            x = -12 + (W + 24) * i / nx
+            y = -12 + (H + 24) * j / ny
+            dx, dy = (x - 150) / 190, (y - 56) / 110
+            verts.append(P(x, y, 3.0 * (1 - dx * dx) * (1 - dy * dy)))
+    for j in range(ny):
+        for i in range(nx):
+            a0 = j * (nx + 1) + i
+            faces.append((a0, a0 + nx + 1, a0 + nx + 2, a0 + 1))
+    g = studio.glass("#A8C8E8", 0.04, "crt")
+    C.mesh("crt", verts, faces, g, smooth=True)
+    C.rig(key=0.25, rim=0.5, fill=0.15)
+
+
+# ================================================================================================= Frost
+
+
+def frost(layer=None):
+    """Frost (Epic): a night window frozen over, ice ferns grown in from the right edge and the corners across a dark
+    pane, the sapphire night behind it and a cold moon blurred by the frost. layer None: the pane, its ice and the
+    dark night; "light": the cold moonlight behind the glass and its light through the ice (it breathes, a glint
+    runs across the ferns)."""
+    studio.world(0.15)
+    C.camera_flat()
+    lit = layer == "light"
+    C.emit_plane("night", [(0.0, "#2A6AD8"), (0.45, "#0E2E86"), (1.0, "#030A2A")], z=-6.0, strength=0.85, axis="x")
+    if lit:
+        # The moon behind the frost: a soft bright disc of cold light high on the right, and its wash.
+        mm = bpy.data.materials.new("moonwash")
+        mm.use_nodes = True
+        nt = mm.node_tree
+        for nd in list(nt.nodes):
+            nt.nodes.remove(nd)
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        ln = nt.nodes.new("ShaderNodeVectorMath")
+        ln.operation = "LENGTH"
+        nt.links.new(tc.outputs["Object"], ln.inputs[0])
+        fall = C.node(nt, "ShaderNodeMapRange", **{"From Min": 70 * C.U, "From Max": 6 * C.U})
+        nt.links.new(ln.outputs["Value"], fall.inputs["Value"])
+        pw = nt.nodes.new("ShaderNodeMath")
+        pw.operation = "POWER"
+        pw.inputs[1].default_value = 2.2
+        nt.links.new(fall.outputs["Result"], pw.inputs[0])
+        k = nt.nodes.new("ShaderNodeMath")
+        k.operation = "MULTIPLY"
+        k.inputs[1].default_value = 0.6
+        nt.links.new(pw.outputs[0], k.inputs[0])
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs[0].default_value = hexc("#A8FFF0")  # cyan-white: added over the sapphire, bright blue turns violet in AgX
+        nt.links.new(k.outputs[0], em.inputs[1])
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        add = nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(em.outputs[0], add.inputs[0])
+        nt.links.new(tr.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], out.inputs[0])
+        bpy.ops.mesh.primitive_plane_add(size=160 * C.U, location=P(244, 30, -4.0), rotation=(math.pi / 2, 0, 0))
+        bpy.context.object.data.materials.append(mm)
+        studio.area("moon.back", P(244, 30, -30), P(244, 30, 0), 120.0, 30 * C.U, "#BFFFF4")
+    pane = studio.glass("#DDEBFF", 0.3, "pane")
+    C.slab(-12, -12, W + 12, H + 12, -1.2, 0.0, pane, name="pane")
+    m, nt, p = C.principled("ice.frost")
+    p.inputs["Base Color"].default_value = hexc("#B8D8F8")
+    p.inputs["Roughness"].default_value = 0.5
+    p.inputs["Subsurface Weight"].default_value = 0.7
+    p.inputs["Subsurface Radius"].default_value = (0.02, 0.04, 0.07)
+    p.inputs["Coat Weight"].default_value = 0.4
+    p.inputs["Transmission Weight"].default_value = 0.35
+    nz = C.node(nt, "ShaderNodeTexNoise", Scale=400.0, Detail=6.0)
+    tc = C.node(nt, "ShaderNodeTexCoord")
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    C.bump_from(nt, p, nz.outputs["Fac"], 0.6, 0.01)
+    rng = np.random.default_rng(31)
+
+    def frond(x, y, ang, length, width, depth, curl):
+        pts = []
+        a = ang
+        for k in range(16):
+            pts.append((x, y, 0.3))
+            step = length / 15
+            a += curl
+            x += math.cos(a) * step
+            y += math.sin(a) * step
+        C.tube(pts, width, m, "frond", res=2)
+        bpy.context.scene.collection.objects[-1].scale = (1.0, 0.35, 1.0)
+        if depth == 0:
+            return
+        for k in range(2, 15):
+            px, py, _ = pts[k]
+            dirn = math.atan2(pts[k][1] - pts[k - 1][1], pts[k][0] - pts[k - 1][0])
+            ln = length * 0.42 * (1 - k / 16) ** 0.7
+            for side in (-1, 1):
+                frond(px, py, dirn + side * math.radians(55) + rng.normal(0, 0.05), ln, width * 0.62, depth - 1, curl * 0.5)
+
+    # The ferns: two great ones from the right edge, smaller ones from the corners and the top and bottom edges; the
+    # name's column (x 66..178, y 18..84) keeps clear glass.
+    frond(306, 112, math.radians(-150), 124, 0.65, 2, 0.035)
+    frond(306, 20, math.radians(-200), 86, 0.55, 2, -0.03)
+    frond(236, 120, math.radians(-100), 52, 0.5, 2, 0.05)
+    frond(208, -6, math.radians(95), 40, 0.45, 2, -0.04)
+    frond(-6, 118, math.radians(-40), 52, 0.5, 2, 0.03)
+    frond(-6, -4, math.radians(30), 40, 0.42, 1, -0.03)
+    frond(120, 118, math.radians(-75), 22, 0.4, 1, 0.06)
+    frond(150, -6, math.radians(80), 16, 0.38, 1, -0.05)
+    # The cool rim: a strip from the right, grazing across the pane (faint in the dark; the moonlight's own in "light",
+    # where the app's glint runs through it across the ferns).
+    studio.area("rim.cool", P(W + 90, 40, 14), P(230, 60, 0), 900 if lit else 250, 0.5, "#B8E6FF", size_y=5.0)
+    C.rig(key=0.12, rim=0.5, fill=0.1)
+
+
 LIVE_ARTS = {
     "card-art.neon-wave": (neon_wave, ["cyan", "vio", "mag"]),
     "card-art.neon-pulse": (neon_pulse, ["beat"]),
     "card-art.sunset": (sunset, ["a", "b", "c"]),
     "card-art.grid-runner": (grid_runner, ["grid", "trail"]),
+    "card-art.neon-skyline": (neon_skyline, ["neon", "beacons"]),
+    "card-art.neon-city": (neon_city, ["signs", "traffic"]),
+    "card-art.static": (static, ["a", "b", "c"]),
+    "card-art.frost": (frost, ["light"]),
 }

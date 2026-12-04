@@ -37,14 +37,23 @@ export interface Showpiece {
   shine?: boolean;
   /** Current pulses along the live traces, their colour. */
   pulse?: string;
-  /** How the light layers move (step 2's live arts; the three showpieces keep their own). */
-  motion?: "flicker" | "breathe" | "beat" | "cycle";
+  /** How the light layers move (step 2's live arts; the three showpieces keep their own): one motion for the art, or
+   *  one per layer. */
+  motion?: Motion | Record<string, Motion>;
   /** The motion's period, seconds. */
   period?: number;
   /** Current running along the lit tubes: a bright band crossing the card, masked by each named layer's own light,
    *  so it shows only where that light is. `linear`: an even sweep, every period (the oscilloscope's). */
-  run?: { layers: string[]; colour: string; period: number; width: number; linear?: boolean };
+  run?: { layers: string[]; colour: string; period: number; width: number; linear?: boolean; axis?: "x" | "y" };
+  /** Where the strip veil (the nameplate strip's and the mini card's darkening behind the name) has fallen to a
+   *  quarter, as a share of the width; 0.92 by default. Earlier for an art whose subject sits at about 0.8, so it
+   *  reads on the mini card (Joe, 4 Dec 2026: Neon Pulse's peak and Sunset's sun). */
+  veil?: number;
 }
+
+/** flicker: on in a stutter, then a hum; breathe: a slow swell; beat: a heartbeat; cycle: phases cross-faded in turn;
+ *  blink: a warning lamp, on briefly; steady: always on. */
+export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady";
 
 export const V3_SHOWPIECES: Record<string, Showpiece> = {
   "card-art.neon-circuit": { key: "nc", layers: ["cyan", "mag"], shine: true },
@@ -59,12 +68,21 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  *  - Neon Pulse: the heartbeat tube beats in time with the oscilloscope's sweep across the card.
  *  - Sunset: the sun's road on the swell shimmers (three phases cross-faded, always summing to one).
  *  - Grid Runner: the grid breathes; current runs along the light-cycle's ribbon towards the sun.
+ * Batch 2:
+ *  - Neon Skyline: the crowns' neon flickers on and hums, light runs along it; the masts' red beacons blink.
+ *  - Neon City: the blade signs and billboard flicker on and hum; the sky traffic's light trails run.
+ *  - Static: the snow boils (three frames cross-faded); a brighter band rolls down the tube.
+ *  - Frost: the moonlight behind the frost breathes; a glint runs across the ferns.
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
-  "card-art.neon-pulse": { key: "np", layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
-  "card-art.sunset": { key: "ss", layers: ["a", "b", "c"], motion: "cycle", period: 6 },
+  "card-art.neon-pulse": { key: "np", veil: 0.74, layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
+  "card-art.sunset": { key: "ss", veil: 0.76, layers: ["a", "b", "c"], motion: "cycle", period: 6 },
   "card-art.grid-runner": { key: "gr", layers: ["grid", "trail"], motion: "breathe", period: 4.8, run: { layers: ["trail"], colour: "#F0FEFF", period: 3, width: 60 } },
+  "card-art.neon-skyline": { key: "sk", layers: ["neon", "beacons"], motion: { neon: "flicker", beacons: "blink" }, run: { layers: ["neon"], colour: "#FFFFFF", period: 5, width: 40 } },
+  "card-art.neon-city": { key: "ct", layers: ["signs", "traffic"], motion: { signs: "flicker", traffic: "steady" }, run: { layers: ["traffic"], colour: "#FFFFFF", period: 2.6, width: 70, linear: true } },
+  "card-art.static": { key: "st", layers: ["a", "b", "c"], motion: "cycle", period: 0.9, run: { layers: ["a"], colour: "#E8F8FF", period: 4.5, width: 22, linear: true, axis: "y" } },
+  "card-art.frost": { key: "fr", layers: ["light"], motion: { light: "breathe" }, period: 6, run: { layers: ["light"], colour: "#F4FBFF", period: 6, width: 60 } },
 };
 
 /** A showpiece or a live art (both drawn and animated here). */
@@ -104,7 +122,9 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
   return (
     `<defs><clipPath id="${p}c"><rect width="300" height="112" rx="10"></rect></clipPath>` +
     `<linearGradient id="${p}sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="${shade}"></stop><stop offset="${(to * 0.55).toFixed(2)}" stop-color="#06080F" stop-opacity="${(shade * 0.55).toFixed(2)}"></stop><stop offset="${to}" stop-color="#06080F" stop-opacity="0"></stop></linearGradient>` +
-    `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="0.72" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="0.92" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="1" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>` +
+    (s.veil
+      ? `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="${(s.veil - 0.2).toFixed(2)}" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="${s.veil.toFixed(2)}" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="${Math.min(1, s.veil + 0.08).toFixed(2)}" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>`
+      : `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="0.72" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="0.92" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="1" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>`) +
     (pulses
       ? `<mask id="${p}tm" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="112"><rect width="300" height="112" fill="#FFFFFF"></rect><rect x="${TEXT_COLUMN.x}" y="${TEXT_COLUMN.y}" width="${TEXT_COLUMN.w}" height="${TEXT_COLUMN.h}" fill="#000000"></rect></mask>`
       : "") +
@@ -114,7 +134,7 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
       : "") +
     (s.run
       ? s.run.layers.map((l) => `<mask id="${p}rm${l}" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="112"><image href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image></mask>`).join("") +
-        `<linearGradient id="${p}rw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${s.run.colour}" stop-opacity="0"></stop><stop offset="0.5" stop-color="${s.run.colour}" stop-opacity="1"></stop><stop offset="1" stop-color="${s.run.colour}" stop-opacity="0"></stop></linearGradient>`
+        `<linearGradient id="${p}rw" x1="0" y1="0" x2="${s.run.axis === "y" ? 0 : 1}" y2="${s.run.axis === "y" ? 1 : 0}"><stop offset="0" stop-color="${s.run.colour}" stop-opacity="0"></stop><stop offset="0.5" stop-color="${s.run.colour}" stop-opacity="1"></stop><stop offset="1" stop-color="${s.run.colour}" stop-opacity="0"></stop></linearGradient>`
       : "") +
     // Isolated: the light layers add to the art alone, never to the card behind it.
     `</defs><g clip-path="url(#${p}c)" style="isolation:isolate">` +
@@ -126,7 +146,14 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
     // The current: a band of light crossing the card, seen only through each lit layer's own light.
     (s.run
       ? s.run.layers
-          .map((l, i) => `<g mask="url(#${p}rm${l})" style="${ADD}"><g class="sp-${k}-run" style="animation-delay:${(i * 0.7).toFixed(1)}s"><rect x="${-s.run!.width}" y="-20" width="${s.run!.width}" height="160" fill="url(#${p}rw)" transform="skewX(-14)"></rect></g></g>`)
+          .map(
+            (l, i) =>
+              `<g mask="url(#${p}rm${l})" style="${ADD}"><g class="sp-${k}-run" style="animation-delay:${(i * 0.7).toFixed(1)}s">` +
+              (s.run!.axis === "y"
+                ? `<rect x="-20" y="${-s.run!.width}" width="340" height="${s.run!.width}" fill="url(#${p}rw)"></rect>`
+                : `<rect x="${-s.run!.width}" y="-20" width="${s.run!.width}" height="160" fill="url(#${p}rw)" transform="skewX(-14)"></rect>`) +
+              `</g></g>`,
+          )
           .join("")
       : "") +
     (s.shine ? `<g mask="url(#${p}shm)" style="${ADD}"><g class="sp-${k}-shine"><rect x="-70" y="-20" width="60" height="160" fill="url(#${p}sw)" transform="skewX(-22)"></rect></g></g>` : "") +
@@ -205,12 +232,29 @@ export function v3ShowpieceCss(id: string): string {
       css.push(`@keyframes pc-sp-${k}-${l}{${frames}}`, `${sel(l)}{animation:pc-sp-${k}-${l} ${period}s linear infinite}`);
     });
   }
+  if (motion && typeof motion === "object") {
+    // A motion per layer.
+    const flickers = layers.filter((l) => motion[l] === "flicker");
+    if (flickers.length)
+      css.push(
+        `@keyframes pc-sp-${k}-on{0%{opacity:0}6%{opacity:.85}10%{opacity:.08}18%{opacity:1}23%{opacity:.3}30%,100%{opacity:1}}`,
+        `@keyframes pc-sp-${k}-hum{0%,100%{opacity:1}45%{opacity:.86}71%{opacity:.97}72%{opacity:.62}73.5%{opacity:.96}}`,
+        ...flickers.map((l, i) => `${sel(l)}{opacity:0;animation:pc-sp-${k}-on 1.4s linear ${(0.2 + i * 0.45).toFixed(2)}s both,pc-sp-${k}-hum ${(6.2 + i * 0.85).toFixed(2)}s ease-in-out ${(1.6 + i * 0.45).toFixed(2)}s infinite}`),
+      );
+    layers.forEach((l, i) => {
+      if (motion[l] === "breathe") css.push(`@keyframes pc-sp-${k}-breathe{0%,100%{opacity:.7}50%{opacity:1}}`, `${sel(l)}{animation:pc-sp-${k}-breathe ${period}s ease-in-out ${(i * 0.9).toFixed(1)}s infinite}`);
+      // A warning lamp: on for a moment, a soft fall, then dark until the next.
+      if (motion[l] === "blink") css.push(`@keyframes pc-sp-${k}-blink{0%{opacity:.08}4%,12%{opacity:1}24%,100%{opacity:.08}}`, `${sel(l)}{animation:pc-sp-${k}-blink 2.2s linear infinite}`);
+    });
+  }
   if (run) {
-    const travel = 300 + 2 * run.width + 40;
+    const y = run.axis === "y";
+    const travel = (y ? 112 : 300) + 2 * run.width + 40;
+    const t = y ? "translateY" : "translateX";
     css.push(
       run.linear
-        ? `@keyframes pc-sp-${k}-sweep{0%{transform:translateX(0)}100%{transform:translateX(${travel}px)}}`
-        : `@keyframes pc-sp-${k}-sweep{0%{transform:translateX(0)}60%,100%{transform:translateX(${travel}px)}}`,
+        ? `@keyframes pc-sp-${k}-sweep{0%{transform:${t}(0)}100%{transform:${t}(${travel}px)}}`
+        : `@keyframes pc-sp-${k}-sweep{0%{transform:${t}(0)}60%,100%{transform:${t}(${travel}px)}}`,
       `.sp-${k}-run{animation:pc-sp-${k}-sweep ${run.period}s ${run.linear ? "linear" : "ease-in-out"} infinite}`,
     );
   }

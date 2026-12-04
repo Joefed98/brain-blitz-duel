@@ -54,6 +54,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     graticule and machined rings, beating with the sweep), Sunset (a great sun in a calm sea under lit cloud bands,
     a sailboat and gulls, its road shimmering), Grid Runner (a neon grid to a striped sun between neon-edged mountains
     under stars, a light-cycle's ribbon streaking towards it). Clips and stills: `screenshots/stage12-a3-dec-2026/live-arts/`.
+    Joe's two tweaks (4 Dec 2026): Neon Pulse's peak moved to x 236 and brighter, Sunset's sun smaller with a warm
+    halo at x 228, both left of the mini card's badges; neither takes the mini card's deep fade any more, and their
+    strip veil falls off earlier (`veil` in `V3_LIVE_ARTS`), so both read on the mini card.
+  - Batch 2: Neon Skyline (a moonlit skyline over black water, neon round its crowns, red mast beacons, a hazy far
+    city), Neon City (street-level towers in the violet dusk, blade signs and a billboard, sky traffic, the far city
+    behind the name), Static (colour snow on a curved CRT: white, cyan and magenta cells in phosphor stripes; it boils
+    and a bright band rolls down), Frost (ice ferns grown in from the edges of a sapphire night window, a cold moon
+    behind the frost that breathes, a glint running across the ferns). Per-layer motions (`motion: { layer: … }`,
+    including a beacon `blink`) and a vertical current (`run.axis: "y"`).
 
 ## A4 carries, in addition to its plan row
 
