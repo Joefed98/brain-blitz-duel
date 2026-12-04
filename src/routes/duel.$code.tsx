@@ -21,7 +21,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
-import { hostKey, seatKey } from "@/lib/duel/seatKey";
+import { hostKey, isSeat, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/SaveDemoButton";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
@@ -174,6 +174,10 @@ import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
 import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
 import { LiveStandings } from "@/components/live/LiveStandings";
+import { ReactionTray } from "@/components/live/ReactionTray";
+import { ReactionFloats } from "@/components/live/ReactionFloat";
+import { useWatchReactions } from "@/lib/live/useWatchReactions";
+import { whilePlayingLine } from "@/lib/live/watchReactions";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
 import { awardRoundsFor } from "@/lib/duel/awardRounds";
 import { roomInvite } from "@/lib/duel/roomLink";
@@ -793,6 +797,9 @@ function DuelScreen() {
   const finishedWatching = roundFinishedWatching(duel?.status, phase, !!myResult, me?.status);
   const chatHeld = roundChatHeld(duel?.status, phase, !!myResult);
   const chatAvailable = (chatActive && !countdownBegun) || finishedWatching;
+  // Stage 3 PR 6: a finished player's reactions go on the round's watch topic (the server routes them), so players still
+  // playing never get them; once finished, this player hears them and is told how many came while they played.
+  const watchReactions = useWatchReactions(duel?.id ?? null, round, finishedWatching, players);
   useEffect(() => {
     if (!chatAvailable) chat.setSheetOpen(false);
   }, [chatAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1612,6 +1619,9 @@ function DuelScreen() {
                   msLeft={msRemaining}
                   looks={looks}
                   chatButton={chatButton}
+                  tray={<ReactionTray myKey={myKey} onReact={(code) => void chat.react(code)} />}
+                  floats={<ReactionFloats reactions={watchReactions.reactions} slotOf={(key) => players.find((p) => isSeat(p, key))?.player_slot} youKey={myKey} />}
+                  reactionsLine={whilePlayingLine(watchReactions.sentWhilePlaying)}
                 />
               </div>
             ) : (
