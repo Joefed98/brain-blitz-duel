@@ -1,4 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { roomResultRef, roundAnswersIn } from "@/lib/duel/oneGameChallenge";
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
 import { useCrashContext } from "@/lib/useCrashContext";
 import { firstOwnResultMs } from "@/lib/pass/passApi";
@@ -1374,6 +1376,19 @@ function DuelScreen() {
           myExtra={myResult?.extra ?? null}
           startedAt={phaseStart ?? now}
           now={now}
+          // Stage 8 PR 8: "Challenge a friend" once the round stops taking answers (every player still in the room has
+          // answered it; oneGameChallenge.ts roundAnswersIn, the server's own rule), from this player's own stored result.
+          challenge={
+            myResult &&
+            roundAnswersIn(roomPlayers.map((p) => ({ status: p.status, answered: (p.submitted_round ?? 0) >= round }))) ? (
+              <ChallengeAFriendButton
+                source={{ kind: "room", ref: roomResultRef(duel.id, duel.tournament_history?.length ?? 0, round) }}
+                type={puzzle.type}
+                score={myResult.score}
+                size={36}
+              />
+            ) : undefined
+          }
         />
       </PhoneShell>
     );

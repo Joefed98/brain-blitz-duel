@@ -561,3 +561,83 @@
 html:has([data-share-sheet]) [data-celebration-layer] {
   visibility: hidden;
 }
+
+/* ---------------------------------------------------------------- the challenge link (stage 8 PR 8, /c/<CODE>) */
+/* The landing and the result: one card (who, the score, the game), then the action, the terms line under Play. */
+.jz-one-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-16);
+  padding: var(--jz-space-16) 0;
+}
+.jz-one-game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-24) var(--jz-space-16);
+  text-align: center;
+}
+.jz-one-game-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.jz-one-game-from {
+  font: var(--jz-type-label);
+  color: var(--jz-text-2);
+}
+.jz-one-game-headline {
+  font: var(--jz-type-display);
+  color: var(--jz-text);
+}
+.jz-one-game-big {
+  font: var(--jz-type-title);
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+.jz-one-game-sub {
+  font: var(--jz-type-label);
+  color: var(--jz-text-2);
+}
+.jz-one-game-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  margin-top: var(--jz-space-8);
+  text-align: left;
+}
+.jz-one-game-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  min-width: 0;
+}
+.jz-one-game-name {
+  font: var(--jz-type-body);
+  color: var(--jz-text);
+}
+.jz-one-game-line {
+  font: var(--jz-type-caption);
+  color: var(--jz-text-3);
+}
+.jz-one-game-play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.jz-one-game-error {
+  font: var(--jz-type-caption);
+  color: var(--jz-text-2);
+  text-align: center;
+}
+.jz-terms-line {
+  font: var(--jz-type-caption);
+  color: var(--jz-text-3);
+  text-align: center;
+}
+.jz-terms-link {
+  color: var(--jz-text-2);
+  text-decoration: underline;
+}

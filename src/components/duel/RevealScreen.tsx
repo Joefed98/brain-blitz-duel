@@ -214,6 +214,7 @@ export function StepUpCard({
   onNext,
   onPlayAgain,
   onBack,
+  challenge,
 }: {
   type: string;
   level: Level;
@@ -221,6 +222,8 @@ export function StepUpCard({
   onNext: () => void;
   onPlayAgain?: (() => void) | undefined;
   onBack?: (() => void) | undefined;
+  /** Practice's "Challenge a friend" (stage 8 PR 8), between Back and Play again. */
+  challenge?: ReactNode;
 }) {
   const words = leverWords(type, next);
   return (
@@ -242,10 +245,11 @@ export function StepUpCard({
       </Button>
       <div data-practice-reveal-actions className="reveal-step-up-more">
         {onBack ? (
-          <Button variant="secondary" size={44} onClick={onBack} className="flex-1">
+          <Button variant="secondary" size={44} onClick={onBack} className={challenge ? "shrink-0" : "flex-1"}>
             Back
           </Button>
         ) : null}
+        {challenge}
         {onPlayAgain ? (
           <Button variant="secondary" size={44} onClick={onPlayAgain} className="flex-1">
             Play again

@@ -1,3 +1,4 @@
+import { dailyResultRef } from "@/lib/duel/oneGameChallenge";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -345,6 +346,8 @@ function DailyScreen() {
         streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
         footer={<FeedbackLink small />}
         onHome={() => void router.navigate({ to: "/" })}
+        // Stage 8 PR 8: once the day has closed, a round's reveal offers "Challenge a friend".
+        challengeFrom={(round) => (serverNow() >= mode.view.closesAt ? { kind: "daily", ref: dailyResultRef(mode.roomId, round) } : null)}
       />
       </>
     );

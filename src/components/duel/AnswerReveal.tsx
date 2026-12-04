@@ -13,7 +13,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -122,6 +122,12 @@ interface AnswerRevealProps {
    * score, score line and breakdown show as always.
    */
   solutionLock?: string | null;
+  /**
+   * "Challenge a friend" (stage 8 PR 8, ChallengeAFriendButton): practice puts it beside Play again; a room or rated
+   * round's reveal puts it in the header row in place of the round and seconds chips (the footer still counts down), so
+   * the board never gets smaller. Given only once the round has stopped taking answers.
+   */
+  challenge?: ReactNode;
 }
 
 /** The locked solution's line in the board's place (asyncRoom.ts SolutionLock). */
@@ -135,14 +141,23 @@ function SolutionLocked({ text }: { text: string }) {
 }
 
 /** Practice's two small actions under the reveal: Play again (gold, it plays) and Back to the list. */
-function PracticeRevealActions({ onPlayAgain, onBack }: { onPlayAgain?: (() => void) | undefined; onBack?: (() => void) | undefined }) {
+function PracticeRevealActions({
+  onPlayAgain,
+  onBack,
+  challenge,
+}: {
+  onPlayAgain?: (() => void) | undefined;
+  onBack?: (() => void) | undefined;
+  challenge?: ReactNode;
+}) {
   return (
     <div data-practice-reveal-actions className="flex shrink-0 items-center gap-2 pt-0.5">
       {onBack ? (
-        <Button variant="secondary" size={44} onClick={onBack} className="flex-1">
+        <Button variant="secondary" size={44} onClick={onBack} className={challenge ? "shrink-0" : "flex-1"}>
           Back
         </Button>
       ) : null}
+      {challenge}
       {onPlayAgain ? (
         <Button
           variant="gold"
@@ -846,6 +861,7 @@ function LiveAnswerReveal({
   onPlayAgain,
   onBack,
   onPlayLevel,
+  challenge,
 }: AnswerRevealProps) {
   const enter = useMomentEnter("fade");
   const practiceActions = practice && (onPlayAgain || onBack);
@@ -1031,10 +1047,14 @@ function LiveAnswerReveal({
         <span className="reveal-title min-w-0 truncate">{def.name}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
-        <MetaChips
-          data-reveal-meta
-          facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
-        />
+        {challenge && !practice ? (
+          challenge
+        ) : (
+          <MetaChips
+            data-reveal-meta
+            facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
+          />
+        )}
         {lanesOn ? (
           <button
             type="button"
@@ -1210,9 +1230,9 @@ function LiveAnswerReveal({
       )}
       {practiceActions ? <PracticeJoules /> : null}
       {practiceActions && stepUp ? (
-        <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} />
+        <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} challenge={challenge} />
       ) : practiceActions ? (
-        <PracticeRevealActions onPlayAgain={onPlayAgain} onBack={onBack} />
+        <PracticeRevealActions onPlayAgain={onPlayAgain} onBack={onBack} challenge={challenge} />
       ) : null}
       <DevDiagnostics extra={myExtra ?? null} />
     </div>
