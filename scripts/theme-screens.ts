@@ -162,7 +162,10 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
     : opts.arcadePuzzle ?? (arcadeType === "matchup" ? ARCADE : (splitPuzzle(withSeededRandom(41, () => generatePuzzle(arcadeType as never))).pub as PuzzleData));
   // Both harness additions (the Number overhaul's `puzzle`, the Word overhaul's `puzzleType`; puzzle train combine).
   const puzzleRound = opts.puzzle?.pub ?? (opts.puzzleType ? (withSeededRandom(41, () => generatePuzzle(opts.puzzleType as never, { bankSeed: 41 })) as PuzzleData) : PUZZLE);
-  const order = Array.from({ length: rounds }, (_, i) =>
+  // Changed with Joe's approval, 4 Dec 2026 (fixture: in-progress rooms deal one game per round): round_count and round_order
+  // agree, as in a real room, so every round of the room panel's progress bar has its game and its category.
+  const total = status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds;
+  const order = Array.from({ length: total }, (_, i) =>
     opts.arcade || i % 2 ? arcadeType : puzzleRound.type,
   );
   return {
@@ -177,7 +180,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       host_user_id: opts.host ?? "u1",
       max_players: 10,
       // Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4): in-progress rooms are mid-room unless finalRound.
-      round_count: status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds,
+      round_count: total,
       round_order: order,
       no_maths: false,
       puzzles_public: order.map((t) => (t === arcadeType ? arcadePuzzle : puzzleRound)),
