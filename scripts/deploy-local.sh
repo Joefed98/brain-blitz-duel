@@ -126,8 +126,21 @@ TMPDIR=/tmp bun scripts/migrate.ts --local || fail "the migrations did not apply
 
 step "Build (vite build, nitro cloudflare-module)"
 ref="${S_SUPABASE_URL#https://}"; ref="${ref%%.*}"
-VITE_SUPABASE_URL="$S_SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$S_SUPABASE_PUBLISHABLE_KEY" \
-  VITE_SUPABASE_PROJECT_ID="$ref" bun run build || fail "the build"
+build_once() {
+  VITE_SUPABASE_URL="$S_SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$S_SUPABASE_PUBLISHABLE_KEY" \
+    VITE_SUPABASE_PROJECT_ID="$ref" bun run build
+}
+# Tailwind's native scanner has aborted (SIGABRT) on a laptop now and then; one thread was enough to get past it
+# (4 Dec 2026). So a build that dies with SIGABRT (exit 134, or 6) is tried once more with RAYON_NUM_THREADS=1;
+# any other failure fails at once.
+build_rc=0
+build_once || build_rc=$?
+if [ "$build_rc" = 134 ] || [ "$build_rc" = 6 ]; then
+  echo "The build aborted (SIGABRT, exit $build_rc); trying once more with RAYON_NUM_THREADS=1."
+  RAYON_NUM_THREADS=1 build_once || fail "the build (aborted, then failed again with RAYON_NUM_THREADS=1)"
+elif [ "$build_rc" != 0 ]; then
+  fail "the build"
+fi
 [ -f .output/server/index.mjs ] || fail "no .output/server/index.mjs"
 [ -f .wrangler/deploy/config.json ] || fail "no .wrangler/deploy/config.json"
 
