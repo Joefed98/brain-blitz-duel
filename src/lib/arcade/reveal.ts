@@ -890,9 +890,10 @@ const BUILDERS: Record<string, Builder> = {
   },
   tilt: (r, s) => {
     // tiltRev 8 (the expansion, docs/expansions/x200-tilt.md): three mazes and quick stars; tiltRev 10 four mazes again;
-    // tiltRev 13 three (4 Dec 2026: its 200 run drew an empty "Maze 4" disc on the reveal).
-    // Levels (stage 3): a level's run stores its own maze count (Easy three).
-    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 || n(r, "tiltRev") === 13 ? 3 : 4;
+    // Levels (stage 3): a level's run stores its own maze count (Easy three). Every run's state holds its mazes (4 Dec
+    // 2026: the replay result carries no tiltRev, so tiltRev 13's three-maze 200 drew an empty "Maze 4" disc).
+    const list = (r["state"] as { list?: unknown[] } | undefined)?.list;
+    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : Array.isArray(list) && list.length > 0 ? list.length : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 ? 3 : 4;
     const done = n(r, "mazes") >= all;
     const quick = n(r, "totalQuick") > 0;
     // tiltRev 11: no gold stars; mazes within par and a clean run instead.

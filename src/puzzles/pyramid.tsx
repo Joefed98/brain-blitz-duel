@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
+import { CARDS_BUZZER_HOLD_MS, CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
@@ -106,7 +106,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={PY_WORLD_W}
       worldH={PY_WORLD_H}
       game={game}
-      endHoldMs={(state: PyState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : 0)}
+      endHoldMs={(state: PyState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 ? CARDS_BUZZER_HOLD_MS : 0)}
       sounds={pyramidSounds}
       checkpoint={pyCheckpoint}
       interval={PY_CHECKPOINT_INTERVAL}

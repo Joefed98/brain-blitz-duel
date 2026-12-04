@@ -79,6 +79,8 @@ export class FxTimeline {
  * sent at once.
  */
 export const CARDS_CLEAR_HOLD_MS = 1600;
+/** Thirteen's buzzer hold: its "n / 28 REMOVED" end note is drawn after the buzzer, so it is held this long to be seen. */
+export const CARDS_BUZZER_HOLD_MS = 1200;
 
 export const easeOut = (k: number): number => 1 - Math.pow(1 - k, 3);
 export const easeInOut = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
