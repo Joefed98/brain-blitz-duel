@@ -43,7 +43,7 @@ export function dailyCard(kind: DailyKind, state: DailyState): TodayCard {
  * 4 Dec 2026).
  */
 export function featuredCard(name: string, best: number | null, playedToday: boolean): TodayCard {
-  const line = playedToday ? "Played today" : best !== null ? `Best ${nf.format(best)}` : "Game of the day";
+  const line = playedToday ? "Played today" : best !== null ? `Best ${nf.format(best)}` : "Today’s pick";
   return { kind: "featured", title: name, line, done: playedToday, action: "Open" };
 }
 
