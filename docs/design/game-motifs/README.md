@@ -1,0 +1,33 @@
+# Game motifs (stage 12, PR 1)
+
+One solid silhouette for each of the **83 active games** (main's catalogue less `RETIRED_TYPES`): set B, the style Joe chose
+from the motif mock-ups (branch `claude/game-icon-mockups`). The plan is `docs/stage12-game-identity/` on branch
+`claude/trusting-turing-fbuu3a` ("Motif" in its README, row 1 of its plan.md).
+
+- **Drawing:** filled shapes on a 24 px grid, no outline, no letters or digits (the name always sits beside it), read at
+  16 px, drawn inside 1–23 px. **Fills only**: every part is a `<path d>` in absolute coordinates (no stroke, no
+  transform), optionally even-odd for holes, so the share card draws it with `Path2D`. Lines are capsules, rotated shapes
+  are computed points. Eleven of the twelve mock-ups are kept (their stroked parts redrawn as fills); Mixed Signals'
+  is dropped (retired 13 Nov 2026).
+- **Source:** `motifs.py` (helpers and one entry per game) writes `svg/<type>.svg`; `bun scripts/game-motifs-build.ts`
+  turns them into `src/design/game-motifs/motifs.data.ts` (`--check` proves it is current).
+  ```
+  python3 -I docs/design/game-motifs/motifs.py
+  bun scripts/game-motifs-build.ts
+  ```
+- **Colour:** the family's: a puzzle's category or an arcade game's group (`src/lib/gameFrame/motif.ts`), as
+  `--jz-motif-<family>` (`src/design/tokens.css`). On dark it is the family colour itself; on light pages a deeper ink of
+  the same hue, 3.4 : 1 or more on `#F3F4F8` and white (Word `#367DFF`, Number `#1B9552`, Speed `#E05900`, Attention
+  `#F700B3`, Pattern `#A959FF`, Logic `#1F937F`, Retro `#08909F`, Action `#FF2929`, Sports `#349532`, Cards `#FF1A67`,
+  Strategy `#7E6EFF`); game screens stay dark, so they keep the bright colour in every theme.
+- **Drawn by** `GameMotif` (`@/design/components`): `type`, `size` 12–24, decorative, nothing for a game without one.
+- **Where:** the score bug (the header's 14 px slot, drawn 16 with a −1 px margin), the round title (1em before the
+  category), the intro (in the category dot's place, 14 px), the answer reveal's header (18 px before the name), standings
+  (the round winner's game line, 12 px), round results (leading the round's chips, 16 px, both the table and the
+  two-player screen), the game page (14 px before its tag), the share card (the game's tile: the motif in its family
+  colour on black, in place of the tile art), the Daily strip (the Daily results' round list, 14 px before each game's
+  name) and Home's featured game (16 px before its name). None grows a box. game-motifs-check proves each.
+- **On tiles (T1):** Joe's note of 4 Dec 2026: not the top-right corner; in the bottom name row, a small logo just to the
+  right of the name in the family colour, smaller than the plan's chip. The name keeps its size; a long name ends in an
+  ellipsis and the motif stays. Mock-up: `tile-mockup/` (`bun docs/design/game-motifs/tile-mockup/shots.ts`).
+- **Contact sheet:** `bun docs/design/game-motifs/sheet.ts` (`sheet-dark.png`, `sheet-light.png`).

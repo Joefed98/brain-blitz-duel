@@ -3080,6 +3080,20 @@ outside the repo.
   `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
   Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
   ticking up arrive with 4.2.
+- **Stage 12 PR 1: game motifs and the identity slot** (4 Dec 2026; presentation and data only, no stamps;
+  `docs/design/game-motifs/README.md`, plan `docs/stage12-game-identity/` on `claude/trusting-turing-fbuu3a`): one solid
+  motif for every active game (set B, 24 grid, fills only: `docs/design/game-motifs/motifs.py` → `svg/` → `bun
+  scripts/game-motifs-build.ts` → `src/design/game-motifs/motifs.data.ts`), drawn by `GameMotif` (`@/design/components`)
+  in `--jz-motif-<family>` (the family colour on dark and on game screens, a deeper ink on light pages), in ten places
+  (score bug, round title, intro, reveal header, standings, round results, game page, share card, the Daily results'
+  round list, Home's featured game), none growing a box. `GAME_IDENTITY` (`src/lib/gameIdentity/`, data in
+  `games.data.ts`) is the one slot each family PR fills: motif, family, finish (a pointer to the existing payoff, or the
+  gap), the perfect moment's name (`src/lib/words/moments.ts`), the feel line, the two silent sound slots
+  (`<game>.signature`, `<game>.finish`, `url: null`, `docs/sound-cues/stage12-elevenlabs.md`), Overcharge and Joe's note.
+  **A new game needs a motif (motifs.py, then the build), an identity entry and a moment name.** No "Game over" headline in
+  any player string (the room panel says "All rounds played", Pinball's lost-every-ball line "RUN BANKED").
+  game-motifs-check and game-identity-check (~2 s each, no browser). On tiles (T1) the motif goes in the name row, right
+  of the name (Joe, 4 Dec 2026; `docs/design/game-motifs/tile-mockup/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
