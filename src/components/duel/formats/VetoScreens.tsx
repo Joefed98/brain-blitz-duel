@@ -92,7 +92,8 @@ export function VetoScreen({
   const [locked, setLocked] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const left = Math.max(0, VETO_MS - (now - phaseStart));
+  // Clamped to the window, so a phone whose clock runs a little behind the server never shows more than 15 s.
+  const left = Math.min(VETO_MS, Math.max(0, VETO_MS - (now - phaseStart)));
   const open = left > 0 && !locked;
   const send = async (game: PuzzleType, lock: boolean) => {
     const refused = await onCast(game, lock).catch(() => "Couldn’t send that. Try again.");
@@ -139,7 +140,7 @@ export function VetoScreen({
           </Tile>
         ))}
       </div>
-      <div className="vt-status" data-veto-status aria-live="polite">
+      <div className="vt-status jz-card" data-veto-status aria-live="polite">
         <span className="vt-dot" aria-hidden="true" />
         <span className="vt-status-text">
           {state.locked} of {activePlayers} locked in
@@ -232,13 +233,14 @@ export function VetoReveal({
                 </span>
                 {status === "out" ? <span className="vt-tag" data-out>Out</span> : null}
                 {status === "tied" ? <span className="vt-tag" data-tied>Tied</span> : null}
+                {status === "kept" ? <span className="vt-tag" data-tied>Kept</span> : null}
               </Tile>
             </div>
           );
         })}
       </div>
       {spinning ? (
-        <div className="vt-wheel" data-veto-wheel>
+        <div className="vt-wheel jz-card" data-veto-wheel>
           <p className="vt-wheel-title">Tied at the cut: the wheel keeps one</p>
           <FormatWheel
             games={spins[spinIndex]!.games}
@@ -250,7 +252,7 @@ export function VetoReveal({
           />
         </div>
       ) : elapsed >= wheelAt ? (
-        <div className="vt-outcome" data-veto-outcome aria-live="polite">
+        <div className="vt-outcome jz-card" data-veto-outcome aria-live="polite">
           <p className="vt-out">{vetoOutLine(outNames)}</p>
           {state.tie ? <p className="vt-tie">{vetoTieLine(state)}</p> : null}
         </div>

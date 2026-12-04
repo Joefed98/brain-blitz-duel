@@ -148,6 +148,8 @@
   color: var(--jz-text-2);
 }
 .vt-wheel {
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -210,6 +212,15 @@
 }
 .fw-pointer {
   fill: var(--jz-cyan);
+}
+
+/* Skin cards (the room skin flattens .jz-card to the surface): the status line keeps its cyan panel, the outcome its
+   line. */
+[data-skin] .vt-status.jz-card {
+  background: var(--jz-cyan-panel);
+}
+[data-skin] .vt-outcome.jz-card {
+  box-shadow: inset 0 0 0 1px var(--jz-line);
 }
 
 @media (prefers-reduced-motion: reduce) {

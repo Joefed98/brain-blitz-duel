@@ -231,8 +231,9 @@ export async function submitAnswer(params: {
 export async function castVeto(roomId: string, game: string, lock: boolean): Promise<string | null> {
   const reply = (await castVetoFn({ data: { roomId, game, lock }, fetch: fetchFor(POLICIES.step) })) as
     | { ok: true }
-    | { ok: false; message: string };
-  return reply.ok ? null : reply.message;
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
 }
 
 /** Tapping READY on the round intro. */

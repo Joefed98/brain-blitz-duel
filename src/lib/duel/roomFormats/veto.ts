@@ -42,7 +42,8 @@ export const VETO_CLOSE_MS = VETO_MS + VETO_CAST_GRACE_MS + 300;
 export const VETO_TILE_STEP_MS = 220;
 export const VETO_TILES_SETTLE_MS = 600;
 export const VETO_WHEEL_SPIN_MS = 2_600;
-export const VETO_WHEEL_REST_MS = 700;
+/** The stopped wheel stays up this long, so everyone sees where it landed. */
+export const VETO_WHEEL_REST_MS = 1_500;
 export const VETO_REVEAL_HOLD_MS = 2_600;
 
 /** When the reveal's wheel starts (after the tiles have turned). */
