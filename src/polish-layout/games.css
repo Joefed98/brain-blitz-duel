@@ -190,6 +190,23 @@
 .gm-shelf-title > .gm-dot {
   border-radius: 2px;
 }
+/* Stage 10 PR 10.3: a mood's (or personal shelf's) title over its one line, "All n" or the count beside them. */
+.gm-shelf-titles {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.gm-shelf-line {
+  margin: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+/* All's Puzzles | Arcade switch, under the Shelves · All row. */
+.gm-side {
+  align-self: flex-start;
+  min-width: 220px;
+}
 .gm-shelf-count {
   color: var(--jz-text-2);
   font: var(--jz-type-label);
@@ -337,6 +354,39 @@
 .gm-hero-play {
   flex: 0 0 auto;
 }
+/*
+ * Stage 10 PR 10.3: Play sits under the name and best, beside the art, so the text column keeps the card's width less
+ * the art (a long name such as "Counterweight" and the wider "Game of the week" kicker never run under Play). The
+ * open button stays one box (art and text); Play is laid over the space its text column leaves at the bottom.
+ */
+.gm-hero {
+  --gm-hero-art: 96px;
+  align-items: flex-start;
+}
+.gm-hero-open {
+  align-items: flex-start;
+}
+.gm-hero-text {
+  padding-bottom: calc(48px + var(--jz-space-8));
+}
+.gm-hero-play.gm-hero-play {
+  position: absolute;
+  bottom: var(--jz-space-12);
+  left: calc(var(--jz-space-12) + var(--gm-hero-art) + var(--jz-space-12));
+}
+.gm-hero-name {
+  overflow-wrap: anywhere;
+}
+/* The hero's best beside its stars. */
+.gm-hero-best {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .gm-dot {
   width: 10px;
   height: 10px;
@@ -346,7 +396,7 @@
 }
 .gm-hero-art {
   display: block;
-  width: 96px;
+  width: var(--gm-hero-art, 96px);
   flex: 0 0 auto;
 }
 .gm-hero-art > .game-icon {
@@ -354,8 +404,8 @@
   border-radius: var(--jz-radius-lg);
 }
 @container (min-width: 560px) {
-  .gm-hero-art {
-    width: 120px;
+  .gm-hero {
+    --gm-hero-art: 120px;
   }
 }
 @container (min-width: 760px) {
