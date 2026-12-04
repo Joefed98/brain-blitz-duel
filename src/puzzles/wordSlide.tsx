@@ -39,7 +39,8 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
-import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { goldFlip, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { FinishStamp, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
@@ -325,6 +326,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replay?.moves, goodNow]);
 
+  // Stage 12's family finish (F1): a solve within par gets ON PAR slammed onto the board, after the rows turn gold.
+  const onPar = useFamilyFinish(finished && parOn && withinPar, "wordslide", 1800, false);
+
   // All five rows are words: the padlocks click shut down the rows in a cascade (display only).
   useWordFinish(finished, () => {
     wordCue("wordslide.finish");
@@ -342,7 +346,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         duration: 320,
       });
       for (let col = 0; col < wordSlideSize(data); col++)
-        steps.push({ el: board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + col}"]`), keyframes: goldPulse(1.05), delay: row * 170 + 80 + col * 20, duration: 380 });
+        // Stage 12 (F1): each row turns over to gold, top to bottom, tile by tile.
+        steps.push({ el: board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + col}"]`), keyframes: goldFlip("X"), delay: row * 150 + col * 35, duration: 460 });
     }
     return playFinish(steps);
   });
@@ -429,7 +434,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   };
 
   return (
-    <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
+    <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
+      {onPar ? <FinishStamp text="On par" sub={`${replay.moves} moves`} /> : null}
       <div className="word-moment-float top-0">
         <FoundWordMoment value={accepted} />
       </div>

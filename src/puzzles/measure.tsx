@@ -2,6 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
+import { FinishSteps } from "@/components/puzzles/familyFinish";
 import { useStageCorrectHold } from "@/components/puzzles/StageCorrect";
 import { NumberStage, numberArt, stageFailCue, type StageExit } from "@/components/puzzles/number/overhaul";
 import {
@@ -802,8 +803,10 @@ function Stage({
       <div
         ref={box}
         data-game-arena="board"
-        className="flex min-h-0 w-full flex-1 items-center justify-center"
+        className="relative flex min-h-0 w-full flex-1 items-center justify-center"
       >
+        {/* Stage 12's family finish (F1): the round's puzzles as jugs filling to their marks in turn, the last on gold. */}
+        {solveFx ? <FinishSteps kind="jug" count={MEASURE_BOARDS} line={`${MEASURE_BOARDS} of ${MEASURE_BOARDS} puzzles`} /> : null}
         <NumberStage type="measure" index={stage} exit={exit} quiet={exit === "fail"} className="justify-center">
         <Jugs
           key={stage}

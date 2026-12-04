@@ -4,6 +4,7 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { Button } from "@/components/ui/button";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
+import "@/polish-word/family-finish.css";
 import { useGameKeys } from "@/lib/desktop";
 import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -454,13 +455,17 @@ export function GapsStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = 
           ]}
         />
         {finaleOn && finale && (
-          <div className="op-finale" aria-hidden="true">
+          // Stage 12's family finish (F1): the equations light gold in turn and the last one strikes (the sum closes).
+          <div className="op-finale" data-family-finish="" aria-hidden="true">
             {data.stages.map((st, i) => (
-              <div key={i} className="op-finale-row" style={{ "--i": i } as CSSProperties}>
+              <div key={i} className="op-finale-row" data-last={i === data.stages.length - 1 ? "" : undefined} style={{ "--i": i } as CSSProperties}>
                 <span className="opg-finale-line"><GapLine stage={st} fills={splitGapSegment(finale[i] ?? "", gapSlots(st).length)} /></span>
                 <span className="op-tick">✓</span>
               </div>
             ))}
+            <div className="op-finale-total" style={{ "--i": data.stages.length } as CSSProperties}>
+              {`${data.stages.length} of ${data.stages.length} equations`}
+            </div>
           </div>
         )}
       </div>

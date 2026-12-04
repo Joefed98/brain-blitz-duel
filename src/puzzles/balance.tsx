@@ -574,7 +574,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
               <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />
             </div>
             <StageStatus holding={holding} />
-            {solveFx && <ScalesLevelFx reduced={reduced} count={total} />}
+            {solveFx && <ScalesLevelFx reduced={reduced} count={total} line={`${total} of ${total} scales level`} />}
             {/* The Number overhaul's stage moment: a balanced scale lifts and slides away (balance.stageClear); out of
                 hangs it greys and slides away; the next scale slides in. */}
             <NumberStage type="balance" index={current} exit={exit === "clear" ? "clear" : null}

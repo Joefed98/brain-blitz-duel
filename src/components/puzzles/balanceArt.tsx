@@ -84,20 +84,24 @@ export function IronKettlebell({ value, fixed, width, height, spill = 1 }: {
 }
 
 /** One small level beam per scale, settling in a row: the "every scale balanced" moment (four on balanceRev 2, three on older rounds). */
-export function ScalesLevelFx({ reduced, count = 3 }: { reduced: boolean; count?: number }) {
+export function ScalesLevelFx({ reduced, count = 3, line }: { reduced: boolean; count?: number; line?: string }) {
   return (
-    <div className={`bal-solve-fx${reduced ? " bal-reduced" : ""}`} aria-hidden="true">
+    <div className={`bal-solve-fx${line ? " bal-solve-family" : ""}${reduced ? " bal-reduced" : ""}`} aria-hidden="true">
+      {/* Stage 12 (F1): the family finish draws the scales larger, their pivots locking gold, with the round's line. */}
+      <div className="bal-solve-row">
       {Array.from({ length: count }, (_, i) => (
-        <svg key={i} className="bal-mini" style={{ ["--i" as string]: i, ["--from" as string]: `${i % 2 === 1 ? -9 : 9}deg` }} width="72" height="34" viewBox="0 0 72 34">
+        <svg key={i} className="bal-mini" style={{ ["--i" as string]: i, ["--from" as string]: `${i % 2 === 1 ? -9 : 9}deg` }} width={line ? 116 : 72} height={line ? 55 : 34} viewBox="0 0 72 34">
           <path d="M33 14h6l4 16H29Z" fill="url(#bal-column)" stroke="#0B0D10" strokeWidth="0.8" />
           <rect x="22" y="29" width="28" height="4" rx="1.5" fill="url(#bal-wood)" />
           <g className="bal-mini-beam">
             <rect x="3" y="9" width="66" height="6" rx="2.5" fill="url(#bal-brass)" stroke="#5A3A0C" strokeWidth="0.8" />
             <rect className="bal-mini-shine" x="3" y="9" width="22" height="6" fill="url(#bal-shine)" />
           </g>
-          <circle cx="36" cy="12" r="3.2" fill="url(#bal-brass-h)" stroke="#5A3A0C" strokeWidth="0.7" />
+          <circle className="bal-mini-pivot" cx="36" cy="12" r="3.2" fill="url(#bal-brass-h)" stroke="#5A3A0C" strokeWidth="0.7" />
         </svg>
       ))}
+      </div>
+      {line ? <div className="bal-solve-line">{line}</div> : null}
     </div>
   );
 }
@@ -180,10 +184,32 @@ export const BALANCE_CSS = `
 @keyframes bal-mini-level { from { transform: rotate(var(--from)); } to { transform: rotate(0deg); } }
 @keyframes bal-mini-sweep { 0% { transform: translateX(-24px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateX(66px); opacity: 0; } }
 @keyframes bal-fx-life { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+/* Stage 12's family finish (F1): over the dimmed bench, the scales larger in a wrapping row, each pivot locking gold as
+   its beam levels, then the round's line. */
+.bal-solve-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
+.bal-solve-family {
+  inset: 0; top: 0; z-index: 30; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--jz-bg) 55%, transparent) 0%, color-mix(in srgb, var(--jz-bg) 88%, transparent) 75%);
+  animation: none;
+}
+.bal-solve-family .bal-mini-pivot { animation: bal-pivot-lock 520ms calc(var(--i) * 90ms + 300ms) var(--jz-ease) both; }
+@keyframes bal-pivot-lock {
+  0% { filter: none; }
+  60% { filter: drop-shadow(0 0 6px var(--jz-gold)) brightness(1.8); }
+  100% { filter: drop-shadow(0 0 4px var(--jz-gold)) brightness(1.4); }
+}
+.bal-solve-line {
+  color: var(--jz-white); font-family: var(--jz-font); font-size: 22px; font-weight: 900; letter-spacing: 0.04em;
+  text-transform: uppercase; white-space: nowrap;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--jz-gold) 80%, transparent), 0 2px 0 var(--jz-scrim);
+  animation: bal-line-in 460ms var(--jz-ease) 420ms both;
+}
+@keyframes bal-line-in { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.1); } 100% { opacity: 1; transform: none; } }
 .bal-reduced, .bal-reduced * { animation: none !important; }
 .bal-reduced .bal-mini-shine { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .bal-drop, .bal-notch-active, .bal-mini, .bal-mini-beam, .bal-mini-shine, .bal-solve-fx { animation: none !important; }
+  .bal-drop, .bal-notch-active, .bal-mini, .bal-mini-beam, .bal-mini-shine, .bal-solve-fx, .bal-mini-pivot, .bal-solve-line { animation: none !important; }
   .bal-level .bal-beam-shine, .bal-solving .bal-beam-shine { animation: none !important; opacity: 0; }
   .bal-tilt { transition: none !important; }
 }

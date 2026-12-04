@@ -9,6 +9,7 @@ import { toggleWordsmithTile } from "./wordInput";
 import { Shuffle } from "lucide-react";
 import { shuffleLetterOrder } from "./letterShuffle";
 import { playFinish, useWordFinish, wordCue, WORD_FINISH_SCORE, type FinishStep } from "./wordFinish";
+import { FinishWordWall, useFamilyFinish } from "./familyFinish";
 import { comboWindow, effectCue, flyFrom, stepCue, wordFx } from "./wordFx";
 import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
@@ -31,6 +32,9 @@ import {
   type WordsmithPuzzleData,
 } from "@/lib/duel/types";
 import type { CheckWord } from "@/puzzles/types";
+
+/** How long Nucleus' word wall stays over the ring (inside the beat's 2.6 s finish hold). */
+const WORDSMITH_WALL_MS = 1800;
 
 interface WordsmithPuzzleProps {
   puzzle: WordsmithPuzzleData;
@@ -124,6 +128,10 @@ export function WordsmithPuzzle({
     );
     return playFinish(steps);
   });
+
+  // Stage 12's family finish (F1): every run that found a word ends on the word wall over the ring, the count big, the
+  // words dropping in longest first, the best on gold, a word using every tile stamped EVERY TILE (display only).
+  const wall = useFamilyFinish(runEnded && found.length > 0, "wordsmith", WORDSMITH_WALL_MS);
 
   // The round always runs the full clock; the found words go in just before
   // the clock stops so nothing is lost to the timeout.
@@ -299,6 +307,13 @@ export function WordsmithPuzzle({
           <div ref={ringRef} className="word-confirmation-board">
             <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || busy} onTap={tapTile} />
           </div>
+          {wall ? (
+            <FinishWordWall
+              count={`${found.length} ${found.length === 1 ? "word" : "words"}`}
+              words={found.map((entry) => ({ word: entry.word, everyTile: entry.word.length >= letters.length }))}
+              stamp="Every tile"
+            />
+          ) : null}
         </div>
       </div>
       <div key={shake} ref={wordBoxRef} aria-live="polite" aria-label="Current word" data-bw-well={word ? undefined : ""}
