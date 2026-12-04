@@ -6,28 +6,27 @@
  *  3. art outside the frame's window: the art's clip box must be the frame's measured window, at every size;
  *  4. anything drawn outside the card's own bounds (frame, glow, crackle, pins, emblem): every pixel round each card is
  *     the page's own colour, with the frames' motion on and off;
- *  5. anything clipped: every pin, emblem, pill, avatar and line inside the frame's content box (clear of plates and
- *     tabs); no text cut off (the name's ellipsis is the one allowed cut); at most two pins on the mini card, none below
- *     96 px; text at its floor (the name 13 px, other lines 12 px, the number and constellation 11 px);
+ *  5. anything clipped (proposed for Joe's approval, 4 Dec 2026, stage 6 PR 7: names never cut, chips in narrow rows): every pin, emblem, pill, avatar and line inside the frame's content box (clear of plates and
+ *     tabs); no text cut off, names included (Joe, 4 Dec 2026: no "…" anywhere; a name shrinks, then takes two lines, never
+ *     more), on the cards and on chips in narrow rows; at most two pins on the mini card, none below 96 px; text at its
+ *     floor (names and lines 12 px, the number and constellation 11 px);
  *  6. any text line under 4.5:1: the name, Title line, signature line and constellation, measured against the art
  *     under them (the brightest 2 % of the pixels in each line's box, with the letters hidden and their shadow kept). Names in a name colour item are its own art
  *     (transparent text with an image fill and a dark edge) and are not measured here.
  *
+ * The cards are mounted by React in the browser (player-card-client.tsx), so the names' measured fit runs as in the app.
  * A canary that draws outside its box on purpose proves the outside-the-card test can see a bleed. `--part=k/n` checks
  * every n-th page from the k-th (the frames, then the player kinds); part 1 also measures the frame windows.
  *
  *   bun scripts/card-art-fit-check.tsx [--part=k/n]
  */
 import { readFileSync } from "node:fs";
-import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 
-import { FullCard, MiniPlayerCard, PlayerChip, PlayerDisc, miniLayers, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
+import { miniLayers, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
 import { CARD_ARTS, FRAMES } from "../src/design/identity/liveArt";
 import { measureFrameWindows, windowsSource, WINDOWS_FILE } from "./card-frame-windows";
-import { CHROMIUM, harnessPage, startHarnessServer, TEST_PLAYERS } from "./player-card-lib";
+import { CHROMIUM, clientPage, startHarnessServer, TEST_PLAYERS, type CardSpec } from "./player-card-lib";
 
 const failures: string[] = [];
 let checks = 0;
@@ -54,29 +53,39 @@ const ARTS = Object.keys(CARD_ARTS);
 const FRAME_IDS = Object.keys(FRAMES);
 const playerFor = (art: string, frame: string, base: CardPlayer = TEST_PLAYERS.nova): CardPlayer => ({ ...base, look: { ...base.look!, cardArt: art, frame, nameColour: null } });
 
-function framePage(frame: string): string {
-  const cards: ReactElement[] = [];
+// Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the widest 16-character names, in the frames and on chips.
+/** A 16-code-point guest name with spaces, and the widest 16-character username (capitals). */
+const LONG_GUEST: CardPlayer = { kind: "guest", name: "Swift Comet Zone", guestColour: 4 };
+const WIDE_NAME = "WWWWWWWWWWWWWWWW";
+
+function framePage(frame: string): CardSpec[] {
+  const cards: CardSpec[] = [];
   for (const art of ARTS) {
     const p = playerFor(art, frame, art.length % 2 ? TEST_PLAYERS.nova : TEST_PLAYERS.long);
-    cards.push(<FullCard key={`${art}-f`} player={p} width={300} />);
-    for (const h of MINI_HEIGHTS) cards.push(<MiniPlayerCard key={`${art}-${h}`} player={p} height={h} />);
+    cards.push({ kind: "full", player: p, width: 300 });
+    for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: p, height: h });
   }
   const p = playerFor("card-art.joulz-navy", frame);
-  cards.push(<PlayerChip key="chip" player={p} signature />, <PlayerDisc key="d40" player={p} size={40} />, <PlayerDisc key="d20" player={p} size={20} />);
-  return renderToStaticMarkup(<div className="grid">{cards}</div>);
+  const wide = { ...playerFor("card-art.joulz-navy", frame, TEST_PLAYERS.long), name: WIDE_NAME };
+  for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: wide, height: h });
+  cards.push({ kind: "full", player: wide, width: 240 });
+  cards.push({ kind: "chip", player: p, width: 220, signature: true }, { kind: "disc", player: p, size: 40 }, { kind: "disc", player: p, size: 20 });
+  return cards;
 }
 
-/** Every other player kind once, at every size. */
-function kindsPage(): string {
-  const cards: ReactElement[] = [];
-  for (const [k, p] of Object.entries(TEST_PLAYERS)) {
-    cards.push(<FullCard key={`${k}-f`} player={p} width={240} />, <FullCard key={`${k}-f2`} player={p} width={343} />);
-    for (const h of MINI_HEIGHTS) cards.push(<MiniPlayerCard key={`${k}-${h}`} player={p} height={h} />, <MiniPlayerCard key={`${k}-${h}-b`} player={p} height={h} blank />);
-    cards.push(<PlayerChip key={`${k}-c`} player={p} signature />, <PlayerDisc key={`${k}-d`} player={p} size={28} />);
+/** Every other player kind once, at every size; chips in narrow rows (the lobby's two columns at 375 leave about 110 px). */
+function kindsPage(): CardSpec[] {
+  const cards: CardSpec[] = [];
+  for (const [k, p] of [...Object.entries(TEST_PLAYERS), ["longGuest", LONG_GUEST] as const]) {
+    void k;
+    cards.push({ kind: "full", player: p, width: 240 }, { kind: "full", player: p, width: 343 });
+    for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: p, height: h }, { kind: "mini", player: p, height: h, blank: true });
+    for (const w of [150, 200, 320]) cards.push({ kind: "chip", player: p, width: w, signature: true });
+    cards.push({ kind: "disc", player: p, size: 28 });
   }
   // The canary: a box that draws 2 px outside itself on purpose; the ring test must see it.
-  cards.push(<span key="canary" className="jzcard-disc" data-card-size="canary" style={{ width: 20, height: 20, boxShadow: "0 0 0 2px rgb(0, 0, 0)" }} />);
-  return renderToStaticMarkup(<div className="grid">{cards}</div>);
+  cards.push({ kind: "html", html: `<span class="jzcard-disc" data-card-size="canary" style="display:inline-block;width:20px;height:20px;box-shadow:0 0 0 2px rgb(0,0,0)"></span>` });
+  return cards;
 }
 
 interface Measured {
@@ -97,6 +106,25 @@ async function measure(page: import("playwright").Page): Promise<Measured> {
       const R = el.getBoundingClientRect();
       const label = `${el.dataset.cardSize ?? "chip"} ${el.dataset.frame ?? ""} ${el.dataset.cardArt ?? ""} ${el.dataset.cardHeight ?? Math.round(R.width) + "w"} ${el.dataset.cardKind ?? ""}${el.hasAttribute("data-card-blank") ? " blank" : ""}`.trim();
       cards.push({ x: R.left + scrollX, y: R.top + scrollY, w: R.width, h: R.height, label });
+      // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): names never cut (Joe, 4 Dec 2026: no "…" anywhere).
+      // Names, on every size (chips too): never cut, at most two lines, never past the box they sit in.
+      for (const n of el.querySelectorAll<HTMLElement>(el.classList.contains("jzcard") ? ".jzcard-name" : ".jzcard-chip-name")) {
+        if (n.closest(".jzcard") !== (el.classList.contains("jzcard") ? el : null) && el.classList.contains("jzcard")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const T = range.getBoundingClientRect();
+        const N = n.getBoundingClientRect();
+        if (n.scrollWidth > n.clientWidth + 1 || T.right > N.right + 1 || T.left < N.left - 1) problems.push(`${label}: the name "${n.textContent}" is cut off`);
+        const lh = parseFloat(getComputedStyle(n).lineHeight) || parseFloat(getComputedStyle(n).fontSize) * 1.2;
+        const lines = Math.round(range.getClientRects().length ? new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size : N.height / lh);
+        if (lines > 2) problems.push(`${label}: the name "${n.textContent}" takes ${lines} lines`);
+        if ((n.textContent ?? "").includes("…")) problems.push(`${label}: the name has an ellipsis`);
+        const px = parseFloat(getComputedStyle(n).fontSize);
+        const floor = 12;
+        if (px < floor - 0.01) problems.push(`${label}: the name is ${px.toFixed(1)} px (at least ${floor})`);
+        const box = el.getBoundingClientRect();
+        if (!el.classList.contains("jzcard") && (N.right > box.right + 1 || T.right > box.right + 1)) problems.push(`${label}: the name runs past its row`);
+      }
       if (!el.classList.contains("jzcard")) continue;
       if (getComputedStyle(el).overflow !== "hidden") problems.push(`${label}: the card is not clipped to its own bounds`);
       // The art's window and crop.
@@ -125,7 +153,8 @@ async function measure(page: import("playwright").Page): Promise<Measured> {
         // A guest's initial is a one-letter mark sized to its disc (46 %, as PlayerBadge), not a line of text.
         if (part.textContent?.trim() && !part.classList.contains("jzcard-initial")) {
           const px = parseFloat(getComputedStyle(part).fontSize);
-          const floor = isName ? 13 : part.classList.contains("jzcard-number") || part.classList.contains("jzcard-con-game") ? 11 : 12;
+          // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the name's floor 12 px (13 before; a two-line name and the full card's go to 12).
+          const floor = isName ? 12 : part.classList.contains("jzcard-number") || part.classList.contains("jzcard-con-game") ? 11 : 12;
           if (px < floor - 0.01) problems.push(`${label}: ${part.className.split(" ")[0]} is ${px.toFixed(1)} px (at least ${floor})`);
         }
         if (!isName && part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).overflow !== "visible") problems.push(`${label}: ${part.className.split(" ")[0]} is cut off`);
@@ -185,16 +214,17 @@ try {
   if (PART === 1) check(readFileSync(WINDOWS_FILE, "utf8") === windowsSource(windows), "frameWindows.data.ts is out of date: run bun scripts/card-frame-windows.ts");
   const windowArt = Object.fromEntries(Object.entries(windows).map(([k, v]) => [k, v.art]));
 
-  const pages: [string, string][] = [...FRAME_IDS.map((f) => [f, framePage(f)] as [string, string]), ["every player kind", kindsPage()]].filter((_, i) => i % PARTS === PART - 1);
+  const pages: [string, CardSpec[]][] = [...FRAME_IDS.map((f) => [f, framePage(f)] as [string, CardSpec[]]), ["every player kind", kindsPage()] as [string, CardSpec[]]].filter((_, i) => i % PARTS === PART - 1);
   for (const motion of ["reduce", "no-preference"] as const) {
     await page.emulateMedia({ reducedMotion: motion });
     for (const [name, body] of pages) {
       if (motion === "no-preference" && name === "every player kind") continue;
-      server.setPage(harnessPage(body, { extraCss: PAGE_CSS }));
+      // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the cards are mounted in the browser (clientPage), so FitName measures as in the app.
+      server.setPage(clientPage(body, { extraCss: PAGE_CSS, rootClass: "grid" }));
       await page.goto(`${server.url}/`);
       await page.evaluate((w) => ((window as unknown as { __windows: unknown }).__windows = w), windowArt);
+      await page.waitForSelector("html[data-ready]", { timeout: 60_000 });
       await page.waitForLoadState("networkidle");
-      await page.evaluate(() => document.fonts.ready);
       const m = await measure(page);
       // 2, 3, 5.
       if (motion === "reduce") for (const p of m.problems) check(false, `${name}: ${p}`);
