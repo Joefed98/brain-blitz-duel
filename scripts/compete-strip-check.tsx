@@ -106,7 +106,7 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
   const live = byId.get(ARENA_LIVE.id)!;
   check(live.live && live.when === null && live.ends === "Ends 3:18 pm" && live.sub === "Mixed, free", `a live card: no time line, "Ends 3:18 pm", its pick and entry (${JSON.stringify(live)})`);
   const sa = byId.get(SCORE_ATTACK.id)!;
-  check(sa.live && sa.sub.endsWith("50 coins"), `a live Score Attack: its coin entry (${sa.sub})`);
+  check(sa.live && sa.sub.endsWith("50 coins") && sa.ends === "Ends at midnight", `a live Score Attack: its coin entry, "Ends at midnight" (${sa.sub} | ${sa.ends})`);
   const evening = byId.get(ARENA_EVENING.id)!;
   check(!evening.live && evening.when === "8:00 pm" && evening.sub === "Mixed, free", `tonight's Arena: "8:00 pm" in UK time (${JSON.stringify(evening)})`);
   const tomorrow = byId.get(ARENA_TOMORROW.id)!;

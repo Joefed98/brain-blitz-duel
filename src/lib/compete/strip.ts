@@ -27,7 +27,7 @@ export interface StripItem {
   title: string;
   /** "Mixed, free" / "Strategy, 50 coins"; a coming event on a later day leads with its time ("7:00 pm, Logic, 150 coins"). */
   sub: string;
-  /** A live event's close: "Ends 1:45 pm" (null on a coming card). */
+  /** A live event's close: "Ends 1:45 pm" or "Ends at midnight" (null on a coming card). */
   ends: string | null;
 }
 
@@ -59,11 +59,17 @@ const FULL_DAY: Record<string, string> = {
   Sun: "Sunday",
 };
 
+/** A live event's close: "Ends 3:18 pm", or "Ends at midnight" (the day's Score Attack). */
+export function endsLine(ms: number): string {
+  const time = ukTime(ms);
+  return time === "12:00 am" ? "Ends at midnight" : `Ends ${time}`;
+}
+
 /** One event as a strip card. */
 export function stripItem(ev: TournamentEventView, now: number): StripItem {
   const lower = (s: string) => (s === "Free" ? "free" : s);
   const pickEntry = `${ev.pickLabel}, ${lower(entryText(ev))}`;
-  if (ev.status === "live") return { id: ev.id, live: true, when: null, title: ev.title, sub: pickEntry, ends: `Ends ${ukTime(ev.endsAt)}` };
+  if (ev.status === "live") return { id: ev.id, live: true, when: null, title: ev.title, sub: pickEntry, ends: endsLine(ev.endsAt) };
   const allDay = ev.kind === "score_attack";
   const day = dayWord(ev.startsAt, now);
   if (day === "Today") return { id: ev.id, live: false, when: allDay ? "All day" : ukTime(ev.startsAt), title: ev.title, sub: pickEntry, ends: null };
