@@ -33,6 +33,8 @@ import { SPOT_BONUS_SCALE, SPOT_DEPTH_REV } from "@/lib/duel/depth/doubleTake";
 import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScenes, type SpotTheme } from "@/lib/duel/attentionRev";
 import { reefLabel } from "./doubleTakeReef";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const COLOURS: Record<Exclude<StroopColour, "YELLOW">, string> = {
   RED: "var(--sweet-red)", BLUE: "var(--sweet-blue)", GREEN: "var(--sweet-green)",
@@ -662,6 +664,38 @@ const DT_PANEL_VIEWS = [
   { id: "bottom", label: "Bottom picture" },
 ] as const;
 
+/**
+ * Stage 12's shared finish: the differences found ("5 of 12 found"), the reveal's own count; on the public half (no
+ * stored differences) the stage's own count from the two panels.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "spotdiff") return null;
+  const scenes = spotScenes(puzzle);
+  const twoPictures = scenes.length > 1;
+  const tapsByScene = twoPictures
+    ? parseSpotTaps(answer, scenes.length)
+    : [
+        answer
+          .split(",")
+          .map((v) => Number.parseInt(v, 10))
+          .filter((v) => Number.isFinite(v)),
+      ];
+  if (puzzle.differences) {
+    const found = puzzle.differences.filter((d) => d.cells.some((cell) => (tapsByScene[d.scene ?? 0] ?? []).includes(cell))).length;
+    return count(found, twoPictures ? puzzle.differences.length : SPOT_DIFFERENCES, "differences");
+  }
+  const perPicture = spotPerPicture(puzzle);
+  let found = 0;
+  let total = 0;
+  scenes.forEach((sc, i) => {
+    const groups = differenceGroups(sc.top, sc.bottom);
+    const taps = tapsByScene[i] ?? [];
+    total += Math.min(perPicture, groups.length) || perPicture;
+    found += groups.filter((g) => g.some((cell) => taps.includes(cell))).length;
+  });
+  return count(found, total, "differences");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return puzzle.type === "spotdiff" ? <SpotReveal puzzle={puzzle} myAnswer={myAnswer} /> : null;
 }
@@ -973,4 +1007,5 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

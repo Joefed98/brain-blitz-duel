@@ -29,6 +29,7 @@ import {
   NUMHUNT_TIME_MS,
   type HuntSpot,
   type NumberHuntPuzzleData,
+  type PuzzleData,
 } from "@/lib/duel/types";
 
 import { fireAscendFinish } from "@/components/puzzles/numberHuntFx";
@@ -45,6 +46,7 @@ import { ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
 import type { AscendLevel } from "@/lib/levels/speedLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** Reference size of the puzzle area on a 390px-wide phone, used for spacing. */
 const AREA_W = 340;
@@ -573,6 +575,13 @@ function storedFlow(extra: Record<string, unknown> | null | undefined): { flow: 
   return d && typeof d["flow"] === "number" && typeof d["bestFlow"] === "number" ? { flow: d["flow"] as number, best: d["bestFlow"] as number } : null;
 }
 
+/** Stage 12's shared finish: the numbers reached in order ("12 of 24 numbers"), the reveal's Reached figure. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "numhunt") return null;
+  const run = usesTapLog(puzzle) ? loggedRun(puzzle, answer) : parseRun(answer);
+  return count(run.reached, puzzle.spots.length, "numbers");
+}
+
 function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "numhunt") return null;
   const flow = usesAscendDepth(puzzle) ? storedFlow(myExtra) : null;
@@ -742,4 +751,5 @@ export const numberHuntPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
