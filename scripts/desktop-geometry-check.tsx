@@ -13,7 +13,8 @@
  *    at most 760px wide and 1100px tall (560 × 1000 before 31 Oct 2026), centred across the space beside
  *    the rail and vertically, with its board and every control inside it and on screen, or the page scrolls;
  *  - an arcade live round (Breaker, Coral Pop, Tilt, Gemstone, Fission, Orbit; Breaker, Tilt and Gemstone at DPR 1 and 2) is not a column
- *    centred beside the rail, at most its desktop mode's width (desktopModes.ts: `tall` 640px, `wide` 960px,
+ *    centred beside the rail, at most its desktop mode's width (desktopModes.ts: `tall` 640px, 960px for a `wideColumn` game such as Tilt
+ *    (Changed with Joe's approval, 3 Dec 2026), `wide` 960px,
  *    `rotate` 1000px; 640 × 1120 before 31 Oct 2026) and the screen's height; its header not the game frame's 60px with its 48px timer ring
  *    and 15px seconds (Polish 2, 24 Oct 2026; 56px, 28px and 24px before), the timer not centred; its world not the game's phone shape (within 2px), not the
  *    largest uniform fit of its box (within 2px: an even whole-pixel width), not on whole CSS pixels, or its canvas backing
@@ -80,6 +81,8 @@ const ARENA_PANEL = 320;
 const PUZZLE_MAX_H = 1100;
 /** An arcade column's width by desktop mode (desktop-layout.css); no height cap but the screen's. */
 const ARCADE_MAX_W = { tall: 640, wide: 960, rotate: 1000 } as const;
+/** Changed with Joe's approval, 3 Dec 2026 (Tilt bigger on a computer): a `wideColumn` game (desktopModes.ts, Tilt) has a 960px column, every other game its mode's width. */
+const arcadeMaxW = (type: string | undefined, mode: keyof typeof ARCADE_MAX_W) => (type && DESKTOP_MODES[type].wideColumn ? 960 : ARCADE_MAX_W[mode]);
 const PUZZLES: PuzzleType[] = ["sudoku", "codeword", "wordsmith", "maze"];
 const ARCADE: PuzzleType[] = ["breaker", "bubble", "tilt", "matchup", "burst", "orbit"];
 /** Also drawn at DPR 2 (a high-DPI laptop screen). */
@@ -272,7 +275,7 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   const right = m.innerW - (m.arenaPanel ? m.arenaPanel.w : ARENA_PANEL);
   const left = RAIL_COMPACT + (m.arenaPanelLeft ? m.arenaPanelLeft.w : 0); // Changed with Joe's approval, 22 Nov 2026 (K18)
   const space = right - left;
-  const maxW = arcade ? ARCADE_MAX_W[mode] : puzzleMaxW(m.innerH);
+  const maxW = arcade ? arcadeMaxW(type, mode) : puzzleMaxW(m.innerH); // Changed with Joe's approval, 3 Dec 2026
   const maxH = arcade ? m.innerH : PUZZLE_MAX_H;
   if (m.arcade !== arcade) problems.push(`arcade play screen ${m.arcade}, expected ${arcade}`);
   if (m.column.w > maxW + 0.5) problems.push(`column ${m.column.w.toFixed(1)}px wide (max ${maxW})`);
@@ -296,7 +299,7 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   if (m.header) problems.push("a header drawn in the arena (the panel carries it; no doubled timer)");
   // Changed with Joe's approval, 22 Nov 2026 (K18): an arcade round outside a room has the Cabinet's left panel once it is on.
   // Changed with Joe's approval, 22 Nov 2026 (K18): the Cabinet wherever it draws the world no smaller, and never where it would.
-  const roomForLeft = m.worldW > 0 && m.innerW - RAIL_COMPACT - ARENA_PANEL - 280 >= Math.min(ARCADE_MAX_W[mode], m.innerW - RAIL_COMPACT - ARENA_PANEL, (m.innerH * m.worldW) / m.worldH);
+  const roomForLeft = m.worldW > 0 && m.innerW - RAIL_COMPACT - ARENA_PANEL - 280 >= Math.min(arcadeMaxW(type, mode), m.innerW - RAIL_COMPACT - ARENA_PANEL, (m.innerH * m.worldW) / m.worldH);
   if (arcade && ARENA_CABINET_LEFT && mode !== "rotate" && roomForLeft && !m.arenaPanelLeft) problems.push("no Cabinet left panel on an arcade round outside a room");
   if (arcade && m.arenaPanelLeft && !roomForLeft) problems.push("the Cabinet's left panel where it would draw the world smaller");
   // Changed with Joe's approval, 22 Nov 2026 (K18): the timer is in the Cabinet's left panel where there is one, else the arena panel.

@@ -1,12 +1,14 @@
 /**
  * Home's reads (phase 2 step 3, 14 Nov 2026), each once per app open and shared by the sections that show it:
- * today's Daily play counts (dailyPlayedTodayFn) and an account's friends (B1's overview). Read only.
+ * today's Daily play counts (dailyPlayedTodayFn), an account's friends (B1's overview) and whether today's Featured
+ * game is played (featuredTodayFn, stage 10). Read only.
  */
 import { useEffect, useState } from "react";
 
 import type { Overview, OverviewFriend } from "@/lib/data/friends.server";
 import { friendsApi } from "@/lib/friends/friendsApi";
 import type { DailyPlayedToday } from "./dailyCounts.functions";
+import type { FeaturedToday } from "./todayThree";
 
 let counts: DailyPlayedToday | null = null;
 let countsLoading: Promise<DailyPlayedToday | null> | null = null;
@@ -69,4 +71,31 @@ export function friendsByRecent(friends: readonly OverviewFriend[]): OverviewFri
     (a, b) =>
       (STATUS_RANK[a.status.kind] ?? 4) - (STATUS_RANK[b.status.kind] ?? 4) || seen(b) - seen(a) || a.username.localeCompare(b.username),
   );
+}
+
+let featured: FeaturedToday | null = null;
+
+/**
+ * Whether the player has played today's Featured game (stage 10 PR 10.1): asked on each Home visit, so coming back
+ * from a round ticks the card; the last answer draws the first frame. Null until answered (no tick).
+ */
+export function useFeaturedToday(): FeaturedToday | null {
+  const [state, setState] = useState<FeaturedToday | null>(featured);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const { featuredTodayFn } = await import("./featuredToday.functions");
+        const answer = (await featuredTodayFn()) as FeaturedToday | null;
+        featured = answer && typeof answer === "object" && typeof answer.played === "boolean" ? answer : null;
+      } catch {
+        // Offline or not signed in yet: no tick, nothing else changes.
+      }
+      if (live) setState(featured);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  return state;
 }
