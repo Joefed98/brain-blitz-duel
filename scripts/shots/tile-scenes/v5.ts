@@ -29,13 +29,18 @@ export const CAT_GLOW: Record<string, string> = {
   logic: "radial-gradient(70% 60% at 50% 40%, #3FF0D2 0%, #12B89C 34%, #076A5C 68%, #022E29 100%)",
 };
 
-/** The v5 tiles: every active game in a puzzle category (T1). The arcade games keep today's tiles until T2. */
+/** The v5 tiles: every active game (T1 the puzzles, T2 the arcade games). */
 export function isV5(type: string): boolean {
-  return puzzleDef(type as PuzzleType).category !== "arcade" && !isRetired(type as PuzzleType);
+  return !isRetired(type as PuzzleType);
 }
 
-/** Games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as arcade and sports games do. */
+/** Puzzle games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as every arcade game does. */
 export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot"]);
+
+/** The field: the game's own world (every arcade game, and OWN_WORLD) or its category's lit field. */
+export function ownWorld(type: string): boolean {
+  return OWN_WORLD.has(type) || puzzleDef(type as PuzzleType).category === "arcade";
+}
 
 /**
  * The art's area on the tile (tile px; Joe's choice C, 4 Dec 2026): whole pieces from `CONTENT_TOP` down, the last row
@@ -70,6 +75,8 @@ export interface Lift {
   cut?: number;
   /** The scene cut off above this row (scene px): ends the row above a window that starts mid-scene. */
   cutTop?: number;
+  /** A slight turn of the scene about the art's centre (degrees; v5 note 4: Cue Ball at an angle). */
+  rotate?: number;
 }
 
 /**
@@ -151,6 +158,44 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   fences: { top: 6, bottom: 64, cut: 68 },
   fillomino: { top: 4, bottom: 58, cut: 52 },
   bridges: { top: 2, zoom: 1.04 },
+  // Arcade (T2): each on its own world (backgrounds.ts); a scene drawn from its own top edge starts at top 4 (zoom 1), so
+  // nothing shows a strip above it. Pictures may sit behind the band; card indices, ball numbers
+  // and the like end by CONTENT_END.
+  hover: { top: 4, zoom: 1 },
+  // High Rise: warmly lit, not blazing (v5 note 3): a gentler grade.
+  skyline: { top: 4, zoom: 1, grade: "saturate(1.08) contrast(1.04)" },
+  matchup: { top: 4, zoom: 1 },
+  // Breaker: the game's own brick rows (RAINBOW, v5 note 2), drawn by its renderer.
+  breaker: { top: 8, zoom: 1.1 },
+  pinball: { top: 8, zoom: 1 },
+  mahjong: { top: 4, zoom: 1 },
+  homerun: { top: 4, zoom: 1 },
+  freekick: { top: 4, zoom: 1 },
+  racing: { top: 38, zoom: 1.05 },
+  freecell: { top: 2, bottom: 78, cut: 82 },
+  tripeaks: { top: 2, bottom: 56, cut: 55 },
+  fivehands: { top: 0, bottom: 52, cut: 51 },
+  pyramid: { top: 4, bottom: 60, cut: 60 },
+  minigolf: { top: 4, zoom: 1 },
+  // Cue Ball: a slight angle and more drama (v5 note 4).
+  pool: { top: 4, zoom: 0.92, rotate: -5 },
+  curling: { top: 4, zoom: 1 },
+  blockfall: { top: 4, zoom: 1 },
+  rally: { top: 4, zoom: 1 },
+  bubble: { top: 4, zoom: 1 },
+  beat: { top: 4, zoom: 1 },
+  snake: { top: 6, zoom: 1 },
+  cross: { top: 20, zoom: 1 },
+  ricochet: { top: 4, zoom: 1 },
+  wavefront: { top: 4, zoom: 1 },
+  bastion: { top: 10, zoom: 1 },
+  flip: { top: 14, zoom: 1.1 },
+  inkbridge: { top: 10, zoom: 1 },
+  burst: { top: 4, zoom: 1 },
+  orbit: { top: 4, zoom: 1 },
+  swing: { top: 4, zoom: 1 },
+  tilt: { top: 4, zoom: 1 },
+  balltrack: { top: 4, zoom: 1 },
 };
 
 export function liftOf(type: string): Lift {
@@ -170,7 +215,9 @@ export function cropOf(type: string): { transform: string; zoom: number; clip: s
   const [l, r] = lift.clipX ?? [0, TILE];
   const b = lift.cut === undefined ? -80 : TILE - lift.cut;
   const t = lift.cutTop === undefined ? -80 : lift.cutTop;
-  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(${t}px ${TILE - r}px ${b}px ${l}px)` };
+  const cy = lift.top + CONTENT_H / 2 / zoom;
+  const turn = lift.rotate && !raw ? ` translate(${cx}px, ${cy.toFixed(2)}px) rotate(${lift.rotate}deg) translate(${-cx}px, ${(-cy).toFixed(2)}px)` : "";
+  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})${turn}`, zoom, clip: `inset(${t}px ${TILE - r}px ${b}px ${l}px)` };
 }
 
 /** The spotlight: x, y and radius (tile px), on the art's area. */
