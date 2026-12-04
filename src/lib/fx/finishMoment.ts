@@ -80,6 +80,12 @@ function regionRect(): { left: number; top: number; width: number; height: numbe
  * The easing on each step between keyframes, never on the whole run: an easing given in the timing bends the run's
  * clock, so a hold "from 26 % to 80 %" would start fading a third of the way through (the first cut looked washed out).
  */
+/** The words under the ring: the unit as the count reads it, with the game's verb after it ("steps defused"). */
+function ringUnit(a: Extract<Achieved, { done: number }>): string {
+  const unit = a.of === 1 ? (a.one ?? a.unit.replace(/s$/, "")) : a.unit;
+  return a.verb ? `${unit} ${a.verb.toLowerCase()}` : unit;
+}
+
 export function eachEased(frames: Keyframe[], easing = "ease-out"): Keyframe[] {
   return frames.map((f) => ({ easing, ...f }));
 }
@@ -275,7 +281,8 @@ export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions):
       textShadow: `0 0 14px color-mix(in srgb, ${colour} 80%, transparent), 0 2px 0 var(--jz-scrim)`,
       maxWidth: "100%",
     },
-    achieved ? (isCount(achieved) ? achievedText(achieved) : achieved.text) : FINISH_LABELS[kind],
+    // Under the ring the count is already drawn, so the line names what was counted ("pairs", "steps defused").
+    achieved ? (isCount(achieved) ? (achieved.of !== null ? ringUnit(achieved) : achievedText(achieved)) : achieved.text) : FINISH_LABELS[kind],
   );
   line.dataset["finishLine"] = "";
   column.appendChild(line);

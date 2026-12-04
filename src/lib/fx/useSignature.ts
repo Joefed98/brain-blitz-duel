@@ -37,7 +37,8 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
       playFinishMoment({
         type: verdict.type,
         achieved: latestFinishFigure(verdict.type),
-        kind: verdict.msRemaining <= 0 && !RUN_ENDS_ITSELF.has(verdict.type) ? "timeout" : "run",
+        // A stage that sends its own draft as the clock runs out arrives a beat early: still the buzzer.
+        kind: verdict.msRemaining < 1000 && !RUN_ENDS_ITSELF.has(verdict.type) ? "timeout" : "run",
       });
       return;
     }
