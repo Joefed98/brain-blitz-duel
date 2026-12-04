@@ -23,11 +23,11 @@ import { roundMargins } from "@/lib/results/margins";
 import { useGameFxOnce } from "@/components/fx/GameFx";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
 import { Medal } from "./Medal";
-import { useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
+import { RoomPlate, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
 import { useScrollMore } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { Button, Icon } from "@/design/components";
-import { NameplateStrip, nameplateOpens } from "@/design/identity";
+import { nameplateOpens } from "@/design/identity";
 
 interface RoundResultsTableProps {
   /** The round and its game, shown as chips ("Round 3", "Gemstone"). */
@@ -142,10 +142,10 @@ export function RoundResultsTable({
                 <span className="min-w-0 self-center">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                         {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
                         <span className="room-player">
-                          <NameplateStrip player={plateOf(row.slot, row.name, look)} />
+                          <RoomPlate player={plateOf(row.slot, row.name, look)} />
                         </span>
                         {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                         {row.status === "inactive" ? <LeftTag /> : null}

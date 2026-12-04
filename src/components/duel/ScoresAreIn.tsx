@@ -1,13 +1,12 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { MetaChips } from "@/components/app/MetaChips";
-import { NameplateStrip } from "@/design/identity";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
 
 import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
 import { LeftTag } from "./LeftTag";
 import { RoomFooter } from "./RoomFooter";
-import { useRoomNameplate } from "./RoomPlayer";
+import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import { isCompactRoom, youStyle } from "./Standings";
 
 import "@/components/results/results.css";
@@ -59,9 +58,9 @@ export function ScoresAreIn({
               className={`rs-row scores-in-row grid ${compact ? "min-h-[44px] py-1" : "min-h-[52px] py-1.5"} grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 pl-3.5 pr-3`} /* design-lint-ignore: the round results rows' own values */
             >
               <span className="flex min-w-0 flex-col">
-                <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span className="room-player">
-                    <NameplateStrip player={plateOf(row.slot, row.name, look)} />
+                    <RoomPlate player={plateOf(row.slot, row.name, look)} />
                   </span>
                   {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                   {row.status === "inactive" ? <LeftTag /> : null}

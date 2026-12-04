@@ -5,6 +5,8 @@ import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
 
+import { FitName } from "@/design/identity/card/FitName";
+
 import { PlayerBadge } from "./PlayerBadge";
 
 export interface ChartPlayer {
@@ -215,11 +217,12 @@ export function ArcadeScoreChart({ players, type }: { players: ChartPlayer[]; ty
               );
               const text = (
                 // Each name on a pill in the player's own colour (Polish batch R), the text still #F3F1EC.
+                // Never cut (stage 6 PR 7, Joe 4 Dec 2026): the name shrinks, then takes two lines inside the 30 px lane.
                 <span
-                  className={`min-w-0 truncate rounded-full px-1.5 py-0.5 text-[13px] leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
+                  className={`flex min-w-0 rounded-md px-1.5 py-0.5 jz-text-caption leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
                   style={{ ...textStyle, background: `color-mix(in srgb, ${colourOf(p)} 32%, #17171B)`, boxShadow: `inset 0 0 0 1px ${colourOf(p)}`, maxWidth: CHART_NAME_MAX + 8 }}
                 >
-                  {p.isMe ? "You" : p.name}
+                  <FitName text={p.isMe ? "You" : p.name} min={12} maxHeight={CHART_LANE - 6} className="min-w-0" />
                 </span>
               );
               return (

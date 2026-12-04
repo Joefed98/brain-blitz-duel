@@ -28,8 +28,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomFooter, RoomMenu } from "./RoomFooter";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ReportSheet } from "./ReportSheet";
-import { useRoomNameplate } from "./RoomPlayer";
-import { NameplateStrip } from "@/design/identity";
+import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Icon, Panel } from "@/design/components";
@@ -363,7 +362,7 @@ export function RoomLobby({
               <>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="rs-name rs-plate">
-                    <NameplateStrip player={plateOf(player.player_slot, player.display_name, look)} />
+                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} />
                   </span>
                   {sub ? (
                     <span className="rs-sub truncate jz-text-caption leading-tight" data-host-label={isHostRow && !isMe ? "" : undefined}>

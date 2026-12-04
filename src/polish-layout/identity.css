@@ -521,6 +521,13 @@ button.cz-gem {
   gap: var(--jz-space-12);
   padding-bottom: var(--jz-space-16);
 }
+.room-card-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding-bottom: var(--jz-space-16);
+}
 .nameplate-sheet-line {
   margin: 0;
   color: var(--jz-text-2);
@@ -536,14 +543,18 @@ button.cz-gem {
 .room-player {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 128px;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--jz-space-8);
+  gap: var(--jz-space-4) var(--jz-space-8);
 }
+/* Stage 6 PR 7: the chip keeps at least 128 px for the name (two lines of a 16-character name); a tag beside it ("Round
+   won", "(you)", "Left") wraps under it when the row is short of room. */
 .room-player > .nameplate,
+.room-player > .jzcard-chip,
 .room-player-open {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 128px;
 }
 .room-player-open {
   display: flex;
@@ -592,7 +603,8 @@ button.cz-gem {
   height: 30px !important;
   flex-basis: 30px;
 }
-/* The room podium's full cards (RoomPlayer PodiumCards): 1st across the width, 2nd and 3rd side by side. */
+/* The room podium's cards (RoomPlayer PodiumCards; stage 6 PR 7): 1st a 96 px mini card across the middle, 2nd and 3rd
+   (and the two-player final's pair) 56 px mini cards side by side; each card keeps its own width. */
 .room-podium-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -604,19 +616,15 @@ button.cz-gem {
 .room-podium-card {
   min-width: 0;
 }
+.room-podium-card {
+  display: flex;
+  justify-content: center;
+}
 .room-podium-card[data-podium-card="1"] {
   grid-column: 1 / -1;
-  justify-self: center;
-  /* A card's own proportions at most twice its natural width, so a wide screen never draws it huge. */
-  width: min(100%, 360px);
-}
-.room-podium-cards:not([data-pair]) .room-podium-card:not([data-podium-card="1"]) {
-  justify-self: center;
-  width: min(100%, 260px);
 }
 .room-podium-open {
   display: block;
-  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -625,11 +633,6 @@ button.cz-gem {
 }
 .room-podium-plain {
   display: flex;
-  min-height: 56px;
-  align-items: center;
-  padding: var(--jz-space-8) var(--jz-space-12);
-  border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
 }
 .room-podium-cards[data-pair] .room-podium-card[data-podium-card="1"] {
   grid-column: auto;

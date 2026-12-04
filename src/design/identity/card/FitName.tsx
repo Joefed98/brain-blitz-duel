@@ -1,0 +1,130 @@
+/**
+ * A player's name that is never cut (Joe, 4 Dec 2026: no "…" anywhere; names up to 16 characters shrink or take two
+ * lines). Measured before the first paint: the name at its stylesheet size if it fits on one line; else the size that
+ * fits, down to `min`; else, where `twoLines`, two lines (broken anywhere, a username has no spaces) at the largest
+ * size two lines hold, never under `twoLineMin`. `onLines` tells the card how many lines the name took, so a mini
+ * card can drop a line under it to make room.
+ */
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export function FitName({
+  text,
+  min = 13,
+  twoLines = true,
+  twoLineMin = 12,
+  maxHeight,
+  className,
+  style,
+  onLines,
+  ...rest
+}: {
+  text: string;
+  /** The smallest one-line size, px. */
+  min?: number | undefined;
+  /** Whether the name may take two lines (else it only shrinks). */
+  twoLines?: boolean | undefined;
+  /** The smallest two-line size, px. */
+  twoLineMin?: number | undefined;
+  /** The height two lines may take, px (a mini card's row); none: no limit. */
+  maxHeight?: number | undefined;
+  className?: string | undefined;
+  style?: CSSProperties | undefined;
+  /** 3 means the name does not fit even on two lines at `twoLineMin`: the card makes more room (a mini card drops its avatar). */
+  onLines?: ((lines: 1 | 2 | 3) => void) | undefined;
+} & Record<`data-${string}`, string | undefined>) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const linesRef = useRef<1 | 2 | 3>(1);
+  const report = useRef(onLines);
+  report.current = onLines;
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    const win = el?.ownerDocument.defaultView;
+    if (!el || !win) return;
+    const textWidth = () => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().width;
+    };
+    const room = () => el.getBoundingClientRect().width - 1;
+    const fits = () => textWidth() <= room();
+    const setLines = (n: 1 | 2 | 3) => {
+      if (n >= 2) el.setAttribute("data-name-lines", "2");
+      else el.removeAttribute("data-name-lines");
+      // Two lines are allowed for a name (Joe, 4 Dec 2026): no-wrap-check passes them (data-wrap-ok); three never are.
+      if (n === 2) el.setAttribute("data-wrap-ok", "");
+      else el.removeAttribute("data-wrap-ok");
+      if (linesRef.current !== n) {
+        linesRef.current = n;
+        report.current?.(n);
+      }
+    };
+    const fit = () => {
+      el.style.fontSize = "";
+      el.removeAttribute("data-name-lines");
+      el.removeAttribute("data-wrap-ok");
+      const base = parseFloat(win.getComputedStyle(el).fontSize) || 16;
+      if (room() <= 0 || fits()) return setLines(1);
+      let size = Math.floor(((base * room()) / textWidth()) * 4) / 4;
+      if (size >= min) {
+        el.style.fontSize = `${size}px`;
+        while (!fits() && size > min) {
+          size -= 0.25;
+          el.style.fontSize = `${size}px`;
+        }
+        if (fits()) return setLines(1);
+      }
+      if (!twoLines) {
+        el.style.fontSize = `${min}px`;
+        return setLines(1);
+      }
+      // A name over 16 characters (none the app accepts today: usernames and guest names stop at 16; only older stored
+      // names and check fixtures) may go to 10 px rather than take a third line.
+      const floor = Array.from(text).length > 16 ? Math.min(twoLineMin, 10) : twoLineMin;
+      // Two lines: the text's one-line width at the base size, halved, against the room (a little spare for the break).
+      el.style.fontSize = "";
+      const wide = textWidth();
+      size = Math.min(base, Math.floor(((base * room() * 2 * 0.92) / wide) * 4) / 4);
+      el.setAttribute("data-name-lines", "2");
+      // Two lines at line-height 1 (card.css) must fit the height the card gives them.
+      if (maxHeight) size = Math.min(size, Math.floor((maxHeight / 2) * 4) / 4);
+      size = Math.max(floor, size);
+      el.style.fontSize = `${size}px`;
+      const over = () => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 2 || el.scrollWidth > el.clientWidth + 1;
+      };
+      // Where the break leaves a third line, step down to the floor before giving up.
+      while (over() && size > floor) {
+        size = Math.max(floor, size - 0.5);
+        el.style.fontSize = `${size}px`;
+      }
+      setLines(over() ? 3 : 2);
+    };
+    fit();
+    let width = el.parentElement?.clientWidth ?? 0;
+    let frame = 0;
+    const observer = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(() => {
+      const w = el.parentElement?.clientWidth ?? 0;
+      if (w === width) return;
+      width = w;
+      win.cancelAnimationFrame(frame);
+      frame = win.requestAnimationFrame(fit);
+    }) : null;
+    if (observer && el.parentElement) observer.observe(el.parentElement);
+    let live = true;
+    void el.ownerDocument.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      observer?.disconnect();
+      if (frame) win.cancelAnimationFrame(frame);
+    };
+  }, [text, min, twoLines, twoLineMin, maxHeight]);
+  return (
+    <span ref={ref} className={`jzcard-fit${className ? ` ${className}` : ""}`} style={style} {...rest}>
+      {text}
+    </span>
+  );
+}

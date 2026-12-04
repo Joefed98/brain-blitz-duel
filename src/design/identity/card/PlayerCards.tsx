@@ -15,11 +15,15 @@
  * Until PR 2 the mini card draws today's frame drawings and the full card a stand-in rule in the frame's metal; until
  * PR 3 the card arts are today's (cropped) and the pins today's renders in the frame's metal tint.
  */
-import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+
+import { PlayerIconSvg } from "@/components/duel/playerIcons";
+import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
 
 import { badgeRender, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
 
 import { avatarKey, avatarMarkup, DEFAULT_AVATAR } from "../avatars";
+import { FitName } from "./FitName";
 import { CARD_ARTS, FRAMES, NAME_COLOURS } from "../liveArt";
 import { DEFAULT_CARD_ART, DEFAULT_FRAME, ensureCardStyles, fill, knownLook, playerNumberLabel, type CardLook } from "../PlayerCard";
 import {
@@ -51,14 +55,16 @@ export interface CardPlayer {
   title?: string | null;
   /** The signature line: the mastery title (PR 5 supplies it); never a score. */
   signature?: string | null;
-  /** The rated tier and rating once placed. */
-  rank?: { tier: string; rating: number } | null;
+  /** The rated tier and, where known, the rating (a room's seat card carries the tier alone). */
+  rank?: { tier: string; rating?: number | null } | null;
   /** The showcase: up to three badge slugs. */
   pins?: readonly string[];
   /** The signature game's constellation. */
   constellation?: { game: string; marks: Constellation } | null;
   /** A guest's room colour index (the --jz-player-N swatch). */
   guestColour?: number;
+  /** A guest's room icon (drawn in place of their initial), as the room's badge draws it. */
+  guestIcon?: string | null;
 }
 
 const NONE: readonly string[] = [];
@@ -109,10 +115,11 @@ function Ring({ html, size }: { html: { __html: string }; size: string }) {
   );
 }
 
-function Initial({ name, colour, size }: { name: string; colour: number; size: string }) {
+function Initial({ name, colour, icon, size }: { name: string; colour: number; icon?: string | null | undefined; size: string }) {
   return (
-    <span className="jzcard-initial" style={{ width: size, height: size, fontSize: `calc(${size} * 0.46)`, ["--jzcard-swatch" as string]: `var(--jz-player-${Math.max(0, Math.min(31, colour))})` }} data-card-initial="">
-      {(Array.from(name.trim())[0] ?? "?").toLocaleUpperCase()}
+    // data-player-badge: a guest's colour and initial (or icon), as the room badge (PlayerBadge) marks it.
+    <span className="jzcard-initial font-display" style={{ width: size, height: size, fontSize: `calc(${size} * 0.46)`, ["--jzcard-swatch" as string]: `var(--jz-player-${Math.max(0, Math.min(31, colour))})` }} data-card-initial="" data-player-badge={colour}>
+      {icon ? <PlayerIconSvg icon={icon as PlayerIconId} size={24} className="jzcard-icon" /> : playerInitial(name)}
     </span>
   );
 }
@@ -129,16 +136,13 @@ function nameStyleOnCard(id: string): CSSProperties {
   return NAME_STYLE_ON_CARD[id]!;
 }
 
-function Name({ name, colour }: { name: string; colour: string | null }) {
+/** The name, never cut: FitName shrinks it and, where `twoLines`, gives it two lines. */
+function Name({ name, colour, twoLines = true, min, maxHeight, onLines }: { name: string; colour: string | null; twoLines?: boolean; min?: number | undefined; maxHeight?: number | undefined; onLines?: ((n: 1 | 2 | 3) => void) | undefined }) {
   const style = colour ? NAME_COLOURS[colour] : undefined;
   return style && colour ? (
-    <span className={`jzcard-name ${style.className}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour}>
-      {name}
-    </span>
+    <FitName text={name} twoLines={twoLines} min={min} maxHeight={maxHeight} onLines={onLines} className={`jzcard-name ${style.className}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour} />
   ) : (
-    <span className="jzcard-name" data-card-name="" data-plain="">
-      {name}
-    </span>
+    <FitName text={name} twoLines={twoLines} min={min} maxHeight={maxHeight} onLines={onLines} className="jzcard-name" data-card-name="" data-plain="" />
   );
 }
 
@@ -154,7 +158,7 @@ function Pill({ rank, playerNumber }: { rank: CardPlayer["rank"]; playerNumber: 
       {rank && label ? (
         <>
           <span className="jzcard-pill-label">{label}</span>
-          <span className="jzcard-pill-value">{ratingText(rank.rating)}</span>
+          {rank.rating != null ? <span className="jzcard-pill-value">{ratingText(rank.rating)}</span> : null}
         </>
       ) : (
         <span className="jzcard-pill-value">{playerNumber ? playerNumberLabel(playerNumber) : "Unranked"}</span>
@@ -196,7 +200,7 @@ function accessibleName(player: CardPlayer): string {
   if (player.kind === "guest") bits.push("guest");
   if (player.title) bits.push(player.title);
   if (player.signature) bits.push(player.signature);
-  if (player.rank && tierLabel(player.rank.tier)) bits.push(`${tierLabel(player.rank.tier)}, ${ratingText(player.rank.rating)}`);
+  if (player.rank && tierLabel(player.rank.tier)) bits.push(player.rank.rating != null ? `${tierLabel(player.rank.tier)}, ${ratingText(player.rank.rating)}` : tierLabel(player.rank.tier)!);
   return bits.join(", ");
 }
 
@@ -237,13 +241,13 @@ export function FullCard({ player, width = 300, className }: { player: CardPlaye
         {player.kind === "hidden" ? (
           <HiddenDisc size="calc(112 * var(--jzcard-u))" />
         ) : player.kind === "guest" ? (
-          <Initial name={player.name} colour={player.guestColour ?? 0} size="calc(112 * var(--jzcard-u))" />
+          <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size="calc(112 * var(--jzcard-u))" />
         ) : (
           <Ring html={avatarHtml} size="calc(118 * var(--jzcard-u))" />
         )}
       </span>
       <span className="jzcard-line jzcard-full-name">
-        {player.kind === "hidden" ? <span className="jzcard-name" data-card-name="">Hidden player</span> : <Name name={player.name} colour={plain ? null : known.nameColour} />}
+        {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} />}
       </span>
       {player.kind === "hidden" ? (
         <span className="jzcard-line jzcard-full-title" data-card-title="">This player’s card is private</span>
@@ -305,13 +309,25 @@ export function MiniPlayerCard({
   const { prefix, known, avatarHtml, tone } = useCardBits(player, "pm");
   const width = miniWidthFor(height);
   const u = width / MINI_W;
-  const layers = miniLayers(height, player.kind === "card" ? known.frame : "frame.plain");
+  const [nameLines, setNameLines] = useState<1 | 2>(1);
+  // A name too wide for two lines (the widest 16-character usernames on the smaller cards) takes the avatar's room;
+  // kept for this name and height, so the refit with more room can't bring the avatar back and loop.
+  const fitKey = `${player.name}|${height}`;
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const tight = tightFor === fitKey;
+  const onLines = useCallback((n: 1 | 2 | 3) => {
+    if (n === 3) setTightFor(fitKey);
+    setNameLines(n === 1 ? 1 : 2);
+  }, [fitKey]);
+  const layers = miniLayers(height, player.kind === "card" ? known.frame : "frame.plain", nameLines);
   const style = useMemo(() => ({ ["--jzcard-u" as string]: `${u}px`, ["--pc-u" as string]: `${u}px`, width: `${width}px`, height: `${height}px` }), [u, width, height]);
   const founder = playerNumberLabel(player.playerNumber ?? 0);
   const card = player.kind === "card";
   const [t, r, b, l] = frameWindow(known.frame);
   const box = useMemo(() => ({ t, r, b, l, W: MINI_W, H: MINI_H }), [t, r, b, l]);
   const [ct, cr, cb, cl] = card ? frameContent(known.frame) : [2, 18, 2, 18];
+  // The row's height, px: a two-line name never takes more.
+  const rowRoom = Math.floor(height - (ct + cb) * u);
   const rowStyle = useMemo(
     () => ({ top: `calc(${ct} * var(--jzcard-u))`, right: `calc(${cr} * var(--jzcard-u))`, bottom: `calc(${cb} * var(--jzcard-u))`, left: `calc(${cl} * var(--jzcard-u))` }),
     [ct, cr, cb, cl],
@@ -350,7 +366,7 @@ export function MiniPlayerCard({
       {card ? (
         <span className="jzcard-land-art">
           <ArtWindow artId={known.cardArt} prefix={prefix} founder={founder} box={box}>
-            <span className="jzcard-mfade" data-deep={deepFade(known.cardArt) ? "" : undefined} />
+            <span className="jzcard-mfade" data-deep={deepFade(known.cardArt) ? "" : undefined} data-small={height < 72 ? "" : undefined} />
           </ArtWindow>
           <svg className="jzcard-frame" viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={frameHtml} data-card-frame="" />
         </span>
@@ -358,17 +374,17 @@ export function MiniPlayerCard({
         <span className="jzcard-base jzcard-plain-edge" />
       )}
       <span className="jzcard-row" style={rowStyle}>
-        <span className="jzcard-land-av">
+        <span className="jzcard-land-av" hidden={tight || undefined}>
           {player.kind === "hidden" ? (
             <HiddenDisc size="calc(64 * var(--jzcard-u))" />
           ) : player.kind === "guest" ? (
-            <Initial name={player.name} colour={player.guestColour ?? 0} size="calc(64 * var(--jzcard-u))" />
+            <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size="calc(64 * var(--jzcard-u))" />
           ) : (
             <Ring html={avatarHtml} size="calc(64 * var(--jzcard-u))" />
           )}
         </span>
         <span className="jzcard-text jzcard-land-name">
-          {player.kind === "hidden" ? <span className="jzcard-name" data-card-name="">Hidden player</span> : <Name name={player.name} colour={card ? known.nameColour : null} />}
+          {player.kind === "hidden" ? <FitName text="Hidden player" maxHeight={rowRoom} onLines={onLines} className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={card ? known.nameColour : null} maxHeight={rowRoom} onLines={onLines} />}
           {player.kind === "guest" && layers.signature ? <span className="jzcard-mini-title" data-card-title="">Guest</span> : null}
           {card && layers.title && player.title ? <span className="jzcard-mini-title" data-card-title="">{player.title}</span> : null}
           {card && layers.signature && player.signature ? (
@@ -379,9 +395,9 @@ export function MiniPlayerCard({
           ) : null}
           {card && layers.pill ? <Pill rank={player.rank} playerNumber={player.playerNumber} /> : null}
         </span>
-        {card && (player.rank || pins.length) ? (
+        {card && ((player.rank && layers.emblem) || pins.length) ? (
           <span className="jzcard-mini-side jzcard-land-art">
-            {player.rank ? <Emblem tier={player.rank.tier} /> : null}
+            {player.rank && layers.emblem ? <Emblem tier={player.rank.tier} /> : null}
             {pins.length ? (
               <span className="jzcard-mini-pins" data-card-pins={pins.join(" ")}>
                 {pins.map((slug) => (
@@ -404,24 +420,29 @@ export function PlayerDisc({ player, size = 32 }: { player: CardPlayer; size?: n
   const px = `${size}px`;
   return (
     <span className="jzcard-disc" data-tone={player.kind === "card" ? tone : "neutral"} data-card-size="disc" style={{ width: px, height: px }} role="img" aria-label={accessibleName(player)}>
-      {player.kind === "hidden" ? <HiddenDisc size={px} /> : player.kind === "guest" ? <Initial name={player.name} colour={player.guestColour ?? 0} size={px} /> : <Ring html={avatarHtml} size={px} />}
+      {player.kind === "hidden" ? <HiddenDisc size={px} /> : player.kind === "guest" ? <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size={px} /> : <Ring html={avatarHtml} size={px} />}
     </span>
   );
 }
 
 /** A row's name area: the ringed avatar, the name, the tier emblem; the signature line under the name in rows of 56 px. */
-export function PlayerChip({ player, label, signature = false, size = 34 }: { player: CardPlayer; label?: string; signature?: boolean; size?: number }) {
+export function PlayerChip({ player, label, signature = false, size = 34, after }: { player: CardPlayer; label?: string | undefined; signature?: boolean; size?: number; after?: ReactNode }) {
+  const text = player.kind === "hidden" ? "Hidden player" : (label ?? player.name);
+  // A name too wide for two lines in a narrow row (the widest 16-character names in a lobby cell) takes the disc's room.
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const onLines = useCallback((n: 1 | 2 | 3) => {
+    if (n === 3) setTightFor(text);
+  }, [text]);
   return (
     <span className="jzcard-chip" data-card-size="chip" data-card-kind={player.kind}>
-      <PlayerDisc player={player} size={size} />
+      {tightFor === text ? null : <PlayerDisc player={player} size={size} />}
       <span className="jzcard-chip-text">
-        <span className="jzcard-chip-name" data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined}>
-          {player.kind === "hidden" ? "Hidden player" : (label ?? player.name)}
-        </span>
+        <FitName text={text} onLines={onLines} className="jzcard-chip-name jz-name" data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined} />
         {signature && player.kind === "card" && player.signature ? <span className="jzcard-chip-sig" data-card-signature="">{player.signature}</span> : null}
+        {player.kind === "guest" ? <span className="jzcard-guest-tag">Guest</span> : null}
       </span>
       {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} /> : null}
-      {player.kind === "guest" ? <span className="jzcard-guest-tag">Guest</span> : null}
+      {after}
     </span>
   );
 }

@@ -26,6 +26,7 @@ import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
 import { RoomFooter } from "./RoomFooter";
 import { Button } from "@/design/components";
+import { FitName } from "@/design/identity/card/FitName";
 
 interface FinalResultProps {
   outcome: Outcome;
@@ -134,7 +135,7 @@ export function FinalResult({
       {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
       {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="mb-1" /> : null}
       <p className="flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
-        <span className="jz-name truncate font-semibold">{name}</span>
+        <FitName text={name} min={12} className="jz-name min-w-0 flex-1 text-center font-semibold" />
         {you ? <span className="rs-you shrink-0">(you)</span> : null}
       </p>
       {/* Each player's total underlined in their own colour. */}
@@ -147,7 +148,7 @@ export function FinalResult({
 
   return (
     <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
-      <h1 data-names className="relative truncate text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
+      <h1 data-names className="relative break-words text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
         {headline}
       </h1>
       {celebrations}
