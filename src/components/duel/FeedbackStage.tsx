@@ -85,13 +85,20 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     useEffect(() => resetInputTypes(), []);
     // The signature beat's common finish point (arcadeFeedback) reads the game on screen.
     useEffect(() => (signature ? setSignatureGame(signature) : undefined), []);
-    // A round that ends with no draft at all (nothing touched) still has a figure: the empty answer's.
-    useEffect(() => noteFigure(""), []);
+    // A round that ends with no draft at all (nothing touched) still has a figure: the empty answer's. (The stage's own
+    // effects run first and may already have sent a draft; that one stands.)
+    useEffect(() => {
+      if (lastDraft.current === "") noteFigure("");
+    }, []);
     // Stage 12's shared finish: the figure for the answer as it stands, worked out only when a finish asks for it.
     const noteFigure = useCallback((answer: string) => {
       if (!signature || signature.arcade) return;
       const puzzle = latest.current.puzzle;
-      noteFinishFigure(signature.type, () => safeAchieved(signature.achieved, puzzle, answer));
+      noteFinishFigure(
+        signature.type,
+        () => safeAchieved(signature.achieved, puzzle, answer),
+        (sent) => safeAchieved(signature.achieved, latest.current.puzzle, sent),
+      );
     }, []);
     const draft = useCallback((answer: string) => {
       noteFigure(answer);

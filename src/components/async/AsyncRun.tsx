@@ -302,7 +302,7 @@ export function AsyncRun({
     }
     if (server < window_.timeoutAt || sender.claimed(sendKey)) return;
     // Stage 12's shared finish: "At the buzzer" over the board as the draft goes.
-    playTimeoutFinish(step.puzzle.type);
+    playTimeoutFinish(step.puzzle.type, drafts.current(stateKey));
     noteSignatureSubmit(step.puzzle.type);
     sender.send(
       sendKey,

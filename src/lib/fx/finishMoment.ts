@@ -331,14 +331,14 @@ export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions):
 
 /* --------------------------------------------------------------- the figure on screen */
 
-let figure: { type: string; get: () => Achieved | null } | null = null;
+let figure: { type: string; get: () => Achieved | null; of: (answer: string) => Achieved | null } | null = null;
 
 /**
  * FeedbackStage notes, on every draft and submit, how to work out the game's figure for the answer as it stands (the
  * game's `achieved`, lazily: only a finish asks for it). Display only.
  */
-export function noteFinishFigure(type: string, get: () => Achieved | null): void {
-  figure = { type, get };
+export function noteFinishFigure(type: string, get: () => Achieved | null, of: (answer: string) => Achieved | null): void {
+  figure = { type, get, of };
 }
 
 /** The figure for the latest answer this game's stage noted, or null. */
@@ -360,7 +360,16 @@ export function resetFinishFigure(): void {
  * The buzzer on an unsolved puzzle: practice's, a room's and an async round's time-out call this as they send the
  * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
  */
-export function playTimeoutFinish(type: string): boolean {
+export function playTimeoutFinish(type: string, answer?: string): boolean {
   if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
-  return playFinishMoment({ type, achieved: latestFinishFigure(type), kind: "timeout" });
+  // The answer actually sent at the buzzer when the caller has it (a stage may flush its last draft as it locks).
+  let achieved: Achieved | null = null;
+  if (answer !== undefined && figure && figure.type === type) {
+    try {
+      achieved = figure.of(answer);
+    } catch {
+      achieved = null;
+    }
+  }
+  return playFinishMoment({ type, achieved: achieved ?? latestFinishFigure(type), kind: "timeout" });
 }

@@ -729,7 +729,7 @@ function PracticeScreen() {
     if (stage !== "puzzle" || !puzzle) return;
     if (now - startedAt <= durationMs) return;
     // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up.
-    playTimeoutFinish(puzzle.type);
+    playTimeoutFinish(puzzle.type, draftAnswer.current);
     void grade(draftAnswer.current);
   }, [stage, now, startedAt, durationMs, puzzle, grade]);
 
