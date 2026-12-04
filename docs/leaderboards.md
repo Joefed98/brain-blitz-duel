@@ -18,7 +18,7 @@ request did, where its details are, and what is still to come.
   (accounts) and under the rating boards; opened in full, each in its own colour, headed by its 1st player's card
   (Stage 7 PR 4).
 - **King of the Hill** (Stage 7 PR 6): one weekly hill per live game with an Expert level, on a shared hill deal; the
-  king on the Games tab's tiles and the hill on each game's page.
+  hill, its king's row leading the board, at the bottom of each game's page (never on the Games tiles).
 - **The Daily top 100** (`/daily-board`, the Daily page's "Top 100", Profile → Daily top 100): Daily Puzzle and Daily
   Arcade, today and every earlier day (arrows to the nearest days with a board), Friends, Top 100 or Around you (Stage 7 PR 2: a
   placed player opens on Around you), your place pinned ("You came 412th of 2,318 · 694, top 18%"), each row's time and score. Ties go to the faster time; level on
@@ -50,7 +50,7 @@ requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026).
 | 2 ([#563](https://github.com/Joefed98/brain-blitz-duel/pull/563)) | Daily boards: Friends, Top 100, Around you; the headed Place / Player / Score / Time columns; yesterday's winner for 24 hours | "The Daily board, opened on you" | leaderboards-daily-around-check, leaderboards-daily-around-ui-check, leaderboards-daily-fit-check | `screenshots/stage7-pr2/` |
 | 3 ([#574](https://github.com/Joefed98/brain-blitz-duel/pull/574)) | The Daily's top three drawn once; tier moments: the sealed placement emblem, the full-screen promotion, a division up, the kind demotion | "Tier moments" | rated-screens-check | `screenshots/stage7-pr3/` |
 | 4 ([#581](https://github.com/Joefed98/brain-blitz-duel/pull/581)) | Category boards in their own colour, headed by 1st's card; the phone's board picker scrolls | "Category boards" | leaderboards-around-ui-check (section 7) | `screenshots/stage7-pr4/` |
-| 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only; names in its rows and on the king's card fit, never "…" | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
+| 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only, only on each game's page (the king's row leads its board; no king on the Games tiles) | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
 | 7 (this page) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
 | 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
 
@@ -73,9 +73,6 @@ files). Nothing else in Stage 7 plays a new sound.
   background (PR 1 shipped without it, as the plan allowed); a small follow-up swaps it in. The full-screen promotion
   (PR 3) already uses it.
 - King of the Hill: its analytics event and the `hill.crowned` sound (a follow-up Joe agreed on 4 Dec 2026).
-- The tile's king (polish week, Joe, 4 Dec 2026): once T1's look C (#583) lands, the avatar moves from the top-left of
-  the art onto the tile's dark bottom band, to the right of the stars, clear of the name and motif (today it can cover
-  a game's pieces, such as Exact's "462" and Nucleus's "S").
 - Tier names are under review; every tier word comes from `src/lib/words/tiers.ts`, so a rename touches that file only.
 - For Joe's tuning: `docs/leaderboards-stage7/hill-ties-at-200.md` (the realistic elite scores exactly 200 on 21–42 %
   of Expert runs in all 16 Retro and Action games, so many arcade hills will be decided by who got there first).
