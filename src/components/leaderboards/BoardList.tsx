@@ -4,6 +4,7 @@ import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { Medal, Sheet } from "@/design/components";
 import {
+  FitName,
   NameplateFullCard,
   NameplateSheet,
   NameplateStrip,
@@ -103,7 +104,7 @@ export function BoardRowView({
         <Place rank={row.rank} shared={shared} />
       )}
       <span className="lb-who">
-        <NameplateStrip player={rowNameplate(row)} label={name} />
+        <NameplateStrip player={rowNameplate(row)} label={name} fitName />
         {row.top500 ? (
           <Top500Line rank={row.top500} />
         ) : sub ? (
@@ -252,10 +253,11 @@ export function BoardPodium({
               title={titleName(row.card.title)}
               badges={row.card.badges}
               label={`${name}’s card`}
+              fitName
             />
           ) : (
             <span className="lb-podium-plain" data-hidden-player={row.hidden ? "" : undefined}>
-              <NameplateStrip player={rowNameplate(row)} label={name} />
+              <NameplateStrip player={rowNameplate(row)} label={name} fitName />
             </span>
           );
         return (
@@ -309,7 +311,7 @@ export function BoardPodium({
 export function CardSheet({ row, onClose }: { row: BoardRow | null; onClose: () => void }) {
   if (!row) return null;
   return (
-    <NameplateSheet player={rowNameplate(row)} onClose={onClose}>
+    <NameplateSheet player={rowNameplate(row)} onClose={onClose} fitName>
       {row.top500 ? top500Label(row.top500) : ordinal(row.rank)}
       {" · "}
       {row.value.toLocaleString("en-GB")}
@@ -387,7 +389,7 @@ export function SlimRow({
   gap,
   gapExtra,
   showTime = false,
-  fitNames = false,
+  markYou = true,
   onOpen,
 }: {
   row: BoardRow;
@@ -397,8 +399,11 @@ export function SlimRow({
   gapExtra?: string | null | undefined;
   /** The Daily's Time column (time used), after the score. */
   showTime?: boolean;
-  /** Names drawn whole at any length, their font cut to fit, never "…" (FitRowName; King of the Hill's rows). */
-  fitNames?: boolean;
+  /**
+   * Your own row's name says " (you)" (false: the gold bar alone marks it, King of the Hill's rows). The name is always
+   * drawn whole, shrunk to fit, never "…" (FitRowName; Joe's rule, 4 Dec 2026).
+   */
+  markYou?: boolean;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const name = rowName(row);
@@ -411,17 +416,8 @@ export function SlimRow({
       <RowChip row={row} />
       <span className="lb-slim-who">
         <span className="lb-slim-name">
-          {fitNames ? (
-            // Your own row is marked by its gold bar, so its name carries no " (you)" here (it stays in the label).
-            <FitRowName name={row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
-          ) : (
-            <>
-              <span className="lb-slim-text" data-ellipsis>
-                {name}
-              </span>
-              <RowTier tier={row.hidden ? null : row.tier} />
-            </>
-          )}
+          {/* Without markYou, your own row is marked by its gold bar alone (" (you)" stays in the label). */}
+          <FitRowName name={!markYou && row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
         </span>
         {gapText ? (
           <span className="lb-slim-gap" data-board-gap>
@@ -479,7 +475,7 @@ export function AroundList({
   gap,
   gapExtra,
   showTime = false,
-  fitNames = false,
+  markYou = true,
   label,
   onOpen,
 }: {
@@ -487,8 +483,8 @@ export function AroundList({
   gap: BoardGap | null | undefined;
   gapExtra?: string | null | undefined;
   showTime?: boolean;
-  /** Every row's name whole, shrunk to fit (SlimRow's `fitNames`). */
-  fitNames?: boolean;
+  /** SlimRow's `markYou`. */
+  markYou?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
@@ -503,7 +499,7 @@ export function AroundList({
             gap={gap}
             gapExtra={gapExtra}
             showTime={showTime}
-            fitNames={fitNames}
+            markYou={markYou}
             onOpen={onOpen}
           />
         ))}
@@ -546,10 +542,11 @@ export function CategoryLead({
         title={titleName(first.card.title)}
         badges={first.card.badges}
         label={`${name}’s card`}
+        fitName
       />
     ) : first ? (
       <span className="lb-podium-plain" data-hidden-player={first.hidden ? "" : undefined}>
-        <NameplateStrip player={rowNameplate(first)} label={name} />
+        <NameplateStrip player={rowNameplate(first)} label={name} fitName />
       </span>
     ) : null;
   return (
@@ -599,9 +596,7 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
         const inner = (
           <>
             <RowChip row={row} />
-            <span className="lb-top3-name" data-ellipsis>
-              {name}
-            </span>
+            <FitName className="lb-top3-name" text={name} />
             <span className="lb-top3-value">
               <Medal place={row.rank} shared={shared} />
               <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
@@ -697,7 +692,7 @@ export function YesterdayStrip({
   const date = yesterdayDate(yesterday);
   const heading = yesterdayHeading(yesterday);
   const names = short ? yesterdayNamesShort(yesterday) : full;
-  // The short line keeps "and 2 others" whole; only the first name gives way (an ellipsis) on the narrowest phones.
+  // The short line keeps "and 2 others" whole; on the narrowest phones the whole line shrinks (FitName), never "…".
   const firstName = yesterdayNames({ ...yesterday, winners: [first] });
   const value = first.value.toLocaleString("en-GB");
   const inner = (
@@ -705,18 +700,17 @@ export function YesterdayStrip({
       <RowChip row={first} size={40} />
       <span className="lb-yest-text">
         <span className="lb-yest-head">{heading}</span>
-        <span className="lb-yest-name" data-ellipsis data-names-short={short ? "" : undefined} ref={lineRef}>
+        {/* The line kept whole (Joe's rule: no name is ever cut): "… and 2 others" when the names don't fit, then shrunk. */}
+        <FitName className="lb-yest-name" text={names} boxRef={lineRef} data-names-short={short ? "" : undefined}>
           {short ? (
             <>
-              <span className="lb-yest-first" data-ellipsis>
-                {firstName}
-              </span>
+              <span className="lb-yest-first">{firstName}</span>
               <span className="lb-yest-more">{names.slice(firstName.length)}</span>
             </>
           ) : (
             names
           )}
-        </span>
+        </FitName>
         {joint ? (
           <span className="lb-yest-probe" aria-hidden="true" ref={probeRef}>
             {full}
@@ -773,7 +767,7 @@ export function WinnersSheet({ yesterday, onClose }: { yesterday: DailyYesterday
             const player = rowNameplate(row);
             return (
               <li key={i} data-winner={i + 1} data-hidden-player={player.kind === "hidden" ? "" : undefined}>
-                {nameplateOpens(player) ? <NameplateFullCard player={player} /> : <NameplateStrip player={player} label={rowName(row)} />}
+                {nameplateOpens(player) ? <NameplateFullCard player={player} fitName /> : <NameplateStrip player={player} label={rowName(row)} fitName />}
               </li>
             );
           })}

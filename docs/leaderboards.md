@@ -51,7 +51,8 @@ requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026).
 | 3 ([#574](https://github.com/Joefed98/brain-blitz-duel/pull/574)) | The Daily's top three drawn once; tier moments: the sealed placement emblem, the full-screen promotion, a division up, the kind demotion | "Tier moments" | rated-screens-check | `screenshots/stage7-pr3/` |
 | 4 ([#581](https://github.com/Joefed98/brain-blitz-duel/pull/581)) | Category boards in their own colour, headed by 1st's card; the phone's board picker scrolls | "Category boards" | leaderboards-around-ui-check (section 7) | `screenshots/stage7-pr4/` |
 | 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only; names in its rows and on the king's card fit, never "…" | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
-| 7 (this page) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
+| 7 ([#588](https://github.com/Joefed98/brain-blitz-duel/pull/588)) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
+| Names (stacked on #588) | No name cut with "…" on any Stage 7 board or the rated result title: names shrink to fit, then take two lines | "Names never cut" | names-fit-check | `screenshots/stage7-names/` |
 | 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
 
 PRs 2–6 are stacked drafts, each on the one before (#563 on main); they merge in order, each after its full suite.
@@ -79,6 +80,24 @@ files). Nothing else in Stage 7 plays a new sound.
 - Tier names are under review; every tier word comes from `src/lib/words/tiers.ts`, so a rename touches that file only.
 - For Joe's tuning: `docs/leaderboards-stage7/hill-ties-at-200.md` (the realistic elite scores exactly 200 on 21–42 %
   of Expert runs in all 16 Retro and Action games, so many arcade hills will be decided by who got there first).
+
+## Names never cut (Stage 7 follow-up, 4 Dec 2026)
+
+Joe's rule: no name is ever cut with "…"; it shrinks to fit, down to 10 px, or takes two lines. On every board:
+
+- the slim rows (rating, Daily, category, King of the Hill): the tier emblem goes first, then the name shrinks
+  (`FitRowName` in `BoardList.tsx`); "(you)" and "(friend)" stay part of the name, except on the hill (its gold bar);
+- the full rows behind "Top of the board" and the Daily top 100: the nameplate strip's badges and emblem make room first,
+  then the name shrinks (`NameplateStrip` `fitName`);
+- the small top three, yesterday's winners (still "Juniper and 2 others" when the names don't fit, then the line shrinks
+  whole), the full-card podium, the category's 1st and a card opened from a row (`PlayerCard` `fitName`);
+- the rated result's "Sam wins": the whole title shrinks together, so "wins" keeps the name's size.
+
+One hook does it, `useFitName` (`src/design/identity/fitName.ts`), with `FitName` (`NameFit.tsx`) for a plain name; a name
+on two lines keeps its box's width, so a flex row can't squeeze it to one letter. names-fit-check (Chromium, in sixths on
+play22–play25) draws every Stage 7 screen at 375×667 and 390×844, dark and light, with 16-character usernames, and fails
+on any name past its box, under 10 px, over two lines or ending in "…". Not covered yet: the rated result's Challenge
+button and the share label, which still shorten a long name.
 
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 
@@ -229,9 +248,8 @@ account waiting for deletion, the intro example, a flagged run, another game or 
   "Only your first try on this week's deal counts.", or for a guest whose run would have taken the hill "That beats
   this week's king. Save your progress to claim the hill." with Save.
 - Play again replays the hill deal on arcade hills, and deals an ordinary round on puzzle and card hills.
-- Names in the hill's rows and on the king's card are never cut with "…" (Joe, 4 Dec 2026): `useFitName`
-  (`@/design/identity`) drops the tier emblem, then shrinks the name down to 10 px, and only past that takes two lines;
-  no-wrap-check proves it on 16-character names at 375 px.
+- Names in the hill's rows and on the king's card are never cut with "…" (Joe, 4 Dec 2026), as on every board since
+  (see "Names never cut").
 
 **Privacy and storage.** Rows go through `leaderboards.row_json`, so a player hidden on global boards stays "Hidden
 player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`

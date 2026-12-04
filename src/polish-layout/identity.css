@@ -695,3 +695,16 @@ button.cz-gem {
 .cz-name-line {
   display: contents;
 }
+
+/* A name kept whole (useFitName, FitName; Joe's rule of 4 Dec 2026): its font is cut to fit, down to 10 px, then it
+   takes two lines; never cut with "…". The doubled attribute outranks a row's own one-class ellipsis rule. */
+[data-fit-name][data-fit-name] {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+[data-fit-name][data-fit-lines="2"] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.15;
+}

@@ -2171,7 +2171,10 @@ outside the repo.
   did, its checks and shots, and what's left): before the beta PRs 1–4, 6 and 7 (the entries below); PR 5, per-game
   boards, after it. Every Stage 7 screen, dark and light at 375×667 and 390×844: `screenshots/stage7-review/`. Left
   over: StageBackdrop behind the boards (a small swap; the promotion already uses it), the hill's analytics event and
-  `hill.crowned` sound, and moving the tile's king onto T1's bottom band in polish week.
+  `hill.crowned` sound, and moving the tile's king onto T1's bottom band in polish week. **No name is ever cut with
+  "…"** (Joe, 4 Dec 2026): board names shrink to fit (10 px floor), then take two lines (`useFitName`, `FitName` and
+  the `fitName` prop on `NameplateStrip` / `PlayerCard` in `@/design/identity`; `docs/leaderboards.md` "Names never
+  cut"); names-fit-check (Chromium, sixths on play22–play25) proves every Stage 7 screen at 375 and 390 px.
 - **Boards open on you** (Stage 7 PR 1, 1 Dec 2026, `docs/leaderboards.md` "Opening on you"; no gameplay, scoring,
   stamp, rating or deal change): rating boards open on your row with 5 above and 5 below and the gap ("13 to pass
   8th"), a small top 3 above, slim 46 px rows (stage 6's `PlayerDisc` in `RowChip`; today's background until stage 4's

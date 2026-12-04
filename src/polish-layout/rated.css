@@ -1137,7 +1137,8 @@
   color: var(--jz-text-2);
 }
 
-/* A player's name inside a one-line title or button: truncated with an ellipsis, so the line never runs off the
+/* A player's name inside a one-line title or button: in the result title it shrinks to fit (FitName, never "…"); in a
+   button it is truncated with an ellipsis, so the line never runs off the
    screen (16-character usernames; no-wrap-check, 12 Nov 2026). */
 .rt-result-title {
   display: flex;
@@ -1145,6 +1146,11 @@
   gap: 0.25em;
   max-width: 100%;
   white-space: nowrap;
+}
+/* The result title's "Sam wins", fitted as a whole (FitName): it shrinks inside the title's width, never "…". */
+.rt-title-fit {
+  min-width: 0;
+  max-width: 100%;
 }
 .rt-cut-name {
   display: inline-block;

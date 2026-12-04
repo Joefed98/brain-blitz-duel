@@ -23,7 +23,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
 import { soundCue } from "@/lib/fx/soundCues";
-import { PlayerCard } from "@/design/identity";
+import { FitName, PlayerCard } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { loadSoundGroup, playCueSlot } from "@/lib/sound";
 import { goStrike } from "@/lib/fx/celebrations";
@@ -271,11 +271,14 @@ export function MatchResult({
             "A draw"
           ) : (
             <>
-              {/* A long name truncates; "wins" always shows (no-wrap-check). */}
-              <span className="rt-cut-name" data-ellipsis>
-                {them}
-              </span>{" "}
-              wins
+              {/* The whole title shrinks together to fit, never "…" (Joe's rule, 4 Dec 2026): "wins" always shows, at the
+                  name's size, so a 16-character name isn't drawn small beside a large "wins" (no-wrap-check). */}
+              <FitName className="rt-title-fit" text={`${them} wins`}>
+                <span data-result-name="">
+                  {them}
+                </span>{" "}
+                wins
+              </FitName>
             </>
           )}
         </h1>

@@ -681,17 +681,7 @@ button.lb-yest-in {
   line-height: var(--jz-line-caption);
   white-space: nowrap;
 }
-/* Joint winners that don't fit: "Juniper and 2 others", the first name giving way before "and 2 others". */
-.lb-yest-name[data-names-short] {
-  display: flex;
-  min-width: 0;
-}
-.lb-yest-first {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Joint winners that don't fit: "Juniper and 2 others"; a line still too wide shrinks whole (FitName), never "…". */
 .lb-yest-more {
   flex: 0 0 auto;
   white-space: pre;
@@ -816,17 +806,6 @@ button.lb-yest-in {
   height: 18px;
   border-radius: 999px;
   background: var(--jz-bg);
-}
-/* A name kept whole (useFitName): its font is cut to fit (down to 10 px, then two lines), never cut with "…". */
-.lb-slim-text[data-fit-name],
-.pcard-name[data-fit-name] {
-  text-overflow: clip;
-}
-.lb-slim-text[data-fit-lines="2"],
-.pcard-name[data-fit-lines="2"] {
-  overflow-wrap: anywhere;
-  white-space: normal;
-  line-height: 1.15;
 }
 /* The hill's rows run the panel's width with narrower place and score columns (two digits, scores to 200), so a
    16-character name keeps its room; the column heads line up with them. */

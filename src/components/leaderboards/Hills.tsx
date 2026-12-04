@@ -126,10 +126,10 @@ export function HillPanel({
         <>
           <HillKingCard row={king} onOpen={openRow} />
           <ColumnHead variant="slim" />
-          <AroundList rows={page.top} gap={null} showTime fitNames label={`${HILL_TEXT.title}, top ${page.top.length}`} onOpen={openRow} />
+          <AroundList rows={page.top} gap={null} showTime markYou={false} label={`${HILL_TEXT.title}, top ${page.top.length}`} onOpen={openRow} />
           {meOutside ? (
             <div className="hl-yours" data-hill-yours="">
-              <AroundList rows={[meOutside]} gap={null} showTime fitNames label="Your best this week" onOpen={openRow} />
+              <AroundList rows={[meOutside]} gap={null} showTime markYou={false} label="Your best this week" onOpen={openRow} />
             </div>
           ) : null}
           <p className="hl-note">{HILL_TEXT.ties}</p>
