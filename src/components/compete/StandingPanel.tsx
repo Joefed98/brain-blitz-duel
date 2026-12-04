@@ -43,8 +43,8 @@ function CalmStanding() {
   const best = bestDailyPlaceLine(puzzle?.rank, arcade?.rank);
   return (
     <section aria-label={CALM_STANDING_KICKER} className="cp-standing cp-standing-calm jz-cut-lg" data-compete-standing="calm">
-      <span className="cp-kicker">{CALM_STANDING_KICKER}</span>
-      <h2 className="cp-standing-title">{CALM_STANDING_TITLE}</h2>
+      <h2 className="cp-kicker">{CALM_STANDING_KICKER}</h2>
+      <p className="cp-standing-title">{CALM_STANDING_TITLE}</p>
       {best ? (
         <p className="cp-standing-sub" data-compete-daily-place>
           Your best Daily place today: <b>{best}</b>
