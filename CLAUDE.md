@@ -3094,6 +3094,15 @@ outside the repo.
   any player string (the room panel says "All rounds played", Pinball's lost-every-ball line "RUN BANKED").
   game-motifs-check and game-identity-check (~2 s each, no browser). On tiles (T1) the motif goes in the name row, right
   of the name (Joe, 4 Dec 2026; `docs/design/game-motifs/tile-mockup/`).
+- **Overcharge in the game header** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points · 6s"
+  stands centred in the space the race strip leaves (the round line's slot, under the name), at the score's size
+  (`--jz-size-heading`, Archivo 800, fitted down to the slot on one line) in gold (`--jz-gold-ink`) (`HeaderLine`,
+  `.game-frame-line-oc`), no longer in the score's sub-line (the computer's panel keeps its sub-line; the score's line still glows). In a room's arcade round
+  the race strip keeps its width but is hidden for the whole window, its dots held where they were (`useOverchargeHold` in
+  `RaceStrip.tsx`, on the header and the panel alike); when it ends the strip comes back and the dots glide to their new places
+  over `RACE_RETURN_MS` (600 ms), with reduced motion in place. Practice and the Daily (no strip): the text in the same centred place. The
+  header stays 52 px. header-overcharge-check (~2 s, happy-dom); shots `bun scripts/shots/oc-header-shots.ts`
+  (`screenshots/overcharge-header-dec-2026/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

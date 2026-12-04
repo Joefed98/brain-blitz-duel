@@ -1978,7 +1978,7 @@ function drawFuelMeter(ctx: CanvasRenderingContext2D, state: OrbitRev3State, spu
   // A turned world (the landscape board; uprightSprites.ts): the meter is not drawn in the world, its level goes to the
   // panel (a Fuel row, gold at a quarter or less), the words of a dry tank are drawn as ever (text, upright by its wrapper).
   if (spriteTurn() !== 0) {
-    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25 });
+    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25, bar: share });
     if (sputter && !(state.xp && (state.hold ?? 0) > 0)) drawSputterWords(ctx, sputter, W, H, still);
     return;
   }
