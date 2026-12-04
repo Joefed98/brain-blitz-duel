@@ -39,10 +39,11 @@ export function dailyCard(kind: DailyKind, state: DailyState): TodayCard {
 
 /**
  * The Featured card: the game of the day by name; its line the player's best on it ("Best 168"), "Played today" once
- * a counted play of it today is stored, or "Game of the day" with neither.
+ * a counted play of it today is stored, or "Today’s pick" with neither (short enough for the card at 375 px, Joe
+ * 4 Dec 2026).
  */
 export function featuredCard(name: string, best: number | null, playedToday: boolean): TodayCard {
-  const line = playedToday ? "Played today" : best !== null ? `Best ${nf.format(best)}` : "Game of the day";
+  const line = playedToday ? "Played today" : best !== null ? `Best ${nf.format(best)}` : "Today’s pick";
   return { kind: "featured", title: name, line, done: playedToday, action: "Open" };
 }
 
