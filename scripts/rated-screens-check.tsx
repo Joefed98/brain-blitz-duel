@@ -1056,6 +1056,81 @@ const profileUi = () =>
   root.unmount();
 }
 
+/* ------------------------------------------------------------------ Stage 7 PR 3: the tier moments (appended 4 Dec 2026) */
+{
+  const cues: string[] = [];
+  const onCue = (e: Event) => cues.push((e as CustomEvent<{ cue: string }>).detail.cue);
+  window.addEventListener("duelz-sound", onCue as EventListener);
+  const moved = (id: string, from: number, to: number, outcome: "won" | "lost" = "won"): RatedResult =>
+    result({
+      match: { ...MATCH, id },
+      outcome,
+      rating: { after: rankAt(to), change: to - from, puzzles: null, arcade: null },
+      tierMove: tiers.tierMove(rankAt(from), rankAt(to)),
+    });
+
+  // The comparison: a new tier, a division up, a tier down, a division down, nothing.
+  check(tiers.tierMove(rankAt(1490), rankAt(1512))?.kind === "promoted" && tiers.tierMove(rankAt(1395), rankAt(1402))?.kind === "divisionUp", "tierMove: Volt I → Surge III promoted, Volt II → Volt I a division up");
+  check(tiers.tierMove(rankAt(1505), rankAt(1488))?.kind === "demoted" && tiers.tierMove(rankAt(1402), rankAt(1395))?.kind === "divisionDown" && tiers.tierMove(rankAt(1278), rankAt(1285)) === null, "tierMove: a tier down, a division down, the same division none");
+  check(tiers.tierMove(null, rankAt(1285)) === null, "tierMove: none without a tier before (placement)");
+
+  // Promotion: the full-screen moment, once per match, the tier word from tiers.ts, no bounce or sparks.
+  window.localStorage.removeItem("duelz-tier-moment:v1");
+  cues.length = 0;
+  let root = await render(resultEl(moved("m-up-1", 1490, 1512)));
+  await settle(40);
+  const moment = $("[data-tier-moment='promoted']");
+  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment-tier]") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment-tier]")})`);
+  check(text(".rt-moment-sub") === "Surge III, Joulz Rating 1,512" && text(".rt-moment-next") === tiers.divisionBar(rankAt(1512)).next, `promotion: the division and rating, then the next step (${text(".rt-moment-sub")} | ${text(".rt-moment-next")})`);
+  check(!!moment?.querySelector("[data-jz='stage-backdrop']") && !moment?.querySelector("canvas"), "promotion: StageBackdrop behind, no sparks");
+  check(cues.includes("rated.promote"), `promotion: its sound slot (${cues.join()})`);
+  await click($("[data-tier-moment-continue]"));
+  check(!$("[data-tier-moment]") && text("[data-tier-move='promoted']") === "Up from Volt I", "promotion: Continue closes onto the result, which says 'Up from Volt I'");
+  root.unmount();
+  root = await render(resultEl(moved("m-up-1", 1490, 1512)));
+  await settle(40);
+  check(!$("[data-tier-moment]") && !!$("[data-tier-move='promoted']"), "promotion: once per match (the same match again shows only the result's line)");
+  root.unmount();
+  root = await render(resultEl(moved("m-up-2", 1490, 1512)));
+  await settle(40);
+  check(!!$("[data-tier-moment='promoted']"), "promotion: a new match's promotion shows");
+  root.unmount();
+
+  // A division up: a quiet line only, never the full screen.
+  cues.length = 0;
+  root = await render(resultEl(moved("m-div", 1395, 1402)));
+  await settle(40);
+  check(!$("[data-tier-moment]") && text("[data-tier-move='divisionUp']") === "Up from Volt II", "division up: the quiet line, no full screen");
+  check(cues.includes("rated.divisionUp"), "division up: its sound slot");
+  root.unmount();
+
+  // The kind demotion: where you are, the way back, what you keep; no loss colour, never "demoted".
+  cues.length = 0;
+  root = await render(resultEl(moved("m-down", 1505, 1488, "lost")));
+  await settle(40);
+  const kind = $(".rt-kind[data-tier-move='demoted']");
+  check(!!kind && text(".rt-kind-title") === "You’re in Volt I" && text(".rt-kind-body") === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text(".rt-kind")})`);
+  check(!/demot/i.test(document.body.textContent ?? "") && !kind?.querySelector("[data-change], [data-verdict='lost']") && !$("[data-tier-moment]"), "demotion: never 'demoted', no loss colour in the line, no full screen");
+  check(cues.includes("rated.demote"), "demotion: its sound slot");
+  root.unmount();
+
+  // The floor grace's last match is named before it happens.
+  const grace: RankView = { ...rankAt(1488), tier: "surge", division: "III", label: "Surge III", next: { label: "Surge III", at: 1500, pointsToGo: 12 }, floorGrace: { matchesLeft: 1 } };
+  root = await render(resultEl(result({ outcome: "lost", rating: { after: grace, change: -9, puzzles: null, arcade: null }, tierMove: null })));
+  check(text("[data-grace-last]") === "Your next match is your last at Surge: 12 points keep it.", `the last grace match, named (${text("[data-grace-last]")})`);
+  root.unmount();
+  root = await render(resultEl(result()));
+  check(!$("[data-grace-last]") && !$("[data-tier-move]") && !$("[data-tier-moment]"), "an ordinary result: no tier line, no grace line, no moment");
+  root.unmount();
+
+  // Placement: the sealed emblem, never a question mark.
+  root = await render(React.createElement(VsScreen, { match: { ...MATCH, me: { ...ME_PLACED, rank: null }, placement: 2 }, nowMs: Date.now() }));
+  const sealed = $("[data-vs-side='me'] [data-sealed-emblem]");
+  check(!!sealed && !!sealed.querySelector("svg") && !(sealed.textContent ?? "").includes("?") && sealed.getAttribute("aria-label") === "Tier sealed until placement", "placement: the sealed emblem, no question mark");
+  root.unmount();
+  window.removeEventListener("duelz-sound", onCue as EventListener);
+}
+
 check(consoleErrors.length === 0, `no console errors (${consoleErrors.slice(0, 3).join(" | ")})`);
 console.error = origError;
 const passed = checks - failures.length;

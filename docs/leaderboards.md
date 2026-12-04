@@ -103,6 +103,31 @@ Plan and gallery approved by Joe on 30 Nov 2026 (the gallery's "Daily board: tim
   joint winners' line shortened exactly when it wouldn't fit, the winners' sheet); the screens in `scripts/screens/leaderboards-s7-daily.ts`
   (theme-check, no-wrap-check, dark and light at every size).
 
+## Tier moments (Stage 7, PR 3, 4 Dec 2026)
+
+Display, device storage and sound slots only; no rating, tier rule or server change. Every word for a tier comes from
+`src/lib/words/tiers.ts` (W3a's `TIER_NAME`); every figure from the server's settle answer.
+
+- **The Daily's top three are drawn once.** On the Top 100 and Friends they stand only on the podium and the rows start
+  at 4th (`podiumCount`, BoardList's `skip`); shared places and your pinned row still count them.
+- **Sealed while placing.** Until placement ends a player's tier is a dark shield with a gold seal
+  (`UnplacedEmblem`, `data-sealed-emblem`, "Tier sealed until placement"), never a question mark.
+- **Promotion** (`tierMove` in `tierDisplay.ts`: a new tier, compared on W3a's TierView before and after): a full
+  screen over the result (`TierMoment.tsx`): StageBackdrop's spotlight, the emblem settling up with one slow light
+  across it, the tier word, "Surge III, Joulz Rating 1,512" and the next step; Continue or a tap closes it. Once per
+  match on this device (`duelz-tier-moment:v1`, the last 20 match ids). The result then says "Up from Volt I". A
+  placement's finish keeps its own reveal.
+- **A division up**: one quiet line on the result ("Up from Volt II"), no full screen.
+- **A tier down**: a kind panel on the result: "You’re in Volt I", how far the way back is ("12 points from Surge
+  again.") and "Your season peak stays on your profile." No red, never the word "demoted". A division down says
+  nothing extra.
+- **The floor grace's last match** is named: "Your next match is your last at Surge: 12 points keep it."
+- Reduced motion and Battery saver draw the promotion's finished frame.
+- Sound slots `rated.promote`, `rated.promoteSweep`, `rated.demote` (silent until Joe's files) and `rated.divisionUp`
+  (the moment card's sound); `docs/sound-cues/shared.md` "Rating tier moments".
+
+Checks: rated-screens-check's last section; screens `scripts/screens/rated-s7.ts`.
+
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)
 
 A player's card, avatar and frame show wherever they appear:
