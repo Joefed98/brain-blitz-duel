@@ -13,7 +13,10 @@
   #561 with main 0ef76c11 merged in. Joe approved its check and fixture changes on 3 Dec 2026 (app-shell-check's
   game-of-the-day lines, `celebrations-off.json` "home", two Home screens renamed "last played"); applied, with review
   frames of every hero state at 390×844 and 375×667 in the PR.
-- **Next:** Joe looks at #565's frames. Nothing goes to the merge captain until he says so; then 10.1 and 10.2 go
+- **4 Dec 2026:** Joe's two fixes after the frames: Featured's line reads "Today’s pick" (#561) and the live event's
+  name is the hero's title line (#565); frames refreshed. One fixture line (`celebrations-off.json` "home", the
+  Featured line) is proposed on both PRs, not applied.
+- **Next:** Joe's answer on that proposal. Nothing goes to the merge captain until he says so; then 10.1 and 10.2 go
   together.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
