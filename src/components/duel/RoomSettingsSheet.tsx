@@ -251,7 +251,7 @@ export function RoomSettingsSheet({
                           {blocked ?? extraDetail(extra)}
                         </span>
                       </span>
-                      <SwitchKnob on={on} />
+                      <SwitchKnob on={on} disabled={blocked !== null} />
                     </Row>
                   );
                 })}
