@@ -3,7 +3,7 @@
  * the next division, the Puzzles / Arcade tiles, the pick mark, a game's result row and the Joules line. Tokens and
  * shared components only (DESIGN.md); look in src/polish-layout/rated.css.
  */
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { Emblem } from "@/design/art";
@@ -30,11 +30,34 @@ export function RankEmblem({ rank, size, marker = false }: { rank: RankView; siz
   );
 }
 
-/** The unplaced shield (mockup 11): a dashed outline with a question mark, no tier. */
-export function UnplacedEmblem() {
+/**
+ * The sealed emblem while placing (Stage 7 PR 3, Joe's plan of 30 Nov 2026; it replaces mockup 11's dashed "?"): a
+ * dark obsidian shield, a gold rim and a gold seal with the bolt, no tier. Never a question mark: the tier is sealed,
+ * not unknown. The art's colours are the metal tokens; ids are per instance.
+ */
+export function UnplacedEmblem({ size = 42 }: { size?: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const shield = "M60 8 L106 24 V68 C106 100 86 122 60 132 C34 122 14 100 14 68 V24 Z";
   return (
-    <span className="rt-unplaced" role="img" aria-label="Tier not revealed yet" data-unplaced-emblem>
-      ?
+    <span className="rt-sealed" role="img" aria-label="Tier sealed until placement" data-unplaced-emblem data-sealed-emblem style={{ width: size, height: Math.round((size * 140) / 120) }}>
+      <svg viewBox="0 0 120 140" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <linearGradient id={`${id}o`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--jz-metal-obsidian-1)" }} />
+            <stop offset="0.4" style={{ stopColor: "var(--jz-metal-obsidian-2)" }} />
+            <stop offset="1" style={{ stopColor: "var(--jz-metal-obsidian-3)" }} />
+          </linearGradient>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "var(--jz-metal-gold-1)" }} />
+            <stop offset="0.5" style={{ stopColor: "var(--jz-metal-gold-3)" }} />
+            <stop offset="1" style={{ stopColor: "var(--jz-metal-gold-2)" }} />
+          </linearGradient>
+        </defs>
+        <path d={shield} fill={`url(#${id}o)`} style={{ stroke: "var(--jz-metal-obsidian-3)" }} strokeWidth="2.5" />
+        <path d={shield} fill="none" stroke={`url(#${id}g)`} strokeWidth="3" transform="translate(6 7) scale(.9)" />
+        <circle cx="60" cy="72" r="22" fill={`url(#${id}g)`} style={{ stroke: "var(--jz-metal-gold-4)" }} strokeWidth="2" />
+        <path d="M63 58 L52 76 H59 L56 88 L68 68 H61 Z" style={{ fill: "var(--jz-ink-gold)" }} />
+      </svg>
     </span>
   );
 }

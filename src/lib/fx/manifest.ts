@@ -215,6 +215,12 @@ const ENTRIES = {
   "shared.tier.supercharged": { channel: "effects", frequency: 0, ms: 700, url: null },
   "shared.tier.overload": { channel: "effects", frequency: 0, ms: 900, url: null },
   "shared.tier.lightning": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The rating tier moments (Stage 7 PR 3, docs/sound-cues/shared.md "Rating tier moments"): the promotion's settle and
+  // light, a division up (the moment card until recorded) and the kind demotion; silent until Joe's recordings.
+  "rated.promote": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "rated.promoteSweep": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "rated.divisionUp": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/shared.momentcard.mp3", volume: 0.7 },
+  "rated.demote": { channel: "effects", frequency: 0, ms: 700, url: null },
   // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "shared.ui.tap": { channel: "effects", frequency: 0, ms: 60, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
   "shared.ui.on": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },

@@ -161,6 +161,7 @@ function sharedAt(rows: readonly BoardRow[], i: number): boolean {
  */
 export function BoardList({
   rows,
+  skip = 0,
   me,
   showTime = false,
   timeLast = false,
@@ -170,6 +171,8 @@ export function BoardList({
   onOpen,
 }: {
   rows: readonly BoardRow[];
+  /** Rows already drawn above the list (the podium's, `podiumCount`): left out here, still counted for shared places and your row. */
+  skip?: number;
   me: BoardRow | null | undefined;
   showTime?: boolean;
   timeLast?: boolean;
@@ -182,16 +185,18 @@ export function BoardList({
   return (
     <div className="lb-board" data-board-list data-time-last={showTime && timeLast ? "" : undefined}>
       <ol className="lb-rows" aria-label={label}>
-        {rows.map((row, i) => (
-          <BoardRowView
-            key={`${row.rank}-${i}`}
-            row={row}
-            shared={sharedAt(rows, i)}
-            showTime={showTime}
-            timeLast={timeLast}
-            onOpen={onOpen}
-          />
-        ))}
+        {rows.map((row, i) =>
+          i < skip ? null : (
+            <BoardRowView
+              key={`${row.rank}-${i}`}
+              row={row}
+              shared={sharedAt(rows, i)}
+              showTime={showTime}
+              timeLast={timeLast}
+              onOpen={onOpen}
+            />
+          ),
+        )}
       </ol>
       {footer}
       {me && !meShown ? (
@@ -211,6 +216,11 @@ export function BoardList({
   );
 }
 
+/** How many of a board's first rows its podium draws (the first three placed 1st to 3rd), so a list can start after them. */
+export function podiumCount(rows: readonly BoardRow[]): number {
+  return rows.slice(0, 3).filter((r) => r.rank <= 3).length;
+}
+
 /**
  * The top 3 as full cards above the rows (Joe's rule, 11 Nov 2026), podium-style: 1st in the middle on wide screens,
  * stacked 1st, 2nd, 3rd on phones. Places and scores sit under each card, never on it. A hidden player keeps "Hidden
@@ -225,7 +235,7 @@ export function BoardPodium({
   showTime?: boolean;
   onOpen?: (row: BoardRow) => void;
 }) {
-  const top = rows.slice(0, 3).filter((r) => r.rank <= 3);
+  const top = rows.slice(0, podiumCount(rows));
   if (top.length === 0) return null;
   return (
     <ol className="lb-podium" aria-label="Top 3" data-board-podium={top.length}>

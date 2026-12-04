@@ -14,7 +14,7 @@ import { RatedFrameScore } from "@/components/rated/RatedFrameScore";
 import { TierLadder } from "@/components/rated/TierLadder";
 import { ProfileRating } from "@/components/rated/ProfileRating";
 import type { RatedMatch, RatedPlayer, RatedResult, RatedStatus } from "@/lib/rated/backend";
-import type { RankView } from "@/lib/rated/tierDisplay";
+import { tierMove, type RankView } from "@/lib/rated/tierDisplay";
 import { tierFor, tierLadder } from "@/lib/rated/tiers";
 import { ABORT_WAIT_LINE, abortLine, graceLine } from "@/lib/rated/rules";
 import { EmptyState } from "@/design/components";
@@ -48,7 +48,12 @@ export type RatedScreenKey =
   | "match-header-placement"
   | "multi-filling"
   | "multi-standings"
-  | "multi-final";
+  | "multi-final"
+  // Stage 7 PR 3 (4 Dec 2026): the tier moments on the result.
+  | "result-promoted"
+  | "result-division-up"
+  | "result-demoted"
+  | "result-grace-last";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
@@ -314,7 +319,51 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
       onNext={noop}
     />
   ),
+  // Stage 7 PR 3: a new tier (the full-screen promotion over the result), a division up, the kind demotion, and the
+  // floor grace's last match, each from W3a's real tier views.
+  "result-promoted": () => movedResult("m-promoted", 1490, 1512, "won"),
+  "result-division-up": () => movedResult("m-division-up", 1395, 1402, "won"),
+  "result-demoted": () => movedResult("m-demoted", 1505, 1488, "lost"),
+  "result-grace-last": () =>
+    result({
+      ...RESULT,
+      outcome: "lost",
+      myGames: 1,
+      theirGames: 2,
+      rating: { after: GRACE_LAST, change: -9, puzzles: { rating: 1490, change: -9 }, arcade: null },
+      nearMiss: null,
+      friend: false,
+      tierMove: null,
+    }),
 };
+
+/** A placed player at 1,488, kept at Surge III by the floor grace with one match left (12 to the floor). */
+const GRACE_LAST: RankView = {
+  ...rankAt(1488),
+  tier: "surge",
+  division: "III",
+  label: "Surge III",
+  next: { label: "Surge III", at: 1500, pointsToGo: 12 },
+  floorGrace: { matchesLeft: 1 },
+};
+
+/** A result that moved the Joulz Rating from `from` to `to`, with the tier move W3a's views give. */
+function movedResult(id: string, from: number, to: number, outcome: "won" | "lost"): JSX.Element {
+  const before = rankAt(from);
+  const after = rankAt(to);
+  const won = outcome === "won";
+  return result({
+    ...RESULT,
+    match: { ...MATCH, id },
+    outcome,
+    myGames: won ? 2 : 1,
+    theirGames: won ? 1 : 2,
+    rating: { after, change: to - from, puzzles: { rating: to + 18, change: to - from }, arcade: null },
+    nearMiss: null,
+    friend: false,
+    tierMove: tierMove(before, after),
+  });
+}
 
 /** The harness's `rated` mode: window.__harnessRated.screen in the /rated route's shell. */
 export function RatedHarnessScreen(): JSX.Element {
