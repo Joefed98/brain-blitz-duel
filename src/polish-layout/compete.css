@@ -1,0 +1,202 @@
+/*
+ * Compete (stage 10 PR 10.4, Joe 3–4 Dec 2026; docs/stage10-tab-pages/README.md, the gallery's Compete band): the
+ * tier's wash, the standing panel's calm form, the Tournaments strip and its calm card. Tokens only; dark and light
+ * come from the tokens (the --jz-tier-* colours have their own light-theme inks).
+ */
+
+/* ------------------------------------------------------------------ the tier's wash */
+/* The page's tier (data-tier on the page stack, src/lib/compete/strip.ts washTier) names its colour. */
+.cp-page[data-tier="spark"],
+[data-tab-screen]:has(.cp-page[data-tier="spark"]) {
+  --cp-tier: var(--jz-tier-spark);
+}
+.cp-page[data-tier="charge"],
+[data-tab-screen]:has(.cp-page[data-tier="charge"]) {
+  --cp-tier: var(--jz-tier-charge);
+}
+.cp-page[data-tier="volt"],
+[data-tab-screen]:has(.cp-page[data-tier="volt"]) {
+  --cp-tier: var(--jz-tier-volt);
+}
+.cp-page[data-tier="surge"],
+[data-tab-screen]:has(.cp-page[data-tier="surge"]) {
+  --cp-tier: var(--jz-tier-surge);
+}
+.cp-page[data-tier="storm"],
+[data-tab-screen]:has(.cp-page[data-tier="storm"]) {
+  --cp-tier: var(--jz-tier-storm);
+}
+.cp-page[data-tier="lightning"],
+[data-tab-screen]:has(.cp-page[data-tier="lightning"]) {
+  --cp-tier: var(--jz-tier-lightning);
+}
+/* A soft radial wash from the top right, behind everything (the screen's own background layer; still, so it never
+   moves with the page); no tier, no wash. About 24 % at its brightest in dark, 22 % in light. */
+[data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  pointer-events: none;
+  background: radial-gradient(150% 460px at 100% 0, color-mix(in srgb, var(--cp-tier) 24%, transparent), transparent 75%);
+}
+:root[data-theme="light"] [data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
+  background: radial-gradient(120% 340px at 100% 0, color-mix(in srgb, var(--cp-tier) 22%, transparent), transparent 72%);
+}
+/* The standing panel takes the tier's light in place of the gold, a 6 % tint, and the tier word its tier's colour. */
+.cp-page[data-tier] .rt-ladder {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--cp-tier) 12%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--cp-tier) 6%, var(--jz-surface)) 0%, var(--jz-bg-raised) 100%);
+}
+.cp-page[data-tier] .rt-ladder-eyebrow {
+  color: var(--cp-tier);
+}
+
+/* ------------------------------------------------------------------ the calm standing (ranked play not open) */
+.cp-standing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-20);
+  background: linear-gradient(160deg, var(--jz-surface) 0%, var(--jz-bg-raised) 100%);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+}
+.cp-kicker {
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+[data-skin] .cp-standing-title,
+.cp-standing-title {
+  margin: 0;
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cp-standing-sub {
+  margin: 0 0 var(--jz-space-8);
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.cp-standing-sub b {
+  color: var(--jz-text);
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ "All n" beside Tournaments */
+.cp-all {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 2px;
+  margin-right: calc(-1 * var(--jz-space-8));
+  padding: 0 var(--jz-space-8);
+  border: 0;
+  background: none;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  white-space: nowrap;
+}
+.cp-all:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ the strip */
+/* One row of cards that scrolls sideways inside itself, out to the page's right edge. */
+.cp-strip {
+  display: flex;
+  gap: var(--jz-space-8);
+  margin: 0 calc(-1 * var(--jz-page-pad)) 0 0;
+  padding: 2px var(--jz-page-pad) 2px 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.cp-strip::-webkit-scrollbar {
+  display: none;
+}
+.cp-strip > li {
+  display: flex;
+  flex: none;
+  scroll-snap-align: start;
+}
+.cp-strip-card {
+  display: flex;
+  width: 156px;
+  min-height: 112px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--jz-space-12);
+  border: 0;
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  color: var(--jz-text);
+  text-align: left;
+}
+.cp-strip-card.is-live {
+  box-shadow: inset 0 0 0 1.5px var(--jz-cyan);
+}
+.cp-strip-card:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.cp-strip-when {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+  font-stretch: var(--jz-width-title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cp-strip-tag {
+  display: flex;
+  min-height: 26px;
+  align-items: center;
+}
+.cp-strip-title {
+  color: var(--jz-text);
+  font: var(--jz-type-body);
+  font-size: var(--jz-size-label);
+}
+.cp-strip-sub {
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+
+/* ------------------------------------------------------------------ the calm card (tournaments not open) */
+.cp-calm {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-12) var(--jz-space-16);
+}
+.cp-calm-art {
+  display: flex;
+  flex: none;
+}
+.cp-calm-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-skin] .cp-calm-title,
+.cp-calm-title {
+  margin: 0;
+  color: var(--jz-text);
+  font: var(--jz-type-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cp-calm-body {
+  margin: 0;
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}

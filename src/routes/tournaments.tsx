@@ -25,7 +25,9 @@ import { TournamentHubSections } from "@/components/tournaments/TournamentHub";
 import { tournamentsBackend, useTournamentHub } from "@/lib/tournaments/tournamentsApi";
 import { HallOfFame } from "@/components/tournaments/BigEventLive";
 import { TOURNAMENT_KINDS_ON } from "@/config/tournamentConfig";
-import { RatedHome } from "@/components/rated/RatedHome";
+import { StandingPanel } from "@/components/compete/StandingPanel";
+import { ScheduleToggle, TournamentsCalm, TournamentsStrip } from "@/components/compete/TournamentsStrip";
+import { scheduleCount, tournamentsSection, washTier } from "@/lib/compete/strip";
 import { CompeteBoards } from "@/components/leaderboards/CompeteBoards";
 import { useTournamentsAccess } from "@/components/nav/navigation";
 import { useRatedStatus } from "@/lib/rated/ratedApi";
@@ -72,12 +74,13 @@ function gameForResult(record: RoomRecord, games: readonly PublicGame[]): Public
 
 /**
  * Compete (the Tournaments tab, id `tournaments`; P3, 22 Nov 2026, Joe's order of 20 Nov, plan section 2.1, mockup
- * compete-mixed-phone): about ranked play and tournaments. First the player's rating, tier, bar and gold Find a match
- * (RatedHome: only where rated play is open to them); then tournaments (the hub: live events as cards with their one
- * action, then the week's fixtures as rows; only for players tournaments are open to), with the scheduled public games
- * where any are; then, lower down, the leaderboards as tabs (CompeteBoards), the Daily top 100 one of them. Nothing
- * here changes who may see rated play or tournaments: each part asks the server as before. The "Coming soon" page is
- * gone (the leaderboards are open to all, so the tab is never empty).
+ * compete-mixed-phone; stage 10 PR 10.4, 4 Dec 2026): about ranked play and tournaments. First the standing
+ * (StandingPanel: the rating, tier, bar and gold Find a match where rated play is open to the player, else a calm panel
+ * with today's Daily place and gold "Play today's Daily"), the page washed in a placed player's tier colour; then
+ * Tournaments (for players tournaments are open to, the hub with the strip of live and coming events and the week's
+ * rows under "All n"; for everyone else one calm "open soon" card), with the scheduled public games where any are; then,
+ * lower down, the leaderboards as tabs (CompeteBoards, stage 7's, unchanged). Nothing here changes who may see rated
+ * play or tournaments: each part asks the server as before.
  */
 function TournamentsTab() {
   const access = useTournamentsAccess();
@@ -102,6 +105,8 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
   // (and for anyone they aren't open to) the tab is exactly the public games below.
   const { hub: liveHub, refresh } = useTournamentHub();
   const hub = soon ? null : liveHub;
+  // Stage 10 PR 10.4: the week's schedule under the strip only once "All n" is pressed.
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const openEvent = (id: string) => void navigate({ to: "/tournament", search: { id } });
   const remind = async (id: string, on: boolean) => {
     const b = await tournamentsBackend();
@@ -203,6 +208,9 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
 
   // Rated play's status (null for anyone it isn't open to): the ladder and the header's Tiers link follow it.
   const rated = useRatedStatus();
+  // Stage 10 PR 10.4: the page's soft wash in a placed player's tier colour; none in placement or without ranked play.
+  const tier = washTier(rated?.standing);
+  const section = tournamentsSection(!soon, hub !== null);
   const openTiers = () => {
     recordRatedEvent({ event: "tier_ladder_viewed", from: "home" });
     void navigate({ to: "/tiers" as never, state: { fromPlayTab: true } as never } as never);
@@ -236,12 +244,30 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
       }
       aside={<PageAside panels={["daily", "week"]} />}
     >
-      <div className="jz-page-stack tn-tab cp-page" data-tournaments-tab={soon ? "closed" : "open"}>
-        {/* 1. Ranked play: the rating, tier, bar and gold Find a match (nothing for anyone rated play isn't open to). */}
-        <RatedHome />
+      <div className="jz-page-stack tn-tab cp-page" data-tournaments-tab={soon ? "closed" : "open"} data-tier={tier ?? undefined}>
+        {/* 1. The standing (stage 10 PR 10.4): the rated ladder where rated play is open, else the calm panel. */}
+        <StandingPanel rated={rated} />
 
-        {/* 2. Tournaments (a player with tournaments): live events as cards, then the week's fixtures as rows. */}
-        {hub ? <TournamentHubSections hub={hub} heading="Tournaments" compact={!!rated} onOpen={openEvent} onRemind={(id, on) => void remind(id, on)} upcoming={<>{nextSection}{laterSection}{noneSection}</>} results={resultsList} resultsEmpty={hub.entries.length === 0 ? resultsEmpty : undefined} /> : publicGames}
+        {/* 2. Tournaments: for a player with tournaments the strip of live and coming events (the week's rows under
+            "All n"), else the calm card; any scheduled public game follows as before. */}
+        {hub ? <TournamentHubSections hub={hub}
+            heading="Tournaments"
+            headingRight={<ScheduleToggle count={scheduleCount(hub)} open={scheduleOpen} onToggle={() => setScheduleOpen((o) => !o)} />}
+            strip={<TournamentsStrip hub={hub} onOpen={openEvent} />}
+            scheduleOpen={scheduleOpen}
+            compact={!!rated}
+            onOpen={openEvent}
+            onRemind={(id, on) => void remind(id, on)}
+            upcoming={<>{nextSection}{laterSection}{noneSection}</>}
+            results={resultsList}
+            resultsEmpty={hub.entries.length === 0 ? resultsEmpty : undefined}
+          /> : section === "calm" ? (
+          <section aria-label="Tournaments" className="jz-page-section" data-compete-tournaments="calm">
+            <SectionHeader title="Tournaments" />
+            <TournamentsCalm />
+          </section>
+        ) : null}
+        {hub ? null : publicGames}
         {/* The Joulz Championship's hall of fame (W4c): nothing while the Championship is off or nobody has won. */}
         {hub ? <HallOfFame on={TOURNAMENT_KINDS_ON.championship} /> : null}
 

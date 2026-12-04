@@ -243,6 +243,9 @@ export function TournamentHubSections({
   resultsEmpty,
   compact = false,
   heading,
+  headingRight,
+  strip,
+  scheduleOpen = true,
 }: {
   hub: TournamentHub;
   onOpen: (eventId: string) => void;
@@ -254,6 +257,14 @@ export function TournamentHubSections({
   compact?: boolean;
   /** A heading drawn over the hub (Compete's "Tournaments"). */
   heading?: string;
+  /** Beside the heading (Compete's "All n", stage 10 PR 10.4). */
+  headingRight?: ReactNode;
+  /**
+   * Compete's strip (stage 10 PR 10.4): drawn in the Upcoming view in place of the live cards and the nothing-live
+   * panel, the week's schedule only while `scheduleOpen`. Without it the hub is exactly as before.
+   */
+  strip?: ReactNode;
+  scheduleOpen?: boolean;
 }) {
   const [view, setView] = useState<HubView>("upcoming");
   const days: { label: string; events: TournamentEventView[] }[] = [];
@@ -270,7 +281,7 @@ export function TournamentHubSections({
   if (live.length === 0 && !hub.next && days.length === 0 && entries.length === 0 && !results)
     return (
       <div className="tn-hub" data-tournament-hub data-tournament-hub-empty>
-        {heading ? <SectionHeader title={heading} /> : null}
+        {heading ? <SectionHeader title={heading} right={headingRight} /> : null}
         {upcoming}
         <section aria-label="Your results" className="tn-section">
           <SectionHeader title="Your results" />
@@ -280,7 +291,7 @@ export function TournamentHubSections({
     );
   return (
     <div className="tn-hub" data-tournament-hub>
-      {heading ? <SectionHeader title={heading} /> : null}
+      {heading ? <SectionHeader title={heading} right={headingRight} /> : null}
       <Segmented
         label="Tournaments"
         value={view}
@@ -292,7 +303,9 @@ export function TournamentHubSections({
         ]}
       />
       <div className="tn-view" data-tournament-panel="upcoming" hidden={view !== "upcoming"}>
-        {live.length > 0 ? (
+        {strip ? (
+          strip
+        ) : live.length > 0 ? (
           <section aria-label="Live" className="tn-section">
             {compact ? null : <SectionHeader title="Live now" />}
             <div className="tn-cards">
@@ -306,8 +319,8 @@ export function TournamentHubSections({
             <NothingLive hub={hub} onOpen={onOpen} onRemind={onRemind} />
           </section>
         ) : null}
-        {days.length > 0 ? (
-          <section aria-label="Schedule" className="tn-section">
+        {days.length > 0 && scheduleOpen ? (
+          <section aria-label="Schedule" className="tn-section" data-tournament-schedule>
             {days.map((d) => (
               <Fragment key={d.label}>
                 <h3 className="tn-day" data-tournament-day>
