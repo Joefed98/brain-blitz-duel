@@ -1,6 +1,8 @@
-import { createContext, useContext, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { useOvercharge } from "@/lib/feel/useOvercharge";
 import { useRaceStripFeed } from "@/lib/gameFrame/raceStripFeed";
+import { useReducedMotion } from "@/lib/motion";
 
 import {
   hasRaceStrip,
@@ -25,16 +27,31 @@ export interface RaceStripProps {
   reserve?: boolean;
   /** The final round's strip: your own dot alone is a strip (one racer shows). */
   single?: boolean;
+  /** Overcharge's window: the strip keeps its width but is hidden (the slot holds the dots where they were). */
+  held?: boolean;
+  /** Just after the window: the dots slide to their new places (a longer glide; none with reduced motion). */
+  returning?: boolean;
+  /** Reduced motion (the app's setting or the system's): the dots jump. */
+  calm?: boolean;
 }
 
-export function RaceStrip({ racers, reserve = false, single = false }: RaceStripProps) {
+export function RaceStrip({ racers, reserve = false, single = false, held = false, returning = false, calm = false }: RaceStripProps) {
   if (!(single ? racers.length >= 1 : raceStripShows(racers))) {
-    return reserve ? <div data-race-strip data-race-empty aria-hidden="true" className="race-strip" /> : null;
+    return reserve ? <div data-race-strip data-race-empty data-race-held={held ? "" : undefined} aria-hidden="true" className="race-strip" /> : null;
   }
   // Back of the pack first, so the leader is drawn over the others; yours is on top of all.
   const ordered = raceOrder(racers).reverse();
   return (
-    <div data-race-strip role="img" aria-label={single ? "Your position on the track; the others are hidden in the final round" : raceStripLabel(racers)} className="race-strip">
+    <div
+      data-race-strip
+      data-race-held={held ? "" : undefined}
+      data-race-return={returning ? "" : undefined}
+      data-race-calm={calm ? "" : undefined}
+      role="img"
+      aria-hidden={held ? "true" : undefined}
+      aria-label={single ? "Your position on the track; the others are hidden in the final round" : raceStripLabel(racers)}
+      className="race-strip"
+    >
       <span aria-hidden="true" className="race-strip-track">
         {ordered.map((r, i) => (
           <span
@@ -73,12 +90,45 @@ export const RaceStripContext = createContext<{ racers: readonly RaceStripRacer[
 export function RaceStripSlot({ arcade, room, final = false }: { arcade: boolean; room: boolean; final?: boolean }) {
   const provided = useContext(RaceStripContext);
   const fed = useRaceStripFeed();
-  const { racers, reserve } = fed ? { racers: fed.racers, reserve: fed.reserve ?? false } : provided;
+  const { racers: live, reserve } = fed ? { racers: fed.racers, reserve: fed.reserve ?? false } : provided;
+  const { racers, held, returning } = useOverchargeHold(live);
+  const calm = useReducedMotion();
   if (!hasRaceStrip(arcade, room)) return null;
   // The final round (the design record): only your own dot, so nobody's race is given away, and one racer is enough to draw it.
   if (final) {
     const mine = racers.filter((r) => r.me);
-    return <RaceStrip racers={mine} reserve={reserve} single />;
+    return <RaceStrip racers={mine} reserve={reserve} single held={held} returning={returning} calm={calm} />;
   }
-  return <RaceStrip racers={racers} reserve={reserve} />;
+  return <RaceStrip racers={racers} reserve={reserve} held={held} returning={returning} calm={calm} />;
+}
+
+/** How long the dots take to slide to their new places after Overcharge (race-strip.css `[data-race-return]`). */
+export const RACE_RETURN_MS = 600;
+
+/**
+ * Overcharge's hold (Joe, 4 Dec 2026; display only): for the whole 8 s window the strip is hidden and its dots stay where they were
+ * when it opened, so no change of places shows; when it ends the strip comes back and, for RACE_RETURN_MS, the dots glide to where
+ * the racers are now. Reduced motion: they appear in place. Reads lane C's Overcharge state (read only), so the header and the
+ * computer's panel both hold.
+ */
+export function useOverchargeHold(live: readonly RaceStripRacer[]): { racers: readonly RaceStripRacer[]; held: boolean; returning: boolean } {
+  const held = useOvercharge().active;
+  const reduced = useReducedMotion();
+  const frozen = useRef<readonly RaceStripRacer[] | null>(null);
+  if (held && frozen.current === null) frozen.current = live;
+  if (!held) frozen.current = null;
+  const [returning, setReturning] = useState(false);
+  const wasHeld = useRef(held);
+  useEffect(() => {
+    if (wasHeld.current && !held && !reduced) {
+      setReturning(true);
+      const id = setTimeout(() => setReturning(false), RACE_RETURN_MS);
+      wasHeld.current = held;
+      return () => clearTimeout(id);
+    }
+    wasHeld.current = held;
+    if (held) setReturning(false);
+    return undefined;
+  }, [held, reduced]);
+  return { racers: held && frozen.current ? frozen.current : live, held, returning };
 }
