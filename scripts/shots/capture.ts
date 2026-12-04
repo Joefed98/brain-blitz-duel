@@ -421,7 +421,14 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
     {
       stdio: "ignore",
       detached: true,
-      env: { ...process.env, NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=5120`.trim() },
+      env: {
+        ...process.env,
+        NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=5120`.trim(),
+        // Gridlock's deal reads its bank through the service-role client, which refuses to start without a key; with a
+        // placeholder the read fails as a network error and practice deals from the built-in bank, as this tool's
+        // header says (stage 12, 4 Dec 2026). A real key in the environment is kept. A server given with --url needs the same.
+        SUPABASE_SERVICE_ROLE_KEY: process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "capture-tool-placeholder",
+      },
     },
   );
   const origin = `http://127.0.0.1:${PORT}`;
