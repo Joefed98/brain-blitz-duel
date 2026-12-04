@@ -50,3 +50,57 @@ changed, on five screens: podium, standings, final2, lobby3, reveal150. Strips b
 
 1. The three changes: approved as proposed.
 2. The name's floor at 12 px: approved.
+
+## 4. The "…" follow-up (approved by Joe, 4 Dec 2026): proposed check line
+
+### theme-check
+
+| Before | After | Why |
+| --- | --- | --- |
+| "a closed leaderboard row's verdict line is not one line with an ellipsis": the line must be `white-space: nowrap` with `text-overflow: ellipsis` | "a closed leaderboard row's verdict line is cut (it must wrap, never end in an ellipsis)": not `nowrap`, no ellipsis, nothing past its box | The round results line now wraps, as Joe approved. The line is still checked to show the verdict on every closed row (unchanged). |
+
+## 5. The card band (Joe's decision, 4 Dec 2026): proposed check lines
+
+Every player row in rooms and results is now a band of the player's card: the lobby, round results, standings, the room panel and the podium's lower rows. Rooms of 11 and more, guests and hidden players keep the chip.
+
+### identity-everywhere-check
+
+| Before (approved for #605 earlier today) | After | Why |
+| --- | --- | --- |
+| the two accounts draw their chip | the two accounts draw their card band | rows draw the band |
+| the chip rings the avatar in the Gold frame's metal | every cosmetic on the band: card art, frame (its metal), name colour | **stronger**: the old strip's line is back, on the band |
+| the tier emblem on the chip | the avatar and the tier emblem on the band | selector, plus the avatar |
+| the under-18 is shown with their card inside the room (chip) | the same (band) | selector only |
+| scores, places and arrows sit outside every chip | … outside every band and chip | both pieces |
+| the round leaderboard draws the account chips | … the account bands | selector only |
+| round scores sit outside every chip | … outside every band and chip | both pieces |
+| (none) | **new**: a room of 11 draws the compact chips | proves Joe's compact rule |
+
+Result: 88 checks, all pass. The sheet's two lines (cosmetics, tier and badges on the full card) are unchanged.
+
+### card-art-fit-check (new lines)
+
+- Every art in every frame on the band, at a lobby cell's width (104 px) and a full row's width (330 px). The widest name on the band at 104, 200 and 330 px. Every player kind at the same widths (guests and hidden players draw the chip).
+- **Per band:**
+  - clipped to itself;
+  - the art never stretched (the crop has the band's own shape);
+  - a frame edge present;
+  - the avatar and emblem inside the band;
+  - the name never cut: at most two lines, no "…", at least 10 px (Joe's band rule: shrink to 10 px, then two lines);
+  - plain names measured for contrast like the cards'.
+- Lowest contrast measured: 5.1:1, on a 104 px band.
+
+### player-card-check (new lines)
+
+- The band carries the card art, the frame and the name colour.
+- It draws the avatar, the frame's edge and the tier emblem.
+- It never cuts its name.
+- A guest and a hidden player get the chip, never a band.
+- A compact row gets the chip.
+- The band joins the re-render check (0 DOM changes).
+
+Result: 1,657 checks, all pass.
+
+### celebrations-check (fixture)
+
+`celebrations-off.json` re-recorded for final2, lobby3 and reveal150 (rows draw the band, the host label and game names wrap, the reveal title fits); podium, standings and home byte-identical. The note is in `celebrations-browser.ts`.

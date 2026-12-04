@@ -70,6 +70,9 @@
  *    "standings", "final2", "lobby3" and "reveal150" re-recorded with --record-off: rows draw stage 6's chip (in place of
  *    the nameplate strip), the podium mini cards, the reveal's "who's in" discs, the final screen's title breaks words
  *    (no truncate); "home" byte-identical.
+ *    Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the "…" follow-up and the card band): "final2", "lobby3" and
+ *    "reveal150" re-recorded with --record-off: account rows draw the card band (PlayerBand), the host label and game
+ *    names wrap (no truncate), the reveal's game name fits (FitName); "podium", "standings" and "home" byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
