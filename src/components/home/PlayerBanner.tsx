@@ -19,6 +19,7 @@
  * tierDisplay.ts draws them. "+N this week" is the server's: the Joulz Rating change over the rated matches finished
  * since Monday 00:00 UK (useWeekChange), shown only when there is one.
  */
+import { GameMotif } from "@/design/components/GameMotif";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
@@ -281,6 +282,8 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
           <p className="hp-banner-eyebrow">Game of the day</p>
           <h2 className="hp-banner-title">Play now</h2>
           <p data-ellipsis className="hp-banner-sub">
+            {/* Stage 12: the featured game's motif before its name, inside the line. */}
+            {game ? <GameMotif type={game} size={16} data-hp-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} /> : null}
             {game ? puzzleName(game) : " "}
           </p>
         </div>

@@ -27,6 +27,7 @@ import {
   wordmarkCanvasFont,
 } from "@/components/brand/wordmark";
 import { arcadeGroupInfo, arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { MOTIF_PARTS } from "@/design/game-motifs/motifs.data";
 import { ordinal } from "@/lib/duel/ordinal";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import { MEDAL_BOX, defs, medal as medalMarkup, resolved, svgDocument, type MedalMetal } from "@/design/art/markup";
@@ -240,7 +241,7 @@ function medal(c: Ctx, cx: number, cy: number, r: number, place: number, art?: C
   c.fillText(String(place), cx, cy + r * 0.06);
 }
 
-/** A game's icon tile as the app draws it (GameIcon): black, the game's drawing, a border in its category's colour (or the app's bolt). */
+/** A game's tile on the card: black, the game's motif (stage 12) in its family colour, else its drawing or the app's bolt, a border in that colour. */
 function iconTile(
   c: Ctx,
   x: number,
@@ -263,7 +264,17 @@ function iconTile(
   c.clip();
   c.fillStyle = INK;
   c.fillRect(x, y, s, s);
-  if (art) {
+  const motif = (MOTIF_PARTS as Record<string, readonly (readonly [string, boolean])[] | undefined>)[type];
+  if (motif && typeof Path2D !== "undefined") {
+    // Stage 12: the game's own motif, solid in its family colour, centred at 58 % of the tile (the share card's game slot).
+    const m = s * 0.58;
+    c.save();
+    c.translate(x + (s - m) / 2, y + (s - m) / 2);
+    c.scale(m / 24, m / 24);
+    c.fillStyle = colour;
+    for (const [d, evenOdd] of motif) c.fill(new Path2D(d), evenOdd ? "evenodd" : "nonzero");
+    c.restore();
+  } else if (art) {
     c.drawImage(art, x, y, s, s);
   } else {
     c.fillStyle = colour;
