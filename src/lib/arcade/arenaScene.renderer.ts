@@ -29,6 +29,11 @@ export interface ArenaSceneView {
   scale: number;
   /** The arena box's top (world units; 0 for a top-anchored world, below 0 above a centred one). */
   boxTop?: number;
+  /**
+   * The arena box's bottom (world units), set only when the box ends above the world's own bottom: a world whose HUD band
+   * is cut at the foot (hudBands.ts) runs on past the box, so the band below the box starts here, not at `worldH`.
+   */
+  boxBottom?: number;
 }
 
 export type ArenaScenePainter = (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void;
