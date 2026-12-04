@@ -25,3 +25,4 @@ export { TabBar, TABS, TAB_PATHS, tabsFor, type AppTab } from "./TabBar";
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from "./EmptyState";
 export { LiveWord, liveWordTimings, LIVE_WORD_LETTER_MS, LIVE_WORD_LIGHT_MS, LIVE_WORD_PULSE_MS, type LiveWordProps } from "./LiveWord";
 export { StageBackdrop, backdropWarmth, type StageBackdropProps } from "./StageBackdrop";
+export { GameMotif, type MotifSize } from "./GameMotif";

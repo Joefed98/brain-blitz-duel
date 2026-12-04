@@ -68,7 +68,7 @@ export function RoomPanel({
     status === "waiting"
       ? "Waiting to start"
       : status === "finished"
-        ? "Game over"
+        ? "All rounds played"
         : `Round ${round} of ${totalRounds}`;
   const playerOf = new Map(players.map((p) => [p.player_slot, p]));
   const arena = useArenaMount();

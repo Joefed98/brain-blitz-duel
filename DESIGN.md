@@ -119,6 +119,21 @@ Keep the existing category accents (`--category-accent`) and the 32 player colou
 they are; only move their values into `tokens.css`. Category colour appears in three places only: the 3 px border
 round a game tile, the diamond marker beside a category name, and the game screen's top tint (section 9).
 
+**Joe's named exceptions on the tab pages (stage 10, approved 3 Dec 2026; docs/stage10-tab-pages/README.md).** Each
+is its own case, not a general licence: no other screen copies them.
+
+- **Today's three on Home** (PR 10.1): each card keeps the dailies' soft glow (`.hp-daily`: a radial wash of its
+  light at 22 % and a 1 px edge at 35 %). Daily Puzzle's light is `--category-word`, Daily Arcade's `--jz-cyan`, and
+  Featured's its game's `--category-*` or `--group-*`. Play friends keeps its `--jz-win` glow.
+- **The game page's poster** (PR 10.9): under the art, a light wash of the game's category colour fading to nothing
+  (about 16 % at the top in dark, 14 % in light).
+- **Compete** (PR 10.4): a soft radial wash in the player's tier colour (`--jz-tier-*`) from the top right, at most
+  about 24 % in dark and 22 % in light, with a 6 % tint on the standing panel; no tier, no wash. The tier word may take
+  its tier colour.
+- **The brain profile on You** (PR 10.6): the radar's points and each compare bar in their family's colour
+  (`--category-*`, `--group-*`). The radar's filled shape keeps its faint gold outline; the UK median stays neutral, so
+  you and the median differ by shape, never by colour alone.
+
 ---
 
 ### The light theme (phase 2 step 2b, 14 Nov 2026)
