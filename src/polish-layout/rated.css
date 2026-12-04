@@ -1448,6 +1448,13 @@
   color: var(--jz-text-3);
   font-weight: var(--jz-weight-medium);
 }
+/* Opened after a tap: Continue holds focus with no ring until a key is pressed (TierMoment's data-quiet-focus). */
+.rt-moment .jz-btn[data-quiet-focus]:focus-visible {
+  outline: none;
+}
+.rt-moment .jz-btn[data-quiet-focus]:focus-visible::after {
+  display: none;
+}
 .rt-moment-actions {
   position: relative;
 }

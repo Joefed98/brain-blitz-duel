@@ -204,7 +204,7 @@ async function mount(ui: React.ReactElement) {
   check($(".lb-day-title")?.textContent === "Today, Sat 7 Nov", `the day's heading (${$(".lb-day-title")?.textContent})`);
   check($("[data-daily-summary]")?.textContent?.includes("You came 118th of 118") === true && $("[data-daily-summary]")?.textContent?.includes("694, top 100%") === true, "You came 118th of 118 · 694, top 100%");
   const rows = $$("[data-leaderboards-screen] > [data-board-list] > ol:first-child > li");
-  // Proposal for Joe (Stage 7 PR 3, 4 Dec 2026): the top 3 are drawn once, on the podium; the rows start at 4th.
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): the top 3 are drawn once, on the podium; the rows start at 4th.
   check(rows.length === 97 && $$("[data-board-podium] > li").length === 3 && rows[0]?.querySelector(".lb-time")?.textContent === "5:00" && rows[0]?.querySelector(".lb-value")?.textContent === "1,100", "the top 3 once, on the podium; then 97 rows from 4th with time and score");
   check($$("[data-board-podium] > li")[2]?.textContent?.includes("Hidden player") === true, "privacy as sent");
   check($("[data-board-pinned]")?.textContent?.includes("6:40") === true && text().includes("…"), "your own row pinned below, after a gap");
@@ -218,7 +218,7 @@ async function mount(ui: React.ReactElement) {
   check(calls.some((c) => c.fn === "daily" && c.data["kind"] === "arcade"), "the Daily Arcade");
   await click($('[data-scope="friends"]'));
   await settle();
-  // Proposal for Joe (Stage 7 PR 3, 4 Dec 2026): two friends are both on the podium, so no rows repeat them.
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): two friends are both on the podium, so no rows repeat them.
   check($$("[data-board-podium] > li").length === 2 && $$("[data-leaderboards-screen] > [data-board-list] li").length === 0, "the friends chip");
   root.unmount();
 }

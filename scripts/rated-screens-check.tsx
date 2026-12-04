@@ -1131,6 +1131,29 @@ const profileUi = () =>
   window.removeEventListener("duelz-sound", onCue as EventListener);
 }
 
+/* ------------------------------------------------------------------ Stage 7 PR 3: Continue's focus (Joe, 4 Dec 2026) */
+{
+  // After a tap: focus lands on Continue with no ring until a key is pressed.
+  window.localStorage.removeItem("duelz-tier-moment:v1");
+  window.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true }));
+  let root = await render(resultEl(result({ match: { ...MATCH, id: "m-focus-1" }, rating: { after: rankAt(1512), change: 22, puzzles: null, arcade: null }, tierMove: tiers.tierMove(rankAt(1490), rankAt(1512)) })));
+  await settle(40);
+  const cont = $("[data-tier-moment-continue]");
+  check(!!cont && document.activeElement === cont && cont.hasAttribute("data-quiet-focus"), "promotion after a tap: Continue holds focus with no ring");
+  window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  check(!!cont && !cont.hasAttribute("data-quiet-focus"), "promotion: a key press brings the ring back");
+  root.unmount();
+  // After a key: focus lands with its ring.
+  window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  root = await render(resultEl(result({ match: { ...MATCH, id: "m-focus-2" }, rating: { after: rankAt(1512), change: 22, puzzles: null, arcade: null }, tierMove: tiers.tierMove(rankAt(1490), rankAt(1512)) })));
+  await settle(40);
+  const keyed = $("[data-tier-moment-continue]");
+  check(!!keyed && document.activeElement === keyed && !keyed.hasAttribute("data-quiet-focus"), "promotion after a key: Continue focused with its ring");
+  root.unmount();
+  const css = readFileSync("src/polish-layout/rated.css", "utf8");
+  check(/\.rt-moment \.jz-btn\[data-quiet-focus\]:focus-visible::after\s*\{\s*display:\s*none/.test(css), "the quiet focus hides the gold button's ring");
+}
+
 check(consoleErrors.length === 0, `no console errors (${consoleErrors.slice(0, 3).join(" | ")})`);
 console.error = origError;
 const passed = checks - failures.length;

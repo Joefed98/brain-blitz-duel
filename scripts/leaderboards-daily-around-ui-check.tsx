@@ -219,7 +219,7 @@ const heading = () => $$("[data-board-colh] > span").map((s) => s.textContent).j
   check($('[data-scope="top100"]')?.getAttribute("aria-pressed") === "true" && heading() === "Place,Player,Score,Time" && $("[data-board-colh]")?.getAttribute("data-colh") === "full", "the top 100 under the same column heading");
   const first = $("[data-leaderboards-screen] > [data-board-list] li");
   const kids = [...(first?.querySelector(".lb-row-in")?.children ?? [])].map((c) => (c as HTMLElement).className);
-  // Proposal for Joe (Stage 7 PR 3, 4 Dec 2026): the rows start at 4th, after the podium.
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): the rows start at 4th, after the podium.
   check(kids.indexOf("lb-time") === kids.indexOf("lb-value") + 1 && first?.querySelector(".lb-time")?.textContent === "5:00", "score then time, in their columns");
   check(!!$("[data-daily-yesterday]"), "yesterday's winner on the top 100 too");
   calls.length = 0;
@@ -253,7 +253,7 @@ const heading = () => $$("[data-board-colh] > span").map((s) => s.textContent).j
   check(calls[0]?.fn === "around" && calls[0].data["day"] === "2026-11-06", "a new day likewise");
   await click($('[data-scope="friends"]'));
   await settle();
-  // Proposal for Joe (Stage 7 PR 3, 4 Dec 2026): two friends are both on the podium; no rows, so no column heading.
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): two friends are both on the podium; no rows, so no column heading.
   check($$("[data-board-podium] > li").length === 2 && $$("[data-leaderboards-screen] > [data-board-list] li").length === 0 && !$("[data-board-colh]"), "Friends: its own top 2, once");
   root.unmount();
   calls.length = 0;

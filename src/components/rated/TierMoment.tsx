@@ -20,6 +20,21 @@ const SEEN_KEEP = 20;
 /** When the light crosses the emblem (after the emblem has settled), for its sound. */
 export const PROMOTE_SWEEP_MS = 700;
 
+/*
+ * Keyboard or not (Joe, 4 Dec 2026): Continue takes focus when the moment opens (screen readers and keyboards land
+ * on it), but shows its focus ring only when the last input was a key. Opened after a tap (or with no input yet),
+ * the button carries data-quiet-focus until the next key press, which brings the ring back.
+ */
+let lastInputKeyboard = false;
+let modalityInstalled = false;
+function installModality(): void {
+  if (modalityInstalled || typeof window === "undefined") return;
+  modalityInstalled = true;
+  window.addEventListener("keydown", () => (lastInputKeyboard = true), { capture: true, passive: true });
+  window.addEventListener("pointerdown", () => (lastInputKeyboard = false), { capture: true, passive: true });
+}
+installModality();
+
 function seenMatches(): string[] {
   try {
     const raw = window.localStorage.getItem(SEEN_KEY);
@@ -64,11 +79,22 @@ export function TierMoment({ matchId, move, rank }: { matchId: string; move: Tie
 
   useEffect(() => {
     if (!open) return;
-    button.current?.focus();
+    const target = button.current;
+    let wake: (() => void) | null = null;
+    if (target) {
+      if (!lastInputKeyboard) {
+        target.setAttribute("data-quiet-focus", "");
+        wake = () => target.removeAttribute("data-quiet-focus");
+        window.addEventListener("keydown", wake, { capture: true, once: true });
+      }
+      target.focus({ preventScroll: true });
+    }
     soundCue("rated.promote");
-    if (still) return;
-    const t = window.setTimeout(() => soundCue("rated.promoteSweep"), PROMOTE_SWEEP_MS);
-    return () => window.clearTimeout(t);
+    const t = still ? null : window.setTimeout(() => soundCue("rated.promoteSweep"), PROMOTE_SWEEP_MS);
+    return () => {
+      if (t !== null) window.clearTimeout(t);
+      if (wake) window.removeEventListener("keydown", wake, { capture: true });
+    };
   }, [open, still]);
 
   if (!open || move?.kind !== "promoted") return null;
