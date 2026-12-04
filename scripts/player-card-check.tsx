@@ -148,7 +148,7 @@ check(Object.values(CARD_ART_FOCUS).filter((f) => f.deep).length <= 8, "at most 
     const out = html(createElement(PlayerBand, { player: p }));
     check(out.includes('data-card-size="chip"') && !out.includes('data-card-size="band"') && !out.includes("data-card-art"), `a ${what} player keeps the plain colour and initial (the chip), no band`);
   }
-  // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, Joe's row layout: my own row keeps a clear "you" marker).
+  // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): my own row keeps a clear "you" marker.
   const mine = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, you: true }));
   check(mine.includes("data-you-tag") && />You</.test(mine) && !band.includes("data-you-tag"), "my own band carries a \"You\" tag; others don't");
   const compact = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, compact: true }));

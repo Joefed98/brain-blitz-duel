@@ -73,7 +73,7 @@
  *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the "…" follow-up and the card band): "final2", "lobby3" and
  *    "reveal150" re-recorded with --record-off: account rows draw the card band (PlayerBand), the host label and game
  *    names wrap (no truncate), the reveal's game name fits (FitName); "podium", "standings" and "home" byte-identical.
- *    Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, Joe's row layout): "lobby3", "podium" and "standings"
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): "lobby3", "podium" and "standings"
  *    re-recorded with --record-off: my own row's "You" tag on the band (no "(you)" span beside a band) and the band
  *    across the row; "final2", "reveal150" and "home" byte-identical.
  *

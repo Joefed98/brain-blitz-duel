@@ -580,6 +580,12 @@ button.cz-gem {
 .dk-rp-player[data-me]:has(.jzcard-band) {
   background: none;
 }
+/* Round results (Joe, 4 Dec 2026): the band runs to the round's score; the tier's bolts sit under the score number. */
+.rs-list:has(.jzcard-band) .round-score-cell {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 2px;
+}
 .room-player-open {
   display: flex;
   min-height: 44px;
