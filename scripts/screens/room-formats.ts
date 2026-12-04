@@ -7,7 +7,7 @@
 import type { Page } from "playwright";
 
 import { vetoOutcome } from "../../src/lib/duel/roomFormats/rules";
-import { vetoWheelAt, type VetoState } from "../../src/lib/duel/roomFormats/veto";
+import { VETO_WHEEL_SPIN_MS, vetoWheelAt, type VetoState } from "../../src/lib/duel/roomFormats/veto";
 import type { PuzzleType } from "../../src/lib/duel/types";
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
@@ -118,13 +118,14 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     },
   },
   {
-    // Two spins (three tied, two kept), starting a few seconds after the page opens; drawn once one has stopped.
+    // Two spins (three tied, two kept): the reveal held, by the check-only stand-in, on the first spin just stopped.
     name: "room formats: veto reveal, the tie wheel",
     mode: "room",
-    room: vetoRoom("veto_reveal", closedVeto(), 6_000 - vetoWheelAt(closedVeto())),
+    room: vetoRoom("veto_reveal", closedVeto(), 0),
+    globals: { __DUELZ_VETO_AT__: vetoWheelAt(closedVeto()) + VETO_WHEEL_SPIN_MS + 400 },
     sizes: ALL_SIZES,
     go: async (page) => {
-      await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 40_000 });
+      await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
     },
   },
   {

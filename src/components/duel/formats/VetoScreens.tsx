@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { Button } from "@/design/components";
+import { checkOverride } from "@/lib/checkOverride";
 import { puzzleName } from "@/lib/duel/catalogue";
 import {
   VETO_MS,
@@ -194,7 +195,9 @@ export function VetoReveal({
   now: number;
 }) {
   const reduced = useReducedMotion();
-  const elapsed = reduced ? Number.POSITIVE_INFINITY : now - phaseStart;
+  // Check-only: the reveal held at a moment (theme-check's wheel screen); a production build never reads it.
+  const held = checkOverride<number>("__DUELZ_VETO_AT__");
+  const elapsed = reduced ? Number.POSITIVE_INFINITY : typeof held === "number" ? held : now - phaseStart;
   const counts = state.counts ?? state.shown.map(() => 0);
   const dropped = new Set(state.dropped ?? []);
   const spins = vetoWheelSpins(state);
