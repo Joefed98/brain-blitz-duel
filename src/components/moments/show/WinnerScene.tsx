@@ -68,19 +68,23 @@ function useSceneTime(startedAt: number, end: number, skip: boolean): number {
   return skip ? Number.POSITIVE_INFINITY : t;
 }
 
-function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+/** The scene column's width and the screen's height (the column fills the safe area). */
+function useBox(): [React.RefObject<HTMLDivElement | null>, number, number] {
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
+  const [box, setBox] = useState<[number, number]>([0, 0]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setW(Math.round(el.getBoundingClientRect().width));
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      setBox((b) => (b[0] === Math.round(r.width) && b[1] === Math.round(r.height) ? b : [Math.round(r.width), Math.round(r.height)]));
+    };
     read();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
-  return [ref, w];
+  return [ref, box[0], box[1]];
 }
 
 export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, nameOf }: WinnerSceneProps & { startedAt: number }) {
@@ -88,7 +92,7 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
   const t = useSceneTime(startedAt, plan.end, skip);
   const e0 = useMomentElapsed(startedAt);
   const reduced = useReducedMotion();
-  const [colsRef, width] = useWidth();
+  const [colRef, colWidth, height] = useBox();
   const at = (ms: number) => (skip ? -1e6 : ms - e0);
   const line = (ms: number) => ({ "--show-delay": `${at(ms)}ms` }) as CSSProperties;
 
@@ -136,9 +140,13 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
 
   // The podium: 2nd, 1st, 3rd (rooms of two: 2nd, 1st).
   const order = plan.two ? [1, 0] : [1, 0, 2];
-  const gap = 8;
-  const colW = width ? Math.floor((width - gap * (order.length - 1)) / (plan.two ? 2.6 : 3)) : 0;
-  const cardH = Math.max(40, Math.min(64, Math.round((colW * 112) / 300)));
+  // The podium fills the column's width (its cards follow the column, stage 6's 300 × 112 mini card); a tall screen
+  // (390 × 844 and up) takes the larger medals and type.
+  const tall = height >= 720;
+  const gap = plan.two ? 16 : 8;
+  const width = Math.max(0, colWidth - 2 * 16);
+  const colW = width ? Math.floor((width - gap * (order.length - 1)) / order.length) : 0;
+  const cardH = Math.max(40, Math.min(96, Math.floor((colW * 112) / 300)));
   const rise = { 2: plan.podiums, 1: plan.podiums + 150, 0: plan.podiums + 300 } as Record<number, number>;
   const drop = { 2: plan.third, 1: plan.count, 0: plan.count } as Record<number, number>;
   const stop = { 2: plan.third + 600, 1: plan.secondStop, 0: plan.goldStop } as Record<number, number>;
@@ -165,7 +173,7 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
       <div className="jz-show-stage">
         <StageBackdrop mode="spotlight" warmth={reduced ? Math.round(warm * 4) / 4 : warm} />
       </div>
-      <div className="jz-show-safe jz-scene-col">
+      <div ref={colRef} className="jz-show-safe jz-scene-col" data-tall={tall ? "" : undefined} data-two={plan.two ? "" : undefined}>
         <div className="jz-scene-top" aria-live="polite">
           {t < plan.winnerName ? (
             <>
@@ -177,17 +185,16 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
               <h1 className="jz-scene-wins" data-scene-winner>
                 <LiveWord text={draw ? "It’s a draw" : `${first.name} wins`} delayMs={skip ? 0 : 120 - (t - plan.winnerName)} play={!skip} />
               </h1>
-              {t >= plan.secondName ? (
-                <p className="jz-show-line jz-show-note" style={line(plan.secondName)} data-one-line>
-                  {n} players{draw ? "" : ` · by ${fmt(rankValue(first) - rankValue(second))}`}
-                  {close ? " · photo finish" : ""}
-                </p>
-              ) : null}
+              {/* Always drawn (hidden by its fade until 2nd's name drops), so the heading never moves. */}
+              <p className="jz-show-line jz-show-note" style={line(plan.secondName)} aria-hidden={t < plan.secondName || undefined} data-one-line>
+                {n} players{draw ? "" : ` · by ${fmt(rankValue(first) - rankValue(second))}`}
+                {close ? " · photo finish" : ""}
+              </p>
             </>
           )}
         </div>
 
-        <div ref={colsRef} className="jz-scene-podium" data-scene-podium>
+        <div className="jz-scene-podium" data-scene-podium>
           {colW > 0 &&
             order.map((pi) => {
               const row = rows[pi]!;
@@ -197,7 +204,7 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
                 <div key={pi} className="jz-scene-col-pod" style={{ width: colW }} data-scene-place={pi + 1}>
                   {/* Every part is drawn from the start, hidden by its own timed fade, so nothing moves when it arrives. */}
                   <span className="jz-show-line jz-scene-medal" style={line(stop[pi]! + 60)}>
-                    <Medal place={(pi + 1) as 1 | 2 | 3} size="s" />
+                    <Medal place={(pi + 1) as 1 | 2 | 3} size={tall ? "m" : "s"} />
                   </span>
                   {t >= drop[pi]! || skip ? (
                     <CardSlot
