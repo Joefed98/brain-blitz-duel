@@ -200,3 +200,10 @@ One PR for the items every game shares, before F4–F6:
   "PYRAMID CLEARED" plaque after a clear. Tilt counts tiltRev 13's three mazes (the near-miss line, the reveal's discs,
   and the play area's "ALL 3 MAZES!" final banner, which never fired on a three-maze Normal run). Coral Pop's near-miss
   counts the reef as the Bubbles cleared row does ("78 bubbles left to clear" beside "8 of 86 bubbles").
+
+Found while watching the clips back, and fixed in the same PR: Orbit's and Thirteen's buzzer notes were drawn but never
+seen (the run handed over at once), so a buzzer that lands in Orbit's grace hold holds 1.4 s (`ORBIT_HOLD_END_MS`) and
+Thirteen's buzzer 1.2 s (`CARDS_BUZZER_HOLD_MS`); Tilt's reveal rows (`revealStdParts.ts`) and discs (`reveal.ts`, whose
+replay result carries no stamp) now count the run's own mazes. Review: `finish-fixes/` (a sheet for each of 375×667 and
+390×844, dark and light, from `scripts/audit/finish-fix-sheets.py`; 8 s clips in `finish-fixes/clips/`). The game
+screens and reveals draw the same in both themes (only app pages take the light theme).
