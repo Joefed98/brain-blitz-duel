@@ -195,16 +195,18 @@ try {
       const rows = await listed(page); // Changed with Joe's approval, 22 Nov 2026
       check(new Set(rows).size === rows.length && JSON.stringify([...rows].sort()) === JSON.stringify([...ACTIVE_PUZZLE_TYPES].sort()), `${at}: across the shelves every active game is listed once (${rows.length} of ${ACTIVE_PUZZLE_TYPES.length})`); // Changed with Joe's approval, 22 Nov 2026
       const borders = await page.locator("[data-practice-game] [data-game-icon]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
-        els.map((el) => [el.getAttribute("data-game-icon"), el.getAttribute("data-group"), getComputedStyle(el).borderTopColor]), // Changed with Joe's approval, 22 Nov 2026
+        els.map((el) => [el.getAttribute("data-game-icon"), el.getAttribute("data-group"), getComputedStyle(el).borderTopWidth]), // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
       );
-      const badBorder = borders.filter(([t, g, colour]) => { // Changed with Joe's approval, 22 Nov 2026
-        if (!isArcade(t!)) return false; // Changed with Joe's approval, 22 Nov 2026
-        const info = ARCADE_GROUPS.find((x) => x.id === g); // Changed with Joe's approval, 22 Nov 2026
-        return !info || info.id !== arcadeGroupOf(t!) || colour !== rgb(info.colour); // Changed with Joe's approval, 22 Nov 2026
-      }); // Changed with Joe's approval, 22 Nov 2026
-      check(badBorder.length === 0, `${at}: every arcade tile's border is its group's colour${badBorder.length ? `: ${badBorder.map((b) => b.join(" ")).join("; ")}` : ""}`); // Changed with Joe's approval, 22 Nov 2026
-      const retroGlow = await page.locator("[data-practice-game] [data-group='retro']").first().evaluate((el) => getComputedStyle(el).boxShadow); // Changed with Joe's approval, 22 Nov 2026
-      check(/54, 226, 245/.test(retroGlow), `${at}: Retro tiles carry the cyan glow`); // Changed with Joe's approval, 22 Nov 2026
+      // Stage 12 T2: arcade tiles are v5 tiles, so they keep their group (data-group, the right one) but draw the shared
+      // frame: no coloured border and no Retro glow (as the puzzle tiles in T1).
+      const badBorder = borders.filter(([t, g, width]) => { // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+        if (!isArcade(t!)) return false; // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+        const info = ARCADE_GROUPS.find((x) => x.id === g); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+        return !info || info.id !== arcadeGroupOf(t!) || width !== "0px"; // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+      }); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+      check(badBorder.length === 0, `${at}: every arcade tile keeps its group and draws the v5 frame, no coloured border${badBorder.length ? `: ${badBorder.map((b) => b.join(" ")).join("; ")}` : ""}`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+      const retroGlow = await page.locator("[data-practice-game] [data-group='retro']").first().evaluate((el) => getComputedStyle(el).boxShadow); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+      check(!/54, 226, 245/.test(retroGlow), `${at}: Retro tiles draw the v5 frame, no cyan glow`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
       // "All n" on a shelf: the All view, at that family's group. // Changed with Joe's approval, 22 Nov 2026
       await page.locator("[data-games-shelf-all='think']").click(); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3: Think it through's "All n" opens All at Logic). Was the Logic shelf's.
       await settle(page); // Changed with Joe's approval, 22 Nov 2026
