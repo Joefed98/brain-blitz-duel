@@ -14,7 +14,7 @@ export { Sheet } from "./Sheet";
 export { Toast } from "./Toast";
 export { Skeleton, SkeletonPage, SkeletonScreen } from "./Skeleton";
 export { LiveTag } from "./LiveTag";
-export { GameTile } from "./GameTile";
+export { GameTile, softBreaks } from "./GameTile";
 export { Nameplate } from "./Nameplate";
 export { Medal } from "./Medal";
 export { Icon, ICON_LABELS, ICON_NAMES, type IconName, type IconSize, type IconTone } from "./Icon";
