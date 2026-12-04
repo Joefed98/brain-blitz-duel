@@ -58,12 +58,20 @@ export function FitText({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    // Refit on the next frame, never inside the observer's callback (that would resize what it watches: a
+    // "ResizeObserver loop" error).
+    let frame = 0;
     const watch = new ResizeObserver(() => {
-      if (el.clientWidth === last.current.width) return;
-      fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (el.clientWidth !== last.current.width) fit();
+      });
     });
     watch.observe(el);
-    return () => watch.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floor]);
   return (
