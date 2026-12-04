@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 
 import { LiveWord } from "@/design/components";
 import { ArcMeter } from "@/components/results/ArcMeter";
-import { INLINE_METER_MARGIN, INLINE_METER_SIZE, meterGeometry, meterPoint } from "@/lib/results/meter";
+import { arcBlend, arcStepFor, ARC_BLEND_MS, type ArcStep } from "@/lib/results/arcColour";
+import { bandArcGeometry, meterPoint } from "@/lib/results/meter";
 import { BEAT, BEAT_ARC_SIZE, beatGlide, beatGlideAt, beatTierOpacityAt, type Ring } from "@/lib/results/openingBeat";
 import { sequencePlan, valueAt } from "@/lib/results/timings";
 import { topTier } from "@/lib/results/tiers";
@@ -20,7 +21,7 @@ const GLOW_MS = 400;
 /**
  * The puzzle reveal's opening beat (src/lib/results/openingBeat.ts has the rules and times): a fixed overlay, outside the
  * reveal's layout, drawn over the screen. The full arc charges centred on the answer stage (`anchor`), the tier word
- * lands and fades, then the arc glides onto the verdict row's dial (`dial`, measured as the glide starts), and
+ * lands and fades, then the arc glides onto the score band's arc (`dial`, measured as the glide starts), and
  * `onDone` hands over to the settled screen. A tap anywhere does the same at once.
  */
 export function OpeningBeat({
@@ -36,6 +37,7 @@ export function OpeningBeat({
   best: number | null;
   stars: boolean;
   anchor: RefObject<HTMLElement | null>;
+  /** The score band's arc (ArcMeter band) the beat's arc glides onto. */
   dial: RefObject<HTMLElement | null>;
   /** The glide begins: the board rises and the lines under the row fade in. */
   onGlide: () => void;
@@ -46,6 +48,7 @@ export function OpeningBeat({
   const [to, setTo] = useState<Ring | null>(null);
   const done = useRef(false);
   const glided = useRef(false);
+  const stepAt = useRef<{ from: ArcStep; step: ArcStep; at: number }>({ from: 1, step: 1, at: 0 });
   const finish = useRef(onDone);
   finish.current = onDone;
   const glide = useRef(onGlide);
@@ -61,7 +64,7 @@ export function OpeningBeat({
     const cx = box && box.width > 0 ? box.left + box.width / 2 : vw / 2;
     const top = box && box.height > 0 ? box.top : vh * 0.3;
     const cy = top + Math.min(size * 0.62, (box?.height ?? size) / 2);
-    setFrom({ ring: { cx, cy, r: meterGeometry(size).r }, size });
+    setFrom({ ring: { cx, cy, r: bandArcGeometry(size).r }, size });
   }, [anchor]);
 
   useEffect(() => {
@@ -84,13 +87,10 @@ export function OpeningBeat({
       }
       if (now >= BEAT.glideFromMs && !glided.current) {
         glided.current = true;
-        // The dial's ring, measured as the glide starts (the row is settled by now): the inline drawing's 100-unit box
-        // scaled to its height, the ring at (50, 50) with radius 50 - margin.
+        // The band arc's ring, measured as the glide starts (the band is settled by now): its box is the arc's width,
+        // the ring centred half a width down, its radius the band geometry's.
         const r = dial.current?.getBoundingClientRect();
-        if (r && r.height > 0) {
-          const k = r.height / meterGeometry(INLINE_METER_SIZE, INLINE_METER_MARGIN).height;
-          setTo({ cx: r.left + 50 * k, cy: r.top + 50 * k, r: (INLINE_METER_SIZE / 2 - INLINE_METER_MARGIN) * k });
-        }
+        if (r && r.width > 0) setTo({ cx: r.left + r.width / 2, cy: r.top + r.width / 2, r: bandArcGeometry(r.width).r });
         glide.current();
       }
       if (now >= BEAT.endMs) {
@@ -125,7 +125,11 @@ export function OpeningBeat({
   const top = from.ring.cy - size / 2;
   const shown = valueAt(plan, t);
   const glow = tier && t >= BEAT.tierAtMs && t < BEAT.tierAtMs + GLOW_MS ? 1 - (t - BEAT.tierAtMs) / GLOW_MS : 0;
-  const glowAt = tier ? meterPoint(size, tier.at, meterGeometry(size).r) : null;
+  const glowAt = tier ? meterPoint(size, tier.at, bandArcGeometry(size).r) : null;
+  // The arc's colour as it charges (arcColour.ts): one colour at a time, blending over ARC_BLEND_MS as it crosses a step.
+  const step = arcStepFor(shown);
+  if (step !== stepAt.current.step) stepAt.current = { from: stepAt.current.step, step, at: t };
+  const colour = arcBlend(stepAt.current.from, step, (t - stepAt.current.at) / ARC_BLEND_MS);
   const tierOpacity = tier ? beatTierOpacityAt(t) : 0;
 
   return createPortal(
@@ -145,7 +149,7 @@ export function OpeningBeat({
           } as CSSProperties
         }
       >
-        <ArcMeter score={shown} best={best} stars={stars} size={size}>
+        <ArcMeter band colour={colour} score={shown} best={best} stars={stars} size={size}>
           <span className="jz-opening-beat-number" style={{ opacity: 1 - p }}>
             {shown}
             <span className="jz-opening-beat-points">points</span>

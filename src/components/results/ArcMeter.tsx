@@ -1,6 +1,7 @@
-import { createContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, useId, type CSSProperties, type ReactNode } from "react";
 
-import { INLINE_METER_MARGIN, INLINE_METER_SIZE, METER_MARKS, meterGeometry, meterPoint, meterShare } from "@/lib/results/meter";
+import { arcStepFor } from "@/lib/results/arcColour";
+import { INLINE_METER_MARGIN, INLINE_METER_SIZE, METER_MARKS, bandArcGeometry, bandArcSlim, meterGeometry, meterPoint, meterShare } from "@/lib/results/meter";
 
 import "./results.css";
 
@@ -24,6 +25,8 @@ export function ArcMeter({
   line = null,
   compact = false,
   inline = false,
+  band = false,
+  colour = null,
   children,
 }: {
   score: number | null;
@@ -39,39 +42,86 @@ export function ArcMeter({
    * readers only; no ★, no line. The row is never taller than before, so no answer board lays out smaller.
    */
   inline?: boolean;
+  /**
+   * The answer reveal's band arc (answer reveal redesign, 4 Dec 2026): a 10 px arc in `colour` (the score's, arcColour.ts)
+   * on a dark edge with a glow in its own colour (DESIGN.md rule 5's named exception), its box as tall as the arc's ends.
+   */
+  band?: boolean;
+  /** The filled arc's colour as CSS (band only): `arcColourAt(score)`, or a blend while it charges. */
+  colour?: string | null;
   children?: ReactNode;
 }) {
+  const glowId = `arc-glow-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   if (inline) {
     size = INLINE_METER_SIZE;
     stars = false;
     line = null;
   }
   const margin = inline ? INLINE_METER_MARGIN : 20;
-  const g = meterGeometry(size, margin);
+  const g = band ? bandArcGeometry(size) : meterGeometry(size, margin);
+  // The band's glow: 7 px at gold (a star), 5 px below it.
+  const gold = arcStepFor(score) === 5;
   const filled = g.length * meterShare(score);
   const ring = (props: Record<string, unknown>) => (
     <circle cx={g.cx} cy={g.cy} r={g.r} fill="none" transform={`rotate(135 ${g.cx} ${g.cy})`} strokeLinecap="round" {...props} />
   );
-  const bestIn = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r - (inline ? 5 : 9)) : null;
-  const bestOut = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r + (inline ? 5 : 9)) : null;
+  const reach = inline ? 5 : band ? 10 : 9;
+  // The slim band arc draws no marks and no best (too small to read them).
+  if (band && bandArcSlim(size)) best = null;
+  const bestIn = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r - reach) : null;
+  const bestOut = best !== null && Number.isFinite(best) ? meterPoint(size, best, g.r + reach) : null;
+  const filledRing = score !== null && score > 0;
   return (
     <div
       data-arc-meter=""
       data-arc-score={score ?? "pending"}
       data-compact={compact ? "" : undefined}
       data-inline={inline ? "" : undefined}
+      data-band={band ? "" : undefined}
+      data-slim={band && bandArcSlim(size) ? "" : undefined}
+      data-arc-step={band ? arcStepFor(score) : undefined}
       className="arc-meter"
-      style={inline ? ({ "--arc-aspect": `${size} / ${g.height}` } as CSSProperties) : ({ width: size, "--arc-size": `${size}px` } as CSSProperties)}
+      style={
+        inline
+          ? ({ "--arc-aspect": `${size} / ${g.height}` } as CSSProperties)
+          : ({ width: size, "--arc-size": `${size}px`, ...(band && colour ? { "--arc-colour": colour } : {}) } as CSSProperties)
+      }
     >
       <div className="arc-meter-dial" style={inline ? undefined : { height: g.height }}>
         <svg aria-hidden="true" width={inline ? undefined : size} height={inline ? undefined : g.height} viewBox={`0 0 ${size} ${g.height}`} className="arc-meter-svg">
+          {band ? (
+            <defs>
+              <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+                <feDropShadow dx="0" dy="0" stdDeviation={gold ? 3.5 : 2.5} style={{ floodColor: "var(--arc-colour, var(--jz-gold))" }} />
+              </filter>
+            </defs>
+          ) : null}
           {ring({ className: "arc-meter-track", strokeDasharray: `${g.length} ${g.circumference}` })}
-          {score !== null ? ring({ className: "arc-meter-fill", strokeDasharray: `${filled} ${g.circumference}` })
-          : null}
+          {band && filledRing ? ring({ className: "arc-meter-edge", strokeDasharray: `${filled} ${g.circumference}` }) : null}
+          {score !== null && (!band || filledRing)
+            ? ring({ className: "arc-meter-fill", strokeDasharray: `${filled} ${g.circumference}`, filter: band ? `url(#${glowId})` : undefined })
+            : null}
           {METER_MARKS.map((m) => {
+            const passed = score !== null && score >= m.at;
+            if (band) {
+              // Across the band: 150, 175 and 190 as fine lines (the arc's own end is 200), the ★ at 175 and 200 on the
+              // arc in practice.
+              if ((m.at === 200 && !stars) || bandArcSlim(size)) return null;
+              const a = meterPoint(size, m.at, g.r - 8);
+              const b = meterPoint(size, m.at, g.r + 8);
+              const p = meterPoint(size, m.at, g.r);
+              return (
+                <g key={m.at} data-arc-mark={m.at} data-passed={passed ? "" : undefined}>
+                  {m.star && stars ? (
+                    <path data-arc-star={m.at} d={STAR_PATH} transform={`translate(${p.x - 7} ${p.y - 7}) scale(0.5833)`} className="arc-meter-band-star" />
+                  ) : (
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="arc-meter-mark arc-meter-band-mark" />
+                  )}
+                </g>
+              );
+            }
             const a = meterPoint(size, m.at, inline ? g.r - 3 : g.r + 5);
             const b = meterPoint(size, m.at, inline ? g.r + (m.star ? 5 : 3) : g.r + (m.star ? 12 : 10));
-            const passed = score !== null && score >= m.at;
             return (
               <g key={m.at} data-arc-mark={m.at} data-passed={passed ? "" : undefined}>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={m.star ? "arc-meter-mark arc-meter-mark-major" : "arc-meter-mark"} />

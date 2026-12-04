@@ -39,9 +39,18 @@ interface Measure {
   sh: number;
 }
 
+/**
+ * Each reveal is measured at two stored scores (answer reveal redesign, 4 Dec 2026): the room harness's 176 (a hero
+ * moment earned, so main reserves the Captain's strip above the verdict) and a low 92 (no hero strip: main's score rows
+ * at their smallest), so a score band above the board can't take more room than main's rows did in either case.
+ */
+const SCENARIOS: { tag: string; score: number | null }[] = [
+  { tag: "", score: null },
+  { tag: " low", score: 92 },
+];
 const types = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arcade" && (!only.length || only.includes(t)));
 const draws = partOf(
-  types.flatMap((type) => SIZES.map((viewport) => ({ type, viewport }))),
+  types.flatMap((type) => SIZES.flatMap((viewport) => SCENARIOS.map((scenario) => ({ type, viewport, scenario })))),
   args,
 );
 
@@ -58,9 +67,11 @@ const browser = await chromium.launch({ executablePath: CHROMIUM });
 const measured: Record<string, Measure> = {};
 const failures: string[] = [];
 
-async function measure(type: string, viewport: ThemeViewport): Promise<void> {
-  const key = `${type} ${viewport.name}`;
-  const screen: ThemeScreen = { name: `${type} answer reveal`, mode: "room", room: room("in_progress", "reveal", { puzzleType: type, answer: "" }), waitMs: 1200, plain: true };
+async function measure(type: string, viewport: ThemeViewport, scenario: (typeof SCENARIOS)[number]): Promise<void> {
+  const key = `${type} ${viewport.name}${scenario.tag}`;
+  const low = scenario.score;
+  const opts = low === null ? { puzzleType: type, answer: "" } : { puzzleType: type, answer: "", scores: (slot: number) => (slot === 1 ? low : 120 - slot) };
+  const screen: ThemeScreen = { name: `${type} answer reveal`, mode: "room", room: room("in_progress", "reveal", opts), waitMs: 1200, plain: true };
   try {
     const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
     try {
@@ -132,7 +143,7 @@ try {
   const queue = [...draws];
   await Promise.all(
     Array.from({ length: 3 }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) await measure(next.type, next.viewport);
+      for (let next = queue.shift(); next; next = queue.shift()) await measure(next.type, next.viewport, next.scenario);
     }),
   );
 } finally {
@@ -140,7 +151,7 @@ try {
   await server.close();
 }
 
-const keys = draws.map((d) => `${d.type} ${d.viewport.name}`);
+const keys = draws.map((d) => `${d.type} ${d.viewport.name}${d.scenario.tag}`);
 if (RECORD) {
   const before = existsSync(FIXTURE) ? (JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<string, Measure>) : {};
   const out = { ...before, ...Object.fromEntries(keys.filter((k) => measured[k]).map((k) => [k, measured[k]!])) };
@@ -174,4 +185,4 @@ if (failures.length) {
   console.log(`FAIL answer-board-size-check: ${failures.length} problem(s) in ${keys.length} answer reveals`);
   process.exit(1);
 }
-console.log(`PASS answer-board-size-check: ${keys.length} answer reveals (${types.length} puzzles at 375x667 and 390x844), every answer board at least main's size`);
+console.log(`PASS answer-board-size-check: ${keys.length} answer reveals (${types.length} puzzles at 375x667 and 390x844, at a stored 176 and a low 92), every answer board at least main's size`);

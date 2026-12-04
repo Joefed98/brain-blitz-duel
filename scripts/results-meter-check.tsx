@@ -33,6 +33,8 @@ import { ARC_BLEND_MS, LOW_WORDS_UNDER, NEARLY_THERE_FROM, arcBlend, arcColourAt
 import { STAR_SCORE } from "../src/lib/practice/progressRules";
 import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { TIERS } from "../src/lib/results/tiers";
+import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
+import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
 
 const failures: string[] = [];
 let passes = 0;
@@ -85,11 +87,17 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
 {
   const reveal = read("src/components/duel/AnswerReveal.tsx");
   check(/<ArcMeter[^>]*>\s*<StoredScore score=\{myScore\} type=\{puzzle\.type\} \/>\s*<\/ArcMeter>/.test(reveal), "the puzzle reveal draws its stored score inside the meter");
-  // 1 Dec 2026 (Joe's hard rule: no board smaller): the dial sits in the verdict row where the score line was, drawn out
-  // of the row's flow at its height, so nothing above the board grows (answer-board-size-check measures every board).
-  check((reveal.match(/<StoredScore /g) ?? []).length === 1 && /data-verdict-row data-has-meter=""[\s\S]*?<ArcMeter inline score=\{myScore\}/.test(reveal) && !/<ArcMeter (compact|score=\{myScore\} best=\{practice \? best : null\} stars)/.test(reveal), "the puzzle reveal draws its stored score once, in the inline dial in the verdict row");
+  // 1 Dec 2026 (Joe's hard rule: no board smaller), drawn since 4 Dec 2026 as the score band (answer reveal redesign):
+  // the band arc in the score's colour round the stored score, taking the place of the hero strip, the verdict row and
+  // the lines, so nothing above the board grows (answer-board-size-check measures every board at two stored scores).
+  check(
+    (reveal.match(/<StoredScore /g) ?? []).length === 1 &&
+      /<div ref=\{bandRef\} data-reveal-band=\{bandMode\}[\s\S]*?<ArcMeter band size=\{bandArc\} score=\{myScore\}[^>]*colour=\{arcColourAt\(myScore\)\}/.test(reveal) &&
+      !/<ArcMeter inline/.test(reveal),
+    "the puzzle reveal draws its stored score once, in the band arc in the score's colour",
+  );
   const css = read("src/components/results/results.css");
-  check(/\.arc-meter\[data-inline\] \{\s*position: absolute;/.test(css) && /min-height: calc\(30px \+ 2 \* var\(--jz-space-12\)\)/.test(css), "the dial is out of the row's flow and the row keeps the score line's 30 px minimum");
+  check(/\.arc-meter\[data-band\] \.arc-meter-fill \{\s*stroke: var\(--arc-colour, var\(--jz-gold\)\);/.test(css) && /\.arc-meter\[data-band\] \.arc-meter-edge \{\s*stroke: var\(--jz-arc-edge\);/.test(css), "the band arc takes the score's colour on the dark edge");
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
   check(/<ArcMeter[\s\S]*?data-reveal-score=\{myScore\}[\s\S]*?<\/ArcMeter>/.test(arcade), "the arcade reveal draws its big score inside the meter");
 }
@@ -171,6 +179,38 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(!/"Warming up"|"Nearly there"/.test(lowSrc), "the low words are typed only in src/lib/words/tiers.ts");
   const design = read("DESIGN.md");
   check(/The second named exception: the reveal arc's glow/.test(design) && /`--jz-arc-1`…`--jz-arc-5`/.test(design), "DESIGN.md names the arc's glow beside LiveWord");
+}
+
+/* 6. The score band's fit rule (answer reveal redesign, 4 Dec 2026): never taller than main's rows were for the same
+   reveal (main a76405ca's measured heights), the largest arc within that, the arc always drawn. */
+{
+  const rows = (short: boolean, more: Partial<Parameters<typeof bandBudget>[0]> = {}) => ({ short, mark: true, hero: false, scoreLine: false, best: false, payoff: false, nearMiss: false, ...more });
+  // Main's score slot as answer-board-size-check's harness draws it: 130 / 142 with the Captain's strip, 56 / 68 without.
+  check(bandBudget(rows(true, { hero: true })) === 130 && bandBudget(rows(false, { hero: true })) === 142, "with the Captain's strip the budget is main's 130 / 142 px");
+  check(bandBudget(rows(true)) === 56 && bandBudget(rows(false)) === 68, "a low score's budget is main's verdict card, 56 / 68 px");
+  check(bandBudget(rows(false, { mark: false })) === 64 && bandBudget(rows(true, { mark: false })) === 56, "without main's verdict mark (finish-only games) a taller phone's card was 64 px");
+  check(bandBudget(rows(false, { scoreLine: true, best: true, payoff: true })) === 68 + 31 + 28 + 42 && bandBudget(rows(true, { payoff: true })) === 56, "each of main's rows adds its height and gap (short phones' stars sat in the lines)");
+  check(bandArcFor(130, true).mode === "full" && bandArcFor(130, true).size === BAND_ARC_SHORT && bandArcFor(142, false).size === BAND_ARC_TALL, "the full arc where main's strip and card were");
+  check(bandArcFor(95, false).mode === "compact" && bandArcFor(95, false).size === BAND_ARC_COMPACT, "the compact arc where only it fits");
+  let fits = true;
+  let some = true;
+  for (let budget = 40; budget <= 260; budget++)
+    for (const short of [true, false]) {
+      const a = bandArcFor(budget, short);
+      if (bandArcGeometry(a.size).height > budget && a.size > 56) fits = false;
+      if (!(a.size >= 56)) some = false;
+      if ((a.mode === "slim") !== bandArcSlim(a.size)) fits = false;
+    }
+  check(fits, "every arc chosen is no taller than its budget (from 56 px up), and only the slim one is slim");
+  check(some, "an arc is always drawn");
+  check(bandArcGeometry(BAND_ARC_SHORT).height === 124 && bandArcGeometry(BAND_ARC_TALL).height === 136 && bandArcGeometry(BAND_ARC_COMPACT).height === 92, "the band arcs' heights (124, 136, 92)");
+  check(bandStepDown("full") === "compact" && bandStepDown("compact") === "slim" && bandStepDown("slim") === "slim", "a band whose words run past the budget steps down, ending slim");
+  const slim = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: 64, score: 92, best: 120, stars: true, colour: arcColourAt(92) }));
+  check(/data-slim=""/.test(slim) && !/data-arc-mark|data-arc-best|data-arc-star/.test(slim), "the slim arc draws no marks, best or stars");
+  const full = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: BAND_ARC_SHORT, score: 176, stars: true, colour: arcColourAt(176) }));
+  check(/--arc-colour:var\(--jz-arc-5\)/.test(full) && /data-arc-step="5"/.test(full) && /arc-meter-edge/.test(full) && /<feDropShadow[^>]*stdDeviation="3\.5"/.test(full), "the full arc: the score's colour, the dark edge, the 7 px glow at gold");
+  const room = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: BAND_ARC_SHORT, score: 130, colour: arcColourAt(130) }));
+  check(/stdDeviation="2\.5"/.test(room) && !/data-arc-star/.test(room) && !/data-arc-mark="200"/.test(room) && /data-arc-mark="175"/.test(room), "below gold the 5 px glow; in a room no ★, plain marks to 190");
 }
 
 if (failures.length) {
