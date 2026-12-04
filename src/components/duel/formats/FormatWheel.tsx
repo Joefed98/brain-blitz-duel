@@ -6,16 +6,21 @@
  * Driven by the room's shared clock (`elapsedMs` since the spin began), never a CSS transition, so every phone shows
  * the same angle at the same moment and a reload lands where the others are. A metal rim (metal is allowed), quiet navy
  * segments, a cyan pointer and about 2.6 s of slowing spin. Reduced motion: the stopped wheel. Colours are tokens only.
+ *
+ * Each slice carries its game's tile icon, always upright (turned back against the wheel's own turn), and no text at
+ * all (Joe's review of #612): the names are in the line under it.
  */
 import { useId } from "react";
 
-import { puzzleName } from "@/lib/duel/catalogue";
+import { tileSceneUrl } from "@/components/app/GameIcon";
 import { wheelSegments, wheelStopDegrees } from "@/lib/duel/roomFormats/rules";
 import type { PuzzleType } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 
 /** A strong ease-out (cubic), so the wheel slows into its stop. */
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
+/** A slice's icon, in the wheel's 260-unit drawing (about 28 px on a 168 px wheel). */
+const ICON = 44;
 
 export function FormatWheel({
   games,
@@ -64,6 +69,9 @@ export function FormatWheel({
           <stop offset="0.68" stopColor="var(--jz-metal-gold-3)" />
           <stop offset="1" stopColor="var(--jz-metal-gold-4)" />
         </linearGradient>
+        <clipPath id={`fw-clip-${id}`} clipPathUnits="objectBoundingBox">
+          <rect width={1} height={1} rx={0.18} ry={0.18} />
+        </clipPath>
       </defs>
       <circle cx={c} cy={c} r={r + 8} fill={`url(#fw-rim-${id})`} />
       <g transform={`rotate(${angle} ${c} ${c})`}>
@@ -74,7 +82,7 @@ export function FormatWheel({
           const won = stopped && game === lands && i === segs.indexOf(lands);
           const x = c + r * 0.6 * Math.cos(am);
           const y = c + r * 0.6 * Math.sin(am);
-          const name = puzzleName(game);
+          const href = tileSceneUrl(game);
           return (
             <g key={i}>
               <path
@@ -83,18 +91,13 @@ export function FormatWheel({
                 data-alt={i % 2 ? "" : undefined}
                 data-won={won ? "" : undefined}
               />
-              <text
-                x={x}
-                y={y}
-                transform={`rotate(${(am * 180) / Math.PI + 90} ${x} ${y})`}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                className="fw-label"
-                data-won={won ? "" : undefined}
-                fontSize={name.length > 10 ? 10 : 12}
-              >
-                {name}
-              </text>
+              {/* Upright: turned back by the wheel's angle about the icon's own centre. */}
+              <g transform={`rotate(${-angle} ${x} ${y})`} data-fw-icon={game}>
+                <rect x={x - ICON / 2 - 2} y={y - ICON / 2 - 2} width={ICON + 4} height={ICON + 4} rx={9} className="fw-icon-ring" data-won={won ? "" : undefined} />
+                {href ? (
+                  <image href={href} x={x - ICON / 2} y={y - ICON / 2} width={ICON} height={ICON} clipPath={`url(#fw-clip-${id})`} preserveAspectRatio="xMidYMid slice" />
+                ) : null}
+              </g>
             </g>
           );
         })}

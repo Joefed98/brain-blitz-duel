@@ -199,13 +199,14 @@
 .fw-seg[data-won] {
   fill: var(--jz-surface-3);
 }
-.fw-label {
-  fill: var(--jz-text-2);
-  font-family: var(--jz-font);
-  font-weight: var(--jz-weight-bold);
+.fw-icon-ring {
+  fill: var(--jz-bg);
+  stroke: var(--jz-line);
+  stroke-width: 1.5;
 }
-.fw-label[data-won] {
-  fill: var(--jz-text);
+.fw-icon-ring[data-won] {
+  stroke: var(--jz-cyan);
+  stroke-width: 3;
 }
 .fw-hub {
   fill: var(--jz-bg);

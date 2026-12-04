@@ -5,7 +5,9 @@
  *
  * Open questions, as Joe answered them on 4 Dec 2026:
  *  1. Show 8 (or every game the picks hold); drop enough to leave the rounds the room needs. Rooms of 3 to 8 rounds.
- *  2. A tie at the cut: a seeded wheel holding the tied games; the game it lands on stays in (changed by Joe).
+ *  2. A tie at the cut: a seeded wheel holding the tied games; the game it lands on stays in (changed by Joe). At most
+ *     two spins; any further tied games kept are the seed's, shown together; no vetoes at all, no wheel (Joe's review of
+ *     #612, 4 Dec 2026).
  *  3. Counts only, during and after: never who vetoed what (room_choices is deleted when the veto closes).
  *  4. 15 seconds, then anyone who hasn't vetoed abstains. No auto-veto.
  */
@@ -51,9 +53,23 @@ export function vetoWheelAt(state: VetoState): number {
   return state.shown.length * VETO_TILE_STEP_MS + VETO_TILES_SETTLE_MS;
 }
 
-/** The number of wheel spins: one for each tied game that stays. */
+/** At most this many wheel spins (Joe, 4 Dec 2026); any further tied games kept are the seed's, shown together. */
+export const VETO_MAX_SPINS = 2;
+
+/** True when nobody vetoed anything: no wheel, the room's draw decides at once ("No vetoes, so the room picked"). */
+export function vetoNoVotes(state: VetoState): boolean {
+  return !!state.counts && state.counts.every((n) => n === 0);
+}
+
+/** The number of wheel spins: one for each tied game that stays, at most two, none when nobody vetoed. */
 export function vetoSpins(state: VetoState): number {
-  return state.tie?.stays.length ?? 0;
+  return vetoWheelSpins(state).length;
+}
+
+/** The tied games the room's draw kept without a spin (beyond the wheel's two, or all of them with no vetoes). */
+export function vetoSeededStays(state: VetoState): PuzzleType[] {
+  const stays = state.tie?.stays ?? [];
+  return vetoNoVotes(state) ? stays : stays.slice(VETO_MAX_SPINS);
 }
 
 /** The reveal's length, the same on every phone and the server. */
@@ -86,9 +102,11 @@ export function vetoDue(state: VetoState, elapsedMs: number, activePlayers: numb
  */
 export function vetoWheelSpins(state: VetoState): { games: PuzzleType[]; lands: PuzzleType }[] {
   const tie = state.tie;
-  if (!tie) return [];
-  const left = [...tie.games];
-  return tie.stays.map((lands) => {
+  if (!tie || vetoNoVotes(state)) return [];
+  // The games the seed keeps beyond the wheel's spins never go on it.
+  const seeded = new Set(tie.stays.slice(VETO_MAX_SPINS));
+  const left = tie.games.filter((g) => !seeded.has(g));
+  return tie.stays.slice(0, VETO_MAX_SPINS).map((lands) => {
     const games = [...left];
     left.splice(left.indexOf(lands), 1);
     return { games, lands };

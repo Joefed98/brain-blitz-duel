@@ -54,6 +54,12 @@ const vetoRoom = (phase: "veto" | "veto_reveal", state: VetoState, offsetMs: num
   return r;
 };
 
+/** Nobody vetoed: no wheel, the room's draw shown at once (Joe's review of #612). */
+function quietVeto(): VetoState {
+  const out = vetoOutcome(SHOWN, [], DROPS, 7);
+  return { shown: SHOWN, drops: DROPS, locked: 0, counts: out.counts, dropped: out.dropped, tie: out.tie };
+}
+
 const VETO_OPEN: VetoState = { shown: SHOWN, drops: DROPS, locked: 5 };
 
 export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
@@ -128,6 +134,15 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-veto-outcome]").waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    name: "room formats: veto reveal, no vetoes",
+    mode: "room",
+    room: vetoRoom("veto_reveal", quietVeto(), -60_000),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.getByText("No vetoes, so the room picked.", { exact: false }).waitFor({ timeout: 10_000 });
     },
   },
 ];

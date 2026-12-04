@@ -1135,7 +1135,6 @@ function DuelScreen() {
         <RoomChatSlot.Provider value={chatButton}>
           {phase === "veto" ? (
             <VetoScreen
-              roomCode={duel.room_code}
               state={vetoState}
               phaseStart={phaseStart}
               now={now}
@@ -1143,7 +1142,7 @@ function DuelScreen() {
               onCast={(game, lock) => castVeto(duel.id, game, lock)}
             />
           ) : (
-            <VetoReveal roomCode={duel.room_code} state={vetoState} phaseStart={phaseStart} now={now} />
+            <VetoReveal state={vetoState} phaseStart={phaseStart} now={now} />
           )}
         </RoomChatSlot.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />

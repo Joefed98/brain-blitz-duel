@@ -185,6 +185,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     check(veto.vetoRevealMs(s) > 0 && JSON.stringify(s.counts) === JSON.stringify(shown.map((_, i) => (i === 2 ? 2 : i === 3 ? 1 : 0))), `close: counts only, per game (${JSON.stringify(s.counts)})`);
     check(!!s.dropped?.includes(shown[2]!) && !!s.dropped?.includes(shown[3]!) && s.dropped.length === 3, `close: the two vetoed games and one more drop (${s.dropped})`);
     check(s.tie?.games.length === 6 && s.tie.stays.length === 5, `close: the six unvetoed games tied at the cut go to the wheel, which keeps five (${JSON.stringify(s.tie)})`);
+    check(veto.vetoSpins(s) === 2 && veto.vetoSeededStays(s).length === 3, "close: at most two spins; the other three kept games are the room's draw");
     const kept = shown.filter((t) => !s.dropped!.includes(t));
     check(order(roomId) === kept.join(","), "close: the kept games become the rounds, in their dealt order");
     check(held(roomId) === kept.join(",") && heldPrivate(roomId) === 5, "close: the held halves follow the kept games");
@@ -234,6 +235,18 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     // Play again's return to waiting clears the last game's format state.
     q(`UPDATE public.duels SET status = 'waiting', phase = 'starting' WHERE id = '${other}'`);
     check(q(`SELECT coalesce(format_state::text, 'null') FROM public.duels WHERE id = '${other}'`) === "null", "play again: back to waiting clears format_state");
+  }
+  // ── 7. Nobody vetoes: the window closes it, and there's no wheel (the room's draw, shown at once).
+  {
+    const quiet = await vetoRoom();
+    await call(duel.setRoomSettingsFn, { roomId: quiet, ...VETO_SETTINGS }, tok.ali);
+    await call(duel.startRoomFn, { roomId: quiet }, tok.ali);
+    elapse(quiet, veto.VETO_CLOSE_MS);
+    await call(duel.advancePhaseFn, { roomId: quiet }, tok.bo);
+    const s = stateOf(quiet)!;
+    check(phaseOf(quiet) === "in_progress:1:veto_reveal" && s.dropped?.length === 3, `no vetoes: the room still drops three (${phaseOf(quiet)})`);
+    check(veto.vetoNoVotes(s) && veto.vetoSpins(s) === 0, "no vetoes: no wheel");
+    check(veto.vetoRevealMs(s) === veto.vetoWheelAt(s) + veto.VETO_REVEAL_HOLD_MS, "no vetoes: the reveal is the tiles and the hold only");
   }
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);
 }

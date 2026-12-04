@@ -16,7 +16,9 @@ import {
   VETO_TILE_STEP_MS,
   VETO_WHEEL_REST_MS,
   VETO_WHEEL_SPIN_MS,
+  vetoNoVotes,
   vetoOutLine,
+  vetoSeededStays,
   vetoWheelAt,
   vetoWheelSpins,
   type VetoState,
@@ -27,13 +29,11 @@ import { useReducedMotion } from "@/lib/motion";
 import { RoomFooter } from "../RoomFooter";
 import { FormatWheel } from "./FormatWheel";
 
-function Head({ title, code }: { title: string; code: string }) {
+/** The screen's title (no room code: nobody can join a room once it has started; Joe's review of #612). */
+function Head({ title }: { title: string }) {
   return (
     <header className="rs-head shrink-0">
       <h1 className="rs-title">{title}</h1>
-      <span className="rs-meta" data-room-code>
-        {code}
-      </span>
     </header>
   );
 }
@@ -73,14 +73,12 @@ function Tile({
 
 /** The veto: tap the game you least want to play (changeable), then Lock in. */
 export function VetoScreen({
-  roomCode,
   state,
   phaseStart,
   now,
   activePlayers,
   onCast,
 }: {
-  roomCode: string;
   state: VetoState;
   phaseStart: number;
   now: number;
@@ -115,7 +113,7 @@ export function VetoScreen({
   };
   return (
     <div data-veto-screen className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
-      <Head title="Veto one game" code={roomCode} />
+      <Head title="Veto one game" />
       <div
         className="vt-bar"
         role="progressbar"
@@ -160,27 +158,37 @@ export function VetoScreen({
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** The tie's line once the wheel has stopped: "Kakuro and Apex tied on 1 veto each. The wheel kept Kakuro." */
+const listOf = (names: string[]) =>
+  names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/**
+ * The tie's line once the wheel has stopped: "Apex, Loopline and Kakuro tied on 1 veto each. The wheel kept Kakuro and
+ * Loopline." Tied games kept beyond the wheel's two spins are the room's draw: "…; the room's draw kept Apex." Null with
+ * no tie, or with no vetoes at all (the outcome line says so).
+ */
 export function vetoTieLine(state: VetoState): string | null {
   const tie = state.tie;
-  if (!tie || !state.counts) return null;
+  if (!tie || !state.counts || vetoNoVotes(state)) return null;
   const at = state.counts[state.shown.indexOf(tie.games[0]!)] ?? 0;
-  const names = tie.games.map(puzzleName);
-  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  const kept = tie.stays.map(puzzleName);
-  const keptList = kept.length === 1 ? kept[0]! : `${kept.slice(0, -1).join(", ")} and ${kept[kept.length - 1]}`;
-  const on = at === 0 ? "with no vetoes" : `on ${plural(at, "veto", "vetoes")} each`;
-  return `${list} tied ${on}. The wheel kept ${keptList}.`;
+  const wheel = vetoWheelSpins(state).map((spin) => puzzleName(spin.lands));
+  const seeded = vetoSeededStays(state).map(puzzleName);
+  return `${listOf(tie.games.map(puzzleName))} tied on ${plural(at, "veto", "vetoes")} each. The wheel kept ${listOf(wheel)}${
+    seeded.length ? `; the room’s draw kept ${listOf(seeded)}` : ""
+  }.`;
+}
+
+/** The outcome's first line: "Box Six and Flash are out.", or with no vetoes at all, the room's own pick. */
+export function vetoOutcomeLine(state: VetoState): string {
+  const out = vetoOutLine((state.dropped ?? []).map(puzzleName));
+  return vetoNoVotes(state) ? `No vetoes, so the room picked. ${out}` : out;
 }
 
 /** The veto reveal: tiles turn with their counts, the wheel settles a tie, then what's out. */
 export function VetoReveal({
-  roomCode,
   state,
   phaseStart,
   now,
 }: {
-  roomCode: string;
   state: VetoState;
   phaseStart: number;
   now: number;
@@ -200,11 +208,13 @@ export function VetoReveal({
       .map((s) => s.lands),
   );
   const settled = elapsed >= wheelAt + spins.length * spinLen;
-  const tied = new Set(state.tie?.games ?? []);
-  const outNames = (state.dropped ?? []).map(puzzleName);
+  // With no vetoes at all there is no wheel: the room's draw is shown at once. Tied games the seed keeps beyond the
+  // wheel's two spins are shown kept together, once the wheel has finished.
+  const tied = new Set(vetoNoVotes(state) ? [] : (state.tie?.games ?? []));
+  const seeded = new Set(vetoSeededStays(state));
   return (
     <div data-veto-reveal className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
-      <Head title="The vetoes are in" code={roomCode} />
+      <Head title="The vetoes are in" />
       <div className="vt-grid" role="list" aria-label="Vetoes per game">
         {state.shown.map((type, i) => {
           const turned = elapsed >= i * VETO_TILE_STEP_MS;
@@ -212,7 +222,7 @@ export function VetoReveal({
           const status = !turned || elapsed < wheelAt
             ? undefined
             : tied.has(type)
-              ? landed.has(type)
+              ? landed.has(type) || (settled && seeded.has(type))
                 ? "kept"
                 : settled
                   ? "out"
@@ -247,13 +257,13 @@ export function VetoReveal({
             lands={spins[spinIndex]!.lands}
             elapsedMs={elapsed - wheelAt - spinIndex * spinLen}
             spinMs={VETO_WHEEL_SPIN_MS}
-            size={168}
+            size={148}
             label={`The wheel stopped on ${puzzleName(spins[spinIndex]!.lands)}`}
           />
         </div>
       ) : elapsed >= wheelAt ? (
         <div className="vt-outcome jz-card" data-veto-outcome aria-live="polite">
-          <p className="vt-out">{vetoOutLine(outNames)}</p>
+          <p className="vt-out">{vetoOutcomeLine(state)}</p>
           {state.tie ? <p className="vt-tie">{vetoTieLine(state)}</p> : null}
         </div>
       ) : null}
