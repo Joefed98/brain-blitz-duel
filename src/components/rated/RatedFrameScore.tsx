@@ -9,6 +9,7 @@
  * game's result reveals it. `RatedRoomScore` is the room route's wrapper: W3b's opponent score once a second, your
  * score from your stored result or, in an arcade game, the run's own running score.
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, useState } from "react";
 
 import { AnimatedScore } from "@/components/duel/AnimatedScore";
@@ -46,9 +47,7 @@ export function RatedFrameScore({
     <div data-frame-score data-rated-score={hidden ? "hidden" : "live"} className="game-frame-score rt-frame-score">
       <span className="rt-frame-row" data-score-row="me">
         <MiniCard look={me.look} size={20} />
-        <span className="rt-frame-who jz-name" data-one-line>
-          You
-        </span>
+        <FitText className="rt-frame-who jz-name">You</FitText>
         {myScore === null ? (
           <span className="rt-frame-value rt-frame-mine">–</span>
         ) : (
@@ -57,9 +56,8 @@ export function RatedFrameScore({
       </span>
       <span className="rt-frame-row" data-score-row="them">
         <MiniCard look={them.look} size={20} />
-        <span className="rt-frame-who jz-name" data-one-line>
-          {them.name}
-        </span>
+        {/* Never "…" (Joe's rule, 4 Dec 2026): a 16-letter name shrinks to 10 px, then takes two lines. */}
+        <FitText className="rt-frame-who jz-name">{them.name}</FitText>
         {hidden ? (
           <span className="rt-frame-value rt-frame-hidden" aria-label={`${them.name}’s score is hidden`} data-hidden-score>
             ?
