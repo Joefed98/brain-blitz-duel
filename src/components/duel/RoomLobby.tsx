@@ -365,7 +365,7 @@ export function RoomLobby({
                     <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} />
                   </span>
                   {sub ? (
-                    <span className="rs-sub truncate jz-text-caption leading-tight" data-host-label={isHostRow && !isMe ? "" : undefined}>
+                    <span className="rs-sub jz-text-caption leading-tight" data-wrap-ok="" data-host-label={isHostRow && !isMe ? "" : undefined}>
                       {isMe && isHostRow ? "You, host" : sub}
                     </span>
                   ) : null}

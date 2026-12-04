@@ -151,13 +151,13 @@ export function RoundResultsTable({
                         {row.status === "inactive" ? <LeftTag /> : null}
                         {won && <span className="rs-pill shrink-0">Round won</span>}
                       </span>
-                      {/* Under the name, on one line in secondary text: the time used (the buzzer shows the
-                          round's full clock), the verdict and the summary, cut with an ellipsis when long.
-                          Tapped open, the line wraps and adds the detail. */}
+                      {/* Under the name, in secondary text: the time used (the buzzer shows the round's full clock),
+                          the verdict and the summary, wrapping when long, never cut (Joe, 4 Dec 2026: no "…" anywhere).
+                          Tapped open, the line adds the detail. */}
                       <span
-                        data-ellipsis
                         data-row-line
-                        className={`jz-text-caption leading-tight jz-em-detail ${open ? "block whitespace-normal" : "block truncate"}`}
+                        data-wrap-ok=""
+                        className="block whitespace-normal break-words jz-text-caption leading-tight jz-em-detail"
                       >
                         {/* The tier word (150+; mine gold and living, others grey) and the margin lead the line. */}
                         {!finalRound && row.roundScore >= 150 ? (

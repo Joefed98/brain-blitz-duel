@@ -250,7 +250,7 @@ export function ArcadeScoreChart({ players, type }: { players: ChartPlayer[]; ty
         </p>
       ) : null}
       {pending.length ? (
-        <p data-chart-pending="" data-names className="mt-0.5 shrink-0 truncate text-center font-mono text-[13px] font-semibold" style={{ color: TEXT }}>
+        <p data-chart-pending="" data-names data-wrap-ok="" className="mt-0.5 shrink-0 break-words text-center font-mono jz-text-caption font-semibold" style={{ color: TEXT }}>
           Still scoring: {pending.length > 3 ? `${pending.slice(0, 2).map((p) => (p.isMe ? "You" : p.name)).join(", ")} and others` : pending.map((p) => (p.isMe ? "You" : p.name)).join(", ")}
         </p>
       ) : null}

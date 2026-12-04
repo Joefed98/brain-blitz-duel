@@ -327,7 +327,7 @@ export function Podium({
                     return (
                       <div key={entry.round} className="flex min-h-9 items-center gap-2.5 py-0.5 jz-text-caption">
                         {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={26} /> : <span className="h-[26px] w-[26px]" />}
-                        <span className="min-w-0 flex-1 truncate jz-em-detail">{puzzleName(type)}</span>
+                        <span className="min-w-0 flex-1 break-words jz-em-detail" data-wrap-ok="">{puzzleName(type)}</span>
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">

@@ -416,8 +416,8 @@
     overflow: hidden;
     font-size: var(--jz-size-label);
     font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
+    overflow-wrap: anywhere;
     color: var(--jz-text-2);
   }
   /* A standings row's round column ("+142", or "2nd +7" in a Placings room) and the Placings notes. */
@@ -445,8 +445,8 @@
     font-weight: 500;
     line-height: var(--jz-line-caption);
     color: var(--jz-text-3);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
+    overflow-wrap: anywhere;
   }
   .rs-total {
     font-size: var(--jz-size-heading);

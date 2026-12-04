@@ -199,7 +199,7 @@ export function FinalResult({
               style={{ animationDelay: `${240 + i * 110}ms` }}
             >
               {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={34} /> : <span className="h-[34px] w-[34px]" />}
-              <span className="rs-name min-w-0 flex-1 jz-text-caption">{puzzleName(type)}</span>
+              <span className="rs-name min-w-0 flex-1 jz-text-caption" data-wrap-ok="">{puzzleName(type)}</span>
               {/* The winning score bright, the losing one grey. */}
               <span className="jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums">
                 <span className={row.mine >= row.theirs ? "text-foreground" : "jz-em-detail"}>{row.mine}</span>
