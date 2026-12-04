@@ -36,8 +36,8 @@ from studio import hexc  # noqa: E402
 
 MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
-# Rendered, not published: Circuit waits for Joe's answer on cosmetic-redraws-check (its "item with no redraw" example).
-UNPUBLISHED = {"card-art.circuit"}
+# Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
+UNPUBLISHED: set[str] = set()
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -184,7 +184,7 @@ def emit_plane(name, stops, x0=-14, y0=-14, x1=W + 14, y1=H + 14, z=-6.0, streng
     inv = nt.nodes.new("ShaderNodeMath")
     inv.operation = "SUBTRACT"
     inv.inputs[0].default_value = 1.0
-    nt.links.new(sep.outputs["Y" if axis == "y" else "X"], inv.inputs[1])
+    nt.links.new(sep.outputs[{"y": "Y", "x": "X", "z": "Z"}[axis]], inv.inputs[1])
     nt.links.new(inv.outputs[0], ramp.inputs[0])
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs[1].default_value = strength
@@ -1169,8 +1169,30 @@ BUILDERS = {
 }
 
 
-def render(item, samples=SAMPLES, scale=1.0):
+def showpieces():
+    import card_showpieces
+
+    return card_showpieces
+
+
+def layers_of(item):
+    """The light layers a showpiece is rendered in beside its base (card_showpieces.py), else none."""
+    sp = showpieces().SHOWPIECES.get(item)
+    return sp[1] if sp else []
+
+
+def render(item, samples=SAMPLES, scale=1.0, layer=None):
     from PIL import Image
+
+    sp = showpieces().SHOWPIECES.get(item)
+    if sp:
+        studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)
+        bpy.context.scene.cycles.volume_bounces = 1
+        sp[0](layer)
+        with tempfile.TemporaryDirectory() as tmp:
+            png = Path(tmp) / "art.png"
+            studio.render(png)
+            return Image.open(png).convert("RGB").copy()
 
     if item in NAME_BARS:
         studio.reset(round(512 * scale), round(128 * scale), samples=samples, transparent=False)
@@ -1201,11 +1223,22 @@ def lift(img, floor):
     return Image.fromarray((hsv * 255 + 0.5).astype(np.uint8), "HSV").convert("RGB")
 
 
-def published_name(item):
-    """card-art.<id> → card-art4.<id>.webp; name-colour.<id> → nc4.<id>.webp."""
+def light_layer(base, lit):
+    """What a light adds: the lit render less the unlit base, clipped at 0, with the denoiser's last few levels of
+    difference dropped (a black layer compresses to almost nothing, and screens over the base as nothing)."""
+    from PIL import Image
+
+    d = np.asarray(lit).astype(np.int16) - np.asarray(base).astype(np.int16)
+    d = np.clip(d, 0, 255)
+    d[d.max(axis=-1) < 4] = 0
+    return Image.fromarray(d.astype(np.uint8), "RGB")
+
+
+def published_name(item, layer=None):
+    """card-art.<id> → card-art4.<id>.webp (a layer: card-art4.<id>.<layer>.webp); name-colour.<id> → nc4.<id>.webp."""
     if item in NAME_BARS:
         return f"nc4.{item.removeprefix('name-colour.')}.webp"
-    return f"card-art4.{item.removeprefix('card-art.')}.webp"
+    return f"card-art4.{item.removeprefix('card-art.')}{'.' + layer if layer else ''}.webp"
 
 
 def webp(img, quality):
@@ -1228,28 +1261,36 @@ def main():
     failed = []
     for item in items:
         img = render(item, samples, scale)
-        if out:
-            Path(out).mkdir(parents=True, exist_ok=True)
-            img.save(Path(out) / f"{item}.png")
-            print(f"{item} → {out}")
-            continue
-        master = (NAME_MASTERS if item in NAME_BARS else MASTERS) / f"{item}.webp"
-        if check:
-            sys.path.insert(0, str(HERE))
-            from render_all import same
+        pieces = [(None, img)] + [(ly, light_layer(img, render(item, samples, scale, ly))) for ly in layers_of(item)]
+        if item in showpieces().SHINE:
+            pieces.append(("shine", showpieces().shine_mask(img)))
+        for layer, im in pieces:
+            key = f"{item}.{layer}" if layer else item
+            if out:
+                Path(out).mkdir(parents=True, exist_ok=True)
+                im.save(Path(out) / f"{key}.png")
+                print(f"{key} → {out}")
+                continue
+            master = (NAME_MASTERS if item in NAME_BARS else MASTERS) / f"{key}.webp"
+            if check:
+                from render_all import same
 
-            ok, why = same(Image.open(io.BytesIO(webp(img, 92))), Image.open(master))
-            print(f"{item}: {'ok' if ok else 'DIFFERS'} ({why})")
-            if not ok:
-                failed.append(item)
-            continue
-        master.write_bytes(webp(img, 92))
-        if item in UNPUBLISHED:
-            print(f"{item}: master only")
-            continue
-        data = webp(img, 86)
-        (PUBLISHED / published_name(item)).write_bytes(data)
-        print(f"{item}: {len(data) / 1024:.1f} KB")
+                ok, why = same(Image.open(io.BytesIO(webp(im, 92))), Image.open(master))
+                print(f"{key}: {'ok' if ok else 'DIFFERS'} ({why})")
+                if not ok:
+                    failed.append(key)
+                continue
+            master.write_bytes(webp(im, 92))
+            if item in UNPUBLISHED:
+                print(f"{key}: master only")
+                continue
+            data = webp(im, 86)
+            (PUBLISHED / published_name(item, layer)).write_bytes(data)
+            print(f"{key}: {len(data) / 1024:.1f} KB")
+    if not check and not out:
+        import json
+
+        (MASTERS / "live.json").write_text(json.dumps(showpieces().live_json(), indent=1) + "\n")
     if check:
         print("card_arts --check: " + ("FAIL " + ", ".join(failed) if failed else "every art renders as its master"))
         sys.exit(1 if failed else 0)

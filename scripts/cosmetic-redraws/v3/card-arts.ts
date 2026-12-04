@@ -9,10 +9,9 @@
  * core, the colour at its edges) with the dark edge every name keeps and the tube's own light round the letters;
  * Electric Orange anodised aluminium in its pixel face, on one crisp step of burnt orange.
  *
- * Circuit is rendered (its master in docs/art/blender/card-arts/) but not placed yet: cosmetic-redraws-check names it
- * as the one card art with no redraw, so it waits for Joe's answer on that line.
+ * Neon Circuit, Gold Circuit and Aurora are the showpieces: their own light animated (v3/showpieces.ts).
  *
- * The flat arts (Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit)
+ * The flat arts (Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit, Circuit)
  * draw these renders behind their switches; the withdrawn ones' switches stay off until A4 brings them back.
  */
 import { STRIP_CSS, type V2Art } from "../v2/compose";
@@ -36,6 +35,7 @@ export const V3_CARD_ARTS: Record<string, V2Art> = {
   "card-art.grid-runner": { shade: 0.6 },
   "card-art.neon-pulse": { shade: 0.5 },
   "card-art.neon-circuit": { shade: 0.5 },
+  "card-art.circuit": { shade: 0.55 },
 };
 
 export const v3ArtPiece = (id: string) => `card-art4.${id.replace(/^card-art\./, "")}`;

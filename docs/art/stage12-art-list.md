@@ -35,10 +35,18 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
 - All 16 card arts rendered on the studio (`scripts/identity-art/card_arts.py`, masters in `docs/art/blender/card-arts/`,
   published as `public/cosmetics/redrawn/card-art4.<id>.webp`), and the four withdrawn name colours as rendered bars by
   Chrome's method (`nc4.<id>.webp`, masters in `docs/art/blender/name-colours/`). Placed by `scripts/cosmetic-redraws/v3/card-arts.ts`.
-- Switched on: Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit. Off until
-  A4: the seven withdrawn arts and the four name colours.
-- **Circuit is rendered but not placed:** cosmetic-redraws-check names Circuit as the one card art with no redraw. Once
-  Joe approves the line change (proposed in the A3 PR), Circuit is published and switched on.
+- Switched on: Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit and (4 Dec
+  2026, Joe approved cosmetic-redraws-check's new example, a name colour with no redraw) Circuit. Off until A4: the
+  seven withdrawn arts and the four name colours.
+- **The showpieces** (Joe, 4 Dec 2026: the art is the shop's engine; Galaxy is the standard for detail, colour and a
+  design that fills the card): Neon Circuit, Gold Circuit and Aurora are rendered as a base and light layers
+  (`scripts/identity-art/card_showpieces.py`) and animated with their own light by `scripts/cosmetic-redraws/v3/showpieces.ts`:
+  Neon Circuit's tubes flicker on and hum with a shine over its gold bolt; Gold Circuit's live traces breathe with
+  current running along them and a shine across the chip; Aurora's curtain drifts through three phases over a starlit
+  lake and a pine shore. Still under Reduce Motion and Battery saver (every light on, Aurora on its first phase);
+  showpiece-motion-check proves it on PlayerCard and the mini card. Clips: `bun scripts/shots/showpiece-clips.tsx`.
+- **Step 2, once Joe approves the showpieces' level:** the other card arts, the name colours and the frames redone to
+  the same standard (Galaxy as the reference).
 
 ## A4 carries, in addition to its plan row
 

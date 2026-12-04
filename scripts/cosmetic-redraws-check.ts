@@ -82,7 +82,8 @@ const byId = new Map(catalogue.map((i) => [i.id, i]));
 const ids = Object.keys(REDRAWN_ART_ON);
 check(ids.length > 0 && ids.every((id) => byId.has(id)), `every switch names a catalogue item (${ids.length} items)`);
 check(ids.every((id) => typeof REDRAWN_ART_ON[id] === "boolean"), "every switch is true or false");
-check(!redrawnArtOn("card-art.circuit") && !redrawnArtOn(null) && !redrawnArtOn("nothing"), "an item with no switch draws today's art");
+// Changed with Joe's approval, 4 Dec 2026 (stage 12 A3: every card art has a redraw; the example is a name colour without one).
+check(!redrawnArtOn("name-colour.amethyst") && !redrawnArtOn(null) && !redrawnArtOn("nothing"), "an item with no switch draws today's art");
 // The switch file holds one line per item, so each is a one-line change.
 const configText = readFileSync(join(ROOT, "src/config/cosmeticRedraws.ts"), "utf8");
 for (const id of ids) check(new RegExp(`^  "${id.replace(/\./g, "\\.")}": (true|false),$`, "m").test(configText), `${id}: its switch is one line`);
@@ -124,7 +125,8 @@ for (const id of ids) {
 const forced = live.liveMap(card.CARD_ARTS, R.REDRAWN_CARD_ARTS, () => true);
 const none = live.liveMap(card.CARD_ARTS, R.REDRAWN_CARD_ARTS, () => false);
 check(none === card.CARD_ARTS, "every switch off: the approved map itself");
-check(Object.keys(R.REDRAWN_CARD_ARTS).every((id) => forced[id] === R.REDRAWN_CARD_ARTS[id]) && forced["card-art.circuit"] === card.CARD_ARTS["card-art.circuit"], "a switch on: that item's redraw, every other item's approved art");
+// Changed with Joe's approval, 4 Dec 2026 (stage 12 A3: every card art has a redraw; the example is a name colour without one).
+check(Object.keys(R.REDRAWN_CARD_ARTS).every((id) => forced[id] === R.REDRAWN_CARD_ARTS[id]) && live.liveMap(card.NAME_COLOURS, R.REDRAWN_NAME_COLOURS, () => true)["name-colour.amethyst"] === card.NAME_COLOURS["name-colour.amethyst"], "a switch on: that item's redraw, every other item's approved art");
 check(live.liveCss("base", { a: "x" }, () => false) === "base" && live.liveCss("base", { a: "x" }, () => true) === "base\nx", "a redraw's motion is added only with its switch on");
 if (ids.every((id) => !redrawnArtOn(id))) {
   check(live.CARD_MOTION_CSS === card.CARD_MOTION_CSS && live.COSMETICS_MOTION_CSS === approved.COSMETICS_MOTION_CSS, "every switch off: the motion CSS is exactly today's");

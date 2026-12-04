@@ -11,10 +11,11 @@
  * the score beside a strip, or the badges).
  */
 import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
-import { v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
+import { STRIP_CSS, v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
 import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
 import { V3_CARD_ARTS, V3_NAME_COLOURS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
+import { V3_SHOWPIECES, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
@@ -250,9 +251,17 @@ export function buildCardPieces(): {
   }
   // The third pass's card arts (stage 12 A3, v3/card-arts.ts) in place of the earlier passes' for the same items.
   for (const [id, d] of Object.entries(V3_CARD_ARTS)) {
-    cardArts[id] = v2ArtMarkup(id, d, v3ArtPiece(id));
+    const piece = v3ArtPiece(id);
     images.delete(id);
-    images.add(v3ArtPiece(id));
+    images.add(piece);
+    if (V3_SHOWPIECES[id]) {
+      // A showpiece: its base, its light layers and its shine mask, animated (v3/showpieces.ts).
+      cardArts[id] = v3ShowpieceMarkup(id, d, piece);
+      for (const extra of showpiecePieces(id, piece)) images.add(extra);
+      css[id] = STRIP_CSS + v3ShowpieceCss(id);
+      continue;
+    }
+    cardArts[id] = v2ArtMarkup(id, d, piece);
     css[id] = v3ArtCss(d);
   }
   for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };

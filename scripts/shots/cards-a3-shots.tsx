@@ -2,11 +2,12 @@
  * Review sheets for stage 12 A3 (card arts and name colours on the studio): every A3 card art on PlayerCard (358 px)
  * and the mini card (112 px), then the four name colours on a card, through the player-card harness over public/,
  * 390 px wide, dark and light pages, device scale 2, motion still. The withdrawn items draw their new art here whatever
- * their switches (shots only); `--tag=before` draws what the app draws today.
+ * their switches (shots only); `--tag=before` draws what the app draws today. The showpieces are drawn still (every
+ * light on), as Reduce Motion draws them; scripts/shots/showpiece-clips.tsx records them moving.
  *
  *   bun scripts/shots/cards-a3-shots.tsx [--tag=after|before] [--out=screenshots/stage12-a3-dec-2026]
  */
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactElement } from "react";
 
@@ -17,7 +18,6 @@ import { PlayerCard } from "../../src/design/identity/PlayerCard";
 import { CARD_ARTS, NAME_COLOURS } from "../../src/design/identity/liveArt";
 import * as R from "../../src/design/identity/redrawnArt.data";
 import { CHROMIUM, harnessPage, startHarnessServer, TEST_PLAYERS } from "../player-card-lib";
-import { v2ArtMarkup } from "../cosmetic-redraws/v2/compose";
 
 const out = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/stage12-a3-dec-2026";
 const tag = process.argv.find((a) => a.startsWith("--tag="))?.slice(6) ?? "after";
@@ -32,15 +32,15 @@ export const A3_CARD_ARTS: Record<string, string> = {
   "card-art.royal": `Royal${W}`,
   "card-art.static": `Static${W}`,
   "card-art.tier.top-500": `Top 500${W}`,
-  "card-art.circuit": "Circuit · rendered, placed once Joe answers on cosmetic-redraws-check",
+  "card-art.circuit": "Circuit",
   "card-art.sunset": "Sunset",
   "card-art.neon-city": "Neon City",
-  "card-art.gold-circuit": "Gold Circuit",
-  "card-art.aurora": "Aurora",
+  "card-art.gold-circuit": "Gold Circuit · showpiece, animated",
+  "card-art.aurora": "Aurora · showpiece, animated",
   "card-art.neon-wave": "Neon Wave",
   "card-art.grid-runner": "Grid Runner",
   "card-art.neon-pulse": "Neon Pulse",
-  "card-art.neon-circuit": "Neon Circuit",
+  "card-art.neon-circuit": "Neon Circuit · showpiece, animated",
 };
 export const A3_NAME_COLOURS: Record<string, string> = {
   "name-colour.electric-orange": `Electric Orange${W}`,
@@ -55,13 +55,6 @@ if (tag !== "before") {
   const arts = CARD_ARTS as Record<string, string>;
   const names = NAME_COLOURS as Record<string, { className: string; style: Record<string, string> }>;
   for (const id of Object.keys(A3_CARD_ARTS)) if (R.REDRAWN_CARD_ARTS[id]) arts[id] = R.REDRAWN_CARD_ARTS[id]!;
-  // Circuit is rendered but not placed yet (its master only): drawn here from the master, as the composer would.
-  const master = join(import.meta.dir, "../../docs/art/blender/card-arts/card-art.circuit.webp");
-  if (existsSync(master))
-    arts["card-art.circuit"] = v2ArtMarkup("card-art.circuit", { shade: 0.55 }, "x").replace(
-      "/cosmetics/redrawn/x.webp",
-      `data:image/webp;base64,${readFileSync(master).toString("base64")}`,
-    );
   for (const id of Object.keys(A3_NAME_COLOURS)) if (R.REDRAWN_NAME_COLOURS[id]) names[id] = R.REDRAWN_NAME_COLOURS[id]!;
   extraCss = [...Object.keys(A3_CARD_ARTS), ...Object.keys(A3_NAME_COLOURS)].map((id) => R.REDRAWN_CARD_CSS[id] ?? "").join("\n");
 }
