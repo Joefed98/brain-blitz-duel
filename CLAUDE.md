@@ -3128,6 +3128,13 @@ outside the repo.
   sounds and haptics come from the shared feel layer, now for every game whose state has a window (`src/lib/fx/arcade.ts`).
   Pins `snakePreOvercharge`, `blockfallPreOvercharge`, `hoverPreOvercharge`, `burstPreOvercharge`, `wavPreOvercharge` deal
   the stamps before. No score-band tuning. overcharge-o1-check (~11 s).
+- **Overcharge, O2** (stage 12, 4 Dec 2026; each game's `docs/arcade-standard/<game>.md` top section): Pinball `pinRev 10`,
+  Rally `rallyRev 15`, Tempo `beatRev 14` and Spacewalk `crossRev 15` (crossRev 13's Normal, 14's levels) are the stamp
+  before's game exactly at every level, on the same deals, with one seeded 8 s window a run in which the core's units count
+  twice under the core's own cap (table points, gold-ball hits, judged notes' quarters, rows and crossings), on O1's
+  `withOvercharge` (`src/lib/arcade/overcharge.ts`) and its feel layer for every game with a window. Pins
+  `pinballPreOvercharge`, `rallyPreOvercharge`, `beatPreOvercharge`, `crossPreOvercharge` deal the stamps before. No
+  score-band tuning. overcharge-o2-check.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

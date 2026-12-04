@@ -43,7 +43,7 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
   breaker: { top: 28, stamp: ["brkRev", 14] },
   // Pinball: a bumper's glow reaches 23.1.
-  pinball: { top: 20, stamp: ["pinRev", 9] },
+  pinball: { top: 20, stamp: ["pinRev", 10] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
