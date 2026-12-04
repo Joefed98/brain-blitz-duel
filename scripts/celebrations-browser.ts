@@ -66,7 +66,7 @@
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
- *    Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, player cards in rooms, names never cut): "podium",
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, player cards in rooms, names never cut): "podium",
  *    "standings", "final2", "lobby3" and "reveal150" re-recorded with --record-off: rows draw stage 6's chip (in place of
  *    the nameplate strip), the podium mini cards, the reveal's "who's in" discs, the final screen's title breaks words
  *    (no truncate); "home" byte-identical.

@@ -300,7 +300,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     check(fetches === 1, `one card fetch for the room across five renders and phase moves (${fetches})`);
     const items = $$(el, "ul.rs-list > li");
     check(items.length === N, `a full room of ${N}: every row drawn`);
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     const strips = $$(el, "ul.rs-list > li [data-card-size='chip'][data-card-kind='card']");
     check(strips.length === 2, `the two accounts draw their chip (${strips.length})`);
     const host = items[0]!;
@@ -310,7 +310,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     check(!!items[1]!.querySelector("[data-card-size='chip'][data-card-kind='card']"), "the under-18 is shown with their card inside the room");
     check(!el.textContent!.includes("Hidden player") && !el.querySelector("[data-hidden-player]"), "nobody is Hidden player inside their own room");
     const guest = items[4]!;
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check(guest.querySelector("[data-card-kind='guest'] [data-player-badge]")?.textContent === "G" && !guest.querySelector("[data-card-kind='card']"), "a guest keeps colour and initial");
     check(items.every((li) => [...li.querySelectorAll(".rs-total, [data-medal], .rs-move")].every((n) => !n.closest(".jzcard-chip"))), "scores, places and arrows sit outside every chip");
     check(!el.querySelector("[data-card-sheet]"), "no card open before a tap");
@@ -319,7 +319,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     await act(async () => open?.click());
     await settle();
     const sheet = document.querySelector("[data-card-sheet]");
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check(!!sheet && !!sheet.querySelector("[data-card-size='full']") && (sheet.textContent ?? "").includes(LONG), "a tap opens the full card (FullCard) in the shared sheet");
     const full = sheet?.querySelector("[data-card-size='full']");
     check(full?.getAttribute("data-card-art") === "card-art.grid" && full.getAttribute("data-frame") === "frame.gold" && full.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf", "every cosmetic on the full card: card art, frame, name colour");
@@ -336,7 +336,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
       React.createElement(RoundResultsTable, { roundTitle: ["Round 2", "Gemstone"], rows, looks, mySlot: 3, autoSeconds: 10, finalRound: false, continueState: { kind: "waiting" } as never, times: new Map(), clockMs: 90_000 }),
     );
     check(fetches === 1, "one fetch on the round leaderboard");
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check($$(el, "ol.rs-list > li [data-card-size='chip'][data-card-kind='card']").length === 2, "the round leaderboard draws the account chips");
     check($$(el, "ol.rs-list > li").every((li) => [...li.querySelectorAll(".rs-total")].every((n) => !n.closest(".jzcard-chip"))), "round scores sit outside every chip");
     await act(async () => setSeats!([...seats, { id: "seat-11", player_slot: 11 }]));
@@ -353,7 +353,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     );
     const top = $$(el, "[data-podium-cards] > li");
     check(top.length === 3, "the podium's top three as cards");
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check(top[0]!.querySelector("[data-card-size='mini'][data-card-kind='card']")?.getAttribute("data-card-height") === "96" && top[1]!.querySelector("[data-card-size='mini'][data-card-kind='card']")?.getAttribute("data-card-height") === "56", "the accounts on the podium are mini cards (1st at 96 px, 2nd at 56 px)");
     check(!!top[2]!.querySelector("[data-card-size='mini'][data-card-kind='guest']") && !top[2]!.querySelector("[data-open-card]"), "a guest on the podium keeps colour and initial, opening nothing");
     // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
@@ -413,7 +413,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     const { el, root } = await mount(() =>
       React.createElement("div", null, React.createElement(RP.RoomMiniCard, { slot: 1, name: LONG, look: looks.get(1), size: 20 }), React.createElement(RP.RoomMiniCard, { slot: 5, name: "Guest5", look: looks.get(5), size: 20 })),
     );
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check(el.querySelector("[data-card-size='disc']")?.getAttribute("data-tone") === "gold" && !!el.querySelector("[data-card-size='disc'] [data-card-avatar]"), "an account's chat line draws their disc, ringed in their frame's metal");
     check(el.querySelectorAll("[data-player-badge]").length === 1, "a guest's chat line keeps colour and initial");
     await act(async () => root.unmount());

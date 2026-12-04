@@ -1,10 +1,9 @@
-# Stage 6 PR 7: check lines for Joe's approval
+# Stage 6 PR 7: check lines (approved by Joe, 4 Dec 2026)
 
 PR 7 puts stage 6's pieces into rooms and results: chips in rows, discs in chat and pings, mini cards on the podium,
 the full card in the sheet. Names are never cut. Three checks were written for the old strip and PlayerCard, and they
-fail on PR 7 as they stand. This branch holds the proposed lines. Nothing is merged until Joe approves; each changed
-line carries "Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7 …)" and becomes "Changed with Joe's approval, <date>"
-once approved.
+fail on PR 7 as they stand. Joe approved the lines below on 4 Dec 2026, with the 12 px name floor; each changed line
+carries "Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7 …)".
 
 ## 1. identity-everywhere-check
 
@@ -47,9 +46,7 @@ fixtures) may go to 10 px rather than take a third line. card-art-fit-check uses
 changed, on five screens: podium, standings, final2, lobby3, reveal150. Strips became chips, discs or mini cards;
 `truncate` became `break-words` on the final screen's title. Every line in `celebrations-browser.ts` is unchanged.
 
-## Questions for Joe
+## Joe's answers (4 Dec 2026)
 
-1. Approve the three changes? **Recommended: yes.** Nothing is dropped: the old strip's cosmetics are checked on the
-   full card.
-2. The name's floor goes from 13 px to 12 px. **Recommended: yes.** At 13 px, the widest 16-character names don't fit
-   on a 240 px full card or two lines of a 56 px mini card.
+1. The three changes: approved as proposed.
+2. The name's floor at 12 px: approved.

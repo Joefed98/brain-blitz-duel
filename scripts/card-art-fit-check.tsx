@@ -6,7 +6,7 @@
  *  3. art outside the frame's window: the art's clip box must be the frame's measured window, at every size;
  *  4. anything drawn outside the card's own bounds (frame, glow, crackle, pins, emblem): every pixel round each card is
  *     the page's own colour, with the frames' motion on and off;
- *  5. anything clipped (proposed for Joe's approval, 4 Dec 2026, stage 6 PR 7: names never cut, chips in narrow rows): every pin, emblem, pill, avatar and line inside the frame's content box (clear of plates and
+ *  5. anything clipped (changed with Joe's approval, 4 Dec 2026, stage 6 PR 7: names never cut, chips in narrow rows): every pin, emblem, pill, avatar and line inside the frame's content box (clear of plates and
  *     tabs); no text cut off, names included (Joe, 4 Dec 2026: no "…" anywhere; a name shrinks, then takes two lines, never
  *     more), on the cards and on chips in narrow rows; at most two pins on the mini card, none below 96 px; text at its
  *     floor (names and lines 12 px, the number and constellation 11 px);
@@ -53,7 +53,7 @@ const ARTS = Object.keys(CARD_ARTS);
 const FRAME_IDS = Object.keys(FRAMES);
 const playerFor = (art: string, frame: string, base: CardPlayer = TEST_PLAYERS.nova): CardPlayer => ({ ...base, look: { ...base.look!, cardArt: art, frame, nameColour: null } });
 
-// Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the widest 16-character names, in the frames and on chips.
+// Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7): the widest 16-character names, in the frames and on chips.
 /** A 16-code-point guest name with spaces, and the widest 16-character username (capitals). */
 const LONG_GUEST: CardPlayer = { kind: "guest", name: "Swift Comet Zone", guestColour: 4 };
 const WIDE_NAME = "WWWWWWWWWWWWWWWW";
@@ -106,7 +106,7 @@ async function measure(page: import("playwright").Page): Promise<Measured> {
       const R = el.getBoundingClientRect();
       const label = `${el.dataset.cardSize ?? "chip"} ${el.dataset.frame ?? ""} ${el.dataset.cardArt ?? ""} ${el.dataset.cardHeight ?? Math.round(R.width) + "w"} ${el.dataset.cardKind ?? ""}${el.hasAttribute("data-card-blank") ? " blank" : ""}`.trim();
       cards.push({ x: R.left + scrollX, y: R.top + scrollY, w: R.width, h: R.height, label });
-      // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): names never cut (Joe, 4 Dec 2026: no "…" anywhere).
+      // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7): names never cut (Joe, 4 Dec 2026: no "…" anywhere).
       // Names, on every size (chips too): never cut, at most two lines, never past the box they sit in.
       for (const n of el.querySelectorAll<HTMLElement>(el.classList.contains("jzcard") ? ".jzcard-name" : ".jzcard-chip-name")) {
         if (n.closest(".jzcard") !== (el.classList.contains("jzcard") ? el : null) && el.classList.contains("jzcard")) continue;
@@ -153,7 +153,7 @@ async function measure(page: import("playwright").Page): Promise<Measured> {
         // A guest's initial is a one-letter mark sized to its disc (46 %, as PlayerBadge), not a line of text.
         if (part.textContent?.trim() && !part.classList.contains("jzcard-initial")) {
           const px = parseFloat(getComputedStyle(part).fontSize);
-          // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the name's floor 12 px (13 before; a two-line name and the full card's go to 12).
+          // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7): the name's floor 12 px (13 before; a two-line name and the full card's go to 12).
           const floor = isName ? 12 : part.classList.contains("jzcard-number") || part.classList.contains("jzcard-con-game") ? 11 : 12;
           if (px < floor - 0.01) problems.push(`${label}: ${part.className.split(" ")[0]} is ${px.toFixed(1)} px (at least ${floor})`);
         }
@@ -219,7 +219,7 @@ try {
     await page.emulateMedia({ reducedMotion: motion });
     for (const [name, body] of pages) {
       if (motion === "no-preference" && name === "every player kind") continue;
-      // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7): the cards are mounted in the browser (clientPage), so FitName measures as in the app.
+      // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7): the cards are mounted in the browser (clientPage), so FitName measures as in the app.
       server.setPage(clientPage(body, { extraCss: PAGE_CSS, rootClass: "grid" }));
       await page.goto(`${server.url}/`);
       await page.evaluate((w) => ((window as unknown as { __windows: unknown }).__windows = w), windowArt);
