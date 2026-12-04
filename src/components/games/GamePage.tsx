@@ -100,7 +100,7 @@ export function GamePage({
             <GameMotif type={type} size={14} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 4 }} />
             <span data-game-tag={tag.id}>{tag.label}</span>
             {" · "}
-            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)} seconds</span>
+            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
             {mark ? <span className="gm-tag-mark">{mark}</span> : null}
           </FitText>
         </span>

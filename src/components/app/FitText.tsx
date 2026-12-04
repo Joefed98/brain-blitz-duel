@@ -35,8 +35,12 @@ export function FitText({
     el.style.removeProperty("font-size");
     if (style?.fontSize !== undefined) el.style.fontSize = String(style.fontSize);
     delete el.dataset["fitWrap"];
+    delete el.dataset["fitTight"];
     const natural = parseFloat(getComputedStyle(el).fontSize) || 16;
     let size = natural;
+    // Too wide at its own size: marked before it shrinks, so a class may tighten its letter-spacing while fitting
+    // (`[data-fit-tight]`, the game page's tag line) and the sizes below are measured on the tighter line.
+    if (el.scrollWidth > el.clientWidth + 0.5) el.dataset["fitTight"] = "";
     while (el.scrollWidth > el.clientWidth + 0.5 && size > floor) {
       size = Math.max(floor, size - 1);
       el.style.fontSize = `${size}px`;

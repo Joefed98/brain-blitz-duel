@@ -423,6 +423,10 @@
 .gm-page-sub.jz-fit {
   overflow-wrap: normal;
 }
+/* Too wide at its own size: tighter letters while it shrinks, so it reaches the 10 px floor before it splits. */
+.gm-page-sub[data-fit-tight] {
+  letter-spacing: 0;
+}
 .gm-page-sub > .gm-tag-mark {
   margin-left: var(--jz-space-4);
 }
