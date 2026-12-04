@@ -52,7 +52,7 @@ requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026).
 | 4 ([#581](https://github.com/Joefed98/brain-blitz-duel/pull/581)) | Category boards in their own colour, headed by 1st's card; the phone's board picker scrolls | "Category boards" | leaderboards-around-ui-check (section 7) | `screenshots/stage7-pr4/` |
 | 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only; names in its rows and on the king's card fit, never "…" | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
 | 7 ([#588](https://github.com/Joefed98/brain-blitz-duel/pull/588)) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
-| Names (stacked on #588) | No name cut with "…" on any Stage 7 board or the rated result title: names shrink to fit, then take two lines | "Names never cut" | names-fit-check | `screenshots/stage7-names/` |
+| Names ([#602](https://github.com/Joefed98/brain-blitz-duel/pull/602), on #588) | No name cut with "…" on any Stage 7 board or the rated result title: names shrink to fit, then take two lines | "Names never cut" | names-fit-check | `screenshots/stage7-names/` |
 | 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
 
 PRs 2–6 are stacked drafts, each on the one before (#563 on main); they merge in order, each after its full suite.
