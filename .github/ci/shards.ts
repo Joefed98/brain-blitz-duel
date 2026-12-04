@@ -56,7 +56,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train's combined screens (1,760 draws: about 33 a part and 196 a job, near main's 188).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 54 → 63 parts on A2's merge with main
   // (2,169 draws took every part to 40–41; 63 parts give about 34 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 63, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 66 parts for stage 9 PR 2's veto screens
+  // (2,527 draws took parts past 40; 66 parts give about 38 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 66, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -439,6 +441,8 @@ export const SHARDS: Record<string, string[]> = {
     // server-functions-check (7 Nov 2026, ~5 s): the room, chat, daily, async-room and challenge server functions
     // run against every migration on a local PostgreSQL (scripts/server-fn-harness.ts), beside the other SQL checks.
     "server-functions-check.ts",
+    // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
+    "room-veto-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
     // the real example deal, grade and save functions and the save script on a local PostgreSQL, beside the SQL checks.
     "pattern-demos-check.ts",
