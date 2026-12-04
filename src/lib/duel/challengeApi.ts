@@ -6,6 +6,7 @@
 import {
   challengeFinalFn,
   challengeFollowupFn,
+  challengeFromResultFn,
   challengeFromRoomFn,
   challengeInfoFn,
   challengePingsFn,
@@ -14,6 +15,7 @@ import {
   challengeStatusFn,
   createChallengeFn,
   myChallengesFn,
+  oneGameInfoFn,
   startChallengeFn,
 } from "./challenge.functions";
 import type {
@@ -23,6 +25,7 @@ import type {
   ChallengeRoundBoard,
   ChallengeSummary,
 } from "./challenge";
+import type { OneGameInfo, OneGameSource } from "./oneGameChallenge";
 import type { PuzzleCategory } from "./types";
 import { ensureSession } from "./session";
 
@@ -51,6 +54,24 @@ export async function createChallenge(input: {
 export async function challengeFromRoom(duelId: string): Promise<Started> {
   await ensureSession();
   return (await challengeFromRoomFn({ data: { duelId } })) as Started;
+}
+
+/** Makes (or finds) the one-game challenge for a stored result this device owns (stage 8 PR 8). */
+export async function challengeFromResult(
+  source: OneGameSource,
+  displayName: string,
+  look: { colour?: number | null; icon?: string | null } = {},
+): Promise<Started> {
+  await ensureSession();
+  return (await challengeFromResultFn({
+    data: { kind: source.kind, ref: source.ref, displayName, colour: look.colour ?? null, icon: look.icon ?? null },
+  })) as Started;
+}
+
+/** What a one-game challenge link shows this device. */
+export async function oneGameInfo(code: string, opened = false): Promise<OneGameInfo> {
+  await ensureSession();
+  return (await oneGameInfoFn({ data: { code, opened } })) as OneGameInfo;
 }
 
 export async function challengeInfo(code: string, opened = false): Promise<ChallengeInfo> {
