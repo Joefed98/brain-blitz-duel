@@ -949,6 +949,12 @@
 .jz-series-result {
   padding-bottom: var(--jz-space-8);
 }
+/* The decided series (Joe, 4 Dec 2026): its headline and score clearly bigger than the panel's other lines. */
+.jz-series-result .jz-series-head {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
 .jz-series-head {
   font-weight: 700;
   color: var(--jz-text);
@@ -958,7 +964,8 @@
   color: var(--jz-text-2);
 }
 .jz-series-score {
-  font-size: 1.5rem;
+  font-size: 3rem;
+  line-height: 1;
   font-weight: 800;
   color: var(--jz-gold-ink);
 }
@@ -997,4 +1004,12 @@
 }
 .jz-series-wait {
   height: 52px;
+}
+/* FitText (src/components/app/FitText.tsx): shrinks to fit, then two lines; never "…" (Joe, 4 Dec 2026). */
+.jz-fit {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }

@@ -23,6 +23,7 @@ import { Dots } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
+import { FitText } from "@/components/app/FitText";
 import { RoomFooter } from "./RoomFooter";
 import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
 import { Button } from "@/design/components";
@@ -137,7 +138,7 @@ export function FinalResult({
       {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
       {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="mb-1" /> : null}
       <p className="flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
-        <span className="jz-name truncate font-semibold">{name}</span>
+        <FitText min={11} className="jz-name font-semibold">{name}</FitText>
         {you ? <span className="rs-you shrink-0">(you)</span> : null}
       </p>
       {/* Each player's total underlined in their own colour. */}
@@ -150,9 +151,10 @@ export function FinalResult({
 
   return (
     <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
-      <h1 data-names className="relative truncate text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
+      {/* Never cut (Joe, 4 Dec 2026): a long name shrinks, then takes two lines. */}
+      <FitText as="h1" min={28} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
         {headline}
-      </h1>
+      </FitText>
       {celebrations}
       {note && (
         <p data-forfeit-note className="-mt-3 text-center text-sm text-foreground/80">
@@ -251,7 +253,7 @@ export function FinalResult({
           ) : (
             <p className="rs-status h-[52px]">Waiting for the host</p>
           )}
-            {share}
+            {seriesParts.share ?? share}
         </div>
       </RoomFooter>
     </div>

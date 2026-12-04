@@ -12,6 +12,7 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { Sheet } from "@/design/components";
 import { titleName } from "@/lib/badges/catalogue";
@@ -20,14 +21,23 @@ import { nameplateLook, nameplateName, nameplateOpens, type NameplatePlayer } fr
 import { CardStrip, PlayerCard } from "./PlayerCard";
 
 /** A player's name area in a row. `label` overrides the written name (e.g. "Nova (you)"); never for a hidden player. */
-export function NameplateStrip({ player, label }: { player: NameplatePlayer; label?: string }) {
+export function NameplateStrip({ player, label, fit = false }: { player: NameplatePlayer; label?: string; fit?: boolean }) {
+  /** `fit`: the name shrinks to fit, then takes two lines, never "…" (the two-player final, Joe 4 Dec 2026). */
+  const nameText = (text: string, extra: Record<`data-${string}`, string>) =>
+    fit ? (
+      <FitText min={11} className="nameplate-name jz-name" data-fit-name="" {...extra}>
+        {text}
+      </FitText>
+    ) : (
+      <span className="nameplate-name jz-name" data-ellipsis="" {...extra}>
+        {text}
+      </span>
+    );
   if (player.kind === "hidden") {
     return (
       <span className="nameplate" data-nameplate="hidden" data-hidden-player="">
         <span className="nameplate-disc" aria-hidden="true" data-hidden-disc="" />
-        <span className="nameplate-name jz-name" data-ellipsis="" data-plain-hidden="">
-          {nameplateName(player)}
-        </span>
+        {nameText(nameplateName(player), { "data-plain-hidden": "" })}
       </span>
     );
   }
@@ -42,9 +52,7 @@ export function NameplateStrip({ player, label }: { player: NameplatePlayer; lab
         ) : (
           <PlayerBadge look={{ colour: player.colour, icon: player.icon ?? null }} name={player.name} size={36} />
         )}
-        <span className="nameplate-name jz-name" data-ellipsis="">
-          {name}
-        </span>
+        {nameText(name, {})}
       </span>
     );
   }

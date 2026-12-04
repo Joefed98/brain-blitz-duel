@@ -55,9 +55,9 @@ export interface SeriesPanelInput {
  * its footer (`panel`) and the footer's main action (`action`, in place of Play again). Every change goes through the
  * server; the room's realtime update brings the other phone the offer, and an accepted offer starts the next game.
  */
-export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { panel: ReactNode; action: ReactNode } {
+export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { panel: ReactNode; action: ReactNode; share?: ReactNode } {
   const [choice, setChoice] = useState<Choice>("bo3");
-  const [start, setStart] = useState<SeriesStart | null>(null);
+  const [start, setStart] = useState<SeriesStart | null>("level");
   const [sending, setSending] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   if (!given) return { panel: null, action: null };
@@ -115,6 +115,7 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
   // Decided with this game: the trophy screen's panel and the series card to share.
   const decidedHere = series && series.state === "done" && series.games[series.games.length - 1]?.game === game;
   const result = decidedHere ? <SeriesResult series={series} input={input} /> : null;
+  const share = decidedHere && series.winner === mySlot ? <SeriesShare series={series} input={input} /> : undefined;
 
   // An offer waiting.
   if (offerOpen(series, now)) {
@@ -129,9 +130,9 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
               <ChargeRing share={left / SERIES_OFFER_MS}>
                 <PlayerBadge look={input.themLook} name={themName} size={40} />
               </ChargeRing>
-              <div className="min-w-0">
-                <p className="jz-series-head truncate">Waiting for {themName}</p>
-                <p className="jz-series-sub truncate">Best of 3 · {how}</p>
+              <div className="min-w-0 text-left">
+                <p className="jz-series-head">Waiting for {themName}</p>
+                <p className="jz-series-sub">Best of 3 · {how}</p>
               </div>
             </div>
           </div>
@@ -149,14 +150,14 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
     return {
       panel: (
         <div data-series-panel="offer" className="jz-series">
-          <p className="jz-series-head truncate">{themName} wants a best of 3</p>
+          <p className="jz-series-head">{themName} wants a best of 3</p>
           {needs ? (
             <>
               <p className="jz-series-sub">You decide whether game 1 counts</p>
               <StartChoice value={start} onChange={setStart} />
             </>
           ) : (
-            <p className="jz-series-sub truncate">{how}</p>
+            <p className="jz-series-sub">{how}</p>
           )}
           <p className="jz-series-sub tabular-nums" aria-live="off">
             {Math.ceil(left / 1000)} s to answer
@@ -221,7 +222,7 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
     ) : (
       <p className="rs-status jz-series-wait">Waiting for the host</p>
     );
-  return { panel, action };
+  return { panel, action, share };
 }
 
 function StartChoice({ value, onChange }: { value: SeriesStart | null; onChange: (v: SeriesStart) => void }) {
@@ -275,30 +276,33 @@ function SeriesResult({ series, input }: { series: RoomSeries; input: SeriesPane
   const level = series.winner === null;
   const score = seriesScoreLine(series, input.mySlot);
   const head = level ? "The best of 3 ended level" : won ? "You won the best of 3" : `${input.themName} won the best of 3`;
-  const card: ShareCard | null = won
-    ? {
-        kind: "series",
-        brag: "Won the best of 3",
-        player: sharePlayer(input.myName, seatColour(input.myLook?.colour ?? null), false),
-        them: input.themName,
-        games: seriesPips(series, input.mySlot),
-        foot: `${APP_NAME} · friendly best of 3`,
-      }
-    : null;
   return (
     <div data-series-result={won ? "won" : level ? "level" : "lost"} className="jz-series-result">
       <p className="jz-series-head">{head}</p>
       <p className="jz-series-score tabular-nums">{score}</p>
-      <p className="jz-series-sub truncate">against {input.themName}</p>
+      <p className="jz-series-sub">against {input.themName}</p>
       <SeriesPips pips={seriesPips(series, input.mySlot)} />
-      {card ? (
-        <ShareResultButton
-          label="Share best of 3"
-          card={card}
-          cardName={input.roomCode}
-          input={{ title: `${APP_NAME} best of 3`, lines: [`I won a best of 3 against ${input.themName}, ${score}.`], link: roomShareLink(APP_URL, input.roomCode) }}
-        />
-      ) : null}
     </div>
+  );
+}
+
+/** On a won series, the footer's Share (one Share only, Joe 4 Dec 2026): the series card in place of the room's. */
+function SeriesShare({ series, input }: { series: RoomSeries; input: SeriesPanelInput }) {
+  const score = seriesScoreLine(series, input.mySlot);
+  const card: ShareCard = {
+    kind: "series",
+    brag: "Won the best of 3",
+    player: sharePlayer(input.myName, seatColour(input.myLook?.colour ?? null), false),
+    them: input.themName,
+    games: seriesPips(series, input.mySlot),
+    foot: `${APP_NAME} · friendly best of 3`,
+  };
+  return (
+    <ShareResultButton
+      className="min-w-0 flex-1"
+      card={card}
+      cardName={input.roomCode}
+      input={{ title: `${APP_NAME} best of 3`, lines: [`I won a best of 3 against ${input.themName}, ${score}.`], link: roomShareLink(APP_URL, input.roomCode) }}
+    />
   );
 }

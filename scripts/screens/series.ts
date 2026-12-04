@@ -1,19 +1,23 @@
 /**
  * Stage 8 PR 10, the friendly best of 3 (src/lib/duel/series.ts, SeriesPanel.tsx): the two-player final with
  * One game / Best of 3 (as the winner, and as game 1's loser choosing whether it counts), an offer sent with its cyan
- * ring, an offer to answer, a series being played (1–1, Next game) and a series won 2–1 with its card to share. Dark
- * and light at every size. Found by scripts/area-screens.ts (name order).
+ * ring, an offer to answer, a series being played (1–1, Next game) and a series won 2–1 (its card shared from the
+ * footer). Both players have 16-character names, the longest a username can be. Dark and light at every size. Found by scripts/area-screens.ts (name order).
  */
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
 type Opts = Parameters<typeof room>[2];
+
+const NAMES_16 = ["Maximilian_Storm", "Alexandra_Wright"];
 
 /** The two-player final after `played` earlier games, with `series` stored on the room. */
 const final = (opts: Opts, series: ((game: number) => Record<string, unknown>) | null, played = 1) => () => {
   const r = room("finished", "result", { rounds: 6, ...opts })();
   const history = Array.from({ length: played }, (_, i) => ({ winner: "Ali", date: "2026-10-26", score: 600 + i, round_order: r.duel.round_order }));
   const game = history.length;
-  return { ...r, duel: { ...r.duel, tournament_history: history, series: series ? series(game) : null } };
+  // Two 16-character names, the longest a username can be (Joe, 4 Dec 2026: no name is ever cut with "…").
+  const players = r.players.map((p) => ({ ...p, display_name: NAMES_16[p.player_slot - 1] ?? p.display_name }));
+  return { ...r, players, duel: { ...r.duel, tournament_history: history, series: series ? series(game) : null } };
 };
 
 /**

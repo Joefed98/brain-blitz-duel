@@ -63,6 +63,8 @@
  *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4's harness line, in-progress rooms read "Round N of N+1"):
  *    "reveal150" "Round 1 of 1" → "Round 1 of 2" (its label and aria-label) and "standings" "After round 2 of 2" →
  *    "After round 2 of 3", re-recorded with --record-off; nothing else changed.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10): only "final2" re-recorded with --record-off: the two-player
+ *    final gains the best of 3 choice (data-series-panel) and its main button reads Rematch.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
