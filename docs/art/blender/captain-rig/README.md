@@ -14,7 +14,7 @@ Every piece rendered from stage 12 on is lit in one studio and every Captain pic
 Run with Blender as a Python module, in a venv outside the repo:
 
 ```bash
-python3 -m venv ~/bpyvenv && ~/bpyvenv/bin/pip install bpy pillow numpy
+python3 -m venv ~/bpyvenv && ~/bpyvenv/bin/pip install bpy pillow numpy scipy OpenEXR
 ```
 
 ```bash
@@ -25,9 +25,16 @@ python3 -m venv ~/bpyvenv && ~/bpyvenv/bin/pip install bpy pillow numpy
 ~/bpyvenv/bin/python scripts/identity-art/render_all.py --check
 ```
 
-About 3 s a Captain frame and 15–30 s a celebration at the manifest's samples on four cores. `--check` compares
-pixels, not bytes: Cycles on the CPU with a fixed seed and thread count moves about 0.3 % of channel values by one
-level between runs (the denoiser and thread scheduling), so it allows at most two levels on at most 2 % of values.
+OpenEXR and scipy make the soft glow: Blender 5's compositor needs a GPU context, which a headless session lacks, so
+`studio.render()` renders the glowing parts (the visor, the chest bolt, a lightning strike) a second time as pure
+emission into an EXR and blurs and screens that over the frame in numpy. Nothing else glows.
+
+About 5 s a Captain frame and 30–60 s a celebration at the manifest's samples on four cores. `--check` compares
+pixels, not bytes: OpenImageDenoise lands each render on one of a few slightly different results (about 1 level on
+1–3 % of values, which WebP's blocks turn into small ripples; no thread, sample or denoiser setting removes it), so it
+compares 4 x 4 block averages and fails a piece when any block is more than 10 levels off or the blocks are more than
+0.5 levels off on average (changed with Joe's approval, 4 Dec 2026, from 0.25: the denoiser's own noise reaches 0.41
+on average and 6.3 on a piece's worst block; a barely visible change in the gold moves its worst block 24 levels).
 
 ## What this folder holds
 

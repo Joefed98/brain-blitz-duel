@@ -18,9 +18,11 @@ Publishing:
 --check renders the group again in memory and compares it with the masters on disk: Cycles on the CPU with a fixed
 seed, samples and threads is repeatable to within one level of 255 (the denoiser and thread scheduling move about
 0.3 % of channel values by 1), but WebP's blocks turn that into local ripples of up to ~17 levels, so it compares 4 x 4
-block averages: a block more than 10 levels off, or the blocks 0.25 levels off on average, fails. Measured 4 Dec 2026:
-the render's own noise reaches 6.1 on its worst block (mean 0.17); a barely visible change (the polished gold's
-roughness 0.14 → 0.17) moves its worst block 24 levels (mean 0.29).
+block averages: a block more than 10 levels off, or the blocks 0.5 levels off on average, fails. Measured 4 Dec 2026:
+OpenImageDenoise lands each render on one of a few slightly different results (raw Cycles barely moves; no thread,
+sample or denoiser setting removes it), which reaches 6.3 levels on a piece's worst block and 0.41 on average
+(Circuit, Confetti Pop, Fireworks); a barely visible change (the polished gold's roughness 0.14 → 0.17) moves its
+worst block 24 levels, so the worst-block limit is what catches a real change.
 """
 import hashlib
 import io
@@ -92,7 +94,8 @@ def sheet(frames, box):
 
 BLOCK = 4  # px: compare 4 x 4 block averages (WebP's own blocks turn a 1-level render jitter into local ripples)
 BLOCK_MAX = 10.0  # levels of 255: the most any block's average may move (the render's own noise reaches ~6)
-BLOCK_MEAN = 0.25  # levels: the most the blocks may move on average (noise: at most ~0.17)
+# Changed with Joe's approval, 4 Dec 2026 (stage 12 A1: the denoiser's own noise): 0.25 → 0.5.
+BLOCK_MEAN = 0.5  # levels: the most the blocks may move on average (the denoiser's own wobble reaches ~0.41)
 
 
 def same(a, b):
