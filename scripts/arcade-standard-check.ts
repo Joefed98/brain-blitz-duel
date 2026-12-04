@@ -52,7 +52,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12, kinder wave clears;
   // then burstRev 13, bigger atoms.
   // burstRev 14 (22 Nov 2026, D5): burstRev 13 with the middle atoms. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  { type: "burst", field: "burstRev", rev: 15, batch: "A" }, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "burst", field: "burstRev", rev: 15, batch: "A" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Gemstone deals matchupRev 12 since Nov 2026 (six goals shown at once, six treasures; the same five parts re-weighted).
   // matchupRev 13 (15 Nov 2026, the Strategy overhaul stage 3): two-hit ice and levels, the same five parts.
   // Changed with Joe's approval, 27 Nov 2026 (D6): matchupRev 14, the same five parts on Normal's own full-at figures.
@@ -61,9 +61,9 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13, wrap-around edges;
   // then snakeRev 14, rocks in three sizes.
   // then snakeRev 15 (stage 3, 16 Nov 2026), the first crash forgiven. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
-  { type: "snake", field: "snakeRev", rev: 17, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "snake", field: "snakeRev", rev: 17, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // hoverRev 11 (16 Nov 2026, the Retro overhaul stage 3): hoverRev 10 starting shielded. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
-  { type: "hover", field: "hoverRev", rev: 13, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "hover", field: "hoverRev", rev: 13, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // skylineRev 10 (Nov 2026, the scoring audit): skylineRev 9's play; perfect drops counted, so more floors never score less.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul).
@@ -90,7 +90,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): wavRev 14, the charged shot.
   // wavRev 15 (16 Nov 2026, the Retro overhaul stage 3): larger hit cells. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   // wavRev 16 (22 Nov 2026, D5): wavRev 15 with the wider formation. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16).
-  { type: "wavefront", field: "wavRev", rev: 17, batch: "C" }, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "wavefront", field: "wavRev", rev: 17, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // flipRev 11 (3 Nov 2026): no star pickups; clean time 100, perfect landings 60, double flips 20, flow streak 20 (flip-rev11-check).
   // flipRev 12 (3 Nov 2026): flipRev 11's game dealt only on its proved courses (flip-deal-check).
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace, the retuned parts, its own proved deal (flip-overhaul-check).
@@ -161,7 +161,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "curling", field: "curlRev", rev: 4, batch: "Sports" },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
-  { type: "blockfall", field: "blockfallRev", rev: 4, batch: "Retro" }, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "blockfall", field: "blockfallRev", rev: 4, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb

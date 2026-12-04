@@ -23,7 +23,7 @@
  *   bun scripts/snake-rev12-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -85,8 +85,8 @@ const without = (s: SnakeState) => {
 /* 1. Wiring. */
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 13 (the edges
 // wrap, the core full at 36), one above snakeRev 12; the help reads its core line.
-ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakeRev 17, snakeRev 16's play with Overcharge */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */ && SNAKE_REV_12 === SNAKE_REV_STD + 1, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
-ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE && SNAKE_V12_BAND_CURVE.points.at(-1) === SNAKE_V13_BAND_CURVE.points.at(-1), "the help reads snakeRev 12's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakeRev 17, snakeRev 16's play with Overcharge */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */ && SNAKE_REV_12 === SNAKE_REV_STD + 1, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE && SNAKE_V12_BAND_CURVE.points.at(-1) === SNAKE_V13_BAND_CURVE.points.at(-1), "the help reads snakeRev 12's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
 ok(JSON.stringify(SNAKE_V12_BAND_CURVE.units) === JSON.stringify([0, 28]) && JSON.stringify(SNAKE_V12_BAND_CURVE.points) === JSON.stringify([0, 120]), "the help's curve is the straight line 0 → 0, 20 → 120");
 ok(SNAKE_V12_CORE_STARS === 28 && SNAKE_V12_GOLD_CORE === 2, "the core is full at 28 core stars; a gold star counts 2");
 ok(ROUND_MAX.snake === 200, "ROUND_MAX: Meteor is 200");
@@ -105,7 +105,7 @@ ok(playRevOf("snake", SNAKE_REV_12) === 10 && playRevOf("snake", SNAKE_REV_STD) 
   ok(intro.length <= 90 && /stars/.test(intro) && intro.includes("gold stars") && intro.endsWith("Up to 200."), `the intro states the stars, the gold stars and the top: ${intro}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the rule names the dealt snakeRev 13.
-  ok(demo.includes('demo.puzzle.snakeRev !== SNAKE_REV_GRACE && demo.puzzle.snakeRev !== SNAKE_REV_OVERCHARGE) return null;'), "the intro demo plays only when recorded on snakeRev 15, 16 or 17 (the same play)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(demo.includes('demo.puzzle.snakeRev !== SNAKE_REV_GRACE && demo.puzzle.snakeRev !== SNAKE_REV_OVERCHARGE) return null;'), "the intro demo plays only when recorded on snakeRev 15, 16 or 17 (the same play)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   const renderer = readFileSync("src/lib/arcade/snake.renderer.ts", "utf8");
   ok(renderer.includes("`STARS ${snakeCoreStars(state)}`") && !renderer.includes("`STARS ${state.eaten}`"), "the HUD counts the core's stars");
 }
@@ -113,7 +113,7 @@ ok(playRevOf("snake", SNAKE_REV_12) === 10 && playRevOf("snake", SNAKE_REV_STD) 
   const perfect = (entry.perfect() as StdRun[])[0]!;
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the standard entry follows the
   // stamp rooms deal (arcade-standard-check proves an entry for it), so it names snakeRev 15 (Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul)).
-  ok(entry.type === "snake" && entry.field === "snakeRev" && entry.rev === SNAKE_REV_OVERCHARGE, "the standard module names snakeRev 17, the dealt stamp (snakeRev 12 before the Retro overhaul)"); // Changed with Joe's approval, 27 Nov 2026 (D5's snakeRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(entry.type === "snake" && entry.field === "snakeRev" && entry.rev === SNAKE_REV_OVERCHARGE, "the standard module names snakeRev 17, the dealt stamp (snakeRev 12 before the Retro overhaul)"); // Changed with Joe's approval, 27 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   ok(entry.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts' maxima add up to 200");
   ok(JSON.stringify(entry.parts.map((p) => [p.key, p.max])) === JSON.stringify([["core", 120], ["gold", 40], ["combo", 20], ["lane", 10], ["warp", 10]]), "parts: core 120, gold 40, combo 20, lane 10, warp 10 (unchanged)");
   ok(perfect.score === 200, `the perfect run scores 200 (got ${perfect.score})`);

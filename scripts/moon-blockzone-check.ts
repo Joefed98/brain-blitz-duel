@@ -24,7 +24,7 @@
  *   bun scripts/moon-blockzone-check.ts [--full]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BLOCKFALL_REV_OVERCHARGE } from "../src/lib/arcade/blockfall"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { BLOCKFALL_REV_OVERCHARGE } from "../src/lib/arcade/blockfall"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -230,7 +230,7 @@ function bzRaw(seed: number, events: ArcadeInputEvent[]): string {
     ok(same, "zone deal: the file is what blockfall-deal.ts --rev=2 builds");
   }
   const dealt = generateBlockfall();
-  ok(dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE && BLOCKFALL_DEAL_V2.includes(dealt.seed), "zone deal: rooms deal blockfallRev 4 (blockfallRev 2's play with Overcharge) from blockfallRev 2's deal"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE && BLOCKFALL_DEAL_V2.includes(dealt.seed), "zone deal: rooms deal blockfallRev 4 (blockfallRev 2's play with Overcharge) from blockfallRev 2's deal"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul: rooms now deal ricoRev 4, the
   // bigger ninja; ricochet-overhaul-check proves that deal): ricoRev 3 is dealt under its ricoPreBig pin.
   const was = pinRicoPreBig(true);

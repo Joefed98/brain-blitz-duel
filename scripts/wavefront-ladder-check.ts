@@ -49,7 +49,7 @@ import { D5_LEVELS_LEGACY, stableExtra, type D5LegacyCase } from "./d5-levels-le
 import { NORMAL_PLAY_LEGACY, playDigest, type NormalPlayRun } from "./d5-normal-play-legacy-record";
 import { checkWideWitnesses, humanWitnessLog, proveWideWitness, readWideWitnesses, WAV_WIDE_DEAL_FILE, WAV_WIDE_JITTERS, WAV_WIDE_LEVELS, wavWideDealSource } from "./wavefront-wide-deal";
 import { randomLog } from "./room-identity/wavefront";
-// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for wavRev 16, whose deals and play wavRev 17 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name wavRev 17.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for wavRev 16, whose deals and play wavRev 17 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name wavRev 17.
 {
   const { setDealPin } = await import("../src/lib/duel/dealEra");
   setDealPin("wavPreOvercharge", true);

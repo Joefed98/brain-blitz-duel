@@ -121,7 +121,7 @@ export const RETRO_STAGE3_REVS: Partial<Record<LiveBandGame, readonly [rev: numb
 export const D5_LADDER_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [13, 12], pinball: [9, 8] };
 
 /** Overcharge (lane C, set 2, 29 Nov 2026): each stamp keeps the stamp below's play (only a seeded 8 s window of double core). */
-export const OVERCHARGE_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [14, 13], matchup: [15, 14], skyline: [13, 12], snake: [17, 16], blockfall: [4, 2], hover: [13, 12], burst: [15, 14], wavefront: [17, 16] }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14; matchupRev 15; skylineRev 13); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's snakeRev 17, blockfallRev 4 (blockfallRev 2's Normal play), hoverRev 13, burstRev 15, wavRev 17)
+export const OVERCHARGE_REVS: Partial<Record<LiveBandGame, readonly [rev: number, play: number]>> = { breaker: [14, 13], matchup: [15, 14], skyline: [13, 12], snake: [17, 16], blockfall: [4, 2], hover: [13, 12], burst: [15, 14], wavefront: [17, 16] }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14; matchupRev 15; skylineRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's snakeRev 17, blockfallRev 4 (blockfallRev 2's Normal play), hoverRev 13, burstRev 15, wavRev 17)
 export function playRevOf(type: string, rev: number | undefined | null): number | undefined | null {
   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14).
   const oc = OVERCHARGE_REVS[type as LiveBandGame];

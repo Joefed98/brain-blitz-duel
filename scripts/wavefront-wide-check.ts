@@ -21,8 +21,8 @@
  *  5. The parts still sum to 200 (since 23 Nov 2026 wavRev 15's parts with Normal's saucers full at 4 of 5 and cannons and
  *     weak points at 5 of 6), and a proof run on a dealt puzzle scores 200 through gradeAnswer at every level.
  */
-import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-import { withDealOptions } from "../src/lib/duel/dealEra"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -113,7 +113,7 @@ const legacy = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/wavefront-wi
 {
   for (const level of LEVELS) {
     const p = withSeededRandom(0x5eed, () => generatePuzzle("wavefront", level === "normal" ? {} : { level })) as unknown as Record<string, unknown>;
-    ok(p["wavRev"] === WAV_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && listOf(level).includes(p["seed"] as number), `${level} deals wavRev 17 (wavRev 16's play with Overcharge) on a proved seed (wavRev ${String(p["wavRev"])})`);
+    ok(p["wavRev"] === WAV_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && listOf(level).includes(p["seed"] as number), `${level} deals wavRev 17 (wavRev 16's play with Overcharge) on a proved seed (wavRev ${String(p["wavRev"])})`);
     ok((p["level"] ?? "normal") === level, `${level}: the deal carries its level`);
   }
   // wavPreWide: today's wavRev 15 deal exactly: the legacy fixture's own deals (dealAt, recorded before wavRev 16).
@@ -138,9 +138,9 @@ const legacy = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/wavefront-wi
   pinPreRetro(false);
   ok(p13["wavRev"] === WAV_REV_KEEP, `preRetro still deals wavRev 13 (${p13["wavRev"]})`);
   const after = withSeededRandom(0x5eed, () => generatePuzzle("wavefront")) as unknown as Record<string, number>;
-  ok(after["wavRev"] === WAV_REV_OVERCHARGE, "the pins restore: wavRev 17 again"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, `LIVE_BANDS names wavRev 17 (${LIVE_BANDS.wavefront.rev})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(/wavRev=17\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 17 (${PRACTICE_STAMPS["wavefront"]})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(after["wavRev"] === WAV_REV_OVERCHARGE, "the pins restore: wavRev 17 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, `LIVE_BANDS names wavRev 17 (${LIVE_BANDS.wavefront.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/wavRev=17\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 17 (${PRACTICE_STAMPS["wavefront"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   ok(demoRevAccepted("wavefront", WAV_REV_WIDE) && !demoRevAccepted("wavefront", WAV_REV_BIG), "only an intro demo recorded on wavRev 16 plays (a wavRev 15 demo shows the narrower formation)");
   for (const level of ["easy", "hard", "expert"] as const) {
     // Since 23 Nov 2026 (D5's levels, folded into wavRev 16): wavRev 16's own table, WAVEFRONT_LEVELS_WIDE.
@@ -380,11 +380,11 @@ const legacy = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/wavefront-wi
     for (let i = 0; i < 500; i++) {
       const p = withSeededRandom(0x5eed + i * 7919, () => generatePuzzle("wavefront", level === "normal" ? {} : { level })) as unknown as Record<string, number>;
       if (!dealt.has(p["seed"]!)) outside += 1;
-      if (p["wavRev"] !== WAV_REV_OVERCHARGE) wrongRev += 1; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+      if (p["wavRev"] !== WAV_REV_OVERCHARGE) wrongRev += 1; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
     }
   }
   ok(outside === 0, `2,000 deals across the levels all on a seed witnessed at their level (${outside} outside)`);
-  ok(wrongRev === 0, `every deal is wavRev 17 (${wrongRev} not)`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(wrongRev === 0, `every deal is wavRev 17 (${wrongRev} not)`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   for (const level of LEVELS) {
     const list = listOf(level);
     const reach = new Set(Array.from({ length: list.length * 3 }, (_, k) => wavDealSeedV16(k * 104729 + 17, level)));
@@ -401,8 +401,8 @@ const legacy = JSON.parse(gunzipSync(readFileSync("scripts/fixtures/wavefront-wi
   ok(JSON.stringify(WAVEFRONT_STD_WIDE.parts.map((p) => (p.key === "saucers" || p.key === "weak" ? { ...p, of: undefined } : p))) === JSON.stringify(WAVEFRONT_STD_BIG.parts.map((p) => (p.key === "saucers" || p.key === "weak" ? { ...p, of: undefined } : p))), "wavRev 16's parts are wavRev 15's but for the saucers' and the weak points' lines");
   const wfile = readWideWitnesses();
   for (const level of LEVELS) {
-    // The witnesses carry wavRev 16's checkpoints: the proof deals wavRev 16 (wavPreOvercharge). Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-    const puzzle = withDealOptions({ pins: ["wavPreOvercharge"] }, () => withSeededRandom(0xc0ffee, () => generatePuzzle("wavefront", level === "normal" ? {} : { level }))); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+    // The witnesses carry wavRev 16's checkpoints: the proof deals wavRev 16 (wavPreOvercharge). Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+    const puzzle = withDealOptions({ pins: ["wavPreOvercharge"] }, () => withSeededRandom(0xc0ffee, () => generatePuzzle("wavefront", level === "normal" ? {} : { level }))); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
     const loose = puzzle as unknown as { seed: number };
     const w = wfile[level]!.witnesses.find((x) => x.seed === loose.seed)!;
     const raw = proveWideWitness(loose.seed, level, w.events).raw;

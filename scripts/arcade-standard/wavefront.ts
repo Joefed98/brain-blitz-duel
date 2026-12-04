@@ -17,8 +17,8 @@ import {
   WAV_REV_CHARGE,
   WAV_REV_BIG,
   WAV_REV_WIDE, // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
-  WAVEFRONT_STD_OC, // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  WAV_REV_OVERCHARGE, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  WAVEFRONT_STD_OC, // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  WAV_REV_OVERCHARGE, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   WAV_REV_KEEP,
   WAVEFRONT_STD_CHARGE,
   WAV_REV_STD,
@@ -39,7 +39,7 @@ import { roomSeed } from "../arcade-skill-bands/games";
 import { randomLog } from "../room-identity/wavefront";
 import type { StdEntry, StdRun } from "./entry";
 
-const game = wavefrontGameFor(WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+const game = wavefrontGameFor(WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 
 /** A log played on wavRev 12, checkpointed as the phone does, through the server's encode + replay. */
 function serverRun(seed: number, events: ArcadeInputEvent[]): number {
@@ -51,7 +51,7 @@ function serverRun(seed: number, events: ArcadeInputEvent[]): number {
     if (s.tick % 300 === 0) checkpoints.push(wavCheckpoint(s));
   }
   const raw = encodeWavefrontRun({ seed, claimedScore: game.score(s), events, inputs: [], taps: [], endTick: s.tick, checkpoints } as never);
-  const r = replayWavefrontRun(seed, raw, WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  const r = replayWavefrontRun(seed, raw, WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   if (r.flagged) throw new Error(`seed ${seed}: the server replay flagged the run (${r.reason})`);
   return r.score;
 }
@@ -65,7 +65,7 @@ export const entry: StdEntry = {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   // wavRev 16 since 22 Nov 2026 (D5, the wider formation): wavRev 15 and its parts with the formation spread wider.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16): the four lines below.
-  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the four lines below.
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the four lines below.
   rev: WAV_REV_OVERCHARGE,
   before: WAV_REV_WIDE,
   parts: WAVEFRONT_STD_OC.parts,
@@ -88,7 +88,7 @@ export const entry: StdEntry = {
         if (st.tick % 300 === 0) checkpoints.push(wavCheckpoint(st));
       }
       const raw = encodeWavefrontRun({ seed: r.seed, claimedScore: game.score(st), events, inputs: [], taps: [], endTick: st.tick, checkpoints } as never);
-      const res = replayWavefrontRun(r.seed, raw, WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+      const res = replayWavefrontRun(r.seed, raw, WAV_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
       const s = res.state as WavState;
       // A clean replay of a run that took everything: no life lost, the boss down in time, and the saucers and weak points their parts are full at. Changed with Joe's approval, 26 Nov 2026.
       const clean = !res.flagged && s.lives === 3 && (s.bossKilled ?? 0) === 1 && s.tick - (s.bossAt ?? 0) <= WAV_STD_KILL_FULL && wavStdWeakPoints(s) >= WAV_V16_WEAK_FULL && wavStdSaucers(s) >= WAV_V16_SAUCERS_FULL; // Changed with Joe's approval, 26 Nov 2026
