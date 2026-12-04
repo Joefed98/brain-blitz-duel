@@ -15,7 +15,7 @@
  * Until PR 2 the mini card draws today's frame drawings and the full card a stand-in rule in the frame's metal; until
  * PR 3 the card arts are today's (cropped) and the pins today's renders in the frame's metal tint.
  */
-import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { PlayerIconSvg } from "@/components/duel/playerIcons";
 import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
@@ -137,12 +137,13 @@ function nameStyleOnCard(id: string): CSSProperties {
 }
 
 /** The name, never cut: FitName shrinks it and, where `twoLines`, gives it two lines. */
-function Name({ name, colour, twoLines = true, min, maxHeight, onLines }: { name: string; colour: string | null; twoLines?: boolean; min?: number | undefined; maxHeight?: number | undefined; onLines?: ((n: 1 | 2 | 3) => void) | undefined }) {
+function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLines, roomOf, marker }: { name: string; colour: string | null; twoLines?: boolean; min?: number | undefined; twoLineMin?: number | undefined; maxHeight?: number | undefined; onLines?: ((n: 1 | 2 | 3) => void) | undefined; roomOf?: "self" | "marked" | undefined; marker?: string | undefined }) {
   const style = colour ? NAME_COLOURS[colour] : undefined;
+  const more = marker ? ` ${marker}` : "";
   return style && colour ? (
-    <FitName text={name} twoLines={twoLines} min={min} maxHeight={maxHeight} onLines={onLines} className={`jzcard-name ${style.className}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour} />
+    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} className={`jzcard-name ${style.className}${more}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour} />
   ) : (
-    <FitName text={name} twoLines={twoLines} min={min} maxHeight={maxHeight} onLines={onLines} className="jzcard-name" data-card-name="" data-plain="" />
+    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} className={`jzcard-name${more}`} data-card-name="" data-plain="" />
   );
 }
 
@@ -443,6 +444,103 @@ export function PlayerChip({ player, label, signature = false, size = 34, after 
       </span>
       {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} /> : null}
       {after}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- the band */
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** The band's width, px, from which it shows the tier emblem. */
+const BAND_EMBLEM_FROM = 180;
+
+/** The band's own width, px, in steps of 4 (the art's crop follows it); measured before the first paint. */
+function useBandWidth(fallback: number): [(el: HTMLSpanElement | null) => void, number] {
+  const [width, setWidth] = useState(fallback);
+  const [el, setEl] = useState<HTMLSpanElement | null>(null);
+  useIsoLayoutEffect(() => {
+    const win = el?.ownerDocument.defaultView;
+    if (!el || !win) return;
+    const read = () => {
+      const raw = el.getBoundingClientRect().width;
+      // Not laid out (hidden, or no layout engine): keep the last width rather than read the band as narrow.
+      if (raw < 1) return;
+      const w = Math.max(40, Math.round(raw / 4) * 4);
+      setWidth((old) => (old === w ? old : w));
+    };
+    read();
+    const observer = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(read) : null;
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [el]);
+  return [setEl, width];
+}
+
+/**
+ * A player row's name area as a band of their card (Joe, 4 Dec 2026: the art people buy is seen by everyone): the card
+ * art cut round its focus point to the band's own shape, the frame's metal as its edge, the avatar ringed in that metal,
+ * the name in its name colour on a dark plate that ends just past the name (so it stays 4.5:1 and the art shows beside
+ * and after it), the tier emblem at the far end. Scores and places sit outside the band. Guests and hidden players keep
+ * the plain colour and initial (the chip), and so does `compact` (rooms of 11 and more). The name is never cut: it
+ * shrinks to 10 px, then takes two lines.
+ */
+export function PlayerBand({
+  player,
+  label,
+  height = 40,
+  compact = false,
+  className,
+}: {
+  player: CardPlayer;
+  /** The written name when it differs from the stored one. */
+  label?: string | undefined;
+  /** 32–56 px. */
+  height?: number;
+  /** Rooms of 11 and more: the chip. */
+  compact?: boolean;
+  className?: string | undefined;
+}) {
+  const { prefix, known, avatarHtml, tone } = useCardBits(player, "pb");
+  const [ref, width] = useBandWidth(260);
+  const box = useMemo(() => ({ t: 0, r: 0, b: 0, l: 0, W: width, H: height }), [width, height]);
+  const style = useMemo(() => ({ ["--jzcard-u" as string]: "1px", ["--pc-u" as string]: "1px", height: `${height}px` }), [height]);
+  const name = label ?? player.name;
+  // A name too wide for two lines (the widest names in a lobby cell) takes the avatar's room; kept for this name and
+  // height, so the refit with more room can't bring the avatar back and loop.
+  const fitKey = `${name}|${height}`;
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const onLines = useCallback((n: 1 | 2 | 3) => {
+    if (n === 3) setTightFor(fitKey);
+  }, [fitKey]);
+  if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={Math.max(20, height - 10)} />;
+  // A narrow band (a lobby cell) leaves the emblem to the full card, so the name keeps its room.
+  const emblem = player.rank && width >= BAND_EMBLEM_FROM ? <Emblem tier={player.rank.tier} /> : null;
+  return (
+    <span
+      ref={ref}
+      className={`jzcard-band${className ? ` ${className}` : ""}`}
+      style={style}
+      data-tone={tone}
+      data-card-size="band"
+      data-card-kind="card"
+      data-frame={known.frame}
+      data-card-art={known.cardArt}
+      role="img"
+      aria-label={accessibleName({ ...player, name })}
+      data-skin-off=""
+    >
+      <ArtWindow artId={known.cardArt} prefix={prefix} founder={playerNumberLabel(player.playerNumber ?? 0)} box={box} />
+      <span className="jzcard-band-row">
+        {tightFor === fitKey ? null : <Ring html={avatarHtml} size={`${height - 8}px`} />}
+        <span className="jzcard-band-plate" data-fit-room="">
+          <span className="jzcard-band-shade">
+            <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={height - 4} roomOf="marked" onLines={onLines} marker="jz-name" />
+          </span>
+        </span>
+        {emblem}
+      </span>
+      <span className="jzcard-band-edge" data-card-frame="" />
     </span>
   );
 }

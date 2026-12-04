@@ -552,9 +552,16 @@ button.cz-gem {
    won", "(you)", "Left") wraps under it when the row is short of room. */
 .room-player > .nameplate,
 .room-player > .jzcard-chip,
+.room-player > .jzcard-band,
 .room-player-open {
   min-width: 0;
   flex: 1 1 128px;
+}
+/* The card band (Joe, 4 Dec 2026) takes the row's room but leaves a tag beside it ("(you)", "Left") on its line. */
+.room-player > .jzcard-band,
+.room-player-open:has(> .jzcard-band) {
+  flex: 1 1 0%;
+  min-width: 128px;
 }
 .room-player-open {
   display: flex;

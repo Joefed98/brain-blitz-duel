@@ -18,9 +18,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { Sheet } from "@/design/components";
 import { nameplateOpens, type NameplatePlayer } from "@/design/identity";
-import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, PlayerChip, PlayerDisc, type CardPlayer } from "@/design/identity/card";
+import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, type CardPlayer } from "@/design/identity/card";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { roomNameplate, type RoomCardsAnswer, type RoomSeatCard } from "@/lib/identity/roomCards";
+// A function declaration, so the import cycle (Standings → StandingsRow → RoomPlayer) is safe.
+import { isCompactRoom } from "./Standings";
 
 
 interface RoomCardsValue {
@@ -29,6 +31,8 @@ interface RoomCardsValue {
   /** The slots that read "Hidden player" on anything leaving the room (the share card). */
   hiddenOutside: ReadonlySet<number>;
   open: (player: NameplatePlayer) => void;
+  /** How many seats the room has (its compact view from COMPACT_ROOM_FROM). */
+  seats: number;
 }
 
 interface RoomCardsState {
@@ -61,7 +65,8 @@ export function RoomCardsHost({ children }: { children: ReactNode }) {
     for (const [slot, id] of state.slots) if (hidden.has(id)) out.add(slot);
     return out;
   }, [state]);
-  const value = useMemo<RoomCardsValue>(() => ({ seatOf, hiddenOutside, open: setShown }), [seatOf, hiddenOutside]);
+  const seats = state?.slots.size ?? 0;
+  const value = useMemo<RoomCardsValue>(() => ({ seatOf, hiddenOutside, open: setShown, seats }), [seatOf, hiddenOutside, seats]);
   return (
     <PublishContext.Provider value={setState}>
       <RoomCardsContext.Provider value={value}>
@@ -92,8 +97,18 @@ export function RoomFullCard({ player }: { player: NameplatePlayer | null | unde
 }
 
 /** A row's name area for a screen that builds its own nameplate player (stage 6's chip). */
-export function RoomPlate({ player, label, signature = false, size }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number }) {
-  return <PlayerChip player={cardPlayerFromNameplate(player)} label={player.kind === "hidden" ? undefined : label} signature={signature} {...(size ? { size } : {})} />;
+/**
+ * A room row's name area (Joe, 4 Dec 2026): an account's card band (stage 6's PlayerBand: card art, frame and name
+ * colour behind the avatar and name); a guest's or hidden player's plain colour and initial; and in a room's compact
+ * view (11 players and more) the chip. `size` is the avatar's px.
+ */
+export function RoomPlate({ player, label, signature = false, size, compact }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number; compact?: boolean }) {
+  const ctx = useContext(RoomCardsContext);
+  const small = compact ?? isCompactRoom(ctx?.seats ?? 0);
+  const card = cardPlayerFromNameplate(player);
+  const shown = player.kind === "hidden" ? undefined : label;
+  if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} height={(size ?? 32) + 8} />;
+  return <PlayerChip player={card} label={shown} signature={signature} {...(size ? { size } : {})} />;
 }
 
 /** The room screen hands its cards (useRoomCards) and seats to the host; cleared when it leaves. */

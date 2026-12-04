@@ -7,7 +7,7 @@
 import { createRoot } from "react-dom/client";
 import type { ReactNode } from "react";
 
-import { FullCard, MiniPlayerCard, PlayerChip, PlayerDisc } from "../src/design/identity/card";
+import { FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc } from "../src/design/identity/card";
 import type { CardSpec } from "./player-card-spec";
 
 function draw(spec: CardSpec, key: number): ReactNode {
@@ -24,6 +24,12 @@ function draw(spec: CardSpec, key: number): ReactNode {
       );
     case "disc":
       return <PlayerDisc key={key} player={spec.player} size={spec.size} />;
+    case "band":
+      return (
+        <span key={key} className="harness-band" style={{ width: spec.width, display: "flex", minWidth: 0 }}>
+          <PlayerBand player={spec.player} {...(spec.height ? { height: spec.height } : {})} />
+        </span>
+      );
     case "html":
       return <div key={key} className={spec.className} dangerouslySetInnerHTML={{ __html: spec.html }} />;
     case "group":

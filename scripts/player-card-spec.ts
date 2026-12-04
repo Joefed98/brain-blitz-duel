@@ -6,5 +6,6 @@ export type CardSpec =
   | { kind: "mini"; player: CardPlayer; height: number; blank?: boolean; landing?: boolean }
   | { kind: "chip"; player: CardPlayer; width: number; signature?: boolean }
   | { kind: "disc"; player: CardPlayer; size: number }
+  | { kind: "band"; player: CardPlayer; width: number; height?: number }
   | { kind: "html"; html: string; className?: string }
   | { kind: "group"; className: string; items: CardSpec[] };

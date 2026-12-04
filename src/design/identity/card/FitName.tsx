@@ -18,6 +18,7 @@ export function FitName({
   className,
   style,
   onLines,
+  roomOf = "self",
   ...rest
 }: {
   text: string;
@@ -33,6 +34,9 @@ export function FitName({
   style?: CSSProperties | undefined;
   /** 3 means the name does not fit even on two lines at `twoLineMin`: the card makes more room (a mini card drops its avatar). */
   onLines?: ((lines: 1 | 2 | 3) => void) | undefined;
+  /** Where the room is measured: the name's own box, or the nearest ancestor marked `data-fit-room` (a name sized to
+   *  its own text, as on the card band). */
+  roomOf?: "self" | "marked" | undefined;
 } & Record<`data-${string}`, string | undefined>) {
   const ref = useRef<HTMLSpanElement | null>(null);
   const linesRef = useRef<1 | 2 | 3>(1);
@@ -47,7 +51,8 @@ export function FitName({
       range.selectNodeContents(el);
       return range.getBoundingClientRect().width;
     };
-    const room = () => el.getBoundingClientRect().width - 1;
+    const roomEl = roomOf === "marked" ? (el.parentElement?.closest<HTMLElement>("[data-fit-room]") ?? null) : null;
+    const room = () => (roomEl ? roomEl.clientWidth - 1 : el.getBoundingClientRect().width - 1);
     const fits = () => textWidth() <= room();
     const setLines = (n: 1 | 2 | 3) => {
       if (n >= 2) el.setAttribute("data-name-lines", "2");
@@ -104,16 +109,17 @@ export function FitName({
       setLines(over() ? 3 : 2);
     };
     fit();
-    let width = el.parentElement?.clientWidth ?? 0;
+    const watched = roomEl ?? el.parentElement;
+    let width = watched?.clientWidth ?? 0;
     let frame = 0;
     const observer = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(() => {
-      const w = el.parentElement?.clientWidth ?? 0;
+      const w = watched?.clientWidth ?? 0;
       if (w === width) return;
       width = w;
       win.cancelAnimationFrame(frame);
       frame = win.requestAnimationFrame(fit);
     }) : null;
-    if (observer && el.parentElement) observer.observe(el.parentElement);
+    if (observer && watched) observer.observe(watched);
     let live = true;
     void el.ownerDocument.fonts?.ready.then(() => live && fit());
     return () => {
@@ -121,7 +127,7 @@ export function FitName({
       observer?.disconnect();
       if (frame) win.cancelAnimationFrame(frame);
     };
-  }, [text, min, twoLines, twoLineMin, maxHeight]);
+  }, [text, min, twoLines, twoLineMin, maxHeight, roomOf]);
   return (
     <span ref={ref} className={`jzcard-fit${className ? ` ${className}` : ""}`} style={style} {...rest}>
       {text}
