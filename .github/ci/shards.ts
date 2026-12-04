@@ -56,7 +56,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train's combined screens (1,760 draws: about 33 a part and 196 a job, near main's 188).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 54 → 63 parts on A2's merge with main
   // (2,169 draws took every part to 40–41; 63 parts give about 34 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 63, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 7 PR 4's category
+  // board screens (2,567 draws took every part to 40–41; 72 parts give about 36 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 72, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
