@@ -18,7 +18,13 @@
 > - **O2 (4 Dec, from main 0ef76c11, main 3d8ab2d1 merged in):** draft #573 (https://github.com/Joefed98/brain-blitz-duel/pull/573):
 >   Overcharge on pinRev 10, rallyRev 15, beatRev 14, crossRev 15, overcharge-o2-check, screenshots. 165 checks pass; 26 fail
 >   only on old-stamp check lines and fixtures, which wait for Joe's word (a proposal draft like #570 if he wants it).
-> - **Next:** Joe's word on #573's check lines; then O3, O4. S1, S2 and S4 wait.
+> - **Stacked (4 Dec):** #573 is on #569 (main 3d8ab2d1 merged into #569 at ef18d83a; #569's branch merged into #573 at
+>   e8780115; #573's base is #569's branch). Both stay drafts until the next full-suite batch. O2's check-line proposal is draft
+>   #575 (https://github.com/Joefed98/brain-blitz-duel/pull/575, based on #573's branch; `docs/stage12/o2-check-lines.md`):
+>   on the stacked tree 25 of the 26 fail, with it all 26 and overcharge-o2-check pass.
+> - **Header PR (4 Dec, Joe's idea, from main 3d8ab2d1):** draft #578 (https://github.com/Joefed98/brain-blitz-duel/pull/578):
+>   "Double points" on the header's round line, the race strip hidden through the window; display only, quick side.
+> - **Next:** Joe's word on #575 and #578; then O3, O4. S1, S2 and S4 wait.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
