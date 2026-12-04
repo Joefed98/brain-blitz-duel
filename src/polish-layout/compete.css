@@ -30,8 +30,9 @@
 [data-tab-screen]:has(.cp-page[data-tier="lightning"]) {
   --cp-tier: var(--jz-tier-lightning);
 }
-/* A soft radial wash from the top right, behind everything (the screen's own background layer; still, so it never
-   moves with the page); no tier, no wash. About 24 % at its brightest in dark, 22 % in light. */
+/* The wash (Joe, 4 Dec 2026: clearly visible, each tier telling at a glance): a strong radial light from the top right
+   over a band of the tier's colour down the top of the screen, behind everything (the screen's own background layer;
+   still, so it never moves with the page); no tier, no wash. About 42 % at its brightest in dark, 30 % in light. */
 [data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
   content: "";
   display: block;
@@ -39,19 +40,31 @@
   inset: 0;
   opacity: 1;
   pointer-events: none;
-  background: radial-gradient(150% 460px at 100% 0, color-mix(in srgb, var(--cp-tier) 24%, transparent), transparent 75%);
+  background:
+    radial-gradient(140% 660px at 100% 0, color-mix(in srgb, var(--cp-tier) 42%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 14%, transparent) 0, transparent 620px);
 }
 :root[data-theme="light"] [data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
-  background: radial-gradient(120% 340px at 100% 0, color-mix(in srgb, var(--cp-tier) 22%, transparent), transparent 72%);
+  background:
+    radial-gradient(130% 560px at 100% 0, color-mix(in srgb, var(--cp-tier) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 10%, transparent) 0, transparent 560px);
 }
-/* The standing panel takes the tier's light in place of the gold, a 6 % tint, and the tier word its tier's colour. */
+/* The standing panel is lit in the tier's colour in place of the gold: a stronger light at its top right, a tint down
+   the panel, a rim in the tier's colour, the bar to the next division filled with it, and the tier word and the
+   distance to the next division in it, a little towards the text colour so every line keeps 4.5:1 on the tint (measured
+   by scripts/shots/compete-shots.ts). */
 .cp-page[data-tier] .rt-ladder {
   background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--cp-tier) 12%, transparent), transparent 60%),
-    linear-gradient(160deg, color-mix(in srgb, var(--cp-tier) 6%, var(--jz-surface)) 0%, var(--jz-bg-raised) 100%);
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--cp-tier) 30%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--cp-tier) 14%, var(--jz-surface)) 0%, color-mix(in srgb, var(--cp-tier) 6%, var(--jz-bg-raised)) 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cp-tier) 70%, transparent);
 }
-.cp-page[data-tier] .rt-ladder-eyebrow {
-  color: var(--cp-tier);
+.cp-page[data-tier] .rt-ladder-eyebrow,
+.cp-page[data-tier] .rt-ladder .rt-bar-next {
+  color: color-mix(in srgb, var(--cp-tier) 72%, var(--jz-text));
+}
+.cp-page[data-tier] .rt-ladder .rt-bar > span {
+  background: var(--cp-tier);
 }
 
 /* ------------------------------------------------------------------ the calm standing (ranked play not open) */

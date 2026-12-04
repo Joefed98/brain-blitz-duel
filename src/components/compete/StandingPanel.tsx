@@ -16,7 +16,7 @@ import type { RatedStatus } from "@/lib/rated/backend";
 
 /** The calm panel's words. */
 export const CALM_STANDING_KICKER = "Ranked play";
-export const CALM_STANDING_TITLE = "Opens after the beta’s first week";
+export const CALM_STANDING_TITLE = "Opens soon";
 
 /** "214th": the better of the two boards' places today, or null with neither. */
 export function bestDailyPlaceLine(puzzle: number | null | undefined, arcade: number | null | undefined): string | null {
