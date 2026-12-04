@@ -230,6 +230,24 @@
   box-shadow: 0 0 calc(var(--gi-border, 2px) * 3) var(--group-retro-glow), var(--jz-shadow-tile);
 }
 
+/* The v5 tiles (stage 12 T1): a lit poster of the game on its own field, so no coloured border, the fine light edge
+   instead (drawn over the art); below 100 px the art alone, about 30 % larger, centred on its lit spot (GameIcon). */
+.game-icon[data-cat][data-tile="v5"] {
+  border: 0;
+}
+.game-icon[data-tile="v5"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--jz-tile-edge);
+  pointer-events: none;
+}
+.game-icon[data-tile="v5"][data-tile-small] > .game-icon-img {
+  transform: scale(1.3);
+  transform-origin: var(--gi-spot, 50% 45%);
+}
+
 /* ------------------------------------------------------------------ dialogs and sheets */
 .jz-dialog {
   background-color: var(--jz-raised);
