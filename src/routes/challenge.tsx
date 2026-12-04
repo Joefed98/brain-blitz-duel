@@ -1,4 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { seatColour, sharePlayer } from "@/lib/share/roomShare";
+import type { StoredPuzzleType } from "@/lib/duel/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
@@ -625,6 +627,7 @@ function ChallengeDone({
                 kind="invite"
                 total={total}
                 rounds={roundCount}
+                games={view.rounds.map((r) => r.type as StoredPuzzleType)}
                 label="Send the challenge"
               />
             </div>
@@ -668,6 +671,7 @@ function ChallengeDone({
                   players={rows.length}
                   top={top}
                   games={board.roundOrder}
+                  player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
                 />
               </div>
               <div className="flex">
@@ -676,6 +680,8 @@ function ChallengeDone({
                   kind="invite"
                   total={mine?.total ?? total}
                   rounds={roundCount}
+                  games={board.roundOrder}
+                  player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
                   label="Challenge someone else"
                 />
               </div>
