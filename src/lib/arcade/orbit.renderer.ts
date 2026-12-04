@@ -887,7 +887,7 @@ function drawOrbitXpHud(ctx: CanvasRenderingContext2D, state: OrbitRev3State, ri
 }
 
 /** The run reached its buzzer during a grace hold (display only). */
-export const orbitEndedInHold = (state: OrbitRev3State): boolean => (state.hold ?? 0) > 0 && state.ended !== 0 && !state.xp;
+export const orbitEndedInHold = (state: OrbitRev3State): boolean => (state.hold ?? 0) > 0 && state.ended !== 0 && !state.finished;
 /** How long the stage holds the submit when the buzzer lands in a grace hold, so the end plaque is seen. */
 export const ORBIT_HOLD_END_MS = 1400;
 
