@@ -53,13 +53,14 @@ function fencesTile(size: number, region: readonly number[], shown: readonly num
   return { states, clues };
 }
 const FENCES_TILE = fencesTile(4, [0, 1, 4, 5, 6, 10], [0, 5, 6, 11, 15]);
+// Island Link: two rows of islands (the tile shows the board's top half), a double bridge along each row.
 const BRIDGE_ISLANDS = [
   { cell: 0, n: 3 },
   { cell: 3, n: 3 },
-  { cell: 12, n: 2 },
-  { cell: 15, n: 2 },
+  { cell: 4, n: 3 },
+  { cell: 7, n: 3 },
 ];
-const BRIDGE_COUNTS = bridgePairs(BRIDGE_ISLANDS, 4).map((p) => (p.a === 0 && p.b === 1 ? 2 : 1));
+const BRIDGE_COUNTS = bridgePairs(BRIDGE_ISLANDS, 4).map((p) => ((p.a === 0 && p.b === 1) || (p.a === 2 && p.b === 3) ? 2 : 1));
 
 export const LOGIC_SCENES: SceneSet = {
   // Shikaku: three gold glass panes laid over the grid, two areas still open with their clues.
@@ -188,8 +189,8 @@ export const LOGIC_SCENES: SceneSet = {
 
   // Polypotions: three glass flasks of layered potions, one sorted and corked.
   tubes: domScene(() => (
-    <Piece x={-2} y={TUBES_Y} scale={0.55} w={300} box={{ w: 300, h: 300 }}>
-      <Tubes tubes={[[0, 1, 0, 2], [1, 1, 1, 1, 1], [2, 0, 2], [], []] as never} onTube={noop} />
+    <Piece x={0} y={TUBES_Y - 14} scale={0.62} w={168} box={{ w: 168, h: 200 }}>
+      <Tubes tubes={[[0, 1, 0, 2], [1, 1, 1, 1, 1], [2, 0, 2]] as never} onTube={noop} />
     </Piece>
   )),
 
@@ -238,7 +239,7 @@ export const LOGIC_SCENES: SceneSet = {
       </div>
     </Piece>
   )),
-  // Bridges: four islands, a double bridge across the top and single bridges down the sides.
+  // Bridges: four islands in two rows, a double bridge along each and single bridges down the sides.
   bridges: domScene(() => (
     <Piece x={6} y={6} scale={1} w={92}>
       <div className="logic-glass-frame bridges-frame" style={{ width: 92, height: 92 }}>

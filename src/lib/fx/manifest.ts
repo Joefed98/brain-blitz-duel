@@ -217,6 +217,8 @@ const ENTRIES = {
   "shared.tier.lightning": { channel: "effects", frequency: 0, ms: 1200, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
   "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
+  // The Daily grid (stage 8 PR 11, DailyGrid.tsx): a star tile's bar reaching 175+; silent until Joe's file is set.
+  "show.daily.star": { channel: "effects", frequency: 0, ms: 500, url: null },
   // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "shared.ui.tap": { channel: "effects", frequency: 0, ms: 60, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
   "shared.ui.on": { channel: "effects", frequency: 0, ms: 110, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },

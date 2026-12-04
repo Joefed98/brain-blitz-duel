@@ -3,7 +3,7 @@ import { useId, useMemo, type CSSProperties } from "react";
 import { ensureCosmeticStyles, tileStyleArt } from "@/design/identity/cosmetics";
 
 import { CONCEPT_ICONS, ConceptIcon } from "./gameIcons/conceptIcons";
-import { TILE_SCENES } from "./gameIcons/tileScenes.data";
+import { TILE_SCENES, TILE_V5_SPOTS } from "./gameIcons/tileScenes.data";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -23,6 +23,17 @@ export function tileSceneUrl(type: string): string | null {
   return hash ? `/tiles/${type}.webp?v=${hash}` : null;
 }
 
+/**
+ * A v5 tile (stage 12 T1, the approved tile style): its art is a lit poster on the game's own field, so it is drawn with
+ * the fine light edge and no coloured border; below 100 px the art alone, about 30 % larger, centred on its lit spot.
+ */
+export function v5TileSpot(type: string): readonly [number, number] | null {
+  return TILE_V5_SPOTS[type as PuzzleType] ?? null;
+}
+
+/** Below this size a v5 tile shows its art only, drawn larger (the name is printed beside the tile there). */
+export const V5_SMALL_PX = 100;
+
 /** The tile's border width (px) at a size: about 4.5 % of the tile, at least 1.5 px. */
 export function gameIconBorder(size: number): number {
   return Math.max(1.5, Math.round(size * 0.045 * 2) / 2);
@@ -40,7 +51,13 @@ export function GameIcon({ type, size = 44, tileStyle = null }: { type: PuzzleTy
   const scene = tileSceneUrl(type);
   // Wave 2 E2: the player's own tile style (Practice only): the style's tile, the game's scene where its sample was.
   if (tileStyle && scene && tileStyleArt(tileStyle, "")) return <StyledGameIcon type={type} size={size} scene={scene} tileStyle={tileStyle} />;
-  const style = { width: size, height: size, "--gi-border": `${gameIconBorder(size)}px` } as CSSProperties;
+  const spot = scene ? v5TileSpot(type) : null;
+  const style = {
+    width: size,
+    height: size,
+    "--gi-border": `${gameIconBorder(size)}px`,
+    ...(spot ? { "--gi-spot": `${Math.round(spot[0] * 100)}% ${Math.round(spot[1] * 100)}%` } : {}),
+  } as CSSProperties;
   return (
     <span
       aria-hidden="true"
@@ -48,6 +65,8 @@ export function GameIcon({ type, size = 44, tileStyle = null }: { type: PuzzleTy
       data-icon-art={scene ? "img" : type in CONCEPT_ICONS ? "svg" : "none"}
       data-cat={puzzleDef(type).category}
       data-group={arcadeGroupOf(type) ?? undefined}
+      data-tile={spot ? "v5" : undefined}
+      data-tile-small={spot && size < V5_SMALL_PX ? "" : undefined}
       className="game-icon"
       style={style}
     >
