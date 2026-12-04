@@ -30,6 +30,16 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   where it fits. They switch on again only once Joe has seen them.
 - The run sheet (`public/identity/captain-rig/run.webp`) goes to N3 (Roofbound's runner).
 
+## A3: card arts and name colours (waiting for Joe)
+
+- All 16 card arts rendered on the studio (`scripts/identity-art/card_arts.py`, masters in `docs/art/blender/card-arts/`,
+  published as `public/cosmetics/redrawn/card-art4.<id>.webp`), and the four withdrawn name colours as rendered bars by
+  Chrome's method (`nc4.<id>.webp`, masters in `docs/art/blender/name-colours/`). Placed by `scripts/cosmetic-redraws/v3/card-arts.ts`.
+- Switched on: Sunset, Neon City, Gold Circuit, Aurora, Neon Wave, Grid Runner, Neon Pulse, Neon Circuit. Off until
+  A4: the seven withdrawn arts and the four name colours.
+- **Circuit is rendered but not placed:** cosmetic-redraws-check names Circuit as the one card art with no redraw. Once
+  Joe approves the line change (proposed in the A3 PR), Circuit is published and switched on.
+
 ## A4 carries, in addition to its plan row
 
 - **Spotlight, Shockwave and Circuit Overload come back:** turn their switches on (`"celebration.spotlight"`,
@@ -37,3 +47,5 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   `SELECT economy.restore_item('celebration.spotlight', '<note>');` and the same for the other two.
 - **The four award icons redrawn** (Close, Comeback, Fastest, Perfect; `public/identity/awards/`): today they are line
   icons on a dark disc, the flattest of the identity art. Redraw them on the studio to the badges' standard.
+- **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
+  500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.

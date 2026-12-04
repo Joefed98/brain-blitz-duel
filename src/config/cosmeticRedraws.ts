@@ -33,6 +33,16 @@ export const REDRAWN_ART_ON: Readonly<Record<string, boolean>> = {
   "card-art.frost": false,
   "card-art.neon-skyline": false,
   "card-art.static": false,
+  // Stage 12 A3: the flat card arts rendered on the studio (scripts/identity-art/card_arts.py). Circuit's render waits
+  // for Joe's answer on cosmetic-redraws-check, whose "item with no redraw" example is Circuit.
+  "card-art.sunset": true,
+  "card-art.neon-city": true,
+  "card-art.gold-circuit": true,
+  "card-art.aurora": true,
+  "card-art.neon-wave": true,
+  "card-art.grid-runner": true,
+  "card-art.neon-pulse": true,
+  "card-art.neon-circuit": true,
   "frame.bronze": true,
   "frame.silver": true,
   "frame.obsidian": true,

@@ -22,7 +22,6 @@ const u = (n: number) => `calc(${n} * var(--pc-u))`;
 
 const NAME_PIECES: Record<string, string> = {
   "name-colour.chrome": "nc.chrome",
-  "name-colour.electric-orange": "nc.electric-orange",
 };
 
 export const V2_NAME_COLOURS: Record<string, { className: string; style: Record<string, string> }> = Object.fromEntries(
@@ -51,22 +50,7 @@ export const V2_NAME_COLOURS: Record<string, { className: string; style: Record<
  * filled with the rendered anodised orange and set on one crisp pixel step of burnt orange, with the dark edge; the
  * three neon colours stay neon: each letter a lit tube (a pale hot core, the colour as the glass, its light round it).
  */
-V2_NAME_COLOURS["name-colour.electric-orange"] = {
-  className: "rd2-nc",
-  style: {
-    fontFamily: "Silkscreen, Archivo, monospace",
-    fontWeight: "700",
-    fontSize: u(17),
-    // The rendered anodised orange, lifted by a sheet of its own light so thin pixel strokes stay bright.
-    backgroundImage: `linear-gradient(180deg, rgba(255,214,140,0.5) 0%, rgba(255,150,40,0.3) 50%, rgba(255,120,20,0.25) 100%), url(${IMG("nc.electric-orange")})`,
-    backgroundSize: "100% 100%",
-    backgroundPosition: "center",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    color: "transparent",
-    filter: `drop-shadow(${u(1.5)} ${u(1.5)} 0 #C24E00) drop-shadow(${u(1)} ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(4)} rgba(255,122,24,0.4))`,
-  },
-};
+// Electric Orange's material is the third pass's (stage 12 A3, v3/card-arts.ts).
 const NEON: Record<string, [core: string, tube: string, light: string]> = {
   "name-colour.neon-pink": ["#FFE8F8", "#FF4FC8", "rgba(255,79,200,0.75)"],
   "name-colour.neon-cyan": ["#E8FDFF", "#22D8F2", "rgba(34,216,242,0.75)"],

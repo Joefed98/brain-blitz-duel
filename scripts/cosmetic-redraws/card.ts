@@ -14,6 +14,7 @@ import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
 import { v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
 import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
+import { V3_CARD_ARTS, V3_NAME_COLOURS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
@@ -247,6 +248,14 @@ export function buildCardPieces(): {
     images.add(v3FramePiece(id));
     css[id] = v3FrameCss(d);
   }
-  for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };
+  // The third pass's card arts (stage 12 A3, v3/card-arts.ts) in place of the earlier passes' for the same items.
+  for (const [id, d] of Object.entries(V3_CARD_ARTS)) {
+    cardArts[id] = v2ArtMarkup(id, d, v3ArtPiece(id));
+    images.delete(id);
+    images.add(v3ArtPiece(id));
+    css[id] = v3ArtCss(d);
+  }
+  for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };
+  for (const id of Object.keys(V3_NAME_COLOURS)) images.add(v3NamePiece(id));
   return { cardArts, frames, names, css, images: [...images].sort() };
 }

@@ -36,7 +36,7 @@ const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 /** The strip rules every v2 card piece shares (added with any switched-on piece). */
 export const STRIP_CSS = `.pcard .pc-strip-veil{display:none}.pcard.pcard-strip .pc-strip-veil{display:inline}.pcard.pcard-strip .pc-full-only{display:none}`;
 
-export function v2ArtMarkup(id: string, d: V2Art): string {
+export function v2ArtMarkup(id: string, d: V2Art, piece: string = id): string {
   const p = "{{p}}";
   const shade = d.shade ?? 0.55;
   const to = d.shadeTo ?? 0.62;
@@ -46,7 +46,7 @@ export function v2ArtMarkup(id: string, d: V2Art): string {
     `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="0.72" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="0.92" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="1" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>` +
     (d.sweep ? `<linearGradient id="${p}sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"></stop><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.16"></stop><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"></stop></linearGradient>` : "") +
     `</defs><g clip-path="url(#${p}c)">` +
-    `<image href="${IMG(id)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>` +
+    `<image href="${IMG(piece)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>` +
     `<rect width="300" height="112" fill="url(#${p}sh)"></rect>` +
     (d.flash ? `<rect class="rd2-flash" width="300" height="112" fill="${d.flash}" opacity="0"></rect>` : "") +
     (d.sweep ? `<g class="rd2-sweep"><rect x="-60" y="-20" width="46" height="160" fill="url(#${p}sw)" transform="skewX(-22)"></rect></g>` : "") +
