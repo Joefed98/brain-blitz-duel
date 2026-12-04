@@ -136,18 +136,20 @@ export function FinalResult({
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const side = (name: string, look: PlayerLook | undefined, colour: string, total: number, from: number | undefined, you: boolean) => (
-    <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+    // One side's parts in the scores grid (room-screens.css .jz-final-scores): badge, name, score and bar each in their
+    // own row, so both sides' scores share a row and the dash sits in its middle (4 Dec 2026: it sat low before).
+    <div className="jz-final-side" data-side={you ? "mine" : "theirs"}>
       {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
-      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="mb-1" /> : null}
-      <p className="flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
+      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="jz-final-badge mb-1" /> : null}
+      <p className="jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
         <FitText min={11} className="jz-name font-semibold">{name}</FitText>
         {you ? <span className="rs-you shrink-0">(you)</span> : null}
       </p>
       {/* Each player's total underlined in their own colour. */}
-      <p style={hold(total)} className="jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
+      <p style={hold(total)} className="jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
         <AnimatedScore value={total} {...countUp(total, from)} />
       </p>
-      <span aria-hidden="true" className="mt-2 block h-[3px] w-14 rounded-full" style={{ background: colour }} />
+      <span aria-hidden="true" className="jz-final-bar mt-2 block w-14 rounded-full" style={{ background: colour }} />
     </div>
   );
 
@@ -174,17 +176,17 @@ export function FinalResult({
           ]}
         />
       ) : null}
-      <div className="flex items-start justify-center gap-3">
+      <div className="jz-final-scores">
         {placings ? (
           <>
             {side(myName, myLook, myColour, placings.mine, placings.lastMine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, placings.theirs, placings.lastTheirs, false)}
           </>
         ) : (
           <>
             {side(myName, myLook, myColour, myTotal, last?.mine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, opponentTotal, last?.theirs, false)}
           </>
         )}
