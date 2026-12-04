@@ -5,8 +5,8 @@
  *
  *   bun scripts/shots/compete-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2]
  *
- * Writes <out>/<n>-<view>-<theme>-<size>.png and prints, for each frame, any text cut short (a leaf element whose
- * text is wider than its box) and any "…" in the page's text.
+ * Writes <out>/<n>-<view>-<theme>-<size>.png, the page from the top down to stage 7's boards (unchanged here), and
+ * prints, for each frame, any text cut short (a leaf element whose text is wider than its box) and any "…" above them.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -55,14 +55,19 @@ try {
       const { context, page } = await openThemeScreen(browser, server.origin, { ...screen, sizes: [] }, viewport);
       const path = join(out, `${file}-${viewport.name}.png`);
       const report = await page.evaluate(() => {
+        // Down to stage 7's boards (unchanged here, and their fixture's long names end in an ellipsis by design).
+        const boards = document.querySelector("[data-compete-boards]");
+        const end = boards ? boards.getBoundingClientRect().top + window.scrollY - 8 : document.documentElement.scrollHeight;
+        const above = (el: Element) => !boards?.contains(el) && el.getBoundingClientRect().top + window.scrollY < end;
         const cut = [...document.querySelectorAll(".cp-page *, header *")]
-          .filter((el) => el.children.length === 0 && !el.closest(".sr-only") && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 0.5)
+          .filter((el) => above(el) && el.children.length === 0 && !el.closest(".sr-only") && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 0.5)
           .map((el) => el.textContent?.trim())
           .filter(Boolean);
-        const dots = /…|\.\.\./.test(document.body.innerText);
-        return { cut, dots };
+        const text = [...document.querySelectorAll(".cp-page *, header *")].filter((el) => above(el) && el.children.length === 0).map((el) => el.textContent ?? "").join(" ");
+        const dots = /…|\.\.\./.test(text);
+        return { cut, dots, end: Math.ceil(end) };
       });
-      await page.screenshot({ path, fullPage: true });
+      await page.screenshot({ path, fullPage: true, clip: { x: 0, y: 0, width: viewport.w, height: report.end } });
       console.log(`${path} (cut: ${report.cut.length ? report.cut.join(" | ") : "none"}; "…": ${report.dots ? "YES" : "none"})`);
       await context.close();
     }

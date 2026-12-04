@@ -7,6 +7,7 @@
  */
 import type { Page } from "playwright";
 
+import { FIXED_NOW } from "../fixed-clock";
 import { boardsFixture } from "../leaderboards-fixture";
 import { ALL_SIZES, type ThemeScreen } from "../theme-screens";
 import { tierFor } from "../../src/lib/rated/tiers";
@@ -31,6 +32,16 @@ const PLACEMENT = {
   standing: { state: "placement", results: ["won", "lost"], puzzles: { rating: null, matches: 1 }, arcade: { rating: null, matches: 1 } },
 };
 
+/**
+ * The scheduled public games these screens draw: the harness's own two, the second with a shorter title, so the
+ * review frames show no name cut short with an ellipsis (the harness's default title is long on purpose).
+ */
+const day = (offset: number) => new Date(FIXED_NOW + offset * 86_400_000).toISOString().slice(0, 10);
+const PUBLIC_GAMES = [
+  { date: day(2), time: "19:00", lobbyOpens: "18:45", rounds: 6, roomCode: "PLAY", title: "Saturday night quiz" },
+  { date: day(9), time: "20:30", lobbyOpens: "20:15", rounds: 7, roomCode: "PLAY", title: "The weekend final" },
+];
+
 const openSchedule = async (page: Page) => {
   await page.locator("[data-compete-schedule-toggle]").click();
   await page.locator("[data-tournament-schedule]").waitFor({ timeout: 10_000 });
@@ -39,7 +50,7 @@ const openSchedule = async (page: Page) => {
 };
 
 export default (): ThemeScreen[] => {
-  const boards = { __harnessBoards: boardsFixture() };
+  const boards = { __harnessBoards: boardsFixture(), __DUELZ_PUBLIC_GAMES__: PUBLIC_GAMES };
   const volt = { ...OPEN, ...boards, __harnessTournamentHub: hubFixture(), __harnessRatedStatus: PROFILE_RATED };
   const light = { __harnessTheme: "light" };
   return (
