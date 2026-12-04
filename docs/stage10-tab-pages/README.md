@@ -22,7 +22,17 @@
 - **Also done (4 Dec 2026):** PR 10.3 (Games: moods, Game of the week, All by category), draft
   https://github.com/Joefed98/brain-blitz-duel/pull/593, from main e281b0970. Its frames are at 375×667 and 390×844, dark
   and light. Five check-line changes are proposed in the PR, not applied. It needs the full suite after approval.
-- **Next:** Joe reviews 10.3. 10.4 onwards one at a time, each after Joe's review.
+- **4 Dec 2026 (later):** Joe approved #593 (the page, decisions 1–4 and the five check-line changes). They are
+  applied with "4 Dec 2026". The screen harness's two practice-progress lookups are now one, which redraws 12 existing
+  Games, difficulty, retro and strategy screens with progress (listed in #593). main 42eba4ca8 is merged in, and
+  #593's checks and frames are re-run. #593 stays a draft for Saturday night's batch run. When #589 (T2 tiles) or #593
+  lands second, it keeps both sets of practice-switch-check changes.
+- **Also done (4 Dec 2026):** PR 10.4 (Compete: the standing, the tier's wash and Tournaments), draft
+  https://github.com/Joefed98/brain-blitz-duel/pull/603, from main e281b0970 with 42eba4ca8 merged in.
+  - No check line or fixture changes, except one pre-approved routine: no-wrap-check goes from 63 to 72 parts.
+  - Two decisions for Joe: the calm panel shows today's best Daily place, not the week's; and its "Opens after the
+    beta's first week" wording.
+- **Next:** Joe reviews 10.4. 10.5 onwards one at a time, each after Joe's review.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
