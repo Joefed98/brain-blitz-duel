@@ -300,6 +300,17 @@
   --jz-tile-bg: #000000;
   --jz-shadow-tile: 0 4px 10px -3px rgb(0 0 0 / 0.65);
   --jz-sports-turf: #2FBF71;
+  /*
+   * The v5 tile frame (stage 12 T1; the art is always dark, so none of these follow the theme): the fine light edge (a
+   * 1 px inner line, a lighter top edge), the soft dark fade under the name, the name's ink and its shadow, and the
+   * unearned star.
+   */
+  --jz-tile-edge: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --jz-tile-fade: linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.45) 30%, rgb(4 6 12 / 0.82) 62%, rgb(4 6 12 / 0.94));
+  --jz-tile-ink: #F4F6FC;
+  --jz-tile-ink-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  --jz-tile-motif-shadow: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
+  --jz-tile-star-off: rgb(238 242 255 / 0.32);
 
   /* ------------------------------------------------ category accents (moved from styles.css, unchanged) */
   --category-word: #4D8CFF;
@@ -488,6 +499,20 @@
  */
 :root[data-theme="light"]:has(.game-screen) {
   --screen-edge: #070709;
+}
+/* A game tile's name row (stage 12 T1): the tile's art is dark in either theme, so its motif keeps the bright colour. */
+:root[data-theme="light"] .jz-tile-name-row {
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
 }
 :root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) {
   /* Game screens keep the bright motif colours (stage 12). */
