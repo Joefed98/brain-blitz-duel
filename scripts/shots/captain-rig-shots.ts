@@ -15,6 +15,7 @@ import { join } from "node:path";
 
 import { chromium } from "playwright";
 
+import { avatarMarkup } from "../../src/design/identity/avatars";
 import * as approved from "../../src/design/identity/cosmeticsArt.data";
 import * as R from "../../src/design/identity/redrawnArt.data";
 
@@ -22,8 +23,16 @@ const ROOT = join(import.meta.dir, "../..");
 const OUT = join(ROOT, process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/stage12-a1-dec-2026");
 mkdirSync(OUT, { recursive: true });
 
-const SAMPLE = approved.CELEBRATIONS["celebration.spotlight"]!.sample;
-const scene = (svg: string, p: string) => svg.replaceAll("{{p}}", p).replace("{{avatar}}", SAMPLE).replace("{{place}}", "1st");
+// Each scene with a real winner's avatar, placed as the app places it (cosmetics.ts celebrationScene(): the box x 102,
+// y 56, 36 x 36), a different avatar and colour a scene.
+const WINNERS: [string, number][] = [["orbit", 4], ["captain-joulz", 2], ["meteor", 9], ["blockzone", 6], ["apex", 12], ["gemstone", 20], ["tempo", 27]];
+let winner = 0;
+const avatarIn = (p: string) => {
+  const [id, colour] = WINNERS[winner % WINNERS.length]!;
+  const svg = avatarMarkup({ id, colour, gem: null }, `${p}v-`);
+  return `<svg x="102" y="56" width="36" height="36" viewBox="0 0 100 100" style="overflow: visible">${svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</svg>`;
+};
+const scene = (svg: string, p: string) => svg.replaceAll("{{p}}", p).replace("{{avatar}}", avatarIn(p)).replace("{{place}}", "1st");
 // The second pass's three (cel3), from main, for the withdrawn ones' "before".
 const cel3: Record<string, string> = {};
 try {
@@ -81,17 +90,18 @@ async function main(): Promise<void> {
   for (const [name, t] of Object.entries(THEMES)) {
     let i = 0;
     const id = () => `s${i++}-`;
-    const rows = ITEMS.map(([item, label, meta]) => {
+    const rows = ITEMS.map(([item, label, meta], k) => {
+      winner = k;
       const before = scene(approved.CELEBRATIONS[item]!.svg, id());
       const second = cel3[item] ? scene(cel3[item]!, id()) : null;
       const after = scene(R.REDRAWN_CELEBRATIONS[item]!.svg, id());
       return `<div class="item"><div class="name">${label}</div><div class="meta">${meta}</div><div class="row">
         <div class="cell"><div class="art132">${before}</div><div class="cap">Today (flat)</div></div>
         ${second ? `<div class="cell"><div class="art132">${second}</div><div class="cap">2nd pass (not live)</div></div>` : ""}
-        <div class="cell"><div class="art132">${after}</div><div class="cap">On the rig</div></div></div>
+        <div class="cell"><div class="art132">${after}</div><div class="cap">The winner on the drum</div></div></div>
         <div class="full">${scene(R.REDRAWN_CELEBRATIONS[item]!.svg, id())}</div></div>`;
     }).join("");
-    await page.setContent(`<html><head><base href="http://shots.local/"><style>${css(t)}</style></head><body><div class="wrap"><h1>Celebrations on the Captain rig</h1><p class="lede">Stage 12 A1 · the podium's 132 px, then full width · ${name} page</p>${rows}</div></body></html>`, { waitUntil: "networkidle" });
+    await page.setContent(`<html><head><base href="http://shots.local/"><style>${css(t)}</style></head><body><div class="wrap"><h1>Celebrations: the winner on the drum</h1><p class="lede">Stage 12 · the winner's own avatar on the mount, Captain Joulz cheering beside · the podium's 132 px, then full width · ${name} page</p>${rows}</div></body></html>`, { waitUntil: "networkidle" });
     await page.screenshot({ path: join(OUT, `celebrations-${name}.png`), fullPage: true });
 
     const heights = [36, 56, 96, 168];
