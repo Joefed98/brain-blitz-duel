@@ -63,6 +63,8 @@
  *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4's harness line, in-progress rooms read "Round N of N+1"):
  *    "reveal150" "Round 1 of 1" → "Round 1 of 2" (its label and aria-label) and "standings" "After round 2 of 2" →
  *    "After round 2 of 3", re-recorded with --record-off; nothing else changed.
+ *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
