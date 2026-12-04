@@ -47,6 +47,8 @@ export function finishColour(type: string): string {
 }
 
 let shown: { type: string; at: number; until: number } | null = null;
+/** The round whose buzzer finish has played (playTimeoutFinish's round key). */
+let timeoutRound: string | null = null;
 /** Two paths can reach a round's finish (the buzzer in FeedbackStage, the verdict for a run that ends itself): one plays. */
 export const FINISH_DEDUPE_MS = 6000;
 
@@ -63,6 +65,7 @@ export function finishRecentlyPlayed(type: string, now = Date.now()): boolean {
 /** Checks only: forget the last finish, as if the page had just loaded. */
 export function resetFinishMoment(): void {
   shown = null;
+  timeoutRound = null;
 }
 
 function liveGameOnScreen(): boolean {
@@ -360,8 +363,13 @@ export function resetFinishFigure(): void {
  * The buzzer on an unsolved puzzle: practice's, a room's and an async round's time-out call this as they send the
  * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
  */
-export function playTimeoutFinish(type: string, answer?: string): boolean {
+export function playTimeoutFinish(type: string, answer?: string, roundKey?: string): boolean {
   if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
+  // Once a round: a send that is retried (or a clock effect that runs on) never plays it twice.
+  if (roundKey !== undefined) {
+    if (timeoutRound === roundKey) return false;
+    timeoutRound = roundKey;
+  }
   // The answer actually sent at the buzzer when the caller has it (a stage may flush its last draft as it locks).
   let achieved: Achieved | null = null;
   if (answer !== undefined && figure && figure.type === type) {

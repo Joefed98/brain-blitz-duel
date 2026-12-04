@@ -728,10 +728,11 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage !== "puzzle" || !puzzle) return;
     if (now - startedAt <= durationMs) return;
-    // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up.
-    playTimeoutFinish(puzzle.type, draftAnswer.current);
+    // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up. Once only:
+    // this effect runs on every clock tick until the reveal, and a round already being graded has had its finish.
+    if (!grading.current) playTimeoutFinish(puzzle.type, draftAnswer.current, stateKey);
     void grade(draftAnswer.current);
-  }, [stage, now, startedAt, durationMs, puzzle, grade]);
+  }, [stage, now, startedAt, durationMs, puzzle, grade, stateKey]);
 
   // Practice's reveal stays until Play again or Back (27 Oct 2026): no separate result page.
 

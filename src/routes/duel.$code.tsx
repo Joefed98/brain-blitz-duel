@@ -651,7 +651,7 @@ function DuelScreen() {
     } else if (phase !== "reveal") return;
     if (sender.claimed(key)) return;
     // Stage 12's shared finish: "At the buzzer" over the board (never once the room has moved on to the reveal).
-    if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey));
+    if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key);
     noteSignatureSubmit(puzzle.type);
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
