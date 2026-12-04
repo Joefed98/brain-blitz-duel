@@ -8,6 +8,7 @@
  */
 import type { FinishArt } from "../../src/design/identity/cosmeticsArt.data";
 import { V2_ACCESSORIES, V2_CELEBRATIONS, V2_COSMETIC_PIECES, V2_COSMETICS_CSS, V2_FINISHES, V2_REACTIONS, V2_TILE_STYLES } from "./v2/cosmetics";
+import { V3_CELEBRATIONS, V3_COSMETICS_CSS, V3_PIECES } from "./v3/celebrations";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 
@@ -229,11 +230,16 @@ export function buildCosmetics() {
   Object.assign(css, V2_COSMETICS_CSS);
   if (Object.keys(V2_FINISHES).length + Object.keys(V2_REACTIONS).length) images.clear();
   for (const p of V2_COSMETIC_PIECES) images.add(p);
+  // The third pass (stage 12 A1: the seven celebrations on the Captain rig) in place of the second pass's three.
+  for (const id of Object.keys(V3_CELEBRATIONS)) delete css[id];
+  Object.assign(css, V3_COSMETICS_CSS);
+  for (const p of [...images]) if (p.startsWith("cel3.")) images.delete(p);
+  for (const p of V3_PIECES) images.add(p);
   return {
     finishes: { ...finishes, ...V2_FINISHES },
     accessories: { ...accessories, ...V2_ACCESSORIES },
     reactions: { ...reactions, ...V2_REACTIONS },
-    celebrations: { ...celebrations, ...V2_CELEBRATIONS },
+    celebrations: { ...celebrations, ...V2_CELEBRATIONS, ...V3_CELEBRATIONS },
     tiles: { ...tiles, ...V2_TILE_STYLES },
     css,
     images: [...images],
