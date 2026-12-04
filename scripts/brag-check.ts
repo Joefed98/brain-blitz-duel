@@ -123,7 +123,8 @@ for (const kind of SHARE_CARD_KINDS) {
     check(drawn.every((d) => d.x >= 40 && d.x <= CARD_W - 40 && d.y >= 40 && d.y <= CARD_H - 40), `${where}: every line inside the frame`);
     // The player card draws the sharer's name once more than the rest of the card does (the room's podium names them too).
     const mo = texts.filter((t) => t === "Mo").length;
-    const onPodium = kind === "room" ? 1 : 0;
+    // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the "Your turn" panels name both players).
+    const onPodium = kind === "room" || (kind === "back" && !hidden) ? 1 : 0;
     check(kind === "daily" || mo === onPodium + (hidden ? 0 : 1), `${where}: the player card ${hidden ? "left out" : "drawn"} (${mo} × "Mo")`);
   }
 }
