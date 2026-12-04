@@ -13,7 +13,11 @@
  * window (an older stamp, "before") records only "-none.png" at the same point in the run.
  *
  *   bun scripts/shots/overcharge-shots.ts [--url=<origin>] [--tag=after|before] [--out=<dir>] [--games=breaker]
- *     [--sizes=375x667,390x844] [--themes=dark,light] [--reduced] [--video]
+ *     [--sizes=375x667,390x844] [--themes=dark,light] [--reduced] [--video] [--bot[=near]]
+ *
+ * --bot (stage 12 O1, 3 Dec 2026): the round is the game's intro example deal, played by its skill-band bot through the
+ * dev-only audit hook (src/lib/arcade/auditInput.ts, as the screenshot audit plays it), so games that end in seconds
+ * without input (Hover, Fission, Wavefront) reach their window.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +25,8 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { chromium, type Page } from "playwright";
 
 import { practiceGameUrl } from "../practice-side-lib";
+import { auditBotLog } from "../audit/botLog";
+import type { SkillLevel } from "../arcade-skill-bands/human";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const TAG = arg("tag") ?? "after";
@@ -31,6 +37,8 @@ const THEMES = (arg("themes") ?? "dark,light").split(",");
 const REDUCED = process.argv.includes("--reduced");
 const VIDEO = process.argv.includes("--video");
 const PORT = Number(arg("port") ?? 5264);
+const BOT = process.argv.find((a) => a === "--bot" || a.startsWith("--bot="));
+const BOT_LEVEL = (BOT?.includes("=") ? BOT.slice(6) : "near") as SkillLevel;
 
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = arg("url");
@@ -99,7 +107,29 @@ try {
           ...(desktop ? {} : { hasTouch: true, isMobile: true }),
         });
         if (theme === "light") await context.addInitScript(`document.addEventListener("DOMContentLoaded", () => document.documentElement.setAttribute("data-theme", "light"));`);
+        if (BOT) {
+          const log = await auditBotLog(game, BOT_LEVEL);
+          if (!log) throw new Error(`${game}: no skill-band bot`);
+          await context.addInitScript((input) => {
+            (window as unknown as { __DUELZ_AUDIT_INPUT__?: unknown }).__DUELZ_AUDIT_INPUT__ = input;
+          }, { events: log.events, taps: log.taps });
+        }
         const page = await context.newPage();
+        if (BOT) {
+          // The intro example deal (the audit's rewrite of practice's deal request), so the bot's log is for this round.
+          await page.route("**/_serverFn/**", (route) => {
+            const body = route.request().postData() ?? "";
+            const id = route.request().url().split("/_serverFn/")[1]?.split("?")[0] ?? "";
+            let name = id;
+            try {
+              name = Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
+            } catch {
+              /* not base64 */
+            }
+            if (!/practiceGenerate/.test(name)) return route.continue();
+            return route.continue({ postData: body.replace(/("k":\["type","example"\],"v":\[\{"t":1,"s":"\w+"\},)\{"t":2,"s":3\}/, '$1{"t":2,"s":2}') });
+          });
+        }
         try {
           await page.goto(practiceGameUrl(origin, game), { waitUntil: "domcontentloaded" });
           await page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: 120_000 });
