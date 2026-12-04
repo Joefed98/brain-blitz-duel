@@ -3,7 +3,10 @@ The frames on the studio (stage 12 A2, docs/stage12-game-identity/plan.md row A2
 4 Dec 2026): every frame lit by the studio's one rig in its material library (scripts/identity-art/studio.py), built
 from the redraws' frame geometry (docs/design/cosmetics-redraws/blender/frames.py; the Season 1 and Championship
 builders of frame_set.py and Founding's of frame_founding.py run here with the studio's metals and light). The second
-pass's own lighting, aura and sparkles are not used: real light on real materials only, no glow, no sparkle.
+pass's own lighting, aura and sparkles are not used: real light on real materials, no sparkle, star or rainbow.
+Joe, 4 Dec 2026 (the colour pass): each frame's own colours pop. Its enamels, gems and neon are pushed in saturation
+and brightness, lit softly from within and given a soft glow that stays a few px from the frame (pop()); the metal
+stays metal, and a plaque under live words takes the colour but no glow.
 
 Every band runs concentric with the card's own corner (the card's rx is 10 card units): a band's centreline at inset
 i has corner radius 10 - i, whatever its width (`card_path`).
@@ -40,6 +43,13 @@ import frames as F  # noqa: E402 (the geometry)
 import lib  # noqa: E402 (stones and pearls build their own glass through it)
 import studio  # noqa: E402
 
+# The frames' glow hugs the frame (Joe: a few px, never a haze over the card or under the name): the studio's two
+# spreads as a share of the render's 396 px height, about 3 and 8 px here (1 and 3 px on a 358 px card), against the
+# Captain's 5 and 18.
+studio.GLOW_NEAR = 0.008
+studio.GLOW_FAR = 0.02
+studio.GLOW_GAIN = 1.3
+
 MASTERS = ROOT / "docs/art/blender/frames"
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 UNPUBLISHED = {"frame.founding-supporter"}  # rendered only: its catalogue row and rule come with A4's migration
@@ -50,6 +60,7 @@ CORNERS = ((8, 8), (292, 8), (8, 104), (292, 104))
 RUBY = (0.62, 0.01, 0.05)
 T5_RUBY = (0.95, 0.04, 0.11)  # Top 500's rubies: a true, saturated red that reads lit
 DIAMOND = (0.92, 0.96, 1.0)
+ICE = (0.5, 0.82, 1.0)  # the Diamond frame's own colour: ice-blue stones
 NAVY = (0.012, 0.022, 0.07)
 CROWN = [(-1, -0.55), (1, -0.55), (0.95, -0.2), (1.0, 0.75), (0.65, 0.15), (0.45, 0.85), (0.2, 0.2), (0, 1.0), (-0.2, 0.2), (-0.45, 0.85), (-0.65, 0.15), (-1.0, 0.75), (-0.95, -0.2)]
 CROWN_TIPS = [(1.0, 0.75), (0.45, 0.85), (0, 1.0), (-0.45, 0.85), (-1.0, 0.75)]
@@ -212,19 +223,19 @@ def gold():
 
 
 def diamond():
-    """Diamond: a polished platinum band with an engraved field, brilliant-cut diamonds in platinum at the corners and
-    a pair on each long rail."""
+    """Diamond: a polished platinum band with an engraved field, ice-blue brilliant-cut diamonds in platinum at the
+    corners and a pair on each long rail."""
     pt = studio.metal("platinum", "polished", name="pt", rough=0.07)
     F.band("band", [pt, engraved("pt.lines", F.METALS["platinum"], "lines", 0.2, 0.4)], F.BASE_PROFILE, scale=(1.4, 1.3), inset=5.2)
     for x, y in CORNERS:
-        F.stone(x, y, 4.0, DIAMOND, pt, ior=2.42, spark=1400)
+        F.stone(x, y, 4.0, ICE, pt, ior=2.42, spark=1400)
     for x in (100, 200):
         for y in (5.6, 106.4):
-            F.stone(x, y, 1.9, DIAMOND, pt, z=3.4, ior=2.42, claws=0, spark=400)
+            F.stone(x, y, 1.9, ICE, pt, z=3.4, ior=2.42, claws=0, spark=400)
 
 
 def neon_circuit():
-    """Neon Circuit (no glow: its neon is cyan enamel): a black-nickel band, a cyan enamel inlay between gold lines,
+    """Neon Circuit (its neon lit from within, with a soft glow): a black-nickel band, a cyan enamel inlay between gold lines,
     small gold circuit pads along the rails and square gold pads at the corners."""
     bn = studio.metal("black-nickel", "polished", name="bn", rough=0.12)
     g = studio.gold("polished")
@@ -313,7 +324,7 @@ def top_500():
     _stone(150, 15.0, 2.8, T5_RUBY, g, z=7.4, ior=1.77, claws=0, spark=0)
     for dx in (-7, 7):
         _stone(150 + dx * 1.15, 15.6, 1.5, T5_RUBY, g, z=7.2, ior=1.77, claws=0, spark=0)
-    F.plaque(150, 105, 62, 12, g, crimson)
+    F.plaque(150, 105, 62, 12, g, studio.enamel("#6A0818", 0.02, "t5.plaque"))
     raised_words("TOP 500", 150, 105.2, 6.6, 3.5, g)
 
 
@@ -330,11 +341,56 @@ BUILDERS = {
 }
 
 
+NEON = {"circuit.cyan"}  # neon proper: lit brighter than an enamel
+
+
+def pop():
+    """The colour pass (Joe, 4 Dec 2026): every coloured enamel, gem and neon in the scene pushed in saturation and
+    brightness (in linear light: saturation x 1.1 + 0.05, a gem's x 1.2 + 0.12; value x 1.4 + 0.02, at most 0.8), lit softly from within, and marked to
+    glow (studio.render()'s glow pass, with the frames' tight spreads). Metals (metallic) are left alone, as are
+    neutral parts (black lacquer, the shadow catcher); clear diamonds take a faint cool light and glow. A material
+    named for a plaque (live words drawn over it) takes the colour but neither light nor glow."""
+    import colorsys
+
+    for m in bpy.data.materials:
+        if not m.use_nodes or "glow" in m:
+            continue
+        p = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if p is None or p.inputs["Metallic"].default_value > 0.5 or p.inputs["Base Color"].is_linked:
+            continue
+        r, g, b, _ = p.inputs["Base Color"].default_value
+        h, sat, v = colorsys.rgb_to_hsv(r, g, b)
+        gem = p.inputs["Transmission Weight"].default_value > 0.5
+        if sat < 0.4:
+            if not gem or v < 0.5:
+                continue
+            # A clear diamond: a faint cool light from within and a faint glow.
+            light, glow = (0.78, 0.9, 1.0), 0.45
+            p.inputs["Emission Color"].default_value = (*light, 1.0)
+            p.inputs["Emission Strength"].default_value = 0.25
+            m["glow"] = tuple(c * glow for c in light)
+            continue
+        sat = min(1.0, sat * 1.2 + 0.12) if gem else min(1.0, sat * 1.1 + 0.05)
+        v = min(0.8, v * 1.4 + 0.02)
+        col = colorsys.hsv_to_rgb(h, sat, v)
+        p.inputs["Base Color"].default_value = (*col, 1.0)
+        if "plaque" in m.name:
+            continue
+        neon = any(m.name.startswith(n) for n in NEON)
+        # Little light from within (the view transform turns a bright saturated light pastel); the glow, added after
+        # it, carries the colour.
+        strength, glow = (0.6, 1.8) if neon else (0.3, 1.5) if gem else (0.18, 0.9)
+        p.inputs["Emission Color"].default_value = (*col, 1.0)
+        p.inputs["Emission Strength"].default_value = strength
+        m["glow"] = tuple(c * glow for c in col)
+
+
 def render(item, samples):
     from PIL import Image
 
     stage(samples)
     BUILDERS[item]()
+    pop()
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
         studio.render(out)
