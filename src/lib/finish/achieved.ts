@@ -9,6 +9,8 @@
  * placed). Display only: nothing here grades, scores or is stored.
  */
 
+import { stripTimeline } from "@/lib/duel/standard/timeline";
+
 /** A count ("3 of 15 pairs", "14 words") or, for a game whose result is a measure, a short line ("230 ms average"). */
 export type Achieved =
   | {
@@ -67,7 +69,10 @@ export function count(done: number, of: number | null, unit: string, extra?: { o
 export function safeAchieved<P, A>(fn: ((puzzle: P, answer: A) => Achieved | null) | undefined, puzzle: P, answer: A): Achieved | null {
   if (!fn) return null;
   try {
-    const a = fn(puzzle, answer);
+    // A timed standard stamp's answer carries its draft timeline after a mark (standard/timeline.ts); the figure reads
+    // the plain answer, as the grader does (the timeline's numbers once read as Tents' cells).
+    const plain = (typeof answer === "string" ? stripTimeline(answer) : answer) as A;
+    const a = fn(puzzle, plain);
     if (!a) return null;
     if (!isCount(a) && (!a.text || a.text.length > ACHIEVED_MAX_CHARS)) return null;
     return a;

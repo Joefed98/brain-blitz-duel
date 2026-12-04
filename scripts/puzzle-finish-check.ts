@@ -22,6 +22,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { ACHIEVED_MAX_CHARS, achievedText, count, isCount, safeAchieved, type Achieved } from "../src/lib/finish/achieved";
 import { KITS } from "./puzzle-fairness/kits";
+import { TIMELINE_MARK } from "../src/lib/duel/standard/timeline";
 import { makeRng, SKILLS } from "./puzzle-fairness/kit";
 
 let failures = 0;
@@ -92,6 +93,10 @@ for (const type of puzzleTypes) {
       const onFull = safeAchieved(def.achieved, full, answer);
       lineOk(type, `seed ${seed} ${what} (full)`, onFull);
       const onPub = safeAchieved(def.achieved, pub, answer);
+      // The phone's answer with its draft timeline after it (FeedbackStage on a timed standard stamp) reads the same.
+      const timed = safeAchieved(def.achieved, pub, `${answer}${TIMELINE_MARK}[[0,0,0,""],[1360,0,0,"2,6,12"],[199,1,0,",18"]]`);
+      if (onPub && timed && achievedText(onPub) !== achievedText(timed))
+        fail(`${type} seed ${seed} ${what}: "${achievedText(timed)}" with the draft timeline but "${achievedText(onPub)}" without`);
       lineOk(type, `seed ${seed} ${what} (public half)`, onPub);
       // The time-out finish shows the public half's figure: a round that did something never reads as nothing there.
       // Where both count the same unit, they say the same: the buzzer never shows a figure the reveal then contradicts.
