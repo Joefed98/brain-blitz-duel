@@ -493,7 +493,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
 /** Stage 12's shared finish: tiles placed on the grid ("12 of 15 tiles"), the reveal's own count. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "tilegrid") return null;
-  return count(placedCount(decodeTileGrid(answer ?? "", tileGridSize(puzzle))), tileGridTiles(puzzle), "tiles");
+  // Which runs are words is the server's to say (the dictionary never ships): the tiles placed, said as such.
+  return count(placedCount(decodeTileGrid(answer ?? "", tileGridSize(puzzle))), tileGridTiles(puzzle), "tiles placed", { one: "tile placed" });
 }
 
 function Reveal(props: PuzzleRevealProps) {

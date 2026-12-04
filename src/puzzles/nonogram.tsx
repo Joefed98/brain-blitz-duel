@@ -377,7 +377,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const filled = decodeNonoCells(answer, nonoSizeOf(puzzle), nonoCellsOf(puzzle));
   if (puzzle.pattern?.length) {
     const pattern = puzzle.pattern;
-    return count(filled.filter((cell) => pattern[cell]).length, pattern.filter(Boolean).length, "squares right", { one: "square right" });
+    // Right less wrong, as the grader's credit: filling every square never reads as the picture.
+    const right = filled.filter((cell) => pattern[cell]).length;
+    return count(right - (filled.length - right), pattern.filter(Boolean).length, "squares right", { one: "square right" });
   }
   const total = puzzle.rows.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
   return count(filled.length, total, "squares filled", { one: "square filled" });

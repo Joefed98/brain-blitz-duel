@@ -487,14 +487,15 @@ function replayMine(puzzle: WordSlidePuzzleData, answer: string | null | undefin
 
 /**
  * Stage 12's shared finish: rows made into the dealt words ("3 of 5 rows"). Without the words (the public half at the
- * buzzer), the rows the player locked as words.
+ * buzzer), the slides made.
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "wordslide") return null;
   const size = wordSlideSize(puzzle);
   const rows = wsRows(size);
   const replay = replayMine(puzzle, answer);
-  if (!puzzle.words?.length) return count(replay.locked.filter((r) => rows.includes(r)).length, rows.length, "rows");
+  // Which rows are words is the server's to say (the dictionary never ships): the buzzer counts the slides made.
+  if (!puzzle.words?.length) return count(replay.moves, null, "slides made", { one: "slide made" });
   const left = puzzle.words.map((w) => w.toUpperCase());
   let made = 0;
   for (const r of rows) {

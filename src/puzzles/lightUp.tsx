@@ -387,7 +387,10 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "lightup") return null;
   // The reveal's "Squares lit".
   const status = lightUpStatus(puzzle, decodeBulbs(answer, puzzle));
-  return count(status.lit.size, status.whites, "squares lit", { one: "square lit" });
+  // Squares lit by bulbs that break no rule: bulbs everywhere (all clashing) light nothing that counts.
+  if (status.clashing.size === 0) return count(status.lit.size, status.whites, "squares lit", { one: "square lit" });
+  const bulbs = decodeBulbs(answer, puzzle).filter((b) => !status.clashing.has(b));
+  return count(lightUpStatus(puzzle, bulbs).lit.size, status.whites, "squares lit", { one: "square lit" });
 }
 
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {

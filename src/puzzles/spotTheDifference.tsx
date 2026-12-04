@@ -682,18 +682,26 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
       ];
   if (puzzle.differences) {
     const found = puzzle.differences.filter((d) => d.cells.some((cell) => (tapsByScene[d.scene ?? 0] ?? []).includes(cell))).length;
-    return count(found, twoPictures ? puzzle.differences.length : SPOT_DIFFERENCES, "differences");
+    // Found less taps on no difference: tapping everywhere never reads as a sharp eye.
+    const misses = tapsByScene.reduce(
+      (n, taps, scene) => n + new Set(taps).size - new Set(taps.filter((cell) => puzzle.differences!.some((d) => (d.scene ?? 0) === scene && d.cells.includes(cell)))).size,
+      0,
+    );
+    const of = twoPictures ? puzzle.differences.length : SPOT_DIFFERENCES;
+    return count(found >= of ? found : found - misses, of, "differences");
   }
   const perPicture = spotPerPicture(puzzle);
   let found = 0;
   let total = 0;
+  let misses = 0;
   scenes.forEach((sc, i) => {
     const groups = differenceGroups(sc.top, sc.bottom);
     const taps = tapsByScene[i] ?? [];
     total += Math.min(perPicture, groups.length) || perPicture;
     found += groups.filter((g) => g.some((cell) => taps.includes(cell))).length;
+    misses += new Set(taps.filter((cell) => !groups.some((g) => g.includes(cell)))).size;
   });
-  return count(found, total, "differences");
+  return count(found >= total ? found : found - misses, total, "differences");
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {

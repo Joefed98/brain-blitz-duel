@@ -432,7 +432,11 @@ export function kakuroRevealBoard(
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "kakuro") return null;
-  return count(kakuroRevealBoard(puzzle, decodeKakuro(answer ?? "", puzzle), "yours").right, puzzle.white.length, "squares");
+  const mine = decodeKakuro(answer ?? "", puzzle);
+  // The time-out finish holds the public half (no solution): it counts the squares filled, as the board's own pill.
+  if (!puzzle.solution || puzzle.solution.length !== puzzle.size * puzzle.size)
+    return count(puzzle.white.filter((c) => (mine[c] ?? 0) > 0).length, puzzle.white.length, "squares filled", { one: "square filled" });
+  return count(kakuroRevealBoard(puzzle, mine, "yours").right, puzzle.white.length, "squares");
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {

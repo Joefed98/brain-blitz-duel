@@ -529,7 +529,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const myEdges = mine.flatMap((s, e) => (s === FENCES_LINE ? [e] : []));
   if (puzzle.solution?.length) {
     const of = new Set(puzzle.solution).size;
-    return count(fencesSolved(puzzle, answer) ? of : tallySets(myEdges, puzzle.solution, "lines").right, of, "lines right", { one: "line right" });
+    // Lines on the loop less lines off it, as the grader's credit: drawing every edge never reads as the loop.
+    const t = tallySets(myEdges, puzzle.solution, "lines");
+    return count(fencesSolved(puzzle, answer) ? of : t.right - t.wrong, of, "lines right", { one: "line right" });
   }
   const mySet = new Set(myEdges);
   const met = puzzle.clues.filter((c, cell) => c >= 0 && cellLineCount(puzzle.size, cell, mySet) === c).length;

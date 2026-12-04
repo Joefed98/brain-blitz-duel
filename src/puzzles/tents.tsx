@@ -366,7 +366,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const trees = puzzle.trees.length;
   if (puzzle.solution?.length) {
     const of = puzzle.solution.length;
-    return count(tentsLayoutValid(puzzle, decoded) ? of : tallySets(mine, puzzle.solution, "tents").right, of, "tents right", { one: "tent right" });
+    // Right less wrong: a tent round every tree never reads as the answer.
+    const t = tallySets(mine, puzzle.solution, "tents");
+    return count(tentsLayoutValid(puzzle, decoded) ? of : t.right - t.wrong, of, "tents right", { one: "tent right" });
   }
   return count(new Set(mine).size, trees, "tents pitched", { one: "tent pitched" });
 }
