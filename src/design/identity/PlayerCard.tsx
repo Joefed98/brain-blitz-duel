@@ -16,7 +16,7 @@
  *
  * The card scales to its width (card units: `--pc-u`, one source pixel), 300 × 112 at 300 px wide.
  */
-import { useId, useMemo } from "react";
+import { useId, useLayoutEffect, useMemo, useRef } from "react";
 
 import { Emblem, type Tier } from "@/design/art";
 import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
@@ -59,6 +59,51 @@ export function playerNumberLabel(n: number): string {
 /** Fills a piece's id prefix (and the Founding frame's number) for one card. */
 export function fill(markup: string, prefix: string, founder: string): string {
   return markup.replaceAll("{{p}}", prefix).replaceAll("{{founder}}", founder);
+}
+
+/** The smallest a card's name is drawn before it takes a second line (Joe, 4 Dec 2026: no name is ever cut with "…"). */
+export const CARD_NAME_MIN_PX = 10;
+
+/**
+ * Fits the full card's name to its box: as drawn when it fits; else a half pixel smaller at a time down to
+ * CARD_NAME_MIN_PX; else that size on two lines. Measured before paint and again when the card's box changes size
+ * (the card scales with its width). Nothing changes in the DOM while the name fits, or on a re-render.
+ */
+function useFitCardName(name: string) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === "undefined") return;
+    const fit = () => {
+      if (el.style.fontSize || el.style.whiteSpace) {
+        el.style.fontSize = "";
+        el.style.whiteSpace = "";
+        el.style.overflowWrap = "";
+      }
+      if (el.scrollWidth <= el.clientWidth + 0.5) return;
+      let size = parseFloat(getComputedStyle(el).fontSize) || 18;
+      while (size > CARD_NAME_MIN_PX && el.scrollWidth > el.clientWidth + 0.5) {
+        size = Math.max(CARD_NAME_MIN_PX, size - 0.5);
+        el.style.fontSize = `${size}px`;
+      }
+      if (el.scrollWidth > el.clientWidth + 0.5) {
+        el.style.whiteSpace = "normal";
+        el.style.overflowWrap = "anywhere";
+      }
+    };
+    fit();
+    const box = el.parentElement;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      fit();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [name]);
+  return ref;
 }
 
 /** Whether every piece of a look has art here (an unknown id draws the default, never nothing). */
@@ -121,6 +166,7 @@ export function PlayerCard({
   const dressed = !guest && hasCosmetics(avatar);
   if (dressed) ensureCosmeticStyles();
   const nameStyle = known.nameColour ? NAME_COLOURS[known.nameColour]! : null;
+  const nameRef = useFitCardName(name);
   const ranked = !guest && rank ? rank : null;
   const pill = guest ? "Guest" : playerNumber && playerNumber > 0 ? playerNumberLabel(playerNumber) : null;
   return (
@@ -156,11 +202,11 @@ export function PlayerCard({
           )}
           <span className="pcard-text">
             {nameStyle ? (
-              <span data-card-name="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
+              <span ref={nameRef} data-card-name="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
                 {name}
               </span>
             ) : (
-              <span data-card-name="" data-plain="" className="pcard-name">
+              <span ref={nameRef} data-card-name="" data-plain="" className="pcard-name">
                 {name}
               </span>
             )}
