@@ -137,7 +137,7 @@ function RankPanel({ status }: { status: RatedStatus }) {
               {name}
               {guestTag}
             </FitText>
-            <span className="rt-ladder-eyebrow">Placement matches</span>
+            <FitText className="rt-ladder-eyebrow">Placement matches</FitText>
           </span>
           <UnplacedEmblem />
         </div>
