@@ -51,6 +51,8 @@ export interface ShowPrepareProps {
   firstGame: PuzzleType | undefined;
   /** A rated duel's match id: the gold edge, its head line and, once the server answers, the stakes and the record. */
   ratedMatchId?: string | null;
+  /** A friendly best of 3's game ("Game 2 of 3", stage 8 PR 10): the versus screen's head line names it. */
+  seriesLine?: string | null;
 }
 
 /** The screen's box in CSS pixels (inside the safe area), measured before paint and on resize. */
@@ -96,7 +98,7 @@ export function ShowPrepare(props: ShowPrepareProps) {
 
 /* ------------------------------------------------------------------ versus (rooms of two, rated duels) */
 
-function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, ratedMatchId }: ShowPrepareProps) {
+function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, ratedMatchId, seriesLine }: ShowPrepareProps) {
   const elapsed = useMomentElapsed(startedAt);
   const now = useTicking(startedAt);
   useRoomMomentCues(SHOW_VERSUS_SPEC, startedAt);
@@ -124,7 +126,7 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   const category = firstGame ? `var(--category-${puzzleInfo(firstGame).category})` : undefined;
   const head = rated
     ? [match ? `Rated duel · ${bestOfLabel(match.bestOf)}` : "Rated duel", categoryLine(firstGame)]
-    : [`Room ${roomCode}`, `${rounds} ${rounds === 1 ? "round" : "rounds"} · ${picks}`];
+    : [seriesLine ? `Friendly best of 3 · ${seriesLine}` : `Room ${roomCode}`, `${rounds} ${rounds === 1 ? "round" : "rounds"} · ${picks}`];
   const record = match ? headToHeadLine(match.headToHead, match.them.username) : null;
   const stakes = match?.stakes ?? null;
   const bottom = rated ? `Game 1 starts in ${gameStartsInSeconds(now)} s` : `Round 1 of ${rounds} next`;

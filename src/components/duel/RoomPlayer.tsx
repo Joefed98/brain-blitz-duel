@@ -206,7 +206,7 @@ export function PodiumCards({
               </button>
             ) : (
               <span className="room-podium-plain">
-                <NameplateStrip player={player} />
+                <NameplateStrip player={player} fit={pair} />
               </span>
             )}
           </li>

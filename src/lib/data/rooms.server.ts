@@ -301,6 +301,20 @@ export async function writeRoomSettings(
   return { data, error };
 }
 
+/**
+ * The room's friendly best of 3 (stage 8 PR 10, series.ts): written only here, by the server. Phones read it with the
+ * room. Guarded on the room being finished, where every series change happens (on its final screen).
+ */
+export async function writeRoomSeries(client: Db, roomId: string, series: Json | null): Promise<Result<boolean>> {
+  const { data, error } = await client
+    .from("duels")
+    .update({ series })
+    .eq("id", roomId)
+    .eq("status", "finished")
+    .select("id");
+  return { data: (data ?? []).length > 0, error };
+}
+
 /** Closes the room (host left or disbanded). */
 export async function disbandRoom(client: Db, roomId: string, at: string): Promise<Result<null>> {
   const { error } = await client
