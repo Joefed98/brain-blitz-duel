@@ -554,6 +554,8 @@ export interface DuelRow {
   status: "waiting" | "countdown" | "in_progress" | "finished";
   selected_categories: PuzzleCategory[];
   tournament_history: TournamentEntry[];
+  /** The friendly best of 3 (stage 8 PR 10, series.ts `readSeries`); null when none was offered. */
+  series?: unknown;
   disbanded_at: string | null;
   /**
    * The player who created the room; only they can start it or remove players. Server reads only: phones can't read

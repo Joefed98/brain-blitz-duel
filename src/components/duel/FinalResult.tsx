@@ -24,6 +24,7 @@ import { PlayerBadge } from "./PlayerBadge";
 import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
 import { RoomFooter } from "./RoomFooter";
+import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
 import { Button } from "@/design/components";
 
 interface FinalResultProps {
@@ -59,6 +60,8 @@ interface FinalResultProps {
   share?: ReactNode;
   /** "Challenge a friend" (RoomChallengeButton), its own row under Play again and Share. */
   challenge?: ReactNode;
+  /** The friendly best of 3 (stage 8 PR 10, SeriesPanel): its panel above the footer and its action in Play again's place. */
+  series?: SeriesPanelInput | null;
   /** Wave 2 E2: the winner's equipped win celebration (PodiumCelebrations), under the heading; nothing when none. */
   celebrations?: ReactNode;
   /** Where this game's Joules start (the Season pass's results line, wave 2 D2; null: none). */
@@ -90,10 +93,12 @@ export function FinalResult({
   playOfTheGame,
   share,
   challenge,
+  series,
   celebrations,
   joulesSinceMs = null,
 }: FinalResultProps) {
   const enter = useMomentEnter("fade");
+  const seriesParts = useSeriesPanel(series);
   // Large and in white, not all caps (Polish batch R): "You win!", "Priya wins", "Draw".
   const headline = outcome === "win" ? "You win!" : outcome === "loss" ? `${opponentName} wins` : "Draw";
   const myColour = colourOf(myLook);
@@ -220,10 +225,14 @@ export function FinalResult({
       {/* SEND FEEDBACK (the beta's form; nothing while TALLY_URL is empty). */}
       <FeedbackLink small />
 
+      {seriesParts.panel}
+
       {/* The room footer: chat, Share (secondary) and Play again (gold, the host's). Leave is in the "⋯" menu. */}
       <RoomFooter className="mt-auto">
         <div data-podium-actions className="flex min-w-0 flex-1 items-center gap-2">
-          {isHost ? (
+          {seriesParts.action ? (
+            seriesParts.action
+          ) : isHost ? (
             <Button
               variant="gold"
               size={52}
