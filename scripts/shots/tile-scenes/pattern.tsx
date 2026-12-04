@@ -42,9 +42,9 @@ const PIPE_WET = new Set([0, 1, 2, 3, 4, 6]);
 
 // Lightbender: the emitter's beam turned down by a mirror onto a lit gem.
 const LASER_MIRRORS: MirrorPlacement[] = [{ cell: 2, kind: "\\" }];
-const LASER_GEMS = [8];
+const LASER_GEMS = [5];
 /** The beam's path on the 3 × 3 board (traceBeam steps on the 10-column board, so the path is laid by hand). */
-const LASER_BEAM = [[0, 1, 2, 5, 8]];
+const LASER_BEAM = [[0, 1, 2, 5]];
 
 // Jumbled: the solved gradient with its middle row slid out of line.
 const JUMBLED_FRAME = jumbledSlide(solvedJumbled(), { kind: "R", index: 2, shift: 2 });
