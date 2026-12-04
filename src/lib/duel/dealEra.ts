@@ -174,6 +174,8 @@ export const DEAL_PINS = {
   hoverPreOvercharge: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
+  wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

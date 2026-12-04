@@ -46,7 +46,7 @@ import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_S
 import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
 import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
-import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE } from "@/lib/arcade/wavefront";
+import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE } from "@/lib/arcade/wavefront";
 import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST } from "@/lib/arcade/orbit";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER } from "@/lib/arcade/rally";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
@@ -546,7 +546,9 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
   // own proved list (the seeds whose human-limited flawless witness reaches 200 at that level); Normal from Normal's.
   if (dealPinned("preRetro")) return { type: "wavefront", seed: arcadeSeed(), wavRev: WAV_REV_KEEP };
   if (dealPinned("wavPreWide")) return { type: "wavefront", seed: wavDealSeed(arcadeSeed()), wavRev: WAV_REV_BIG };
-  return { type: "wavefront", seed: wavDealSeedV16(arcadeSeed(), level), wavRev: WAV_REV_WIDE };
+  // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play on the same proved deals, with one seeded 8 s window
+  // of double core units (wavPreOvercharge: wavRev 16 as rooms dealt it before).
+  return { type: "wavefront", seed: wavDealSeedV16(arcadeSeed(), level), wavRev: dealPinned("wavPreOvercharge") ? WAV_REV_WIDE : WAV_REV_OVERCHARGE };
 }
 
 /** Checks written for wavRev 15: deal Wavefront as rooms did before the wider formation (wavRev 15 from WAV_DEAL). */
