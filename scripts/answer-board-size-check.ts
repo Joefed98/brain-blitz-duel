@@ -9,6 +9,9 @@
  * that draw a list or numbers rather than a board) is smaller, against scripts/fixtures/answer-board-sizes-main.json, recorded on main with --record (copy
  * this file into a worktree of main and run it there).
  *
+ * Changed with Joe's approval, 4 Dec 2026 (reveal PR 2: Laser figure was read mid-fit): "laser 390x844 low" re-recorded on
+ * main a76405ca after the fit settled (three readings in a row agreeing): cell radius 4.921–4.923, was 5.003–5.005.
+ *
  *   bun scripts/answer-board-size-check.ts [types…] [--record] [--part=k/n]
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -75,7 +78,9 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
   try {
     const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
     try {
-      // The board arrives (no "Revealing" hold), then the fit settles: measure twice 250 ms apart until equal.
+      // The board arrives (no "Revealing" hold), then the fit settles: measure every 250 ms until three readings in a row
+      // agree (the board, its cells' radius and the fit's scale; 4 Dec 2026: one reading taken mid-fit recorded Laser's
+      // radius high).
       await page.waitForFunction(() => !document.querySelector("[data-reveal-waiting]"), null, { timeout: 15_000 }).catch(() => undefined);
       const read = () =>
         page.evaluate(() => {
@@ -120,17 +125,22 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
             boards: boards.length,
             rMin: radii.length ? Math.round(Math.min(...radii) * 1000) / 1000 : null,
             rMax: radii.length ? Math.round(Math.max(...radii) * 1000) / 1000 : null,
+            fit: `${card.getAttribute("data-fit") ?? ""}/${card.getAttribute("data-grown") ?? ""}`,
           };
         });
       let last = await read();
-      for (let i = 0; i < 12; i++) {
+      let same = 0;
+      for (let i = 0; i < 20 && same < 2; i++) {
         await page.waitForTimeout(250);
         const next = await read();
-        if (JSON.stringify(next) === JSON.stringify(last)) break;
+        same = JSON.stringify(next) === JSON.stringify(last) ? same + 1 : 0;
         last = next;
       }
       if (!last) failures.push(`${key}: no answer reveal drawn`);
-      else measured[key] = last;
+      else {
+        const { fit: _fit, ...figures } = last;
+        measured[key] = figures;
+      }
     } finally {
       await context.close();
     }
