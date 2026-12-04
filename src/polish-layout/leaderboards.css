@@ -545,6 +545,15 @@ button.lb-top3-in {
 /* ---------------------------------------------------------------- Stage 7, PR 2: the Daily board (Joe, 30 Nov 2026) */
 /* The headed columns: Place, Player, Score, Time (time used, the tie-break), each column lined up with the rows below
    it. `slim` over the board opened on you (the slim rows' 52 px place column), `full` over the top 100 and friends. */
+/* A tight Daily row (4 Dec 2026, Joe: the name comes first): smaller gaps and place column give the nameplate more room. */
+[data-time-last] .lb-row-in {
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-8) var(--jz-space-12);
+}
+[data-time-last] .lb-place {
+  width: 36px;
+  flex: 0 0 36px;
+}
 [data-time-last] .lb-value {
   min-width: 52px;
   text-align: right;
@@ -568,8 +577,8 @@ button.lb-top3-in {
   padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
 }
 .lb-colh[data-colh="full"] {
-  gap: var(--jz-space-12);
-  padding: 0 var(--jz-space-16);
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12);
 }
 .lb-colh-place {
   flex: 0 0 auto;
@@ -580,7 +589,7 @@ button.lb-top3-in {
   text-align: right;
 }
 .lb-colh[data-colh="full"] .lb-colh-place {
-  width: 40px;
+  width: 36px;
   text-align: center;
 }
 .lb-colh-player {
@@ -638,6 +647,7 @@ button.lb-yest-in {
   flex-basis: 40px;
 }
 .lb-yest-text {
+  position: relative;
   display: flex;
   min-width: 0;
   flex: 1;
@@ -670,6 +680,47 @@ button.lb-yest-in {
   font-weight: var(--jz-weight-medium);
   line-height: var(--jz-line-caption);
   white-space: nowrap;
+}
+/* Joint winners that don't fit: "Juniper and 2 others", the first name giving way before "and 2 others". */
+.lb-yest-name[data-names-short] {
+  display: flex;
+  min-width: 0;
+}
+.lb-yest-first {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-yest-more {
+  flex: 0 0 auto;
+  white-space: pre;
+}
+/* The full line, measured off screen against the space it has. */
+.lb-yest-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-black);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Every joint winner's card in one sheet. */
+.lb-winners-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-winners-list > li[data-hidden-player] {
+  min-height: 44px;
+}
+.lb-yest[data-hidden-player] .lb-yest-probe {
+  font-weight: var(--jz-weight-medium);
 }
 .lb-yest[data-hidden-player] .lb-yest-name {
   color: var(--jz-text-3);

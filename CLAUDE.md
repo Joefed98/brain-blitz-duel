@@ -2183,7 +2183,10 @@ outside the repo.
   hours after their board froze (`YesterdayStrip`; joint winners named, a hidden winner "Hidden player").
   `dailyAroundBoardFn` → `public.daily_board_around` and `public.daily_board_yesterday` (migration
   `20261203100000_daily_board_around.sql`, read-only, service role only; **not applied until merged**).
-  leaderboards-daily-around-check (PostgreSQL, shard `e`), leaderboards-daily-around-ui-check (happy-dom), screens
+  Joint winners that don't fit read "Name and 2 others" (all their cards in `WinnersSheet` on a tap); on a tight row the
+  name comes first: `CardStrip` drops its badges (last first), then its tier emblem (docs/nameplate.md).
+  leaderboards-daily-around-check (PostgreSQL, shard `e`), leaderboards-daily-around-ui-check (happy-dom),
+  leaderboards-daily-fit-check (Chromium, 390×844 and 375×667, dark and light), screens
   `scripts/screens/leaderboards-s7-daily.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only

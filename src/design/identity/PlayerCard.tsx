@@ -16,7 +16,7 @@
  *
  * The card scales to its width (card units: `--pc-u`, one source pixel), 300 × 112 at 300 px wide.
  */
-import { useId, useMemo } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 
 import { Emblem, type Tier } from "@/design/art";
 import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
@@ -332,6 +332,8 @@ export function CardStrip({
   const avatar = look.avatar ?? DEFAULT_AVATAR;
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
   const nameStyle = known.nameColour ? NAME_COLOURS[known.nameColour]! : null;
+  const rowRef = useRef<HTMLSpanElement>(null);
+  useStripBadgeFit(rowRef, `${name}|${tier ?? ""}|${badges.slice(0, 3).join(" ")}`);
   return (
     <span
       role="img"
@@ -348,7 +350,7 @@ export function CardStrip({
     >
       <span className="pcard-in" style={STRIP_UNITS} aria-hidden="true">
         <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
-        <span className="pcard-row">
+        <span className="pcard-row" ref={rowRef}>
           <span className="pcard-av" dangerouslySetInnerHTML={avatarHtml} />
           {nameStyle ? (
             <span data-card-name="" data-ellipsis="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
@@ -371,6 +373,55 @@ export function CardStrip({
       </span>
     </span>
   );
+}
+
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * On a tight row the name comes first (Joe, 4 Dec 2026, Stage 7 PR 2): the strip's badges stay inside the nameplate and
+ * drop, last first, while the name is cut short or the row runs past its strip; then the tier emblem. Measured before paint and again when the
+ * strip's width changes; what drops is only hidden (`hidden`), so `data-card-badges` still names every badge.
+ * Where nothing is laid out (the server, happy-dom) every badge stays.
+ */
+function useStripBadgeFit(rowRef: { current: HTMLSpanElement | null }, key: string) {
+  useBeforePaint(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const fit = () => {
+      const badges = [...row.querySelectorAll<HTMLElement>("[data-card-badge]")];
+      if (badges.length === 0 && !row.querySelector(".pcard-strip-tier")) return;
+      const box = row.querySelector<HTMLElement>(".pcard-strip-badges");
+      if (box) box.hidden = false;
+      for (const b of badges) b.hidden = false;
+      const name = row.querySelector<HTMLElement>("[data-card-name]");
+      const tight = () =>
+        (name !== null && name.scrollWidth > name.clientWidth + 1) || row.scrollWidth > row.clientWidth + 1;
+      for (let i = badges.length - 1; i >= 0 && tight(); i -= 1) badges[i]!.hidden = true;
+      if (box) box.hidden = badges.every((b) => b.hidden);
+      // Then the tier emblem, the last thing beside the name.
+      const tier = row.querySelector<HTMLElement>(".pcard-strip-tier");
+      if (tier) {
+        tier.hidden = false;
+        if (tight()) tier.hidden = true;
+      }
+    };
+    fit();
+    // The name's own width changes once its font has loaded.
+    let live = true;
+    document.fonts?.ready.then(() => live && fit(), () => undefined);
+    if (typeof ResizeObserver === "undefined") return () => void (live = false);
+    let width = row.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (row.clientWidth === width) return;
+      width = row.clientWidth;
+      fit();
+    });
+    watch.observe(row);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [key]);
 }
 
 const STRIP_TIERS: readonly Tier[] = ["spark", "charge", "volt", "surge", "storm", "lightning"];

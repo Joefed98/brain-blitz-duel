@@ -1,9 +1,10 @@
-import { type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
-import { Medal } from "@/design/components";
+import { Medal, Sheet } from "@/design/components";
 import {
+  NameplateFullCard,
   NameplateSheet,
   NameplateStrip,
   PlayerCard,
@@ -22,6 +23,7 @@ import {
   top500Label,
   yesterdayHeading,
   yesterdayNames,
+  yesterdayNamesShort,
   type BoardGap,
   type BoardRow,
   type DailyYesterday,
@@ -525,31 +527,86 @@ export function ColumnHead({ variant }: { variant: "slim" | "full" }) {
   );
 }
 
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 /**
- * Yesterday's winner (Stage 7, PR 2; Joe, 30 Nov 2026): the same Daily's previous day's 1st on their chip, kept on the
- * board for 24 hours after their board froze; a shared 1st names every winner. A tap opens the first winner's card
- * (a hidden player opens nothing).
+ * Joint winners' names on one line, or "Juniper and 2 others" once they don't fit (Joe, 4 Dec 2026): the full line is
+ * measured in a hidden copy against the space the line has, before paint and again when that space changes.
  */
-export function YesterdayStrip({ yesterday, onOpen }: { yesterday: DailyYesterday; onOpen?: (row: BoardRow) => void }) {
+function useNamesFit(full: string, joint: boolean): [RefObject<HTMLSpanElement | null>, RefObject<HTMLSpanElement | null>, boolean] {
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const [short, setShort] = useState(false);
+  useBeforePaint(() => {
+    const line = lineRef.current;
+    const probe = probeRef.current;
+    if (!joint || !line || !probe) return;
+    const fit = () => {
+      if (line.clientWidth === 0) return;
+      setShort(probe.scrollWidth > line.clientWidth + 1);
+    };
+    fit();
+    let live = true;
+    document.fonts?.ready.then(() => live && fit(), () => undefined);
+    if (typeof ResizeObserver === "undefined") return () => void (live = false);
+    const watch = new ResizeObserver(fit);
+    watch.observe(line);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [full, joint]);
+  return [lineRef, probeRef, joint && short];
+}
+
+/**
+ * Yesterday's winner (Stage 7, PR 2): kept on today's Daily board for 24 hours after their board froze. Joint winners
+ * are named together ("Juniper, Fen and Ivy", or "Juniper and 2 others" when they don't fit), a hidden winner as "Hidden
+ * player"; the chip is the first winner's. A tap opens the winner's card, or, for joint winners, every winner's card
+ * (`onOpenAll`, WinnersSheet).
+ */
+export function YesterdayStrip({
+  yesterday,
+  onOpen,
+  onOpenAll,
+}: {
+  yesterday: DailyYesterday;
+  onOpen?: (row: BoardRow) => void;
+  onOpenAll?: () => void;
+}) {
   const first = yesterday.winners[0];
+  const joint = yesterday.winners.length > 1;
+  const full = yesterdayNames(yesterday);
+  const [lineRef, probeRef, short] = useNamesFit(full, joint);
   if (!first) return null;
-  const date = new Date(`${yesterday.day}T12:00:00Z`).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  const date = yesterdayDate(yesterday);
   const heading = yesterdayHeading(yesterday);
-  const names = yesterdayNames(yesterday);
+  const names = short ? yesterdayNamesShort(yesterday) : full;
+  // The short line keeps "and 2 others" whole; only the first name gives way (an ellipsis) on the narrowest phones.
+  const firstName = yesterdayNames({ ...yesterday, winners: [first] });
   const value = first.value.toLocaleString("en-GB");
   const inner = (
     <>
       <RowChip row={first} size={40} />
       <span className="lb-yest-text">
         <span className="lb-yest-head">{heading}</span>
-        <span className="lb-yest-name" data-ellipsis>
-          {names}
+        <span className="lb-yest-name" data-ellipsis data-names-short={short ? "" : undefined} ref={lineRef}>
+          {short ? (
+            <>
+              <span className="lb-yest-first" data-ellipsis>
+                {firstName}
+              </span>
+              <span className="lb-yest-more">{names.slice(firstName.length)}</span>
+            </>
+          ) : (
+            names
+          )}
         </span>
+        {joint ? (
+          <span className="lb-yest-probe" aria-hidden="true" ref={probeRef}>
+            {full}
+          </span>
+        ) : null}
       </span>
       <span className="lb-yest-side">
         <span className="lb-value">{value}</span>
@@ -557,15 +614,16 @@ export function YesterdayStrip({ yesterday, onOpen }: { yesterday: DailyYesterda
       </span>
     </>
   );
-  const label = `${heading}, ${date}: ${names}, ${value}`;
+  const label = `${heading}, ${date}: ${full}, ${value}`;
+  const open = joint ? onOpenAll : onOpen && canOpenCard(first) ? () => onOpen(first) : undefined;
   return (
     <div
       className="lb-yest"
       data-daily-yesterday={yesterday.winners.length}
       data-hidden-player={first.hidden || first.deleted ? "" : undefined}
     >
-      {onOpen && canOpenCard(first) ? (
-        <button type="button" className="lb-yest-in press" onClick={() => onOpen(first)} aria-label={`${label}. Open card`} data-open-card>
+      {open ? (
+        <button type="button" className="lb-yest-in press" onClick={open} aria-label={`${label}. ${joint ? "Open their cards" : "Open card"}`} data-open-card>
           {inner}
         </button>
       ) : (
@@ -574,5 +632,38 @@ export function YesterdayStrip({ yesterday, onOpen }: { yesterday: DailyYesterda
         </span>
       )}
     </div>
+  );
+}
+
+function yesterdayDate(y: DailyYesterday): string {
+  return new Date(`${y.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/**
+ * Every joint winner of yesterday's Daily in one sheet (Joe, 4 Dec 2026): each visible account's full card, a hidden or
+ * deleted winner as "Hidden player" on a plain disc, a player with no card their colour and initial; each with 1st and
+ * the score.
+ */
+export function WinnersSheet({ yesterday, onClose }: { yesterday: DailyYesterday | null; onClose: () => void }) {
+  if (!yesterday || yesterday.winners.length < 2) return null;
+  const date = yesterdayDate(yesterday);
+  return (
+    <Sheet onClose={onClose} title={yesterdayHeading(yesterday)} closeLabel="Close" data={{ "data-winners-sheet": "" }}>
+      <div className="nameplate-sheet lb-winners" data-names="">
+        <p className="nameplate-sheet-line">
+          {date} · joint 1st · {yesterday.winners[0]!.value.toLocaleString("en-GB")}
+        </p>
+        <ul className="lb-winners-list">
+          {yesterday.winners.map((row, i) => {
+            const player = rowNameplate(row);
+            return (
+              <li key={i} data-winner={i + 1} data-hidden-player={player.kind === "hidden" ? "" : undefined}>
+                {nameplateOpens(player) ? <NameplateFullCard player={player} /> : <NameplateStrip player={player} label={rowName(row)} />}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Sheet>
   );
 }

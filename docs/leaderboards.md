@@ -82,7 +82,13 @@ Plan and gallery approved by Joe on 30 Nov 2026 (the gallery's "Daily board: tim
   minutes after its day closed, so about 00:30 to 00:30 UK time): the winner's chip, "Yesterday's winner", their name,
   score and date; a tap opens their card. A tie on score and time shares 1st: "Yesterday's joint winners" names each
   (up to 3, in board order); a tie on score alone goes to the faster time as always. A hidden player is "Hidden player"
-  on a plain disc, opening nothing; never their name. Never before the board is final.
+  on a plain disc, opening nothing; never their name. Never before the board is final. When joint winners' names
+  don't fit on the line it reads "Quintessential_1 and 2 others" (`yesterdayNamesShort`; the full line is measured in a
+  hidden copy, and only the first name gives way on the narrowest phones), and a tap opens one sheet with every
+  winner's card (`WinnersSheet`; a hidden winner as "Hidden player" with no card) (Joe, 4 Dec 2026).
+- **Tight rows** (Joe, 4 Dec 2026): on the Top 100 and Friends the name comes first. The Daily rows take smaller gaps
+  and a 36 px place column, and each nameplate drops its badges (last first), then its tier emblem, while the name is
+  cut short (docs/nameplate.md); nothing in the strip reaches the score.
 - **Server**: `dailyAroundBoardFn` → `dailyAroundBoard` (`leaderboards.server.ts`) → `readDailyAround` →
   `public.daily_board_around`; yesterday through `readDailyYesterday` → `public.daily_board_yesterday`, added to both
   the Daily's answers (`yesterday`; a failed read is no strip, never a failed board). Both functions are read-only
@@ -92,7 +98,9 @@ Plan and gallery approved by Joe on 30 Nov 2026 (the gallery's "Daily board: tim
   `nameplatesFor`, ids removed before the page leaves the server); the opened-on-you read records `daily_board_viewed`.
 - **Checks**: leaderboards-daily-around-check (PostgreSQL, shard `e`: the window, ties, the gap, the board's rules,
   privacy, yesterday's 24 hours to the second, joint and hidden winners, refusals, rights, events, agreement with the
-  top 100) and leaderboards-daily-around-ui-check (happy-dom); the screens in `scripts/screens/leaderboards-s7-daily.ts`
+  top 100), leaderboards-daily-around-ui-check (happy-dom) and leaderboards-daily-fit-check (headless Chromium, 390×844
+  and 375×667, dark and light: badges inside the strip, nothing on the score, the name whole while a badge shows, the
+  joint winners' line shortened exactly when it wouldn't fit, the winners' sheet); the screens in `scripts/screens/leaderboards-s7-daily.ts`
   (theme-check, no-wrap-check, dark and light at every size).
 
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)

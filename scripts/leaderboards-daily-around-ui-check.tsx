@@ -175,6 +175,26 @@ const heading = () => $$("[data-board-colh] > span").map((s) => s.textContent).j
   let root = await mount(screen());
   const y = $("[data-daily-yesterday]");
   check(y?.getAttribute("data-daily-yesterday") === "2" && y.textContent?.includes("Yesterday’s joint winners") === true && y.textContent.includes("Juniper and Fen"), `a shared 1st names each winner (${y?.textContent})`);
+  // 4 Dec 2026 (Joe): a tap on joint winners opens every winner's card in one sheet.
+  await click(y?.querySelector("[data-open-card]") as HTMLElement | null);
+  await settle();
+  const sheet = $("[data-winners-sheet]");
+  const winners = $$("[data-winners-sheet] [data-winner]");
+  check(!!sheet && winners.length === 2 && winners.every((w) => !!w.querySelector("[data-player-card]")), `a tap opens both winners' cards in one sheet (${winners.length})`);
+  check((sheet?.textContent ?? "").includes("Yesterday’s joint winners") && (sheet?.textContent ?? "").includes("joint 1st · 1,192"), `the sheet's heading and line (${sheet?.textContent?.slice(0, 80)})`);
+  check(!$("[data-card-sheet]"), "not the single card sheet");
+  root.unmount();
+  mode = { yesterday: { ...YESTERDAY!, winners: [row(1, 1192, "Juniper", 231_000), row(1, 1192, null, 231_000), row(1, 1192, "Fen", 231_000)] } };
+  install();
+  root = await mount(screen());
+  await click($("[data-daily-yesterday] [data-open-card]"));
+  await settle();
+  const three = $$("[data-winners-sheet] [data-winner]");
+  check(three.length === 3 && three[1]!.hasAttribute("data-hidden-player") && (three[1]!.textContent ?? "").includes("Hidden player") && !three[1]!.querySelector("[data-player-card]"), "a hidden joint winner: “Hidden player”, no card, in the sheet with the others");
+  const { yesterdayNamesShort } = await import("../src/lib/leaderboards/boards");
+  const wThree = { ...YESTERDAY!, winners: [row(1, 1192, "Quintessential_1", 1), row(1, 1192, "Fen", 1), row(1, 1192, null, 1)] } as never;
+  const wTwo = { ...YESTERDAY!, winners: [row(1, 1192, "Juniper", 1), row(1, 1192, "Fen", 1)] } as never;
+  check(yesterdayNamesShort(wThree) === "Quintessential_1 and 2 others" && yesterdayNamesShort(wTwo) === "Juniper and 1 other" && yesterdayNamesShort(YESTERDAY as never) === "Juniper", "the short line: “Quintessential_1 and 2 others”, “and 1 other”, one winner by name");
   root.unmount();
   mode = { yesterday: { ...YESTERDAY!, winners: [row(1, 1192, null, 231_000)] } };
   install();

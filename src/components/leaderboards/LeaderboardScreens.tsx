@@ -46,7 +46,7 @@ import {
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
-import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, YesterdayStrip, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -515,6 +515,7 @@ export function DailyBoardScreen({
   const [page, setPage] = useState<DailyBoardPage | null>(null);
   const [around, setAround] = useState<DailyAroundPage | null>(null);
   const [openCard, openRow, closeCard] = useOpenCard();
+  const [winnersOpen, setWinnersOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const ask = useRef(0);
 
@@ -605,7 +606,7 @@ export function DailyBoardScreen({
         </Button>
       </div>
 
-      {yesterday ? <YesterdayStrip yesterday={yesterday} onOpen={openRow} /> : null}
+      {yesterday ? <YesterdayStrip yesterday={yesterday} onOpen={openRow} onOpenAll={() => setWinnersOpen(true)} /> : null}
 
       {page?.exists && view === "top100" ? (
         <div className="lb-summary" data-daily-summary>
@@ -713,6 +714,7 @@ export function DailyBoardScreen({
         </>
       ) : null}
       <CardSheet row={openCard} onClose={closeCard} />
+      <WinnersSheet yesterday={winnersOpen ? yesterday : null} onClose={() => setWinnersOpen(false)} />
       <p className="lb-foot">Every player gets the same Daily. Ties go to the faster time.</p>
     </div>
   );

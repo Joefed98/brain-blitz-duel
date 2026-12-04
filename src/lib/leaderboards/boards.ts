@@ -279,6 +279,16 @@ export function yesterdayNames(y: DailyYesterday): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+/**
+ * Joint winners when their names don't fit (Joe, 4 Dec 2026): "Juniper and 2 others" ("and 1 other"); the first name as
+ * yesterdayNames writes it. One winner: their name.
+ */
+export function yesterdayNamesShort(y: DailyYesterday): string {
+  const one = yesterdayNames({ ...y, winners: y.winners.slice(0, 1) });
+  const others = y.winners.length - 1;
+  return others <= 0 ? one : `${one} and ${others} ${others === 1 ? "other" : "others"}`;
+}
+
 /** "top 18%" (at least 1 %), from a place on a board of `players`. */
 export function topShare(rank: number, players: number): string {
   if (players <= 0) return "";
