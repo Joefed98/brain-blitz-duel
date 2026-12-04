@@ -23,7 +23,7 @@ import { playRevOf } from "./scoring-targets-revs";
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" }; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): Tilt's demo was re-recorded on today's stamp (tiltRev 13), so the check deals today's game, no pin.
 

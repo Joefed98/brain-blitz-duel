@@ -31,7 +31,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { FP, orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_STD, ORBIT_REV_XP, ORBIT_TOTAL, orbitXpRev } from "../src/lib/arcade/orbit"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): ORBIT_REV_LOST
+import { FP, orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_STD, ORBIT_REV_XP, ORBIT_TOTAL, orbitXpRev } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): ORBIT_REV_LOST
 import {
   decodeOrbitExtras,
   decodeOrbitHoles,
@@ -49,7 +49,7 @@ import {
   ORBIT_REV3_WORLD_W,
   ORBIT_STD,
   ORBIT_STD_V17, // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17)
-  ORBIT_STD_V18, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ORBIT_STD_V18, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ORBIT_V13_BAND_CURVE,
   ORBIT_V14_BAND_CURVE,
   type OrbitRev3State,
@@ -330,7 +330,7 @@ const step = (s: OrbitRev3State, input: ArcadeInputEvent | null = null) => orbit
   // (bigger planets on grace's play and orbitRev 14's parts; orbit-overhaul-check section 9 proves it).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's orbitRev 17, the lost flight).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17: ORBIT_STD keeps orbitRev 13–16's lines; orbitRev 17's are ORBIT_STD_V17).
-  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is orbitRev 18, orbitRev 17's play and parts with Overcharge.
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is orbitRev 18, orbitRev 17's play and parts with Overcharge.
   ok((LIVE_BANDS as Record<string, { rev: number; curve: unknown }>).orbit!.rev === ORBIT_REV_OC && ORBIT_STD_V18.rev === ORBIT_REV_OC && JSON.stringify(ORBIT_STD_V18.parts) === JSON.stringify(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST, "LIVE_BANDS and ORBIT_STD_V18 carry the live orbitRev (18, Overcharge on 17's lost flight on bigger planets on grace, on orbitRev 14's parts)");
   ok(JSON.stringify(ORBIT_V14_BAND_CURVE) === JSON.stringify(ORBIT_V13_BAND_CURVE) && ORBIT_STD.parts.reduce((a, p) => a + p.max, 0) === 200, "orbitRev 14 keeps orbitRev 13's straight core line and six parts (200)");
   const help = PUZZLE_INSTRUCTIONS.orbit;
@@ -338,7 +338,7 @@ const step = (s: OrbitRev3State, input: ArcadeInputEvent | null = null) => orbit
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal orbitRev 16, so the demo rule names 16.
-  ok(/data\.type === "orbit" && demo\?\.puzzle\.type === "orbit" && demo\.puzzle\.orbitRev !== ORBIT_REV_LOST && demo\.puzzle\.orbitRev !== ORBIT_REV_OC\) return null/.test(demo), "Orbit's intro demo stays stopped until one is recorded on orbitRev 17 or 18 (18 the stamp rooms deal, 17's play with Overcharge)"); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: the demo rule names 17); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(/data\.type === "orbit" && demo\?\.puzzle\.type === "orbit" && demo\.puzzle\.orbitRev !== ORBIT_REV_LOST && demo\.puzzle\.orbitRev !== ORBIT_REV_OC\) return null/.test(demo), "Orbit's intro demo stays stopped until one is recorded on orbitRev 17 or 18 (18 the stamp rooms deal, 17's play with Overcharge)"); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: the demo rule names 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 }
 
 /* 7. The sputter (display only): a run that ends dry animates for ORBIT_SPUTTER_MS on the presentation clock (the sim

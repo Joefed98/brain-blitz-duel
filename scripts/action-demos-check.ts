@@ -49,7 +49,7 @@ if (typeof (globalThis as { Path2D?: unknown }).Path2D === "undefined") Object.d
 {
   const { setDealPin } = await import("../src/lib/duel/dealEra");
   setDealPin("skylinePreOvercharge", true);
-  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Moon Climb's, Iron Wall's and Orbit's demos stay on ricoRev 5,
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Moon Climb's, Iron Wall's and Orbit's demos stay on ricoRev 5,
   // bastionRev 5 and orbitRev 17 until the final pass re-records them (each new stamp plays the one before it exactly, with one
   // Overcharge window), so their Overcharge eras are pinned the same way as High Rise's.
   setDealPin("ricoPreOvercharge", true);

@@ -27,7 +27,7 @@ import {
   bubCheckpoint,
   BUB_CHEST,
   BUB_REV_FAST,
-  BUB_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BUB_REV_STD,
   BUB_RUN_TICKS,
   BUB_V12_REEF,
@@ -72,7 +72,7 @@ const FULL = process.env.CHECKS_FULL === "1";
 /* ------------------------------------------------------------------ 1. Coral Pop */
 section("Coral Pop bubbleRev 12: the reef, the fast shot on the same path, replay");
 {
-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(BUB_RUN_TICKS <= 120 * TICKS_PER_SECOND, `the round is at most 120 s (${BUB_RUN_TICKS / TICKS_PER_SECOND} s)`);
   const game = bubbleGameFor(BUB_REV_FAST);
   let reefs = 0;

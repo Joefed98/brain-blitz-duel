@@ -116,7 +116,7 @@ import {
   BT_REV_BAND,
   BT_REV_TALL,
   BT_REV_D6,
-  BT_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  BT_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BT_REV_RUSH,
   BT_ROWS,
   BT_STEP_TICKS,
@@ -223,7 +223,7 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
     const bt = generateBallTrack();
     // Expansion E6 (25 Oct 2026) moved Ball Tracker on to its 13-row board (btRev 7, its own bank); e6-check covers it. The arcade
     // scoring standard (29 Oct 2026) deals btRev 8, btRev 7's play re-scored (arcade-standard-check).
-    ok(bt.btRev === BT_REV_OC && BT_REV_OC === BT_REV_D6 + 1 && BT_REV_D6 === BT_REV_TALL + 5 && bt.course.rows === 13, "rooms deal btRev 10 (btRev 9's play with Overcharge; btRev 7's play, expansion E6, after btRev 4; D6's figures)"); // Changed with Joe's approval, 27 Nov 2026 (D6); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+    ok(bt.btRev === BT_REV_OC && BT_REV_OC === BT_REV_D6 + 1 && BT_REV_D6 === BT_REV_TALL + 5 && bt.course.rows === 13, "rooms deal btRev 10 (btRev 9's play with Overcharge; btRev 7's play, expansion E6, after btRev 4; D6's figures)"); // Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   }
   for (const [type, field, rev] of [["swing", "swingRev", SWING_REV_TALL], ["orbit", "orbitRev", ORBIT_REV_TALL], ["balltrack", "btRev", BT_REV_TALL]] as const)
     ok(puzzleUsesBands({ type, [field]: rev } as never), `${type} ${rev} scores on the bands`);
@@ -552,7 +552,7 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal orbitRev 16, so the demo rule names 16.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17: the stop rule moved with its approved lines of 23 Nov 2026).
-  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18 plays orbitRev 17 with one Overcharge window, so the rule names both.
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18 plays orbitRev 17 with one Overcharge window, so the rule names both.
   ok(/data\.type === "orbit" && demo\?\.puzzle\.type === "orbit" && demo\.puzzle\.orbitRev !== ORBIT_REV_LOST && demo\.puzzle\.orbitRev !== ORBIT_REV_OC\) return null/.test(src), "Orbit's demo plays only on orbitRev 17 and 18");
   // Expansion E6: Ball Tracker's demo now plays only on btRev 7 (e6-check).
   // btRev 8 (the arcade scoring standard) keeps btRev 7's play: a demo recorded on 7 or 8 plays.

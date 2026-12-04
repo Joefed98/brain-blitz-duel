@@ -179,7 +179,7 @@ tasks.push({
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): skylinePreOvercharge, 87.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakePreOvercharge, blockfallPreOvercharge, hoverPreOvercharge, burstPreOvercharge, wavPreOvercharge, 92.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
-    // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
     ok(names.size === 101, `101 era switches (${names.size})`);
   },
 });

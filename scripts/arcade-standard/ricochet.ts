@@ -18,7 +18,7 @@ import {
   moonGameFor,
   moonStdParts,
   MOON_MID_REV, // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
-  MOON_OC_REV, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  MOON_OC_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ninjaGame,
   ninjaStdParts,
   NINJA_CHECKPOINT_INTERVAL,
@@ -41,7 +41,7 @@ import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import type { StdEntry } from "./entry";
 
 const spec = ARCADE_STANDARD.ricochet!.spec!;
-// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoRev 6 is ricoRev 5's play, towers and parts with one Overcharge window.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoRev 6 is ricoRev 5's play, towers and parts with one Overcharge window.
 const REV = MOON_OC_REV; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
 const moonGame = moonGameFor(REV);
 const rec = (s: MoonState) => Object.fromEntries((moonStdParts(s) ?? []).map((p) => [p.key, p.points]));
@@ -65,8 +65,8 @@ export function moonRaw(seed: number, taps: readonly MoonEvent[]): string {
 export const entry: StdEntry = {
   type: "ricochet",
   field: "ricoRev",
-  rev: 6, // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
-  before: MOON_MID_REV, // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  rev: 6, // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  before: MOON_MID_REV, // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   parts: spec.parts,
   spec,
   liveSpec: true,

@@ -8,7 +8,7 @@
  * marbles, 34 combo landings and 36 boosted marbles; its log goes through the server's encode + replay on btRev 8. Plus
  * one built final state with every item taken. balltrack-deal-check runs the same oracle on every course btRev 8 deals.
  */
-import { btBallsOf, btCheckpoint, btMovesOf, btNext, btLayout, btRotatable, btTraysAt, makeBallTrackGame, BT_CHECKPOINT_INTERVAL, BT_HOPPER_COL, BT_K_ROTATE, BT_OC_STD_SPEC, BT_REV_D6, BT_REV_OC, BT_REV_RUSH, BT_REV_STD, BT_STD, BT_V7_BALLS, BT_V7_GOLDS, type BtCourse, type BtState } from "../../src/lib/arcade/ballTrack"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): BT_OC_STD_SPEC and BT_REV_OC for btD6SpecOf and BT_D6_NORMAL_FULL
+import { btBallsOf, btCheckpoint, btMovesOf, btNext, btLayout, btRotatable, btTraysAt, makeBallTrackGame, BT_CHECKPOINT_INTERVAL, BT_HOPPER_COL, BT_K_ROTATE, BT_OC_STD_SPEC, BT_REV_D6, BT_REV_OC, BT_REV_RUSH, BT_REV_STD, BT_STD, BT_V7_BALLS, BT_V7_GOLDS, type BtCourse, type BtState } from "../../src/lib/arcade/ballTrack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): BT_OC_STD_SPEC and BT_REV_OC for btD6SpecOf and BT_D6_NORMAL_FULL
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { encodeBallTrackRun, replayBallTrackRun } from "../../src/lib/duel/ballTrack";
 import { BALL_TRACK_BANK_V7 } from "../../src/lib/duel/ballTrackBankV7.server";
@@ -214,14 +214,14 @@ export function replayedBtStd(course: BtCourse, seed: number, events: ArcadeInpu
 }
 
 /** Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal with each part full at Normal's own figure (BT_D6_NORMAL_FULL). */
-// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10, btRev 9's play, deal and parts with one Overcharge window.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10, btRev 9's play, deal and parts with one Overcharge window.
 const BT_D6_SPEC = BT_OC_STD_SPEC;
 
 export const entry: StdEntry = {
   type: "balltrack",
   field: "btRev",
-  rev: BT_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
-  before: BT_REV_D6, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  rev: BT_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  before: BT_REV_D6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   parts: BT_D6_SPEC.parts,
   spec: BT_D6_SPEC,
   perfect: () => {
@@ -230,12 +230,12 @@ export const entry: StdEntry = {
     for (const i of BT_V8_DEAL) {
       if (runs.length >= 2) break;
       const course = BALL_TRACK_BANK_V7[i]!.course;
-      const r = replayedBtStd(course, i + 1, boostedOracle(course), BT_REV_OC); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+      const r = replayedBtStd(course, i + 1, boostedOracle(course), BT_REV_OC); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
       if (r.state.home !== BT_V7_BALLS || r.state.boosts !== BT_V7_BALLS || r.flagged) continue;
       runs.push({ label: `bank course ${i}: the boosted oracle, ${r.state.home} home, ${r.state.golds} gold, ${r.state.combos} combos, ${r.state.boosts} boosted (server replay)`, score: r.score });
     }
     // A built final state: every marble home, every gold, 20+ combos, every marble boosted.
-    const game = makeBallTrackGame(BALL_TRACK_BANK_V7[0]!.course, BT_REV_OC); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+    const game = makeBallTrackGame(BALL_TRACK_BANK_V7[0]!.course, BT_REV_OC); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     const s0 = game.init(1);
     runs.push({ label: "a built state with every part full", score: game.score({ ...s0, acted: 1, home: BT_V7_BALLS, golds: BT_V7_GOLDS, combos: BT_V7_BALLS - 2, boosts: BT_V7_BALLS }) });
     return runs;
@@ -245,8 +245,8 @@ export const entry: StdEntry = {
     // which would only add; and a built state with an input and nothing home.
     const course = BALL_TRACK_BANK_V7[0]!.course;
     const cell = btRotatable(course)[0]!;
-    const one = replayedBtStd(course, 1, [{ k: BT_K_ROTATE, a: cell, b: 0, c: 0, d: 0, t: 1 }], BT_REV_OC); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
-    const game = makeBallTrackGame(course, BT_REV_OC); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+    const one = replayedBtStd(course, 1, [{ k: BT_K_ROTATE, a: cell, b: 0, c: 0, d: 0, t: 1 }], BT_REV_OC); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+    const game = makeBallTrackGame(course, BT_REV_OC); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     return [
       { label: `one tap (server replay: ${one.state.home} home)`, score: one.score },
       { label: "a built state with an input and nothing home", score: game.score({ ...game.init(1), acted: 1 }) },
@@ -254,7 +254,7 @@ export const entry: StdEntry = {
   },
   idle: () => {
     const course = BALL_TRACK_BANK_V7[0]!.course;
-    return [{ label: "no input (server replay)", score: replayedBtStd(course, 1, [], BT_REV_OC).score }]; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+    return [{ label: "no input (server replay)", score: replayedBtStd(course, 1, [], BT_REV_OC).score }]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   },
   help: { terms: ["Marbles home", "Gold marbles", "Combos", "Boosted marbles", "from the third in a row"] },
 };
