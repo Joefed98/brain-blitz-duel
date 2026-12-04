@@ -1,5 +1,30 @@
 # Mahjong Solitaire on the arcade scoring standard (mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
 
+## mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`mahjongRev 4`** (`MAHJONG_REV_OC`) at every level, Joe's rule for
+Overcharge (a new stamp per game, older rounds replay exactly, no score-band tuning). It is mahjongRev 2's game exactly at
+Normal and mahjongRev 3's at Easy, Hard and Expert (the same boards, built and proved on that play revision; the state keeps
+it in `rev`), with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the puzzle's seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every pair taken inside the window counts twice towards Pairs (`ocExtra`; the core's straight line takes
+  the pairs + those, still full at the board's pairs and capped at 150, the total at 200). No shuffles, speed and the
+  costs are as before. The reveal's line reads "30 of 36 pairs (4 more in Overcharge)".
+- **Undo and Reset** take pairs away, so the window counts the most pairs the run has held (`ocHigh`, the shared
+  `withOverchargeHigh` in overcharge.ts): a pair undone and taken again inside the window counts once, and one undone
+  after it keeps its extra.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`; the game header's "Double points · Ns". The "?" help has a help-only Overcharge line.
+- **States** add `oc`, `ocExtra` and `ocHigh`, folded into the checkpoint checksum last, so every older stamp's checksums
+  are unchanged. The pin `mahjongPreOvercharge` deals mahjongRev 2 (Normal) and 3 (levels) as before.
+- **Intro demo:** a demo recorded on mahjongRev 2 or 4 plays (`CARDS_DEMO_OVERCHARGE` in cardsDemoRules.ts).
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o4-check proves it.
+
 Arcade, **Cards & Board** group (`src/lib/duel/arcadeGroups.ts`; its tiles take the group's
 `--group-cards` border). Dealt in rooms from the start. A 120 s run on a 123 s clock.
 

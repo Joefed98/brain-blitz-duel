@@ -9,8 +9,8 @@ import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
 import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
-import { CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
-import { WHACK_REV_NOTES } from "@/lib/arcade/whack";
+import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
+import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
@@ -281,9 +281,11 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // diamonds; an older demo shows none of them, so each stays stopped (the intro shows its still) until re-recorded.
   // The Speed overhaul (15 Nov 2026): Pull! clayRev 10 (the wider quick-hit window) scores a run differently, so only a
   // demo recorded on clayRev 10 plays (scripts/fixtures/speed-demos.json, speed-demos-check).
-  if (data.type === "clayshoot" && demo?.puzzle.type === "clayshoot" && demo.puzzle.clayRev !== CLAY_REV_WIDE) return null;
+  // clayRev 12 (Overcharge, stage 12 O4) plays clayRev 11 (clayRev 10's play) with one seeded window: a demo on 10 or 12 plays.
+  if (data.type === "clayshoot" && demo?.puzzle.type === "clayshoot" && demo.puzzle.clayRev !== CLAY_REV_WIDE && demo.puzzle.clayRev !== CLAY_REV_OC) return null;
   // Joe's phone notes (27 Oct 2026): whackRev 4 keeps the diamond up longer, so only a demo recorded on it plays.
-  if (data.type === "whack" && demo?.puzzle.type === "whack" && demo.puzzle.whackRev !== WHACK_REV_NOTES) return null;
+  // whackRev 6 (Overcharge, stage 12 O4) plays whackRev 5 (whackRev 4's play) with one seeded window: a demo on 4 or 6 plays.
+  if (data.type === "whack" && demo?.puzzle.type === "whack" && demo.puzzle.whackRev !== WHACK_REV_NOTES && demo.puzzle.whackRev !== WHACK_REV_OC) return null;
   if (data.type === "chain" && demo?.puzzle.type === "chain" && !chainDemoCompatible(demo.puzzle)) return null;
   // Depth to 200 (25 Oct 2026): Matchmaker's pairRev 1 deals a gold pair and shows the streak; an older demo has
   // neither, so it stays stopped (the intro shows its still) until one is recorded on pairRev 1.

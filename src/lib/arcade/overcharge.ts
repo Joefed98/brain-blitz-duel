@@ -73,3 +73,30 @@ export function withOvercharge<S extends { tick: number } & OcFields, I>(game: A
     },
   };
 }
+
+/** The field `withOverchargeHigh` adds: the most core units the run has held (absent on every other round). */
+export interface OcHighFields extends OcFields {
+  ocHigh?: number;
+}
+
+/**
+ * A game with Undo or Reset (stage 12 O4, 4 Dec 2026: Mahjong, Thirteen, Summit's Easy), whose core count can fall: the
+ * same as `withOvercharge`, but on the most units the run has ever held (`ocHigh`, kept on the state from init), so a unit
+ * undone and earned again inside the window never counts twice, and one undone after the window keeps its extra.
+ */
+export function withOverchargeHigh<S extends { tick: number } & OcHighFields, I>(game: ArcadeGame<S, I>, units: (state: S) => number): ArcadeGame<S, I> {
+  const tracked: ArcadeGame<S, I> = {
+    ...game,
+    init: (seed: number) => {
+      const s = game.init(seed);
+      return { ...s, ocHigh: Math.max(0, units(s)) };
+    },
+    step: (state: S, input: I) => {
+      const next = game.step(state, input);
+      if (next === state) return next;
+      const high = Math.max(state.ocHigh ?? 0, units(next));
+      return high !== next.ocHigh ? { ...next, ocHigh: high } : next;
+    },
+  };
+  return withOvercharge(tracked, (s) => s.ocHigh ?? 0);
+}
