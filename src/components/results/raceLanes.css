@@ -1,0 +1,174 @@
+/* Race lanes (stage 4 PR 4.8, RaceLanes.tsx). Drawn on the reveal's own gradient, which stays dark in either theme, so
+   the text is white and every line and dot has a thin dark edge (the snake's rule, reveal-palette-check). Mine is gold
+   (gold means you). Positions only: no number anywhere. */
+.race-lanes {
+  display: flex;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  font-family: var(--jz-font);
+  --lane-track: calc(100% - var(--lane-name) - var(--lane-gap) - var(--lane-right));
+  --lane-edge: color-mix(in srgb, var(--screen-edge) 60%, transparent);
+}
+.race-lanes::-webkit-scrollbar {
+  display: none;
+}
+/* More lanes below (the box scrolls): the last rows fade out, so the list reads as one that goes on. */
+.race-lanes[data-lanes-scroll=""] {
+  mask-image: linear-gradient(to bottom, var(--jz-white) calc(100% - 18px), transparent);
+}
+.race-lanes-block {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+}
+/* The guides run down through every lane at their place on 0–200. */
+.race-guide {
+  position: absolute;
+  top: calc(var(--lane-top) - 2px);
+  bottom: 0;
+  left: calc(var(--lane-name) + var(--lane-gap) + var(--lane-track) * var(--at));
+  border-left: 1px dashed color-mix(in srgb, var(--jz-white) 14%, transparent);
+}
+.race-guide[data-lane-guide="star"] {
+  border-left-color: color-mix(in srgb, var(--jz-white) 32%, transparent);
+}
+.race-guide[data-lane-guide="flag"] {
+  border-left: 1px solid color-mix(in srgb, var(--jz-white) 55%, transparent);
+}
+.race-guide-label {
+  position: absolute;
+  top: calc(-1 * var(--lane-top));
+  left: 0;
+  display: flex;
+  height: 18px;
+  align-items: center;
+  transform: translateX(-50%);
+  color: var(--jz-white);
+  filter: drop-shadow(0 1px 1px var(--lane-edge));
+}
+.race-flag-pole {
+  fill: none;
+  stroke: var(--jz-white);
+  stroke-width: 1.5;
+}
+.race-flag-cloth {
+  fill: var(--jz-white);
+}
+.race-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--lane-top) + var(--row) * var(--lane-h));
+  height: var(--lane-h);
+  display: grid;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
+  column-gap: var(--lane-gap);
+  align-items: center;
+  padding-right: var(--lane-right);
+}
+/* A lane's name is never cut (stage 6 PR 7, Joe 4 Dec 2026): FitName shrinks it, then gives it two lines. */
+.race-name {
+  color: var(--jz-white);
+  font-size: var(--jz-size-caption);
+  font-weight: 600;
+  line-height: 16px;
+  text-shadow: 0 1px 2px var(--lane-edge);
+}
+.race-lane[data-me] .race-name {
+  color: var(--jz-gold);
+  font-weight: var(--jz-weight-bold);
+}
+.race-track {
+  position: relative;
+  height: 100%;
+}
+.race-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: var(--lane-colour);
+  box-shadow: 0 0 0 1px var(--lane-edge);
+}
+.race-lane[data-me] .race-line {
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--jz-gold);
+}
+.race-best {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  top: 50%;
+  height: min(16px, calc(var(--lane-h) - 4px));
+  transform: translateY(-50%);
+  border-left: 1.5px dashed var(--jz-cyan);
+}
+/* The runway spans the track; a dot sits at its x there (left: x %), and the run-in moves it from the start by
+   transform alone, measured in px (Web Animations), so nothing ever reaches past the track. */
+.race-runway {
+  position: absolute;
+  left: calc(var(--lane-name) + var(--lane-gap));
+  right: var(--lane-right);
+  top: calc(var(--lane-top) + var(--row) * var(--lane-h));
+  height: var(--lane-h);
+  pointer-events: none;
+}
+.race-dot {
+  position: absolute;
+  top: 50%;
+  width: min(12px, calc(var(--lane-h) - 6px));
+  height: min(12px, calc(var(--lane-h) - 6px));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--lane-colour);
+  box-shadow: 0 0 0 1.5px var(--screen-edge);
+}
+.race-dot[data-me] {
+  width: 14px;
+  height: 14px;
+  background: var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--screen-edge), 0 0 0 3.5px var(--jz-gold);
+}
+.race-spark,
+.race-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.race-spark {
+  margin: -17px 0 0 -17px;
+  stroke: var(--jz-gold);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.race-ring {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--jz-gold);
+}
+/* The puzzle reveal's lanes (AnswerReveal's "Who's ahead"): over the board, which stays laid out underneath. */
+.race-lanes-over {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: var(--jz-space-8) 4px 0;
+}
+[data-race-hidden] {
+  visibility: hidden;
+}

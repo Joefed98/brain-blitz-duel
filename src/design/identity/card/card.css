@@ -28,6 +28,7 @@
    out well before the right edge, so the card art shows across most of the card. */
 .jzcard-mfade { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 90%, transparent) 0%, color-mix(in srgb, var(--jz-card-scrim) 86%, transparent) 30%, color-mix(in srgb, var(--jz-card-scrim) 76%, transparent) 52%, color-mix(in srgb, var(--jz-card-scrim) 50%, transparent) 66%, color-mix(in srgb, var(--jz-card-scrim) 15%, transparent) 80%, var(--jz-card-scrim-none) 90%); }
 .jzcard-mfade[data-deep] { background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 95%, transparent) 0%, color-mix(in srgb, var(--jz-card-scrim) 93%, transparent) 62%, color-mix(in srgb, var(--jz-card-scrim) 70%, transparent) 76%, color-mix(in srgb, var(--jz-card-scrim) 20%, transparent) 88%, var(--jz-card-scrim-none) 96%); }
+.jzcard-mfade[data-small] { background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 95%, transparent) 0%, color-mix(in srgb, var(--jz-card-scrim) 93%, transparent) 80%, color-mix(in srgb, var(--jz-card-scrim) 82%, transparent) 100%); }
 .jzcard-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* Avatars, initials, the hidden disc. */
@@ -39,7 +40,12 @@
 .jzcard-hidden-disc { display: block; flex: none; border-radius: 50%; background: var(--jz-card-socket); }
 
 /* Text shared by the sizes. */
-.jzcard-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; line-height: 1.15; }
+/* Names are never cut (Joe, 4 Dec 2026): FitName shrinks them, then gives two lines (data-name-lines="2"). */
+.jzcard-fit { display: block; min-width: 0; max-width: 100%; white-space: nowrap; }
+.jzcard-fit[data-name-lines="2"], .jzcard .jzcard-fit[data-name-lines="2"], .jzcard-chip .jzcard-fit[data-name-lines="2"] { white-space: normal; overflow-wrap: anywhere; line-height: 1.05; }
+.jzcard-mini .jzcard-fit[data-name-lines="2"] { line-height: 1; }
+.jzcard-icon { display: block; width: 68%; height: 68%; }
+.jzcard-name { font-weight: 800; line-height: 1.15; }
 .jzcard-name[data-plain] { color: var(--jz-card-ink); text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 6px var(--jz-card-shadow), 0 0 11px var(--jz-card-shadow); }
 .jzcard-pill { display: inline-flex; align-items: center; align-self: flex-start; gap: calc(7 * var(--jzcard-u)); white-space: nowrap; border-radius: 999px; background: var(--jz-card-pill); border: 1px solid var(--jzcard-acc-soft); font-weight: 800; font-variant-numeric: tabular-nums; }
 .jzcard-pill-label { color: var(--jzcard-acc); }
@@ -57,9 +63,9 @@
 .jzcard-number { position: absolute; right: calc(20 * var(--jzcard-u)); top: calc(20 * var(--jzcard-u)); padding: 0 calc(7 * var(--jzcard-u)); border-radius: 999px; background: var(--jz-card-pill); color: var(--jz-card-ink-2); font-weight: 800; font-size: max(11px, calc(10 * var(--jzcard-u))); line-height: 1.6; font-variant-numeric: tabular-nums; }
 .jzcard-full-avatar { position: absolute; left: 50%; top: calc(96 * var(--jzcard-u)); transform: translateX(-50%); display: flex; }
 .jzcard-line { position: absolute; left: calc(26 * var(--jzcard-u)); right: calc(26 * var(--jzcard-u)); display: flex; align-items: center; justify-content: center; text-align: center; min-width: 0; }
-.jzcard-full-name { top: calc(258 * var(--jzcard-u)); font-size: calc(25 * var(--jzcard-u)); font-stretch: 108%; }
+.jzcard-full-name { top: calc(258 * var(--jzcard-u)); left: calc(14 * var(--jzcard-u)); right: calc(14 * var(--jzcard-u)); font-size: calc(25 * var(--jzcard-u)); font-stretch: 108%; }
 .jzcard-full-name .jzcard-name { max-width: 100%; }
-.jzcard-full-title { top: calc(292 * var(--jzcard-u)); font-size: max(12px, calc(13 * var(--jzcard-u))); font-weight: 600; color: var(--jz-card-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.jzcard-full-title { top: calc(292 * var(--jzcard-u)); font-size: max(12px, calc(13 * var(--jzcard-u))); font-weight: 600; color: var(--jz-card-ink-2); white-space: nowrap; display: block; }
 .jzcard-full-sig { top: calc(314 * var(--jzcard-u)); gap: calc(8 * var(--jzcard-u)); font-size: max(12px, calc(13 * var(--jzcard-u))); font-weight: 700; color: var(--jzcard-acc); white-space: nowrap; }
 .jzcard-full-sig i { flex: 1; height: 1px; background: var(--jzcard-acc-soft); }
 .jzcard-full-sig[data-none] { color: var(--jz-card-ink-3); font-weight: 600; }
@@ -72,16 +78,16 @@
 .jzcard-socket { display: block; width: calc(40 * var(--jzcard-u)); height: calc(40 * var(--jzcard-u)); border-radius: 50%; }
 .jzcard-socket[data-empty] { background: var(--jz-card-pill); box-shadow: inset 0 0 0 1px var(--jz-card-pill-edge); }
 .jzcard-full-con { top: calc(448 * var(--jzcard-u)); gap: calc(8 * var(--jzcard-u)); font-size: max(11px, calc(11 * var(--jzcard-u))); font-weight: 700; color: var(--jz-card-ink-2); white-space: nowrap; }
-.jzcard-con-game[data-none] { color: var(--jz-card-ink-3); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jzcard-con-game[data-none] { color: var(--jz-card-ink-3); font-weight: 600; white-space: nowrap; }
 
 /* The mini card: 300 × 112 units, 40–150 px tall. */
 .jzcard-row { position: absolute; inset: 0 calc(18 * var(--jzcard-u)); display: flex; overflow: visible; align-items: center; gap: calc(12 * var(--jzcard-u)); }
 .jzcard-land-av { display: flex; flex: none; }
+.jzcard-land-av[hidden] { display: none; }
 .jzcard-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .jzcard-mini .jzcard-name { font-size: max(13px, calc(19 * var(--jzcard-u))); line-height: 1.1; }
-.jzcard-mini-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jz-card-ink-2); text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 5px var(--jz-card-shadow), 0 0 9px var(--jz-card-shadow); }
+.jzcard-mini-title { display: block; white-space: nowrap; font-weight: 600; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jz-card-ink-2); text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 5px var(--jz-card-shadow), 0 0 9px var(--jz-card-shadow); }
 .jzcard-mini-sig { display: flex; align-items: center; gap: calc(4 * var(--jzcard-u)); min-width: 0; font-weight: 700; font-size: max(12px, calc(11.5 * var(--jzcard-u))); line-height: 1.2; color: var(--jzcard-acc); white-space: nowrap; text-shadow: 0 0 2px var(--jz-card-shadow), 0 0 5px var(--jz-card-shadow), 0 0 9px var(--jz-card-shadow); }
-.jzcard-mini-sig .jzcard-sig-text { overflow: hidden; text-overflow: ellipsis; }
 .jzcard-mini-sig .jzcard-crown { fill: var(--jzcard-acc); stroke: var(--jzcard-acc); }
 .jzcard-mini .jzcard-pill { margin-top: calc(2 * var(--jzcard-u)); padding: calc(2 * var(--jzcard-u)) calc(8 * var(--jzcard-u)); font-size: max(12px, calc(11 * var(--jzcard-u))); line-height: 1.2; }
 .jzcard-mini-side { display: flex; flex: none; flex-direction: column; align-items: center; gap: calc(4 * var(--jzcard-u)); }
@@ -107,10 +113,40 @@
 
 /* The chip (a row's name area) and the disc. */
 .jzcard-disc { display: inline-flex; flex: none; border-radius: 50%; }
-.jzcard-chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.jzcard-chip-text { display: flex; flex-direction: column; min-width: 0; }
-.jzcard-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 15px; line-height: 20px; color: var(--jz-text); }
+.jzcard-chip { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
+/* The text column takes the row's width (not its content's), so a name that wraps keeps the room it measured. */
+.jzcard-chip-text { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; }
+.jzcard-chip-name { font-weight: 700; font-size: 15px; line-height: 20px; color: var(--jz-text); }
+.jzcard-chip-name[data-name-lines="2"] { line-height: 1.15; }
 .jzcard-chip-name[data-hidden] { color: var(--jz-text-2); }
-.jzcard-chip-sig { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13px; line-height: 16px; color: var(--jz-text-2); }
+.jzcard-chip-sig { white-space: nowrap; font-weight: 600; font-size: 13px; line-height: 16px; color: var(--jz-text-2); }
 .jzcard-chip .jzcard-emblem { width: 16px; height: 20px; }
-.jzcard-guest-tag { flex: none; padding: 0 6px; border: 1px solid var(--jz-line); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--jz-text-3); }
+.jzcard-guest-tag { flex: none; align-self: flex-start; margin-top: 2px; padding: 0 6px; border: 1px solid var(--jz-line); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--jz-text-3); }
+
+/* The band (Joe, 4 Dec 2026): a player row's name area as a strip of their card. Dark in every theme, like the card. */
+.jzcard-band { position: relative; display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; isolation: isolate; border-radius: 10px; background: var(--jz-card-base); color: var(--jz-card-ink); font-family: var(--jz-font); }
+.jzcard-band, .jzcard-band .jzcard-disc { --jzcard-acc: var(--jz-card-acc-neutral); --jzcard-acc-soft: var(--jz-card-acc-neutral-soft); }
+.jzcard-band[data-tone="gold"] { --jzcard-acc: var(--jz-card-acc-gold); --jzcard-acc-soft: var(--jz-card-acc-gold-soft); }
+.jzcard-band[data-tone="steel"] { --jzcard-acc: var(--jz-card-acc-steel); --jzcard-acc-soft: var(--jz-card-acc-steel-soft); }
+.jzcard-band[data-tone="platinum"] { --jzcard-acc: var(--jz-card-acc-platinum); --jzcard-acc-soft: var(--jz-card-acc-platinum-soft); }
+.jzcard-band[data-tone="bronze"] { --jzcard-acc: var(--jz-card-acc-bronze); --jzcard-acc-soft: var(--jz-card-acc-bronze-soft); }
+.jzcard-band[data-tone="violet"] { --jzcard-acc: var(--jz-card-acc-violet); --jzcard-acc-soft: var(--jz-card-acc-violet-soft); }
+.jzcard-band > .jzcard-win { border-radius: inherit; }
+.jzcard-band-row { position: relative; z-index: 1; display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; padding: 0 8px 0 4px; }
+.jzcard-band .jzcard-ring { padding: 2px; }
+/* The plate takes the row's room (the name measures it); the dark shade sits under the name alone and fades out 20 px
+   past it, so the art shows beside and after the name. */
+.jzcard-band-plate { display: grid; flex: 1 1 0%; align-self: stretch; align-items: stretch; justify-items: start; min-width: 0; }
+.jzcard-band-shade {
+  position: relative; display: flex; align-items: center; width: fit-content; max-width: 100%; min-width: 0;
+  background: color-mix(in srgb, var(--jz-card-scrim) 92%, transparent);
+}
+.jzcard-band-shade > .jzcard-fit { flex: 0 1 auto; }
+.jzcard-band-shade::before { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 8px; background: color-mix(in srgb, var(--jz-card-scrim) 92%, transparent); }
+.jzcard-band-shade::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 20px; background: linear-gradient(90deg, color-mix(in srgb, var(--jz-card-scrim) 92%, transparent), var(--jz-card-scrim-none)); }
+.jzcard-band .jzcard-name { font-size: 15px; line-height: 1.15; }
+.jzcard-band .jzcard-fit[data-name-lines="2"] { line-height: 1; }
+/* My own row's tag, on its own dark pill in the frame's metal (4.5:1 on any art). */
+.jzcard-band-you { position: relative; flex: none; padding: 0 8px; border: 1px solid var(--jzcard-acc); border-radius: 999px; background: color-mix(in srgb, var(--jz-card-scrim) 92%, transparent); color: var(--jz-card-ink); font-size: 12px; font-weight: 800; line-height: 18px; white-space: nowrap; }
+.jzcard-band .jzcard-emblem { position: relative; width: 22px; height: 28px; }
+.jzcard-band-edge { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--jzcard-acc), inset 0 0 0 3px var(--jzcard-acc-soft); }
