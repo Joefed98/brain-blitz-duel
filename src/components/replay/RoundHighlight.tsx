@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -27,6 +27,7 @@ import {
   ReplayFrame,
 } from "./ReplayPanels";
 import { ReplayBoundary } from "./ReplayBoundary";
+import { REPLAY_END_HOLD_MS, REPLAY_STRIP_PX, ReplayBroadcast, ReplayFinalCard, replayBar, replayGrowth, replayPhaseAt, replaySpare } from "./ReplayBroadcast";
 import { useRoundAnalysis } from "./useRoundAnalysis";
 
 /**
@@ -97,6 +98,7 @@ export function RoundHighlight({
       <RoundHighlightView
         round={data.data}
         players={players}
+        broadcast
         {...(msLeft !== undefined ? { msLeft } : {})}
       />
     </ReplayBoundary>
@@ -108,10 +110,16 @@ export function RoundHighlightView({
   round,
   players,
   msLeft,
+  broadcast = false,
 }: {
   round: ReplayRound;
   players: number;
   msLeft?: number;
+  /**
+   * A room's round results (stage 4 PR 4.6): the instant replay, the winner's run with the deciding move at ½×, the
+   * REPLAY tag and corner bug, ending on the stored score. Off (the Daily's own replays): today's highlight exactly.
+   */
+  broadcast?: boolean;
 }) {
   const px = useHighlightPx(players);
   const secondsLeft = useSecondsLeft(msLeft);
@@ -121,7 +129,7 @@ export function RoundHighlightView({
   if (!winner || updating) return null;
   const type = round.puzzle.type;
   if (canReplay(type) && winner.answer)
-    return <ArcadeHighlight round={round} px={px} secondsLeft={secondsLeft} />;
+    return <ArcadeHighlight round={round} px={px} secondsLeft={secondsLeft} broadcast={broadcast} />;
   const card = momentCard(round.puzzle, winner.answer, winner.extra);
   if (card) return px > 0 ? <CardHighlight round={round} /> : null;
   const plan = planTimelapse(round.puzzle, winner.answer, winner.isCorrect);
@@ -160,14 +168,19 @@ function ArcadeHighlight({
   round,
   px,
   secondsLeft,
+  broadcast,
 }: {
   round: ReplayRound;
   px: number;
   secondsLeft: () => number;
+  broadcast: boolean;
 }) {
   const winner = round.winner!;
   const analysis = useRoundAnalysis(round.puzzle, winner.answer, winner.look);
-  const [stage, setStage] = useState<"play" | "done">("play");
+  // The instant replay (stage 4 PR 4.6): "play" runs the winner's run with the deciding move at ½×, "end" holds the
+  // stored score for REPLAY_END_HOLD_MS, then "done" is the slim bar.
+  const [stage, setStage] = useState<"play" | "end" | "done">("play");
+  const [tick, setTick] = useState(0);
   // The stale-version reload (lib/appUpdate) may fire on the results screen: once it
   // starts, the highlight and the full-run player simply end; nothing waits for them.
   const updating = useAppUpdateStatus() === "updating";
@@ -175,9 +188,10 @@ function ArcadeHighlight({
   const [watching, setWatching] = useState(false);
   const clips = useMemo(() => {
     if (analysis.status !== "ready") return [];
-    // Fitted inside the time the results screen has left (about 7.5 s at most).
-    const budget = Math.min(HIGHLIGHT_BUDGET_S, secondsLeft());
-    const picked = pickMoments(analysis.moments, 2);
+    // Fitted inside the time the results screen has left (about 7.5 s at most), less the hold on the stored score.
+    const budget = Math.min(HIGHLIGHT_BUDGET_S, secondsLeft()) - (broadcast ? REPLAY_END_HOLD_MS / 1000 : 0);
+    // The deciding move (stage 4 PR 4.6): the one moment the moments' ranking puts first, as planHighlight plays it.
+    const picked = pickMoments(analysis.moments, broadcast ? 1 : 2);
     if (picked.length) return planHighlight(picked, analysis.timeline.endTick, budget);
     const fallback = finalMomentsClip(
       analysis.timeline.endTick,
@@ -188,6 +202,34 @@ function ArcadeHighlight({
     return fallback ? [fallback] : [];
   }, [analysis, round.puzzle.type, winner.score]); // eslint-disable-line react-hooks/exhaustive-deps
   const playing = analysis.status === "ready" && clips.length > 0 && stage === "play" && !updating;
+  // The broadcast's phase and progress bar: redrawn on a phase change and every 6 ticks (10 a second), never each frame.
+  const onReplayTick = (t: number) =>
+    setTick((prev) => {
+      const clip = clips[0];
+      if (!clip) return prev;
+      return Math.abs(t - prev) >= 6 || replayPhaseAt(clip, t, false) !== replayPhaseAt(clip, prev, false) ? t : prev;
+    });
+  // The replay's size (Joe, 3 Dec 2026): as tall as the intro's demo box where the results screen has the room, Continue
+  // in place, never smaller than today. Measured once, before the replay's first paint, from the empty space the screen
+  // leaves above Continue; the world grows into it, so nothing above the replay moves and Continue stays put.
+  const [grow, setGrow] = useState(0);
+  const settles = useRef(0);
+  useLayoutEffect(() => {
+    // Re-measured (before paint) whenever the panel's content changes, at most four times, until it settles.
+    if (!broadcast || !playing || settles.current >= 4 || typeof document === "undefined") return;
+    const panel = document.querySelector('[data-replay-panel="highlight"]');
+    if (!panel) return;
+    const next = replayGrowth(px, grow, replaySpare(panel), window.innerHeight);
+    if (Math.abs(next - grow) < 2) return;
+    settles.current += 1;
+    setGrow(next);
+  }, [broadcast, playing, px, grow, caption]);
+  // The hold on the stored score, then the slim bar.
+  useEffect(() => {
+    if (stage !== "end") return;
+    const timer = window.setTimeout(() => setStage("done"), REPLAY_END_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [stage]);
   useEffect(() => {
     if (playing) soundCue(SHARED_CUES.highlightStart);
   }, [playing]);
@@ -234,27 +276,41 @@ function ArcadeHighlight({
   }
   return (
     <ReplayFrame
-      heading={`Highlight, ${name}`}
+      heading={broadcast ? `Replay, ${name}` : `Highlight, ${name}`}
       caption={caption}
       onSkip={() => {
         soundCue(SHARED_CUES.highlightSkip);
         setStage("done");
       }}
-      action={watch}
+      // The instant replay shows Watch only once it has ended, on the slim bar (Joe, 3 Dec 2026).
+      action={broadcast ? null : watch}
       testId="highlight"
     >
       <ClipPlayer
         timeline={analysis.timeline}
         drawer={analysis.drawer}
         clips={clips}
-        maxHeight={`${px}px`}
+        maxHeight={`${broadcast ? Math.max(HIGHLIGHT_MIN_PX, px + grow - REPLAY_STRIP_PX) : px}px`}
         slow={analysis.slow}
         onCaption={setCaption}
         onEnd={() => {
           soundCue(SHARED_CUES.highlightEnd);
-          setStage("done");
+          setStage(broadcast ? "end" : "done");
         }}
         label={`${name}'s highlight`}
+        {...(broadcast ? { onTick: onReplayTick } : {})}
+        overlay={broadcast && stage === "end" ? <ReplayFinalCard name={name} score={winner.score} /> : undefined}
+        below={
+          broadcast ? (
+            <ReplayBroadcast
+              phase={replayPhaseAt(clips[0]!, tick, stage === "end")}
+              game={gameDisplayName(round.puzzle.type)}
+              name={name}
+              score={winner.score}
+              bar={replayBar(clips[0]!, tick)}
+            />
+          ) : undefined
+        }
       />
       {watching && (
         <FullRunViewer

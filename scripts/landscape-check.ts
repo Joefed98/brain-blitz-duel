@@ -1324,7 +1324,8 @@ if (!process.argv.includes("--no-browser")) {
         await page.waitForTimeout(400);
         const onHidden = await scaleOf(page);
         assert.ok(onHidden >= upHidden - 0.005, `${w}x${h}, panels hidden: the turned board (scale ${onHidden.toFixed(3)}) is never smaller than the upright one (${upHidden.toFixed(3)})`);
-        assert.ok(/Fuel\s*\d+%/.test(await page.evaluate(() => document.body.innerText)), `${w}x${h}, panels hidden: the fuel level shows in the corner`);
+        // Changed with Joe's approval, 4 Dec 2026 (F fuel bar: the label shows in capitals)
+        assert.ok(/FUEL\s*\d+%/.test(await page.evaluate(() => document.body.innerText)), `${w}x${h}, panels hidden: the fuel level shows in the corner`);
         assert.deepEqual(errors, [], `${w}x${h}: no page errors`);
         sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
         await context.close();
