@@ -1,4 +1,5 @@
 import { successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawCourseGhost, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { flipFxFor } from "./arcadeFxGames.renderer";
@@ -1375,6 +1376,12 @@ function drawFlipArtWorld(ctx: CanvasRenderingContext2D, state: FlipState, size:
   const blink = state.grace && (state.inv ?? 0) > 0 && state.ended === 0 && !still && Math.floor(state.tick / 4) % 2 === 0;
   // Stage 2 (display only, flipRev 11–13): the flip's two-frame motion trail behind the runner.
   if (state.flow && !blink) drawFlipTrail(ctx, state, still, sink);
+  // Stage 3 PR 4: the other players' ghosts, under the runner (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    const half = runnerBox(state).half;
+    for (const g of nearestCourseGhosts(ghosts, state.x, y)) drawCourseGhost(ctx, toScreen(g.gx), g.gy, half, g);
+  }
   if (blink) ctx.globalAlpha = 0.35;
   // Stage 2: the flip's slight stretch along its arc (inside the clip, at most 1.3 px past the box: the bounds rule's 2).
   const stretch = state.flow && !still ? flipStretch(state) : 0;

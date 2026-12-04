@@ -10,6 +10,7 @@
  * drifting wisps, far lanterns, a larger cratered moon, the walls' raking moonlight and cast shadows, lanterns lighting
  * the stone near them; ricoRev 4's bigger ninja drawn at ninjaArtScale(rev).
  */
+import { courseGhostsNow, drawCourseGhost, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { ACTION_CHIP_H, ACTION_HUD_EDGE, ACTION_HUD_TOP, ACTION_ROW_STEP, actionChipWidth, drawActionHud, type ActionHudRow } from "./actionHud.renderer";
 import { artCanvas, artContext, deviceLayer } from "./cache.renderer";
 import { drawHero, heroPose, type HeroPose } from "./hero.renderer";
@@ -1874,6 +1875,9 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     const sw = moonLanternSway(MOON_RIDE - moon.ride);
     drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
   }
+  // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) drawCourseGhost(ctx, g.gx, ninjaScreenY(cam, g.gy >> 8), body.hw, g);
   if (blink) ctx.globalAlpha = 0.4;
   drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
   ctx.globalAlpha = 1;

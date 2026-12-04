@@ -1,4 +1,5 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawCourseGhost, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
 import { ORBIT_FX, orbit3FxFor } from "./arcadeFxGames.renderer";
@@ -27,6 +28,7 @@ import {
   ORBIT_WORLD_W,
   type OrbitState,
   type Planet,
+  ORBIT_ROCKET_DIAMETER,
 } from "./orbit";
 import { icos, isin, TRIG_ONE } from "./trig";
 import { reducedMotion as prefersReducedMotion } from "./art.renderer";
@@ -1245,6 +1247,9 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
     ctx.lineCap = "butt";
   }
 
+  // Stage 3 PR 4: the other players' ghosts, under the rocket (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, g.gx / FP - cam.x, g.gy / FP - cam.y, ORBIT_ROCKET_DIAMETER / 2, g);
   const dead = state.ended === 2;
   if (!sputtering) {
     ctx.save();
