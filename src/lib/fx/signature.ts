@@ -185,12 +185,6 @@ let arcadeBeat: { type: PuzzleType; startsAt: number; scheduledAt: number } | nu
 export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()): number | null {
   const solvedAt = recentSignatureSubmit(verdict.type);
   if (solvedAt === null) return null;
-  // Stage 12's shared finish: a puzzle round with no beat has its finish instead (at the buzzer, or a run's final
-  // tally), held until it ends, reduced motion included (it is the figure, not motion).
-  if (!verdict.arcade && signatureTierForVerdict(verdict) === null) {
-    const until = finishMomentUntil(verdict.type, now) ?? (finishRecentlyPlayed(verdict.type, now) ? null : now + FINISH_MS);
-    return until !== null && until > now ? Math.min(until, solvedAt + FINISH_HOLD_MAX_MS) : null;
-  }
   if (prefersReducedMotion()) return null;
   let startsAt: number | null = null;
   if (verdict.arcade) {
@@ -204,6 +198,19 @@ export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()):
   const perfect = !verdict.arcade && verdict.score >= roundMaxFor(verdict.type);
   const until = Math.min(startsAt + (perfect ? SIGNATURE_MOMENT_MS : SIGNATURE_MS), solvedAt + SIGNATURE_HOLD_MAX_MS);
   return until > now ? until : null;
+}
+
+/**
+ * Stage 12's shared finish: until when a puzzle round with no beat (a time-out, or a run below the beat's threshold) is
+ * held for its finish ("At the buzzer", "Final tally"), or null. Practice and rooms ask it beside signatureHoldUntil.
+ * Reduced motion holds too: the finish is the figure, not motion.
+ */
+export function finishHoldUntil(verdict: SignatureVerdict, now = Date.now()): number | null {
+  if (verdict.arcade || signatureTierForVerdict(verdict) !== null) return null;
+  const solvedAt = recentSignatureSubmit(verdict.type);
+  if (solvedAt === null) return null;
+  const until = finishMomentUntil(verdict.type, now) ?? (finishRecentlyPlayed(verdict.type, now) ? null : now + FINISH_MS);
+  return until !== null && until > now ? Math.min(until, solvedAt + FINISH_HOLD_MAX_MS) : null;
 }
 
 function liveGameOnScreen(): boolean {
@@ -433,7 +440,7 @@ export function playSignature(tier: SignatureTier, game?: SignatureGame): void {
  * maximum under the announcer's 175 (a 150-point game): from 175 the announcer's own line is the round's one voice
  * line (src/lib/fx/announcer.ts, 18 Nov 2026).
  */
-export function perfectBurst(target: HTMLElement, score?: number, type?: string): void {
+export function perfectBurst(target: HTMLElement, score?: number): void {
   if (typeof document === "undefined" || !document.body) return;
   soundCue(PERFECT_CUE);
   if (score === undefined || score < ANNOUNCER_MIN_SCORE) playVoice("voice.perfect");
@@ -482,44 +489,7 @@ export function perfectBurst(target: HTMLElement, score?: number, type?: string)
       sparks.push(spark);
     }
   }
-  // A perfect puzzle's moment name (stage 12) rises over the score and fades: drawn over the reveal, never in its layout.
-  const moment = type ? signatureMomentName({ type, perfect: true }) : null;
-  let label: HTMLElement | null = null;
-  if (moment) {
-    label = document.createElement("span");
-    label.textContent = moment;
-    label.dataset["perfectMoment"] = "";
-    Object.assign(label.style, {
-      position: "absolute",
-      left: "0",
-      top: `${-Math.round(box.height / 2) - 30}px`,
-      transform: "translateX(-50%)",
-      whiteSpace: "nowrap",
-      color: GOLD,
-      fontFamily: "var(--jz-font, Archivo), Archivo, sans-serif",
-      fontSize: "18px",
-      fontWeight: "900",
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      textShadow: `0 0 12px ${GOLD}`,
-      opacity: "0",
-    });
-    layer.appendChild(label);
-  }
   document.body.appendChild(layer);
-  if (label && typeof label.animate === "function") {
-    label.animate(
-      reduced
-        ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
-        : [
-            { opacity: 0, transform: "translate(-50%, 10px) scale(0.7)" },
-            { opacity: 1, transform: "translate(-50%, 0) scale(1.1)", offset: 0.15 },
-            { opacity: 1, transform: "translate(-50%, -4px) scale(1)", offset: 0.8 },
-            { opacity: 0, transform: "translate(-50%, -12px) scale(1)" },
-          ],
-      { duration: PERFECT_MOMENT_MS, easing: "ease-out", fill: "forwards" },
-    );
-  }
   const timing = { duration: PERFECT_MS, easing: "ease-out", fill: "forwards" as const };
   if (typeof glow.animate === "function") {
     glow.animate(
@@ -547,5 +517,61 @@ export function perfectBurst(target: HTMLElement, score?: number, type?: string)
       );
     });
   }
-  setTimeout(() => layer.remove(), (label ? PERFECT_MOMENT_MS : PERFECT_MS) + 50);
+  setTimeout(() => layer.remove(), PERFECT_MS + 50);
+}
+
+/**
+ * A perfect puzzle's moment name (stage 12, src/lib/words/moments.ts) over the reveal's score, with the perfect burst:
+ * it rises and fades, drawn over the reveal (never in its layout). Arcade games draw none here.
+ */
+export function perfectMomentLabel(target: HTMLElement, type: string): void {
+  if (typeof document === "undefined" || !document.body) return;
+  const moment = signatureMomentName({ type, perfect: true });
+  if (!moment) return;
+  const box = target.getBoundingClientRect();
+  const reduced = prefersReducedMotion();
+  const layer = document.createElement("div");
+  layer.setAttribute("aria-hidden", "true");
+  Object.assign(layer.style, {
+    position: "fixed",
+    left: `${box.left + box.width / 2}px`,
+    top: `${box.top + box.height / 2}px`,
+    width: "0",
+    height: "0",
+    pointerEvents: "none",
+    zIndex: "45",
+  });
+  const label = document.createElement("span");
+  label.textContent = moment;
+  label.dataset["perfectMoment"] = "";
+  Object.assign(label.style, {
+    position: "absolute",
+    left: "0",
+    top: `${-Math.round(box.height / 2) - 30}px`,
+    transform: "translateX(-50%)",
+    whiteSpace: "nowrap",
+    color: GOLD,
+    fontFamily: "var(--jz-font, Archivo), Archivo, sans-serif",
+    fontSize: "18px",
+    fontWeight: "900",
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    textShadow: `0 0 12px ${GOLD}`,
+    opacity: "0",
+  });
+  layer.appendChild(label);
+  document.body.appendChild(layer);
+  if (typeof label.animate === "function")
+    label.animate(
+      reduced
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+        : [
+            { opacity: 0, transform: "translate(-50%, 10px) scale(0.7)" },
+            { opacity: 1, transform: "translate(-50%, 0) scale(1.1)", offset: 0.15 },
+            { opacity: 1, transform: "translate(-50%, -4px) scale(1)", offset: 0.8 },
+            { opacity: 0, transform: "translate(-50%, -12px) scale(1)" },
+          ],
+      { duration: PERFECT_MOMENT_MS, easing: "ease-out", fill: "forwards" },
+    );
+  setTimeout(() => layer.remove(), PERFECT_MOMENT_MS + 50);
 }

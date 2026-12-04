@@ -84,7 +84,7 @@ import {
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
 import { APP_NAME } from "@/lib/brand";
-import { noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticePlayed } from "@/lib/duel/practiceRecent";
@@ -659,7 +659,9 @@ function PracticeScreen() {
       }
       // When the beat fires (a solve, a 120+ run) the board stays until it has finished
       // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
-      const holdUntil = signatureHoldUntil(practiceVerdict({ ...(rest as Graded), extra }));
+      // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
+      const verdictNow = practiceVerdict({ ...(rest as Graded), extra });
+      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow);
       if (holdUntil !== null) {
         setRevealAt(holdUntil);
         return;

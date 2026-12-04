@@ -1,7 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import {
+  finishHoldUntil,
   perfectBurst,
+  perfectMomentLabel,
   recentSignatureSubmit,
   scheduleSignature,
   signatureHoldUntil,
@@ -56,7 +58,7 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
 export function useSignatureHold(key: string | null, verdict: SignatureVerdict | null): number | null {
   const hold = useRef<{ key: string; until: number | null } | null>(null);
   if (!key || !verdict) return null;
-  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) };
+  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) };
   return hold.current.until;
 }
 
@@ -66,6 +68,7 @@ export function usePerfectBurst(ref: RefObject<HTMLElement | null>, score: numbe
   useEffect(() => {
     if (score !== roundMaxFor(type) || burst.current || !ref.current) return;
     burst.current = true;
-    perfectBurst(ref.current, score, type);
+    perfectBurst(ref.current, score);
+    perfectMomentLabel(ref.current, type);
   }, [ref, score, type]);
 }
