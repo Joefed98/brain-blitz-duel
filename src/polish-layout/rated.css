@@ -1137,8 +1137,8 @@
   color: var(--jz-text-2);
 }
 
-/* A player's name inside a one-line title or button: truncated with an ellipsis, so the line never runs off the
-   screen (16-character usernames; no-wrap-check, 12 Nov 2026). */
+/* A player's name inside a one-line title or button shrinks to fit (FitName, never "…"; Joe, 4 Dec 2026), so the line
+   never runs off the screen (16-character usernames; no-wrap-check, names-fit-check). */
 .rt-result-title {
   display: flex;
   justify-content: center;
@@ -1146,17 +1146,10 @@
   max-width: 100%;
   white-space: nowrap;
 }
-.rt-cut-name {
-  display: inline-block;
+/* The result title's "Sam wins", fitted as a whole (FitName): it shrinks inside the title's width, never "…". */
+.rt-title-fit {
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-.rt-challenge .rt-cut-name {
-  max-width: 70%;
 }
 
 /* A forfeit's line under the result title (W3b's leaving rules, 12 Nov 2026). */

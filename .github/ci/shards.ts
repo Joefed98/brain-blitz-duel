@@ -175,10 +175,13 @@ export const SHARDS: Record<string, string[]> = {
   // 1920x1080, ~6 min each).
   // arena-world-check (15 Nov 2026, the arena's fairness rule: every arcade play screen on a phone, a sideways tablet
   // and a computer, ~13 min whole) in quarters, one beside each of these four (~3.5 min a part).
-  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4"],
-  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2"],
-  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2"],
+  // names-fit-check (Stage 7, 4 Dec 2026; Joe's rule, no name ever cut with "…"): every Stage 7 screen at 375×667 and
+  // 390×844, dark and light (~10 min whole), in sixths (~100 s a part, well under run-checks' 300 s on a 2-core runner):
+  // one beside each of these four, two more on play22 and play23.
+  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
+  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
+  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and

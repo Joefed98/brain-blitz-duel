@@ -81,6 +81,7 @@ export function ChallengeShareButton({
   top = [],
   games = [],
   label = "Share",
+  fitLabel = false,
   className,
   record = sendShareEvent,
 }: {
@@ -93,6 +94,8 @@ export function ChallengeShareButton({
   top?: RoomShareTop[];
   games?: StoredPuzzleType[];
   label?: string;
+  /** ShareResultButton's `fitLabel`: a label with a player's name, shrunk to fit, never "…". */
+  fitLabel?: boolean;
   className?: string;
   record?: ShareRecorder;
 }) {
@@ -109,6 +112,7 @@ export function ChallengeShareButton({
     <ShareResultButton
       className={className}
       label={label}
+      fitLabel={fitLabel}
       input={{
         title: `${APP_NAME} challenge`,
         lines: challengeShareLines({ kind, total, rounds, place, players }),

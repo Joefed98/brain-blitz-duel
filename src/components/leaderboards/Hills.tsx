@@ -88,13 +88,13 @@ export function HillPanel({
             <ol className="lb-rows" aria-label={`${HILL_TEXT.title}, top ${page.top.length}`}>
               <BoardRowView row={king} shared={sharedAt(page.top, 0)} showTime timeLast sub={<HillCrownLine />} onOpen={openRow} />
               {page.top.slice(1).map((row, i) => (
-                <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(page.top, i + 1)} gap={null} showTime fitNames onOpen={openRow} />
+                <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(page.top, i + 1)} gap={null} showTime onOpen={openRow} />
               ))}
             </ol>
           </div>
           {meOutside ? (
             <div className="hl-yours" data-hill-yours="">
-              <AroundList rows={[meOutside]} gap={null} showTime fitNames label="Your best this week" onOpen={openRow} />
+              <AroundList rows={[meOutside]} gap={null} showTime markYou={false} label="Your best this week" onOpen={openRow} />
             </div>
           ) : null}
           <p className="hl-note">{HILL_TEXT.ties}</p>

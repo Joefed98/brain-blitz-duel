@@ -26,6 +26,8 @@ export function useFitName(
     const fit = () => {
       if (!el.isConnected) return;
       inner.style.removeProperty("font-size");
+      el.style.removeProperty("min-width");
+      el.style.removeProperty("max-width");
       delete el.dataset["fitLines"];
       delete el.dataset["fitted"];
       el.removeAttribute("data-wrap-ok");
@@ -53,8 +55,12 @@ export function useFitName(
         if (scale === minScale) break;
       }
       el.dataset["fitted"] = String(scale);
-      // Still too wide at the floor: two lines at the floor's size (never three: 16 characters at 10 px).
+      // Still too wide at the floor: two lines at the floor's size (never three: 16 characters at 10 px). The box keeps
+      // the width it has now: once its text may wrap, a flex row would otherwise shrink it to a single letter.
       if (need() > avail() + 0.5) {
+        const width = `${el.getBoundingClientRect().width}px`;
+        el.style.minWidth = width;
+        el.style.maxWidth = width;
         el.dataset["fitLines"] = "2";
         el.setAttribute("data-wrap-ok", "");
       }
