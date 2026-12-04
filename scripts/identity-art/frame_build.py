@@ -48,6 +48,7 @@ CARD_R = 10.0
 W, H, M = F.W, F.H, F.M
 CORNERS = ((8, 8), (292, 8), (8, 104), (292, 104))
 RUBY = (0.62, 0.01, 0.05)
+T5_RUBY = (0.95, 0.04, 0.11)  # Top 500's rubies: a true, saturated red that reads lit
 DIAMOND = (0.92, 0.96, 1.0)
 NAVY = (0.012, 0.022, 0.07)
 CROWN = [(-1, -0.55), (1, -0.55), (0.95, -0.2), (1.0, 0.75), (0.65, 0.15), (0.45, 0.85), (0.2, 0.2), (0, 1.0), (-0.2, 0.2), (-0.45, 0.85), (-0.65, 0.15), (-1.0, 0.75), (-0.95, -0.2)]
@@ -97,6 +98,24 @@ def engraved(name, colour, pattern="guilloche", roughness=0.3, strength=0.55):
 def stone(*a, spark=1400, **k):
     """A set stone; its small light above (real light, so the facets catch it) held to a modest strength."""
     return _stone(*a, spark=min(spark, 1500), **k)
+
+
+def foiled_diamond(x, y, r, setting, z=3.4):
+    """A small brilliant on a mirror foil (as jewellers back small stones): seen from straight above, a plain
+    transmissive stone shows only the dark inside of its collet, so its crown's flat facets look through to polished
+    platinum that mirrors the studio's overhead light, and the facets themselves catch the side lights."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r * 1.3, depth=z, location=F.card_to_world(x, y, z / 2))
+    c = bpy.context.object
+    bev = c.modifiers.new("bevel", "BEVEL")
+    bev.width = r * 0.18
+    bev.segments = 3
+    c.data.materials.append(setting)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r * 1.02, depth=0.08, location=F.card_to_world(x, y, z + 0.04))
+    bpy.context.object.data.materials.append(lib.material("t5.foil", base=(0.97, 0.98, 1.0), metallic=1.0, roughness=0.12))
+    gem = lib.material("t5.diamond", base=DIAMOND, roughness=0.0, transmission=0.8, ior=2.42, coat=1.0)
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=r, radius2=r * 0.55, depth=r * 0.55, location=F.card_to_world(x, y, z + 0.08 + r * 0.27))
+    bpy.context.object.data.materials.append(gem)  # flat shaded: eight crisp facets round the table
 
 
 F.metal, F.engraved, F.stone = metal, engraved, stone
@@ -251,21 +270,35 @@ def top_500():
     deep reflections, engraved filigree rails, a deep crimson enamel inlay under a glossy clear coat, a gold coronet
     set with diamonds on its tips and a ruby at its heart over a crimson cartouche, faceted rubies with diamonds at the
     corners, rubies and diamonds on the rails, and "TOP 500" raised in polished gold on the crimson plaque."""
+    # The mirror gold needs something bright to mirror: four long, thin strip lights along the rails (real light),
+    # so every rail carries a crisp highlight line rather than the dark room.
+    c = F.card_to_world(150, 56, 0)
+    for name, (x, y), (tx, ty), (w, h) in (
+        ("top", (150, -34), (150, 8), (280, 6)),
+        ("bottom", (150, 146), (150, 104), (280, 6)),
+        ("left", (-34, 56), (8, 56), (6, 100)),
+        ("right", (334, 56), (292, 56), (6, 100)),
+    ):
+        studio.area(f"t5.strip.{name}", F.card_to_world(x, y, 70), F.card_to_world(tx, ty, 0), 26000, w, "#FFF6E6", size_y=h)
+    # A small softbox over the crest from the top left: the crown's diamonds catch it, and its polished face takes a
+    # soft graded highlight (a point light there would mirror as a hard white dot).
+    studio.area("t5.crest", F.card_to_world(128, -22, 48), F.card_to_world(150, 10, 0), 5200, 26, "#FFF8EC")
+    del c
     g = studio.gold("polished", rough=0.04)
-    crimson = studio.enamel("#3A0510", 0.02, "t5.crimson")
+    crimson = studio.enamel("#6A0818", 0.02, "t5.crimson")
     F.band("band", [g, engraved("t5.filigree", F.METALS["gold"], "scroll", 0.1, 0.9), crimson], F.INLAY_PROFILE, scale=(1.85, 1.5), inset=6.4)
     F.band("line", [studio.lacquer("t5.line")], [(-0.5, 0.2, 0), (-0.4, 0.7, 0), (0.4, 0.7, 0), (0.5, 0.2, 0)], scale=(1.0, 1.0), inset=13.6)
     for x, y in CORNERS:
-        F.stone(x, y, 4.6, RUBY, g, ior=1.77, spark=1500)
+        _stone(x, y, 4.6, T5_RUBY, g, ior=1.77, spark=2600)
         dx, dy = (1 if x < 150 else -1), (1 if y < 56 else -1)
-        F.stone(x + dx * 9.5, y, 1.5, DIAMOND, g, z=3.4, ior=2.42, claws=0, spark=300)
-        F.stone(x, y + dy * 9.5, 1.5, DIAMOND, g, z=3.4, ior=2.42, claws=0, spark=300)
+        foiled_diamond(x + dx * 9.5, y, 1.5, g)
+        foiled_diamond(x, y + dy * 9.5, 1.5, g)
     for x in (70, 230):
         for y in (6.2, 105.8):
-            F.stone(x, y, 2.3, RUBY, g, z=3.4, ior=1.77, spark=500)
+            _stone(x, y, 2.3, T5_RUBY, g, z=3.4, ior=1.77, spark=1200)
     for x in (100, 200):
         for y in (6.2, 105.8):
-            F.stone(x, y, 1.6, DIAMOND, g, z=3.4, ior=2.42, claws=0, spark=300)
+            foiled_diamond(x, y, 1.6, g)
     c = F.disc(150, 9, 19.5, 3.0, engraved("t5.cartouche", F.METALS["gold"], "scroll", 0.1, 0.9), bevel=1.0)
     c.scale = (1.32, 0.86, 1.0)
     c2 = F.disc(150, 9, 16.6, 3.6, crimson, bevel=0.5)
@@ -274,10 +307,12 @@ def top_500():
     bpy.context.object.scale = (1.32, 0.86, 1.0)
     F.poly_relief(CROWN, 150, 9.5, 14.5, 3.6, 2.6, g, bevel=0.45, name="crown")
     for px, py in CROWN_TIPS:
-        F.stone(150 + px * 14.5, 9.5 - py * 14.5, 1.6, DIAMOND, g, z=6.4, ior=2.42, claws=0, spark=300)
-    F.stone(150, 15.0, 2.8, RUBY, g, z=6.2, ior=1.77, claws=0, spark=900)
+        foiled_diamond(150 + px * 14.5, 9.5 - py * 14.5, 1.6, g, z=6.8)
+    # (The crown's stones sit on its surface and carry no light of their own: a point light would mirror in the
+    # crown's polished gold as a white dot.)
+    _stone(150, 15.0, 2.8, T5_RUBY, g, z=7.4, ior=1.77, claws=0, spark=0)
     for dx in (-7, 7):
-        F.stone(150 + dx * 1.15, 15.6, 1.5, RUBY, g, z=6.2, ior=1.77, claws=0, spark=0)
+        _stone(150 + dx * 1.15, 15.6, 1.5, T5_RUBY, g, z=7.2, ior=1.77, claws=0, spark=0)
     F.plaque(150, 105, 62, 12, g, crimson)
     raised_words("TOP 500", 150, 105.2, 6.6, 3.5, g)
 

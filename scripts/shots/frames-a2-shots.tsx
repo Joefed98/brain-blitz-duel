@@ -1,6 +1,7 @@
 /**
- * Review sheets for stage 12 A2 (the frames on the studio): every frame on the real full card (FullCard, through the
- * player-card harness over public/), 390 px wide, dark and light pages, device scale 2, motion still. The withdrawn
+ * Review sheets for stage 12 A2 (the frames on the studio): every frame on the real cards that draw frames (PlayerCard,
+ * the 300 x 112 card of Customise and profiles, at 358 px; then MiniPlayerCard at 112 px tall), through the player-card
+ * harness over public/, 390 px wide, dark and light pages, device scale 2, motion still. The withdrawn
  * frames draw their new art here whatever their switches (shots only), and Founding Supporter, which has no catalogue
  * row until A4, draws its master from docs/art/blender/frames/.
  *
@@ -12,7 +13,8 @@ import type { ReactElement } from "react";
 
 import { chromium } from "playwright";
 
-import { FullCard, type CardPlayer } from "../../src/design/identity/card";
+import { MiniPlayerCard, type CardPlayer } from "../../src/design/identity/card";
+import { PlayerCard } from "../../src/design/identity/PlayerCard";
 import { FRAMES } from "../../src/design/identity/liveArt";
 import * as R from "../../src/design/identity/redrawnArt.data";
 import { CHROMIUM, harnessPage, startHarnessServer, TEST_PLAYERS } from "../player-card-lib";
@@ -51,17 +53,23 @@ const extraCss = Object.keys(V3_FRAMES)
 
 const base = TEST_PLAYERS.long;
 const player = (frame: string): CardPlayer => (base.kind === "card" ? { ...base, name: "Valkyrie", look: { ...base.look, frame } } : base);
+const lookOf = (frame: string) => (base.kind === "card" ? { ...base.look, frame } : { cardArt: "card-art.joulz-navy", frame, nameColour: null, avatar: null });
 const CSS = `body{padding:16px}h2{font:800 15px/1.3 var(--jz-font);margin:18px 0 8px}.lede{font:600 13px/1.4 var(--jz-font);color:var(--jz-text-3);margin:0 0 6px}`;
 
 function sheet(theme: string): ReactElement {
   return (
     <main>
       <h2 style={{ fontSize: 20, marginTop: 0 }}>Frames on the studio</h2>
-      <p className="lede">Stage 12 A2 · every frame on the full card · {theme} page</p>
+      <p className="lede">Stage 12 A2 · every frame on PlayerCard (358 px) and the mini card (112 px) · {theme} page</p>
       {Object.keys(NAMES).map((id) => (
         <section key={id}>
           <h2>{NAMES[id]}</h2>
-          <FullCard player={player(id)} width={358} />
+          <div style={{ width: 358 }}>
+            <PlayerCard look={{ ...lookOf(id) }} name="Valkyrie" playerNumber={420} title="Night Owl" />
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <MiniPlayerCard player={player(id)} height={112} />
+          </div>
         </section>
       ))}
     </main>
