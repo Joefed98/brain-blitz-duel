@@ -7,8 +7,8 @@
  *     the near-perfect kit's final answer, on the full puzzle (the reveal's headline) and on its public half (the time-out
  *     finish, which only has that): a figure, never a crash; one line of at most ACHIEVED_MAX_CHARS with no "…"; whole
  *     counts, never past their total.
- *  3. A round the server grades correct reads as all of it (done = of) on the full puzzle; a round whose reveal counts
- *     something done never reads 0 on the public half (the time-out finish).
+ *  3. A round the server grades correct reads as all of it (done = of) on the full puzzle; where the public half (the
+ *     time-out finish) counts the same unit as the full puzzle (the reveal), the two give the same figure.
  *  4. The words: "3 of 15 pairs", "1 of 1 pair", "14 words", "1 word", "Defused 3 of 6 steps"; never "Not solved".
  *
  * Display only: no grade, score or stored row is touched. ~1 min.
@@ -94,8 +94,8 @@ for (const type of puzzleTypes) {
       const onPub = safeAchieved(def.achieved, pub, answer);
       lineOk(type, `seed ${seed} ${what} (public half)`, onPub);
       // The time-out finish shows the public half's figure: a round that did something never reads as nothing there.
-      // (Where both count the same thing: a public half that counts something else, numbers met for lines, may read 0.)
-      if (onFull && onPub && isCount(onFull) && isCount(onPub) && onFull.unit === onPub.unit && onFull.done > 0 && onPub.done === 0)
+      // Where both count the same unit, they say the same: the buzzer never shows a figure the reveal then contradicts.
+      if (onFull && onPub && isCount(onFull) && isCount(onPub) && onFull.unit === onPub.unit && onFull.done !== onPub.done)
         fail(`${type} seed ${seed} ${what}: "${achievedText(onFull)}" on the reveal but "${achievedText(onPub)}" at the buzzer`);
       if (what === "near" && onFull && isCount(onFull) && onFull.of !== null) {
         const graded = gradeAnswer(full, answer, 1000);

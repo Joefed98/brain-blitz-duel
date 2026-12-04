@@ -468,7 +468,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const mine = replayCodeword(puzzle.numbers, puzzle.givens, decodeCodeword(answer ?? "", puzzle.numbers));
   const given = new Set(puzzle.givens.map((g) => g.n));
   const hidden = puzzle.numbers - given.size;
-  if (!puzzle.solution) return count(mine.filter((l, i) => !!l && !given.has(i + 1)).length, hidden, "letters");
+  // The public half can't tell a right letter from a wrong one: the letters filled, said as such.
+  if (!puzzle.solution) return count(mine.filter((l, i) => !!l && !given.has(i + 1)).length, hidden, "letters filled", { one: "letter filled" });
   const tally = codewordTally(mine, puzzle.solution, puzzle.givens);
   return count(tally.correct, tally.hidden, "letters");
 }

@@ -537,7 +537,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "bomb") return null;
   const mine = decodeBombActions(answer);
   const plan = puzzle.required ?? puzzle.sequence;
-  if (!plan) return count(mine.length, puzzle.stepCount, "steps");
+  // The public half has no plan to check against: the steps made, said as such.
+  if (!plan) return count(mine.length, puzzle.stepCount, "steps made", { one: "step made" });
   const required = decodeBombActions(plan);
   const replay = checkBombPlan(required, decodeBombConstraints(puzzle.constraints ?? ""), mine);
   return count(replay.correctPrefix, required.length, "steps", { verb: "Defused" });

@@ -853,11 +853,12 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const total = words.length || (rev2 ? (puzzle.givens?.length || SO2_WORDS) : puzzle.rows || SO_ROWS);
   if (rev2) {
     const actions = decodeStrikeout2(answer ?? "");
-    if (!words.length) return count(Math.max(0, ...actions.map((a) => a.word)), total, "words");
+    // Without the words, the words played past (each one before the word in play is behind the player).
+    if (!words.length) return count(Math.max(0, ...actions.map((a) => a.word)), total, "words passed", { one: "word passed" });
     return count(replayStrikeout2(words, puzzle.givens ?? [], actions, () => true, so2RulesFor(puzzle)).solvedWords, total, "words");
   }
   const actions = decodeStrikeout(answer ?? "");
-  if (!words.length) return count(new Set(actions.flatMap((a) => (a.kind === "solve" ? [a.row] : []))).size, total, "words");
+  if (!words.length) return count(new Set(actions.flatMap((a) => (a.kind === "solve" ? [a.row] : []))).size, total, "words tried", { one: "word tried" });
   const state = replayStrikeout(words, actions, () => true);
   return count(state.revealed.filter((r) => r.every(Boolean)).length, total, "words");
 }
