@@ -63,6 +63,11 @@ import { replaySample } from "./d5-ladder-lib";
 import { D5_LEVELS_LEGACY, stableExtra, type D5LegacyCase } from "./d5-levels-legacy-record";
 import { NORMAL_PLAY_LEGACY, playDigest, type NormalPlayRun } from "./d5-normal-play-legacy-record";
 import { BURST_DEAL_FILE, BURST_DEAL_LEVELS, burstDealSource, burstWitnessLog, checkBurstWitnesses, proveBurstWitness, readBurstWitnesses } from "./burst-level-deal";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for burstRev 14, whose deals and play burstRev 15 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name burstRev 15.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("burstPreOvercharge", true);
+}
 
 let checks = 0;
 const failures: string[] = [];

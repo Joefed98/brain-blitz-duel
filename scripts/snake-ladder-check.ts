@@ -49,13 +49,18 @@ import { dealSection, finish, ladderSection, legacyBotSection, legacySection, ok
 import { closestSwipes, SNAKE_ORACLE_GAP } from "./snake-oracle";
 import { SNAKE_DEAL_PLAN } from "./snake-level-deal";
 import { SNAKE_LADDER_LEGACY } from "./snake-ladder-legacy-record";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for snakeRev 16, whose deals and play snakeRev 17 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name snakeRev 17.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("snakePreOvercharge", true);
+}
 
 const started = performance.now();
 
 legacySection(SNAKE_LADDER_LEGACY);
 await legacyBotSection(SNAKE_LADDER_LEGACY);
 stampSection("snake", "snakeRev", SNAKE_REV_LADDER, SNAKE_REV_GRACE, "snakePreLadder");
-ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER, `LIVE_BANDS lists snakeRev ${SNAKE_REV_LADDER} (${LIVE_BANDS.snake.rev})`);
+ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER + 1, `LIVE_BANDS lists snakeRev ${SNAKE_REV_LADDER + 1}, snakeRev ${SNAKE_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.snake.rev})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 registrySection("snake", SNAKE_LEVELS_V16);
 dealSection(SNAKE_DEAL_PLAN, (w) => {
   const gap = closestSwipes(w.events as ArcadeInputEvent[]);

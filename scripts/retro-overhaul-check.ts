@@ -39,6 +39,9 @@
  *   bun scripts/retro-overhaul-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
 import { bot as beatBot } from "./arcade-skill-bands/bots/beat";
@@ -283,12 +286,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Rooms deal burstRev 13 (bigger atoms, its own section below); burstRev 12's rules stay proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_SMALL && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 14 (burstRev 13 one below it, then 12)");
+  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 14 (burstRev 13 one below it, then 12)");
   pinPreRetro(true);
   ok((generatePuzzle("burst") as any).burstRev === BURST_REV_AIM, "burst: preRetro deals burstRev 11");
   pinPreRetro(false);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok(LIVE_BANDS.burst.rev === BURST_REV_SMALL && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 14; burstRev 12 keeps burstRev 11's play");
+  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 14; burstRev 12 keeps burstRev 11's play");
   ok(/down to 0 at three times that/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.burst)), "burst: the help says the bonus runs out at three times the quick time");
   ok(burstGameFor(BURST_REV_WIDE).runTicks <= 120 * TICKS_PER_SECOND, "burst: the run is at most 120 s");
   const q = 200;
@@ -380,11 +383,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Rooms deal snakeRev 15 (stage 3: 14's rocks in three sizes with the first crash forgiven; Changed with Joe's approval, 15 Nov
   // 2026, routine consequence of the Retro overhaul); snakeRev 13's wrap and 14's rocks stay proved here on their own stamps.
-  ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LADDER && SNAKE_REV_LADDER === SNAKE_REV_GRACE + 1 && SNAKE_REV_GRACE === SNAKE_REV_SIZES + 1 && SNAKE_REV_SIZES === SNAKE_REV_WRAP + 1 && SNAKE_REV_WRAP === SNAKE_REV_12 + 1, "snake: rooms deal snakeRev 15 (snakeRev 14 and 13 below it)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && SNAKE_REV_LADDER === SNAKE_REV_GRACE + 1 && SNAKE_REV_GRACE === SNAKE_REV_SIZES + 1 && SNAKE_REV_SIZES === SNAKE_REV_WRAP + 1 && SNAKE_REV_WRAP === SNAKE_REV_12 + 1, "snake: rooms deal snakeRev 15 (snakeRev 14 and 13 below it)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
   pinPreRetro(true);
   ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_12, "snake: preRetro deals snakeRev 12");
   pinPreRetro(false);
-  ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE, "snake: the help reads snakeRev 15, on snakeRev 13's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE, "snake: the help reads snakeRev 15, on snakeRev 13's core line"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
   ok(/edges wrap/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)) && !/Hit a wall/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.snake)), "snake: the help says the edges wrap, not that a wall ends the run");
   const g12 = snakeGameFor(SNAKE_REV_12);
   const g13 = snakeGameFor(SNAKE_REV_WRAP);
@@ -632,11 +635,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal wavRev 15 (wavRev 14 with larger hit cells) since stage 3; 14 stays proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation): rooms deal wavRev 16.
-  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_CHARGE + 2 && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 16 (wavRev 14 two below it)");
+  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 16 (wavRev 14 two below it)");
   pinPreRetro(true);
   ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_KEEP, "wavefront: preRetro deals wavRev 13");
   pinPreRetro(false);
-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_CHARGE + 2, "wavefront: the help reads wavRev 16"); // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
+  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, "wavefront: the help reads wavRev 17"); /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
   ok(/heavy blast/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront)), "wavefront: the intro and help teach the charged shot");
   const g13 = wavefrontGameFor(WAV_REV_KEEP);
   const g14 = wavefrontGameFor(WAV_REV_CHARGE);

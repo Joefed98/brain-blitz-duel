@@ -49,6 +49,11 @@ import { BLOCKFALL_LEVEL_DEAL_SIZE, blockfallLevelProof } from "./blockfall-leve
 import { hashSeed } from "./blockfall-deal";
 import { replaySample } from "./d5-ladder-lib";
 import { dealAt } from "./level-tune";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for blockfallRev 2 (Normal) and 3 (the levels), whose deals and play blockfallRev 4 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name blockfallRev 4.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("blockfallPreOvercharge", true);
+}
 
 console.error = () => {};
 const FULL = process.env.CHECKS_FULL === "1";
@@ -106,7 +111,7 @@ section("2. The stamp and the pin");
     pinBlockfallPreLevels(was);
   }
   ok("blockfallPreLevels" in DEAL_PINS, "DEAL_PINS lists blockfallPreLevels");
-  ok(LIVE_BANDS.blockfall.rev === 2 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=2"), "Normal's stamp is still blockfallRev 2 (LIVE_BANDS, practice stamps)");
+  ok(LIVE_BANDS.blockfall.rev === 4 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=4"), "Normal's stamp is blockfallRev 4, blockfallRev 2's play with Overcharge (LIVE_BANDS, practice stamps)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 }
 
 section("3. The levels as dealt");

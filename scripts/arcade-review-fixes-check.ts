@@ -222,9 +222,12 @@ check(!/W\/S the power/.test(read("src/puzzles/minigolf.tsx")), "Crazy Golf: the
     // Blockzone's blockfallRev 2 is a new game on the old id (no hold, no pads), so its list is exactly the dealt stamp too.
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): stage 3's Spacewalk crossRev 13 (lighter traffic) and Wavefront wavRev 15 (larger hit cells) change
     // the play too, so theirs are exactly the dealt stamp as well.
-    const want = game === "burst" || game === "blockfall" || game === "cross" || game === "wavefront" ? [rev] : [(rev ?? 0) - 1, rev];
+    // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): Fission's burstRev 15 and Wavefront's wavRev 17 keep the play of the stamp before, so theirs are the dealt
+    // stamp and the one before; Blockzone's blockfallRev 4 keeps blockfallRev 2's Normal play (3 is dealt only at the
+    // levels), so its list is 2 and 4, and 1 and 3 stay stopped.
+    const want = game === "blockfall" ? [2, rev] : game === "cross" ? [rev] : [(rev ?? 0) - 1, rev];
     check(pair.length === want.length && want.every((r, i) => pair[i] === r), `${game}: the accepted stamps are exactly ${want.join(" and ")} (${pair})`);
-    check(!demoRevAccepted(game, (rev ?? 0) - 2) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`);
+    check(!demoRevAccepted(game, game === "blockfall" ? 3 : (rev ?? 0) - 2) && !demoRevAccepted(game, game === "blockfall" ? 1 : undefined) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   }
   const src = read("src/lib/duel/introDemo.functions.ts");
   for (const [game, field] of [["wavefront", "wavRev"], ["burst", "burstRev"], ["cross", "crossRev"], ["skyline", "skylineRev"], ["rally", "rallyRev"], ["beat", "beatRev"], ["blockfall", "blockfallRev"]] as const)

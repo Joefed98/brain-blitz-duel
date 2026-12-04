@@ -27,6 +27,7 @@
  *   bun scripts/burst-small-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import "./retro-render-lib";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -127,10 +128,10 @@ section("burstRev 13 (every level) and 12 start, replay and grade exactly as rec
 section("Rooms and every level deal burstRev 14; burstPreSmall deals burstRev 13");
 {
   ok(BURST_REV_SMALL === 14 && BURST_REV_SMALL === BURST_REV_BIG + 1, "burstRev 14 is one above burstRev 13");
-  ok(generateBurst().burstRev === BURST_REV_SMALL && (generatePuzzle("burst") as any).burstRev === BURST_REV_SMALL, "rooms deal burstRev 14");
+  ok(generateBurst().burstRev === BURST_REV_OVERCHARGE && (generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   for (const level of ["easy", "hard", "expert"] as const) {
     const p = generatePuzzle("burst", { level }) as any;
-    ok(p.burstRev === BURST_REV_SMALL && p.level === level, `${level}: the level deal is burstRev 14 (${p.burstRev}, ${p.level})`);
+    ok(p.burstRev === BURST_REV_OVERCHARGE && p.level === level, `${level}: the level deal is burstRev 15 (${p.burstRev}, ${p.level})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   }
   ok("burstPreSmall" in DEAL_PINS && DEAL_PINS.burstPreSmall.texts === false && DEAL_PIN_NAMES.includes("burstPreSmall"), "DEAL_PINS holds burstPreSmall (no text rebuild)"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
   for (const level of LEVELS) {
@@ -143,18 +144,18 @@ section("Rooms and every level deal burstRev 14; burstPreSmall deals burstRev 13
       // Since 23 Nov 2026 (D5's levels folded into burstRev 14): the live deal's seed is the one its level's proved list
       // gives the room seed burstRev 13 drew (burstDealSeedV14), the rest of the deal the same.
       const list = BURST_DEAL_V14[level as "normal"];
-      ok(a === BURST_REV_SMALL && b === BURST_REV_BIG && sa === burstDealSeedV14(sb, level) && list.includes(sa) && sorted(restLive) === sorted(restPinned), `${level} deal ${n}: burstPreSmall deals burstRev 13 on the room seed, burstRev 14 that seed's proved one (${a} → ${b}, seed ${sa} / ${sb})`);
+      ok(a === BURST_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && b === BURST_REV_BIG && sa === burstDealSeedV14(sb, level) && list.includes(sa) && sorted(restLive) === sorted(restPinned), `${level} deal ${n}: burstPreSmall deals burstRev 13 on the room seed, burstRev 14 that seed's proved one (${a} → ${b}, seed ${sa} / ${sb})`);
     }
   }
   ok(withDealOptions({ pins: ["preRetro"] }, () => (generatePuzzle("burst") as any).burstRev) === BURST_REV_AIM, "preRetro still deals burstRev 11");
   ok(withDealOptions({ pins: ["preRetro", "burstPreSmall"] }, () => (generatePuzzle("burst") as any).burstRev) === BURST_REV_AIM, "preRetro wins over burstPreSmall (burstRev 11)");
   ok(activeDealPins().length === 0, "nothing left pinned");
-  ok(LIVE_BANDS.burst.rev === BURST_REV_SMALL && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 14 (burstRev 10's core line, the same strict revision); ROUND_MAX 200");
+  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 14 (burstRev 10's core line, the same strict revision); ROUND_MAX 200");
   ok((burstPuzzle.generate() as any).burstRev === BURST_REV_SMALL, "the practice definition deals burstRev 14");
   const page = readFileSync("src/puzzles/burst.tsx", "utf8");
   ok(/game=\{burstArtGameFor\(BURST_REV_SMALL\)\}/.test(page) && /worldH=\{burstWorldHFor\(BURST_REV_SMALL\)\}/.test(page), "the intro still is drawn on burstRev 14");
-  ok(JSON.stringify(SAME_PLAY_DEMO_REVS.burst) === JSON.stringify([BURST_REV_SMALL]) && demoRevAccepted("burst", BURST_REV_SMALL) && !demoRevAccepted("burst", BURST_REV_BIG), "only an intro demo recorded on burstRev 14 plays (burstRev 13's stopped)");
-  ok(/burstRev=14\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 14 (${PRACTICE_STAMPS.burst})`);
+  ok(JSON.stringify(SAME_PLAY_DEMO_REVS.burst) === JSON.stringify([BURST_REV_SMALL, BURST_REV_OVERCHARGE]) && demoRevAccepted("burst", BURST_REV_SMALL) && !demoRevAccepted("burst", BURST_REV_BIG), "only an intro demo recorded on burstRev 14 or 15 plays (burstRev 13's stopped)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/burstRev=15\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 15 (${PRACTICE_STAMPS.burst})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   ok(burstWorldHFor(BURST_REV_SMALL) === BURST_TALL_H && burstWorldHFor(BURST_REV_SMALL) === burstWorldHFor(BURST_REV_BIG), "burstRev 14 plays in burstRev 13's 390 × 650 world");
   const art14 = burstArtGameFor(BURST_REV_SMALL);
   ok(art14 !== burstArtGameFor(BURST_REV_BIG) && art14 === burstArtGameFor(BURST_REV_SMALL) && (art14.init(5) as BurstState).small === 1, "the stage's art game for burstRev 14 is its own (cached) and starts with the middle atoms");
@@ -284,7 +285,7 @@ section("The parts sum to 200; a perfect run on a real deal scores 200 through g
   // PERFECT_DEAL_SEED (found by `bun scripts/burst-small-oracle.ts --dealt`).
   const puzzle = dealAt("burst", "normal", PERFECT_DEAL);
   const seed = (puzzle as any).seed as number;
-  ok(seed === PERFECT_DEAL_SEED && (puzzle as any).burstRev === BURST_REV_SMALL, `deal ${PERFECT_DEAL} is burstRev 14 on seed ${PERFECT_DEAL_SEED} (${(puzzle as any).burstRev}, ${seed})`);
+  ok(seed === PERFECT_DEAL_SEED && (puzzle as any).burstRev === BURST_REV_OVERCHARGE /* Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */, `deal ${PERFECT_DEAL} is burstRev 15 on seed ${PERFECT_DEAL_SEED} (${(puzzle as any).burstRev}, ${seed})`);
   const { raw, state } = playBurstOracle(seed, BURST_REV_SMALL);
   const g = gradeAnswer(puzzle, raw, 0);
   const replay = replayBurstRun(seed, raw, BURST_REV_SMALL);

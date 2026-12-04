@@ -20,7 +20,7 @@ import {
   BURST_INPUT_FIRE,
   BURST_INPUT_MOVE,
   BURST_MOVE_SNAP,
-  BURST_REV_SMALL, // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14)
+  BURST_REV_OVERCHARGE, // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   BURST_V10_PARTS,
   BURST_WORLD_W,
   type BurstState,
@@ -34,7 +34,7 @@ const FP = 256;
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 12, burstRev 11
 // with kinder wave clears, so the entry and its perfect run are on burstRev 12; then burstRev 13 (bigger atoms), so they
 // are on burstRev 13. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the middle atoms, so on burstRev 14.
-const game = burstGameFor(BURST_REV_SMALL); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14)
+const game = burstGameFor(BURST_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 /** How far ahead (ticks) the oracle looks for a shot's result, and the firing delays it tries. */
 const FLIGHT = 90;
 const DELAYS = [0, 3, 6, 10, 15, 20, 28, 36];
@@ -144,7 +144,7 @@ export const PERFECT_SEED = 330123215; // Changed with Joe's approval, 23 Nov 20
 export const entry: StdEntry = {
   type: "burst",
   field: "burstRev",
-  rev: BURST_REV_SMALL, // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14)
+  rev: BURST_REV_OVERCHARGE, // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   parts: [
     { key: "core", label: "Atoms popped (every split piece counts), 140 × popped ÷ 87", max: BURST_V10_PARTS.core },
     { key: "clear", label: "Wave clears: up to 7 a wave × 5, full within the quick time, 0 at three times it (burstRev 12 to 14; twice it on 10 and 11); full at 19 of 35 on burstRev 14", max: BURST_V10_PARTS.clear }, // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14): the label (Changed with Joe's approval, 26 Nov 2026: the label's last clause.)
@@ -161,7 +161,7 @@ export const entry: StdEntry = {
       if (s.tick % BURST_CHECKPOINT_INTERVAL === 0) checkpoints.push(burstCheckpoint(s));
     }
     const raw = encodeBurstRun({ seed: PERFECT_SEED, claimedScore: game.score(state), events, endTick: state.tick, checkpoints } as never);
-    const replay = replayBurstRun(PERFECT_SEED, raw, BURST_REV_SMALL); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14)
+    const replay = replayBurstRun(PERFECT_SEED, raw, BURST_REV_OVERCHARGE); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
     const p = burstStdParts(replay.state);
     return [{ label: "an oracle run, server replay", score: replay.score, parts: { core: p.core, clear: p.clear, gold: p.gold } }];
   },
