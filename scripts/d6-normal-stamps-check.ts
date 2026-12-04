@@ -35,9 +35,9 @@ import { TILT_DEAL_V12 } from "../src/lib/duel/tiltDealV12.server";
 import { TILT_DEAL_V13 } from "../src/lib/duel/tiltDealV13.server";
 import { POOL_HUMAN_WAIT } from "./pool-bank";
 import { FC_REV, FC_REV_PAR98, freecellGameFor, freecellStdParts } from "../src/lib/arcade/cards/freecell";
-import { TP_OC_STD_SPEC, TP_REV, TP_REV_EASE, TP_STD_SPEC, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks";
+import { TP_OC_STD_SPEC, TP_REV, TP_REV_EASE, TP_STD_SPEC, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): TP_OC_STD_SPEC and TP_STD_SPEC
 import { playDealt } from "./d6-ladder-lib";
-import { PY_OC_STD_SPEC, PY_REV, PY_REV_D6, PY_SPEED_FULL_S, PY_STD_SPEC, PY_V4_SPEED_FULL_S, pyramidGameFor, pyramidStdParts } from "../src/lib/arcade/cards/pyramid";
+import { PY_OC_STD_SPEC, PY_REV, PY_REV_D6, PY_SPEED_FULL_S, PY_STD_SPEC, PY_V4_SPEED_FULL_S, pyramidGameFor, pyramidStdParts } from "../src/lib/arcade/cards/pyramid"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): PY_OC_STD_SPEC
 
 console.error = () => {};
 let checks = 0;

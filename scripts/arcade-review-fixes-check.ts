@@ -26,7 +26,7 @@ import { orbitPerfectPopText, orbitSlingPopText } from "../src/lib/arcade/orbit.
 import { MAHJONG_FX, matchupParSmashed } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { matchupGameFor, matchupParRaw, type MatchupState } from "../src/lib/arcade/matchup";
 import { mahjongGameFor, type MahjongState } from "../src/lib/arcade/mahjong";
-import { PY_INPUT_TAP, PY_INPUT_UNDO, PY_REV, PY_REV_OC, PY_RUN_TICKS, pyDeadEnd, pyramidGameFor, pyStuck, type PyState } from "../src/lib/arcade/cards/pyramid";
+import { PY_INPUT_TAP, PY_INPUT_UNDO, PY_REV, PY_REV_OC, PY_RUN_TICKS, pyDeadEnd, pyramidGameFor, pyStuck, type PyState } from "../src/lib/arcade/cards/pyramid"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): PY_REV_OC
 import { pyDeadEndLines } from "../src/lib/arcade/cards/pyramid.renderer";
 import { tpStuckLines } from "../src/lib/arcade/cards/tripeaks.renderer";
 import { bubMineBlastCells } from "../src/lib/arcade/bubble.renderer";
