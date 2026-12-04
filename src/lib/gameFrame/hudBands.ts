@@ -28,6 +28,8 @@ export interface HudBand {
   top: number;
   /** World units cut from the foot (Gemstone's goals panel; Tilt's empty table under its disc). */
   bottom?: number;
+  /** Cut with the panels hidden too (Tilt): the HUD then shows in the corner, never in the world. */
+  hidden?: true;
   /** The stamps the band was measured on: its field in the dealt puzzle and the values every level deals. */
   stamp: readonly [field: string, ...values: number[]];
 }
@@ -45,8 +47,10 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
-  // Tilt: a marble's success burst flies up to 78.6; the empty table under the disc, 190.2 from the foot.
-  tilt: { top: 75, bottom: 175, stamp: ["tiltRev", 13] },
+  // Tilt: the empty table above the disc and under it, 190.2 from the foot. The highest draw is a text pop, "GATE OPEN!"
+  // at 121.4 (130 would cut its top), less 3 units; the success burst, which flies up to 78.8, is held inside the
+  // visible table (arcadeFx inset). Cut with the panels hidden too.
+  tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.
   mahjong: { top: 39, stamp: ["mahjongRev", 2, 3] },
 };
@@ -54,10 +58,11 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
 /**
  * How much of the world is cut, in world units from its top and foot: the band, only when the screen draws the HUD
  * in the side panel (`on`: the arena, ARENA_HUD_IN_PANEL, the panels showing). The one rule ArcadeArenaSlot (the
- * cut), ArcadeCanvasStage and the arena's own-loop HUD wrapper (the effects' visible frame) all read.
+ * cut), ArcadeCanvasStage and the arena's own-loop HUD wrapper (the effects' visible frame) all read. With the panels
+ * hidden (`panelsHidden`) only a band that says `hidden` (Tilt) is still cut; every other band is cut for none.
  */
-export function hudCut(on: boolean, band: HudBand | undefined, worldH = Infinity): { top: number; bottom: number } {
-  if (!on || !band) return { top: 0, bottom: 0 };
+export function hudCut(on: boolean, band: HudBand | undefined, worldH = Infinity, panelsHidden = false): { top: number; bottom: number } {
+  if (!on || !band || (panelsHidden && !band.hidden)) return { top: 0, bottom: 0 };
   return { top: Math.min(band.top, worldH / 3), bottom: Math.min(band.bottom ?? 0, worldH / 3) };
 }
 

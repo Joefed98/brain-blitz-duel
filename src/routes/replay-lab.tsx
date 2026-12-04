@@ -242,7 +242,7 @@ function ReplayLab() {
         autoSeconds={8}
         finalRound={false}
         continueState={continueState}
-        highlight={<RoundHighlightView round={round} players={players} />}
+        highlight={<RoundHighlightView round={round} players={players} broadcast />}
       />
     </PhoneShell>
   );

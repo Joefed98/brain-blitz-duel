@@ -461,6 +461,10 @@
     max-width: 640px;
     max-height: none;
   }
+  /* Tilt's column (3 Dec 2026): its world is as tall as the screen allows, so 640 px would cap the disc. */
+  [data-layout="desktop"][data-arcade-play][data-desktop-mode="tall"][data-desktop-column] > [data-shell-column="game"] {
+    max-width: 960px;
+  }
   [data-layout="desktop"][data-arcade-play][data-desktop-mode="rotate"] > [data-shell-column="game"] {
     max-width: 1000px;
     max-height: none;
