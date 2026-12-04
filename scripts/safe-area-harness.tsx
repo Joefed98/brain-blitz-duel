@@ -436,6 +436,11 @@ async function aroundBoardFn() {
   const page = boards()?.around;
   return page ? { ok: true, page } : { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
 }
+/** Stage 7 (PR 2): the Daily board opened on you (window.__harnessBoards.dailyAround); absent, refused, so it opens on the top 100. */
+async function dailyAroundBoardFn({ data }: { data: { day?: string } }) {
+  const page = boards()?.dailyAround;
+  return page ? { ok: true, page: { ...page, day: data.day ?? page.day } } : { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
+}
 async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
   const b = boards();
   if (!b) return { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
@@ -532,6 +537,7 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   friendLinkFn,
   ratingBoardFn,
   aroundBoardFn,
+  dailyAroundBoardFn,
   dailyTopBoardFn,
   boardVisibilityFn,
   checkUsernameFn,

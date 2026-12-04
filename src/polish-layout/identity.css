@@ -454,6 +454,12 @@ button.cz-gem {
   width: 22px;
   height: 22px;
 }
+/* On a tight row the name comes first: badges (last first), then the tier emblem, dropped by CardStrip's fit take no room. */
+.pcard-strip .pcard-strip-badges[hidden],
+.pcard-strip .pcard-strip-badges img[hidden],
+.pcard-strip .pcard-strip-tier[hidden] {
+  display: none;
+}
 
 /* ------------------------------------------------------------------ the mini card (lists) */
 .pcard.pcard-mini {

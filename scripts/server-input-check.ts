@@ -478,6 +478,13 @@ const SPECS: Spec[] = [
     good: { kind: "puzzle", day: "2026-11-01", scope: "top100" },
     fields: { kind: "text", day: "text", scope: "text" },
   },
+  // Stage 7 PR 2 (3 Dec 2026): the Daily board opened on you.
+  {
+    file: LB,
+    name: "dailyAroundBoardFn",
+    good: { kind: "puzzle", day: "2026-11-01" },
+    fields: { kind: "text", day: "text" },
+  },
   { file: LB, name: "setBoardVisibilityFn", good: { show: null }, fields: { show: "soft" }, as: "account" },
   /* batch 4: rated */
   { file: RA, name: "ratedQueueJoinFn", good: { format: "bo3", choice: "mixed" }, fields: { format: "text", choice: "text" } },

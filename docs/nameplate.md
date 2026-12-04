@@ -59,7 +59,10 @@ const [open, openRow, close] = useNameplateSheet<Row>();
 
 - `NameplateStrip({ player, label? })` draws the name area only:
   - **card:** the card art as a band, the frame, the avatar, the name in its name colour, W3a's tier emblem (the
-    Top 500's own emblem for `top500`) and up to three badges;
+    Top 500's own emblem for `top500`) and up to three badges. On a tight row the name comes first (Joe, 4 Dec
+    2026): the badges stay inside the strip and drop, last first, then the tier emblem, while the name is cut short or
+    the row runs past the strip (`useStripBadgeFit` in `PlayerCard.tsx`, measured before paint and on a width change;
+    dropped pieces are only `hidden`, so `data-card-badges` still names every badge);
   - **plain:** the colour and initial, then the name;
   - **hidden:** a plain neutral disc (no initial or colour) and "Hidden player" or "Deleted player". It ignores any
     name it might have been given.
