@@ -27,6 +27,8 @@ const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
+import { RaceLanes } from "@/components/results/RaceLanes";
+import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { RevealBreakdown } from "./RevealBreakdown";
 import { RetroRunSummary } from "./RetroRunSummary";
@@ -357,7 +359,9 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // down to ARC_FIT_MIN; its number shrinks with it (--arc-size). Practice, the run view and an opened breakdown keep
   // the full arc (their column scrolls by design). A resize starts again from the full size.
   const fullArc = practice ? ARC_FULL_PRACTICE : ARC_FULL_ROOM;
-  const fitArc = !practice && view === "room" && !open;
+  // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
+  // space left and scroll inside their own box instead, so the arc never gives way for them.
+  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
   const [arcSize, setArcSize] = useState(fullArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -380,11 +384,20 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const chart = (
     <>
       {!practice ? (
-        <div data-chart-panel className="flex w-full flex-1 flex-col px-2.5 py-2.5">
+        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM ? " min-h-0" : ""}`}>
+          {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
+          {players.length >= RACE_LANES_FROM ? (
+            <RaceLanes
+              players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
+              type={puzzle.type}
+              best={roomBest}
+            />
+          ) : (
           <ArcadeScoreChart
             players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
             type={puzzle.type}
           />
+          )}
         </div>
       ) : null}
     </>

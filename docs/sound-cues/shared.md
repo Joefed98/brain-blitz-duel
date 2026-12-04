@@ -57,3 +57,12 @@ for the top tier only, the puzzle reveal's opening beat). Silent until Joe's rec
 | `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. | 0.7 s |
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. | 0.9 s |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. | 1.2 s |
+
+## Race lanes (stage 4 PR 4.8, 3 Dec 2026)
+
+The reveal's race lanes (`src/components/results/RaceLanes.tsx`, rooms of 3 or more): the dots run in together and
+settle, mine last. Silent until Joe's recording (`url: null`).
+
+| Cue | Trigger | Length |
+|---|---|---|
+| `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. | 0.4 s |

@@ -29,6 +29,7 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { CHART_MARGIN, chartLabels, chartPoint, chartRow, chartRows } from "../src/lib/duel/arcadeChart";
+import { RACE_LANES_FROM, laneX } from "../src/lib/duel/raceLanes";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import type { PuzzleData } from "../src/lib/duel/types";
 
@@ -242,7 +243,8 @@ try {
     }).map(([n, scores]) => [n, scores.map(onScale)]),
   );
   {
-    for (const [n, scores] of Object.entries(ROOMS)) {
+    // Changed with Joe's approval, 4 Dec 2026: the snake for 2 players only (rooms of 3 or more draw race lanes, below).
+    for (const [n, scores] of Object.entries(ROOMS).filter(([n]) => Number(n) < RACE_LANES_FROM)) {
       const where = `chart, ${n} players, ${IPHONE11_APP.key}`;
       const fails: string[] = [];
       const { page, close, errors } = await open(browser, IPHONE11_APP, room("hover", hover, Number(n), "reveal", scores));
@@ -341,6 +343,49 @@ try {
       for (const f of fails) failures.push(`${where}: ${f}`);
       console.log(`${fails.length ? "FAIL" : "PASS"} ${where}${fails.length ? `: ${fails[0]}` : ""}`);
     }
+  }
+  // Changed with Joe's approval, 4 Dec 2026.
+  // Race lanes (stage 4 PR 4.8): rooms of 3 or more draw one lane a player in place order in place of the snake; each
+  // dot at its stored score on the 0–200 axis inside its lane, mine marked, no number, nothing past the screen or scrolling.
+  for (const [n, scores] of Object.entries(ROOMS).filter(([n]) => Number(n) >= RACE_LANES_FROM)) {
+    const where = `lanes, ${n} players, ${IPHONE11_APP.key}`;
+    const fails: string[] = [];
+    const { page, close, errors } = await open(browser, IPHONE11_APP, room("hover", hover, Number(n), "reveal", scores));
+    try {
+      await page.waitForSelector("[data-race-lanes]", { timeout: 60_000 });
+      await page.waitForTimeout(1500);
+      const g = await page.evaluate(() => ({
+        lanes: [...document.querySelectorAll<HTMLElement>("[data-race-lanes] [data-lane]")].map((el) => ({ slot: Number(el.dataset["lane"]), me: el.dataset["me"] !== undefined })),
+        dots: [...document.querySelectorAll<HTMLElement>("[data-race-lanes] [data-dot]")].map((el) => {
+          const r = el.getBoundingClientRect();
+          const w = el.parentElement!.getBoundingClientRect();
+          return { slot: Number(el.dataset["dot"]), cx: r.left + r.width / 2, left: w.left, width: w.width, x: r.left, right: r.right };
+        }),
+        words: document.querySelector("[data-race-lanes]")?.textContent ?? "",
+        pageScrolls: (document.scrollingElement?.scrollHeight ?? 0) > window.innerHeight + 1,
+        bottom: document.querySelector("[data-race-lanes]")?.getBoundingClientRect().bottom ?? 0,
+      }));
+      const want = scores.map((s, i) => ({ slot: i + 1, s })).sort((a, b) => b.s - a.s || a.slot - b.slot).map((e) => e.slot);
+      if (g.lanes.map((l) => l.slot).join() !== want.join()) fails.push(`lanes in order ${g.lanes.map((l) => l.slot).join()}, want ${want.join()}`);
+      if (g.lanes.filter((l) => l.me).map((l) => l.slot).join() !== "1") fails.push("my lane not marked once");
+      if (g.dots.length !== scores.length) fails.push(`${g.dots.length} dots for ${scores.length} players`);
+      for (const d of g.dots) {
+        const wantX = d.left + laneX(scores[d.slot - 1]!, CHART_MAX) * d.width;
+        if (Math.abs(d.cx - wantX) > 0.75) fails.push(`slot ${d.slot} at x ${d.cx.toFixed(1)}, want ${wantX.toFixed(1)}`);
+        if (d.x < 0 || d.right > 414) fails.push(`slot ${d.slot}'s dot off screen`);
+      }
+      if (/\d/.test(g.words)) fails.push(`the lanes show a number: "${g.words}"`);
+      if (g.pageScrolls) fails.push("the reveal page scrolls");
+      if (g.bottom > IPHONE11_APP.screenH - IPHONE11_APP.bottom) fails.push(`lanes end at ${g.bottom}, under the home bar`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/lanes-${n}p-414x896.png` });
+      if (errors.length) fails.push(`page errors: ${[...new Set(errors)].slice(0, 2).join(" | ")}`);
+    } catch (error) {
+      fails.push(String((error as Error).message ?? error).split("\n")[0]!);
+    } finally {
+      await close();
+    }
+    for (const f of fails) failures.push(`${where}: ${f}`);
+    console.log(`${fails.length ? "FAIL" : "PASS"} ${where}${fails.length ? `: ${fails[0]}` : ""}`);
   }
 } finally {
   await browser.close();
