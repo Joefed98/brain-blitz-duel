@@ -105,7 +105,8 @@ for (const a of av.AVATARS) {
   }
   const special = av.avatarMarkup({ id: a.id, colour: 2, gem: null, special: "avatar-special-edition.neon-captain-joulz" }, "sp-");
   wellFormed(special, `${a.id} as the special edition`);
-  check(special.includes("#2A0838") && !special.includes("aria-label"), `${a.id}: the special edition draws in its place`);
+  // Changed with Joe's approval, 4 Dec 2026 (stage 12 A1: the Neon Captain disc)
+  check((special.includes("#2A0838") || special.includes("/cosmetics/redrawn/se4.neon-captain.webp")) && !special.includes("aria-label"), `${a.id}: the special edition draws in its place`);
 }
 check(dressed === 32 * 2 * 7, `${dressed} dressed avatars drawn`);
 
