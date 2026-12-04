@@ -57,6 +57,15 @@ export function oneGameRefParts(source: OneGameSource): { id: string; numbers: n
 export const roomResultRef = (duelId: string, game: number, round: number): string => `${duelId}:${game}:${round}`;
 export const dailyResultRef = (roomId: string, round: number): string => `${roomId}:${round}`;
 
+/**
+ * A room round on its reveal has stopped taking answers once every player still in the room has one stored (one answer
+ * a player): the server's rule for making a challenge from it, and the phone's for showing "Challenge a friend" (where
+ * it reads `duel_players.submitted_round`). A player who left is not waited for.
+ */
+export function roundAnswersIn(players: readonly { status: string; answered: boolean }[]): boolean {
+  return players.every((p) => p.status === "left" || p.answered);
+}
+
 /** The challenge link: joulz.uk/c/<CODE>. */
 export function oneGameLink(origin: string, code: string): string {
   return `${origin.replace(/\/+$/, "")}/c/${code}`;

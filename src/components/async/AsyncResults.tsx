@@ -1,3 +1,5 @@
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import type { OneGameSource } from "@/lib/duel/oneGameChallenge";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { JoulesLine } from "@/components/pass/JoulesLine";
 import { FxCountUp } from "@/components/fx/GameFx";
@@ -41,6 +43,7 @@ export function AsyncResults({
   share,
   footer,
   onHome,
+  challengeFrom,
 }: {
   roomId: string;
   view: AsyncAttemptView;
@@ -57,6 +60,11 @@ export function AsyncResults({
   footer?: ReactNode;
   /** Home (P3, 22 Nov 2026; plan section 3.6: the Daily's results gain a way home), under the board and Share. */
   onHome?: () => void;
+  /**
+   * The Daily once its day has closed (stage 8 PR 8): a round's reveal from these results offers "Challenge a friend"
+   * from this player's own result on it (null: not offered, e.g. before the close).
+   */
+  challengeFrom?: ((round: number) => OneGameSource | null) | undefined;
 }) {
   const enter = useMomentEnter("rise");
   const [reveals, setReveals] = useState<(AsyncReveal | null | undefined)[]>(() =>
@@ -104,6 +112,10 @@ export function AsyncResults({
           heroRun={false}
           startedAt={0}
           now={now}
+          challenge={(() => {
+            const source = shown.missed ? null : (challengeFrom?.(revealing) ?? null);
+            return source ? <ChallengeAFriendButton source={source} type={shown.puzzle.type} score={shown.result.score} size={36} /> : undefined;
+          })()}
         />
         <Button
           variant="secondary"

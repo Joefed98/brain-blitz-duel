@@ -39,7 +39,7 @@ import {
   storeChallenge,
   type ChallengeRow,
 } from "./challenge.server";
-import { oneGameRefParts, type OneGameInfo, type OneGameSource } from "./oneGameChallenge";
+import { oneGameRefParts, roundAnswersIn, type OneGameInfo, type OneGameSource } from "./oneGameChallenge";
 import { isPlayable, puzzlePrepMs, puzzleTimeLimitMs } from "./registry";
 import { mergePuzzle } from "./secrets";
 import { newRoomSeed } from "./selection";
@@ -107,15 +107,20 @@ async function fromRoom(client: Db, userId: string, source: OneGameSource, nowMs
   if (!duel) return NOT_YOURS;
   const room: DuelRow = duel;
   if (gameIndexOf(room) !== game || round < 1 || round > (room.round_count || 0)) return NOT_YOURS;
-  const settled =
-    room.status === "finished" ||
-    room.current_round > round ||
-    (room.current_round === round && SETTLED_PHASES.has(room.phase));
-  if (!settled) return { ok: false, message: "Wait for the round to finish." };
   const { data: players } = await readPlayers(client, room.id, { ordered: false });
   const me = (players ?? []).find((p) => p.user_id === userId);
   if (!me) return NOT_YOURS;
   const { data: rows } = await readRoundResults(client, room.id, round);
+  // The round has stopped taking answers: past its reveal, or on its reveal once every player still in the room has a
+  // stored answer (one answer a player, so nobody is left to answer; roundAnswersIn in oneGameChallenge.ts).
+  const answered = new Set((rows ?? []).map((r) => r.player_slot));
+  const settled =
+    room.status === "finished" ||
+    room.current_round > round ||
+    (room.current_round === round &&
+      (SETTLED_PHASES.has(room.phase) ||
+        (room.phase === "reveal" && roundAnswersIn((players ?? []).map((p) => ({ status: p.status, answered: answered.has(p.player_slot) }))))));
+  if (!settled) return { ok: false, message: "Wait for the round to finish." };
   const mine = (rows ?? []).find((r) => r.player_slot === me.player_slot);
   const pub = (room.puzzles_public ?? [])[round - 1] as PuzzleData | undefined;
   if (!mine || !pub) return NOT_YOURS;

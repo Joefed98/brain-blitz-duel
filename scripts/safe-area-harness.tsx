@@ -63,6 +63,10 @@ import { setBadgesBackend } from "@/lib/badges/badgesApi";
 import { Route as BadgesRoute } from "@/routes/badges";
 import { Route as CardRoute } from "@/routes/card";
 import { Route as RoomsRoute } from "@/routes/rooms";
+// Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+import { Route as OneGameRoute } from "@/routes/c.$code";
+import { AnswerReveal } from "@/components/duel/AnswerReveal";
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 
 interface Verdict {
   isCorrect: boolean;
@@ -537,6 +541,9 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   roundReplayFn,
   challengeStatusFn,
   challengeInfoFn,
+  // Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+  oneGameInfoFn: async () => (window as unknown as { __harnessOneGame?: unknown }).__harnessOneGame ?? { found: false },
+  challengeFromResultFn: async () => ({ ok: true, code: "K7QM2X", roomId: "challenge-room", created: true }),
   createChallengeFn,
   startChallengeFn,
   challengeFromRoomFn,
@@ -833,6 +840,34 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     return <Settings />;
   },
   onboarding: () => <Onboarding onDone={() => undefined} />,
+  // Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+  // The link itself (/c/<CODE>) from window.__harnessOneGame, and a practice answer reveal with "Challenge a friend"
+  // beside Play again (H.puzzles.sudoku; a practice reveal is otherwise only reached by playing a round).
+  onegame: () => {
+    const OneGame = OneGameRoute.options.component as () => JSX.Element;
+    return <OneGame />;
+  },
+  practicereveal: () => (
+    <PhoneShell constrained gameScreen reveal gameType="sudoku">
+      <AnswerReveal
+        round={1}
+        practice
+        puzzle={H.puzzles.sudoku!}
+        answersReady
+        myAnswer={null}
+        myCorrect={false}
+        myReactionAvgMs={null}
+        myMsRemaining={0}
+        myScore={132}
+        myExtra={null}
+        startedAt={0}
+        now={0}
+        onPlayAgain={() => undefined}
+        onBack={() => undefined}
+        challenge={<ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
+      />
+    </PhoneShell>
+  ),
 };
 const Screen = ROOT_SCREENS[mode ?? ""] ?? (
   mode === "room"
