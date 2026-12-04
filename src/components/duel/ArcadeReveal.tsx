@@ -30,13 +30,13 @@ import { ArcadeScoreChart } from "./ArcadeScoreChart";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
-import { RevealBreakdown } from "./RevealBreakdown";
+import { BreakdownPlay, RevealBreakdown } from "./RevealBreakdown";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
 import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
-import { COST_LINE, PENALTY_LINE, realFullClear, statRepeatsPart, summaryText } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
@@ -198,8 +198,11 @@ export function revealSummary(lines: readonly string[], score: number | null): {
   const parts = body.map((l) => STD_PART.exec(l)).map((m) => (m ? Number(m[1]) : null));
   const standard = score !== null && parts.length >= 2 && parts.every((p) => p !== null);
   if (standard) {
-    const [core, ...features] = parts as number[];
-    const more = features.reduce((a, b) => a + b, 0);
+    const [first, ...features] = parts as number[];
+    // Overcharge's doubled points count with the bonuses (PR 4.2), as the open rows draw them on their own gold row.
+    const oc = overchargeSplit(/^[^:→]+: (.*) → -?\d+ of \d+$/.exec(body[0]!)?.[1] ?? "", first!);
+    const core = oc ? oc.base : first!;
+    const more = features.reduce((a, b) => a + b, 0) + (oc ? oc.overcharge : 0);
     // Plain words (text pass, 4 Nov 2026): the first part by its own name, the rest as bonuses.
     const label = (/^([^:→]+):/.exec(body[0]!)?.[1] ?? "main").trim().toLowerCase();
     return { summary: `${score} ${score === 1 ? "point" : "points"}, ${label} ${core} ${more < 0 ? "−" : "+"} ${more < 0 ? "penalties" : "bonuses"} ${Math.abs(more)}`, rest: [...lines] };
@@ -485,6 +488,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   );
   const views = !practice ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
+    // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
+    <BreakdownPlay.Provider value={!seq.plan || seq.landed}>
     <div ref={frameRef} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       {celebration ? <ArcadeCelebration kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
       <RevealScreen
@@ -539,5 +544,6 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         }
       />
     </div>
+    </BreakdownPlay.Provider>
   );
 }

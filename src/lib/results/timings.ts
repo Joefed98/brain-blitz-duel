@@ -44,6 +44,11 @@ export const SEQUENCE = {
     glideMs: 300,
     endMs: 1050,
   },
+  /** The breakdown's bars (PR 4.2): each fills from empty in turn once the score has landed. */
+  bars: {
+    fillMs: 320,
+    staggerMs: 110,
+  },
 } as const;
 
 /** One tier's arrival on the timeline. */
