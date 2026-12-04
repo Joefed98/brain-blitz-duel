@@ -14,7 +14,11 @@
 >   window, `withOvercharge`), overcharge-o1-check, screenshots. Its check-line and fixture consequences are in a separate
 >   draft for Joe's approval, #570 (https://github.com/Joefed98/brain-blitz-duel/pull/570; every line's before and after in
 >   its `docs/stage12/o1-check-lines.md`); with them all 62 affected checks pass.
-> - **Next:** Joe's word on #570 and his "carry on"; then O2, O3, O4. S1, S2 and S4 wait.
+> - **#570 approved (4 Dec)**, merged into #569 (head af74cfbe) and closed; #569 goes to the captain for the full suite.
+> - **O2 (4 Dec, from main 0ef76c11, main 3d8ab2d1 merged in):** draft #573 (https://github.com/Joefed98/brain-blitz-duel/pull/573):
+>   Overcharge on pinRev 10, rallyRev 15, beatRev 14, crossRev 15, overcharge-o2-check, screenshots. 165 checks pass; 26 fail
+>   only on old-stamp check lines and fixtures, which wait for Joe's word (a proposal draft like #570 if he wants it).
+> - **Next:** Joe's word on #573's check lines; then O3, O4. S1, S2 and S4 wait.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
