@@ -31,22 +31,44 @@
   --cp-tier: var(--jz-tier-lightning);
 }
 /* The wash (Joe, 4 Dec 2026: clearly visible, each tier telling at a glance): a strong radial light from the top right
-   over a band of the tier's colour down the top of the screen, behind everything (the screen's own background layer;
-   still, so it never moves with the page); no tier, no wash. About 42 % at its brightest in dark, 30 % in light. */
-[data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
+   over a band of the tier's colour, about 760 px tall from the top of the page, so it lies behind the header and the
+   standing panel. It hangs from the tab screen itself and scrolls with the page (a fixed wash would pass under every
+   caption scrolled up into it): the screen is its own stacking context, the screen's background below the wash, the
+   page above it. No tier, no wash. About 42 % at its brightest in dark, 30 % in light. */
+[data-tab-screen]:has(.cp-page[data-tier]) {
+  isolation: isolate;
+}
+[data-tab-screen]:has(.cp-page[data-tier]) > .screen-background {
+  z-index: -2;
+}
+[data-tab-screen]:has(.cp-page[data-tier])::before {
   content: "";
-  display: block;
   position: absolute;
-  inset: 0;
-  opacity: 1;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 760px;
   pointer-events: none;
   background:
     radial-gradient(140% 660px at 100% 0, color-mix(in srgb, var(--cp-tier) 42%, transparent), transparent 74%),
     linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 14%, transparent) 0, transparent 620px);
 }
-:root[data-theme="light"] [data-tab-screen]:has(.cp-page[data-tier]) > .screen-background::before {
+:root[data-theme="light"] [data-tab-screen]:has(.cp-page[data-tier])::before {
   background:
     radial-gradient(130% 560px at 100% 0, color-mix(in srgb, var(--cp-tier) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 10%, transparent) 0, transparent 560px);
+}
+/* A tablet or computer: the side column (its "Your week" and its captions) sits at the screen's top right, so the light
+   comes from over the main column instead and fades out before the side column. */
+[data-tab-screen][data-layout]:has(.cp-page[data-tier])::before {
+  background:
+    radial-gradient(60% 640px at 30% 0, color-mix(in srgb, var(--cp-tier) 42%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 14%, transparent) 0, transparent 620px);
+}
+:root[data-theme="light"] [data-tab-screen][data-layout]:has(.cp-page[data-tier])::before {
+  background:
+    radial-gradient(60% 560px at 30% 0, color-mix(in srgb, var(--cp-tier) 30%, transparent), transparent 72%),
     linear-gradient(180deg, color-mix(in srgb, var(--cp-tier) 10%, transparent) 0, transparent 560px);
 }
 /* The standing panel is lit in the tier's colour in place of the gold: a stronger light at its top right, a tint down
