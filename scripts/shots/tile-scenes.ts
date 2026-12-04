@@ -84,13 +84,22 @@ try {
   await server.close();
 }
 
-// The data file lists every image on disk (a partial run keeps the others).
+// The data file lists every image on disk (a partial run keeps the others), and the v5 tiles' spots (the small crop's centre).
+const { isV5, spotShare } = await import("./tile-scenes/v5");
 const entries = readdirSync(OUT_DIR)
   .filter((f) => f.endsWith(".webp"))
   .sort()
   .map((f) => {
     const hash = createHash("sha256").update(readFileSync(join(OUT_DIR, f))).digest("hex").slice(0, 10);
     return `  ${f.replace(/\.webp$/, "")}: "${hash}",`;
+  });
+const spots = readdirSync(OUT_DIR)
+  .filter((f) => f.endsWith(".webp") && isV5(f.replace(/\.webp$/, "")))
+  .sort()
+  .map((f) => {
+    const type = f.replace(/\.webp$/, "");
+    const [x, y] = spotShare(type);
+    return `  ${type}: [${x}, ${y}],`;
   });
 writeFileSync(
   DATA,
@@ -102,6 +111,14 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 ${entries.join("\n")}
+};
+
+/**
+ * The v5 tiles (stage 12 T1) and each one's lit spot as shares of the tile (x, y): GameIcon draws these without the
+ * coloured border, and below 100 px draws the art about 30 % larger centred there.
+ */
+export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]>> = {
+${spots.join("\n")}
 };
 `,
 );

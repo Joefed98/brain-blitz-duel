@@ -188,8 +188,8 @@ export const LOGIC_SCENES: SceneSet = {
 
   // Polypotions: three glass flasks of layered potions, one sorted and corked.
   tubes: domScene(() => (
-    <Piece x={-2} y={TUBES_Y} scale={0.55} w={300} box={{ w: 300, h: 300 }}>
-      <Tubes tubes={[[0, 1, 0, 2], [1, 1, 1, 1, 1], [2, 0, 2], [], []] as never} onTube={noop} />
+    <Piece x={0} y={TUBES_Y - 14} scale={0.62} w={168} box={{ w: 168, h: 200 }}>
+      <Tubes tubes={[[0, 1, 0, 2], [1, 1, 1, 1, 1], [2, 0, 2]] as never} onTube={noop} />
     </Piece>
   )),
 
