@@ -194,7 +194,8 @@ section("Rooms deal pinRev 6; the help, intro line, band, maximum and run length
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 8's spec since stage 3, the
   // same parts as pinRev 7's.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's pinRev 9): its own spec and line, the same five parts.
-  ok(playRevOf("pinball", live.rev) === PIN_REV_STD && live.std === PIN_STD_SPEC_V9 && PIN_STD_SPEC_V9.parts.length === PIN_STD_SPEC_V7.parts.length && PIN_STD_SPEC_V7.parts.length === PIN_STD_SPEC.parts.length && live.curve === PIN_V9_BAND_CURVE, "LIVE_BANDS lists pinRev 6 and its spec");
+  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinRev 10's spec is pinRev 9's parts with its own stamp.
+  ok(playRevOf("pinball", live.rev) === PIN_REV_STD && live.std?.rev === 10 && JSON.stringify(live.std?.parts) === JSON.stringify(PIN_STD_SPEC_V9.parts) && PIN_STD_SPEC_V9.parts.length === PIN_STD_SPEC_V7.parts.length && PIN_STD_SPEC_V7.parts.length === PIN_STD_SPEC.parts.length && live.curve === PIN_V9_BAND_CURVE, "LIVE_BANDS lists pinRev 6 and its spec");
   ok(PIN_V6_BAND_CURVE.units.join() === `0,${PIN_V6_FULL_AT}` && PIN_V6_BAND_CURVE.points.join() === "0,130", "the core's straight line to 130");
   const help = PUZZLE_INSTRUCTIONS.pinball;
   ok(help.score.includes(stdHelpLines(PIN_STD_SPEC_V9)), `the help states the parts: ${help.score}`); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9)

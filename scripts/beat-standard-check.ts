@@ -63,7 +63,7 @@ for (const run of legacy.runs) {
 /* 2. Wiring. */
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal beatRev 12, beatRev 11's play
 // with a missed note scoring 0 (retro-overhaul-check).
-ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1, "rooms deal beatRev 13 (beatRev 12's play at Normal, D5's ladder)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13)
+ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1 && BEAT_REV_STD === BEAT_REV_EASE + 1, "rooms deal beatRev 14 (beatRev 13's play with Overcharge; 13 is beatRev 12's play at Normal, D5's ladder)"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 const v10 = beatGameFor(BEAT_REV_EASE);
 const v11 = beatGameFor(BEAT_REV_STD);
 ok(v11.runTicks === BEAT_V9_RUN_TICKS && v11.inputRanges === v10.inputRanges, "beatRev 11 keeps beatRev 10's 75 s song and inputs");

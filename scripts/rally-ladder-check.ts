@@ -48,13 +48,18 @@ import { roomSeed } from "./arcade-skill-bands/games";
 import { dealSection, finish, ladderSection, legacyBotSection, legacySection, ok, pictureSection, registrySection, section, stampSection } from "./ladder-check-lib";
 import { RALLY_DEAL_PLAN } from "./rally-level-deal";
 import { RALLY_LADDER_LEGACY } from "./rally-ladder-legacy-record";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): these proofs were written for rallyRev 14, whose deals and play rallyRev 15 keeps exactly (overcharge-o2-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name rallyRev 15.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("rallyPreOvercharge", true);
+}
 
 const started = performance.now();
 
 legacySection(RALLY_LADDER_LEGACY);
 await legacyBotSection(RALLY_LADDER_LEGACY);
 stampSection("rally", "rallyRev", RALLY_REV_LADDER, RALLY_REV_LIVES, "rallyPreLadder");
-ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER} (${LIVE_BANDS.rally.rev})`);
+ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 1, `LIVE_BANDS lists rallyRev ${RALLY_REV_LADDER + 1}, rallyRev ${RALLY_REV_LADDER}'s play with Overcharge (${LIVE_BANDS.rally.rev})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 registrySection("rally", RALLY_LEVELS_V14);
 dealSection(RALLY_DEAL_PLAN);
 await ladderSection("rally");

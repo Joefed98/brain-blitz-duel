@@ -27,7 +27,8 @@ import { readFileSync } from "node:fs";
 import { createCanvas } from "@napi-rs/canvas";
 import { gunzipSync } from "node:zlib";
 import { PIN_FLIP_LEN, PIN_INPUT_FLIPPERS, PIN_REV_LADDER, PIN_REV_SAVE, PIN_REV_STD, type PinState } from "../src/lib/arcade/pinball";
-import { pinballGameForAny, pinballStdParts, pinCheckpointAny, pinFlipLenFp, pinFlipLenOf, PIN_STD_SPEC_V9, PIN_V9_BAND_CURVE, PIN_V9_COMBO_EACH, PIN_V9_FULL_AT, PIN_V9_JACKPOT_EACH, type Pin4State } from "../src/lib/arcade/pinball4";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): PIN_STD_SPEC_V10 added.
+import { pinballGameForAny, pinballStdParts, pinCheckpointAny, pinFlipLenFp, pinFlipLenOf, PIN_STD_SPEC_V9, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE, PIN_V9_COMBO_EACH, PIN_V9_FULL_AT, PIN_V9_JACKPOT_EACH, type Pin4State } from "../src/lib/arcade/pinball4";
 import { pinballArtGameForAny } from "../src/lib/arcade/pinball4.renderer";
 import { drawFlippers } from "../src/lib/arcade/pinball.renderer";
 import { stdSpecMax } from "../src/lib/arcade/arcadeStandard";
@@ -49,6 +50,11 @@ import { pinballPuzzle } from "../src/puzzles/pinball";
 import { digest, PINBALL_LADDER_LEGACY, stableExtra, type PinballLegacyRun } from "./pinball-ladder-legacy-record";
 import { checkPinballWitnesses, pinballDealSource, pinballProofLog, PIN_DEAL_FILE, PIN_DEAL_LEVELS, readPinballWitnesses } from "./pinball-level-witness";
 import { replaySample } from "./d5-ladder-lib";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): these proofs were written for pinRev 9, whose deals and play pinRev 10 keeps exactly (overcharge-o2-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name pinRev 10.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("pinballPreOvercharge", true);
+}
 
 const t0 = Date.now();
 let checks = 0;
@@ -103,19 +109,20 @@ section("Rooms and every level deal pinRev 9 from the level's proved list; pinba
   }
   ok(withDealOptions({ pins: ["preRetro"] }, () => (generatePuzzle("pinball") as any).pinRev) === PIN_REV_STD, "preRetro still deals pinRev 6");
   ok("pinballPreLadder" in DEAL_PINS && DEAL_PINS.pinballPreLadder.texts === false, "DEAL_PINS has pinballPreLadder (no text rebuild)");
-  ok(activeDealPins().length === 0, "nothing left pinned");
+  ok(activeDealPins().join() === "pinballPreOvercharge", "nothing left pinned but the Overcharge era set at the top"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   for (const seed of [7, 99, 4242, 123456]) {
     const a = withSeededRandom(seed, () => generatePuzzle("pinball", { bankSeed: seed }));
     const b = withSeededRandom(seed, () => generatePuzzle("pinball", { bankSeed: seed, level: "normal" }));
     ok(JSON.stringify(a) === JSON.stringify(b), `seed ${seed}: a Normal deal is byte for byte the deal with no level asked`);
   }
-  ok(LIVE_BANDS.pinball.rev === PIN_REV_LADDER && LIVE_BANDS.pinball.curve === PIN_V9_BAND_CURVE && LIVE_BANDS.pinball.std === PIN_STD_SPEC_V9, "LIVE_BANDS reads pinRev 9, its core line and its spec");
-  ok(standardPinball.spec === PIN_STD_SPEC_V9 && PIN_STD_SPEC_V9.rev === PIN_REV_LADDER && stdSpecMax(PIN_STD_SPEC_V9) === 200, "the standard's spec is pinRev 9's, 200 in all");
+  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinRev 10 is pinRev 9's play and parts with Overcharge (PIN_STD_SPEC_V10 is PIN_STD_SPEC_V9 with its own stamp).
+  ok(LIVE_BANDS.pinball.rev === PIN_REV_LADDER + 1 && LIVE_BANDS.pinball.curve === PIN_V9_BAND_CURVE && LIVE_BANDS.pinball.std === PIN_STD_SPEC_V10, "LIVE_BANDS reads pinRev 10, pinRev 9's core line and its spec");
+  ok(standardPinball.spec === PIN_STD_SPEC_V10 && PIN_STD_SPEC_V9.rev === PIN_REV_LADDER && PIN_STD_SPEC_V10.rev === PIN_REV_LADDER + 1 && JSON.stringify(PIN_STD_SPEC_V10.parts) === JSON.stringify(PIN_STD_SPEC_V9.parts) && stdSpecMax(PIN_STD_SPEC_V10) === 200, "the standard's spec is pinRev 10's, pinRev 9's parts, 200 in all");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.pinball);
   ok(/56,000/.test(help) && /8 for each jackpot/.test(help) && /8 for a ramp shot straight after another/.test(help), "the help states Normal's lines (56,000, 8 a jackpot, 8 a combo)");
   ok((pinballPuzzle.generate() as any).pinRev === PIN_REV_LADDER, "the practice definition deals pinRev 9");
   ok(/pinballArtGameForAny\(PIN_REV_LADDER\)/.test(readFileSync("src/puzzles/pinball.tsx", "utf8")), "the intro still is drawn on pinRev 9");
-  ok(/pinRev=9\b/.test(PRACTICE_STAMPS.pinball ?? ""), `the practice stamps name pinRev 9 (${PRACTICE_STAMPS.pinball})`);
+  ok(/pinRev=10\b/.test(PRACTICE_STAMPS.pinball ?? ""), `the practice stamps name pinRev 10 (${PRACTICE_STAMPS.pinball})`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   const art = pinballArtGameForAny(PIN_REV_LADDER);
   ok(art === pinballArtGameForAny(PIN_REV_LADDER) && art !== pinballArtGameForAny(PIN_REV_SAVE) && (art.init(5) as Pin4State).lad === 1, "the stage's art game for pinRev 9 is its own (cached) and starts with the ladder's marker");
   ok(((pinballArtGameForAny(PIN_REV_LADDER, "hard").init(5) as Pin4State).lv?.flipLen ?? 0) === PINBALL_LEVELS.hard.flipLen, "a level's art game carries its flippers");
