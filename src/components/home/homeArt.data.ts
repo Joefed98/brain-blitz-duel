@@ -2,7 +2,7 @@
 // urls: 1x, 2x and (where the source allows) 3x WebP.
 export const HOME_ART = {
   playHero: { w: 480, h: 300, alt: "The Joulz bolt on a stand with a puzzle block and a ball", urls: ["/home/playHero-1x.webp?v=29d4a3ffb8", "/home/playHero-2x.webp?v=42d4ba1487"] },
-  dailyPuzzle: { w: 200, h: 125, alt: "A board of coloured puzzle blocks", urls: ["/home/dailyPuzzle-1x.webp?v=0e0793b951", "/home/dailyPuzzle-2x.webp?v=79a2b1c3d2", "/home/dailyPuzzle-3x.webp?v=81b77c0332"] },
+  dailyPuzzle: { w: 200, h: 125, alt: "A finished jigsaw of the Joulz bolt", urls: ["/home/dailyPuzzle-1x.webp?v=912fa52148", "/home/dailyPuzzle-2x.webp?v=1d0221b7b8", "/home/dailyPuzzle-3x.webp?v=315397f585"] },
   dailyArcade: { w: 64, h: 64, alt: "An arcade joystick", urls: ["/home/dailyArcade-1x.webp?v=a5cc200dca", "/home/dailyArcade-2x.webp?v=8c91f0e7c9", "/home/dailyArcade-3x.webp?v=b421286bdd"] },
   arena: { w: 44, h: 44, alt: "Arena", urls: ["/home/arena-1x.webp?v=067b518536", "/home/arena-2x.webp?v=bbc8e9b889", "/home/arena-3x.webp?v=eea0debffa"] },
   rooms: { w: 44, h: 44, alt: "Rooms", urls: ["/home/rooms-1x.webp?v=77902e7845", "/home/rooms-2x.webp?v=8461d7647a", "/home/rooms-3x.webp?v=2d84414f1d"] },

@@ -695,6 +695,15 @@ export function withArcadeFxInset<T>(top: number, bottom: number, draw: () => T)
   }
 }
 
+/**
+ * A cut band this deep (world units; only Tilt's, 130 and 175) holds the burst's particles inside the visible table:
+ * their centres keep ARCADE_FX_BAND_PAD from the visible edge, so a particle and its stroke (up to 11.2 units round the
+ * centre, measured by hud-bands-check) never reach into the band. Shallower bands (Meteor, Breaker, Pinball, Gemstone,
+ * Mahjong) are measured against what the game draws and leave every particle where it was.
+ */
+const ARCADE_FX_HOLD_BAND = 100;
+const ARCADE_FX_BAND_PAD = 14;
+
 /** The part of the effects' clip that is on screen (the clip itself when nothing is cut). */
 function visibleFrame(spec: { height: number }, clip: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } {
   if (!visibleInset.top && !visibleInset.bottom) return clip;
@@ -1595,6 +1604,7 @@ function paint<S>(
   ctx.setLineDash?.([]);
   // With a band cut, the frame effects are clipped to the visible part, as the world's edge clips them elsewhere.
   const framed = frame !== clip;
+  const held = framed && (visibleInset.top >= ARCADE_FX_HOLD_BAND || visibleInset.bottom >= ARCADE_FX_HOLD_BAND);
   if (framed) {
     ctx.save();
     ctx.beginPath();
@@ -1702,12 +1712,15 @@ function paint<S>(
     if (age < 0) continue;
     const life = p.life / 1000;
     ctx.globalAlpha = Math.max(0, Math.min(1, 1.2 * (1 - age / life)));
+    // A deep band cut (Tilt's) holds each particle's centre inside the visible table, so the burst never reaches into
+    // the cut band; every other draw (no band, or a shallow one) is exactly as before.
+    const py = p.y + p.vy * age + 0.5 * p.gravity * age * age;
     drawParticle(
       ctx,
       theme.particle,
       p,
       p.x + p.vx * age,
-      p.y + p.vy * age + 0.5 * p.gravity * age * age,
+      held ? Math.min(frame.y + frame.h - ARCADE_FX_BAND_PAD, Math.max(frame.y + ARCADE_FX_BAND_PAD, py)) : py,
       age,
     );
   }
