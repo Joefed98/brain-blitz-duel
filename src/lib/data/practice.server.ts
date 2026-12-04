@@ -87,3 +87,21 @@ export async function insertPracticePlay(
   const { error } = await client.from("practice_plays").insert({ ...row, revision: asJson(row.revision) });
   return { data: null, error };
 }
+
+/**
+ * Whether the player has a counted practice play of `gameId` since `sinceIso` (stage 10 PR 10.1: Home's Featured
+ * card ticks once today's game of the day is played). Counted as practice progress counts: never the intro example
+ * or a run the server replay flagged.
+ */
+export async function readCountedPlaySince(client: Db, userId: string, gameId: string, sinceIso: string): Promise<Result<boolean>> {
+  const { data, error } = await client
+    .from("practice_plays")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("game_id", gameId)
+    .eq("example", false)
+    .eq("flagged", false)
+    .gte("created_at", sinceIso)
+    .limit(1);
+  return { data: !error && (data?.length ?? 0) > 0, error };
+}

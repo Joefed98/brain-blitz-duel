@@ -43,7 +43,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train: 890 theme-check and 1,130 no-wrap-check draws), back to about 30 draws a part; were 24 parts / 4 jobs and 30 / 6.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 30 parts / 5 jobs → 48 / 8 on the puzzle
   // train's combined screens (1,411 draws: about 29 a part and 176 a job, as on main before).
-  "theme-check.tsx": { parts: 48, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts on #579's merge (4 Dec 2026:
+  // 1,921 draws took part 1 to 41; 56 parts give about 34 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 56, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level

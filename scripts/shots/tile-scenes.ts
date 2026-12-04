@@ -23,7 +23,9 @@ import { chromium } from "playwright";
 import { startSafeAreaServer } from "./../safe-area-server";
 import { CHROMIUM_PATHS, THEME_SCREENS, VIEWPORTS, openThemeScreen } from "./../theme-screens";
 
-const OUT_DIR = "public/tiles";
+// TILE_V5_VARIANT=raw renders each scene whole (for reading its rows) into TILE_V5_OUT instead (no data file written).
+const VARIANT = process.env["TILE_V5_VARIANT"] ?? "";
+const OUT_DIR = VARIANT ? (process.env["TILE_V5_OUT"] ?? `.shots/tiles-${VARIANT}`) : "public/tiles";
 const DATA = "src/components/app/gameIcons/tileScenes.data.ts";
 /** WebP quality: the first that keeps the file at or under MAX_BYTES (5–15 KB is the aim). */
 const QUALITIES = [86, 80, 74, 68, 60];
@@ -59,6 +61,7 @@ try {
   try {
     // Reduced motion pins every renderer clock at 0 (retroClock and friends), so a scene is the same picture every build.
     await page.emulateMedia({ reducedMotion: "reduce" });
+    if (VARIANT) await page.evaluate((v) => ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ = v), VARIANT);
     const types = await page.evaluate(async (wanted) => {
       const mod = await import(/* @vite-ignore */ "/scripts/shots/tile-scenes/harness.tsx");
       return (mod as { mountScenes: (t: string[]) => Promise<string[]> }).mountScenes(wanted);
@@ -84,13 +87,26 @@ try {
   await server.close();
 }
 
-// The data file lists every image on disk (a partial run keeps the others).
+if (VARIANT) {
+  console.log(`variant ${VARIANT}: wrote ${Object.keys(written).length} images to ${OUT_DIR}`);
+  process.exit(errors.length ? 1 : 0);
+}
+// The data file lists every image on disk (a partial run keeps the others), and the v5 tiles' spots (the small crop's centre).
+const { isV5, spotShare } = await import("./tile-scenes/v5");
 const entries = readdirSync(OUT_DIR)
   .filter((f) => f.endsWith(".webp"))
   .sort()
   .map((f) => {
     const hash = createHash("sha256").update(readFileSync(join(OUT_DIR, f))).digest("hex").slice(0, 10);
     return `  ${f.replace(/\.webp$/, "")}: "${hash}",`;
+  });
+const spots = readdirSync(OUT_DIR)
+  .filter((f) => f.endsWith(".webp") && isV5(f.replace(/\.webp$/, "")))
+  .sort()
+  .map((f) => {
+    const type = f.replace(/\.webp$/, "");
+    const [x, y] = spotShare(type);
+    return `  ${type}: [${x}, ${y}],`;
   });
 writeFileSync(
   DATA,
@@ -102,6 +118,14 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 ${entries.join("\n")}
+};
+
+/**
+ * The v5 tiles (stage 12 T1) and each one's lit spot as shares of the tile (x, y): GameIcon draws these without the
+ * coloured border, and below 100 px draws the art about 30 % larger centred there.
+ */
+export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]>> = {
+${spots.join("\n")}
 };
 `,
 );
