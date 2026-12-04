@@ -21,7 +21,7 @@ ROWS = [
     ("pyramid", "bot", "Thirteen: the clear held, the dealt table"),
     ("pyramid", "weak", "Thirteen: n / 28 REMOVED at the buzzer"),
     ("tilt", "bot", "Tilt: three mazes on the reveal"),
-    ("bubble", "weak", "Coral Pop: 78 bubbles left"),
+    ("bubble", "weak", "Coral Pop: % of the reef agrees with bubbles cleared"),
 ]
 SCALE = 0.45
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
