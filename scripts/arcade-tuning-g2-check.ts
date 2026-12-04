@@ -546,7 +546,7 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
   ok(
     /data\.type === "beat" && demo\?\.puzzle\.type === "beat" && !demoRevAccepted\("beat", demo\.puzzle\.beatRev\)\) return null/.test(src) &&
       // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): 13 plays 12 exactly at Normal, so the list is 12 and 13.
-      // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): 14 plays 13 with Overcharge, so the list is 12, 13 and 14.
+      // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): 14 plays 13 with Overcharge, so the list is 12, 13 and 14.
       [...SAME_PLAY_DEMO_REVS.beat].sort((a, b) => a - b).join() === [BEAT_REV_STD + 1, BEAT_REV_STD + 2, BEAT_REV_STD + 3].join(),
     "Tempo's demo plays only on beatRev 12, 13 and 14 (14 plays 13 with Overcharge; 13 plays 12 exactly at Normal since D5's ladder; beatRev 11, 10, 9 and 6 before them)",
   );

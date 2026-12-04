@@ -39,7 +39,7 @@ import { stableExtra, type D5LegacyCase } from "./d5-levels-legacy-record";
 import { CROSS_DEAL_FILE, CROSS_DEAL_LEVELS, checkCrossWitnesses, crossDealSource, proofEventsAt, proveCrossWitness, readCrossWitnesses } from "./cross-level-deal";
 import { CROSS_REV14_LEGACY } from "./cross-rev14-legacy-record";
 import { roomSeed } from "./arcade-skill-bands/games";
-// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): these proofs were written for crossRev 13 (Normal) and crossRev 14 (the levels), whose deals and play crossRev 15 keeps exactly (overcharge-o2-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name crossRev 15.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): these proofs were written for crossRev 13 (Normal) and crossRev 14 (the levels), whose deals and play crossRev 15 keeps exactly (overcharge-o2-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name crossRev 15.
 {
   const { setDealPin } = await import("../src/lib/duel/dealEra");
   setDealPin("crossPreOvercharge", true);
@@ -91,7 +91,7 @@ section("2. The stamp");
   const was = pinPreRetro(true);
   ok(deal("hard", 11).crossRev === CROSS_REV_KEEP && deal(null, 11).crossRev === CROSS_REV_KEEP, "preRetro pinned: every level deals crossRev 12");
   pinPreRetro(was);
-  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2, "LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2, "LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   for (const level of CROSS_DEAL_LEVELS) {
     ok(CROSS_LEVEL_DEALS[level].length >= 60, `${level}: ${CROSS_LEVEL_DEALS[level].length} proved seeds (at least 60)`);
     const list = CROSS_LEVEL_DEALS[level];

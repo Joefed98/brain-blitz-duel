@@ -177,7 +177,7 @@ function scriptedRun(seed: number, waits: readonly number[]): ArcadeInputEvent[]
 {
   // The scoring audit (Nov 2026): rooms deal crossRev 12, crossRev 11's play and parts (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 (crossRev 12's rules on lighter traffic) since stage 3.
-  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15 is crossRev 13's Normal play with Overcharge.
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15 is crossRev 13's Normal play with Overcharge.
   ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026)");
   ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 4 && LIVE_BANDS.cross.curve === CROSS_V11_BAND_CURVE, "LIVE_BANDS deals crossRev 15 on crossRev 11's core line");
   ok(bandPoints(CROSS_V11_BAND_CURVE, 0) === 0 && bandPoints(CROSS_V11_BAND_CURVE, CROSS_V11_CORE_FULL) === CROSS_V11_CORE_MAX && bandPoints(CROSS_V11_BAND_CURVE, 38) === 75, "the core line: 0 → 0, 38 → 75, 76 → 150");

@@ -178,7 +178,7 @@ tasks.push({
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): matchupPreOvercharge, 86.
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): skylinePreOvercharge, 87.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakePreOvercharge, blockfallPreOvercharge, hoverPreOvercharge, burstPreOvercharge, wavPreOvercharge, 92.
-    // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
     ok(names.size === 96, `96 era switches (${names.size})`);
   },
 });

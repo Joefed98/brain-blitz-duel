@@ -116,12 +116,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 /* ============================ Tempo beatRev 12 ============================ */
 {
   // 1. Wiring.
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 14, beatRev 13's play with Overcharge"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 14, beatRev 13's play with Overcharge"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_STD, "beat: preRetro deals beatRev 11");
   pinPreRetro(false);
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1, "beat: unpinned again, rooms deal beatRev 14"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 1 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 1 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_STD_SPEC_V13.parts), "beat: the help and the reveal read beatRev 14's spec, beatRev 13's parts"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 1, "beat: unpinned again, rooms deal beatRev 14"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 1 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 1 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts) === JSON.stringify(BEAT_STD_SPEC_V13.parts), "beat: the help and the reveal read beatRev 14's spec, beatRev 13's parts"); // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(/missed note scores nothing/.test(BEAT_STD_SPEC_V12.parts[0]!.how), "beat: the help says a missed note scores nothing");
   ok(playRevOf("beat", BEAT_REV_FLOOR) === playRevOf("beat", BEAT_REV_STD), "beat: playRevOf maps beatRev 12 to beatRev 11's play");
   const g11 = beatGameFor(BEAT_REV_STD);
@@ -198,11 +198,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   const g12 = rallyGameFor(RALLY_REV_STD);
   const g13 = rallyGameFor(RALLY_REV_LIVES);
-  ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_LADDER + 1 && RALLY_REV_LADDER === RALLY_REV_LIVES + 1 && RALLY_REV_LIVES === RALLY_REV_STD + 1, "rally: rooms deal rallyRev 15, rallyRev 14's play with Overcharge"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_LADDER + 1 && RALLY_REV_LADDER === RALLY_REV_LIVES + 1 && RALLY_REV_LIVES === RALLY_REV_STD + 1, "rally: rooms deal rallyRev 15, rallyRev 14's play with Overcharge"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_STD, "rally: preRetro deals rallyRev 12");
   pinPreRetro(false);
-  ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 1 && LIVE_BANDS.rally.std?.rev === RALLY_REV_LADDER + 1 && ARCADE_STANDARD.rally.spec === LIVE_BANDS.rally.std && JSON.stringify(LIVE_BANDS.rally.std?.parts) === JSON.stringify(RALLY_STD_SPEC_V14.parts), "rally: the help and the reveal read rallyRev 15's spec, rallyRev 14's parts"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 1 && LIVE_BANDS.rally.std?.rev === RALLY_REV_LADDER + 1 && ARCADE_STANDARD.rally.spec === LIVE_BANDS.rally.std && JSON.stringify(LIVE_BANDS.rally.std?.parts) === JSON.stringify(RALLY_STD_SPEC_V14.parts), "rally: the help and the reveal read rallyRev 15's spec, rallyRev 14's parts"); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(ARCADE_STANDARD.rally.specFor?.(RALLY_REV_STD)?.parts.length === 3 && ARCADE_STANDARD.rally.specFor?.(RALLY_REV_LIVES)?.parts.length === 4, "rally: a rallyRev 12 round keeps its three part names");
   ok(g13.runTicks <= 120 * TICKS_PER_SECOND, "rally: the run is at most 120 s");
   ok(RALLY_V13_LIVES >= 2, "rally: Normal has a life to spare");
@@ -334,11 +334,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal pinRev 8 (pinRev 7's play, the outlane saves counted) since stage 3.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's pinRev 9): this line and the help's below.
-  ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_JOULZ + 3 && PIN_REV_JOULZ === PIN_REV_STD + 1, "pinball: rooms deal pinRev 10 (pinRev 7 three below it)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_JOULZ + 3 && PIN_REV_JOULZ === PIN_REV_STD + 1, "pinball: rooms deal pinRev 10 (pinRev 7 three below it)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_STD, "pinball: preRetro deals pinRev 6");
   pinPreRetro(false);
-  ok(LIVE_BANDS.pinball.rev === PIN_REV_JOULZ + 3 && ARCADE_STANDARD.pinball.spec?.rev === PIN_REV_JOULZ + 3 && playRevOf("pinball", PIN_REV_JOULZ + 3) === playRevOf("pinball", PIN_REV_STD), "pinball: the help reads pinRev 10, pinRev 6's play"); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.pinball.rev === PIN_REV_JOULZ + 3 && ARCADE_STANDARD.pinball.spec?.rev === PIN_REV_JOULZ + 3 && playRevOf("pinball", PIN_REV_JOULZ + 3) === playRevOf("pinball", PIN_REV_STD), "pinball: the help reads pinRev 10, pinRev 6's play"); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(pinballGameForAny(PIN_REV_JOULZ).runTicks <= 120 * TICKS_PER_SECOND, "pinball: the run is at most 120 s");
   const spec = GAME_BY_TYPE.get("pinball" as never)!;
   const play = (rev: number, seed: number, events: any[]) => {

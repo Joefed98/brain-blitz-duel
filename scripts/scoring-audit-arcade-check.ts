@@ -53,7 +53,7 @@ pinPreRetro(true);
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): stage 3 deals Wavefront wavRev 15
 // and Spacewalk crossRev 13 (one above the stamps named here).
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16 and burstRev 14): Wavefront two above, Fission burstRev 14.
-const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
+const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
 
 let checks = 0;
 const failures: string[] = [];
