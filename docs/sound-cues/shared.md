@@ -66,3 +66,12 @@ settle, mine last. Silent until Joe's recording (`url: null`).
 | Cue | Trigger | Length |
 |---|---|---|
 | `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. | 0.4 s |
+
+## The Daily grid (stage 8 PR 11, 4 Dec 2026)
+
+The Daily's results grid (`src/components/async/DailyGrid.tsx`): each tile's bar charges to its score in turn. Silent
+until Joe's recording (`url: null`).
+
+| Cue | Trigger | Length |
+|---|---|---|
+| `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. | 0.5 s |
