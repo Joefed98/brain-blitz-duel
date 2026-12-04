@@ -3080,6 +3080,14 @@ outside the repo.
   `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
   Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
   ticking up arrive with 4.2.
+- **Overcharge on the header's round line** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points ·
+  6s" stands in gold (`--jz-gold-ink`) on the header's round line under the game's name (`HeaderLine`, `.game-frame-line-oc`), no
+  longer in the score's sub-line (the computer's panel keeps its sub-line; the score's line still glows). In a room's arcade round
+  the race strip keeps its width but is hidden for the whole window, its dots held where they were (`useOverchargeHold` in
+  `RaceStrip.tsx`, on the header and the panel alike); when it ends the strip comes back and the dots glide to their new places
+  over `RACE_RETURN_MS` (600 ms), with reduced motion in place. Practice and the Daily (no strip): the text alone on the line. The
+  header stays 52 px. header-overcharge-check (~2 s, happy-dom); shots `bun scripts/shots/oc-header-shots.ts`
+  (`screenshots/overcharge-header-dec-2026/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

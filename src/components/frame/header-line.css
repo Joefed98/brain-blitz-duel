@@ -124,3 +124,29 @@
   width: 44px;
   height: 8px;
 }
+
+/* Overcharge on the round line (Joe, 4 Dec 2026): the slot is the strip's place (one width in every state); during the window the
+   strip is hidden in it, keeping its width, and "Double points · 6s" stands there in gold, Overcharge's own gold (the score's
+   sub-line's). In Practice and the Daily the text alone sits on the line. */
+.game-frame-line-slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 18px;
+}
+.game-frame-line-oc {
+  position: absolute;
+  inset: 0 auto 0 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--jz-font);
+  font-size: 11px;
+  font-weight: var(--jz-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--jz-gold-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
