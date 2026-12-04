@@ -13,6 +13,7 @@ import {
   laneOrder,
   laneX,
   lanesBlockHeight,
+  LANE_MIN,
 } from "@/lib/duel/raceLanes";
 import { prefersReducedMotion } from "@/lib/motion";
 import { playCueSlot } from "@/lib/sound";
@@ -59,19 +60,21 @@ export function RaceLanes({
   const max = roundMaxFor(type);
   const lanes = useMemo(() => laneOrder(players, max), [players, max]);
   const n = lanes.length;
+  // The block's own box takes the room the reveal gives it (flex), never less than every lane at LANE_MIN; the lanes
+  // are sized to fit inside it, so they never feed back into the reveal's height (the snake chart's rule).
   const box = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0);
   useLayoutEffect(() => {
-    const parent = box.current?.parentElement;
-    if (!parent) return;
-    const measure = () => setAvail(parent.clientHeight);
+    const node = box.current;
+    if (!node) return;
+    const measure = () => setAvail(node.clientHeight);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
-    ro.observe(parent);
+    ro.observe(node);
     return () => ro.disconnect();
   }, []);
-  const lh = laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, 28));
+  const lh = laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, LANE_MIN));
   const nameW = laneNameWidth(n);
   const looks = new Map(players.map((p) => [p.slot, p.look]));
   const myLane = lanes.find((l) => l.isMe) ?? null;
@@ -84,10 +87,17 @@ export function RaceLanes({
     if (!root || !animate || ran.current || prefersReducedMotion() || typeof root.animate !== "function") return;
     ran.current = true;
     const anims: Animation[] = [];
-    root.querySelectorAll<HTMLElement>("[data-lane-runner]").forEach((runner) => {
-      const me = runner.dataset["me"] === "1";
-      const to = runner.style.transform;
-      anims.push(runner.animate([{ transform: "translateX(0)" }, { transform: to }], { duration: me ? LANE_MINE_MS : LANE_RUN_MS, easing: EASE, fill: "backwards" }));
+    root.querySelectorAll<HTMLElement>("[data-dot]").forEach((dot) => {
+      const me = dot.dataset["me"] !== undefined;
+      const runway = dot.parentElement;
+      const from = runway ? Number(dot.dataset["x"] ?? 0) * runway.clientWidth : 0;
+      anims.push(
+        dot.animate([{ transform: `translate(calc(-50% - ${from.toFixed(1)}px), -50%)` }, { transform: "translate(-50%, -50%)" }], {
+          duration: me ? LANE_MINE_MS : LANE_RUN_MS,
+          easing: EASE,
+          fill: "backwards",
+        }),
+      );
     });
     root.querySelectorAll<HTMLElement>("[data-lane-spark]").forEach((spark) => {
       anims.push(spark.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(0.9)", offset: 0.25 }, { opacity: 0, transform: "scale(1.2)" }], { duration: 300, delay: LANE_RUN_MS, easing: "ease-out", fill: "both" }));
@@ -107,12 +117,13 @@ export function RaceLanes({
     "--lane-right": `${RIGHT}px`,
     "--lane-h": `${lh}px`,
     "--lane-top": `${LANE_TOP}px`,
-    height: `${lanesBlockHeight(n, lh)}px`,
+    minHeight: `${lanesBlockHeight(n, LANE_MIN)}px`,
   } as CSSProperties;
   // Others first, mine drawn last (on top).
   const drawOrder = [...lanes.filter((l) => !l.isMe), ...lanes.filter((l) => l.isMe)];
   return (
     <div ref={box} data-race-lanes={n} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
+      <div className="race-lanes-block" style={{ height: `${lanesBlockHeight(n, lh)}px` }}>
       {LANE_GUIDES.map((g) => (
         <span key={g.at} data-lane-guide={g.kind} className="race-guide" style={{ "--at": String(g.at / 200) } as CSSProperties}>
           {g.kind === "star" ? (
@@ -142,26 +153,27 @@ export function RaceLanes({
         l.x === null ? null : (
           <span key={l.slot} className="race-runway" style={{ "--row": String(l.index) } as CSSProperties}>
             <span
-              data-lane-runner=""
-              data-me={l.isMe ? "1" : "0"}
-              className="race-runner"
-              style={{ transform: `translateX(${(l.x * 100).toFixed(3)}%)` }}
+              data-dot={l.slot}
+              data-x={l.x.toFixed(4)}
+              data-me={l.isMe ? "" : undefined}
+              data-lead={l.lead ? "" : undefined}
+              className="race-dot"
+              style={{ left: `${(l.x * 100).toFixed(3)}%`, "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}
             >
-              <span data-dot={l.slot} data-me={l.isMe ? "" : undefined} data-lead={l.lead ? "" : undefined} className="race-dot" style={{ "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}>
-                {l.lead ? (
-                  <svg data-lane-spark className="race-spark" width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true">
-                    {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
-                      const k = (a * Math.PI) / 180;
-                      return <line key={a} x1={9 * Math.cos(k)} y1={9 * Math.sin(k)} x2={15 * Math.cos(k)} y2={15 * Math.sin(k)} />;
-                    })}
-                  </svg>
-                ) : null}
-                {l.isMe ? <span data-lane-ring className="race-ring" /> : null}
-              </span>
+              {l.lead ? (
+                <svg data-lane-spark className="race-spark" width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true">
+                  {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+                    const k = (a * Math.PI) / 180;
+                    return <line key={a} x1={9 * Math.cos(k)} y1={9 * Math.sin(k)} x2={15 * Math.cos(k)} y2={15 * Math.sin(k)} />;
+                  })}
+                </svg>
+              ) : null}
+              {l.isMe ? <span data-lane-ring className="race-ring" /> : null}
             </span>
           </span>
         ),
       )}
+      </div>
     </div>
   );
 }

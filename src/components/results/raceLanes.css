@@ -2,12 +2,18 @@
    the text is white and every line and dot has a thin dark edge (the snake's rule, reveal-palette-check). Mine is gold
    (gold means you). Positions only: no number anywhere. */
 .race-lanes {
-  position: relative;
+  display: flex;
   width: 100%;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
   font-family: var(--jz-font);
   --lane-track: calc(100% - var(--lane-name) - var(--lane-gap) - var(--lane-right));
   --lane-edge: color-mix(in srgb, var(--screen-edge) 60%, transparent);
+}
+.race-lanes-block {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
 }
 /* The guides run down through every lane at their place on 0–200. */
 .race-guide {
@@ -96,7 +102,8 @@
   transform: translateY(-50%);
   border-left: 1.5px dashed var(--jz-cyan);
 }
-/* A runner spans the track; its own width is the track's, so translateX(x %) puts the dot at x on the axis. */
+/* The runway spans the track; a dot sits at its x there (left: x %), and the run-in moves it from the start by
+   transform alone, measured in px (Web Animations), so nothing ever reaches past the track. */
 .race-runway {
   position: absolute;
   left: calc(var(--lane-name) + var(--lane-gap));
@@ -105,13 +112,8 @@
   height: var(--lane-h);
   pointer-events: none;
 }
-.race-runner {
-  position: absolute;
-  inset: 0;
-}
 .race-dot {
   position: absolute;
-  left: 0;
   top: 50%;
   width: min(12px, calc(var(--lane-h) - 6px));
   height: min(12px, calc(var(--lane-h) - 6px));
