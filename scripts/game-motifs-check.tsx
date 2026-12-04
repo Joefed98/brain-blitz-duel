@@ -4,13 +4,13 @@
  *     and the SVGs are fills only (every part a <path d>, no stroke or transform).
  *  2. Every active game (main's catalogue less RETIRED_TYPES) has a motif and a family; no motif is for a retired or unknown id.
  *  3. Every motif, drawn with Path2D at 24 px, stays inside 1–23 px, covers a solid share of its box, still shows at 16 px, and
- *     no two motifs are near copies of each other (their 24 px masks overlap less than 85 %).
+ *     no two motifs are near copies of each other (their 24 px masks overlap less than 85 %, their 16 px coverage under 75 %).
  *  4. The colours: --jz-motif-<family> is the family colour on dark (each at least 3 : 1 on --jz-bg), a deeper ink on light
  *     pages at least 3 : 1 on the light page (#F3F4F8) and on white, and game screens take the bright colour back.
  *  5. GameMotif: decorative, its family colour, the size asked for, one {__html} object per motif (CLAUDE.md working rule 6),
  *     nothing for a game without a motif.
- *  6. The ten placements draw it (score bug, round title, intro, reveal header, standings, round results, game page, share
- *     card, the Daily strip, Home's featured game).
+ *  6. The nine placements draw it (score bug, round title, intro, reveal header, standings, round results, game page, the
+ *     Daily strip, Home's featured game); the share card keeps each game's tile picture.
  *
  *   bun scripts/game-motifs-check.tsx
  */
@@ -68,7 +68,7 @@ const perFamily = new Map<string, number>();
 for (const type of active) perFamily.set(motifFamily(type)!, (perFamily.get(motifFamily(type)!) ?? 0) + 1);
 for (const family of MOTIF_FAMILIES) check((perFamily.get(family) ?? 0) > 0, `the ${family} family has a game`);
 
-// 3. The drawings, rasterised with Path2D (what the share card does).
+// 3. The drawings, rasterised with Path2D.
 function mask(key: string, px: number): Uint8Array {
   const cv = createCanvas(px, px);
   const c = cv.getContext("2d");
@@ -117,6 +117,32 @@ for (let i = 0; i < keys.length; i++)
       either += a[k]! | b[k]!;
     }
     check(both / either < 0.85, `${keys[i]} and ${keys[j]}: near copies (${Math.round((100 * both) / either)} % overlap)`);
+  }
+// At 16 px too (Joe, 4 Dec 2026: none may look like another at 16 px; Double Take and Matchmaker overlapped 88 % there):
+// each motif's anti-aliased 16 px coverage shares under 75 % with every other's.
+function soft16(key: string): Float32Array {
+  const cv = createCanvas(16, 16);
+  const c = cv.getContext("2d");
+  c.scale(16 / 24, 16 / 24);
+  c.fillStyle = "#fff";
+  for (const [d, evenOdd] of MOTIF_PARTS[key as keyof typeof MOTIF_PARTS]) c.fill(new NapiPath2D(d), evenOdd ? "evenodd" : "nonzero");
+  const data = c.getImageData(0, 0, 16, 16).data;
+  const out = new Float32Array(256);
+  for (let i = 0; i < 256; i++) out[i] = data[i * 4 + 3]! / 255;
+  return out;
+}
+const soft = new Map(keys.map((key) => [key, soft16(key)] as const));
+for (let i = 0; i < keys.length; i++)
+  for (let j = i + 1; j < keys.length; j++) {
+    const a = soft.get(keys[i]!)!;
+    const b = soft.get(keys[j]!)!;
+    let low = 0;
+    let high = 0;
+    for (let k = 0; k < 256; k++) {
+      low += Math.min(a[k]!, b[k]!);
+      high += Math.max(a[k]!, b[k]!);
+    }
+    check(low / high < 0.75, `${keys[i]} and ${keys[j]}: alike at 16 px (${Math.round((100 * low) / high)} % shared)`);
   }
 
 // 4. The colours (tokens.css).
@@ -167,7 +193,7 @@ const a = GameMotif({ type: "tilt" }) as { props: { dangerouslySetInnerHTML: obj
 const b = GameMotif({ type: "tilt" }) as { props: { dangerouslySetInnerHTML: object } };
 check(a.props.dangerouslySetInnerHTML === b.props.dangerouslySetInnerHTML, "one {__html} object per motif (no rewrite on each render)");
 
-// 6. The ten placements.
+// 6. The nine placements (the share card keeps each game's tile picture).
 const PLACEMENTS: [string, string, RegExp][] = [
   ["score bug", "src/components/frame/FrameLabel.tsx", /<GameMotif[^>]*data-frame-motif/],
   ["round title", "src/components/duel/RoundTitle.tsx", /<GameMotif[^>]*data-round-title-motif/],
@@ -177,7 +203,6 @@ const PLACEMENTS: [string, string, RegExp][] = [
   ["round results (table)", "src/components/duel/RoundResultsTable.tsx", /<GameMotif[^>]*data-round-motif/],
   ["round results (two players)", "src/components/duel/RoundResult.tsx", /<GameMotif[^>]*data-round-motif/],
   ["game page", "src/components/games/GamePage.tsx", /<GameMotif[^>]*data-game-page-motif/],
-  ["share card", "src/lib/share/resultCard.ts", /MOTIF_PARTS[\s\S]*new Path2D\(d\)/],
   ["the Daily strip", "src/components/async/AsyncResults.tsx", /<GameMotif[^>]*data-daily-motif/],
   ["Home's featured game", "src/components/home/PlayerBanner.tsx", /<GameMotif[^>]*data-hp-motif/],
 ];
@@ -188,7 +213,7 @@ for (const [, file] of PLACEMENTS) {
   for (const m of readFileSync(file, "utf8").matchAll(/<GameMotif[^>]*size=\{(\d+)\}/g)) check(Number(m[1]) <= 20, `${file}: a ${m[1]} px motif stays within its line`);
 }
 
-console.log(`game-motifs-check: ${keys.length} motifs, ${MOTIF_FAMILIES.length} families, ${PLACEMENTS.length} placements; ${assertions} assertions.`);
+console.log(`game-motifs-check: ${keys.length} motifs, ${MOTIF_FAMILIES.length} families, ${PLACEMENTS.length} placement checks; ${assertions} assertions.`);
 if (failures) {
   console.log(`FAIL game-motifs-check: ${failures} failure(s)`);
   process.exit(1);

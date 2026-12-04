@@ -3084,9 +3084,9 @@ outside the repo.
   `docs/design/game-motifs/README.md`, plan `docs/stage12-game-identity/` on `claude/trusting-turing-fbuu3a`): one solid
   motif for every active game (set B, 24 grid, fills only: `docs/design/game-motifs/motifs.py` → `svg/` → `bun
   scripts/game-motifs-build.ts` → `src/design/game-motifs/motifs.data.ts`), drawn by `GameMotif` (`@/design/components`)
-  in `--jz-motif-<family>` (the family colour on dark and on game screens, a deeper ink on light pages), in ten places
-  (score bug, round title, intro, reveal header, standings, round results, game page, share card, the Daily results'
-  round list, Home's featured game), none growing a box. `GAME_IDENTITY` (`src/lib/gameIdentity/`, data in
+  in `--jz-motif-<family>` (the family colour on dark and on game screens, a deeper ink on light pages), in nine places
+  (score bug, round title, intro, reveal header, standings, round results, game page, the Daily results'
+  round list, Home's featured game), none growing a box; the share card keeps each game's tile picture. `GAME_IDENTITY` (`src/lib/gameIdentity/`, data in
   `games.data.ts`) is the one slot each family PR fills: motif, family, finish (a pointer to the existing payoff, or the
   gap), the perfect moment's name (`src/lib/words/moments.ts`), the feel line, the two silent sound slots
   (`<game>.signature`, `<game>.finish`, `url: null`, `docs/sound-cues/stage12-elevenlabs.md`), Overcharge and Joe's note.
