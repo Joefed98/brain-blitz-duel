@@ -421,17 +421,17 @@
 [data-note="ok"] {
   background: var(--jz-text-3);
 }
+/* Never cut (Joe's no-"…" rule, 4 Dec 2026): a legend too wide for one row takes a second. */
 .retro-summary-legend {
   display: flex;
-  height: 16px;
-  gap: 12px;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   color: var(--reveal-text-2, var(--jz-text-2));
   font-size: 12px;
   line-height: 16px;
-  white-space: nowrap;
 }
 .retro-summary-legend span {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;

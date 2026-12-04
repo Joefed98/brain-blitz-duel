@@ -206,15 +206,13 @@
   justify-content: space-between;
   gap: var(--jz-space-12);
 }
+/* Never cut (Joe's no-"…" rule, 4 Dec 2026): FitText shrinks it to 10 px, then two lines. */
 .fr-h2h-head h2 {
   margin: 0;
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-heading);
   letter-spacing: 0;
   text-transform: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .fr-h2h-score {
   display: flex;
