@@ -1,19 +1,30 @@
 /**
  * Home's player banner (P1, 21 Nov 2026; plan sections 2.1 and 3.3, mockups docs/polish-plan-final/direction/pages/
  * home-mixed-phone, home-mixed-unplaced-phone, home-mixed-open-phone and home-mixed-desktop): Home's one hero and its
- * one gold button, in three states of one height.
+ * one gold button, every state one height. Since stage 10 PR 10.2 (3 Dec 2026, Joe; src/lib/home/heroPriority.ts) it
+ * adapts: the first that applies of
  *
+ * - **Your room is playing** (the device's last room, playing, this device still in it): the round, the code and the
+ *   players, gold Rejoin;
+ * - **A friend's challenge** (open, not yet played, the soonest to close): who sent it and when it closes, gold Play
+ *   the challenge;
+ * - **A live event you've entered** (only where tournaments are open): LIVE, its name as the title and the time left,
+ *   gold Back to the event;
  * - **Placed** (rated play open to the player, placement done): the tier, the Joulz Rating large, the bar to the next
  *   division, "+22 this week" and gold Find a match, which starts the search. No streak or coins (the top line has
  *   them). The other two ratings (Puzzles, Arcade) are two small chips under the banner, each opening Compete.
  * - **Placement** (rated play open, not yet placed): "Play 5 placement matches to get your rating", five pips, Find a
  *   match.
- * - **Off** (rated play not on for the player: everyone but the testers today): "Play now" over the game of the day,
- *   gold Play straight to that game's round.
+ * - **Pick up where you left off**: the last game played on this device, its best, gold Play straight to its round;
+ * - **New here**: a first game (Warm up's first that isn't today's Featured game), gold Play.
  *
- * The rail's gold Play (AppRail) starts what the banner starts (useHeroPlay). The banner draws its last state from the
- * play-cards record (src/lib/playCards.ts `hero`) from the first frame and updates in place, so nothing moves; the
- * chips' slot is reserved before the first paint from the same record ("chips").
+ * The game of the day is today's three's Featured card (stage 10 PR 10.1), so the hero never shows it; "off" (Play now
+ * on the game of the day) is drawn only from an older record until the hero settles.
+ *
+ * The rail's gold Play (AppRail) starts what the banner last showed (useHeroPlay). The banner draws its last state
+ * from the play-cards record (src/lib/playCards.ts `hero`) from the first frame and updates in place once every source
+ * above the state it would show has answered (`pickHero`'s `final`), so nothing moves; the chips' slot is reserved
+ * before the first paint from the same record ("chips").
  *
  * Nothing here decides a rating or a tier: the numbers and words are W3b's status and W3a's TierView as
  * tierDisplay.ts draws them. "+N this week" is the server's: the Joulz Rating change over the rated matches finished
@@ -24,12 +35,24 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
+import { PlayerBadge } from "@/components/duel/PlayerBadge";
+import { KIND_ART, TournamentArt } from "@/components/tournaments/TournamentArt";
 import { Emblem } from "@/design/art/Art";
-import { Button, Skeleton } from "@/design/components";
-import { puzzleName } from "@/lib/duel/catalogue";
+import { Button, LiveTag, Skeleton } from "@/design/components";
+import { MiniCard, type CardLook } from "@/design/identity";
+import { useAccount } from "@/lib/account/accountApi";
+import { isPlayable, puzzleName } from "@/lib/duel/catalogue";
 import { gameOfTheDayAt } from "@/lib/duel/gameOfTheDay";
+import { recentPracticeTypes } from "@/lib/duel/practiceRecent";
 import type { PuzzleType } from "@/lib/duel/types";
+import { useFriendsOverview } from "@/lib/home/homeData";
+import { backOf, challengeOf, closesIn, eventOf, firstGameFor, leftIn, pickHero, roomOf, type HeroEvent } from "@/lib/home/heroPriority";
+import { useLastOpenRoom } from "@/lib/home/lastRoom";
+import { bestOf } from "@/lib/practice/progress";
+import { usePracticeProgress } from "@/lib/practice/useProgress";
 import { readPlayCards, writePlayCards, type CachedHero } from "@/lib/playCards";
+import type { TournamentKind } from "@/lib/tournaments/rules";
+import { tournamentsBackend } from "@/lib/tournaments/tournamentsApi";
 import type { RatedPick, RatedStatus } from "@/lib/rated/backend";
 import { useRatedStatus } from "@/lib/rated/ratedApi";
 import { pickProp, recordRatedEvent } from "@/lib/rated/ratedEvents";
@@ -73,37 +96,95 @@ export function heroOf(status: RatedStatus | null): CachedHero {
   };
 }
 
-/** How long a null status is taken as "not known yet" before the banner settles on Play now (and remembers it). */
+/** How long a source that hasn't answered (rated play's null status above all) is waited for before it counts as none. */
 const OFF_AFTER_MS = 6000;
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * The banner's state: the last drawn (the play-cards record) until rated play's status answers, then the live one,
- * remembered for the next visit. `status` is the live status (null: not open to this player, or not known yet).
- * `hero` is null only on the server's page and the first client render (the banner draws its skeleton, the same
- * height), so a device never shows a state it isn't in; the record is read before the first paint after that.
+ * A live tournament this account has entered (heroPriority's `eventOf`), from the tournaments hub: undefined until it
+ * answers, null for a guest, with tournaments not open to the player, or nothing entered.
+ */
+function useHeroEvent(account: boolean): HeroEvent | null | undefined {
+  const [event, setEvent] = useState<HeroEvent | null | undefined>(undefined);
+  useEffect(() => {
+    if (!account) return setEvent(null);
+    let live = true;
+    void (async () => {
+      const b = await tournamentsBackend();
+      if (!b) return live && setEvent(null);
+      try {
+        const hub = await b.hub();
+        if (live) setEvent(hub && hub.open ? eventOf(hub.live, Date.now()) : null);
+      } catch {
+        if (live) setEvent(null);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [account]);
+  return event;
+}
+
+/**
+ * The banner's state: the last drawn (the play-cards record) until every source above the state it would show has
+ * answered (or OFF_AFTER_MS has passed), then the live one, remembered for the next visit. `status` is rated play's
+ * live status (null: not open to this player, or not known yet). `hero` is null only on the server's page and the
+ * first client render (the banner draws its skeleton, the same height), so a device never shows a state it isn't in;
+ * the record is read before the first paint after that.
  */
 export function useHero(): { hero: CachedHero | null; status: RatedStatus | null } {
   const status = useRatedStatus();
+  const account = useAccount();
+  const accountId = account.kind === "account" ? account.userId : null;
+  const overview = useFriendsOverview(accountId);
+  const progress = usePracticeProgress();
+  const room = useLastOpenRoom();
+  const event = useHeroEvent(account.kind === "account");
   const [cached, setCached] = useState<CachedHero | null>(null);
+  const [device, setDevice] = useState<{ recent: PuzzleType[]; first: PuzzleType | null } | null>(null);
   const [mounted, setMounted] = useState(false);
   const [settledOff, setSettledOff] = useState(false);
   useBeforePaint(() => {
     setCached(readPlayCards().hero ?? null);
+    const now = Date.now();
+    setDevice({ recent: recentPracticeTypes().filter((t): t is PuzzleType => isPlayable(t)), first: firstGameFor(gameOfTheDayAt(now)) });
     setMounted(true);
   }, []);
   useEffect(() => {
-    if (status) return;
     const timer = window.setTimeout(() => setSettledOff(true), OFF_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, [status]);
+  }, []);
+  // Rated play's part (heroOf): "off" once it is known not to be open (or after the wait).
   const live = status ? heroOf(status) : settledOff ? ({ state: "off" } as CachedHero) : null;
+  const known = <T,>(value: T | null | undefined): T | null | undefined => (value === undefined && settledOff ? null : value);
+  const bests = useMemo(() => {
+    if (!progress) return undefined;
+    const out: Record<string, number> = {};
+    for (const type of Object.keys(progress.games)) {
+      const best = bestOf(progress, type);
+      if (best !== null && isPlayable(type)) out[type] = best;
+    }
+    return out;
+  }, [progress]);
+  const now = Date.now();
+  const pick = device
+    ? pickHero({
+        room: known(room.settled ? roomOf(room.open ? room.shown : null) : undefined),
+        challenge: known(account.kind === "unknown" ? undefined : !accountId ? null : overview ? challengeOf(overview.challenges, now) : undefined),
+        event: known(event),
+        rated: live === null ? undefined : live.state === "off" ? null : (live as Extract<CachedHero, { state: "placed" | "placement" }>),
+        back: known(backOf(device.recent, bests)),
+        first: device.first,
+      })
+    : null;
+  const final = pick?.final ? pick.hero : null;
   useEffect(() => {
-    if (live) writePlayCards({ hero: live });
-    // The record is written whenever the live state's shape changes.
-  }, [JSON.stringify(live)]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { hero: mounted ? (live ?? cached ?? { state: "off" }) : null, status };
+    if (final) writePlayCards({ hero: final });
+    // The record is written whenever the settled state's shape changes.
+  }, [JSON.stringify(final)]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { hero: mounted ? (final ?? cached ?? pick?.hero ?? { state: "off" }) : null, status };
 }
 
 /**
@@ -167,17 +248,48 @@ function useGameOfTheDay(): PuzzleType | null {
   return type;
 }
 
-/** What Home's hero starts, for the rail's gold Play: Find a match where rated play is open, else the game of the day. */
+/** What the hero's gold button does, for each state (the banner and the rail's gold Play share it). */
+function heroAction(router: Router, hero: CachedHero, status: RatedStatus | null, game: PuzzleType | null): void {
+  unlockAudio();
+  switch (hero.state) {
+    case "room":
+      return void router.navigate({ to: "/duel/$code", params: { code: hero.code } as never, state: { fromPlayTab: true } as never });
+    case "challenge":
+      return void router.navigate({ to: "/challenge" as never, search: { code: hero.code } as never, state: { fromPlayTab: true } as never });
+    case "event":
+      return void router.navigate({ to: "/tournament" as never, search: { id: hero.id } as never, state: { fromPlayTab: true } as never });
+    case "placed":
+    case "placement":
+      return status ? findMatch(router, status) : undefined;
+    case "back":
+    case "new":
+      return playGame(router, hero.type);
+    default:
+      return game ? playGame(router, game) : undefined;
+  }
+}
+
+/**
+ * What Home's hero starts, for the rail's gold Play: what the banner last showed (the play-cards record, read at the
+ * tap); with no record yet, Find a match where rated play is open, else a new player's first game.
+ */
 export function useHeroPlay(): () => void {
   const router = useRouter();
   const status = useRatedStatus();
-  const game = useGameOfTheDay();
   return () => {
+    const now = Date.now();
+    const recorded = readPlayCards().hero;
+    if (recorded && recorded.state !== "off") return heroAction(router, recorded, status, null);
     if (status) return findMatch(router, status);
-    const type = game ?? gameOfTheDayAt(Date.now());
-    if (type) playGame(router, type);
+    const first = firstGameFor(gameOfTheDayAt(now));
+    if (first) playGame(router, first);
   };
 }
+
+const LOOK_OF = (look: unknown): CardLook | null => {
+  const l = look as Partial<CardLook> | null | undefined;
+  return l && typeof l === "object" && l.cardArt && l.frame && l.avatar ? ({ cardArt: l.cardArt, frame: l.frame, nameColour: l.nameColour, avatar: l.avatar } as CardLook) : null;
+};
 
 /** The banner's gold button, with its one slow sheen (plan section 1.3; none under Reduce motion). */
 function HeroButton({ label, onClick, data }: { label: string; onClick: () => void; data: Record<string, string> }) {
@@ -193,7 +305,9 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
   const router = useRouter();
   const game = useGameOfTheDay();
   const week = useWeekChange(hero?.state === "placed");
-  const start = () => (status ? findMatch(router, status) : undefined);
+  const start = () => (hero ? heroAction(router, hero, status, game) : undefined);
+  const progress = usePracticeProgress();
+  const now = Date.now();
 
   if (!hero)
     return (
@@ -275,6 +389,101 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
     );
   }
 
+  if (hero.state === "room")
+    return (
+      <section aria-label="Your room is playing" className="hp-banner jz-cut-lg" data-hp-banner="room" data-hp-room={hero.code}>
+        <div className="hp-banner-top">
+          <div className="hp-banner-text">
+            <p className="hp-banner-eyebrow hp-banner-live">
+              <LiveTag />
+              <span data-ellipsis>
+                Round {hero.round} of {hero.rounds}
+              </span>
+            </p>
+            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+              Your room is playing
+            </h2>
+            <p data-ellipsis className="hp-banner-sub">
+              <span className="hp-code">{hero.code}</span>, {hero.players} {hero.players === 1 ? "player" : "players"}
+            </p>
+          </div>
+          <HomeArt name="rooms" width={64} className="hp-banner-art" />
+        </div>
+        <HeroButton label="Rejoin" onClick={start} data={{ "data-hp-hero": "room" }} />
+      </section>
+    );
+
+  if (hero.state === "challenge") {
+    const look = LOOK_OF(hero.from.look);
+    return (
+      <section aria-label="A challenge for you" className="hp-banner jz-cut-lg" data-hp-banner="challenge" data-hp-challenge={hero.code}>
+        <div className="hp-banner-top">
+          <div className="hp-banner-text">
+            <p className="hp-banner-eyebrow">Your turn</p>
+            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+              {hero.from.username} challenged you
+            </h2>
+            <p data-ellipsis className="hp-banner-sub">
+              {closesIn(hero.expiresAt, now)}
+            </p>
+          </div>
+          <span className="hp-banner-face">
+            {look ? <MiniCard look={look} size={64} /> : <PlayerBadge look={{ colour: hero.from.colour, icon: null }} name={hero.from.username} size={64} />}
+          </span>
+        </div>
+        <HeroButton label="Play the challenge" onClick={start} data={{ "data-hp-hero": "challenge" }} />
+      </section>
+    );
+  }
+
+  if (hero.state === "event")
+    return (
+      <section aria-label="Your live event" className="hp-banner jz-cut-lg" data-hp-banner="event" data-hp-event={hero.id}>
+        <div className="hp-banner-top">
+          <div className="hp-banner-text">
+            {/* LIVE stays in the eyebrow and the event's name is the title, two lines at most (Joe, 4 Dec 2026: the
+                eyebrow cut "Lunchtime Arena"). */}
+            <p className="hp-banner-eyebrow hp-banner-live">
+              <LiveTag />
+              <span data-ellipsis>You’re in</span>
+            </p>
+            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+              {hero.title}
+            </h2>
+            <p data-ellipsis className="hp-banner-sub">
+              {leftIn(hero.endsAt, now)}
+            </p>
+          </div>
+          {KIND_ART[hero.kind as TournamentKind] ? <TournamentArt name={KIND_ART[hero.kind as TournamentKind]} size={64} className="hp-banner-art" /> : null}
+        </div>
+        <HeroButton label="Back to the event" onClick={start} data={{ "data-hp-hero": "event" }} />
+      </section>
+    );
+
+  if (hero.state === "back" || hero.state === "new") {
+    const back = hero.state === "back";
+    const best = bestOf(progress, hero.type);
+    return (
+      <section aria-label={back ? "Pick up where you left off" : "Your first game"} className="hp-banner jz-cut-lg" data-hp-banner={hero.state} data-hp-game={hero.type}>
+        <div className="hp-banner-top">
+          <div className="hp-banner-text">
+            <p className="hp-banner-eyebrow">{back ? "Last played" : "New here"}</p>
+            <h2 className="hp-banner-title hp-banner-game" data-wrap-ok>
+              {puzzleName(hero.type)}
+            </h2>
+            <p data-ellipsis className="hp-banner-sub" data-hp-best={best ?? undefined}>
+              {best !== null ? `Your best ${best}` : back ? "No best yet" : "A quick first game"}
+            </p>
+          </div>
+          <span className="hp-banner-tile">
+            <GameIcon type={hero.type} size={96} />
+          </span>
+        </div>
+        <HeroButton label="Play" onClick={start} data={{ "data-hp-hero": "play" }} />
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Play now" className="hp-banner jz-cut-lg" data-hp-banner="off" data-hp-game={game ?? undefined}>
       <div className="hp-banner-top">
@@ -289,7 +498,7 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
         </div>
         <span className="hp-banner-tile">{game ? <GameIcon type={game} size={96} /> : null}</span>
       </div>
-      <HeroButton label="Play" onClick={() => (game ? playGame(router, game) : undefined)} data={{ "data-hp-hero": "play" }} />
+      <HeroButton label="Play" onClick={start} data={{ "data-hp-hero": "play" }} />
     </section>
   );
 }

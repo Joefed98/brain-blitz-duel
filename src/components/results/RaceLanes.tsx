@@ -1,0 +1,205 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+
+import { Icon } from "@/design/components";
+import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
+import { roundMaxFor } from "@/lib/duel/roundMax";
+import {
+  LANE_GUIDES,
+  LANE_MINE_MS,
+  LANE_RUN_MS,
+  LANE_TOP,
+  laneHeight,
+  laneNameWidth,
+  laneOrder,
+  laneX,
+  lanesBlockHeight,
+  LANE_MIN,
+} from "@/lib/duel/raceLanes";
+import { prefersReducedMotion } from "@/lib/motion";
+import { playCueSlot } from "@/lib/sound";
+
+import "./raceLanes.css";
+
+export interface RacePlayer {
+  slot: number;
+  name: string;
+  isMe: boolean;
+  /** The server's stored round score, used only to place the dot (never drawn); null until it lands. */
+  score: number | null;
+  look: PlayerLook | undefined;
+}
+
+/** The gap between the names and the lanes, and the lanes' right margin, px. */
+const GAP = 8;
+const RIGHT = 12;
+/** The run's ease (the app's --jz-ease). */
+const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.colour]?.hex : undefined);
+
+/**
+ * Race lanes (stage 4 PR 4.8; gallery v7 "Race lanes"): the reveal's "who's ahead" for rooms of 3 or more players. One
+ * thin lane a player in place order (raceLanes.ts) in their player colour with their name at the start, mine in gold and
+ * drawn last; lines through every lane at 150 and 190 (faint), the ★ at 175 and the flag at 200; my best as a cyan dashed
+ * tick in my lane. Positions only: no score is drawn for anyone. With `animate` the dots run in together from 0 and settle
+ * (no bounce), the leader's dot sparking as it lands and mine landing last with its own sound (`shared.lanes.land`);
+ * reduced motion, or no `animate`, draws them in place. The block takes the height its parent gives it, within the lane sizes;
+ * when every lane at the smallest size is still taller, it scrolls inside its own box, opening on my lane.
+ */
+export function RaceLanes({
+  players,
+  type,
+  best = null,
+  animate = true,
+}: {
+  players: readonly RacePlayer[];
+  type: string;
+  /** My best on this game (the room's or practice's), as a cyan dashed tick in my lane. */
+  best?: number | null;
+  animate?: boolean;
+}) {
+  const max = roundMaxFor(type);
+  const lanes = useMemo(() => laneOrder(players, max), [players, max]);
+  const n = lanes.length;
+  // The block's own box takes the room the reveal gives it (flex); the lanes are sized to fit inside it, so they never
+  // feed back into the reveal's height (the snake chart's rule).
+  const box = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(0);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const measure = () => setAvail(node.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
+  const lh = laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, LANE_MIN));
+  // When every lane at LANE_MIN is taller than the box, the box scrolls (never the reveal, never smaller lanes) and
+  // opens with my lane in view, a lane above it where there is one.
+  const scrolls = avail > 0 && lanesBlockHeight(n, lh) > avail + 0.5;
+  const myIndex = lanes.find((l) => l.isMe)?.index ?? -1;
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node || !scrolls || myIndex < 0) return;
+    node.scrollTop = Math.max(0, LANE_TOP + (myIndex - 1) * lh);
+    setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 1);
+  }, [scrolls, myIndex, lh]);
+  const [atEnd, setAtEnd] = useState(false);
+  const onScroll = () => {
+    const node = box.current;
+    if (node) setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 1);
+  };
+  const nameW = laneNameWidth(n);
+  const looks = new Map(players.map((p) => [p.slot, p.look]));
+  const myLane = lanes.find((l) => l.isMe) ?? null;
+
+  // The run in (Web Animations, never a CSS keyframe that ends hidden): each runner from 0 to its place, the leader's
+  // spark and my ring as they land, and my landing's sound. Nothing runs under reduced motion or without `animate`.
+  const ran = useRef(false);
+  useEffect(() => {
+    const root = box.current;
+    if (!root || !animate || ran.current || prefersReducedMotion() || typeof root.animate !== "function") return;
+    ran.current = true;
+    const anims: Animation[] = [];
+    root.querySelectorAll<HTMLElement>("[data-dot]").forEach((dot) => {
+      const me = dot.dataset["me"] !== undefined;
+      const runway = dot.parentElement;
+      const from = runway ? Number(dot.dataset["x"] ?? 0) * runway.clientWidth : 0;
+      anims.push(
+        dot.animate([{ transform: `translate(calc(-50% - ${from.toFixed(1)}px), -50%)` }, { transform: "translate(-50%, -50%)" }], {
+          duration: me ? LANE_MINE_MS : LANE_RUN_MS,
+          easing: EASE,
+          fill: "backwards",
+        }),
+      );
+    });
+    root.querySelectorAll<HTMLElement>("[data-lane-spark]").forEach((spark) => {
+      anims.push(spark.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(0.9)", offset: 0.25 }, { opacity: 0, transform: "scale(1.2)" }], { duration: 300, delay: LANE_RUN_MS, easing: "ease-out", fill: "both" }));
+    });
+    const ring = root.querySelector<HTMLElement>("[data-lane-ring]");
+    if (ring) anims.push(ring.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.8)" }], { duration: 360, delay: LANE_MINE_MS, easing: "ease-out", fill: "both" }));
+    const sound = myLane && myLane.x !== null ? window.setTimeout(() => playCueSlot("shared.lanes.land"), LANE_MINE_MS) : 0;
+    return () => {
+      window.clearTimeout(sound);
+      for (const a of anims) a.cancel();
+    };
+  }, [animate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const style = {
+    "--lane-name": `${nameW}px`,
+    "--lane-gap": `${GAP}px`,
+    "--lane-right": `${RIGHT}px`,
+    "--lane-h": `${lh}px`,
+    "--lane-top": `${LANE_TOP}px`,
+  } as CSSProperties;
+  // Others first, mine drawn last (on top).
+  const drawOrder = [...lanes.filter((l) => !l.isMe), ...lanes.filter((l) => l.isMe)];
+  return (
+    <div ref={box} data-race-lanes={n} data-lanes-scroll={scrolls ? (atEnd ? "end" : "") : undefined} onScroll={scrolls ? onScroll : undefined} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
+      <div className="race-lanes-block" style={{ height: `${lanesBlockHeight(n, lh)}px` }}>
+      {LANE_GUIDES.map((g) => (
+        <span key={g.at} data-lane-guide={g.kind} className="race-guide" style={{ "--at": String(g.at / 200) } as CSSProperties}>
+          {g.kind === "star" ? (
+            <span className="race-guide-label" aria-hidden="true">
+              <Icon name="star" size={18} />
+            </span>
+          ) : g.kind === "flag" ? (
+            <span className="race-guide-label" aria-hidden="true">
+              <svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true">
+                <path d="M2 1v12" className="race-flag-pole" />
+                <path d="M2.5 1.5h9l-2 3 2 3h-9z" className="race-flag-cloth" />
+              </svg>
+            </span>
+          ) : null}
+        </span>
+      ))}
+      {lanes.map((l) => (
+        <div key={l.slot} data-lane={l.slot} data-me={l.isMe ? "" : undefined} className="race-lane" style={{ "--row": String(l.index), "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}>
+          <span className="race-name">{l.isMe ? "You" : l.name}</span>
+          <span className="race-track">
+            <span className="race-line" />
+            {l.isMe && best !== null ? <span data-lane-best className="race-best" style={{ "--at": String(laneX(best, max)) } as CSSProperties} /> : null}
+          </span>
+        </div>
+      ))}
+      {drawOrder.map((l) =>
+        l.x === null ? null : (
+          <span key={l.slot} className="race-runway" style={{ "--row": String(l.index) } as CSSProperties}>
+            <span
+              data-dot={l.slot}
+              data-x={l.x.toFixed(4)}
+              data-me={l.isMe ? "" : undefined}
+              data-lead={l.lead ? "" : undefined}
+              className="race-dot"
+              style={{ left: `${(l.x * 100).toFixed(3)}%`, "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}
+            >
+              {l.lead ? (
+                <svg data-lane-spark className="race-spark" width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true">
+                  {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+                    const k = (a * Math.PI) / 180;
+                    return <line key={a} x1={9 * Math.cos(k)} y1={9 * Math.sin(k)} x2={15 * Math.cos(k)} y2={15 * Math.sin(k)} />;
+                  })}
+                </svg>
+              ) : null}
+              {l.isMe ? <span data-lane-ring className="race-ring" /> : null}
+            </span>
+          </span>
+        ),
+      )}
+      </div>
+    </div>
+  );
+}
+
+/** For screen readers: the order, never a score ("Sam leads; you are 3rd of 6"). */
+function raceLabel(lanes: readonly { isMe: boolean; name: string; x: number | null; index: number; score: number | null }[]): string {
+  const placed = lanes.filter((l) => l.x !== null);
+  const lead = placed[0];
+  const me = placed.find((l) => l.isMe);
+  const place = me ? placed.filter((l) => (l.score ?? 0) > (me.score ?? 0)).length + 1 : null;
+  const ord = (k: number) => `${k}${k % 10 === 1 && k % 100 !== 11 ? "st" : k % 10 === 2 && k % 100 !== 12 ? "nd" : k % 10 === 3 && k % 100 !== 13 ? "rd" : "th"}`;
+  const head = lead ? (lead.isMe ? "You lead" : `${lead.name} leads`) : "Who’s ahead";
+  return place && !(lead && lead.isMe) ? `${head}; you are ${ord(place)} of ${lanes.length}` : `${head}, ${lanes.length} players`;
+}

@@ -534,6 +534,12 @@ if (BROWSER) {
                 markers: markers.length,
                 you: !!document.querySelector("[data-chart-you]"),
                 hidden: document.querySelector("[data-chart-hidden]")?.getAttribute("data-chart-hidden") ?? null,
+                // Race lanes (stage 4 PR 4.8): one lane each, mine among them, inside the chart panel.
+                // Changed with Joe's approval, 4 Dec 2026.
+                lanes: document.querySelectorAll("[data-race-lanes] [data-lane]").length,
+                myLane: !!document.querySelector("[data-race-lanes] [data-lane][data-me]"),
+                lanesBottom: document.querySelector("[data-race-lanes]")?.getBoundingClientRect().bottom ?? null,
+                laneDigits: /\d/.test(document.querySelector("[data-race-lanes]")?.textContent ?? ""),
                 // Every text in the chart but its scale labels: never a digit (no score is shown).
                 digits: [...document.querySelectorAll("[data-arcade-chart] :is(p, span):not([data-chart-label])")].map((e) => e.textContent ?? "").filter((t) => /\d/.test(t)),
                 // One breakdown row a stored part line (3 Nov 2026: rows in plain words, each keeping its stored line).
@@ -545,13 +551,14 @@ if (BROWSER) {
               };
             });
             check(r.lines === 4, `${where}: ${r.lines} part lines drawn, want the fixture's 4`);
-            check(r.markers === CHART_TOP + 1 && r.you, `${where}: ${r.markers} chart markers (you ${r.you}), want the top ${CHART_TOP} and you`);
-            check(r.hidden === "7", `${where}: hidden count ${r.hidden}, want 7`);
+            // Changed with Joe's approval, 4 Dec 2026: race lanes for all 16 in place of the snake's top 8 and you.
+            check(r.lanes === 16 && r.myLane && r.markers === 0, `${where}: ${r.lanes} race lanes (mine ${r.myLane}, ${r.markers} snake markers), want all 16 and mine`);
+            check(!r.laneDigits, `${where}: the lanes show a number`);
             check(!r.digits.length, `${where}: the chart shows a number (${r.digits.slice(0, 3).join(" | ")})`);
             check(r.panelBottom !== null && r.tilesTop !== null && r.panelBottom <= r.tilesTop + 0.5, `${where}: the chart panel (bottom ${r.panelBottom}) overlaps the parts card (top ${r.tilesTop})`);
-            check(r.bodyBottom !== null && r.panelBottom !== null && r.bodyBottom <= r.panelBottom + 0.5, `${where}: the chart (bottom ${r.bodyBottom}) runs out of its panel (bottom ${r.panelBottom})`);
+            check(r.lanesBottom !== null && r.panelBottom !== null && r.lanesBottom <= r.panelBottom + 0.5, `${where}: the lanes (bottom ${r.lanesBottom}) run out of their panel (bottom ${r.panelBottom})`);
             check(r.markersInPanel, `${where}: a chart marker outside its panel`);
-            await common(page, where, CHART_TOP + 1);
+            await common(page, where, 0); // Changed with Joe's approval, 4 Dec 2026: the lanes draw names, not badges.
           } else if (screen.name.startsWith("podium")) {
             const p = await page.evaluate(() => {
               const list = document.querySelector("[data-podium-list]");
