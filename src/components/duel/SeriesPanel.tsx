@@ -161,24 +161,21 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
           <p className="jz-series-sub tabular-nums" aria-live="off">
             {Math.ceil(left / 1000)} s to answer
           </p>
+          <Button variant="secondary" size={44} disabled={sending} onClick={() => send(() => answerSeries(roomId, false))}>
+            Not now
+          </Button>
           {error}
         </div>
       ),
       action: (
-        <div className="flex min-w-0 flex-1 gap-2">
-          <Button variant="secondary" size={52} className="shrink-0" disabled={sending} onClick={() => send(() => answerSeries(roomId, false))}>
-            Not now
-          </Button>
-          <Button
-            variant="gold"
-            size={52}
-            className="flex-1"
-            disabled={sending || (needs && !start)}
-            onClick={() => send(() => answerSeries(roomId, true, needs ? (start ?? undefined) : undefined))}
-          >
-            {busyLabel("Accept")}
-          </Button>
-        </div>
+        <Button
+          variant="gold"
+          size={52}
+          disabled={sending || (needs && !start)}
+          onClick={() => send(() => answerSeries(roomId, true, needs ? (start ?? undefined) : undefined))}
+        >
+          {busyLabel("Accept")}
+        </Button>
       ),
     };
   }
@@ -291,12 +288,12 @@ function SeriesResult({ series, input }: { series: RoomSeries; input: SeriesPane
   return (
     <div data-series-result={won ? "won" : level ? "level" : "lost"} className="jz-series-result">
       <p className="jz-series-head">{head}</p>
-      <p className="jz-series-score tabular-nums">
-        {score} against {input.themName}
-      </p>
+      <p className="jz-series-score tabular-nums">{score}</p>
+      <p className="jz-series-sub truncate">against {input.themName}</p>
       <SeriesPips pips={seriesPips(series, input.mySlot)} />
       {card ? (
         <ShareResultButton
+          label="Share best of 3"
           card={card}
           cardName={input.roomCode}
           input={{ title: `${APP_NAME} best of 3`, lines: [`I won a best of 3 against ${input.themName}, ${score}.`], link: roomShareLink(APP_URL, input.roomCode) }}

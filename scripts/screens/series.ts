@@ -4,7 +4,6 @@
  * ring, an offer to answer, a series being played (1–1, Next game) and a series won 2–1 with its card to share. Dark
  * and light at every size. Found by scripts/area-screens.ts (name order).
  */
-import { FIXED_NOW } from "../fixed-clock";
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
 type Opts = Parameters<typeof room>[2];
@@ -17,14 +16,18 @@ const final = (opts: Opts, series: ((game: number) => Record<string, unknown>) |
   return { ...r, duel: { ...r.duel, tournament_history: history, series: series ? series(game) : null } };
 };
 
+/**
+ * Times from this process's Date when the screen opens: theme-check's fixed clock is shifted, not frozen, and the page's
+ * clock is set from it, so an offer's 15 s are open when the page draws it.
+ */
 const offer = (by: number, to: number, counts: boolean | null, firstWinner: number) => (game: number) => ({
   v: 1,
   state: "offered",
   slots: [by, to],
   by,
   to,
-  at: FIXED_NOW - 5_000,
-  until: FIXED_NOW + 10_000,
+  at: Date.now() - 1_000,
+  until: Date.now() + 14_000,
   first: { game, winner: firstWinner },
   counts,
   games: [],
@@ -37,8 +40,8 @@ const active = (first: number, games: { game: number; winner: number }[]) => (ga
   slots: [1, 2],
   by: 1,
   to: 2,
-  at: FIXED_NOW - 600_000,
-  until: FIXED_NOW - 585_000,
+  at: Date.now() - 600_000,
+  until: Date.now() - 585_000,
   first: { game: game - 1 - games.length, winner: first },
   counts: true,
   games: games.map((g, i) => ({ game: game - games.length + i, winner: g.winner })),
