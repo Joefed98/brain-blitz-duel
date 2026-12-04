@@ -469,6 +469,8 @@ export const SHARDS: Record<string, string[]> = {
     "round-release-check.ts",
     // final-hold-check (4 Dec 2026, stage 3 PR 10, ~15 s, PostgreSQL): the final round's results held until the winner reveal.
     "final-hold-check.ts",
+    // tv-check (4 Dec 2026, stage 3 room TV, ~15 s, PostgreSQL): a room's TV code and its read-only view.
+    "tv-check.tsx",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
     // live-channel-check (30 Nov 2026, stage 3 PR 1): the live channels' topics, packet, budget and channel wrapper, and
