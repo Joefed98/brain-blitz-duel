@@ -518,3 +518,46 @@
 .jz-scene-col[data-tall] :is(.jz-scene-place, .jz-scene-row-total) {
   font-size: 20px;
 }
+
+/* ------------------------------------------------------------------ the share sheet (PR 6) */
+.jz-share-sheet-body {
+  display: flex;
+  justify-content: center;
+  padding: var(--jz-space-12) var(--jz-space-16) 0;
+  min-height: 0;
+}
+/* The card as its own preview, 4:5, at most 260 px wide (200 on a short phone). It fades up and is uncovered top to
+   bottom as the parts arrive in turn; reduced motion: a fade. */
+.jz-share-card {
+  display: block;
+  width: min(260px, 100%);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--jz-radius-sm);
+  animation: jz-share-card-in 900ms var(--jz-ease) 200ms both;
+}
+@media (max-height: 700px) {
+  .jz-share-card {
+    width: min(200px, 100%);
+  }
+}
+@keyframes jz-share-card-in {
+  from { opacity: 0; transform: translateY(14px); clip-path: inset(0 0 100% 0); }
+  35% { opacity: 1; transform: none; }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jz-share-card {
+    animation: jz-show-fade var(--jz-dur-reduced) linear both !important;
+  }
+}
+.jz-share-sheet-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-12) var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-16));
+}
+/* While the share sheet is up nothing celebrates over it (the podium's Captain and sparks wait under the sheet's scrim). */
+html:has([data-share-sheet]) [data-celebration-layer] {
+  visibility: hidden;
+}

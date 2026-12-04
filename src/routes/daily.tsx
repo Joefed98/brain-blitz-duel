@@ -339,7 +339,7 @@ function DailyScreen() {
         placeLine={topPlace?.rank ? dailyTopPlaceLine(topPlace.rank) : null}
         onBoard={openTop100}
         boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} /> : undefined}
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={status?.day ?? null} /> : undefined}
         footer={<FeedbackLink small />}
         onHome={() => void router.navigate({ to: "/" })}
       />
@@ -502,7 +502,7 @@ function DailyScreen() {
             <DailyYou
               board={board}
               lockedNote={lockedNote}
-              share={board.me ? <DailyShareButton kind={kind} total={board.me.total} /> : undefined}
+              share={board.me ? <DailyShareButton kind={kind} total={board.me.total} streak={dailyView?.streak ?? 0} day={board.day} /> : undefined}
               onTop100={openTop100}
               place={isAccount ? (topPlace ?? { rank: null, note: null }) : null}
             />
