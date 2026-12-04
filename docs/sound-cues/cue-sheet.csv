@@ -3,6 +3,7 @@ shared.tier.charged,Shared screens and effects,"The arc passes 150: Charged land
 shared.tier.supercharged,Shared screens and effects,"The arc passes 175: Supercharged lands, a step up from Charged. [shared.md]",,5–40 (per move),silent,,700,game event,shared.tier.supercharged,
 shared.tier.overload,Shared screens and effects,"The arc passes 190: Overload lands, under the held gold edge. [shared.md]",,5–40 (per move),silent,,900,game event,shared.tier.overload,
 shared.tier.lightning,Shared screens and effects,"The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. [shared.md]",,5–40 (per move),silent,,1200,game event,shared.tier.lightning,
+shared.lanes.land,Shared screens and effects,"My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. [shared.md]",,5–40 (per move),silent,,400,game event,shared.lanes.land,
 warning_5,App-wide sounds,"none: Registered for fx.onTimerWarning5, but the 5 s mark is visual only (src/lib/fx/index.ts) [core.md]",,0,silent,warning_5,130,game event,warning_5,
 room.winner,Room moments,"""And the winner is…"" starts: a slow ray wheel turns behind the line. [room.md]",,1 per room,silent,,6000,room moment,room.winner,
 music.prepare,Music: screens,Prepare to Duel: none (stopped for the voice line),,loop,silent,,6000,music,music_prepare,

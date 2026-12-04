@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 46 | 0 | 912 | 958 |
+| game event | 47 | 0 | 912 | 959 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | fail sting | 1 | 0 | 76 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 221 | 1 | 1511 | 1733 |
+| **all** | 222 | 1 | 1511 | 1734 |
 
 ## Silent and placeholder cues
 
@@ -41,6 +41,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `shared.tier.supercharged` |
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `shared.tier.overload` |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `shared.tier.lightning` |
+| `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. [shared.md] |  | 5–40 (per move) | silent | none | 400 | game event | `shared.lanes.land` |
 
 ### App-wide sounds
 

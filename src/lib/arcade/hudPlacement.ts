@@ -21,6 +21,8 @@ export interface HudItem {
   value: string;
   gold?: boolean | undefined;
   main?: boolean | undefined;
+  /** A level from 0 to 1 the panel draws as a thin bar under the row (Orbit's fuel on a turned board); the value still says it in words. */
+  bar?: number | undefined;
 }
 
 /** The current draw's items; null outside a stage's draw, so nothing is kept there. */
@@ -32,6 +34,7 @@ export function noteHud(item: HudItem): void {
   const out: HudItem = { label: item.label, value: item.value };
   if (item.gold) out.gold = true;
   if (item.main) out.main = true;
+  if (item.bar !== undefined && Number.isFinite(item.bar)) out.bar = Math.max(0, Math.min(1, item.bar));
   items.push(out);
 }
 
