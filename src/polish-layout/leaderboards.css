@@ -852,3 +852,18 @@ button.lb-yest-in {
   color: var(--jz-gold-ink);
   font-weight: var(--jz-weight-bold);
 }
+
+/* ------------------------------------------------------------------ The card band on every board row (4 Dec 2026)
+   A visible account's row shows their card band (stage 6's PlayerBand: art, frame, avatar, name colour, tier emblem)
+   across the name area; places, scores and times sit outside it on the plain row. Rows with no card keep the disc. */
+.lb-band {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.lb-slim-who[data-row-band] {
+  gap: 2px;
+}
+.lb-slim[data-me] .lb-slim-who[data-row-band] .lb-slim-gap {
+  padding-left: var(--jz-space-4);
+}

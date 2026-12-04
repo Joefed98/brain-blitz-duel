@@ -15,7 +15,7 @@ import {
   useNameplateSheet,
   type NameplatePlayer,
 } from "@/design/identity";
-import { PlayerDisc } from "@/design/identity/card";
+import { PlayerBand, PlayerDisc, cardPlayerFromNameplate } from "@/design/identity/card";
 import { titleName } from "@/lib/badges/catalogue";
 import {
   boardTime,
@@ -71,6 +71,20 @@ export function canOpenCard(row: BoardRow): boolean {
 }
 
 /**
+ * A row's player as their card band (Joe, 4 Dec 2026: every board row shows the art people choose): stage 6's
+ * PlayerBand (#600), the card art cut to the band, the frame's metal as its edge, the avatar ringed in it, the name in
+ * its name colour on a dark plate (4.5:1), never cut (it shrinks to 10 px, then takes two lines), the tier emblem at
+ * the far end; places, scores and times stay outside it. Only a visible account with a card: a row with no card (its
+ * card read failed) or a hidden or deleted player keeps the plain disc and name (`null` here). Your own row carries the
+ * band's "You" tag where the board marks you.
+ */
+export function RowBand({ row, height, you = false }: { row: BoardRow; height: number; you?: boolean }) {
+  const player = rowNameplate(row);
+  if (player.kind !== "card") return null;
+  return <PlayerBand player={cardPlayerFromNameplate(player)} label={player.name} height={height} you={you} />;
+}
+
+/**
  * One board row (mockups 01 and 02): place, then the player's nameplate strip (Joe's rule of 11 Nov 2026: the card's art,
  * avatar, frame, name colour, tier emblem and badges, in the name area only) or, with no card, the plain disc and name;
  * then the Daily's time and the value, on the plain row. A visible player's row opens their full card. A hidden player
@@ -104,7 +118,13 @@ export function BoardRowView({
         <Place rank={row.rank} shared={shared} />
       )}
       <span className="lb-who">
-        <NameplateStrip player={rowNameplate(row)} label={name} fitName />
+        {rowNameplate(row).kind === "card" ? (
+          <span className="lb-band" data-row-band="">
+            <RowBand row={row} height={44} you={row.isMe} />
+          </span>
+        ) : (
+          <NameplateStrip player={rowNameplate(row)} label={name} fitName />
+        )}
         {row.top500 ? (
           <Top500Line rank={row.top500} />
         ) : sub ? (
@@ -410,15 +430,22 @@ export function SlimRow({
   const open = onOpen && canOpenCard(row) ? () => onOpen(row) : undefined;
   const gapText = row.isMe ? [gapLine(gap), gapExtra].filter(Boolean).join(" · ") || null : null;
   const time = showTime && typeof row.timeMs === "number" ? boardTime(row.timeMs) : null;
+  const band = rowNameplate(row).kind === "card";
   const parts = (
     <>
       <SlimPlace rank={row.rank} shared={shared} />
-      <RowChip row={row} />
-      <span className="lb-slim-who">
-        <span className="lb-slim-name">
-          {/* Without markYou, your own row is marked by its gold bar alone (" (you)" stays in the label). */}
-          <FitRowName name={!markYou && row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
-        </span>
+      {band ? null : <RowChip row={row} />}
+      <span className="lb-slim-who" data-row-band={band ? "" : undefined}>
+        {band ? (
+          <span className="lb-band">
+            <RowBand row={row} height={36} you={row.isMe && markYou} />
+          </span>
+        ) : (
+          <span className="lb-slim-name">
+            {/* Without markYou, your own row is marked by its gold bar alone (" (you)" stays in the label). */}
+            <FitRowName name={!markYou && row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
+          </span>
+        )}
         {gapText ? (
           <span className="lb-slim-gap" data-board-gap>
             {gapText}
