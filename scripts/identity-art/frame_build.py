@@ -50,6 +50,23 @@ studio.GLOW_NEAR = 0.008
 studio.GLOW_FAR = 0.02
 studio.GLOW_GAIN = 1.3
 
+
+def card_clip(h, w):
+    """The card's own outline (x 0..300, y 0..112, rx 10 card units) in the render's pixels, antialiased: the frames'
+    glow is multiplied by it, so no glow draws outside the card's outer edge (Joe, 4 Dec 2026)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    k, ux, uy = 4, w / (W + 2 * M), h / (H + 2 * M)
+    big = Image.new("L", (w * k, h * k), 0)
+    ImageDraw.Draw(big).rounded_rectangle(
+        (M * ux * k, M * uy * k, (M + W) * ux * k - 1, (M + H) * uy * k - 1), radius=CARD_R * ux * k, fill=255
+    )
+    return np.asarray(big.resize((w, h), Image.LANCZOS)).astype(np.float64) / 255.0
+
+
+studio.GLOW_CLIP = card_clip
+
 MASTERS = ROOT / "docs/art/blender/frames"
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 UNPUBLISHED = {"frame.founding-supporter"}  # rendered only: its catalogue row and rule come with A4's migration
@@ -347,7 +364,7 @@ NEON = {"circuit.cyan"}  # neon proper: lit brighter than an enamel
 def pop():
     """The colour pass (Joe, 4 Dec 2026): every coloured enamel, gem and neon in the scene pushed in saturation and
     brightness (in linear light: saturation x 1.1 + 0.05, a gem's x 1.2 + 0.12; value x 1.4 + 0.02, at most 0.8), lit softly from within, and marked to
-    glow (studio.render()'s glow pass, with the frames' tight spreads). Metals (metallic) are left alone, as are
+    glow (studio.render()'s glow pass, with the frames' tight spreads, clipped to the card's outer edge). Metals (metallic) are left alone, as are
     neutral parts (black lacquer, the shadow catcher); clear diamonds take a faint cool light and glow. A material
     named for a plaque (live words drawn over it) takes the colour but neither light nor glow."""
     import colorsys
