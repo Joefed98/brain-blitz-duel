@@ -2,18 +2,15 @@
  * King of the Hill on the phone (Stage 7, PR 6, 4 Dec 2026; docs/leaderboards.md "King of the Hill"; Joe's gallery's
  * hill tile, hill page and guest result):
  *
- * - `HillKingPill`, on a Games tab tile: the week's king, one only, never "and others" (a hill nobody has climbed shows
- *   nothing): the king's avatar at 18 px with a small crown, no name (Joe, 4 Dec 2026: no name is ever cut with "…",
- *   and a 16-character name can't fit a 105 px tile), in the tile's star row after the stars (GameTile's `badge`;
- *   #607's proposal), off the game's pieces. Your own is ringed in gold; a hidden king is a plain disc.
- *   The tile's description says who it is ("King of the Hill this week: Ann_Hill").
- * - `HillPanel`, on a game's page: "King of the Hill", Expert, this week's hill deal, the rule and when it ends, the
- *   king's card, the top 5 with their times, your best, the tie-break written out once, and the play button.
+ * - `HillPanel`, at the bottom of a game's page (the only place the king shows; Joe, 4 Dec 2026: no king on the Games
+ *   tiles): "King of the Hill", Expert, this week's hill deal, the rule and when it ends, then its board: the king's
+ *   row leads it (their card band and a crown), then 2nd to 5th with their times, your best, the tie-break written out
+ *   once, and the play button.
  * - `HillRunLine`, at the top of the game's hill panel after Back from a hill run (Joe, 4 Dec 2026: never on the
  *   reveal, so nothing there can make the board smaller): counted (your place, or "You're King of the Hill"), the
  *   first try's rule, or for a guest whose run would have taken the hill "Save your progress to claim the hill".
  *
- * Names are drawn whole, shrunk to fit, never "…" (useFitName): the rows and the king's card.
+ * Names are drawn whole, shrunk to fit, never "…" (useFitName).
  *
  * Nothing here works out a king or a place: the server answers (hillsApi).
  */
@@ -21,48 +18,10 @@ import { useEffect, useState } from "react";
 
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { Button, LevelCrown, LevelMark } from "@/design/components";
-import { NameplateStrip, PlayerCard, nameplateLook } from "@/design/identity";
-import { titleName } from "@/lib/badges/catalogue";
-import { rowName } from "@/lib/leaderboards/boards";
-import { HILL_TEXT, hillEndsIn, hillTime, type HillBoardPage, type HillRow, type HillRunOutcome } from "@/lib/leaderboards/hills";
+import { HILL_TEXT, hillEndsIn, type HillBoardPage, type HillRunOutcome } from "@/lib/leaderboards/hills";
 import { hillsApi } from "@/lib/leaderboards/hillsApi";
 
-import { AroundList, CardSheet, ColumnHead, RowChip, canOpenCard, rowNameplate, useOpenCard } from "./BoardList";
-
-/** The week's kings for the Games tab: game → row, read once (empty until the server answers, or when it can't). */
-export function useHillKings(enabled = true): ReadonlyMap<string, HillRow> {
-  const [kings, setKings] = useState<ReadonlyMap<string, HillRow>>(() => new Map());
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    void hillsApi.kings().then((a) => {
-      if (live && a.ok) setKings(new Map(a.kings.map((k) => [k.game, k.row])));
-    });
-    return () => {
-      live = false;
-    };
-  }, [enabled]);
-  return kings;
-}
-
-/** A tile's king: the king's avatar with a small crown on it, in the art's top-left corner (no name: see above). */
-export function HillKingPill({ row }: { row: HillRow }) {
-  return (
-    <span className="hl-king-slot" aria-hidden="true">
-      <span className="hl-king" data-hill-king={row.isMe ? "you" : row.hidden ? "hidden" : "player"}>
-        <RowChip row={row} size={18} />
-        <span className="hl-king-crown">
-          <LevelCrown on size={9} />
-        </span>
-      </span>
-    </span>
-  );
-}
-
-/** Words for a tile's description: "King of the Hill this week: Ann_Hill" (or "you"). */
-export function hillKingWords(row: HillRow): string {
-  return `${HILL_TEXT.title} this week: ${row.isMe ? "you" : rowName(row)}`;
-}
+import { AroundList, BoardRowView, CardSheet, ColumnHead, SlimRow, sharedAt, useOpenCard } from "./BoardList";
 
 /** A game's hill this week, on its page. */
 export function HillPanel({
@@ -124,9 +83,15 @@ export function HillPanel({
         </p>
       ) : king ? (
         <>
-          <HillKingCard row={king} onOpen={openRow} />
           <ColumnHead variant="slim" />
-          <AroundList rows={page.top} gap={null} showTime fitNames label={`${HILL_TEXT.title}, top ${page.top.length}`} onOpen={openRow} />
+          <div className="lb-board" data-board-around data-time-last="">
+            <ol className="lb-rows" aria-label={`${HILL_TEXT.title}, top ${page.top.length}`}>
+              <BoardRowView row={king} shared={sharedAt(page.top, 0)} showTime timeLast sub={<HillCrownLine />} onOpen={openRow} />
+              {page.top.slice(1).map((row, i) => (
+                <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(page.top, i + 1)} gap={null} showTime fitNames onOpen={openRow} />
+              ))}
+            </ol>
+          </div>
           {meOutside ? (
             <div className="hl-yours" data-hill-yours="">
               <AroundList rows={[meOutside]} gap={null} showTime fitNames label="Your best this week" onOpen={openRow} />
@@ -147,47 +112,13 @@ export function HillPanel({
   );
 }
 
-/** The king's card (a visible king with a card), else their strip; "1st · 196 · 0:48" under it. */
-function HillKingCard({ row, onOpen }: { row: HillRow; onOpen: (row: HillRow) => void }) {
-  const name = rowName(row);
-  const caption = `1st · ${row.value.toLocaleString("en-GB")} · ${hillTime(row.timeMs)}`;
-  const card =
-    row.card && canOpenCard(row) ? (
-      <PlayerCard
-        look={nameplateLook(row.card)}
-        name={row.name!}
-        playerNumber={row.playerNumber}
-        title={titleName(row.card.title)}
-        badges={row.card.badges}
-        label={`${name}’s card`}
-        fitName
-      />
-    ) : (
-      <span className="lb-podium-plain" data-hidden-player={row.hidden ? "" : undefined}>
-        <NameplateStrip player={rowNameplate(row)} label={name} />
-      </span>
-    );
+/** Under the king's name in the board's first row: the crown and "King of the Hill". */
+function HillCrownLine() {
   return (
-    <div className="hl-king-card" data-hill-king-card="" data-hidden-player={row.hidden ? "" : undefined}>
-      {canOpenCard(row) ? (
-        <button
-          type="button"
-          className="lb-podium-card press"
-          data-names=""
-          data-skin-off=""
-          onClick={() => onOpen(row)}
-          aria-label={`King of the Hill, ${name}. Open card`}
-          data-open-card
-        >
-          {card}
-        </button>
-      ) : (
-        <div className="lb-podium-card">{card}</div>
-      )}
-      <p className="hl-king-caption" data-hill-king-caption="">
-        {caption}
-      </p>
-    </div>
+    <span className="hl-crown-line" data-hill-crown="">
+      <LevelCrown on size={14} />
+      {HILL_TEXT.title}
+    </span>
   );
 }
 
