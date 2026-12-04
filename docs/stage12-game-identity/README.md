@@ -1,6 +1,6 @@
 # Stage 12: each game's own identity, and the final art pass (plan)
 
-> **Status (3 Dec 2026, slim plan)**
+> **Status (4 Dec 2026, slim plan)**
 > - **Done:** version 1 (plan and gallery, reviewed by Joe; his 20 answers recorded in `questions.md`); the slim plan:
 >   step 1, `games.md` with what each game already has and only the gaps; step 2, `plan.md` cut to 20 PRs (all before the
 >   beta), `art-pass.md` cut to what isn't yet rendered plus the withdrawn items, this README; step 3, the gallery's plan,
@@ -8,8 +8,13 @@
 > - **S3 started (3 Dec, from main 0ef76c11):** N2 built as draft PR #564 (https://github.com/Joefed98/brain-blitz-duel/pull/564):
 >   belts drawn at the camera's x, OUT OF REACH and AT THE CROSSING in the hold, the lost rocket drifting off, the crossing
 >   marked, orbit-crash-check; display only, no stamp; every local check passed. Frames in `n2-diagnosis/` and `after/`.
-> - **Next:** Joe's review of #564 and his "carry on"; then O1 (Overcharge: Meteor, Blockzone, Hover, Fission, Wavefront).
->   S1, S2 and S4 wait.
+> - **#564 approved (4 Dec)** and handed to the captain.
+> - **O1 (4 Dec, from main 0ef76c11):** draft #569 (https://github.com/Joefed98/brain-blitz-duel/pull/569): Overcharge on
+>   snakeRev 17, blockfallRev 4, hoverRev 13, burstRev 15, wavRev 17 (each the stamp before's play exactly, one seeded 8 s
+>   window, `withOvercharge`), overcharge-o1-check, screenshots. Its check-line and fixture consequences are in a separate
+>   draft for Joe's approval, #570 (https://github.com/Joefed98/brain-blitz-duel/pull/570; every line's before and after in
+>   its `docs/stage12/o1-check-lines.md`); with them all 62 affected checks pass.
+> - **Next:** Joe's word on #570 and his "carry on"; then O2, O3, O4. S1, S2 and S4 wait.
 > - **Head:** see `git log -1 claude/trusting-turing-fbuu3a`.
 > - Plan only: no app code, no PR to main.
 
