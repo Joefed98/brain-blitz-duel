@@ -415,7 +415,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "countup") return null;
   const trays = tallyTrays(puzzle, answer);
   if (trays.some((t) => t.truth === null)) return count(trays.filter((t) => t.given !== null).length, trays.length, "trays");
-  return count(trays.filter((t) => t.exact).length, trays.length, "exact", { one: "exact" });
+  return count(trays.filter((t) => t.exact).length, trays.length, "trays exact", { one: "tray exact" });
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
