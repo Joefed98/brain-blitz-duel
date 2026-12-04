@@ -21,6 +21,8 @@ import { gameFx } from "@/lib/fx/kit";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 function clueText(clue: number[]): string {
   return clue.length ? clue.join(" ") : "0";
@@ -368,6 +370,19 @@ function Stage({
  * shows your filled squares, the wrong ones red and the picture's squares you left empty outlined. Under it, the numbers
  * behind the score: squares right, wrong and missed.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "nonogram") return null;
+  // The reveal's "Right of N"; the public half (no picture) counts the squares filled against the clues' total.
+  const filled = decodeNonoCells(answer, nonoSizeOf(puzzle), nonoCellsOf(puzzle));
+  if (puzzle.pattern?.length) {
+    const pattern = puzzle.pattern;
+    return count(filled.filter((cell) => pattern[cell]).length, pattern.filter(Boolean).length, "squares right", { one: "square right" });
+  }
+  const total = puzzle.rows.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
+  return count(filled.length, total, "squares filled", { one: "square filled" });
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "nonogram") return null;
   const pattern = puzzle.pattern ?? [];
@@ -430,4 +445,5 @@ export const nonogramPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

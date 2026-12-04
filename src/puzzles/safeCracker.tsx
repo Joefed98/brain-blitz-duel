@@ -14,6 +14,8 @@ import { soundCue, usePrevious, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
 import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import { usesStandard } from "@/lib/duel/standard/stamps";
 import "@/polish-depth-d6/depth-d6.css";
@@ -281,6 +283,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
  * dials that matched the code green and the others red; the clues marked for your last try (✓ held, ✕ broken); and
  * the numbers behind the score (tries used, best dials right, a clean crack).
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "safe") return null;
+  // The reveal's "Best dials of N"; the public half (the buzzer, no code) counts the clues the last try holds.
+  const shape = safeShapeOf(puzzle);
+  const tries = decodeSafeTries(answer, shape);
+  if (puzzle.combination?.length) {
+    const combination = puzzle.combination;
+    return count(tries.reduce((most, t) => Math.max(most, dialsCorrect(t, combination)), 0), shape.dials, "dials right", { one: "dial right" });
+  }
+  const last = tries[tries.length - 1];
+  const held = last ? puzzle.clues.length - brokenClues(puzzle.clues, last).length : 0;
+  return count(held, puzzle.clues.length, "clues met", { one: "clue met" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
   if (puzzle.type !== "safe") return null;
   const shape = safeShapeOf(puzzle);
@@ -345,4 +362,5 @@ export const safeCrackerPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

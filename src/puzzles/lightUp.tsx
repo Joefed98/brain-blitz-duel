@@ -27,6 +27,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** The live round names the squares still dark once this few are left (the Logic overhaul, 15 Nov 2026). */
 export const LIGHTUP_DARK_HINT = 6;
@@ -380,6 +382,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "lightup") return null;
+  // The reveal's "Squares lit".
+  const status = lightUpStatus(puzzle, decodeBulbs(answer, puzzle));
+  return count(status.lit.size, status.whites, "squares lit", { one: "square lit" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "lightup") return null;
   const cells = puzzle.size * lightUpHeightOf(puzzle);
@@ -425,4 +435,5 @@ export const lightUpPuzzle: PuzzleDefinition = {
   IntroExample: LightUpExample,
   Stage,
   Reveal,
+  achieved,
 };

@@ -32,6 +32,8 @@ import { logicArt } from "./logicArt";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** SVG units: one cell, and the margin round the dots. */
 const U = 100;
@@ -519,6 +521,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
 /* --------------------------------------------------------------- the reveal */
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "fences") return null;
+  // Lines on the loop (the reveal's tally); the public half (no loop) counts the numbers met.
+  const mine = decodeFences(answer, puzzle.size);
+  const myEdges = mine.flatMap((s, e) => (s === FENCES_LINE ? [e] : []));
+  if (puzzle.solution?.length) {
+    const of = new Set(puzzle.solution).size;
+    return count(fencesSolved(puzzle, answer) ? of : tallySets(myEdges, puzzle.solution, "lines").right, of, "lines right", { one: "line right" });
+  }
+  const mySet = new Set(myEdges);
+  const met = puzzle.clues.filter((c, cell) => c >= 0 && cellLineCount(puzzle.size, cell, mySet) === c).length;
+  return count(met, puzzle.clues.filter((c) => c >= 0).length, "numbers met", { one: "number met" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "fences") return null;
   const n = fencesEdgeCount(puzzle.size);
@@ -568,4 +585,5 @@ export const fencesPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
