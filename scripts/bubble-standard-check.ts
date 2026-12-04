@@ -28,6 +28,7 @@ import {
   BUB_V11_STD_SPEC,
   BUB_V12_STD_SPEC,
   BUB_REV_FAST,
+  BUB_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   type BubState,
 } from "../src/lib/arcade/bubble";
 import { stdHelp, stdHelpLines, stdLines, stdScore } from "../src/lib/arcade/arcadeStandard";
@@ -75,7 +76,7 @@ for (const seed of [1, 7, 12345, 987654321, 2_000_000_011]) {
   ok(bubCheckpoint(s).checksum !== bubCheckpoint(b).checksum, `seed ${seed}: the checksum folds the mine in`);
 }
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
-ok(generateBubble().bubbleRev === BUB_REV_FAST, `rooms deal bubbleRev ${BUB_REV_FAST}`);
+ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `rooms deal bubbleRev ${BUB_REV_OC}, bubbleRev ${BUB_REV_FAST}'s play with Overcharge`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 ok(String(PUZZLE_INSTRUCTIONS.bubble?.score ?? "").includes(stdHelpLines(BUB_V12_STD_SPEC)), "the help states every part and the 200 (the dealt bubbleRev 12 spec)");
 
 /* 3. The mine. */

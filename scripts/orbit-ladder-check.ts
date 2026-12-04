@@ -48,6 +48,11 @@ import { dealAt } from "./level-tune";
 import { replaySample } from "./d5-ladder-lib";
 import { LADDER_COURSES, ladderPuzzle, ladderServerScore, ladderStart, ORBIT_HUMAN_READY_TICKS } from "./orbit-ladder-lib";
 import { ORBIT_LOST_LEGACY, orbitFinalCheckpoint, stableExtra, type OrbitLegacyFixture } from "./orbit-lost-legacy-record";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for orbitRev 17, whose deals and play orbitRev 18 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("orbitPreOvercharge", true);
+}
 
 console.error = () => {};
 let checks = 0;

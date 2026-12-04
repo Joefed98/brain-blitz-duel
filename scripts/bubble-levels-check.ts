@@ -35,6 +35,7 @@ import {
   BUB_LEVELS,
   BUB_PALETTE,
   BUB_REV_FAST,
+  BUB_REV_OC, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BUB_REV_STD,
   BUB_RUN_TICKS,
   BUB_SIXTH,
@@ -86,7 +87,7 @@ section("The registry, the deal and where levels apply");
     ok(json(deal(seed, "normal")) === json(plain) && !("level" in (plain as object)), `seed ${seed}: a Normal deal is today's deal with no level field`);
     for (const level of LEVELS) {
       const p = deal(seed, level) as { bubbleRev?: number; level?: string };
-      ok(puzzleLevel(p) === level && p.bubbleRev === BUB_REV_FAST, `seed ${seed}: a ${level} deal carries level ${level} on bubbleRev 12`);
+      ok(puzzleLevel(p) === level && p.bubbleRev === BUB_REV_OC, `seed ${seed}: a ${level} deal carries level ${level} on bubbleRev 13 (bubbleRev 12's play with Overcharge)`); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     }
   }
   for (const level of ["easy", "hard", "expert"] as const) ok(modeLevel("rated", level) === "normal" && modeLevel("daily", level) === "normal", `rated play and the Daily play ${level} as Normal`);

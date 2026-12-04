@@ -38,7 +38,8 @@ import { createCanvas } from "@napi-rs/canvas";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   MOON_BIG_BODY, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_LEDGE_HW, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_LEVELS, MOON_MID_LINES, MOON_MID_REV,
-  MOON_MID_STD_SPEC, MOON_REV, MOON_SCROLLS, MOON_SKY, MOON_SKY_R, MOON_STD_SPEC, MOON_V5_BAND_CURVE, NINJA_BODY, NINJA_CHECKPOINT_INTERVAL,
+  MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
+  MOON_SCROLLS, MOON_SKY, MOON_SKY_R, MOON_STD_SPEC, MOON_V5_BAND_CURVE, NINJA_BODY, NINJA_CHECKPOINT_INTERVAL,
   NINJA_HH, NINJA_HW, NINJA_INPUT_TAP, NINJA_LEAP_TICKS, NINJA_PX_PER_M, NINJA_RUN_TICKS, NINJA_WALL_L, NINJA_WALL_R, isMoonState,
   katanaTouches, moonBuildDeal, moonCheckpoint, moonDeal, moonGameFor, moonLedgeX, moonLeapTicks, moonMidGame, moonRideHang, moonStdSpecFor,
   ninjaBodyFor, ninjaMetres, type MoonLevel, type MoonState,
@@ -51,7 +52,7 @@ import { generateRicochet, pinRicoPreBig, pinRicoPreMid } from "../src/lib/duel/
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
-import { DEAL_PIN_NAMES, activeDealPins } from "../src/lib/duel/dealEra";
+import { DEAL_PIN_NAMES, activeDealPins, setDealPin } from "../src/lib/duel/dealEra"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): setDealPin
 import { ACTION_DEMO_REVS } from "../src/lib/duel/introDemo.functions";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
@@ -99,7 +100,17 @@ function encode(rev: number, level: MoonLevel | null, seed: number, events: read
   return { raw: encodeMoonRun({ seed, claimedScore: claimed, events: [...events], endTick: s.tick, checkpoints: cps }), sums: cps.map((c) => c.checksum), claimed };
 }
 /** A Moon Climb deal at a level, as rooms and practice deal it (seeded Math.random, the room path). */
-const dealAt = (n: number, level: string | null) => withSeededRandom(roomSeed(n), () => generatePuzzle("ricochet", { bankSeed: roomSeed(n), ...(level && level !== "normal" ? { level: level as never } : {}) })) as any;
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for ricoRev 5, whose deals and play ricoRev 6 keeps exactly at every level
+// (overcharge-o3-check proves the new stamp on the same seeds), so the sampled deals are made with the Overcharge era pinned for
+// the call only (the pins this check proves stay as they were); the live stamp's lines below name ricoRev 6.
+const dealAt = (n: number, level: string | null) => {
+  const was = setDealPin("ricoPreOvercharge", true);
+  try {
+    return withSeededRandom(roomSeed(n), () => generatePuzzle("ricochet", { bankSeed: roomSeed(n), ...(level && level !== "normal" ? { level: level as never } : {}) })) as any;
+  } finally {
+    setDealPin("ricoPreOvercharge", was);
+  }
+};
 
 ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal)");
 
@@ -152,7 +163,7 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
 
 /* 2. The stamp and the pin. */
 {
-  ok(MOON_MID_REV === 5 && generateRicochet().ricoRev === MOON_MID_REV, "2a: rooms deal ricoRev 5");
+  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "2a: rooms deal ricoRev 6 (ricoRev 5's play with Overcharge)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   for (const lv of LEVELS) {
     const p = dealAt(3, lv);
     ok(p.ricoRev === MOON_MID_REV && puzzleLevel(p) === name(lv) && (lv ? p.level === lv : !("level" in p)), `2b ${name(lv)}: the deal is ricoRev 5 with the level stamped as before`);
@@ -166,12 +177,13 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
   was = pinRicoPreBig(true);
   ok(generateRicochet().ricoRev === MOON_REV, "2e: the ricoPreBig pin alone still deals ricoRev 3");
   pinRicoPreBig(was);
-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_MID_REV, "2f: the pins restored, ricoRev 5 again");
+  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_OC_REV, "2f: the pins restored, ricoRev 6 again"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
   ok((generatePuzzle("ricochet", {}, { pins: ["ricoPreMid"] }) as any).ricoRev === MOON_BIG_REV && activeDealPins().length === 0, "2h: DealOptions pins ricoPreMid for one call only");
-  ok(LIVE_BANDS.ricochet!.rev === MOON_MID_REV && LIVE_BANDS.ricochet!.std === MOON_MID_STD_SPEC && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 5's spec and curve");
-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_MID_STD_SPEC, "2j: the standard's spec is ricoRev 5's");
-  ok(/"ricochet": "[^"]*ricoRev=5/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=5");
+  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
+  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 6's spec (ricoRev 5's parts) and ricoRev 5's curve");
+  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "2j: the standard's spec is ricoRev 6's");
+  ok(/"ricochet": "[^"]*ricoRev=6/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=6");
   ok(ACTION_DEMO_REVS.ricochet === MOON_MID_REV, "2l: the intro demo's stamp is ricoRev 5 (a ricoRev 4 demo stays stopped until one is recorded)");
 }
 

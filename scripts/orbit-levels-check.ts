@@ -47,6 +47,11 @@ import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
 import { dealAt } from "./level-tune";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { levelBankFile, ORBIT_BANK_LEVELS } from "./orbit-fuel-bank";
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for orbitRev 17, whose deals and play orbitRev 18 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("orbitPreOvercharge", true);
+}
 
 let failed = 0;
 const ok = (cond: unknown, label: string) => {
