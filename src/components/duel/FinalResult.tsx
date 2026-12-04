@@ -92,7 +92,7 @@ export function FinalResult({
   onPlayAgain,
   isHost,
   playOfTheGame,
-  share,
+  share: roomShare,
   challenge,
   series,
   celebrations,
@@ -100,6 +100,8 @@ export function FinalResult({
 }: FinalResultProps) {
   const enter = useMomentEnter("fade");
   const seriesParts = useSeriesPanel(series);
+  // One Share (Joe, 4 Dec 2026): a won best of 3 shares its series card in the room's Share's place.
+  const share = seriesParts.share ?? roomShare;
   // Large and in white, not all caps (Polish batch R): "You win!", "Priya wins", "Draw".
   const headline = outcome === "win" ? "You win!" : outcome === "loss" ? `${opponentName} wins` : "Draw";
   const myColour = colourOf(myLook);
@@ -152,7 +154,7 @@ export function FinalResult({
   return (
     <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
       {/* Never cut (Joe, 4 Dec 2026): a long name shrinks, then takes two lines. */}
-      <FitText as="h1" min={28} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
+      <FitText as="h1" min={20} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
         {headline}
       </FitText>
       {celebrations}
@@ -253,7 +255,7 @@ export function FinalResult({
           ) : (
             <p className="rs-status h-[52px]">Waiting for the host</p>
           )}
-            {seriesParts.share ?? share}
+            {share}
         </div>
       </RoomFooter>
     </div>
