@@ -98,6 +98,9 @@ def reset(w, h, samples=96, transparent=True):
 GLOW_NEAR = 0.012  # the glow's two spreads, as a share of the frame's height (a tight halo and a soft wide one)
 GLOW_FAR = 0.045
 GLOW_GAIN = 1.4
+# Optional: a function (height, width) -> an h x w mask in 0..1 the glow is multiplied by, for a piece whose glow must
+# stay inside a shape (the frames: inside the card's outer edge). None (the Captain, the celebrations) clips nothing.
+GLOW_CLIP = None
 
 
 def _glow_pass(exr):
@@ -163,6 +166,8 @@ def _apply_glow(png, exr):
         sg = share * h
         blur += weight * np.stack([gaussian_filter(g[..., c], sg) for c in range(3)], axis=-1)
     d = 1.0 - np.exp(-GLOW_GAIN * blur)  # the glow as light on the display, soft-clipped
+    if GLOW_CLIP is not None:
+        d = d * np.asarray(GLOW_CLIP(h, a.shape[1]), dtype=np.float64)[..., None]
     rgb, al = a[..., :3], a[..., 3:4]
     pre = rgb * al
     pre = 1.0 - (1.0 - pre) * (1.0 - d)
