@@ -28,7 +28,7 @@ import { BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
-import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS } from "@/lib/arcade/mahjong";
+import { mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, isTiltLevel } from "@/lib/arcade/tilt";
@@ -75,14 +75,14 @@ import { FC_REV, FC_REV_PAR98, FC_REV_SHARE, FC_REV_SHORT, fcLevelBank } from "@
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "@/lib/arcade/cards/tripeaksExpert.data";
 import { TP_EASY_DEALS } from "@/lib/arcade/cards/tripeaks";
 import { FC_DEALS } from "@/lib/arcade/cards/freecellDeals.data";
-import { TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_PAR, TP_REV_SHARE, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
+import { TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
 import { TP_DEALS } from "@/lib/arcade/cards/tripeaksDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
 import { FH_LEVEL_DECKS } from "./fiveHandsLevelDecks.server";
 import { MAHJONG_EXPERT_DEALS, MAHJONG_HARD_DEALS } from "./mahjongExpertDeals.server";
 import { ARCADE_PHASE_SLACK_MS } from "./catalogue";
-import { PY_REV, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@/lib/arcade/cards/pyramid";
+import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@/lib/arcade/cards/pyramid";
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
@@ -167,17 +167,20 @@ export function generateTripeaks(level?: Level): TripeaksPuzzleData {
   // tripeaksRev 4 (D6, 23 Nov 2026): rev 3's game on easier run, stock par and speed figures. Checks written for rev 3
   // pin tripeaksPreEase.
   const tripeaksRev = dealPinned("tripeaksPreEase") ? TP_REV_SHARE : TP_REV;
+  // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's deals and play at every level, stamped 5 with one
+  // seeded 8 s window of double cards cleared (tripeaksPreOvercharge: tripeaksRev 4 as rooms dealt it before).
+  const ocRev = tripeaksRev === TP_REV_EASE && !dealPinned("tripeaksPreOvercharge") ? TP_REV_OC : tripeaksRev;
   if ((level === "easy" || level === "hard" || level === "expert") && !dealPinned("d6PreLevels") && tripeaksRev === TP_REV_EASE) {
     // D6's levels (23 Nov 2026): the clock (90 / 45 / 25 s, the run plus the arcade phase's slack on the puzzle), the stock
     // cut on Hard and Expert, the Normal bank's deals within the level's stock par (TP_LEVEL_RULES_V4, tpV4Deals).
-    return { type: "tripeaks", seed: randomBelow(tpV4Deals(level).length), tripeaksRev, timeLimitMs: TP_LEVEL_RULES_V4[level].seconds! * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
+    return { type: "tripeaks", seed: randomBelow(tpV4Deals(level).length), tripeaksRev: ocRev, timeLimitMs: TP_LEVEL_RULES_V4[level].seconds! * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
   }
   // The difficulty levels (15 Nov 2026): Expert deals from its own no-wrap bank; Easy and Hard the Normal bank.
   if (level === "expert") return { type: "tripeaks", seed: randomBelow(TP_EXPERT_DEALS.length), tripeaksRev: TP_REV_SHARE };
   if (level === "easy") return { type: "tripeaks", seed: randomBelow(TP_EASY_DEALS.length), tripeaksRev: TP_REV_SHARE };
   if (level === "hard") return { type: "tripeaks", seed: randomBelow(TP_HARD_NOWRAP_DEALS.length), tripeaksRev: TP_REV_SHARE };
   // tripeaksRev 3 (7 Nov 2026): rev 2's deals and pars, half the speed moved onto the cards.
-  return { type: "tripeaks", seed: randomBelow(TP_DEALS.length), tripeaksRev: dealPinned("cardsPreShare") ? TP_REV_PAR : tripeaksRev };
+  return { type: "tripeaks", seed: randomBelow(TP_DEALS.length), tripeaksRev: dealPinned("cardsPreShare") ? TP_REV_PAR : ocRev };
 }
 
 /** Poker Squares: any seed; the sim builds the target grid and dealing order from it. */
@@ -214,8 +217,11 @@ export function generatePyramid(level?: Level): PyramidPuzzleData {
   const pyramidRev = before === PY_REV_UNDO_OUT && !dealPinned("pyramidPreSpeed22") ? PY_REV : before;
   // D6's levels: a level deal plays pyramidRev 4, the level's rows (PY_LEVEL_RULES_V4); checks written before D6 pin
   // d6PreLevels and get the level rounds before on pyramidRev 3.
-  if (level === "easy" || level === "hard" || level === "expert") return { type: "pyramid", seed: arcadeSeed(), pyramidRev: !dealPinned("d6PreLevels") && pyramidRev === PY_REV_ROWS ? PY_REV_ROWS : before };
-  return { type: "pyramid", seed: arcadeSeed(), pyramidRev };
+  // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's deals and play at every level, stamped 5 with one
+  // seeded 8 s window of double pyramid cards (pyramidPreOvercharge: pyramidRev 4 as rooms dealt it before).
+  const oc = (rev: number) => (rev === PY_REV_ROWS && !dealPinned("pyramidPreOvercharge") ? PY_REV_OC : rev);
+  if (level === "easy" || level === "hard" || level === "expert") return { type: "pyramid", seed: arcadeSeed(), pyramidRev: oc(!dealPinned("d6PreLevels") && pyramidRev === PY_REV_ROWS ? PY_REV_ROWS : before) };
+  return { type: "pyramid", seed: arcadeSeed(), pyramidRev: oc(pyramidRev) };
 }
 
 /** Golf Solitaire: a bank deal (its index), cleared by a strong human line and proved with five runs of four. */
@@ -446,6 +452,10 @@ export function generateMahjong(level?: Level): MahjongPuzzleData {
   // Normal stays mahjongRev 2. Checks written for the levels before pin d6PreLevels.
   const lv = level === "easy" || level === "hard" || level === "expert" ? level : null;
   const mahjongRev = lv && !dealPinned("d6PreLevels") ? MAHJONG_REV_LEVELS : MAHJONG_REV_DEALT;
+  // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): the same boards, built and proved on the play revision above (2 for
+  // Normal, 3 for a level), then stamped 4: that play with one seeded 8 s window of double pairs (mahjongPreOvercharge: the
+  // stamps before). A level dealt under d6PreLevels keeps its own stamp.
+  const ocRev = !dealPinned("mahjongPreOvercharge") && (!lv || mahjongRev === MAHJONG_REV_LEVELS) ? MAHJONG_REV_OC : mahjongRev;
   // D6's Hard and Expert: a deal from its proved list (MAHJONG_HARD_DEALS / MAHJONG_EXPERT_DEALS,
   // scripts/mahjong-expert-deals.ts: boards five / seven of eight person-like lines clear without a shuffle, each build
   // order at a human pace 200 through the grade).
@@ -453,11 +463,11 @@ export function generateMahjong(level?: Level): MahjongPuzzleData {
     const list = lv === "hard" ? MAHJONG_HARD_DEALS : MAHJONG_EXPERT_DEALS;
     const at = arcadeSeed();
     const seconds = MAHJONG_LEVEL_RULES_V3[lv].seconds;
-    return { type: "mahjong", seed: list[((at % list.length) + list.length) % list.length]!, mahjongRev, ...(seconds ? { timeLimitMs: seconds * 1000 + ARCADE_PHASE_SLACK_MS } : {}) } as MahjongPuzzleData;
+    return { type: "mahjong", seed: list[((at % list.length) + list.length) % list.length]!, mahjongRev: ocRev, ...(seconds ? { timeLimitMs: seconds * 1000 + ARCADE_PHASE_SLACK_MS } : {}) } as MahjongPuzzleData;
   }
   for (;;) {
     const seed = arcadeSeed();
-    if (mahjongBuildClears(seed, lv, mahjongRev)) return { type: "mahjong", seed, mahjongRev };
+    if (mahjongBuildClears(seed, lv, mahjongRev)) return { type: "mahjong", seed, mahjongRev: ocRev };
   }
 }
 

@@ -52,7 +52,9 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // visible table (arcadeFx inset). Cut with the panels hidden too.
   tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.
-  mahjong: { top: 39, stamp: ["mahjongRev", 2, 3] },
+  // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
+  // and every level deals it, so its band is theirs.
+  mahjong: { top: 39, stamp: ["mahjongRev", 4] },
 };
 
 /**

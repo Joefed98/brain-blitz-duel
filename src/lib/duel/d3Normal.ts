@@ -17,8 +17,8 @@
  */
 import { dealPinned, setDealPin } from "./dealEra";
 import { TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM } from "./tapLog";
-import { WHACK_REV_NOTES, WHACK_REV_QUICK } from "@/lib/arcade/whack";
-import { CLAY_REV_FULL, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
+import { WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
+import { CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
 import { TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
 
@@ -41,7 +41,9 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
   }
   if (puzzle.type === "whack") {
     const p = puzzle as { whackRev?: number };
-    return p.whackRev === WHACK_REV_NOTES ? { ...puzzle, whackRev: WHACK_REV_QUICK } : puzzle;
+    // whackRev 6 (Overcharge, stage 12 O4, 4 Dec 2026): whackRev 5's play with one seeded 8 s window of double hits, at every
+    // level (whackPreOvercharge: whackRev 5 as before).
+    return p.whackRev === WHACK_REV_NOTES ? { ...puzzle, whackRev: dealPinned("whackPreOvercharge") ? WHACK_REV_QUICK : WHACK_REV_OC } : puzzle;
   }
   if (puzzle.type === "chain") {
     const p = puzzle as { chainDepthRev?: number };
@@ -53,7 +55,9 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
   }
   if (puzzle.type === "clayshoot") {
     const p = puzzle as { clayRev?: number };
-    return p.clayRev === CLAY_REV_WIDE ? { ...puzzle, clayRev: CLAY_REV_FULL } : puzzle;
+    // clayRev 12 (Overcharge, stage 12 O4, 4 Dec 2026): clayRev 11's play with one seeded 8 s window of double clays, at every
+    // level (clayPreOvercharge: clayRev 11 as before).
+    return p.clayRev === CLAY_REV_WIDE ? { ...puzzle, clayRev: dealPinned("clayPreOvercharge") ? CLAY_REV_FULL : CLAY_REV_OC } : puzzle;
   }
   return puzzle;
 }

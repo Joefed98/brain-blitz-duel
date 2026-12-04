@@ -28,6 +28,7 @@
 import { type ArcadeGame, type ArcadeInputEvent, type CanvasSize, inputRange, type InputRange, rngBelow, rngStep, TICKS_PER_SECOND, ARCADE_INPUT_BUTTON } from "./engine";
 import { stdBandParts, stdFinal, stdLine, stdPart, stdSpeed, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
+import { ocExtraOf, withOverchargeHigh, type OcWindow } from "./overcharge";
 
 export const MAHJONG_RUN_SECONDS = 120;
 export const MAHJONG_RUN_TICKS = MAHJONG_RUN_SECONDS * TICKS_PER_SECOND;
@@ -40,6 +41,12 @@ export const MAHJONG_REV_DEALT = MAHJONG_REV_UNDO;
  * lever is tiles in the stack: 48 / 72 / 104 / 136) on three new layouts, each told by its length as the others are.
  */
 export const MAHJONG_REV_LEVELS = 3;
+/**
+ * mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026; docs/arcade-standard/mahjong.md "mahjongRev 4"): rooms deal it at
+ * every level. Normal plays mahjongRev 2 exactly and the levels mahjongRev 3 (the state keeps that play revision in
+ * `rev`), with one seeded 8 s window in which every pair taken counts twice towards Pairs.
+ */
+export const MAHJONG_REV_OC = 4;
 
 /* ================================ Layout ================================ */
 
@@ -451,6 +458,10 @@ export interface MahjongState {
   hintTick?: number;
   /** D6's levels: the tick the run ends on when the level has its own clock (Normal: MAHJONG_RUN_TICKS). */
   endAt?: number;
+  /** mahjongRev 4 (Overcharge, stage 12 O4): the window, the pairs it added once more and the most pairs held (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
+  ocHigh?: number;
 }
 
 function init(seed: number): MahjongState {
@@ -589,7 +600,8 @@ export const MAHJONG_STD_SPEC: StdSpec = {
 
 export function mahjongParts(s: MahjongState): { core: number; clean: number; speed: number; penalty: number; total: number } {
   if (s.lv) return mahjongLevelParts(s);
-  const core = stdLine(MAHJONG_CORE_MAX, s.pairs, MAHJONG_PAIRS);
+  // mahjongRev 4 (Overcharge): the pairs taken in the window count once more (ocExtra), under the same line.
+  const core = stdLine(MAHJONG_CORE_MAX, s.pairs + ocExtraOf(s), MAHJONG_PAIRS);
   const clean = s.shuffles === 0 ? stdLine(MAHJONG_CLEAN_MAX, s.pairs, MAHJONG_PAIRS) : 0;
   const speed = mahjongCleared(s) && s.clearedTick > 0 ? stdSpeed(MAHJONG_SPEED_MAX, s.clearedTick, MAHJONG_SPEED_FULL_TICKS, MAHJONG_RUN_TICKS) : 0;
   const penalty = MAHJONG_SHUFFLE_COST * s.shuffles;
@@ -605,20 +617,22 @@ const secs = (ticks: number) => `${(ticks / TICKS_PER_SECOND).toFixed(1)} s`;
 /** The standard's parts list (the reveal's lines and arcade-standard-check). */
 export function mahjongStdParts(state: unknown): StdPart[] | null {
   const s = state as Partial<MahjongState> | null;
-  if (!s || (s.rev !== MAHJONG_REV_STD && s.rev !== MAHJONG_REV_UNDO) || !Array.isArray(s.face)) return null;
+  // mahjongRev 4 (Overcharge): its states (Normal on rev 2's play, the levels on rev 3's) have their parts too.
+  if (!s || (s.rev !== MAHJONG_REV_STD && s.rev !== MAHJONG_REV_UNDO && !s.oc) || !Array.isArray(s.face)) return null;
   const st = s as MahjongState;
   const p = mahjongParts(st);
   if (st.lv) return mahjongLevelStdParts(st, p);
+  const spec = st.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC;
   return [
-    stdPart(MAHJONG_STD_SPEC, "core", p.core, `${st.pairs} of ${MAHJONG_PAIRS} pairs`),
-    stdPart(MAHJONG_STD_SPEC, "clean", p.clean, st.shuffles === 0 ? "no shuffle" : `${st.shuffles} ${st.shuffles === 1 ? "shuffle" : "shuffles"} (−${p.penalty})`),
-    stdPart(MAHJONG_STD_SPEC, "speed", p.speed, mahjongCleared(st) ? `cleared in ${secs(st.clearedTick)}` : "not cleared"),
+    stdPart(spec, "core", p.core, `${st.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(st)}`),
+    stdPart(spec, "clean", p.clean, st.shuffles === 0 ? "no shuffle" : `${st.shuffles} ${st.shuffles === 1 ? "shuffle" : "shuffles"} (−${p.penalty})`),
+    stdPart(spec, "speed", p.speed, mahjongCleared(st) ? `cleared in ${secs(st.clearedTick)}` : "not cleared"),
   ];
 }
 
 export function mahjongBandParts(s: MahjongState): BandParts {
   const p = mahjongParts(s);
-  return stdBandParts(MAHJONG_STD_SPEC, { core: p.core, features: { clean: p.clean, speed: p.speed }, penalty: p.penalty }, s.pairs, `${s.pairs} of ${MAHJONG_PAIRS} pairs`, mahjongCleared(s), `${s.shuffles} shuffles`);
+  return stdBandParts(s.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC, { core: p.core, features: { clean: p.clean, speed: p.speed }, penalty: p.penalty }, s.pairs, `${s.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(s)}`, mahjongCleared(s), `${s.shuffles} shuffles`);
 }
 
 /* ================================ Checkpoints ================================ */
@@ -643,6 +657,8 @@ export function mahjongCheckpoint(s: MahjongState): MahjongCheckpoint {
     for (let i = MAHJONG_TILES; i < s.face.length; i++) h = Math.imul(h ^ (s.face[i]! + 2), 0x01000193);
     h = Math.imul(h ^ (300 + (s.hints ?? 0)), 0x01000193);
   }
+  // mahjongRev 4 (Overcharge, stage 12 O4): the window, its extra and the most pairs held, last (earlier states never carry `oc`).
+  if (s.oc) for (const v of [s.oc.from, s.ocExtra ?? 0, s.ocHigh ?? 0]) h = Math.imul(h ^ v, 0x01000193);
   return { tick: s.tick, pairs: s.pairs, shuffles: s.shuffles, checksum: h >>> 0 };
 }
 
@@ -668,6 +684,7 @@ export const mahjongUndoGame: ArcadeGame<MahjongState, ArcadeInputEvent | null> 
 };
 
 export function mahjongGameFor(rev?: number | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  if (rev === MAHJONG_REV_OC) return mahjongOcGame(null);
   return (rev ?? MAHJONG_REV_STD) >= MAHJONG_REV_UNDO ? mahjongUndoGame : mahjongGame;
 }
 
@@ -775,7 +792,7 @@ export function mahjongLevelSpec(level: MahjongLevelName, rev: number | null = M
 function mahjongLevelParts(s: MahjongState): { core: number; clean: number; speed: number; penalty: number; total: number } {
   const rules = mahjongLevelRulesOf(s)!;
   const pairsAll = s.face.length / 2;
-  const core = stdLine(MAHJONG_CORE_MAX, s.pairs, pairsAll);
+  const core = stdLine(MAHJONG_CORE_MAX, s.pairs + ocExtraOf(s), pairsAll);
   const clean = s.shuffles === 0 ? stdLine(MAHJONG_CLEAN_MAX, s.pairs, pairsAll) : 0;
   const speed = mahjongCleared(s) && s.clearedTick > 0 ? stdSpeed(MAHJONG_SPEED_MAX, s.clearedTick, rules.speedFullS * TICKS_PER_SECOND, s.endAt ?? MAHJONG_RUN_TICKS) : 0;
   const penalty = rules.shuffleCost * s.shuffles + rules.hintCost * (s.hints ?? 0);
@@ -785,14 +802,14 @@ function mahjongLevelParts(s: MahjongState): { core: number; clean: number; spee
 function mahjongLevelStdParts(st: MahjongState, p: { core: number; clean: number; speed: number; penalty: number }): StdPart[] {
   const rules = mahjongLevelRulesOf(st)!;
   const level = levelNameOf(st.lv)!;
-  const spec = mahjongLevelSpec(level, st.rev);
+  const spec = st.oc ? { ...mahjongLevelSpec(level, st.rev), rev: MAHJONG_REV_OC } : mahjongLevelSpec(level, st.rev);
   const pairsAll = st.face.length / 2;
   const hints = st.hints ?? 0;
   const costs: string[] = [];
   if (st.shuffles) costs.push(`${st.shuffles} ${st.shuffles === 1 ? "shuffle" : "shuffles"} (−${rules.shuffleCost * st.shuffles})`);
   if (hints && rules.hintCost) costs.push(`${hints} ${hints === 1 ? "hint" : "hints"} (−${rules.hintCost * hints})`);
   return [
-    stdPart(spec, "core", p.core, `${st.pairs} of ${pairsAll} pairs`),
+    stdPart(spec, "core", p.core, `${st.pairs} of ${pairsAll} pairs${mahjongOcText(st)}`),
     stdPart(spec, "clean", p.clean, costs.length ? costs.join(", ") : "no shuffle"),
     stdPart(spec, "speed", p.speed, mahjongCleared(st) ? `cleared in ${secs(st.clearedTick)}` : "not cleared"),
   ];
@@ -855,5 +872,29 @@ export function mahjongLevelGame(level: MahjongLevelName, rev: number | null = M
 
 /** The game a puzzle plays: its level's (a level deal) or its revision's (Normal). */
 export function mahjongGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  if (rev === MAHJONG_REV_OC) return mahjongOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null);
   return level === "easy" || level === "hard" || level === "expert" ? mahjongLevelGame(level, rev ?? null) : mahjongGameFor(rev);
+}
+
+/* ================= Overcharge (mahjongRev 4, stage 12 O4, 4 Dec 2026) ================= */
+
+/** mahjongRev 4 Normal's parts (LIVE_BANDS, the standard's entry): mahjongRev 2's, under its own stamp. */
+export const MAHJONG_OC_STD_SPEC: StdSpec = { ...MAHJONG_STD_SPEC, rev: MAHJONG_REV_OC };
+
+const MAHJONG_OC_GAMES = new Map<string, ArcadeGame<MahjongState, ArcadeInputEvent | null>>();
+/**
+ * mahjongRev 4's game: mahjongRev 2 (Normal) or 3 (a level) exactly, plus the seed's window; the pairs first reached inside
+ * it count once more (`withOverchargeHigh`: Undo and Reset take pairs away, so a pair undone and taken again never counts
+ * twice).
+ */
+export function mahjongOcGame(level: MahjongLevelName | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let g = MAHJONG_OC_GAMES.get(key);
+  if (!g) MAHJONG_OC_GAMES.set(key, (g = withOverchargeHigh(level ? mahjongLevelGame(level, MAHJONG_REV_LEVELS) : mahjongUndoGame, (s) => s.pairs)));
+  return g;
+}
+
+/** The words for the pairs an Overcharge window added (empty with no window). */
+export function mahjongOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
+  return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
 }
