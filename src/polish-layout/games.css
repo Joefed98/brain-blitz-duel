@@ -109,12 +109,6 @@
 .gm-tile-wrap > .gm-tile > .game-icon {
   border-radius: var(--jz-radius-lg);
 }
-/* A long name takes a second line rather than being cut. */
-.gm-tile-wrap > .gm-tile .jz-tile-name {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
 .gm-tile-badge {
   position: absolute;
   top: var(--jz-space-8);
@@ -232,7 +226,7 @@
   outline-offset: 2px;
 }
 /*
- * A shelf on a phone: one row of 132 px tiles (164 tall with the name and stars) that scrolls sideways inside itself,
+ * A shelf on a phone: one row of 132 px tiles (the name and stars inside each, stage 12 T1) that scrolls sideways inside itself,
  * its right edge fading out; a tablet or a computer (PhoneShell's data-layout) wraps it to the grid, five across at most.
  */
 .gm-shelf-row {
@@ -266,23 +260,11 @@
 [data-layout] .gm-shelf-row > .gm-tile-wrap {
   flex: none;
 }
-/* The catalogue's tiles (games-mixed-phone.webp): the art in its family's border, the name and stars under it. */
+/* The catalogue's tiles (stage 12 T1): GameTile's v5 card, the name, stars and motif inside the tile; the card carries
+   the tile's shadow. */
 .gm-tile-wrap > .gm-tile[data-size="card"] {
-  overflow: visible;
   background: none;
-}
-.gm-tile-wrap > .gm-tile .jz-tile-card-foot {
-  position: static;
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--jz-space-8) 2px 0;
-  background: none;
-}
-.gm-tile-wrap > .gm-tile .jz-tile-name {
-  color: var(--jz-text);
+  box-shadow: var(--jz-shadow-tile);
 }
 /* All: the three-across grid on a phone, whatever its width. */
 .gm-grid-all {
@@ -340,8 +322,15 @@
   white-space: nowrap;
 }
 .gm-hero-name {
+  max-width: 100%;
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
+  /* A phone's column is narrow: the title steps down with the page (to 18 px), so a long word breaks at its hyphen. */
+  font-size: clamp(18px, 6cqi, var(--jz-size-title));
+  line-height: 1.15;
+  /* Never under Play: a long word breaks at its soft hyphen (softBreaks), anywhere only as a last resort. */
+  hyphens: manual;
+  overflow-wrap: anywhere;
 }
 .gm-hero-goal {
   display: -webkit-box;

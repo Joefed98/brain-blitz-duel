@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
-import { Button, GameTile, Icon, Input, Segmented, Stars } from "@/design/components";
+import { Button, GameTile, Icon, Input, Segmented, Stars, softBreaks } from "@/design/components";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import { readPracticeSide, rememberPracticeSide, type PracticeSide } from "@/lib/duel/practiceSide";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -384,8 +384,9 @@ function HeroCard({
         </span>
         <span className="gm-hero-text">
           <span className="gm-hero-kicker">Game of the week</span>
+          {/* A long one-word name breaks with a hyphen rather than running under Play (Joe's review of T1). */}
           <span className="gm-hero-name" data-wrap-ok="">
-            {name}
+            {softBreaks(name)}
           </span>
           <span className="gm-hero-best">
             {best !== null ? <span>Best {best}</span> : null}
