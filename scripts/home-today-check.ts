@@ -54,7 +54,7 @@ const status = (puzzle: DailyStatus["puzzle"], arcade: DailyStatus["arcade"]): D
   const fresh = todayCards(status({ state: "play" }, { state: "play" }), { name: "Cue Ball", best: null, playedToday: false });
   check(fresh[0]!.line === "6 rounds" && fresh[1]!.line === "3 rounds" && fresh.every((c) => !c.done), "unplayed Dailies: their rounds, no ticks");
   check(cards[2]!.title === "Cue Ball" && cards[2]!.line === "Best 168" && !cards[2]!.done, "Featured shows the game and its best");
-  check(fresh[2]!.line === "Game of the day", "Featured with no best: Game of the day");
+  check(fresh[2]!.line === "Today’s pick", "Featured with no best: Today’s pick");
   const played = featuredCard("Cue Ball", 168, true);
   check(played.line === "Played today" && played.done, "Featured played today: ticked");
   check(todayCards(status({ state: "done", total: 1234, rank: null, count: null }, { state: "play" }), { name: "x", best: 1500, playedToday: false })[0]!.line === "1,234", "scores use UK digit grouping");
