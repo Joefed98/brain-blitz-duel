@@ -66,14 +66,16 @@ function framePage(frame: string): CardSpec[] {
     for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: p, height: h });
     // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): every art in every frame on the band, at
     // a lobby cell's width (104 px) and a full row's (330 px).
-    cards.push({ kind: "band", player: p, width: 104, height: 36 }, { kind: "band", player: p, width: 330 });
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the 60 px band)
+    cards.push({ kind: "band", player: p, width: 104, height: 60 }, { kind: "band", player: p, width: 330 });
   }
   const p = playerFor("card-art.joulz-navy", frame);
   const wide = { ...playerFor("card-art.joulz-navy", frame, TEST_PLAYERS.long), name: WIDE_NAME };
   for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: wide, height: h });
   cards.push({ kind: "full", player: wide, width: 240 });
   // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): the widest name on the band.
-  for (const w of [104, 200, 330]) cards.push({ kind: "band", player: wide, width: w, height: w < 150 ? 36 : 40 });
+  // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the 60 px band)
+  for (const w of [104, 200, 330]) cards.push({ kind: "band", player: wide, width: w, height: 60 });
   cards.push({ kind: "chip", player: p, width: 220, signature: true }, { kind: "disc", player: p, size: 40 }, { kind: "disc", player: p, size: 20 });
   return cards;
 }

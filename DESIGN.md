@@ -287,11 +287,13 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
     pill go first; one pin shows from 96 px and two from 112 px. A phone fits it only up to (width − 32) × 112 / 300
     px tall.
   - `PlayerBand` (a player row's name area, Joe, 4 Dec 2026: the art people buy is seen by everyone): the card art cut
-    to the band's own shape, the frame's metal as its edge, the avatar ringed in it, the name in its name colour on a
-    dark shade that ends 20 px past the name (4.5:1 or more), the tier emblem from 180 px wide. Scores and places sit
-    outside it. Guests, hidden players and `compact` rows (rooms of 11 and more) draw the chip. Its name shrinks to
-    10 px, then takes two lines; one that still can't fit hides the avatar. `you` adds a "You" tag (before the
-    emblem). Stage 7's boards can use it as it is.
+    to the band's own shape, the frame's metal as its edge. It is `BAND_H` (60 px) tall, never under 56 or over 64:
+    the art shows clear across its top, and a 30 px strip along its bottom holds the avatar ringed in the metal, the
+    name in its name colour on a light shade under the name alone (soft edges; 4.5:1 or more on every art), and the
+    tier emblem from 180 px wide. Scores and places sit outside it. Guests, hidden players and `compact` rows (rooms of
+    11 and more) draw the chip. Its name shrinks to 10 px, then takes two lines; one that still can't fit hides the
+    avatar. `you` adds a "You" tag on the art's top-right corner, clear of the strip. Stage 7's boards can use it as it
+    is.
   - **A player row** (Joe, 4 Dec 2026): place or medal on the left, the band across all the room up to the round
     points and score on the right, and no box round the row (a list or lobby cell holding a band drops its panel
     and dividers; compact rooms and all-guest lists keep theirs).

@@ -108,7 +108,7 @@ export function RoomPlate({ player, label, signature = false, size, compact, you
   const card = cardPlayerFromNameplate(player);
   const shown = player.kind === "hidden" ? undefined : label;
   // My own row (Joe, 4 Dec 2026: a clear "you" marker): a "You" tag on the band, "(you)" after the chip's name.
-  if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} height={(size ?? 32) + 8} you={you} />;
+  if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} you={you} />;
   const after = you ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : undefined;
   return <PlayerChip player={card} label={shown} signature={signature} after={after} {...(size ? { size } : {})} />;
 }

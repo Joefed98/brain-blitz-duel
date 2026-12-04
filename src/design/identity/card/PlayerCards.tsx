@@ -454,6 +454,14 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /** The band's width, px, from which it shows the tier emblem. */
 const BAND_EMBLEM_FROM = 180;
+/**
+ * The band's height (Joe, 4 Dec 2026: at 40 px the bands read as dark shadows, not card art). 60 px, chosen from 56–64:
+ * the art keeps its top 26 px clear above the strip on every frame, and a room of 10 still fits a 667 px phone's
+ * standings with the list scrolling as before.
+ */
+export const BAND_H = 60;
+/** The strip along the band's bottom that holds the avatar, the name, "You" and the emblem. */
+const BAND_STRIP = 30;
 
 /** The band's own width, px, in steps of 4 (the art's crop follows it); measured before the first paint. */
 function useBandWidth(fallback: number): [(el: HTMLSpanElement | null) => void, number] {
@@ -488,7 +496,7 @@ function useBandWidth(fallback: number): [(el: HTMLSpanElement | null) => void, 
 export function PlayerBand({
   player,
   label,
-  height = 40,
+  height = BAND_H,
   compact = false,
   you = false,
   className,
@@ -498,22 +506,24 @@ export function PlayerBand({
   label?: string | undefined;
   /** This player's own row: a "You" tag on the band (the chip leaves it to the row). */
   you?: boolean | undefined;
-  /** 32–56 px. */
+  /** 56–64 px (BAND_H); the art shows above the bottom strip. */
   height?: number;
   /** Rooms of 11 and more: the chip. */
   compact?: boolean;
   className?: string | undefined;
 }) {
   const { prefix, known, avatarHtml, tone } = useCardBits(player, "pb");
+  // Never shorter than 56 px: below that the art above the strip goes and the bands read as shadows (Joe, 4 Dec 2026).
+  height = Math.max(56, Math.min(64, height));
   const [ref, width] = useBandWidth(260);
   const box = useMemo(() => ({ t: 0, r: 0, b: 0, l: 0, W: width, H: height }), [width, height]);
-  const style = useMemo(() => ({ ["--jzcard-u" as string]: "1px", ["--pc-u" as string]: "1px", height: `${height}px` }), [height]);
+  const style = useMemo(() => ({ ["--jzcard-u" as string]: "1px", ["--pc-u" as string]: "1px", ["--jzcard-strip" as string]: `${BAND_STRIP}px`, height: `${height}px` }), [height]);
   const name = label ?? player.name;
   // A name too wide for two lines (the widest names in a lobby cell) takes the avatar's room; kept for this name and
   // height, so the refit with more room can't bring the avatar back and loop.
   // A narrow band (a lobby cell) leaves the emblem to the full card, so the name keeps its room. My own row's "You"
-  // tag comes before the emblem: the emblem needs 80 px more there.
-  const showEmblem = !!player.rank && width >= BAND_EMBLEM_FROM + (you ? 80 : 0);
+  // tag sits on the art above the strip (its top-right corner), so it takes none of the name's room.
+  const showEmblem = !!player.rank && width >= BAND_EMBLEM_FROM;
   // The key holds the emblem too: once the band has measured itself and the emblem goes, the avatar comes back and the
   // name is fitted again.
   const fitKey = `${name}|${height}|${showEmblem ? 1 : 0}`;
@@ -521,7 +531,7 @@ export function PlayerBand({
   const onLines = useCallback((n: 1 | 2 | 3) => {
     if (n === 3) setTightFor(fitKey);
   }, [fitKey]);
-  if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={Math.max(20, height - 10)} />;
+  if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={34} />;
   const emblem = showEmblem && player.rank ? <Emblem tier={player.rank.tier} /> : null;
   return (
     <span
@@ -539,10 +549,10 @@ export function PlayerBand({
     >
       <ArtWindow artId={known.cardArt} prefix={prefix} founder={playerNumberLabel(player.playerNumber ?? 0)} box={box} />
       <span className="jzcard-band-row">
-        {tightFor === fitKey ? null : <Ring html={avatarHtml} size={`${height - 8}px`} />}
+        {tightFor === fitKey ? null : <Ring html={avatarHtml} size={`${BAND_STRIP + 4}px`} />}
         <span className="jzcard-band-plate" data-fit-room="">
           <span className="jzcard-band-shade">
-            <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={height - 4} roomOf="marked" onLines={onLines} marker="jz-name" />
+            <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={BAND_STRIP - 2} roomOf="marked" onLines={onLines} marker="jz-name" />
           </span>
         </span>
         {you ? (
