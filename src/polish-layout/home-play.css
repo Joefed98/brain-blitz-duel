@@ -83,7 +83,7 @@
 }
 
 /* ------------------------------------------------------------------ the player banner */
-/* One height in all three states (placed, placement, Play now), so a state change moves nothing below it. */
+/* One height in every state (stage 10 PR 10.2's adaptive hero included), so a state change moves nothing below it. */
 .hp-banner {
   --hp-banner-h: 244px;
   position: relative;
@@ -141,6 +141,37 @@
 .hp-banner[data-hp-banner="placement"] .hp-banner-title {
   font-size: var(--jz-size-heading);
   line-height: var(--jz-line-heading);
+}
+/* Stage 10 PR 10.2: the adaptive hero's other states, the same height. A live state's eyebrow leads with the LIVE tag;
+   the room, challenge and event titles take the placement title's size (two lines at most); a game's name two lines. */
+.hp-banner-live {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.hp-banner-live > [data-ellipsis] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hp-banner-title-s {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hp-banner-game {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hp-banner-face {
+  display: inline-flex;
+  flex: none;
 }
 .hp-banner-sub {
   overflow: hidden;
@@ -296,11 +327,22 @@
   outline-offset: 3px;
 }
 
-/* ------------------------------------------------------------------ the dailies */
+/* ------------------------------------------------------------------ today's three (stage 10 PR 10.1) */
+/* Daily Puzzle, Daily Arcade and Featured, three equal cards; each keeps the dailies' soft gradient and glow in its
+   own light (--hp-light: Word blue, cyan, and Featured's game colour set inline), a cyan tick once done today. */
+.hp-today {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.hp-today .jz-section-head {
+  min-height: 44px;
+}
 .hp-dailies {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--jz-space-12);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
 }
 .hp-daily {
   --hp-light: var(--category-word);
@@ -308,70 +350,69 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--jz-space-12);
-  padding: var(--jz-space-16);
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 6px var(--jz-space-12);
   overflow: hidden;
   border-radius: var(--jz-radius-lg);
   background:
     radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--hp-light) 22%, transparent), transparent 70%),
     var(--jz-surface);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hp-light) 35%, var(--jz-line));
+  color: var(--jz-text);
+  text-align: left;
 }
 .hp-daily[data-hp-daily="arcade"] {
   --hp-light: var(--jz-cyan);
 }
-.hp-daily-text {
+.hp-today-art {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-bg-raised);
+  pointer-events: none;
+}
+.hp-today-art .hp-art {
+  max-height: 100%;
+  object-fit: contain;
+}
+.hp-today-tick {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--jz-cyan);
+  box-shadow: 0 0 0 2px var(--jz-surface);
+  color: var(--jz-bg);
 }
 .hp-daily-title {
   overflow: hidden;
+  padding-inline: 2px;
   color: var(--jz-text);
-  font: var(--jz-type-heading);
+  font: var(--jz-type-label);
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .hp-daily-line {
   overflow: hidden;
+  padding-inline: 2px;
   color: var(--jz-text-2);
-  font: var(--jz-type-label);
+  font: var(--jz-type-caption);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hp-daily-foot {
-  display: flex;
-  min-height: 48px;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--jz-space-8);
-}
-.hp-daily-play {
-  flex: none;
-  min-width: 84px;
-}
-.hp-daily-done {
-  display: inline-flex;
-  min-height: 44px;
-  flex: none;
-  align-items: center;
-  gap: var(--jz-space-4);
-  padding-inline: var(--jz-space-12);
-  border-radius: var(--jz-radius-sheet);
-  background: var(--jz-surface-2);
-  color: var(--jz-win);
-  font: var(--jz-type-body);
-  font-variant-numeric: tabular-nums;
-}
-.hp-daily-art {
-  min-width: 0;
-  flex: 0 1 auto;
-  margin: 0 calc(-1 * var(--jz-space-4)) calc(-1 * var(--jz-space-4)) 0;
-  pointer-events: none;
-}
-.hp-daily-done:focus-visible {
+.hp-daily:focus-visible {
   outline: 3px solid var(--jz-focus-ring);
   outline-offset: 3px;
 }

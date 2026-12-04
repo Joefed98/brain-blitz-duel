@@ -6,6 +6,7 @@ import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { TermsScreen } from "@/components/beta/TermsScreen";
 import { termsAgreed } from "@/lib/beta/terms";
 import { AsyncResults } from "@/components/async/AsyncResults";
+import { dailyStreakLine } from "@/components/async/DailyGrid";
 import { AsyncRun } from "@/components/async/AsyncRun";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
@@ -339,7 +340,9 @@ function DailyScreen() {
         placeLine={topPlace?.rank ? dailyTopPlaceLine(topPlace.rank) : null}
         onBoard={openTop100}
         boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={status?.day ?? null} /> : undefined}
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={status?.day ?? null} variant="gold" /> : undefined}
+        grid
+        streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
         footer={<FeedbackLink small />}
         onHome={() => void router.navigate({ to: "/" })}
       />

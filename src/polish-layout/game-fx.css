@@ -659,6 +659,36 @@
 .arena-hud-row[data-gold] .arena-hud-value {
   color: var(--jz-gold);
 }
+/* A row with a level (Orbit's fuel on a turned board; HudItem `bar`): a thin track under the label and value, its fill the
+   level, gold at a quarter or less like the value. A shape as well as a colour: the percentage is the row's own text. */
+.arena-hud-row:has(.arena-hud-bar) {
+  flex-wrap: wrap;
+  row-gap: var(--jz-space-4);
+}
+/* The label in capitals like the Retro rows above it, whose source strings are capitals (the Fuel label's text is pinned by landscape-check). */
+.arena-hud-row:has(.arena-hud-bar) .arena-hud-label {
+  text-transform: uppercase;
+}
+.arena-hud-bar {
+  position: relative;
+  flex: 0 0 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--jz-well);
+  box-shadow: var(--jz-well-shadow);
+}
+.arena-hud-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--arena-hud-bar, 0) * 100%);
+  border-radius: inherit;
+  background: var(--jz-win);
+}
+.arena-hud-row[data-gold] .arena-hud-bar::after {
+  background: var(--jz-gold);
+}
 /* A long list (Gemstone's goals): two columns of smaller rows, so the card fits a 768 px tall screen. */
 .arena-hud[data-many] {
   display: grid;
