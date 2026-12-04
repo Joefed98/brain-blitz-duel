@@ -91,9 +91,9 @@ export function GamePage({
           <GameIcon type={type} size={64} />
         </span>
         <span className="gm-page-titles">
-          <h1 id={headingId} className="gm-page-name" data-wrap-ok="">
+          <FitText as="h1" id={headingId} className="gm-page-name" data-wrap-ok="">
             {name}
-          </h1>
+          </FitText>
           {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 10 px, then takes two lines. */}
           <FitText min={10} className="gm-page-sub">
             {/* Stage 12: the game's motif before its tag, 14 px inside the line. */}
