@@ -20,6 +20,7 @@
  */
 import { PUBLIC_GAMES, type PublicGameConfig } from "@/config/publicGames";
 import type { DailyStatus } from "@/lib/duel/daily";
+import type { PuzzleType } from "@/lib/duel/types";
 import { scheduledGames } from "@/lib/publicSchedule";
 
 // The iPhone Safari test lives in its own module (no game imports), so the push client can use it too (B2).
@@ -52,10 +53,18 @@ export type PlaySlotId = "daily" | "challenge" | "rejoin" | "welcome" | "homescr
 /**
  * Home's player banner as it was last drawn (P1, 21 Nov 2026; plan section 3.3): the banner draws this from the first
  * frame and updates in place when rated play's status answers (its three states share one height, so nothing moves),
- * and the boot script reserves the two rating chips under it ("chips") when it was placed.
+ * and the boot script reserves the two rating chips under it ("chips") when it was placed. Stage 10 PR 10.2 (3 Dec
+ * 2026, src/lib/home/heroPriority.ts) adds the adaptive hero's other states, the same height: a room playing, a
+ * friend's challenge, a live event entered, pick up where you left off, a new player's first game. "off" (Play now on
+ * the game of the day) is only an older record's, drawn until the hero settles.
  */
 export type CachedHero =
   | { state: "off" }
+  | { state: "room"; code: string; players: number; round: number; rounds: number }
+  | { state: "challenge"; code: string; from: { username: string; colour: number; look?: unknown }; expiresAt: number }
+  | { state: "event"; id: string; kind: string; title: string; endsAt: number }
+  | { state: "back"; type: PuzzleType }
+  | { state: "new"; type: PuzzleType }
   | { state: "placement"; played: number }
   | {
       state: "placed";
@@ -74,8 +83,8 @@ export type CachedHero =
 
 export interface CachedRejoin {
   code: string;
-  /** What the card last showed; null: the server said there was nothing to rejoin. */
-  open: { code: string; players: number; lobby: boolean } | null;
+  /** What the card last showed; null: the server said there was nothing to rejoin. A playing room's round, of its rounds. */
+  open: { code: string; players: number; lobby: boolean; round?: number; rounds?: number } | null;
 }
 
 export interface PlayCardsCache {
