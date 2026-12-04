@@ -598,8 +598,8 @@ function useFitLine(ref: RefObject<HTMLElement | null>): void {
 
 /**
  * The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", or on a miss what was achieved ("3 of 15
- * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Time's up" for a game with no
- * figure.
+ * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
+ * figure fail (puzzle-finish-check proves every puzzle has one).
  */
 function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
@@ -608,7 +608,7 @@ function verdictLine(correct: boolean, score: number | null, msRemaining: number
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
     return msRemaining === undefined || used <= 0 ? "Solved" : `Solved in ${(used / 1000).toFixed(1)} s`;
   }
-  return achieved ? achievedText(achieved) : "Time’s up";
+  return achieved ? achievedText(achieved) : "Round played";
 }
 
 /** An engine game's stored breakdown on the puzzle reveal: open in practice, behind "See breakdown" in a room. */
