@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
  * The badge-earned moment (wave 2, train C, session C2): a small toast with the badge, its name and, for a
@@ -44,7 +45,7 @@ export function BadgeMoment() {
       <img src={badgeArtUrl(def.slug)} alt="" width={40} height={40} draggable={false} />
       <span className="bd-moment-text">
         <span className="bd-moment-kicker">{def.coins ? `Badge earned · +${def.coins} coins` : "Badge earned"}</span>
-        <span className="bd-moment-name">{def.name}</span>
+        <FitText className="bd-moment-name">{def.name}</FitText>
       </span>
     </Toast>
   );

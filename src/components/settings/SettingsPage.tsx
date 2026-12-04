@@ -16,6 +16,7 @@
  * Every setting keeps its storage and behaviour; only the page is new. A section or row that doesn't apply leaves no
  * gap (each group is drawn only with something in it). On a computer the groups sit in two columns.
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AccountSection } from "@/components/account/AccountSettings";
@@ -64,9 +65,9 @@ export function SettingsHead({ title = "Settings", onBack }: { title?: string; o
           <Icon name="back" size={22} />
         </Button>
       ) : null}
-      <h1 className="st-title" data-ellipsis>
+      <FitText as="h1" className="st-title">
         {title}
-      </h1>
+      </FitText>
     </header>
   );
 }
@@ -152,7 +153,7 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             <div className="jz-row st-seg-row" data-setting="direction">
               <span className="jz-row-text">
                 <span className="jz-row-title">Direction controls</span>
-                <span className="jz-row-sub" data-ellipsis>For games played with arrows</span>
+                <FitText className="jz-row-sub">For games played with arrows</FitText>
               </span>
               <Segmented
                 label="Direction controls"
@@ -181,7 +182,7 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
               <div className="jz-row st-seg-row" data-setting="computer-controls">
                 <span className="jz-row-text">
                   <span className="jz-row-title">On a computer</span>
-                  <span className="jz-row-sub" data-ellipsis>Each game’s menu can change its own</span>
+                  <FitText className="jz-row-sub">Each game’s menu can change its own</FitText>
                 </span>
                 <Segmented
                   label="On a computer"
@@ -314,9 +315,9 @@ function SwitchRow({
       {note ? (
         <span className="jz-row-text items-start text-left">
           <span className="jz-row-title">{label}</span>
-          <span data-setting-note className="jz-row-sub" data-ellipsis>
+          <FitText data-setting-note="" className="jz-row-sub">
             {note}
-          </span>
+          </FitText>
         </span>
       ) : (
         <span className="jz-row-title flex-1">{label}</span>

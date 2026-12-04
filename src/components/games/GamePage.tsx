@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { GameMotif } from "@/design/components/GameMotif";
@@ -93,14 +94,15 @@ export function GamePage({
           <h1 id={headingId} className="gm-page-name" data-wrap-ok="">
             {name}
           </h1>
-          <span className="gm-page-sub">
+          {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 10 px, then takes two lines. */}
+          <FitText min={10} className="gm-page-sub">
             {/* Stage 12: the game's motif before its tag, 14 px inside the line. */}
             <GameMotif type={type} size={14} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 4 }} />
             <span data-game-tag={tag.id}>{tag.label}</span>
             {" · "}
             <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)} seconds</span>
             {mark ? <span className="gm-tag-mark">{mark}</span> : null}
-          </span>
+          </FitText>
         </span>
         <button type="button" onClick={() => setHelpOpen(true)} aria-label={`How to play ${name}`} data-game-page-help className="gm-page-q press">
           ?

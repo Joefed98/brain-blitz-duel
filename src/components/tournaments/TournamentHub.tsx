@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
  * The Tournaments hub (wave 4, W4b; restyled in phase 2 step 3, 14 Nov 2026, after the style guide's list mockup,
@@ -96,9 +97,9 @@ function LiveCard({ ev, now, primary, compact, onOpen }: { ev: TournamentEventVi
           <span className="tn-live-head">
             <LiveTag />
           </span>
-          <h3 className="tn-live-title" data-ellipsis>
+          <FitText as="h3" className="tn-live-title">
             {ev.title}
-          </h3>
+          </FitText>
           <p className="tn-meta">{meta}</p>
         </div>
         <Button variant="secondary" size={48} onClick={() => onOpen(ev.id)} data-tournament-open={ev.id} aria-label={`${short}, ${ev.title}`}>

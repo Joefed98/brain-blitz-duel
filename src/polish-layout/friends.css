@@ -95,17 +95,12 @@
   flex-direction: column;
 }
 .fr-name {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .fr-sub {
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
-  text-overflow: ellipsis;
 }
 .fr-sub[data-tone="cyan"],
 .fr-status[data-tone="cyan"] {
@@ -172,11 +167,8 @@
 }
 .fr-link {
   margin: 0;
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
   user-select: all;
   -webkit-user-select: all;
 }
@@ -357,14 +349,11 @@
   white-space: normal;
   text-overflow: clip;
 }
-/* "Challenge Priya_Pattern_99": a long name ends in an ellipsis inside the button. */
+/* "Challenge Priya_Pattern_99": never cut (FitText shrinks it to 10 px, then two lines). */
 .fr-btn-label {
   display: block;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The computer and tablet (the Profile session, 14 Nov 2026): Friends in a centred 720 px column, not a stretched phone. */
