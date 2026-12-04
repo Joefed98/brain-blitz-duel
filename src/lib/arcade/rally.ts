@@ -1652,12 +1652,8 @@ export const rallyLadderGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = 
  */
 export const RALLY_REV_OVERCHARGE = 15;
 
-/** The spec rooms deal on rallyRev 15: rallyRev 14's parts, the core naming Overcharge. */
-export const RALLY_STD_SPEC_V15: StdSpec = {
-  ...RALLY_STD_SPEC_V14,
-  rev: RALLY_REV_OVERCHARGE,
-  parts: RALLY_STD_SPEC_V14.parts.map((p) => (p.key === "core" ? { ...p, how: `hit gold balls back, twice in Overcharge, all of it for ${RALLY_V14_LINES.fullAt} hits` } : p)),
-};
+/** The spec rooms deal on rallyRev 15: rallyRev 14's parts and words exactly (the help's own Overcharge line says what the window does). */
+export const RALLY_STD_SPEC_V15: StdSpec = { ...RALLY_STD_SPEC_V14, rev: RALLY_REV_OVERCHARGE };
 
 const rallyOverchargeByLevel = new Map<string, ArcadeGame<RallyState, ArcadeInputEvent | null>>();
 /** rallyRev 15 at a level (Normal when none): rallyRev 14's game at that level with Overcharge. */

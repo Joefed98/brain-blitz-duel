@@ -1578,11 +1578,8 @@ function beatV13LevelGame(level?: Level | null): ArcadeGame<BeatState, ArcadeInp
  */
 export const BEAT_REV_OVERCHARGE = 14;
 
-export const BEAT_STD_SPEC_V14: StdSpec = {
-  ...BEAT_STD_SPEC_V13,
-  rev: BEAT_REV_OVERCHARGE,
-  parts: BEAT_STD_SPEC_V13.parts.map((p) => (p.key === "core" ? { ...p, how: "every note scores by its timing (Perfect best, then Good, then OK; a missed note scores nothing), twice in Overcharge, every note Perfect for all of it" } : p)),
-};
+/** beatRev 14's spec: beatRev 13's parts and words exactly (the help's own Overcharge line says what the window does). */
+export const BEAT_STD_SPEC_V14: StdSpec = { ...BEAT_STD_SPEC_V13, rev: BEAT_REV_OVERCHARGE };
 
 const beatOverchargeByLevel = new Map<string, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
 /** beatRev 14 at a level (Normal when none): beatRev 13's game at that level with Overcharge. */

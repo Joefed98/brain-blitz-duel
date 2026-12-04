@@ -1487,11 +1487,8 @@ export function pinball9For(level?: Level | null): ArcadeGame<Pin4State, ArcadeI
  * deals, with one seeded 8 s window (overcharge.ts) in which every table point scored counts twice towards Table points
  * (the core's cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum last.
  */
-export const PIN_STD_SPEC_V10: StdSpec = {
-  ...PIN_STD_SPEC_V9,
-  rev: PIN_REV_OVERCHARGE,
-  parts: PIN_STD_SPEC_V9.parts.map((p) => (p.key === "core" ? { ...p, how: `every switch, ramp, lock, jackpot and skill shot scores table points, twice in Overcharge, all of it at ${fmt(PIN_V9_FULL_AT)}` } : p)),
-};
+/** pinRev 10's spec: pinRev 9's parts and words exactly (the help's own Overcharge line says what the window does). */
+export const PIN_STD_SPEC_V10: StdSpec = { ...PIN_STD_SPEC_V9, rev: PIN_REV_OVERCHARGE };
 const pinball10ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 /** pinRev 10 at a level (Normal when none): pinRev 9's game with Overcharge. */
 export function pinball10For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
