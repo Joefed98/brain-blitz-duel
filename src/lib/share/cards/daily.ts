@@ -1,9 +1,9 @@
 /**
  * The Daily card and its share text (stage 8 PR 6): "Day 12 streak", "Daily Puzzle · 730", the day's line, and the
- * grid: one row a game (its category's diamond, then five squares, one per 40 points: gold full, gold-edged half, navy
- * none). Spoiler-free: no names, answers or boards, on the card or in the text.
+ * grid: one row a game (its category's diamond, then five squares, one per 40 points in the row's category colour: full,
+ * a darker shade of it for half, navy none). Spoiler-free: no names, answers or boards, on the card or in the text.
  */
-import { CARD_W, type CardAssets, type Ctx, drawBrag, drawFrame, drawHeadline, drawSub, fmt, gameColour, GOLD, HALF, LINE, roundRect, SURFACE } from "./frame";
+import { CARD_W, type CardAssets, type Ctx, drawBrag, drawFrame, drawHeadline, drawSub, fmt, gameColour, halfShade, LINE, roundRect, SURFACE } from "./frame";
 
 export interface DailyCard {
   kind: "daily";
@@ -48,15 +48,19 @@ export function drawDailyCard(c: Ctx, card: DailyCard, _assets: CardAssets = {})
     c.fillStyle = gameColour(row.type);
     c.fillRect(-11, -11, 22, 22);
     c.restore();
+    // The row's squares in its category's colour (Joe, 4 Dec 2026): full for points, a darker shade of it for the part
+    // square (at least 3:1 against the card), empty squares unchanged.
+    const colour = gameColour(row.type);
+    const half = halfShade(colour);
     dailySquares(row.score).forEach((q, i) => {
       const x = x0 + 52 + i * (sq + gap);
       roundRect(c, x, y, sq, sq, 14);
-      c.fillStyle = q === 2 ? GOLD : q === 1 ? HALF : SURFACE;
+      c.fillStyle = q === 2 ? colour : q === 1 ? half : SURFACE;
       c.fill();
-      if (q !== 2) {
+      if (q === 0) {
         roundRect(c, x + 2, y + 2, sq - 4, sq - 4, 12);
-        c.strokeStyle = q === 1 ? GOLD : LINE;
-        c.lineWidth = q === 1 ? 4 : 3;
+        c.strokeStyle = LINE;
+        c.lineWidth = 3;
         c.stroke();
       }
     });

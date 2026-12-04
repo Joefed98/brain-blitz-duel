@@ -66,6 +66,7 @@ export function challengeCard(input: {
       mine: input.total,
       theirs: below.total,
       on: single ? `on ${single}` : `in a ${input.rounds}-round challenge`,
+      games: [...input.games],
       foot: `Your turn, ${below.name} · ${short}`,
     };
   return {

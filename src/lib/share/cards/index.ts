@@ -54,7 +54,7 @@ export function drawShareCard(c: Ctx, card: ShareCard, assets: CardAssets = {}):
 
 /** The game ids a card draws tiles for. */
 export function cardGames(card: ShareCard): string[] {
-  return card.kind === "challenge" || card.kind === "room" ? card.games : [];
+  return card.kind === "challenge" || card.kind === "room" ? card.games : card.kind === "back" ? (card.games ?? []) : [];
 }
 
 /** Draws the card on the phone (fonts and art loaded first) and encodes it as a PNG file; null when it can't be. */

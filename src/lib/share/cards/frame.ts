@@ -53,8 +53,6 @@ const CARD_BASE = "#0A1022";
 const CARD_EDGE = "#2A3966";
 /** The podium's metals where the art hasn't loaded: silver and bronze faces (gold is the ring-gold metal). */
 export const PODIUM_METAL: Record<number, [string, string]> = { 2: ["#E4E8EE", "#8E96A3"], 3: ["#EBA866", "#9A5B22"] };
-/** The half square on the Daily grid: gold at a third on navy. */
-export const HALF = "#5E4E2A";
 
 /** Category colours (tokens --category-*) and the arcade groups' (--group-*), for tiles and grid diamonds. */
 const CATEGORY: Record<string, string> = {
@@ -364,3 +362,36 @@ export function shortLink(link: string): string {
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+
+/** A #rrggbb colour's relative luminance (WCAG). */
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** The contrast ratio of two #rrggbb colours. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** A #rrggbb colour mixed toward the card's ink: `t` 1 keeps it, 0 is the ink. */
+export function towardInk(hex: string, t: number): string {
+  const a = parseInt(hex.slice(1), 16);
+  const b = parseInt(INK.slice(1), 16);
+  const mix = (sh: number) => Math.round(((b >> sh) & 255) + (((a >> sh) & 255) - ((b >> sh) & 255)) * t);
+  return `#${[16, 8, 0].map((sh) => mix(sh).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+/** The Daily grid's part-filled square: a darker shade of the row's colour, the darkest that still keeps 3:1 against the card. */
+export function halfShade(hex: string): string {
+  for (let t = 0.6; t < 1; t += 0.02) {
+    const shade = towardInk(hex, t);
+    if (contrast(shade, INK) >= 3) return shade;
+  }
+  return hex;
+}

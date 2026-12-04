@@ -41,7 +41,7 @@ const METALS: [number, MedalMetal][] = [
 
 export async function loadCardArt(card: ShareCard): Promise<CardAssets> {
   const out: { -readonly [K in keyof CardAssets]: CardAssets[K] } = {};
-  const games = card.kind === "challenge" || card.kind === "room" ? card.games : [];
+  const games = card.kind === "challenge" || card.kind === "room" ? card.games : card.kind === "back" ? (card.games ?? []) : [];
   const jobs: Promise<void>[] = [];
   if (games.length)
     jobs.push(
