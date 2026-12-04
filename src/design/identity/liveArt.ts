@@ -31,7 +31,7 @@ export const CARD_MOTION_CSS = liveCss(card.CARD_MOTION_CSS, redrawn.REDRAWN_CAR
 
 export const FINISHES = liveMap(approved.FINISHES, redrawn.REDRAWN_FINISHES);
 export const ACCESSORIES = liveMap(approved.ACCESSORIES, redrawn.REDRAWN_ACCESSORIES);
-export const SPECIAL_EDITIONS = approved.SPECIAL_EDITIONS;
+export const SPECIAL_EDITIONS = liveMap(approved.SPECIAL_EDITIONS, redrawn.REDRAWN_SPECIAL_EDITIONS);
 export const REACTIONS = liveMap(approved.REACTIONS, redrawn.REDRAWN_REACTIONS);
 export const CELEBRATIONS = liveMap(approved.CELEBRATIONS, redrawn.REDRAWN_CELEBRATIONS);
 export const TILE_STYLES = liveMap(approved.TILE_STYLES, redrawn.REDRAWN_TILE_STYLES);
@@ -53,6 +53,7 @@ export function showApprovedArtForChecks(): void {
     [REACTIONS, approved.REACTIONS, redrawn.REDRAWN_REACTIONS],
     [CELEBRATIONS, approved.CELEBRATIONS, redrawn.REDRAWN_CELEBRATIONS],
     [TILE_STYLES, approved.TILE_STYLES, redrawn.REDRAWN_TILE_STYLES],
+    [SPECIAL_EDITIONS, approved.SPECIAL_EDITIONS, redrawn.REDRAWN_SPECIAL_EDITIONS],
   ];
   for (const [live, base, redraws] of pairs) {
     if (live === base) continue;
