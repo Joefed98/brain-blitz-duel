@@ -1380,7 +1380,7 @@ function drawFlipArtWorld(ctx: CanvasRenderingContext2D, state: FlipState, size:
   const ghosts = courseGhostsNow();
   if (ghosts.length) {
     const half = runnerBox(state).half;
-    for (const g of nearestCourseGhosts(ghosts, state.x, y)) drawCourseGhost(ctx, toScreen(g.gx), g.gy, half, g);
+    for (const g of nearestCourseGhosts(ghosts, state.x, y)) drawCourseGhost(ctx, toScreen(g.gx), g.gy, half, g, FLIP_WORLD_W);
   }
   if (blink) ctx.globalAlpha = 0.35;
   // Stage 2: the flip's slight stretch along its arc (inside the clip, at most 1.3 px past the box: the bounds rule's 2).

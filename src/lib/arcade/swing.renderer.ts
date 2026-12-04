@@ -705,7 +705,7 @@ function drawSwingArtWorld(ctx: CanvasRenderingContext2D, state: SwingState, siz
   if(anchor)successFrame(ctx,{id:'swing',tick:state.tick,count:Math.max(0,state.rope),eventTick:state.grabTick,colour:SWING_GOLD,width:SWING_WORLD_W,height:SWING_WORLD_H,point:{x:sx(anchor.x),y:anchor.y/FP,shape:'spark'}});
   // Stage 3 PR 4: the other players' ghosts, under the hero (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, sx(g.gx), g.gy / FP, 10, g);
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, sx(g.gx), g.gy / FP, 10, g, SWING_WORLD_W);
   const fx = sx(state.x);
   const fy = state.y / FP;
   let armX = -0.6;
@@ -1820,7 +1820,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   // backlit silhouette. The figure is already as large as its 10 px hit circle allows (art-check's Grappler allowance).
   // Stage 3 PR 4: the other players' ghosts, under the hero (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, sx(g.gx), g.gy / FP, 10 * heroK, g);
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, sx(g.gx), g.gy / FP, 10 * heroK, g, W);
   drawSpeedStreak(ctx, state, fx, fy, heroK, still, lite);
   if (!lite) drawJungleGlow(ctx, fx, fy, 30 * heroK, "rgba(255,230,150,0.3)", "rgba(255,230,150,0.1)");
   drawJungleGlow(ctx, fx, fy - 2 * heroK, 20 * heroK, "rgba(3,10,6,0.62)", "rgba(3,10,6,0.36)");

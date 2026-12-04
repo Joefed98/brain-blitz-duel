@@ -50,10 +50,10 @@ function ghostsFor(type: string, me: { gx: number; gy: number }, recorded: boole
     flip: [[70 * FP, 0], [-35 * FP, 0]],
     swing: [[60 * FP, -40 * FP], [-45 * FP, 20 * FP]],
     ricochet: [[0, 90 * FP], [0, 170 * FP]],
-    orbit: [[60, -70], [-55, 40]].map(([x, y]) => [x * FP, y * FP]) as [[number, number], [number, number]],
+    orbit: [[-80, -60], [-55, 40]].map(([x, y]) => [x * FP, y * FP]) as [[number, number], [number, number]],
     cross: [[52, 0], [-104, 0]],
     hover: [[0, -70 * FP], [-40 * FP, -30 * FP]],
-    racing: [[4_096, 300], [9_000, -600]],
+    racing: [[3 * 4_096, 500], [5 * 4_096, -600]],
   };
   const [a, b] = offsets[type]!;
   if (type === "ricochet") {

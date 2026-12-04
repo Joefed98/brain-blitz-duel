@@ -373,7 +373,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   }
   // Stage 3 PR 4: the other players' ghosts, under the saucer (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) drawCourseGhost(ctx, px(HOVER_DISC_X + g.gx - state.distance), px(g.gy), px(HOVER_DISC_R), g);
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) drawCourseGhost(ctx, px(HOVER_DISC_X + g.gx - state.distance), px(g.gy), px(HOVER_DISC_R), g, 390);
   ctx.save();
   ctx.translate(0, -lift);
   drawSaucer(ctx, state, crashIndicator);

@@ -1877,7 +1877,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   }
   // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) drawCourseGhost(ctx, g.gx, ninjaScreenY(cam, g.gy >> 8), body.hw, g);
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) drawCourseGhost(ctx, g.gx, ninjaScreenY(cam, g.gy >> 8), body.hw, g, W);
   if (blink) ctx.globalAlpha = 0.4;
   drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
   ctx.globalAlpha = 1;

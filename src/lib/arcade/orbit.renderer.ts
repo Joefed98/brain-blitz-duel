@@ -1249,7 +1249,7 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
 
   // Stage 3 PR 4: the other players' ghosts, under the rocket (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, g.gx / FP - cam.x, g.gy / FP - cam.y, ORBIT_ROCKET_DIAMETER / 2 / FP, g);
+  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) drawCourseGhost(ctx, g.gx / FP - cam.x, g.gy / FP - cam.y, ORBIT_ROCKET_DIAMETER / 2 / FP, g, ORBIT_CAM_VIEW_W);
   const dead = state.ended === 2;
   if (!sputtering) {
     ctx.save();

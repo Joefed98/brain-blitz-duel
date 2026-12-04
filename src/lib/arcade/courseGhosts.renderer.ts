@@ -61,9 +61,9 @@ const TAG_TEXT = "#EEF2FF";
 /**
  * One ghost at screen point (x, y) in the renderer's current transform, as a disc of radius `r` (the player's own body size),
  * its name above it. `scale` is the transform's px per world unit when the renderer draws in world units, so the tag stays
- * 12 px tall on screen.
+ * 12 px tall on screen. The tag is kept inside 0…`worldW`, so a ghost at the world's edge keeps its whole name.
  */
-export function drawCourseGhost(ctx: Ctx, x: number, y: number, r: number, ghost: CourseGhostView, scale = 1): void {
+export function drawCourseGhost(ctx: Ctx, x: number, y: number, r: number, ghost: CourseGhostView, worldW = Infinity, scale = 1): void {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(r > 0)) return;
   const colour = ghost.recorded ? RECORDED_GHOST_COLOUR : ghost.colour;
   ctx.save();
@@ -85,14 +85,15 @@ export function drawCourseGhost(ctx: Ctx, x: number, y: number, r: number, ghost
     const w = ctx.measureText(name).width + 10 / scale;
     const h = px + 6 / scale;
     const ty = y - r - h / 2 - 4 / scale;
+    const tx = Number.isFinite(worldW) ? Math.min(worldW - w / 2, Math.max(w / 2, x)) : x;
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = TAG_BACK;
     ctx.beginPath();
-    ctx.roundRect(x - w / 2, ty - h / 2, w, h, h / 2);
+    ctx.roundRect(tx - w / 2, ty - h / 2, w, h, h / 2);
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.fillStyle = TAG_TEXT;
-    ctx.fillText(name, x, ty + 0.5 / scale);
+    ctx.fillText(name, tx, ty + 0.5 / scale);
   }
   ctx.restore();
 }

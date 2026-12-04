@@ -1165,7 +1165,7 @@ function drawCrossArtWorld(ctx: CanvasRenderingContext2D, state: CrossState, siz
   }
   // Stage 3 PR 4: the other players' ghosts on this crossing, under the walker (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow().filter((gh) => Math.floor(gh.gx / CROSS_GHOST_STRIDE) === state.crossings);
-  if (ghosts.length) for (const gh of nearestCourseGhosts(ghosts, cx + state.crossings * CROSS_GHOST_STRIDE, cy)) drawCourseGhost(ctx, gh.gx % CROSS_GHOST_STRIDE, gh.gy, crossPlayerR(state), gh);
+  if (ghosts.length) for (const gh of nearestCourseGhosts(ghosts, cx + state.crossings * CROSS_GHOST_STRIDE, cy)) drawCourseGhost(ctx, gh.gx % CROSS_GHOST_STRIDE, gh.gy, crossPlayerR(state), gh, CROSS_WORLD_W);
   crossEffects(ctx, state, cx, cy, g.goalH);
   if (!state.dead) {
     // Stride: legs swap on each step, swing mid-hop.
