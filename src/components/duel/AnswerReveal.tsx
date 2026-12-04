@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
@@ -1017,7 +1018,11 @@ function LiveAnswerReveal({
   // button sits here) and practice's stars and new best go into the template's slots on both paths.
   const head = (
     <div data-reveal-head className="rs-head shrink-0 items-center">
-      <span className="reveal-title min-w-0 truncate">{def.name}</span>
+      {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
+      <span className="flex min-w-0 items-center gap-1.5">
+        <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
+        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+      </span>
       <span className="flex shrink-0 items-center gap-1">
         <MetaChips
           data-reveal-meta
