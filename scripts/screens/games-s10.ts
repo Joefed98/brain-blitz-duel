@@ -33,9 +33,7 @@ const toAll = (side: "puzzles" | "arcade") => async (page: Page) => {
 };
 
 export default (): ThemeScreen[] => {
-  // The progress through __harnessProfile: the harness's later getMyPracticeProgressFn (Profile's) is the one it
-  // serves, so __harnessProgress alone never reaches the page (noted for Joe in PR 10.3).
-  const data = { __harnessProfile: { progress: moodsProgressFixture() } };
+  const data = { __harnessProgress: moodsProgressFixture() };
   const light = { __harnessTheme: "light" };
   return (
     [
