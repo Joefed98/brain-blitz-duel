@@ -3080,6 +3080,46 @@ outside the repo.
   `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
   Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
   ticking up arrive with 4.2.
+- **Stage 12 PR 1: game motifs and the identity slot** (4 Dec 2026; presentation and data only, no stamps;
+  `docs/design/game-motifs/README.md`, plan `docs/stage12-game-identity/` on `claude/trusting-turing-fbuu3a`): one solid
+  motif for every active game (set B, 24 grid, fills only: `docs/design/game-motifs/motifs.py` → `svg/` → `bun
+  scripts/game-motifs-build.ts` → `src/design/game-motifs/motifs.data.ts`), drawn by `GameMotif` (`@/design/components`)
+  in `--jz-motif-<family>` (the family colour on dark and on game screens, a deeper ink on light pages), in nine places
+  (score bug, round title, intro, reveal header, standings, round results, game page, the Daily results'
+  round list, Home's featured game), none growing a box; the share card keeps each game's tile picture. `GAME_IDENTITY` (`src/lib/gameIdentity/`, data in
+  `games.data.ts`) is the one slot each family PR fills: motif, family, finish (a pointer to the existing payoff, or the
+  gap), the perfect moment's name (`src/lib/words/moments.ts`), the feel line, the two silent sound slots
+  (`<game>.signature`, `<game>.finish`, `url: null`, `docs/sound-cues/stage12-elevenlabs.md`), Overcharge and Joe's note.
+  **A new game needs a motif (motifs.py, then the build), an identity entry and a moment name.** No "Game over" headline in
+  any player string (the room panel says "All rounds played", Pinball's lost-every-ball line "RUN BANKED").
+  game-motifs-check and game-identity-check (~2 s each, no browser). On tiles (T1) the motif goes in the name row, right
+  of the name (Joe, 4 Dec 2026; `docs/design/game-motifs/tile-mockup/`).
+- **Stage 12 T1: the v5 tiles and the tile frame** (4 Dec 2026; presentation only, no stamps; `docs/design/tiles-v5/`):
+  the 51 games in a puzzle category redrawn to Joe's approved v5 style by one light rig in the tile pipeline
+  (`scripts/shots/tile-scenes/v5.ts`, used by `bun scripts/shots/tile-scenes.ts`: the category's lit field, or the game's
+  own world for Bonk, Tenfall and Pull!; a window onto each scene (Joe's choice C, 4 Dec 2026) from a whole row of pieces
+  down to just above the stars (px 63), its last row of letters or numbers ending there and plain board running on,
+  fading into the band (`cut` ends a scene before its next row of glyphs), clipped to the scene's width; contact shadows; a grade; a spotlight and vignette;
+  per-game `hero` CSS, Gridlock's champagne car). Each v5 tile's small-crop centre is written to `TILE_V5_SPOTS`
+  (`tileScenes.data.ts`); GameIcon draws a v5 tile (`data-tile="v5"`) with the fine light edge and no coloured border,
+  and below 100 px its art alone, 1.3×. GameTile's card is the live v5 frame: the band (a dark gradient over the bottom 60 % the picture fades into), the stars
+  above the name, the name in Archivo wdth 125 / 800 capitals with the game's motif just after its last word (bright
+  family colour in either theme), fitted by `TILE_NAME_STEPS` (one line down to 80 %, then two balanced lines, then two
+  a little narrower; never three, never under 10 px, never clipped or "..."), long words breaking at
+  `TILE_NAME_BREAKS` (a drawn hyphen; **a new game whose name has a word of 9+ letters needs a line there**,
+  tile-frame-check). The Games page's game of the day breaks the same words (`softBreaks`). The 32 arcade tiles keep
+  today's art and border until T2 (the frame is on every card). tile-frame-check (~1 s); contact sheet
+  `bun scripts/shots/tile-v5-sheet.ts`, app shots `bun scripts/shots/tiles-v5-shots.ts`.
+  **Re-run tile-scenes.ts after changing a puzzle's look or the rig.**
+- **Overcharge in the game header** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points · 6s"
+  stands centred in the space the race strip leaves (the round line's slot, under the name), at the score's size
+  (`--jz-size-heading`, Archivo 800, fitted down to the slot on one line) in gold (`--jz-gold-ink`) (`HeaderLine`,
+  `.game-frame-line-oc`), no longer in the score's sub-line (the computer's panel keeps its sub-line; the score's line still glows). In a room's arcade round
+  the race strip keeps its width but is hidden for the whole window, its dots held where they were (`useOverchargeHold` in
+  `RaceStrip.tsx`, on the header and the panel alike); when it ends the strip comes back and the dots glide to their new places
+  over `RACE_RETURN_MS` (600 ms), with reduced motion in place. Practice and the Daily (no strip): the text in the same centred place. The
+  header stays 52 px. header-overcharge-check (~2 s, happy-dom); shots `bun scripts/shots/oc-header-shots.ts`
+  (`screenshots/overcharge-header-dec-2026/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
