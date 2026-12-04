@@ -36,6 +36,7 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { bandCurve, bandInit, bandPoints, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { icos, isin, isqrt, TRIG_ONE } from "./trig";
 import {
   capSpeed,
@@ -73,6 +74,7 @@ import {
   PIN_REV_JOULZ,
   PIN_REV_SAVE,
   PIN_REV_LADDER,
+  PIN_REV_OVERCHARGE,
   PIN_RIGHT,
   PIN_RUN_TICKS,
   PIN_V5_RUN_TICKS,
@@ -96,7 +98,7 @@ import {
   type Seg,
 } from "./pinball";
 
-export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER };
+export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE };
 
 /* ============================== Constants ============================== */
 
@@ -373,6 +375,9 @@ export interface Pin4State extends PinState, BandFields {
   lv?: PinballLv;
   /** pinRev 9 only (D5's ladder, 23 Nov 2026): the marker (Normal's refitted lines; a level's flipper length rides in `lv`). */
   lad?: number;
+  /** pinRev 10 (Overcharge, stage 12 O2): the run's seeded window and the table points it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   rev4: number;
   /** pinRev 5 (1): the 90-second run (absent on pinRev 4; pinRev 6 carries it too). */
   rev5?: number;
@@ -1202,6 +1207,8 @@ export function pin4Checkpoint(state: Pin4State) {
     ...(state.rev8 ? [state.rev8, state.outIn ?? 0, state.outSaves ?? 0, state.ballSaves ?? 0] : []),
     // pinRev 9 (D5's ladder) folds its marker and a level's flipper length in last, so pinRev 8's checksum is unchanged.
     ...(state.lad ? [state.lad, state.lv?.flipLen ?? 0] : []),
+    // pinRev 10 (Overcharge, stage 12 O2) folds its window and extra in last, so pinRev 9's checksum is unchanged.
+    ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : []),
   ];
   for (const value of values) {
     checksum ^= value | 0;
@@ -1321,14 +1328,15 @@ export function pinballStdParts(state: Pin4State): StdPart[] | null {
   if (!state || !state.rev6) return null;
   const points = Math.max(0, state.points);
   const combos = state.combos ?? 0;
-  const spec = state.lad ? PIN_STD_SPEC_V9 : state.rev8 ? PIN_STD_SPEC_V8 : state.rev7 ? PIN_STD_SPEC_V7 : PIN_STD_SPEC;
+  const spec = state.oc ? PIN_STD_SPEC_V10 : state.lad ? PIN_STD_SPEC_V9 : state.rev8 ? PIN_STD_SPEC_V8 : state.rev7 ? PIN_STD_SPEC_V7 : PIN_STD_SPEC;
   const joulzEach = state.rev7 ? PIN_V7_JOULZ_EACH : PIN_V6_JOULZ_EACH;
   // pinRev 9 (D5's ladder): Normal's refitted lines (PIN_V9_*), a level's own where it states them.
   const fullAt = state.lv?.fullAt ?? (state.lad ? PIN_V9_FULL_AT : PIN_V6_FULL_AT);
   const jackpotEach = state.lad ? (state.lv?.jackpotEach ?? PIN_V9_JACKPOT_EACH) : PIN_V6_JACKPOT_EACH;
   const comboEach = state.lad ? (state.lv?.comboEach ?? PIN_V9_COMBO_EACH) : PIN_V6_COMBO_EACH;
   return [
-    stdPart(spec, "core", stdLine(PIN_V6_CORE_MAX, points, fullAt), `${fmt(points)} table points`),
+    // pinRev 10: the table points scored in the Overcharge window count once more (ocExtra), under the same full line.
+    stdPart(spec, "core", stdLine(PIN_V6_CORE_MAX, points + ocExtraOf(state), fullAt), `${fmt(points)} table points${state.oc ? ` (${fmt(ocExtraOf(state))} in Overcharge)` : ""}`),
     stdPart(spec, "joulz", stdEach(state.laneSets, joulzEach, PIN_V6_JOULZ_MAX), plural(state.laneSets, "set", "sets")),
     stdPart(spec, "multiball", state.multiballs > 0 ? PIN_V6_MULTIBALL : 0, state.multiballs > 0 ? plural(state.multiballs, "multiball", "multiballs") : "not started"),
     stdPart(spec, "jackpots", stdEach(state.jackpots, jackpotEach, PIN_V6_JACKPOT_MAX), plural(state.jackpots, "jackpot", "jackpots")),
@@ -1472,6 +1480,30 @@ export function pinball9For(level?: Level | null): ArcadeGame<Pin4State, ArcadeI
   return game;
 }
 
+/* ============ Overcharge (pinRev 10, stage 12 O2, 4 Dec 2026) ============ */
+
+/**
+ * pinRev 10 (docs/arcade-standard/pinball.md "pinRev 10"): pinRev 9's table, play and lines at every level, on the same
+ * deals, with one seeded 8 s window (overcharge.ts) in which every table point scored counts twice towards Table points
+ * (the core's cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum last.
+ */
+export const PIN_STD_SPEC_V10: StdSpec = {
+  ...PIN_STD_SPEC_V9,
+  rev: PIN_REV_OVERCHARGE,
+  parts: PIN_STD_SPEC_V9.parts.map((p) => (p.key === "core" ? { ...p, how: `every switch, ramp, lock, jackpot and skill shot scores table points, twice in Overcharge, all of it at ${fmt(PIN_V9_FULL_AT)}` } : p)),
+};
+const pinball10ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/** pinRev 10 at a level (Normal when none): pinRev 9's game with Overcharge. */
+export function pinball10For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = pinball10ByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(pinball9For(key === "normal" ? null : level), (s) => Math.max(0, s.points));
+    pinball10ByLevel.set(key, game);
+  }
+  return game;
+}
+
 /** A state's flipper length in whole px (the art reads it; Normal and every earlier revision PIN_FLIP_LEN). */
 export function pinFlipLenOf(state: { lv?: PinballLv }): number {
   return state.lv?.flipLen ?? PIN_FLIP_LEN;
@@ -1484,6 +1516,7 @@ export const P4_MAX_SPEED = PIN_MAX_SPEED;
 
 /** The game for any stored pinRev: pinRev 6 the standard, pinRev 5 the 90-second table, pinRev 4 this table, anything else pinball.ts's (pinballGameFor). */
 export function pinballGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  if (rev === PIN_REV_OVERCHARGE) return pinball10For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_LADDER) return pinball9For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_SAVE) return pinball8For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_JOULZ) return pinball7Game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
