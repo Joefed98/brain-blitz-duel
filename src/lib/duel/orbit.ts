@@ -36,7 +36,7 @@ export function replayOrbitRun(seed: number, raw: string, orbitRev?: number, pla
   // orbitRev 12 (world expansion) and 13 (its play scored on the arcade standard): the stamped bank course, holes and features; every earlier revision below is untouched.
   if (orbitXpRev(orbitRev)) {
     // Levels (orbitRev 16): the stored level's rules; no level (Normal, every older round) plays exactly as before.
-    const start = orbitStartForPuzzle({ orbitRev, planets, holes, extras, level });
+    const start = orbitStartForPuzzle({ orbitRev, planets, holes, extras, level, seed });
     const xpRun = makeArcadeRun<OrbitRev3State, OrbitCheckpoint>({
       tag: "orbit",
       game: { ...orbitRev3Game, init: start ?? (() => orbitRev3Game.init(seed)) },
