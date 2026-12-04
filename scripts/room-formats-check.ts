@@ -160,6 +160,12 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(differs, "the seed never changes a tie at the cut");
   const none = vetoOutcome(G, [null, null, null], 3, 1);
   check(none.dropped.length === 3 && none.tieAtCut, "no votes: the seed drops nothing");
+  // The wheel (question 2, Joe 4 Dec 2026): the tied games at the cut, and the ones it lands on stay in.
+  check(r.tie === null, "no tie at the cut, but a wheel");
+  check(same(t1.tie?.games, ["racing", "kakuro"]) && t1.tie?.stays.length === 1, `the tie's wheel games ${JSON.stringify(t1.tie)}`);
+  check(!!t1.tie && t1.kept.includes(t1.tie.stays[0]!) && t1.dropped.includes(t1.tie.games.find((g) => g !== t1.tie!.stays[0])!), "the wheel's game didn't stay in");
+  check(none.tie?.games.length === 8 && none.tie.stays.length === 5 && none.tie.stays.every((g) => none.kept.includes(g)), "no votes: the wheel holds every game and keeps five");
+  check(new Set(none.tie?.stays).size === 5, "the wheel lands on a game twice");
 }
 {
   const rows = [
