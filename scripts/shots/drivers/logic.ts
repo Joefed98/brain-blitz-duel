@@ -1,6 +1,7 @@
 /**
- * The eleven Logic games (from the Logic polish captures, #47): each solution becomes one
- * input step per entry; mid-play plays the first half, the solve plays the rest.
+ * Nine Logic games (from the Logic polish captures, #47): each solution becomes one
+ * input step per entry; mid-play plays the first half, the solve plays the rest. Shikaku and
+ * Lamplighter moved to grid.ts (seeded near the solve, stage 12).
  */
 import type { Page } from "playwright";
 
@@ -9,18 +10,37 @@ import { click, press, STAGE, type Driver, type FullPuzzle } from "../driver";
 
 type Step = (page: Page) => Promise<void>;
 
-function gridPoint(page: Page, board: string, size: number, cell: number) {
-  return page
-    .locator(`${STAGE} ${board}`)
-    .first()
-    .boundingBox()
-    .then((box) => {
-      if (!box) throw new Error(`no ${board}`);
-      return {
-        x: box.x + ((cell % size) + 0.5) * (box.width / size),
-        y: box.y + (Math.floor(cell / size) + 0.5) * (box.height / size),
-      };
-    });
+const LIFTED = `${STAGE} .hanoi-lifted`;
+const post = (n: number) => `${STAGE} button[aria-label="Post ${n + 1}"]`;
+/** Rings standing on a post (the lifted ring hovers in its own row, so it is not counted). */
+const ringsOn = (page: Page, n: number) =>
+  page.locator(`${post(n)} .hanoi-disc:not(.hanoi-lifted)`).count();
+
+/** One Hanoi move, confirmed on the board at each tap (a tap the stage missed is tried again, up to three times). */
+async function towerMove(page: Page, from: number, to: number, last = false) {
+  await page.locator(`${STAGE} [data-logic-stage="tower"]`).first().waitFor({ timeout: 10_000 });
+  if (await page.locator(LIFTED).count()) throw new Error(`tower: a ring is still lifted before ${from}>${to}`);
+  const before = await ringsOn(page, to);
+  for (let attempt = 0; attempt < 3 && !(await page.locator(LIFTED).count()); attempt++) {
+    await page.locator(post(from)).first().click();
+    await page.locator(LIFTED).first().waitFor({ timeout: 1_000 }).catch(() => undefined);
+  }
+  if (!(await page.locator(LIFTED).count())) throw new Error(`tower: post ${from + 1} would not lift`);
+  // The solving move: one tap, and the driver resolves on it (the shots are timed from here).
+  if (last) return page.locator(post(to)).first().click();
+  for (let attempt = 0; attempt < 3 && (await ringsOn(page, to)) === before; attempt++) {
+    await page.locator(post(to)).first().click();
+    await page
+      .waitForFunction(
+        ({ sel, n }) => document.querySelectorAll(sel).length > n,
+        { sel: `${post(to)} .hanoi-disc:not(.hanoi-lifted)`, n: before },
+        { timeout: 1_000, polling: 16 },
+      )
+      .catch(() => undefined);
+  }
+  if ((await ringsOn(page, to)) === before) throw new Error(`tower: ${from}>${to} did not land`);
+  // The landing arc (logicMotion.ts) settles before the next lift.
+  await page.waitForTimeout(120);
 }
 
 /** One input step per entry; the last step solves the puzzle. */
@@ -52,14 +72,21 @@ function steps(type: PuzzleType, p: FullPuzzle): Step[] {
             ],
       );
     case "tower":
+      // One move = lift, then drop. Each tap is checked on the board (the lifted ring shows, then lands), so a tap the
+      // stage missed while it settled is tapped again instead of throwing every later lift and drop out of step.
+      return String(p.solution)
+        .split(",")
+        .map((move, i, all) => async (page: Page) => {
+          const [from, to] = move.split(">").map(Number);
+          await towerMove(page, from!, to!, i === all.length - 1);
+        });
     case "tubes": {
-      const label = type === "tower" ? "Post" : "Flask";
       return String(p.solution)
         .split(",")
         .map((move) => async (page: Page) => {
           const [from, to] = move.split(">").map(Number);
-          // Flasks are named with their contents ("Flask 3: red, blue on top"), posts by number alone.
-          const pick = (n: number) => (type === "tubes" ? `button[aria-label^="Flask ${n}:"]` : `button[aria-label="${label} ${n}"]`);
+          // Flasks are named with their contents ("Flask 3: red, blue on top").
+          const pick = (n: number) => `button[aria-label^="Flask ${n}:"]`;
           await tap(pick(from! + 1))(page);
           await tap(pick(to! + 1))(page);
         });
@@ -104,31 +131,6 @@ function steps(type: PuzzleType, p: FullPuzzle): Step[] {
     case "tents":
       // Buttons follow the cell order (trees are disabled buttons in place).
       return (p.solution as number[]).map((cell) => tap("[data-game-arena] button", cell));
-    case "shikaku": {
-      const size = p.size as number;
-      return (p.solution as { r0: number; c0: number; r1: number; c1: number }[]).map(
-        (r) => async (page: Page) => {
-          const a = await gridPoint(page, ".shikaku-board", size, r.r0 * size + r.c0);
-          const b = await gridPoint(page, ".shikaku-board", size, r.r1 * size + r.c1);
-          await page.mouse.move(a.x, a.y);
-          await page.mouse.down();
-          await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 });
-          await page.mouse.move(b.x, b.y, { steps: 3 });
-          await page.mouse.up();
-          await page.waitForTimeout(160);
-        },
-      );
-    }
-    case "lightup": {
-      const size = p.size as number;
-      return (p.solution as number[]).map((cell) => async (page: Page) => {
-        const at = await gridPoint(page, "[data-game-arena] > div", size, cell);
-        await page.mouse.move(at.x, at.y);
-        await page.mouse.down();
-        await page.mouse.up();
-        await page.waitForTimeout(140);
-      });
-    }
     default:
       return [];
   }
@@ -164,8 +166,6 @@ export const LOGIC_DRIVERS = Object.fromEntries(
       "nonogram",
       "flood",
       "tents",
-      "shikaku",
-      "lightup",
     ] as const
   ).map((type) => [type, logicDriver(type)]),
 ) as Record<string, Driver>;
