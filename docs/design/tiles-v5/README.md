@@ -11,13 +11,16 @@ renderer's painters) and, for the v5 tiles, the rig in `scripts/shots/tile-scene
 
 - **The field:** the category colour, deep, with a soft glow behind the board (`CAT_GLOW`). Bonk, Tenfall and Pull!
   keep their own worlds (`OWN_WORLD`), as arcade games do.
-- **The poster crop** (Joe's review, 4 Dec 2026): a window onto each scene (`top`, `bottom` or `zoom`, `cx`, `clipX`
-  in scene px) fills the art's area, tile px 4 to 60, starting on a whole row of pieces so nothing is cut along the
-  top edge; the scene fades out by px 60 (`CONTENT_END`), so the band below (stars, name, motif) sits on the field
-  alone, with no pieces, letters or numbers under it. Each window ends where the next row would start inside the fade.
-  The scene is clipped to its own width, so a board drawn wider shows no part-columns. Canvas scenes paint at the
-  zoomed resolution. Island Link and Lightbender were recomposed for it (two rows of islands, each with a double
-  bridge; the beam turning down to its gem).
+- **The poster crop** (Joe's choice C, 4 Dec 2026, from the A / B / C comparison `tiles-v5-compare-*.webp`): a
+  window onto each scene (`top`, `bottom` or `zoom`, `cx`, `clipX` in scene px) fills the tile from px 4 down to just
+  above the stars (px 63, `CONTENT_END`; a two-line name's stars start at 63.4 on a 104 px tile), starting on a whole row of pieces so nothing is cut along the top edge (only
+  Polypotions' glass tubes run off it; their coloured bases end by px 60). The last row of letters or numbers ends by
+  px 63; below it plain board or scene runs on and fades softly into the band (`ART_FADE`: solid to px 67, gone by
+  102), and `cut` (`cutTop`) ends a scene before its next (or, for Minefield, previous) row of glyphs, so nothing
+  readable sits under the stars, name or motif. The scene is clipped to its own width, so a board drawn wider shows no
+  part-columns. Canvas scenes paint at the zoomed resolution. Island Link and Lightbender were recomposed for it (two
+  rows of islands, each with a double bridge; the beam turning down to its gem). To read a scene's rows,
+  `TILE_V5_VARIANT=raw TILE_V5_OUT=<dir> bun scripts/shots/tile-scenes.ts <types…>` draws each one whole.
 - **Depth:** soft contact shadows under every piece.
 - **The grade:** a colour-and-contrast lift.
 - **The light:** a soft spotlight on the art's area and a gentle vignette.
@@ -32,7 +35,8 @@ art alone, 1.3×, its top row 2 px from the tile's top.
 
 - **GameIcon** (`data-tile="v5"`, `polish-layout/theme.css`): no coloured border, the fine light edge (a 1 px inner
   line, a lighter top edge). Below 100 px the art alone, 1.3× about its spot.
-- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): the soft dark fade, the stars just
+- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): the dark band, a gradient over the
+  bottom 60 % (`--jz-tile-fade`) the picture fades into, the stars just
   above the name, the name bottom left in Archivo wdth 125 / 800 capitals at about 9 % of the tile, and the game's
   motif small just after the last word, in the family's bright colour (the art is dark in either theme).
 - **Long names** (Joe: never clipped, never "...", never under 10 px; if it won't fit, two lines): one line at full
@@ -45,7 +49,9 @@ art alone, 1.3×, its top row 2 px from the tile's top.
 
 ## Pictures
 
-- `tiles-v5-dark.webp`, `tiles-v5-light.webp`: every puzzle tile, today's image at 104 px, then the new one in the
+- `tiles-v5-compare-dark.webp`, `-light.webp`: eight tiles three ways, A (902d26e9), B (161625fe) and C, the one Joe
+  chose (`bun scripts/shots/tile-v5-compare.ts --a=<dir> --b=<dir> --c=<dir>`).
+- `tiles-v5-dark.webp`, `tiles-v5-light.webp`: every puzzle tile, the previous image (B, 161625fe) at 104 px, then C in the
   frame at 160 and 104 px, the names fitted by the card's own rules (the tool prints each name's fit and the band's
   clearance) (`bun scripts/shots/tile-v5-sheet.ts --before=<dir of today's tiles> --out=docs/design/tiles-v5`).
 - `app/`: the Games page at 375×667 and 390×844, dark and light, Shelves (132 px tiles) and All (104 px), the first

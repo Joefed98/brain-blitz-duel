@@ -58,7 +58,7 @@ body{margin:0;padding:20px;width:1180px;font:600 12px Archivo,sans-serif;backgro
 .t{position:relative;margin:0;width:var(--s);height:var(--s);border-radius:calc(var(--s)*.16);overflow:hidden;background:#000;container-type:inline-size;flex:none;box-shadow:0 4px 10px -3px rgba(${skin === "dark" ? "0,0,0,.65" : "20,28,60,.3"})}
 .t::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.14)}
 .t img{position:absolute;inset:0;width:100%;height:100%}
-.scrim{position:absolute;inset:auto 0 0 0;height:46%;background:${tileFade}}
+.scrim{position:absolute;inset:auto 0 0 0;height:60%;background:${tileFade}}
 .foot{position:absolute;left:7cqw;right:7cqw;bottom:7.5cqw;display:flex;flex-direction:column;align-items:flex-start;gap:2.5cqw}
 .nm{max-width:100%;font-family:Archivo;font-stretch:var(--st,125%);font-weight:800;font-size:max(10px,calc(9.2cqw * var(--sc,1)));line-height:1.06;letter-spacing:.01em;text-transform:uppercase;color:#F4F6FC;text-shadow:0 1px 8px rgba(0,0,0,.55);white-space:nowrap}
 .nm:not([data-lines="1"]){white-space:normal;text-wrap:balance}

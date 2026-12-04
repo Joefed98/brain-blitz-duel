@@ -3,10 +3,10 @@
  * side by side, at 160 px (the card) and 104 px (the Games grid on a phone), on a dark and a light page:
  *   A  the first T1 look (902d26e9): its images, fade, 8.5 % inset and name steps;
  *   B  today's (161625fe): public/tiles, the live frame's fade and name fit;
- *   C  the middle way: the picture down to just above the name, fading into a taller dark gradient band; today's
- *      name fit. Its images come from `TILE_V5_VARIANT=c TILE_V5_OUT=<dir> bun scripts/shots/tile-scenes.ts <types…>`.
+ *   C  the middle way, Joe's choice (since 4 Dec 2026 the live tiles): the picture down to just above the stars, fading
+ *      into a taller dark band. `--c=<dir>` holds its images (today's public/tiles), `--b=<dir>` 161625fe's.
  *
- *   bun scripts/shots/tile-v5-compare.ts --a=<dir> --c=<dir> [--out=<dir>] [types…]   writes <out>/tiles-v5-compare-{dark,light}.webp
+ *   bun scripts/shots/tile-v5-compare.ts --a=<dir> --b=<dir> --c=<dir> [--out=<dir>] [types…]   writes <out>/tiles-v5-compare-{dark,light}.webp
  */
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -23,6 +23,7 @@ const flag = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.l
 const OUT = resolve(flag("out") ?? "docs/design/tiles-v5");
 const A_DIR = flag("a")!;
 const C_DIR = flag("c")!;
+const B_DIR = flag("b")!;
 const listed = args.filter((a) => !a.startsWith("--"));
 const types = listed.length ? listed : ["wordsmith", "balance", "sudoku", "tubes", "wordsearch", "checkout", "measure", "bridges"];
 const BRIGHT: Record<string, string> = {
@@ -32,9 +33,9 @@ const BRIGHT: Record<string, string> = {
 const A_STEPS = [[1, 1], [1, 0.92], [1, 0.86], [1, 0.8], [2, 0.92], [2, 0.84], [2, 0.76], [2, 0.68], [2, 0.6], [3, 0.6]];
 const FRAMES = {
   a: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.55) 45%, rgb(4 6 12 / 0.86))", h: "46%", inset: "8.5cqw", floor: "0px", steps: A_STEPS },
-  b: { fade: /--jz-tile-fade:\s*([^;]+);/.exec(readFileSync("src/design/tokens.css", "utf8"))![1]!, h: "46%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
+  b: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.72) 30%, rgb(4 6 12 / 0.9))", h: "46%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
   // C: a taller band the picture fades into (no hard stop).
-  c: { fade: "linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.45) 30%, rgb(4 6 12 / 0.82) 62%, rgb(4 6 12 / 0.94))", h: "60%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
+  c: { fade: /--jz-tile-fade:\s*([^;]+);/.exec(readFileSync("src/design/tokens.css", "utf8"))![1]!, h: "60%", inset: "7cqw", floor: "10px", steps: TILE_NAME_STEPS },
 } as const;
 const LABELS = { a: "A · earlier (902d26e9)", b: "B · today (161625fe)", c: "C · middle way" };
 
@@ -55,7 +56,7 @@ const named = (name: string, breaks: boolean) =>
     .join("");
 const tile = (type: string, v: keyof typeof FRAMES, size: number) => {
   const f = FRAMES[v];
-  const src = img(join(v === "a" ? A_DIR : v === "b" ? "public/tiles" : C_DIR, `${type}.webp`));
+  const src = img(join(v === "a" ? A_DIR : v === "b" ? B_DIR : C_DIR, `${type}.webp`));
   return `<figure class="t" data-type="${type}" data-v="${v}" data-steps='${JSON.stringify(f.steps)}' style="--s:${size}px;--fam:${BRIGHT[motifFamily(type) ?? "word"]};--fade:${f.fade};--fh:${f.h};--in:${f.inset};--floor:${f.floor}"><img src="${src}" alt=""><span class="scrim"></span>
    <span class="foot"><span class="st"><i class="on"></i><i></i><i></i></span><span class="nm" data-lines="1">${named(puzzleName(type), v !== "a")}<span class="ms">⁠${motif(type)}</span></span></span></figure>`;
 };

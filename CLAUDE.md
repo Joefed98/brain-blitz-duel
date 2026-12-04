@@ -3097,11 +3097,12 @@ outside the repo.
 - **Stage 12 T1: the v5 tiles and the tile frame** (4 Dec 2026; presentation only, no stamps; `docs/design/tiles-v5/`):
   the 51 games in a puzzle category redrawn to Joe's approved v5 style by one light rig in the tile pipeline
   (`scripts/shots/tile-scenes/v5.ts`, used by `bun scripts/shots/tile-scenes.ts`: the category's lit field, or the game's
-  own world for Bonk, Tenfall and Pull!; a window onto each scene filling the top of the tile (px 4–60) from a whole row
-  of pieces, faded out above the band, clipped to the scene's width; contact shadows; a grade; a spotlight and vignette;
+  own world for Bonk, Tenfall and Pull!; a window onto each scene (Joe's choice C, 4 Dec 2026) from a whole row of pieces
+  down to just above the stars (px 63), its last row of letters or numbers ending there and plain board running on,
+  fading into the band (`cut` ends a scene before its next row of glyphs), clipped to the scene's width; contact shadows; a grade; a spotlight and vignette;
   per-game `hero` CSS, Gridlock's champagne car). Each v5 tile's small-crop centre is written to `TILE_V5_SPOTS`
   (`tileScenes.data.ts`); GameIcon draws a v5 tile (`data-tile="v5"`) with the fine light edge and no coloured border,
-  and below 100 px its art alone, 1.3×. GameTile's card is the live v5 frame: the fade (a clear dark band), the stars
+  and below 100 px its art alone, 1.3×. GameTile's card is the live v5 frame: the band (a dark gradient over the bottom 60 % the picture fades into), the stars
   above the name, the name in Archivo wdth 125 / 800 capitals with the game's motif just after its last word (bright
   family colour in either theme), fitted by `TILE_NAME_STEPS` (one line down to 80 %, then two balanced lines, then two
   a little narrower; never three, never under 10 px, never clipped or "..."), long words breaking at

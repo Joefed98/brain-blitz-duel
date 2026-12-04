@@ -38,13 +38,16 @@ export function isV5(type: string): boolean {
 export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot"]);
 
 /**
- * The art's area on the tile (tile px): whole pieces from `CONTENT_TOP` down, faded out by `CONTENT_END`, so the
- * live frame's band below (stars, name, motif) sits on the field alone (Joe's review of T1: nothing under the name).
+ * The art's area on the tile (tile px; Joe's choice C, 4 Dec 2026): whole pieces from `CONTENT_TOP` down, the last row
+ * of letters or numbers ending by `CONTENT_END`, just above the live frame's stars (nothing readable under the stars,
+ * name or motif). Below that the picture runs on and fades into the band (the harness's mask, `ART_FADE`).
  */
 export const CONTENT_TOP = 4;
-export const CONTENT_END = 60;
-/** The height a window's rows fill (a little short of the fade, so the last row ends before it). */
-const CONTENT_H = 54;
+export const CONTENT_END = 63;
+/** The height a window's rows fill. */
+const CONTENT_H = CONTENT_END - CONTENT_TOP;
+/** The art's fade (a CSS mask): solid a little past CONTENT_END, then soft down the band to nothing at the bottom. */
+export const ART_FADE = `linear-gradient(180deg, #000 0, #000 ${CONTENT_END + 4}px, rgba(0,0,0,.6) ${CONTENT_END + 18}px, transparent 102px)`;
 
 export interface Lift {
   /**
@@ -63,104 +66,95 @@ export interface Lift {
   grade: string;
   /** CSS for the hero, scoped to this tile's scene by the harness. */
   hero?: string;
-  /** The scene cut off below this row (scene px): the comparison's C windows end a scene's next row of glyphs here. */
+  /** The scene cut off below this row (scene px): ends a scene before its next row of letters or numbers. */
   cut?: number;
+  /** The scene cut off above this row (scene px): ends the row above a window that starts mid-scene. */
+  cutTop?: number;
 }
 
 /**
- * Design comparisons only (scripts/shots/tile-v5-compare.ts): the harness's page sets `__TILE_V5_VARIANT__` to "c" for
- * the middle way (the picture down to just above the name, then fading into the band) or "raw" (each scene whole, for
- * reading its rows). The app's tiles are always the default.
+ * For reading a scene's rows only: the harness's page sets `__TILE_V5_VARIANT__` to "raw" (each scene whole, unmasked,
+ * at its own scale; `TILE_V5_VARIANT=raw TILE_V5_OUT=<dir> bun scripts/shots/tile-scenes.ts`). The app's tiles never.
  */
-export function tileVariant(): "" | "c" | "raw" {
-  return ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ ?? "") as "" | "c" | "raw";
+export function tileVariant(): "" | "raw" {
+  return ((globalThis as { __TILE_V5_VARIANT__?: string }).__TILE_V5_VARIANT__ ?? "") as "" | "raw";
 }
-/** Variant C: glyph rows end by C_GLYPH_END (tile px, above the stars); plain board runs on, faded into the band. */
-export const C_GLYPH_END = 64;
-const C_H = C_GLYPH_END - CONTENT_TOP;
-const C_LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
-  wordsmith: { top: 6, bottom: 80, cut: 77 },
-  balance: { top: 22, bottom: 86 },
-  sudoku: { top: 0, bottom: 52, cx: 46, clipX: [0, 88], cut: 59 },
-  tubes: { top: 34, zoom: 1.2 },
-  wordsearch: { top: 0, bottom: 54, cut: 55 },
-  checkout: { top: -6, bottom: 50 },
-  measure: { top: 2, bottom: 64, cut: 84 },
-  bridges: { top: 2, zoom: 1.04 },
-};
 
 const DEFAULT: Lift = { top: 0, bottom: 104, grade: "saturate(1.2) contrast(1.08)" };
 
-/** Per game: the window onto its scene (whole rows from the top; the rows below fade out above the band). */
+/**
+ * Per game: the window onto its scene (Joe's choice C, 4 Dec 2026): whole rows from the top, the last row of letters or
+ * numbers ending by CONTENT_END; plain board or scene below it runs on behind the band, and `cut` ends the scene before
+ * its next row of glyphs.
+ */
 const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   // Word
-  wordsmith: { top: 2, bottom: 84 },
-  tilegrid: { top: 6, bottom: 74 },
-  wordslide: { top: 12, bottom: 64 },
-  wordhunt: { top: 0, bottom: 70 },
-  wordsearch: { top: 0, bottom: 54 },
-  letterwheel: { top: -1, bottom: 76 },
-  strikeout: { top: 14, bottom: 84 },
-  codeword: { top: 4, bottom: 66 },
-  swapword: { top: 0, bottom: 74 },
+  wordsmith: { top: 6, bottom: 80, cut: 77 },
+  tilegrid: { top: 8, bottom: 76, cut: 72 },
+  wordslide: { top: 14, bottom: 66, cut: 60 },
+  wordhunt: { top: 0, bottom: 64, cut: 66 },
+  wordsearch: { top: 0, bottom: 54, cut: 55 },
+  letterwheel: { top: -1, bottom: 74, cut: 76 },
+  strikeout: { top: 10, bottom: 82 },
+  codeword: { top: 4, bottom: 66, cut: 66 },
+  swapword: { top: 0, bottom: 62, cut: 54 },
   // Number
-  balance: { top: 12, bottom: 88 },
-  target: { top: 2, bottom: 86 },
-  equation: { top: 22, zoom: 1 },
-  numpyramid: { top: 8, bottom: 92 },
-  measure: { top: 0, bottom: 82 },
-  checkout: { top: -9, bottom: 72 },
-  numline: { top: 10, bottom: 94 },
-  kakuro: { top: 16, bottom: 78 },
+  balance: { top: 22, bottom: 86 },
+  target: { top: 6, bottom: 88 },
+  equation: { top: 18, zoom: 1 },
+  numpyramid: { top: 6, bottom: 90 },
+  measure: { top: 2, bottom: 64, cut: 84 },
+  checkout: { top: -6, bottom: 50 },
+  numline: { top: 10, bottom: 66, cut: 76 },
+  kakuro: { top: 6, bottom: 58, cut: 52 },
   // Speed
-  reaction: { top: 10, bottom: 102 },
-  numhunt: { top: 2, bottom: 100 },
-  chain: { top: 10, bottom: 88 },
+  reaction: { top: 8, zoom: 1 },
+  numhunt: { top: 4, bottom: 94 },
+  chain: { top: 12, zoom: 1.05 },
   whack: { top: 0, zoom: 1 },
-  tendrop: { top: 4, bottom: 98 },
-  clayshoot: { top: 18, bottom: 86 },
+  tendrop: { top: 4, bottom: 94 },
+  clayshoot: { top: 16, zoom: 1 },
   // Attention
   symscan: { top: 0, zoom: 1 },
-  spotdiff: { top: 8, bottom: 56 },
-  countup: { top: 8, bottom: 94 },
-  maze: { top: 6, bottom: 98 },
-  bomb: { top: 4, bottom: 94 },
+  spotdiff: { top: 10, zoom: 1 },
+  countup: { top: 8, zoom: 1 },
+  maze: { top: 4, zoom: 1 },
+  bomb: { top: 4, bottom: 84 },
   pairmatch: { top: 4, zoom: 1.06 },
   // Pattern
   unblock: {
-    top: 0,
-    bottom: 88,
+    top: 2,
+    zoom: 1,
     // Gridlock: the key car in a deep champagne gold, lit (v5 note 1: not yellow).
     hero: "& .unblock-car--gold{filter:sepia(.75) saturate(1.7) hue-rotate(-8deg) brightness(.98) contrast(1.08) drop-shadow(0 0 5px rgba(230,186,110,.85)) drop-shadow(0 0 12px rgba(214,168,96,.5))}",
   },
   blockparty: { top: 0, zoom: 1 },
-  pipes: { top: 8, bottom: 68 },
-  flow: { top: 4, bottom: 100 },
-  iceslide: { top: 0, bottom: 104 },
-  push: { top: 0, bottom: 66 },
-  laser: { top: 2, bottom: 70 },
-  gravity: { top: 0, bottom: 76 },
-  sudoku: { top: 0, bottom: 62, cx: 46, clipX: [0, 88] },
-  tower: { top: 6, bottom: 100 },
-  tubes: { top: 0, bottom: 104 },
-  safe: { top: 26, zoom: 1.1 },
-  nonogram: { top: -2, bottom: 96 },
-  flood: { top: 2, bottom: 66 },
+  pipes: { top: 6, zoom: 1 },
+  flow: { top: 4, zoom: 1 },
+  iceslide: { top: 0, zoom: 1 },
+  push: { top: 4, zoom: 1 },
+  laser: { top: 4, zoom: 1 },
+  gravity: { top: 0, zoom: 1 },
+  sudoku: { top: 0, bottom: 52, cx: 46, clipX: [0, 88], cut: 59 },
+  tower: { top: 26, zoom: 1.1 },
+  // Polypotions: the glass runs off the top; the coloured bases end above the stars (about 59 tile px).
+  tubes: { top: 44, zoom: 1.05 },
+  safe: { top: 26, zoom: 1.2 },
+  nonogram: { top: -2, bottom: 56, cut: 47 },
+  flood: { top: 2, zoom: 1 },
   // Logic
-  minesweeper: { top: 36, bottom: 98 },
-  tents: { top: 0, bottom: 64 },
-  shikaku: { top: 6, bottom: 94 },
-  lightup: { top: 4, bottom: 70 },
-  trail: { top: 6, bottom: 98 },
-  fences: { top: 4, bottom: 94 },
-  fillomino: { top: 4, bottom: 78 },
-  bridges: { top: 4, bottom: 54 },
+  minesweeper: { top: 36, zoom: 1, cutTop: 36 },
+  tents: { top: 0, zoom: 1 },
+  shikaku: { top: 6, bottom: 74 },
+  lightup: { top: 4, zoom: 1 },
+  trail: { top: 4, bottom: 62, cut: 63 },
+  fences: { top: 6, bottom: 64, cut: 68 },
+  fillomino: { top: 4, bottom: 58, cut: 52 },
+  bridges: { top: 2, zoom: 1.04 },
 };
 
 export function liftOf(type: string): Lift {
-  const v = tileVariant();
-  if (v === "raw") return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}), top: 0, bottom: undefined, zoom: 1, cx: undefined, clipX: undefined, cut: undefined };
-  if (v === "c" && C_LIFTS[type as PuzzleType]) return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}), cx: undefined, clipX: undefined, ...C_LIFTS[type as PuzzleType] };
+  if (tileVariant() === "raw") return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}), top: 0, bottom: undefined, zoom: 1, cx: undefined, clipX: undefined, cut: undefined, cutTop: undefined };
   return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}) };
 }
 
@@ -168,19 +162,20 @@ export function liftOf(type: string): Lift {
 export function cropOf(type: string): { transform: string; zoom: number; clip: string } {
   const lift = liftOf(type);
   const raw = tileVariant() === "raw";
-  const h = tileVariant() === "c" ? C_H : CONTENT_H;
+  const h = CONTENT_H;
   const zoom = lift.zoom ?? h / ((lift.bottom ?? 104) - lift.top);
   const cx = lift.cx ?? TILE / 2;
   const tx = TILE / 2 - cx * zoom;
   const ty = raw ? 0 : CONTENT_TOP - lift.top * zoom;
   const [l, r] = lift.clipX ?? [0, TILE];
   const b = lift.cut === undefined ? -80 : TILE - lift.cut;
-  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(-80px ${TILE - r}px ${b}px ${l}px)` };
+  const t = lift.cutTop === undefined ? -80 : lift.cutTop;
+  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(${t}px ${TILE - r}px ${b}px ${l}px)` };
 }
 
 /** The spotlight: x, y and radius (tile px), on the art's area. */
 export function spotOf(type: string): [number, number, number] {
-  return [TILE / 2, (CONTENT_TOP + (tileVariant() === "c" ? C_GLYPH_END : CONTENT_END)) / 2, liftOf(type).light ?? 40];
+  return [TILE / 2, (CONTENT_TOP + CONTENT_END) / 2, liftOf(type).light ?? 40];
 }
 
 /** The small crop's scale in the app (GameIcon under 100 px draws the art alone, this much larger). */

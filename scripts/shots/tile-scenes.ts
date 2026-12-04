@@ -23,7 +23,7 @@ import { chromium } from "playwright";
 import { startSafeAreaServer } from "./../safe-area-server";
 import { CHROMIUM_PATHS, THEME_SCREENS, VIEWPORTS, openThemeScreen } from "./../theme-screens";
 
-// TILE_V5_VARIANT (c / raw) renders a design comparison's variant into TILE_V5_OUT instead (no data file written).
+// TILE_V5_VARIANT=raw renders each scene whole (for reading its rows) into TILE_V5_OUT instead (no data file written).
 const VARIANT = process.env["TILE_V5_VARIANT"] ?? "";
 const OUT_DIR = VARIANT ? (process.env["TILE_V5_OUT"] ?? `.shots/tiles-${VARIANT}`) : "public/tiles";
 const DATA = "src/components/app/gameIcons/tileScenes.data.ts";
