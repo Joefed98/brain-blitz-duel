@@ -1,5 +1,26 @@
 # Ball Tracker on the arcade scoring standard (btRev 8)
 
+## btRev 10 (Overcharge, stage 12 O3, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`btRev 10`** (`BT_REV_OC`), Joe's rule for Overcharge (a new stamp
+per game, older rounds replay exactly, no score-band tuning). It is btRev 9's game exactly at every level (the same proved courses, marbles, cup moves, gold marbles and boosters), on exactly the course btRev 9 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the puzzle's stored seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every marble home inside the window counts twice towards Marbles home (`ocExtra`; the core's straight line takes the marbles home + those, still full at Normal's 28 or the level's figure and capped at 140, and the total at 200). Gold marbles, combos and boosted marbles are as before. The reveal's line reads "26 of 36 marbles (4 more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (`src/lib/arcade/overcharge.ts`, O1's): btRev 9's game on the stored course, plus the window on the state and the marbles home inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `balltrackPreOvercharge` deals btRev 9 (at every level) as before.
+- **Intro demo:** a demo recorded on btRev 7 to 10 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o3-check proves it.
+
+## btRev 8 on the arcade scoring standard (29 Oct 2026)
+
 29 Oct 2026, batch C of the arcade scoring standard (`src/lib/arcade/arcadeStandard.ts`). Rooms deal **btRev 8**
 (`BT_REV_STD`). Play is btRev 7's exactly: the same 300-course bank (`ballTrackBankV7.server.ts`), the same deal less course 56 (see "The deal"), the
 same rules, boosters, crossovers, gold marbles and combos, so a btRev 7 log replays tick for tick on btRev 8 (60 of 60
