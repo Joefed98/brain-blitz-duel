@@ -3107,8 +3107,10 @@ outside the repo.
   family colour in either theme), fitted by `TILE_NAME_STEPS` (one line down to 80 %, then two balanced lines, then two
   a little narrower; never three, never under 10 px, never clipped or "..."), long words breaking at
   `TILE_NAME_BREAKS` (a drawn hyphen; **a new game whose name has a word of 9+ letters needs a line there**,
-  tile-frame-check). The Games page's game of the day breaks the same words (`softBreaks`). The 32 arcade tiles keep
-  today's art and border until T2 (the frame is on every card). tile-frame-check (~1 s); contact sheet
+  tile-frame-check). The Games page's game of the day breaks the same words (`softBreaks`). Stage 12 T2 (4 Dec 2026): the 32
+  arcade tiles drawn the same way on their own worlds (`ownWorld`), Breaker in its own bricks, High Rise warmly lit, Cue
+  Ball at a slight angle (`rotate`); an arcade v5 tile keeps its group (`data-group`) but draws the shared frame (no group
+  border or glow). tile-frame-check (~1 s); contact sheet
   `bun scripts/shots/tile-v5-sheet.ts`, app shots `bun scripts/shots/tiles-v5-shots.ts`.
   **Re-run tile-scenes.ts after changing a puzzle's look or the rig.**
 - **Overcharge in the game header** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points · 6s"
