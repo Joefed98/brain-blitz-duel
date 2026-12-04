@@ -38,7 +38,7 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Each band: hud-bands-check's highest draw (lowest, for a foot band) on 28 Nov 2026, effects playing as on screen,
   // less 3 units because it draws a frame every half second, and never more than first measured from the constants.
   // Meteor: a star's pop flies up to 23.9 (the board itself from SNAKE_BOARD_Y = 44).
-  snake: { top: 20, stamp: ["snakeRev", 16] },
+  snake: { top: 20, stamp: ["snakeRev", 17] },
   // Breaker: the ball's glow and a brick's burst reach 31.1.
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
   breaker: { top: 28, stamp: ["brkRev", 14] },

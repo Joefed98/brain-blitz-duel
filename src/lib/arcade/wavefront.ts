@@ -25,6 +25,7 @@ import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandCurve, bandInit, band
 import { isin, TRIG_ONE } from "./trig";
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
 
@@ -274,6 +275,9 @@ export interface WavBoss {
 }
 
 export interface WavState extends BandFields {
+  /** wavRev 17 (Overcharge, stage 12 O1): the run's seeded window and the core units it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   /** wavRev 15 only (the Retro overhaul, stage 3): 1 = the larger hit cells (WAV_V15_HIT_PAD on every side). */
   big?: number;
   /** wavRev 16 only (the wider formation): 1 = the grid on WAV_V16_PITCH_X and the wider shapes (WAV_FORMS_W). */
@@ -1110,6 +1114,8 @@ export function wavCheckpoint(state: WavState): WavCheckpoint {
     if (state.big) extra.push(state.big);
     // wavRev 16 (the wider formation): its marker, last.
     if (state.wide) extra.push(state.wide);
+    // wavRev 17 (Overcharge, stage 12 O1): its window and extra, last.
+    if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
     for (const value of extra) {
       checksum ^= value | 0;
       checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1336,6 +1342,7 @@ const wavefrontGameV2: ArcadeGame<WavState, ArcadeInputEvent | null> = {
 
 /** The game for a stored wavRev (absent = the original 60 s rules). */
 export function wavefrontGameFor(rev?: number | null, level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
+  if (rev === WAV_REV_OVERCHARGE) return wavefrontOverchargeFor(level);
   if (rev === WAV_REV_WIDE) return wavefrontWideFor(level);
   if (rev === WAV_REV_BIG) return wavefrontBigFor(level);
   if (rev === WAV_REV_CHARGE) return wavefrontChargeGame;
@@ -1524,7 +1531,7 @@ export const wavefrontTallGame: ArcadeGame<WavState, ArcadeInputEvent | null> = 
 
 /** The world height (px) a stored round's wavRev plays in. */
 export function wavefrontWorldHFor(rev?: number | null): number {
-  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE) return WAV_X_H;
+  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_OVERCHARGE) return WAV_X_H;
   return rev === WAV_REV_TALL || rev === WAV_REV_TARGET || rev === WAV_REV_STRICT ? WAV_TALL_H : WAV_WORLD_H;
 }
 
@@ -2506,7 +2513,8 @@ export function wavStdWeakPoints(s: WavState): number {
 export function wavStdScore(s: WavState): StdBreakdown {
   const killed = (s.bossKilled ?? 0) > 0;
   const fight = s.tick - (s.bossAt ?? 0);
-  const core = stdLine(WAV_STD_CORE_MAX, wavStdUnits(s), WAV_STD_CORE_FULL);
+  // wavRev 17: the units won in the Overcharge window count once more (ocExtra), under the same full line.
+  const core = stdLine(WAV_STD_CORE_MAX, wavStdUnits(s) + ocExtraOf(s), WAV_STD_CORE_FULL);
   const lost = Math.max(0, wavLivesOf(s) - Math.max(0, s.lives));
   return {
     core,
@@ -2527,10 +2535,10 @@ export function wavefrontStdParts(state: WavState): BandParts {
   const score = wavStdScore(state);
   const charged = stdLivesCharged(lost, state.lives <= 0);
   return stdBandParts(
-    state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
+    state.oc ? WAVEFRONT_STD_OC : state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
     score,
     wavStdUnits(state),
-    `${state.wavesCleared} waves · ${state.shapesDown} ships · ${state.armourHits} armour hits · gunship ${Math.min(state.bossDmg ?? 0, WAV_X_MID_HP)}/${WAV_X_MID_HP}`,
+    `${state.wavesCleared} waves · ${state.shapesDown} ships · ${state.armourHits} armour hits · gunship ${Math.min(state.bossDmg ?? 0, WAV_X_MID_HP)}/${WAV_X_MID_HP}${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`,
     (state.bossKilled ?? 0) > 0,
     state.keep
       ? `${charged} ${charged === 1 ? "life" : "lives"} lost before the last${score.penalty < WAV_STD_LIFE_COST * charged ? " (at most half the ships points)" : ""}`
@@ -2785,6 +2793,27 @@ function wavefrontWideFor(level?: Level | null): ArcadeGame<WavState, ArcadeInpu
   if (!game) {
     game = withRetroLevel<WavState, WavefrontLvWide, typeof wavefrontWideGame>(wavefrontWideGame, lv, (state, l) => ({ ...state, lives: l.lives, redSpeed: Math.trunc((state.redSpeed * l.boltPct) / 100) }));
     wavefrontWideByLevel.set(level!, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (wavRev 17, stage 12 O1, 3 Dec 2026) ================= */
+
+/**
+ * wavRev 17 (docs/arcade-standard/wavefront.md "wavRev 17"): wavRev 16's play and lines at every level, on the same proved
+ * deals, with one seeded 8 s window (overcharge.ts) in which every core unit won (ships, armour hits, waves cleared, the
+ * gunship's hit points) counts twice towards the core.
+ */
+export const WAV_REV_OVERCHARGE = 17;
+/** wavRev 17's spec: wavRev 16's parts and lines, stamped 17 (the core counts the window's units twice, under its cap). */
+export const WAVEFRONT_STD_OC: StdSpec = { ...WAVEFRONT_STD_WIDE, rev: WAV_REV_OVERCHARGE };
+const wavefrontOverchargeByLevel = new Map<string, ArcadeGame<WavState, ArcadeInputEvent | null>>();
+function wavefrontOverchargeFor(level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = wavefrontOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(wavefrontWideFor(level), wavStdUnits);
+    wavefrontOverchargeByLevel.set(key, game);
   }
   return game;
 }

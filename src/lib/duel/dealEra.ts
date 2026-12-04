@@ -166,6 +166,16 @@ export const DEAL_PINS = {
   matchupPreOvercharge: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
+  /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
+  snakePreOvercharge: { texts: false },
+  /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */
+  blockfallPreOvercharge: { texts: false },
+  /** hover.server.ts: Hover hoverRev 12, before hoverRev 13's Overcharge (stage 12 O1). */
+  hoverPreOvercharge: { texts: false },
+  /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
+  burstPreOvercharge: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
+  wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
   pinballPreOvercharge: { texts: false },
   /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */

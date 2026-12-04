@@ -49,7 +49,7 @@ import {
   wavShipY,
   wavWorldH,
   WAV_REV_TALL,
-  WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_EXPAND, WAV_REV_PHONE, WAV_REV_STD, WAV_REV_KEEP, WAV_REV_CHARGE, WAV_REV_BIG, WAV_REV_WIDE,
+  WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_EXPAND, WAV_REV_PHONE, WAV_REV_STD, WAV_REV_KEEP, WAV_REV_CHARGE, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE,
   wavBossW,
   wavCannonX,
   wavCoreOpen,
@@ -1358,6 +1358,16 @@ const wavefrontArtGameBig = new Map<string, typeof wavefrontArtGame>();
 const wavefrontArtGameWide = new Map<string, typeof wavefrontArtGame>();
 export function wavefrontArtGameFor(rev?: number | null, level?: Level | null): typeof wavefrontArtGame {
   // wavRev 16 (the wider formation): drawn by the same art (every ship from the state's own boxes).
+  // wavRev 17 (Overcharge, stage 12 O1): wavRev 16 drawn as it is, the window's edge from the shared feel layer.
+  if (rev === WAV_REV_OVERCHARGE) {
+    const key = `oc:${level ?? "normal"}`;
+    let game = wavefrontArtGameWide.get(key);
+    if (!game) {
+      game = { ...wavefrontGameFor(WAV_REV_OVERCHARGE, level), draw: drawWavefrontArt };
+      wavefrontArtGameWide.set(key, game);
+    }
+    return game;
+  }
   if (rev === WAV_REV_WIDE) {
     const key = level ?? "normal";
     let game = wavefrontArtGameWide.get(key);

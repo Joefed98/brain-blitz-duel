@@ -8,7 +8,7 @@
  *   bun scripts/blockfall-oracle.ts [--rev=2] [seed…]
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { BF_LOW_FULL, BF_MULTI_MAX, bfCheckpoint, bfMultiPoints, bfRunTicksFor, bfStackHeight, blockfallGameFor, BF_CHECKPOINT_INTERVAL, BLOCKFALL_REV_ZONE, type BfState } from "../src/lib/arcade/blockfall";
+import { BF_LOW_FULL, BF_MULTI_MAX, bfCheckpoint, bfMultiPoints, bfRunTicksFor, bfStackHeight, blockfallGameFor, BF_CHECKPOINT_INTERVAL, BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE, type BfState } from "../src/lib/arcade/blockfall";
 import { encodeBlockfallRun, replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { bfBest, bfCandidates, bfValue, type BfCandidate, type BfMode } from "./blockfall/planner";
 
@@ -19,10 +19,11 @@ const GAP = 4;
 /** The last stretch in which a piece that would raise the stack too high is left to fall on its own. */
 const HOVER_TICKS = 200;
 
-/** `rev` 1 (the default, the deal file's proofs) or 2 (Blockzone: 90 s, no hold). */
+/** `rev` 1 (the default, the deal file's proofs), 2 (Blockzone: 90 s, no hold) or 4 (Blockzone with Overcharge). */
 export function blockfallOracleEvents(seed: number, rev = 1): { events: ArcadeInputEvent[]; state: BfState } {
   const game = blockfallGameFor(rev);
-  const runTicks = bfRunTicksFor(rev);
+  // blockfallRev 4 (Overcharge) plays blockfallRev 2's game: plan its 90 s run.
+  const runTicks = bfRunTicksFor(rev === BLOCKFALL_REV_OVERCHARGE ? BLOCKFALL_REV_ZONE : rev);
   const hold = rev < BLOCKFALL_REV_ZONE;
   const LOW_FROM = runTicks - (hold ? 12 : 20) * 60;
   const hover = hold ? HOVER_TICKS : 330;
