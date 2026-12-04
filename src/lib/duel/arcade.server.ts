@@ -1,7 +1,7 @@
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin } from "./dealEra";
-import { MOON_BIG_REV, MOON_MID_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LEVELS } from "@/lib/arcade/bastionTank";
+import { MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
+import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -24,7 +24,7 @@ import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
-import { BUB_REV_FAST, BUB_REV_STD } from "@/lib/arcade/bubble";
+import { BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -47,7 +47,7 @@ import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
 import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE } from "@/lib/arcade/wavefront";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST } from "@/lib/arcade/orbit";
+import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC } from "@/lib/arcade/orbit";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
@@ -350,7 +350,9 @@ export function generateDual(): DualPuzzleData {
  * wall-climb, unstamped ones the old shaft. Any seed: the sim deals the tower and proves its witness.
  */
 export function generateRicochet(): RicoPuzzleData {
-  return { type: "ricochet", seed: arcadeSeed(), ricoRev: dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : MOON_MID_REV };
+  // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play at every level on the same towers, with one seeded 8 s
+  // window of double metres (ricoPreOvercharge: ricoRev 5 as rooms dealt it before).
+  return { type: "ricochet", seed: arcadeSeed(), ricoRev: dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : MOON_OC_REV };
 }
 
 /** Checks written for ricoRev 3: deal Moon Climb as rooms did before the bigger ninja (15 Nov 2026; returns the previous setting). */
@@ -493,7 +495,9 @@ export function generateBubble(): BubblePuzzleData {
   // bubbleRev 11 (the arcade scoring standard, 29 Oct 2026): the mine pops the 4 nearest bubbles; scored on the standard.
   // bubbleRev 12 (the Strategy overhaul, 15 Nov 2026): an 86-bubble reef and the fast shot (drag further, same path).
   if (dealPinned("bubblePreFast")) return { type: "bubble", seed: arcadeSeed(), bubbleRev: BUB_REV_STD };
-  return { type: "bubble", seed: arcadeSeed(), bubbleRev: BUB_REV_FAST };
+  // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play at every level on the same reefs, with one seeded
+  // 8 s window of double bubbles (bubblePreOvercharge: bubbleRev 12 as rooms dealt it before).
+  return { type: "bubble", seed: arcadeSeed(), bubbleRev: dealPinned("bubblePreOvercharge") ? BUB_REV_FAST : BUB_REV_OC };
 }
 
 export function generateBeat(level?: Level): BeatPuzzleData {
@@ -578,7 +582,10 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   if (dealPinned("bastionPreLadder")) return { type: "bastion", seed: arcadeSeed(), bastionRev: level === "expert" ? BASTION_REV_IRON : BASTION_REV_LEVELS };
   const asked = level ? gameLevelSettings<{ bastionRev: number }>("bastion", level)?.bastionRev : undefined;
   const rev = asked ?? BASTION_REV_DEALT;
-  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: rev };
+  // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play at every level on the same proved seeds, with one
+  // seeded 8 s window of double hit points (bastionPreOvercharge: bastionRev 5 as rooms dealt it before).
+  const oc = rev === BASTION_REV_LADDER && !dealPinned("bastionPreOvercharge");
+  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: oc ? BASTION_REV_OC : rev };
 }
 
 /**
@@ -762,13 +769,15 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
   const levelName = level === "easy" || level === "hard" || level === "expert" ? level : null;
   // orbitRev 17 (the lost flight, 22 Nov 2026, D5 item H4): orbitRev 16's play on the same courses at every level; a flight
   // that can no longer reach anything ends at once. The era pin orbitPreLost deals orbitRev 16 as before.
-  const lostRev = dealPinned("orbitPreLost") ? ORBIT_REV_BIG : ORBIT_REV_LOST;
+  // orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026): orbitRev 17's play on the same courses at every level, with one
+  // seeded 8 s window of double planets (orbitPreOvercharge: orbitRev 17 as rooms dealt it before).
+  const lostRev = dealPinned("orbitPreLost") ? ORBIT_REV_BIG : dealPinned("orbitPreOvercharge") ? ORBIT_REV_LOST : ORBIT_REV_OC;
   // orbitRev 17's lines, belts and levels (D5, 23 Nov 2026; docs/arcade-standard/orbit.md "orbitRev 17: lines, belts and
   // levels"): Normal and every level deal from their own ladder bank (scripts/orbit-ladder-bank.ts: the level's belts,
   // every witness held to the human limits); orbitPreLost deals orbitRev 16 from the fuel banks below exactly as before.
-  if (lostRev === ORBIT_REV_LOST && !dealPinned("orbitPreFuel") && !dealPinned("orbitPreGrace") && !dealPinned("orbitPreBig")) {
+  if (lostRev !== ORBIT_REV_BIG && !dealPinned("orbitPreFuel") && !dealPinned("orbitPreGrace") && !dealPinned("orbitPreBig")) {
     const course = orbitLadderCourseForSeed(seed, levelName ?? undefined);
-    if (course) return { type: "orbit", seed, orbitRev: ORBIT_REV_LOST, planets: course.planets, holes: course.holes, extras: course.extras };
+    if (course) return { type: "orbit", seed, orbitRev: lostRev, planets: course.planets, holes: course.holes, extras: course.extras };
   }
   if (levelName && !dealPinned("orbitPreFuel") && !dealPinned("orbitPreGrace") && !dealPinned("orbitPreBig")) {
     const course = orbitFuelCourseForSeed(seed, levelName);

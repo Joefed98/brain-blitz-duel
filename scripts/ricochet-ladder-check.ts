@@ -45,6 +45,11 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { puzzleLevel } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { playDealt, replaySample } from "./d5-ladder-lib";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for ricoRev 5, whose deals and play ricoRev 6 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("ricoPreOvercharge", true);
+}
 
 console.error = () => {};
 let checks = 0;
