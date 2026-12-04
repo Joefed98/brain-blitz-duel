@@ -428,6 +428,17 @@
     font-variant-numeric: tabular-nums;
     color: var(--jz-text-3);
   }
+  /* A counting round gain keeps its final width from the first frame (StandingsRow). */
+  .rs-gain-stack {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .rs-gain-stack > * {
+    grid-area: 1 / 1;
+  }
+  .rs-gain-stack > [aria-hidden] {
+    visibility: hidden;
+  }
   .rs-sub {
     overflow: hidden;
     font-size: var(--jz-size-caption);

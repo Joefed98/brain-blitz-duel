@@ -88,8 +88,13 @@ export function StandingsRow({
           {shownGain(row)}
         </span>
       ) : broadcast && landing ? (
-        <span data-round-gain-count className="whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail">
-          +<AnimatedScore value={row.roundScore} from={0} {...landing} />
+        // The count's final width is held from the first frame (a hidden copy in the same cell), so the name beside it
+        // never re-fits to two lines as "+0" grows to "+142" (names are never cut: stage 6 PR 7).
+        <span data-round-gain-count className="rs-gain-stack whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail">
+          <span aria-hidden="true">+{row.roundScore}</span>
+          <span>
+            +<AnimatedScore value={row.roundScore} from={0} {...landing} />
+          </span>
         </span>
       ) : (
         <span className="whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail">
