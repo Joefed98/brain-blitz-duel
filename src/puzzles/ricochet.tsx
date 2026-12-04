@@ -1,4 +1,5 @@
 import { useGameKeys } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -337,6 +338,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const moon = isMoonRev(data?.ricoRev);
   return (
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.ricochet.read}
       diagKey="ricochet"
       label={
         moon

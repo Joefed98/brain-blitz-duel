@@ -10,6 +10,7 @@
  * drifting wisps, far lanterns, a larger cratered moon, the walls' raking moonlight and cast shadows, lanterns lighting
  * the stone near them; ricoRev 4's bigger ninja drawn at ninjaArtScale(rev).
  */
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { ACTION_CHIP_H, ACTION_HUD_EDGE, ACTION_HUD_TOP, ACTION_ROW_STEP, actionChipWidth, drawActionHud, type ActionHudRow } from "./actionHud.renderer";
 import { artCanvas, artContext, deviceLayer } from "./cache.renderer";
 import { drawHero, heroPose, type HeroPose } from "./hero.renderer";
@@ -1337,6 +1338,9 @@ function setPose(p: HeroPose, pose: number, face: number, tick: number): void {
   }
 }
 
+/** Set while a ghost is drawn: the figure alone, with no moonlit backing. */
+let ghostFigure = false;
+
 export function drawNinja(ctx: CanvasRenderingContext2D, x: number, y: number, pose: number, face: number, tick: number, spin = 0, scale = 1): void {
   const p = ninjaPoseMemo;
   setPose(p, pose, face, tick);
@@ -1345,18 +1349,21 @@ export function drawNinja(ctx: CanvasRenderingContext2D, x: number, y: number, p
   if (scale !== 1) ctx.scale(scale, scale);
   const f = face;
   // A soft moonlit backing behind the figure (inside its body box), so it reads on the night sky and the dark stone;
-  // since the stage-2 look pass (15 Nov 2026) it fades out to its edge, with no rim (Joe: no glowing edges).
-  ctx.save();
-  ctx.scale(1, (NINJA_HH + 1) / (NINJA_HW + 1));
-  const backing = ctx.createRadialGradient(0, 0, 0, 0, 0, NINJA_HW + 1);
-  backing.addColorStop(0, "rgba(175,195,255,0.42)");
-  backing.addColorStop(0.7, "rgba(175,195,255,0.3)");
-  backing.addColorStop(1, "rgba(175,195,255,0)");
-  ctx.fillStyle = backing;
-  ctx.beginPath();
-  ctx.arc(0, 0, NINJA_HW + 1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // since the stage-2 look pass (15 Nov 2026) it fades out to its edge, with no rim (Joe: no glowing edges). A ghost
+  // (stage 3 PR 4) is the figure alone.
+  if (!ghostFigure) {
+    ctx.save();
+    ctx.scale(1, (NINJA_HH + 1) / (NINJA_HW + 1));
+    const backing = ctx.createRadialGradient(0, 0, 0, 0, 0, NINJA_HW + 1);
+    backing.addColorStop(0, "rgba(175,195,255,0.42)");
+    backing.addColorStop(0.7, "rgba(175,195,255,0.3)");
+    backing.addColorStop(1, "rgba(175,195,255,0)");
+    ctx.fillStyle = backing;
+    ctx.beginPath();
+    ctx.arc(0, 0, NINJA_HW + 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   if (pose === 2) ctx.rotate(spin * face);
   // The katana on the back, behind the hero: a dark scabbard and a gold-wrapped hilt over the far shoulder.
   ctx.save();
@@ -1873,6 +1880,24 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   if (moon && moon.mode === MODE_RIDE) {
     const sw = moonLanternSway(MOON_RIDE - moon.ride);
     drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
+  }
+  // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) {
+      const gy = ninjaScreenY(cam, g.gy >> 8);
+      // The player's rig and pose, facing into the shaft from whichever wall it is nearer.
+      const gFace = g.gx < W / 2 ? 1 : -1;
+      const reach = Math.ceil(Math.max(body.hw, body.hh) * 1.3) + 8;
+      drawGhostFigure(ctx, g, { x: g.gx - reach, y: gy - reach, w: reach * 2, h: reach * 2 }, (c) => {
+        ghostFigure = true;
+        try {
+          drawNinja(c, g.gx, gy, pose, gFace, t, spin, ninjaArtScale(s.rev));
+        } finally {
+          ghostFigure = false;
+        }
+      }, W);
+    }
   }
   if (blink) ctx.globalAlpha = 0.4;
   drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));

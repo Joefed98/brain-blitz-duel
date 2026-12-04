@@ -1,4 +1,5 @@
 import { directionOf } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
@@ -67,6 +68,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const scene = useRef<SwingJungleScene>({ step: 0, darkRight: false, dim: false });
   return (
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.swing.read}
       diagKey="swing"
       scene={swingFillFor(data?.swingRev, () => ({ depth: scene.current.step / SWING_DEPTH_STEPS, darkRight: scene.current.darkRight, dim: scene.current.dim }))}
       sceneKey={(s: SwingState) => (data?.swingRev === SWING_REV_SLIDE || data?.swingRev === SWING_REV_BIG || data?.swingRev === SWING_REV_LADDER ? swingJungleSceneKey((scene.current = swingJungleScene(s))) : 0)}

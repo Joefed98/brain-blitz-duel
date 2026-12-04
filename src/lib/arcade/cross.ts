@@ -48,6 +48,11 @@ export const CROSS_LANES_Y = CROSS_HUD_H + CROSS_KERB_H;
 
 /** The player: a gold disc, 16 px across the half-width. */
 export const CROSS_PLAYER_R = 16;
+/**
+ * Ghosts (stage 3 PR 4; display only, never read by the sim): a ghost's x is its column centre plus this much a crossing done,
+ * since each crossing is its own course; a ghost shows only to a player on the same crossing.
+ */
+export const CROSS_GHOST_STRIDE = 10_000;
 export const CROSS_PLAYER_HALF_FP = 4_096;
 
 /** A hop takes six ticks and moves one lane up. */
