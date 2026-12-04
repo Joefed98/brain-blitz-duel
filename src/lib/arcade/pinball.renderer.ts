@@ -1055,7 +1055,7 @@ function drawWorld(ctx: Ctx, state: PinState, key: Ctx): void {
     { text: `BALL ${Math.min(PIN_BALLS, state.launched || 1)}/${PIN_BALLS}`, colour: PIN_COLOURS.hud },
   ]);
   if (state.lost >= PIN_BALLS && state.tick < PIN_RUN_TICKS)
-    retroText(ctx, "GAME OVER", PIN_WORLD_W / 2 - 12, 420, 16, "#FF3B5C", "center", 6);
+    retroText(ctx, "RUN BANKED", PIN_WORLD_W / 2 - 12, 420, 16, "#FFD24A", "center", 6);
 }
 
 function draw(ctx: CanvasRenderingContext2D, state: PinState, size: CanvasSize): void {

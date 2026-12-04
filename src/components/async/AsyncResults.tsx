@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { JoulesLine } from "@/components/pass/JoulesLine";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { VerdictLabel } from "@/components/duel/VerdictLabel";
@@ -179,7 +180,11 @@ export function AsyncResults({
                 >
                   <GameIcon type={type} size={36} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="rs-name leading-tight">{puzzleName(type)}</span>
+                    <span className="rs-name leading-tight">
+                      {/* Stage 12: the round's game motif before its name (the Daily strip), inside the line. */}
+                      <GameMotif type={type} size={14} data-daily-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} />
+                      {puzzleName(type)}
+                    </span>
                     <span
                       data-ellipsis
                       data-row-line

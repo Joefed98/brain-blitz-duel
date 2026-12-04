@@ -55,6 +55,10 @@
   object-fit: cover;
   box-shadow: 0 0 0 1px var(--jz-line);
 }
+/* Stage 12: the game's own motif, 16 px drawn in the 14 px slot (a -1 px margin each side), in its family colour. */
+.game-frame-motif-svg {
+  margin: -1px;
+}
 .game-frame-label-text {
   min-width: 0;
   overflow: hidden;
@@ -123,4 +127,38 @@
 .game-frame-header[data-header-layout="label"] .game-timer[data-timer-look="chip"] {
   width: 44px;
   height: 8px;
+}
+
+/* Overcharge in the header (Joe, 4 Dec 2026, his second pass on #578): during the 8 s window "Double points · 6s" stands
+   centred in the space the race strip leaves while it is hidden (the slot: the strip's place, one width in every state), at
+   the score's size (Archivo 800, --jz-size-heading, the score's small size class, fitted down to the slot's width with a
+   container unit so it stays on one line), in Overcharge's gold (--jz-gold-ink, the score's sub-line's). In Practice and the
+   Daily (no strip) it stands in the same centred place. It is laid over the slot, 24 px tall and centred on the 18 px line, so
+   it takes no width or height: the name and the score stay where they are, the header stays 52 px, and it stays above the
+   timer's bar, inside the header (never over the board). */
+.game-frame-line-slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 18px;
+  container: frame-line-slot / inline-size;
+}
+.game-frame-line-oc {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  left: 0;
+  height: 24px;
+  overflow: hidden;
+  font-family: var(--jz-font);
+  font-size: min(var(--jz-size-heading), 9.4cqw);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  color: var(--jz-gold-ink);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

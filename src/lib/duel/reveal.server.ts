@@ -5,10 +5,10 @@
  *
  * The submit server function still takes a lagging phone's answer during the
  * reveal phase (answerWindow.ts), so during that phase the reveal carries only
- * the caller's own detail, plus, for arcade rounds, where each other player's
- * run ended on the reveal track and their stored score, used only to place their
- * marker on the reveal's chart and never drawn (a
- * progress number and a score, never their answer). The
+ * the caller's own detail, plus each other player's stored score (and, for arcade
+ * rounds, where their run ended on the reveal track), used only to place their
+ * marker on the reveal's chart or race lanes and never drawn (a progress number
+ * and a score, never their answer); none in a room's final round. The
  * phone fetches again on the results screen, where everything is open. The
  * round_results read policy (duel_round_ended) follows the same cutoff.
  *
@@ -111,12 +111,19 @@ export async function loadRoundReveal(
   }
   if (open) return { ok: true, data: { puzzle, correctAnswer, players } };
   const progress: NonNullable<RoundRevealData["progress"]> = [];
-  for (const row of rows) {
+  // A room's final round keeps every rival's score until the winner reveal (stage 4 PR 4.4's promise; stage 4 PR 4.8).
+  const finalRound = roundNumber >= room.round_count;
+  for (const row of finalRound ? [] : rows) {
     if (row.player_slot === mySlot) continue;
     const axis = (
       (row.extra as Record<string, unknown> | null)?.["reveal"] as { axis?: unknown } | undefined
     )?.axis as { value?: unknown; max?: unknown; label?: unknown } | undefined;
-    if (!axis || typeof axis.value !== "number") continue;
+    if (!axis || typeof axis.value !== "number") {
+      // A puzzle round, or any run without a reveal axis (stage 4 PR 4.8, race lanes): the stored score alone, to place
+      // the dot; never the answer, summary or extra.
+      progress.push({ playerSlot: row.player_slot, score: row.score });
+      continue;
+    }
     progress.push({
       playerSlot: row.player_slot,
       axis: {

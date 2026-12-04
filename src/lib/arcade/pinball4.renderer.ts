@@ -759,7 +759,7 @@ function drawHud(ctx: Ctx, s: Pin4State): void {
     { text: `BALL ${ball}/${pinBallsOf(s)}`, colour: PIN_COLOURS.hud },
     status,
   ]);
-  if (s.lost >= pinBallsOf(s) && s.tick < pinRunTicksOf(s)) retroText(ctx, "GAME OVER", P4_WORLD_W / 2 - 12, 420 + S, 16, "#FF3B5C", "center", 6);
+  if (s.lost >= pinBallsOf(s) && s.tick < pinRunTicksOf(s)) retroText(ctx, "RUN BANKED", P4_WORLD_W / 2 - 12, 420 + S, 16, "#FFD24A", "center", 6);
 }
 
 function drawWorld(ctx: Ctx, s: Pin4State, key: Ctx): void {
