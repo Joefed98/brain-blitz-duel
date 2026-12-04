@@ -11,8 +11,9 @@
  *  5. The feed, with stand-ins: positions sent with the score, others' kept as named ghosts that glide, go stale, clear when the
  *     rated hidden finish starts and when the feed stops; the dark final round opens nothing and hands over no ghost.
  *  6. The six renderers: with no ghost source (practice, replays, reveals, tiles, demos) and with an empty one, every frame is
- *     identical; a ghost given is drawn.
- *  7. The wiring: only the room's ghost layer sets the renderers' source; renderers never import the live modules; Apex keeps
+ *     identical; a ghost given is drawn small, tinted in its player's colour, and a recorded one in silver.
+ *  7. The wiring: each ghost is its game's own figure (never a disc), at about 40 % opacity with a 10 px or larger name,
+ *     drawn under the player's figure; only the room's ghost layer sets the renderers' source; renderers never import the live modules; Apex keeps
  *     its own channel; the server's ghost answer is for a recorded match's current game only, never in the last game.
  *
  *   bun scripts/ghosts-check.ts
@@ -336,8 +337,22 @@ const finals = new Map<string, unknown>();
       for (let i = 0; i < none.length; i += 4) if (none[i] !== one[i] || none[i + 1] !== one[i + 1] || none[i + 2] !== one[i + 2]) changed += 1;
       const share = changed / (none.length / 4);
       check(changed > 0, `${type}: a ghost given is drawn`);
-      // A ghost is a small disc and its name tag: it changes a few hundred pixels, never the whole view.
+      // A ghost is the player's own figure and its name tag: it changes a few hundred pixels, never the whole view.
       check(share < 0.02, `${type}: and drawn small, at the player's own size (${changed} pixels, ${(share * 100).toFixed(2)} % of the frame)`);
+      // Tinted in the player's colour (Joe, 4 Dec 2026): the same ghost in red and in blue leans red and blue where it changed
+      // the frame; a recorded run's ghost is silver whatever colour it is given.
+      const tinted = (colour: string, recorded: boolean) => {
+        setCourseGhostSource(() => [{ key: "2", name: "Jo", colour, recorded, ...offset }]);
+        const f = frame(type, state);
+        setCourseGhostSource(null);
+        return f;
+      };
+      const red = tinted("#FF2020", false);
+      const blue = tinted("#2040FF", false);
+      let lean = 0;
+      for (let i = 0; i < none.length; i += 4) if (none[i] !== red[i] || none[i + 2] !== red[i + 2]) lean += red[i]! - red[i + 2]! - (blue[i]! - blue[i + 2]!);
+      check(lean > 0, `${type}: tinted in the player's colour (red against blue: ${lean})`);
+      check(tinted("#FF2020", true).equals(tinted("#2040FF", true)), `${type}: the recorded "Ghost" is silver whatever colour it is given`);
     } catch (error) {
       setCourseGhostSource(null);
       check(false, `${type}: drawn without error (${(error as Error).message.split("\n")[0]})`);
@@ -356,6 +371,33 @@ const finals = new Map<string, unknown>();
   check(JSON.stringify(layer) === JSON.stringify(["src/routes/duel.$code.tsx"]), "and only the room screen mounts it (never practice, a replay or a reveal)");
   const renderers = files.filter((f) => /\.renderer\.ts$/.test(f) && /from "@\/lib\/live\//.test(readFileSync(f, "utf8")));
   check(renderers.length === 0, `renderers never import the live modules (${renderers.join(", ")})`);
+  // Each ghost is the game's own figure (Joe, 4 Dec 2026), drawn before (so under) the player's own figure in the same draw.
+  const look = readFileSync("src/lib/arcade/courseGhosts.renderer.ts", "utf8");
+  const { GHOST_ALPHA, GHOST_TAG_PX } = await import("../src/lib/arcade/courseGhosts.renderer");
+  check(GHOST_ALPHA >= 0.35 && GHOST_ALPHA <= 0.45 && GHOST_TAG_PX >= 10 && !/\.arc\(/.test(look), `ghosts are figures at about 40 % opacity with a name of 10 px or more, never discs (${GHOST_ALPHA}, ${GHOST_TAG_PX} px)`);
+  const figures: [string, string, string][] = [
+    ["flipArt", "drawRunnerHero(c, ghostState", "drawRunnerHero(ctx, state, y, still, sink);"],
+    ["swing", "drawHero(c, hero);", "drawHero(ctx, hero);"],
+    ["ricochetNinja", "drawNinja(c, g.gx, gy, pose", "drawNinja(ctx, at.x, at.y, pose, face, t, spin"],
+    ["orbit", "drawRev3RocketBody(c, false", "drawRev3RocketBody(ctx, dead, Boolean(state.xp));"],
+    ["cross", "drawAstronaut(c, gx, gh.gy", "drawAstronaut(ctx, cx, cy, crossPlayerR(state), memory.facing, stride"],
+    ["hover", "drawSaucerBody(c, ghostState", "drawSaucer(ctx, state, crashIndicator);"],
+  ];
+  for (const [name, ghostFig, playerFig] of figures) {
+    const src = readFileSync(`src/lib/arcade/${name}.renderer.ts`, "utf8");
+    let at = src.indexOf("drawGhostFigure(ctx");
+    let ok = at > 0;
+    let count = 0;
+    while (at > 0) {
+      count += 1;
+      const fig = src.indexOf(ghostFig, at);
+      const mine = src.indexOf(playerFig, at);
+      const between = src.slice(at, mine);
+      ok &&= fig > at && fig < mine && mine > 0 && !between.includes("\n}\n");
+      at = src.indexOf("drawGhostFigure(ctx", at + 1);
+    }
+    check(ok, `${name}: the ghost is the game's own figure, drawn under the player's (${count} place${count === 1 ? "" : "s"})`);
+  }
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(/ghosts: liveGhostGame\(puzzle\.type\) \? \{ snap: courseGhostOf\(puzzle\.type\)!\.snap \} : null/.test(route), "the room sends positions only in a course game's round");
   check(/startRaceGhosts\(duel\.id, ghostRound/.test(route) && /\.channel\(`race-ghosts-\$\{tag\}`/.test(readFileSync("src/lib/duel/raceGhosts.ts", "utf8")), "Apex's live ghosts stay on their own channel in this PR");

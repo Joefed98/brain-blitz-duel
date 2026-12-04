@@ -1,5 +1,5 @@
 import { successFrame, SUCCESS_ACCENTS } from "./success.renderer";
-import { courseGhostsNow, drawCourseGhost, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { flipFxFor } from "./arcadeFxGames.renderer";
@@ -828,6 +828,9 @@ export function drawFlipPool(ctx: CanvasRenderingContext2D, a: number, b: number
  * Opens the runner's frame (saved; the caller restores): the clip to its collision box, rev 2's
  * lamp-lit backing, then the translate, flip rotation and rev 2's 1.65 scale both figures use.
  */
+/** Set while a ghost is drawn: the figure alone, with no lamp-lit backing. */
+let ghostFigure = false;
+
 function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number, sink: number | null, dead: boolean, angle: number): boolean {
   const box = runnerBox(state);
   const big = state.rev === FLIP_REV;
@@ -841,7 +844,7 @@ function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number,
   ctx.beginPath();
   ctx.rect(RUNNER_X - box.half, y - box.h / 2 - room, box.half * 2, box.h + room * 2);
   ctx.clip();
-  if ((big || flow) && !(dead && sink === null)) {
+  if ((big || flow) && !ghostFigure && !(dead && sink === null)) {
     // Rev 2: a soft lamp-lit backing inside the box so the runner stands out from the rock (brighter on flipRev 11/12).
     const halo = ctx.createRadialGradient(RUNNER_X, y, 2, RUNNER_X, y, box.h / 2);
     halo.addColorStop(0, flow ? "rgba(255,236,180,0.55)" : "rgba(255,228,161,0.32)");
@@ -1379,8 +1382,20 @@ function drawFlipArtWorld(ctx: CanvasRenderingContext2D, state: FlipState, size:
   // Stage 3 PR 4: the other players' ghosts, under the runner (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
   if (ghosts.length) {
-    const half = runnerBox(state).half;
-    for (const g of nearestCourseGhosts(ghosts, state.x, y)) drawCourseGhost(ctx, toScreen(g.gx), g.gy, half, g, FLIP_WORLD_W);
+    const box = runnerBox(state);
+    const room = state.rev === FLIP_REV ? ROOFBOUND_HERO_HEADROOM_PX : 0;
+    for (const g of nearestCourseGhosts(ghosts, state.x, y)) {
+      const gx = toScreen(g.gx);
+      // On the ceiling or the floor by which half of the cave it stands in; upright, mid-stride (the player's own rig).
+      const side = g.gy < (ceilAt(gx) + floorAt(gx)) / 2 ? 1 : 0;
+      const ghostState = { ...state, side, flipT: 0, ended: 0 } as FlipState;
+      drawGhostFigure(ctx, g, { x: gx - box.half, y: g.gy - box.h / 2 - room, w: box.half * 2, h: box.h + room * 2 }, (c) => {
+        c.translate(gx - RUNNER_X, 0);
+        ghostFigure = true;
+        drawRunnerHero(c, ghostState, g.gy, still, null);
+        ghostFigure = false;
+      }, FLIP_WORLD_W);
+    }
   }
   if (blink) ctx.globalAlpha = 0.35;
   // Stage 2: the flip's slight stretch along its arc (inside the clip, at most 1.3 px past the box: the bounds rule's 2).

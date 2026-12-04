@@ -1,5 +1,5 @@
 import { successHud, successFrame } from "./success.renderer";
-import { courseGhostsNow, drawCourseGhost, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { hoverFxFor } from "./arcadeFxGames.renderer";
 import { reducedMotion } from './art.renderer';
@@ -373,7 +373,16 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   }
   // Stage 3 PR 4: the other players' ghosts, under the saucer (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
-  if (ghosts.length) for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) drawCourseGhost(ctx, px(HOVER_DISC_X + g.gx - state.distance), px(g.gy), px(HOVER_DISC_R), g, 390);
+  if (ghosts.length) {
+    const r = px(HOVER_DISC_R);
+    const ghostState = { ...state, crashed: false } as HoverState;
+    for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) {
+      const gx = px(HOVER_DISC_X + g.gx - state.distance);
+      const gy = px(g.gy);
+      // The player's craft, level, lights steady.
+      drawGhostFigure(ctx, g, { x: gx - r, y: gy - r, w: r * 2, h: r * 2 }, (c) => drawSaucerBody(c, ghostState, false, gx, gy, r, 0, SAUCER), 390);
+    }
+  }
   ctx.save();
   ctx.translate(0, -lift);
   drawSaucer(ctx, state, crashIndicator);
