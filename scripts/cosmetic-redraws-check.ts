@@ -41,7 +41,8 @@ const { keepPublicFile } = await import("../src/lib/offline/assets");
 
 const PIECES = join(ROOT, "public/cosmetics/redrawn");
 const files = readdirSync(PIECES);
-const allMarkup = JSON.stringify([R.REDRAWN_CARD_ARTS, R.REDRAWN_FRAMES, R.REDRAWN_NAME_COLOURS, R.REDRAWN_FINISHES, R.REDRAWN_ACCESSORIES, R.REDRAWN_REACTIONS, R.REDRAWN_CELEBRATIONS, R.REDRAWN_TILE_STYLES]);
+// Changed with Joe's approval, 4 Dec 2026 (stage 12 A1: the Neon Captain special edition).
+const allMarkup = JSON.stringify([R.REDRAWN_CARD_ARTS, R.REDRAWN_FRAMES, R.REDRAWN_NAME_COLOURS, R.REDRAWN_FINISHES, R.REDRAWN_ACCESSORIES, R.REDRAWN_REACTIONS, R.REDRAWN_CELEBRATIONS, R.REDRAWN_TILE_STYLES, R.REDRAWN_SPECIAL_EDITIONS]);
 const referenced = new Set([...allMarkup.matchAll(/\/cosmetics\/redrawn\/([\w.-]+)\.webp/g)].map((m) => m[1]!));
 check([...referenced].sort().join() === [...R.REDRAWN_PIECES].sort().join(), `REDRAWN_PIECES lists exactly the pieces the markup draws (${referenced.size})`);
 for (const piece of R.REDRAWN_PIECES) {
@@ -95,6 +96,8 @@ const MAP_OF: Record<string, [Record<string, unknown>, Record<string, unknown>, 
   reaction: [live.REACTIONS, approved.REACTIONS, R.REDRAWN_REACTIONS],
   celebration: [live.CELEBRATIONS, approved.CELEBRATIONS, R.REDRAWN_CELEBRATIONS],
   "tile-style": [live.TILE_STYLES, approved.TILE_STYLES, R.REDRAWN_TILE_STYLES],
+  // Changed with Joe's approval, 4 Dec 2026 (stage 12 A1: the Neon Captain special edition).
+  "avatar-special-edition": [live.SPECIAL_EDITIONS, approved.SPECIAL_EDITIONS, R.REDRAWN_SPECIAL_EDITIONS],
 };
 const GAME_KINDS = ["game-skin", "world-theme", "card-back"];
 const skinsSrc = readdirSync(join(ROOT, "src/lib/arcade/skins"))
