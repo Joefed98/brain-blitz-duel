@@ -12,7 +12,7 @@ import { Stars } from "./Stars";
  *
  * `size="card"` (style guide round 2, 14 Nov 2026): the guide's game tile, the art filling a 16 px-cornered square,
  * the name bottom left and the mastery stars (`stars`) small bottom right; nothing else. Today's tile art stands in
- * until step 4's key art. An optional `badge` sits in the star row, after the stars.
+ * until step 4's key art.
  */
 const PX = { s: 56, m: 100, l: 56, card: 160 } as const;
 
@@ -26,7 +26,6 @@ export function GameTile({
   tileStyle,
   stars,
   starLevel,
-  badge,
   className,
   ...rest
 }: {
@@ -36,8 +35,6 @@ export function GameTile({
   stars?: { easy: boolean; classic: boolean; hard: boolean };
   /** The level the card is shown at (the catalogue's difficulty switch), marked on the stars. */
   starLevel?: "easy" | "classic" | "hard" | "expert" | undefined;
-  /** A small mark drawn in the card foot's star row, after the stars (the hill's king, 18 px). */
-  badge?: ReactNode;
   name?: ReactNode;
   best?: ReactNode;
   charge?: number;
@@ -53,14 +50,7 @@ export function GameTile({
         <GameIcon type={type} size={iconSize ?? 160} tileStyle={tileStyle ?? null} />
         <span className="jz-tile-card-foot">
           {name !== undefined ? <span className="jz-tile-name">{name}</span> : null}
-          {badge ? (
-            <span className="jz-tile-stars-row">
-              {stars ? <Stars levels={stars} current={starLevel} /> : null}
-              {badge}
-            </span>
-          ) : stars ? (
-            <Stars levels={stars} current={starLevel} />
-          ) : null}
+          {stars ? <Stars levels={stars} current={starLevel} /> : null}
         </span>
       </>
     );

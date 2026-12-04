@@ -1,8 +1,8 @@
 /**
- * Stage 7, PR 6 (4 Dec 2026; docs/leaderboards.md "King of the Hill"): the hill on the Games tab and a game's page, for
- * theme-check and no-wrap-check: the catalogue with kings over the tiles (yours, a hidden one, long names), a puzzle's
- * hill (the king's card, the top 5 with times, your best outside it), an arcade game's hill with a hidden king and you
- * inside the top 5, and a hill nobody has climbed. Dark and light at every size. Stand-in answers from
+ * Stage 7, PR 6 (4 Dec 2026; docs/leaderboards.md "King of the Hill"): the hill at the bottom of a game's page (the
+ * only place the king shows; Joe, 4 Dec 2026: no king on the Games tiles), for theme-check and no-wrap-check: a
+ * puzzle's hill (the king's row leading the board, then 2nd to 5th with times, your best outside it), an arcade game's
+ * hill with a hidden king and you inside the top 5, and a hill nobody has climbed. Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles). Dark and light at every size. Stand-in answers from
  * scripts/hills-fixture.ts, served by scripts/safe-area-harness.tsx. Found by scripts/area-screens.ts.
  */
 import type { Page } from "playwright";
@@ -18,15 +18,10 @@ const toPanel = async (page: Page) => {
   await panel.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
 };
-const toKings = async (page: Page) => {
-  await page.locator("[data-hill-king]").first().waitFor({ timeout: 15_000 });
-  await page.waitForTimeout(300);
-};
 
 const base = { globals: { __harnessProgress: gamesProgressFixture(), __harnessHills: hillsFixture() } };
 
 const DARK: ThemeScreen[] = [
-  { name: "hills s7: catalogue with kings", mode: "practice", ...base, waitMs: 600, go: toKings },
   { name: "hills s7: a puzzle's hill", mode: "practice", plain: true, search: { page: "tubes" }, ...base, waitMs: 900, go: toPanel },
   { name: "hills s7: an arcade hill, hidden king", mode: "practice", plain: true, search: { page: "pool" }, ...base, waitMs: 900, go: toPanel },
   { name: "hills s7: an empty hill", mode: "practice", plain: true, search: { page: "tilt" }, ...base, waitMs: 900, go: toPanel },

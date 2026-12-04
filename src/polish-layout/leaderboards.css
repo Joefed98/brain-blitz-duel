@@ -772,43 +772,8 @@ button.lb-yest-in {
 }
 
 /* ------------------------------------------------------------------ King of the Hill (Stage 7, PR 6, 4 Dec 2026)
-   A tile's king (the avatar with a small crown in the art's top-left corner, no name), a game's hill panel and, at its
-   top after a hill run, what the run did. Calm: the crown is the level crown, no
-   glow or motion. */
-.hl-king-slot {
-  position: static;
-  display: block;
-  pointer-events: none;
-}
-.hl-king {
-  position: relative;
-  display: block;
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px var(--jz-bg);
-}
-.hl-king > .lb-chip-mark {
-  display: block;
-  width: 18px;
-  height: 18px;
-  flex-basis: 18px;
-}
-.hl-king[data-hill-king="you"] {
-  box-shadow:
-    0 0 0 2px var(--jz-gold),
-    0 0 0 3px var(--jz-bg);
-}
-.hl-king-crown {
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: var(--jz-bg);
-}
+   A game's hill panel at the bottom of its page (the king's row leading the board, the only place the king shows) and,
+   at its top after a hill run, what the run did. Calm: the crown is the level crown, no glow or motion. */
 /* The hill's rows run the panel's width with narrower place and score columns (two digits, scores to 200), so a
    16-character name keeps its room; the column heads line up with them. */
 .hl-panel > [data-board-around],
@@ -857,24 +822,9 @@ button.lb-yest-in {
 .hl-sub,
 .hl-rule,
 .hl-note,
-.hl-king-caption {
-  margin: 0;
-  color: var(--jz-text-2);
-  font-size: var(--jz-size-caption);
-  line-height: 18px;
-}
 .hl-rule {
   color: var(--jz-text);
   font-weight: var(--jz-weight-medium);
-}
-.hl-king-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jz-space-4);
-}
-.hl-king-caption {
-  padding: 0 var(--jz-space-4);
-  font-variant-numeric: tabular-nums;
 }
 .hl-run {
   display: flex;
@@ -891,6 +841,14 @@ button.lb-yest-in {
   min-width: 0;
 }
 .hl-run[data-hill-run="king"] {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}
+/* The king's row on a game's hill board: the crown and "King of the Hill" under the name. */
+.hl-crown-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-4);
   color: var(--jz-gold-ink);
   font-weight: var(--jz-weight-bold);
 }

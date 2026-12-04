@@ -18,7 +18,7 @@ request did, where its details are, and what is still to come.
   (accounts) and under the rating boards; opened in full, each in its own colour, headed by its 1st player's card
   (Stage 7 PR 4).
 - **King of the Hill** (Stage 7 PR 6): one weekly hill per live game with an Expert level, on a shared hill deal; the
-  king on the Games tab's tiles and the hill on each game's page.
+  hill, its king's row leading the board, at the bottom of each game's page (never on the Games tiles).
 - **The Daily top 100** (`/daily-board`, the Daily page's "Top 100", Profile → Daily top 100): Daily Puzzle and Daily
   Arcade, today and every earlier day (arrows to the nearest days with a board), Friends, Top 100 or Around you (Stage 7 PR 2: a
   placed player opens on Around you), your place pinned ("You came 412th of 2,318 · 694, top 18%"), each row's time and score. Ties go to the faster time; level on
@@ -50,7 +50,7 @@ requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026).
 | 2 ([#563](https://github.com/Joefed98/brain-blitz-duel/pull/563)) | Daily boards: Friends, Top 100, Around you; the headed Place / Player / Score / Time columns; yesterday's winner for 24 hours | "The Daily board, opened on you" | leaderboards-daily-around-check, leaderboards-daily-around-ui-check, leaderboards-daily-fit-check | `screenshots/stage7-pr2/` |
 | 3 ([#574](https://github.com/Joefed98/brain-blitz-duel/pull/574)) | The Daily's top three drawn once; tier moments: the sealed placement emblem, the full-screen promotion, a division up, the kind demotion | "Tier moments" | rated-screens-check | `screenshots/stage7-pr3/` |
 | 4 ([#581](https://github.com/Joefed98/brain-blitz-duel/pull/581)) | Category boards in their own colour, headed by 1st's card; the phone's board picker scrolls | "Category boards" | leaderboards-around-ui-check (section 7) | `screenshots/stage7-pr4/` |
-| 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only; names in its rows and on the king's card fit, never "…" | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
+| 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only, only on each game's page (the king's row leads its board; no king on the Games tiles) | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
 | 7 ([#588](https://github.com/Joefed98/brain-blitz-duel/pull/588)) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
 | Names ([#602](https://github.com/Joefed98/brain-blitz-duel/pull/602), on #588) | No name cut with "…" on any Stage 7 board or the rated result title: names shrink to fit, then take two lines | "Names never cut" | names-fit-check | `screenshots/stage7-names/` |
 | 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
@@ -74,9 +74,6 @@ files). Nothing else in Stage 7 plays a new sound.
   background (PR 1 shipped without it, as the plan allowed); a small follow-up swaps it in. The full-screen promotion
   (PR 3) already uses it.
 - King of the Hill: its analytics event and the `hill.crowned` sound (a follow-up Joe agreed on 4 Dec 2026).
-- The tile's king (polish week, Joe, 4 Dec 2026): once T1's look C (#583) lands, the avatar moves from the top-left of
-  the art onto the tile's dark bottom band, to the right of the stars, clear of the name and motif (today it can cover
-  a game's pieces, such as Exact's "462" and Nucleus's "S").
 - Tier names are under review; every tier word comes from `src/lib/words/tiers.ts`, so a rename touches that file only.
 - For Joe's tuning: `docs/leaderboards-stage7/hill-ties-at-200.md` (the realistic elite scores exactly 200 on 21–42 %
   of Expert runs in all 16 Retro and Action games, so many arcade hills will be decided by who got there first).
@@ -238,19 +235,17 @@ account waiting for deletion, the intro example, a flagged run, another game or 
 
 **Where it shows.**
 
-- The Games tab: each tile with a king this week shows the king's avatar (18 px) with a small crown in the
-  tile's star row, after the stars (GameTile's `badge`), off the game's pieces (one only, never "and others"; no name, since no name is ever cut and 16 characters
-  can't fit a tile; yours ringed in gold; a hidden king a plain disc; the tile's description names the king). One read
-  for the whole tab (`hillKingsFn`).
-- A game's page, under Play: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, the
-  king's card with "1st · 196 · 0:48", the top 5 with their times (Place, Player, Score, Time), your best when it's
-  outside the top 5, the tie-break written out once, and "Play this week's hill deal" (`hillBoardFn`).
+- Only on the game's own page (Joe, 4 Dec 2026: no King of the Hill on the Games catalogue tiles, for anyone), at
+  the bottom: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, then the hill's board
+  (Place, Player, Score, Time): the king's row leads it, their card band with a crown and "King of the Hill" under the
+  name, then 2nd to 5th with their times, your best when it's outside the top 5, the tie-break written out once, and
+  "Play this week's hill deal" (`hillBoardFn`). A hidden king is a plain neutral disc, "Hidden player", nothing to open.
 - After a hill run, Back returns to the game's page, where the hill opens with that run's line (never on the reveal,
   so nothing there can make the board smaller): "You're King of the Hill", "Counted for this week's hill · 3rd",
   "Only your first try on this week's deal counts.", or for a guest whose run would have taken the hill "That beats
   this week's king. Save your progress to claim the hill." with Save.
 - Play again replays the hill deal on arcade hills, and deals an ordinary round on puzzle and card hills.
-- Names in the hill's rows and on the king's card are never cut with "…" (Joe, 4 Dec 2026), as on every board since
+- Names in the hill's rows, the king's included, are never cut with "…" (Joe, 4 Dec 2026), as on every board since
   (see "Names never cut").
 
 **Privacy and storage.** Rows go through `leaderboards.row_json`, so a player hidden on global boards stays "Hidden

@@ -63,7 +63,7 @@ export function GamePage({
   onLevel?: (level: Level) => void;
   onPlay: () => void;
   onBack: () => void;
-  /** King of the Hill (Stage 7 PR 6): the game's hill this week, under Play (only for a game with a hill). */
+  /** King of the Hill (Stage 7 PR 6): the game's hill this week, at the bottom of the page (only for a game with a hill). */
   hill?: ReactNode;
 }) {
   useEffect(() => {
@@ -195,7 +195,6 @@ export function GamePage({
           </Button>
         </div>
       </div>
-      {hill}
       {challengesOpen && challenges.length > 0 ? (
         <section aria-labelledby={`${headingId}-challenges`} data-game-page-challenges className="gm-page-section">
           <div className="gm-section-head">
@@ -209,6 +208,7 @@ export function GamePage({
           <ChallengeRows states={challenges} joules={joules} account={account} label={`${name} challenges`} />
         </section>
       ) : null}
+      {hill}
       {helpOpen ? (
         <div className="gm-page-help">
           <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />

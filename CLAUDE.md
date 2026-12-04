@@ -2171,7 +2171,7 @@ outside the repo.
   did, its checks and shots, and what's left): before the beta PRs 1–4, 6 and 7 (the entries below); PR 5, per-game
   boards, after it. Every Stage 7 screen, dark and light at 375×667 and 390×844: `screenshots/stage7-review/`. Left
   over: StageBackdrop behind the boards (a small swap; the promotion already uses it), the hill's analytics event and
-  `hill.crowned` sound, and moving the tile's king onto T1's bottom band in polish week. **No name is ever cut with
+  `hill.crowned` sound. **No name is ever cut with
   "…"** (Joe, 4 Dec 2026): board names shrink to fit (10 px floor), then take two lines (`useFitName`, `FitName` and
   the `fitName` prop on `NameplateStrip` / `PlayerCard` in `@/design/identity`; `docs/leaderboards.md` "Names never
   cut"); names-fit-check (Chromium, sixths on play22–play25) proves every Stage 7 screen at 375 and 390 px.
@@ -2217,11 +2217,12 @@ outside the repo.
   `public.hill_deals`), asked for with `practiceGenerateFn({ type, hill: true })` and sealed with its hill mark
   (`__hill`, `<game>@<week>`, inside the seal only). Practice's grading records a hill run from the play's stored row
   (`public.hill_record_run`; `hillRule`: arcade games but the card games their best run, puzzles and card games the first
-  try only); guests, flagged runs, the intro example and runs after the week never count. Tiles show the king
-  (`HillKingPill`, one read `hillKingsFn`), the game page the hill (`HillPanel`, `hillBoardFn`: king's card, top 5 with
-  times, your best, the tie-break; tiles show only the king's avatar, 18 px with a small crown in the star row, GameTile's `badge`, no name), and after a hill run,
+  try only); guests, flagged runs, the intro example and runs after the week never count. The king shows only
+  on the game's page, never on the Games tiles (Joe, 4 Dec 2026): the hill at the page's bottom (`HillPanel`,
+  `hillBoardFn`: the king's row leads its board with their card band and a crown, then 2nd to 5th with times, your
+  best, the tie-break), and after a hill run,
   Back to the game page, which opens the hill with what the run did (`HillRunLine`; never on the reveal; a guest whose run
-  would have taken it is offered Save your progress). Names in the hill's rows and on the king's card fit, never "…"
+  would have taken it is offered Save your progress). Names in the hill's rows fit, never "…"
   (`useFitName` in `@/design/identity`: drop the emblem, shrink to 10 px, then two lines). Rows through `leaderboards.row_json` (under-18s hidden). Weeks
   older than 8 purged (pg_cron `hills-purge`). Migration `20261204100000_hills.sql` (**not applied until merged**).
   hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens `scripts/screens/leaderboards-s7-hills.ts`.

@@ -3,12 +3,13 @@
  * for the server functions (setHillFunctionsForChecks). The rules (who counts, the order, privacy) are hills-check's
  * (PostgreSQL); here the screens show exactly what the server sent.
  *
- *  1. A tile's king: one king, never "and others", the avatar with a small crown and no name (Joe, 4 Dec 2026: no name
- *     is ever cut, and 16 characters can't fit a tile); your own ringed; a hidden king a plain disc; the description
- *     names the king; the catalogue draws one only on games with a king.
- *  2. A game's hill: Expert, this week's hill deal and when it ends, the rule, the king's card with "1st · 196 · 0:48",
- *     the top 5 with times, your best when it's outside the top 5, the tie-break once, the play button; a hidden king
- *     with no card and nothing to open; an empty hill; a failed read.
+ *  Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+ *  1. No king on the Games tiles (Joe, 4 Dec 2026, for anyone): the catalogue draws no king on any tile, the tile's
+ *     description doesn't name one, and the Games tab doesn't read the kings.
+ *  2. A game's hill: Expert, this week's hill deal and when it ends, the rule, then its board: the king's row leads it
+ *     (their card band, a crown and "King of the Hill", 196, 0:48), then 2nd to 5th with times, your best when it's
+ *     outside the top 5, the tie-break once, the play button; a hidden king a plain disc, "Hidden player", nothing to
+ *     open; an empty hill; a failed read.
  *  3. A hill run's line, at the top of the game's hill after Back: crowned, counted with the place, the first try's
  *     rule, the week over, a guest's run that would have taken the hill (Save opens the save-your-progress sheet), and
  *     nothing for a guest's run that wouldn't.
@@ -81,30 +82,11 @@ setHillFunctionsForChecks({
   hillKingsFn: (async () => ({ ok: true, week: "2026-11-30", kings: hillKingsFixture() })) as never,
 });
 
-/* ------------------------------------------------------------------ 1. a tile's king */
+/* ------------------------------------------------------------------ 1. no king on the Games tiles */
+// Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
 {
-  const kings = hillKingsFixture();
-  const mine = kings.find((k) => k.row.isMe)!;
-  const hidden = kings.find((k) => k.row.hidden)!;
-  const named = kings.find((k) => !k.row.isMe && !k.row.hidden)!;
-  let root = await mount(React.createElement(hills.HillKingPill, { row: named.row }));
-  check($$("[data-hill-king]").length === 1 && $("[data-hill-king]")?.getAttribute("data-hill-king") === "player", "one king");
-  check(!/other/i.test(text()), "never \"and others\"");
-  check(text("[data-hill-king]") === "" && !$("[data-hill-king] [data-ellipsis]"), `no name on the tile (${text("[data-hill-king]")})`);
-  check(!!$("[data-hill-king] [data-row-chip='card']"), "the king's avatar");
-  check(!!$("[data-hill-king] .hl-king-crown [data-jz='level-crown']"), "a small crown on it");
-  root.unmount();
-  root = await mount(React.createElement(hills.HillKingPill, { row: mine.row }));
-  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "you" && text("[data-hill-king]") === "", "your own: ringed, no name");
-  root.unmount();
-  root = await mount(React.createElement(hills.HillKingPill, { row: hidden.row }));
-  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "hidden" && text("[data-hill-king]") === "" && !!$("[data-hidden-disc]"), "a hidden king: a plain disc");
-  root.unmount();
-  check(hills.hillKingWords(named.row) === `King of the Hill this week: ${named.row.name}` && hills.hillKingWords(mine.row) === "King of the Hill this week: you", "the tile's description names the king");
-
   const { GamesCatalogue } = await import("../src/components/games/GamesCatalogue");
-  const map = new Map(kings.map((k) => [k.game, k.row]));
-  root = await mount(
+  const root = await mount(
     React.createElement(GamesCatalogue, {
       progress: null,
       query: "",
@@ -115,13 +97,14 @@ setHillFunctionsForChecks({
       hidden: [],
       tileStyle: null,
       onOpen: () => {},
-      kings: map,
     }),
   );
-  const withKing = $$("[data-hill-king-of]").map((el) => el.getAttribute("data-hill-king-of"));
-  check(withKing.length === new Set(kings.map((k) => k.game)).size && withKing.every((g) => map.has(g!)), `the catalogue draws a pill only on games with a king (${withKing.join(",")})`);
-  check($$("[data-practice-game]").every((tile) => tile.querySelectorAll("[data-hill-king]").length <= 1), "never more than one king a tile");
+  check($$("[data-practice-game]").length > 50 && !$("[data-hill-king], [data-hill-king-of], [data-hill-crown]"), "no king on any Games tile");
   root.unmount();
+  const fs = await import("node:fs");
+  const practice = fs.readFileSync("src/routes/practice.tsx", "utf8");
+  const catalogue = fs.readFileSync("src/components/games/GamesCatalogue.tsx", "utf8");
+  check(!/HillKingPill|hillKingWords|useHillKings|hillKings/.test(practice + catalogue) && !("HillKingPill" in hills), "the Games tab neither reads the kings nor names one in a tile's description");
 }
 
 /* ------------------------------------------------------------------ 2. a game's hill */
@@ -133,34 +116,38 @@ setHillFunctionsForChecks({
   check(text(".hl-title") === "King of the Hill" && !!$("[data-hill-panel] [data-jz='level-mark']") && /Expert/.test(text(".hl-head")), "King of the Hill, Expert");
   check(/^This week’s hill deal · ends in \d+ (d|h|min)/.test(text("[data-hill-sub]")), `this week's hill deal and when it ends (${text("[data-hill-sub]")})`);
   check(text("[data-hill-rule-line]") === HILL_TEXT.rule.first, "a puzzle: your first try counts");
-  check(!!$("[data-hill-king-card] [data-player-card]") && text("[data-hill-king-caption]") === "1st · 196 · 0:48", `the king's card, "1st · 196 · 0:48" (${text("[data-hill-king-caption]")})`);
   const rows = $$("[data-hill-panel] > [data-board-around] li");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+  const kingRow = rows[0];
+  check(!!kingRow?.matches("[data-board-row='1'][data-has-card]") && !!kingRow.querySelector("[data-nameplate='card']") && !!kingRow.querySelector("[data-hill-crown] [data-jz='level-crown']") && /King of the Hill/.test(kingRow.textContent ?? "") && /196/.test(kingRow.textContent ?? "") && /0:48/.test(kingRow.textContent ?? ""), "the king's row leads the board: their card band, a crown, \"King of the Hill\", 196, 0:48");
   check(rows.length === 5 && /0:48/.test(rows[0]?.textContent ?? "") && /0:53/.test(rows[1]?.textContent ?? ""), "the top 5 with their times");
   check(!!$("[data-board-colh]") && /Time/.test(text("[data-board-colh]")), "headed Place, Player, Score, Time");
   check(!!$("[data-hill-yours] li[data-me]") && /1:11/.test(text("[data-hill-yours]")), "your best, outside the top 5, under it");
   const named = $$("[data-hill-panel] li .lb-slim-text");
-  check(named.length === 6 && named.every((el) => el.hasAttribute("data-fit-name") && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
-  const cardName = $("[data-hill-king-card] [data-card-name]");
-  check(!!cardName?.hasAttribute("data-fit-name") && !cardName.hasAttribute("data-ellipsis") && /WarMachineMMXXVI/.test(cardName.textContent ?? ""), "the king's card fits its name (16 characters), never \"…\"");
+  check(named.length === 5 && named.every((el) => el.hasAttribute("data-fit-name") && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+  const kingName = kingRow?.querySelector("[data-fit-name]");
+  check(!!kingName && !kingName.hasAttribute("data-ellipsis") && /WarMachineMMXXVI/.test(kingName.textContent ?? ""), "the king's row fits its name (16 characters), never \"…\"");
   check(!$("[data-hill-run]"), "no run line before a hill run");
   check((text("[data-hill-panel]").match(/Ties go to the faster finish/g) ?? []).length === 1, "the tie-break written out once");
   await click($("[data-hill-play]"));
   check(played === 1 && text("[data-hill-play]") === "Play this week’s hill deal", "the play button plays the hill");
-  await click($("[data-hill-king-card] [data-open-card]"));
-  check(!!$("[data-card-sheet] [data-player-card]"), "the king's card opens");
+  await click(kingRow?.querySelector("[data-open-card]") as HTMLElement | null);
+  check(!!$("[data-card-sheet] [data-player-card]"), "the king's card opens from their row");
   root.unmount();
 
   mode = { page: hillPageFixture("pool", { hiddenKing: true, meInside: true }) };
   root = await mount(React.createElement(hills.HillPanel, { game: "pool", onPlay: () => {} }));
   check(text("[data-hill-rule-line]") === HILL_TEXT.rule.best, "an arcade game: unlimited tries, your best run counts");
-  const king = $("[data-hill-king-card]");
-  check(!!king?.hasAttribute("data-hidden-player") && /Hidden player/.test(king.textContent ?? "") && !king.querySelector("[data-player-card]") && !king.querySelector("[data-open-card]"), "a hidden king: Hidden player, no card, nothing to open");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+  const king = $("[data-hill-panel] > [data-board-around] li");
+  check(!!king?.matches("[data-board-row='1'][data-hidden-player]") && !!king.querySelector("[data-hidden-disc]") && /Hidden player/.test(king.textContent ?? "") && !!king.querySelector("[data-hill-crown]") && !king.querySelector("[data-player-card]") && !king.querySelector("[data-open-card]"), "a hidden king leads the board: a plain disc, Hidden player, the crown, nothing to open");
   check(!$("[data-hill-yours]") && !!$("[data-hill-panel] li[data-me]"), "you inside the top 5: no separate best");
   root.unmount();
 
   mode = { page: hillPageFixture("tilt", { empty: true }) };
   root = await mount(React.createElement(hills.HillPanel, { game: "tilt", onPlay: () => {} }));
-  check(text("[data-hill-empty]") === HILL_TEXT.none && !$("[data-hill-king-card]") && !!$("[data-hill-play]"), "an empty hill: nobody yet, and the play button");
+  check(text("[data-hill-empty]") === HILL_TEXT.none && !$("[data-hill-crown]") && !!$("[data-hill-play]"), "an empty hill: nobody yet, and the play button");
   root.unmount();
 
   mode = { fail: true };
@@ -214,6 +201,9 @@ setHillFunctionsForChecks({
   check(/hillRun\.current && hillRule\(type\) === "best" \? load\(type, true, HILL_LEVEL, true\) : load\(type, true\)/.test(practice), "Play again plays the hill again only on arcade hills");
   const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const StageComponent"));
   check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "")), "nothing hill-related on the reveal but Play again");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+  const gamePage = fs.readFileSync("src/components/games/GamePage.tsx", "utf8");
+  check(gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-challenges className") && gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-play="), "the hill sits at the bottom of the game's page, after Play and the challenges");
   const reveal = fs.readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
   check(!/practiceNote|HillRunLine/.test(reveal) && /\{practiceActions \? <PracticeJoules \/> : null\}/.test(reveal), "the reveal is as before (no hill line)");
   const css = fs.readFileSync("src/polish-layout/leaderboards.css", "utf8");
