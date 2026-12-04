@@ -960,7 +960,7 @@
 .jz-series-score {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
 }
 .jz-series-pips {
   display: flex;
