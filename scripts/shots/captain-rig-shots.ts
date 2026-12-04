@@ -61,12 +61,20 @@ const css = (t: (typeof THEMES)[keyof typeof THEMES]) => `
 `;
 
 async function main(): Promise<void> {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium" });
   const page = await browser.newPage({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 });
   await page.route("http://shots.local/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const file = join(ROOT, "public", path);
-    if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
+    if (!existsSync(file)) {
+      // The second pass's pieces (cel3) are gone from this branch: serve main's copies for the "before" column.
+      try {
+        const body = execFileSync("git", ["show", `origin/main:public${path}`], { cwd: ROOT, maxBuffer: 1 << 26 });
+        return route.fulfill({ status: 200, body, contentType: "image/webp" });
+      } catch {
+        return route.fulfill({ status: 404, body: "" });
+      }
+    }
     const type = path.endsWith(".webp") ? "image/webp" : path.endsWith(".woff2") ? "font/woff2" : path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
     return route.fulfill({ status: 200, body: readFileSync(file), contentType: type });
   });
