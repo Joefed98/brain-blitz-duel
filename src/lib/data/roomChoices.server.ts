@@ -1,0 +1,67 @@
+/**
+ * A format room's choices (stage 9 PR 2: the veto; `room_choices`, `duel_secrets.format_private` and the veto RPCs,
+ * supabase/migrations/20261204120000_room_veto.sql). Server only, through the service-role client: no phone reads or
+ * writes room_choices, and its rows are deleted when the veto closes, so who vetoed what is never kept.
+ */
+import type { Db, DbError, Json } from "./db.server";
+
+export interface Result<T> {
+  data: T;
+  error: DbError | null;
+}
+
+export type VetoCast = "ok" | "closed" | "not_shown" | "not_player" | "locked";
+
+/** A player's veto (changeable until locked), only inside the window and for a shown game. */
+export async function castRoomVeto(
+  client: Db,
+  input: { roomId: string; userId: string; choice: string; lock: boolean; windowMs: number },
+): Promise<Result<VetoCast | null>> {
+  const { data, error } = await client.rpc("cast_room_veto", {
+    p_room_id: input.roomId,
+    p_user_id: input.userId,
+    p_choice: input.choice,
+    p_lock: input.lock,
+    p_window_ms: input.windowMs,
+  });
+  return { data: (data as VetoCast | null) ?? null, error };
+}
+
+/** The room's vetoes in this game (each player's latest choice). */
+export async function readRoomVetoes(
+  client: Db,
+  roomId: string,
+  gameIndex: number,
+): Promise<Result<{ user_id: string; choice: string }[]>> {
+  const { data, error } = await client
+    .from("room_choices")
+    .select("user_id, choice")
+    .eq("duel_id", roomId)
+    .eq("game_index", gameIndex)
+    .eq("kind", "veto");
+  return { data: (data ?? []) as { user_id: string; choice: string }[], error };
+}
+
+/** A format room's private state (the seed its ties draw on). */
+export async function readFormatPrivate(client: Db, roomId: string): Promise<Result<Record<string, unknown> | null>> {
+  const { data, error } = await client.from("duel_secrets").select("format_private").eq("duel_id", roomId).maybeSingle();
+  return { data: (data?.format_private ?? null) as Record<string, unknown> | null, error };
+}
+
+/**
+ * The veto's close in one transaction: the kept games (their places in the shown order, in playing order) become the
+ * rounds, their held halves follow, the result joins format_state and the reveal begins. False when it had already
+ * closed.
+ */
+export async function closeRoomVeto(
+  client: Db,
+  input: { roomId: string; keep: number[]; result: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("close_room_veto", {
+    p_room_id: input.roomId,
+    p_keep: input.keep,
+    p_result: input.result,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}
