@@ -46,7 +46,7 @@ import type { Browser, Page } from "playwright";
 
 import { GAME_DISPLAY_NAMES, gameDisplayName } from "../../src/lib/duel/gameNames";
 import type { PuzzleType } from "../../src/lib/duel/types";
-import type { Driver, DriverCtx, FullPuzzle } from "./driver";
+import type { AuditInput, Driver, DriverCtx, FullPuzzle } from "./driver";
 import { DRIVERS } from "./drivers";
 import { exampleFor } from "./examples";
 
@@ -60,6 +60,10 @@ const OUT = opt("out") ?? ".shots";
 const TAG = opt("tag") ?? "after";
 const DPR = Number(opt("dpr") ?? 1);
 const HOLD_MS = Number(opt("hold") ?? 2000);
+/** How long a game's intro may take to offer Ready (Gridlock's deal waits on the unreachable bank first). */
+/** --theme=light: the device's appearance set to Light before the page loads (dark is the default). */
+const THEME = opt("theme") === "light" ? "light" : "dark";
+const READY_WAIT_MS = Number(opt("ready-wait") ?? 150_000);
 /** A difficulty level to deal at (real deals, not the intro example; frames are tagged with it). */
 const LEVEL = opt("level") ?? null;
 const PHASES = new Set((opt("phases") ?? "intro,play,solve,reveal").split(","));
@@ -308,7 +312,13 @@ async function newRun(
   origin: string,
   game: PuzzleType,
   size: readonly [number, number],
-  opts: { clock?: boolean; answer?: string | null; seed?: Record<string, unknown> },
+  opts: {
+    clock?: boolean;
+    answer?: string | null;
+    seed?: Record<string, unknown>;
+    /** A played input log for the arcade-stage games (the dev audit hook, src/lib/arcade/auditInput.ts). */
+    audit?: AuditInput | null;
+  },
 ): Promise<Run> {
   // --video=<dir>: each run is also recorded as a video (WebM; the gallery's effect clips, 15 Nov 2026).
   const videoDir = opt("video");
@@ -319,6 +329,8 @@ async function newRun(
     ...(videoDir ? { recordVideo: { dir: `${videoDir}/${game}`, size: { width: size[0], height: size[1] } } } : {}),
   });
   await context.addInitScript(SEED_RANDOM);
+  if (THEME === "light") await context.addInitScript(`try { localStorage.setItem("duelz-appearance:v1", "light"); } catch {}`);
+  if (opts.audit) await context.addInitScript(`window.__DUELZ_AUDIT_INPUT__ = ${JSON.stringify(opts.audit)};`);
   if (LEVEL) await context.addInitScript(`try { localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: ${JSON.stringify(LEVEL)}, games: {} })); } catch {}`);
   const page = await context.newPage();
   const run: Run = { page, close: () => context.close(), cues: [], errors: [], holdGrade: false };
@@ -359,10 +371,15 @@ async function newRun(
     return route.continue();
   });
   // The Games pages (14 Nov 2026) have no Puzzles | Arcade switch: a game's full intro opens from its ?game= link
-  // (practiceGameUrl, scripts/practice-side-lib.ts). Seeded stage state is written on /practice first.
+  // (practiceGameUrl, scripts/practice-side-lib.ts). Stage state lives in the page's memory, so it is seeded on that
+  // same page while the intro is up, before Ready mounts the stage (seeding /practice first and then loading ?game=
+  // threw the seed away, so every seeded solve started from the deal; fixed for stage 12, 4 Dec 2026).
+  await page.goto(practiceGameUrl(origin, game), { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("button", { name: /^Ready/ })
+    .first()
+    .waitFor({ timeout: READY_WAIT_MS });
   if (opts.seed) {
-    await page.goto(`${origin}/practice`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1500); // hydration
     await page.evaluate(async (values) => {
       const seed = (await import(/* @vite-ignore */ "/scripts/shots/seed.tsx")) as {
         seedStageState: (k: string[], v: Record<string, unknown>) => void;
@@ -370,11 +387,6 @@ async function newRun(
       seed.seedStageState(["practice-1", "practice-2", "practice-3"], values);
     }, opts.seed);
   }
-  await page.goto(practiceGameUrl(origin, game), { waitUntil: "domcontentloaded" });
-  await page
-    .getByRole("button", { name: /^Ready/ })
-    .first()
-    .waitFor({ timeout: 90_000 });
   return run;
 }
 
@@ -447,7 +459,7 @@ async function captureOne(
   const errors: string[] = [];
 
   if (wantPlay || (PHASES.has("reveal") && driver?.solve)) {
-    let run = await newRun(browser, origin, game, size, { seed: driver?.seedMid?.(full) });
+    let run = await newRun(browser, origin, game, size, { seed: driver?.seedMid?.(full), audit: driver?.audit?.(full, "mid") });
     try {
       await run.page.waitForTimeout(2500);
       if (PHASES.has("intro")) await run.page.screenshot({ path: file("intro") });
@@ -484,7 +496,7 @@ async function captureOne(
         if (driver.seedNearSolved || driver.solveFromStart) {
           errors.push(...run.errors);
           await run.close();
-          run = await newRun(browser, origin, game, size, { seed: driver.seedNearSolved?.(full) });
+          run = await newRun(browser, origin, game, size, { seed: driver.seedNearSolved?.(full), audit: driver.audit?.(full, "solve") });
           await ready(run);
         }
         run.holdGrade = true;
@@ -535,6 +547,7 @@ async function captureOne(
       clock: true,
       answer,
       seed: partial ? driver?.seedMid?.(full) : undefined,
+      audit: partial ? driver?.audit?.(full, "mid") : undefined,
     });
     try {
       await ready(run);

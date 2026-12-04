@@ -5,6 +5,7 @@ import { WORD_DRIVERS } from "./word";
 import { ATTENTION_DRIVERS } from "./attention";
 import { CARD_DRIVERS } from "./cards";
 import { GRID_DRIVERS } from "./grid";
+import { ENGINE_DRIVERS } from "./engine";
 
 // Pattern (#44)
 import { driver as unblock } from "./unblock";
@@ -43,6 +44,7 @@ export const DRIVERS: Record<string, Driver> = {
   ...ATTENTION_DRIVERS,
   ...CARD_DRIVERS,
   ...GRID_DRIVERS,
+  ...ENGINE_DRIVERS,
   unblock,
   blockparty,
   iceslide,
