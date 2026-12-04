@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { VerdictLabel } from "./VerdictLabel";
 import { LeftTag } from "./LeftTag";
 import { MetaChips } from "@/components/app/MetaChips";
@@ -31,6 +32,8 @@ import { NameplateStrip, nameplateOpens } from "@/design/identity";
 interface RoundResultsTableProps {
   /** The round and its game, shown as chips ("Round 3", "Gemstone"). */
   roundTitle: string | readonly string[];
+  /** The round's game: its motif leads the chips (stage 12). */
+  gameType?: string | undefined;
   /** A short best-answer line ("Best: 17 moves"), when the game has one. */
   best?: string | null;
   rows: Standing[];
@@ -51,6 +54,7 @@ interface RoundResultsTableProps {
 
 export function RoundResultsTable({
   roundTitle,
+  gameType,
   best,
   rows,
   times,
@@ -105,7 +109,7 @@ export function RoundResultsTable({
           <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>
           {best && <span className="rs-meta">{best}</span>}
         </div>
-        <MetaChips data-round-title facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
+        <MetaChips data-round-title lead={<GameMotif type={gameType} size={16} data-round-motif="" />} facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
       </header>
 
       {highlight}
