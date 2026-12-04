@@ -13,7 +13,7 @@ type Round = { round: number; type: string; startedAt: number | null; score: num
 type View = { rounds: Round[]; total: number; roundCount: number };
 type Reveal = { result: { score: number; is_correct: boolean } };
 
-/** Six puzzle tiles: two stars (188, 200), one missed. */
+/** Six puzzle tiles: three stars (188, 200, 176), one missed. */
 export const PUZZLE_SCORES: (number | null)[] = [188, 121, 96, 200, null, 176];
 /** Three arcade tiles, one star. */
 export const ARCADE_SCORES = [182, 134, 97];
