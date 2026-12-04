@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
 import { Icon } from "@/design/components";
 import { GameMotif } from "@/design/components/GameMotif";
 import { puzzleInfo, puzzleName } from "@/lib/duel/catalogue";
+import { playCueSlot } from "@/lib/sound";
 import type { PuzzleType } from "@/lib/duel/types";
 
 /** A score at or over this draws its bar in gold with a star (a Classic mastery star's line). */
@@ -14,6 +15,9 @@ const MAX = 200;
 export function dailyStreakLine(streak: number): string | null {
   return streak >= 2 ? `${streak}-day streak` : null;
 }
+
+/** When tile `i`'s bar has finished charging (daily.css: 620 ms + 80 ms a tile, then 600 ms). */
+export const dailyBarDoneMs = (i: number) => 620 + i * 80 + 600;
 
 export interface DailyGridRound {
   round: number;
@@ -42,6 +46,18 @@ export function DailyGrid({
   detail: (round: number) => ReactNode;
 }) {
   const three = rounds.length === 3;
+  // `show.daily.star` as each star tile's bar lands, once, when the grid first opens (silent until its file is set;
+  // under reduced motion nothing charges, so nothing sounds). A tap opening a tile never repeats it.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timers = rounds.flatMap((round, i) =>
+      !round.missed && (round.score ?? 0) >= DAILY_STAR_SCORE
+        ? [window.setTimeout(() => playCueSlot("show.daily.star"), dailyBarDoneMs(i))]
+        : [],
+    );
+    return () => timers.forEach((t) => window.clearTimeout(t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the grid opens
+  }, []);
   return (
     <ol className="jz-daily-grid" data-daily-grid={rounds.length} data-three={three ? "" : undefined} aria-label="Games">
       {rounds.map((round, i) => {
