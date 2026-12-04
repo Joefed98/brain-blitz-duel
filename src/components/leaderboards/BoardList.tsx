@@ -328,7 +328,7 @@ export function useOpenCard(): [BoardRow | null, (row: BoardRow) => void, () => 
  * Joe, 30 Nov 2026), 30 px. A row with no card (its card read failed) takes the disc's colour-and-initial form; a
  * hidden or deleted player its plain neutral disc. The slim row draws the name and tier emblem itself, beside it.
  */
-function RowChip({ row, size = 30 }: { row: BoardRow; size?: 30 | 40 }) {
+export function RowChip({ row, size = 30 }: { row: BoardRow; size?: 20 | 30 | 40 }) {
   const player = rowNameplate(row);
   if (player.kind === "card")
     return (

@@ -780,3 +780,108 @@ button.lb-yest-in {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ------------------------------------------------------------------ King of the Hill (Stage 7, PR 6, 4 Dec 2026)
+   A tile's king (a pill over the bottom of the art: the slot is the art's square, so the pill sits on it whatever the
+   name and stars under it), a game's hill panel and a hill run's reveal line. Calm: the crown is the level crown, no
+   glow or motion. */
+.hl-king-slot {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1;
+  padding: var(--jz-space-4);
+  pointer-events: none;
+}
+.hl-king {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+  width: 100%;
+  min-width: 0;
+  padding: 2px var(--jz-space-8) 2px var(--jz-space-4);
+  border: 1px solid color-mix(in srgb, var(--jz-gold) 55%, transparent);
+  border-radius: var(--jz-radius-sm);
+  background: color-mix(in srgb, var(--jz-bg) 86%, transparent);
+  color: var(--jz-white);
+}
+.hl-king[data-hill-king="you"] {
+  border-color: var(--jz-gold);
+  color: var(--jz-gold-ink);
+}
+.hl-king-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  margin-top: var(--jz-space-16);
+  padding: var(--jz-space-12);
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.hl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+}
+.hl-title {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin: 0;
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+}
+.hl-sub,
+.hl-rule,
+.hl-note,
+.hl-king-caption {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: 18px;
+}
+.hl-rule {
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-medium);
+}
+.hl-king-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.hl-king-caption {
+  padding: 0 var(--jz-space-4);
+  font-variant-numeric: tabular-nums;
+}
+.hl-run {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin: 0;
+  min-height: 44px;
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  line-height: 18px;
+}
+.hl-run-text {
+  flex: 1;
+  min-width: 0;
+}
+.hl-run[data-hill-run="king"] {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}

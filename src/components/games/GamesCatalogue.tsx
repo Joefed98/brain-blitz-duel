@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { Button, GameTile, Icon, Input, Segmented, Stars } from "@/design/components";
+import { HillKingPill } from "@/components/leaderboards/Hills";
+import type { HillRow } from "@/lib/leaderboards/hills";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import { gameOfTheDayAt } from "@/lib/duel/gameOfTheDay";
 import { PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
@@ -71,6 +73,7 @@ export function GamesCatalogue({
   before,
   after,
   tileExtra,
+  kings,
 }: {
   progress: PracticeProgressView | null;
   query: string;
@@ -94,6 +97,8 @@ export function GamesCatalogue({
    * read as the tile's description (its element's id is tileDescriptionId).
    */
   tileExtra?: (type: PuzzleType) => ReactNode;
+  /** King of the Hill (Stage 7 PR 6): each game's king this week, drawn over its tile's art (one only). */
+  kings?: ReadonlyMap<string, HillRow> | undefined;
 }) {
   // A shelf only with a game this player can play: held-back games (Plus early access) are left out of every shelf,
   // the grid, the search and the hero alike.
@@ -122,7 +127,7 @@ export function GamesCatalogue({
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const tile = (type: PuzzleType) => (
-    <CatalogueTile key={type} type={type} progress={progress} tileStyle={tileStyle} onOpen={onOpen} tileExtra={tileExtra} />
+    <CatalogueTile key={type} type={type} progress={progress} tileStyle={tileStyle} onOpen={onOpen} tileExtra={tileExtra} king={kings?.get(type)} />
   );
   return (
     <div className="gm-catalogue" data-games-catalogue data-games-view={view} data-hydrated={hydrated ? "" : undefined}>
@@ -238,16 +243,18 @@ function CatalogueTile({
   tileStyle,
   onOpen,
   tileExtra,
+  king,
 }: {
   type: PuzzleType;
   progress: PracticeProgressView | null;
   tileStyle: string | null;
   onOpen: (type: PuzzleType) => void;
   tileExtra?: ((type: PuzzleType) => ReactNode) | undefined;
+  king?: HillRow | undefined;
 }) {
   const nameOf = gameName;
   return (
-    <div data-practice-game={type} data-stars={starCountOf(progress, type)} className="gm-tile-wrap">
+    <div data-practice-game={type} data-stars={starCountOf(progress, type)} data-hill-king-of={king ? type : undefined} className="gm-tile-wrap">
       <GameTile
         type={type}
         size="card"
@@ -263,6 +270,7 @@ function CatalogueTile({
         aria-describedby={tileDescriptionId(type)}
         className="gm-tile"
       />
+      {king ? <HillKingPill row={king} /> : null}
       {tileExtra ? tileExtra(type) : null}
     </div>
   );

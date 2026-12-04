@@ -15,7 +15,8 @@
  *     once, and never counted: a guest (answered with whether the run would have taken the hill, stored nowhere), an
  *     account waiting for deletion, the intro example, a flagged run, another game or level, a run after its week.
  *  4. End to end: a Box Six hill deal graded through practiceGradeFn counts for an account (first try), the second try
- *     is answered "not_first", a guest's is answered "guest", and an ordinary Expert deal is no hill run.
+ *     is answered "not_first", a guest's is answered "guest", an ordinary Expert deal is no hill run, and a hill mark
+ *     written into the public half (a forged mark) is refused.
  *  5. The reads: the top 5 and your place, every row without an id, a visible row with its card, a hidden player
  *     (an under-18 by default) "Hidden player" to others with no card, shown to themselves; each game's king, one each.
  *  6. Nobody but the database's functions writes a hill: anon and authenticated can't read, write or call any of it,
@@ -278,6 +279,14 @@ async function databaseChecks(db: LocalDb): Promise<void> {
     const pr = await call(practice.practiceGradeFn, { puzzle: plain.puzzle, sealed: plain.sealed, answer: "", msRemaining: 30_000 }, ben);
     check(pr.hill === null && q(`SELECT count(*) FROM public.hill_runs WHERE user_id = '${BEN}' AND game_id = 'sudoku'`) === "0", "an ordinary Expert run is no hill run");
     check(first.progress?.counted === true, "a hill run still counts as an ordinary Expert Practice run");
+    // A forged mark: the mark lives only inside the seal; one written into the public half makes the deal unreadable.
+    let forged = "";
+    try {
+      await call(practice.practiceGradeFn, { puzzle: { ...plain.puzzle, __hill: `sudoku@${week}` }, sealed: plain.sealed, answer: "", msRemaining: 30_000 }, ben);
+    } catch (err) {
+      forged = err instanceof Error ? err.message : String(err);
+    }
+    check(forged !== "" && q(`SELECT count(*) FROM public.hill_runs WHERE user_id = '${BEN}' AND game_id = 'sudoku'`) === "0", `a hill mark written into the public half is refused (${forged})`);
   });
 
   /* ---------------------------------------------------- 5. the reads */
