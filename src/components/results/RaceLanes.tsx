@@ -43,7 +43,8 @@ const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.c
  * drawn last; lines through every lane at 150 and 190 (faint), the ★ at 175 and the flag at 200; my best as a cyan dashed
  * tick in my lane. Positions only: no score is drawn for anyone. With `animate` the dots run in together from 0 and settle
  * (no bounce), the leader's dot sparking as it lands and mine landing last with its own sound (`shared.lanes.land`);
- * reduced motion, or no `animate`, draws them in place. The block takes its parent's height, within the lane sizes.
+ * reduced motion, or no `animate`, draws them in place. The block takes the height its parent gives it, within the lane sizes;
+ * when every lane at the smallest size is still taller, it scrolls inside its own box, opening on my lane.
  */
 export function RaceLanes({
   players,
@@ -60,8 +61,8 @@ export function RaceLanes({
   const max = roundMaxFor(type);
   const lanes = useMemo(() => laneOrder(players, max), [players, max]);
   const n = lanes.length;
-  // The block's own box takes the room the reveal gives it (flex), never less than every lane at LANE_MIN; the lanes
-  // are sized to fit inside it, so they never feed back into the reveal's height (the snake chart's rule).
+  // The block's own box takes the room the reveal gives it (flex); the lanes are sized to fit inside it, so they never
+  // feed back into the reveal's height (the snake chart's rule).
   const box = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0);
   useLayoutEffect(() => {
@@ -75,6 +76,21 @@ export function RaceLanes({
     return () => ro.disconnect();
   }, []);
   const lh = laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, LANE_MIN));
+  // When every lane at LANE_MIN is taller than the box, the box scrolls (never the reveal, never smaller lanes) and
+  // opens with my lane in view, a lane above it where there is one.
+  const scrolls = avail > 0 && lanesBlockHeight(n, lh) > avail + 0.5;
+  const myIndex = lanes.find((l) => l.isMe)?.index ?? -1;
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node || !scrolls || myIndex < 0) return;
+    node.scrollTop = Math.max(0, LANE_TOP + (myIndex - 1) * lh);
+    setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 1);
+  }, [scrolls, myIndex, lh]);
+  const [atEnd, setAtEnd] = useState(false);
+  const onScroll = () => {
+    const node = box.current;
+    if (node) setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 1);
+  };
   const nameW = laneNameWidth(n);
   const looks = new Map(players.map((p) => [p.slot, p.look]));
   const myLane = lanes.find((l) => l.isMe) ?? null;
@@ -117,12 +133,11 @@ export function RaceLanes({
     "--lane-right": `${RIGHT}px`,
     "--lane-h": `${lh}px`,
     "--lane-top": `${LANE_TOP}px`,
-    minHeight: `${lanesBlockHeight(n, LANE_MIN)}px`,
   } as CSSProperties;
   // Others first, mine drawn last (on top).
   const drawOrder = [...lanes.filter((l) => !l.isMe), ...lanes.filter((l) => l.isMe)];
   return (
-    <div ref={box} data-race-lanes={n} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
+    <div ref={box} data-race-lanes={n} data-lanes-scroll={scrolls ? (atEnd ? "end" : "") : undefined} onScroll={scrolls ? onScroll : undefined} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
       <div className="race-lanes-block" style={{ height: `${lanesBlockHeight(n, lh)}px` }}>
       {LANE_GUIDES.map((g) => (
         <span key={g.at} data-lane-guide={g.kind} className="race-guide" style={{ "--at": String(g.at / 200) } as CSSProperties}>
