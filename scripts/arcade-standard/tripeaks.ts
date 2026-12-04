@@ -20,6 +20,8 @@ const game2 = tripeaksGameFor(2);
 const game = tripeaksGameFor(3);
 // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: tripeaksRev 4, rev 3's play with the run full at 6, stock par within par + 8, speed by 25 s).
 const game4 = tripeaksGameFor(4);
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): rooms deal tripeaksRev 5, tripeaksRev 4's deal, play and parts with one Overcharge window; the entry follows the dealt stamp.
+const game5 = tripeaksGameFor(5);
 const at4 = (over: Partial<TpState>): TpState => ({ ...game4.init(5), acted: 1, ...over });
 const cleared4 = (v: number): TpState => at4({ clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) });
 const rec = (s: TpState) => Object.fromEntries((tripeaksStdParts(s) ?? []).map((p) => [p.key, p.points]));
@@ -34,19 +36,19 @@ export const entry: StdEntry = {
   type: "tripeaks",
   field: "tripeaksRev",
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: tripeaksRev 4, rev 3's play with the run full at 6, stock par within par + 8, speed by 25 s).
-  rev: 4,
-  before: 3,
+  rev: 5, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  before: 4, // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     [0, 1, 2, 150, 299].map((seed) => {
-      const { raw } = tripeaksFlawless(seed, 15, 4);
-      const r = replayTripeaksRun(seed, raw, 4);
+      const { raw } = tripeaksFlawless(seed, 15, 5); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+      const r = replayTripeaksRun(seed, raw, 5); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
       return { label: `bank deal ${seed}'s stock-par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
-  played: () => [{ label: "a tap on a covered card", score: game4.score(at4({})), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: game4.score(game4.init(12)) }],
+  played: () => [{ label: "a tap on a covered card", score: game5.score({ ...game5.init(5), acted: 1 }), want: 1 }], // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  idle: () => [{ label: "an untouched init(12)", score: game5.score(game5.init(12)) }], // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   help: { terms: ["28", "run", "par"] },
   core: { fullAt: 28, at: (v) => cleared4(v), parts: (s) => tripeaksStdParts(s), finishParts: [] },
   extra(ok) {

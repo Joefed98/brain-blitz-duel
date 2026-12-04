@@ -39,6 +39,8 @@ import {
 import { encodeFreecellRun, encodePyramidRun, encodeTripeaksRun, replayFreecellRun, replayPyramidRun, replayTripeaksRun } from "../src/lib/duel/cards";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { pinCardsPreShare } from "../src/lib/duel/arcade.server";
+import { TP_OC_STD_SPEC } from "../src/lib/arcade/cards/tripeaks"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+import { PY_OC_STD_SPEC } from "../src/lib/arcade/cards/pyramid"; // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { freecellFlawless, pyramidFlawless, tripeaksFlawless } from "./cards/flawless";
 import { Human } from "./arcade-skill-bands/human";
@@ -86,19 +88,20 @@ const sumOk = (parts: StdPart[] | null, score: number) => parts !== null && Math
     const tp = generatePuzzle("tripeaks") as { tripeaksRev: number; seed: number };
     const py = generatePuzzle("pyramid") as { pyramidRev: number; seed: number };
     // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
-    if (fc.freecellRev !== 6 || tp.tripeaksRev !== 4 || py.pyramidRev !== 4 || // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4)
+    if (fc.freecellRev !== 6 || tp.tripeaksRev !== 5 || py.pyramidRev !== 5 || // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5 and pyramidRev 5
        fc.seed < 0 || fc.seed >= FC_DEALS_V4.length || tp.seed < 0 || tp.seed >= TP_DEALS.length || !(py.seed > 0)) dealt = false;
   }
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of pyramidRev 3, the dead end that waits for Undo: rev 2's parts, dealt as rev 3).
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
-  ok(dealt, "rooms deal freecellRev 6 (a bank index), tripeaksRev 4 (a bank index) and pyramidRev 4 (any seed)"); // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4)
+  ok(dealt, "rooms deal freecellRev 6 (a bank index), tripeaksRev 5 (a bank index) and pyramidRev 5 (any seed)"); // Changed with Joe's approval, 23 Nov 2026 (D6: pyramidRev 4); Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5 and pyramidRev 5, each its stamp before's play with one Overcharge window
   const prev = pinCardsPreShare(true);
   const fc = generatePuzzle("freecell") as { freecellRev: number };
   const tp = generatePuzzle("tripeaks") as { tripeaksRev: number };
   const py = generatePuzzle("pyramid") as { pyramidRev: number };
   pinCardsPreShare(prev);
   ok(fc.freecellRev === FC_REV_SHORT && tp.tripeaksRev === TP_REV_PAR && py.pyramidRev === 1, "pinCardsPreShare(true) deals freecellRev 4, tripeaksRev 2 and pyramidRev 1");
-  ok(LIVE_BANDS.freecell?.std === FC_STD_SPEC && LIVE_BANDS.tripeaks?.std === TP_STD_SPEC && LIVE_BANDS.pyramid?.std === PY_STD_SPEC && LIVE_BANDS.freecell?.rev === 6 && LIVE_BANDS.tripeaks?.rev === 4 && LIVE_BANDS.pyramid?.rev === 4, "LIVE_BANDS carries the new stamps and specs"); // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4). // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
+  // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): Summit's and Thirteen's live specs are tripeaksRev 5's and pyramidRev 5's, each with its stamp before's parts.
+  ok(LIVE_BANDS.freecell?.std === FC_STD_SPEC && LIVE_BANDS.tripeaks?.std === TP_OC_STD_SPEC && LIVE_BANDS.pyramid?.std === PY_OC_STD_SPEC && JSON.stringify(TP_OC_STD_SPEC.parts) === JSON.stringify(TP_STD_SPEC.parts) && JSON.stringify(PY_OC_STD_SPEC.parts) === JSON.stringify(PY_STD_SPEC.parts) && LIVE_BANDS.freecell?.rev === 6 && LIVE_BANDS.tripeaks?.rev === 5 && LIVE_BANDS.pyramid?.rev === 5, "LIVE_BANDS carries the new stamps and specs"); // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4). // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
   // The same deal on the new and the old stamp.
   ok(JSON.stringify({ ...freecellGameFor(5).init(9), rev: 0, start: [] }) === JSON.stringify({ ...freecellGameFor(4).init(9), rev: 0, start: [] }), "freecell rev 5: rev 4's deal and par");
   ok(JSON.stringify({ ...tripeaksGameFor(3).init(9), rev: 0 }) === JSON.stringify({ ...tripeaksGameFor(2).init(9), rev: 0 }), "tripeaks rev 3: rev 2's deal and stock par");

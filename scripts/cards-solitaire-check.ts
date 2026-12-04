@@ -119,7 +119,7 @@ for (let i = 0, x = 0x2545f491; i < 200; i++) {
   const mg = generatePuzzle("muggins");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of pyramidRev 3, the dead end that waits for Undo).
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: Thirteen pyramidRev 4, speed full by 22 s; d6-normal-stamps-check proves it).
-  ok(py.type === "pyramid" && py.pyramidRev === 4 && gs.type === "golfsol" && gs.golfSolRev === 1 && gs.seed >= 0 && gs.seed < GS_DEALS.length && mg.type === "muggins" && mg.mugginsRev === 1, "rooms deal pyramidRev 4 (any seed), golfSolRev 1 (a bank index) and mugginsRev 1 (any seed)");
+  ok(py.type === "pyramid" && py.pyramidRev === 5 && gs.type === "golfsol" && gs.golfSolRev === 1 && gs.seed >= 0 && gs.seed < GS_DEALS.length && mg.type === "muggins" && mg.mugginsRev === 1, "rooms deal pyramidRev 5 (any seed), golfSolRev 1 (a bank index) and mugginsRev 1 (any seed)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5, pyramidRev 4's play with one Overcharge window
 }
 
 /* 3. Rules. */

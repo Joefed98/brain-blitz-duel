@@ -35,9 +35,9 @@ import { TILT_DEAL_V12 } from "../src/lib/duel/tiltDealV12.server";
 import { TILT_DEAL_V13 } from "../src/lib/duel/tiltDealV13.server";
 import { POOL_HUMAN_WAIT } from "./pool-bank";
 import { FC_REV, FC_REV_PAR98, freecellGameFor, freecellStdParts } from "../src/lib/arcade/cards/freecell";
-import { TP_REV, TP_REV_EASE, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks";
+import { TP_OC_STD_SPEC, TP_REV, TP_REV_EASE, TP_STD_SPEC, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks";
 import { playDealt } from "./d6-ladder-lib";
-import { PY_REV, PY_REV_D6, PY_SPEED_FULL_S, PY_STD_SPEC, PY_V4_SPEED_FULL_S, pyramidGameFor, pyramidStdParts } from "../src/lib/arcade/cards/pyramid";
+import { PY_OC_STD_SPEC, PY_REV, PY_REV_D6, PY_SPEED_FULL_S, PY_STD_SPEC, PY_V4_SPEED_FULL_S, pyramidGameFor, pyramidStdParts } from "../src/lib/arcade/cards/pyramid";
 
 console.error = () => {};
 let checks = 0;
@@ -47,6 +47,10 @@ function ok(cond: boolean, label: string): void {
   if (!cond) failures.push(label);
 }
 const deal = (type: string, n: number) => withSeededRandom(1000 + n, () => generatePuzzle(type as never, { bankSeed: 1000 + n })) as any;
+// Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): these proofs are for D6's tripeaksRev 4 and pyramidRev 4, so the deals pin their Overcharge eras (tripeaksRev 5 and
+// pyramidRev 5 play them exactly with one Overcharge window; overcharge-o4-check proves it).
+setDealPin("tripeaksPreOvercharge", true);
+setDealPin("pyramidPreOvercharge", true);
 const pinned = <T>(pin: Parameters<typeof setDealPin>[0], fn: () => T): T => {
   const was = setDealPin(pin, true);
   try {
@@ -201,7 +205,7 @@ console.log("5. Summit tripeaksRev 4: run full at 6, stock par within par + 8, s
   ok(TP_REV === 4 && TP_REV_EASE === 4 && TP_V4_RUN_FULL === 6 && TP_V4_PAR_SLACK === 8 && TP_V4_SPEED_FULL_S === 25, "tripeaks: rooms deal tripeaksRev 4 (run 6, par + 8, 25 s)");
   for (let n = 0; n < 6; n++) ok(deal("tripeaks", n).tripeaksRev === 4, `tripeaks: Normal deal ${n} is tripeaksRev 4`);
   ok(pinned("tripeaksPreEase", () => deal("tripeaks", 0).tripeaksRev) === 3, "tripeaks: the era pin tripeaksPreEase deals tripeaksRev 3");
-  ok(LIVE_BANDS.tripeaks.rev === 4 && LIVE_BANDS.tripeaks.std?.rev === 4, "tripeaks: LIVE_BANDS lists tripeaksRev 4 with its spec");
+  ok(LIVE_BANDS.tripeaks.rev === 5 && LIVE_BANDS.tripeaks.std === TP_OC_STD_SPEC && TP_OC_STD_SPEC.rev === 5 && TP_STD_SPEC.rev === 4 && JSON.stringify(TP_OC_STD_SPEC.parts) === JSON.stringify(TP_STD_SPEC.parts), "tripeaks: LIVE_BANDS lists tripeaksRev 5 with tripeaksRev 4's parts"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   for (const seed of [0, 7, 99]) ok(JSON.stringify({ ...tripeaksGameFor(4).init(seed), rev: 3 }) === JSON.stringify(tripeaksGameFor(3).init(seed)), `tripeaks: deal ${seed}'s rev 4 opening is rev 3's exactly`);
   const b = tripeaksGameFor(4).init(5);
   const parts = (o: Partial<typeof b>, rev = 4) => Object.fromEntries(tripeaksStdParts({ ...b, rev, acted: 1, ...o } as typeof b)!.map((p) => [p.key, p.points]));
@@ -222,7 +226,7 @@ console.log("6. Thirteen pyramidRev 4: Speed full by 22 s");
   ok(PY_REV === 4 && PY_REV_D6 === 4 && PY_V4_SPEED_FULL_S === 22 && PY_SPEED_FULL_S === 20, "pyramid: rooms deal pyramidRev 4 (speed full by 22 s; 20 s before)");
   for (let n = 0; n < 6; n++) ok(deal("pyramid", n).pyramidRev === 4 && !("level" in deal("pyramid", n)), `pyramid: Normal deal ${n} is pyramidRev 4, no level`);
   ok(pinned("pyramidPreSpeed22", () => deal("pyramid", 0).pyramidRev) === 3, "pyramid: the era pin pyramidPreSpeed22 deals pyramidRev 3");
-  ok(LIVE_BANDS.pyramid.rev === 4 && LIVE_BANDS.pyramid.std === PY_STD_SPEC && PY_STD_SPEC.rev === 4 && /within 22 s/.test(PY_STD_SPEC.parts.find((p) => p.key === "speed")!.how), "pyramid: LIVE_BANDS lists pyramidRev 4 with its spec (speed within 22 s)");
+  ok(LIVE_BANDS.pyramid.rev === 5 && LIVE_BANDS.pyramid.std === PY_OC_STD_SPEC && PY_STD_SPEC.rev === 4 && JSON.stringify(PY_OC_STD_SPEC.parts) === JSON.stringify(PY_STD_SPEC.parts) && /within 22 s/.test(PY_OC_STD_SPEC.parts.find((p) => p.key === "speed")!.how), "pyramid: LIVE_BANDS lists pyramidRev 5 with pyramidRev 4's parts (speed within 22 s)"); // Proposed by S3 for Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   for (const seed of [0, 7, 99]) ok(JSON.stringify({ ...pyramidGameFor(4).init(seed), rev: 3 }) === JSON.stringify(pyramidGameFor(3).init(seed)), `pyramid: deal ${seed}'s rev 4 opening is rev 3's exactly`);
   const b = pyramidGameFor(4).init(5);
   const parts = (o: Partial<typeof b>, rev = 4) => Object.fromEntries(pyramidStdParts({ ...b, rev, acted: 1, ...o } as typeof b)!.map((p) => [p.key, p.points]));
