@@ -16,8 +16,9 @@
 - **4 Dec 2026:** Joe's two fixes after the frames: Featured's line reads "Today’s pick" (#561) and the live event's
   name is the hero's title line (#565); frames refreshed. One fixture line (`celebrations-off.json` "home", the
   Featured line) is proposed on both PRs, not applied.
-- **Next:** Joe's answer on that proposal. Nothing goes to the merge captain until he says so; then 10.1 and 10.2 go
-  together.
+- **4 Dec 2026 (later):** Joe approved that fixture line; applied on #561 (82e9e6a1f) and merged into #565
+  (b8c1e48ce). celebrations-check passes on both. "Daily Arcade" cut at 375×667 goes on the clean-up list.
+- **Next:** waiting for Joe. Nothing goes to the merge captain until he says so; then 10.1 and 10.2 go together.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
