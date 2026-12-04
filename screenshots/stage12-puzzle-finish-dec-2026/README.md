@@ -18,4 +18,4 @@ The capture tool's timeout phase was given a "buzzer" frame for this, kept outsi
 the clock in real time and takes the frame 0.65 s into the moment.
 
 The 8-second clips (18 of them: each game's solve finish and buzzer finish at 390×844 dark) aren't in the repo. They
-are attached to the PR.
+are linked from the PR (a private page with the clips).
