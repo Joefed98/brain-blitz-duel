@@ -39,7 +39,7 @@
  */
 import { practiceGameUrl } from "../practice-side-lib";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Browser, Page } from "playwright";
@@ -585,7 +585,11 @@ async function main() {
   const { origin, proc } = await startServer();
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ executablePath: CHROMIUM });
-  const report: Record<string, unknown> = {};
+  // A second run into the same folder and tag (another size, say) adds to the report instead of replacing it.
+  const reportFile = join(OUT, `report-${TAG}.json`);
+  const report: Record<string, unknown> = existsSync(reportFile)
+    ? (JSON.parse(readFileSync(reportFile, "utf8")) as Record<string, unknown>)
+    : {};
   try {
     for (const game of games) {
       const driver = DRIVERS[game];
@@ -612,7 +616,7 @@ async function main() {
     await browser.close();
     if (proc?.pid) process.kill(-proc.pid);
   }
-  writeFileSync(join(OUT, `report-${TAG}.json`), JSON.stringify(report, null, 1));
+  writeFileSync(reportFile, JSON.stringify(report, null, 1));
   console.log(`frames and report-${TAG}.json in ${OUT}`);
 }
 
