@@ -2196,6 +2196,12 @@ outside the repo.
   the kind panel (no red, never "demoted", the way back and the season peak), the grace's last match named. Tier words
   only from `src/lib/words/tiers.ts`. Sound slots `rated.promote`, `.promoteSweep`, `.divisionUp`, `.demote`.
   rated-screens-check; screens `scripts/screens/rated-s7.ts`.
+- **Category boards** (Stage 7 PR 4, 4 Dec 2026, `docs/leaderboards.md` "Category boards"; display only, no rating or
+  server change): each category board opens with a band in its `--category-*` token fading into the page, "Logic · this
+  season", and its 1st player's card with "1st in Logic · 1,912" (`CategoryLead`, BoardList.tsx; replacing the small top
+  3 when opened on you, the band's title only over the top view's podium; a hidden 1st "Hidden player", no card). The
+  phone's board picker sheet scrolls (`.jz-sheet .lb-options`). leaderboards-around-ui-check section 7; screens
+  `scripts/screens/leaderboards-s7-category.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards
