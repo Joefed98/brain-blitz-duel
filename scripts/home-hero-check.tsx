@@ -176,9 +176,11 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
     const section = document.querySelector("[data-hp-banner]") as unknown as HTMLElement | null;
     const gold = [...document.querySelectorAll(".jz-btn[data-variant='gold']")] as unknown as HTMLElement[];
     const text = section?.textContent ?? "";
+    const title = section?.querySelector("h2")?.textContent?.trim();
+    const eyebrow = section?.querySelector(".hp-banner-eyebrow")?.textContent?.trim();
     if (gold.length === 1) await act(async () => void gold[0]!.click());
     await act(async () => root.unmount());
-    return { state: section?.getAttribute("data-hp-banner"), gold: gold.map((g) => g.textContent?.trim()), text, went, label: section?.getAttribute("aria-label") };
+    return { state: section?.getAttribute("data-hp-banner"), gold: gold.map((g) => g.textContent?.trim()), text, went, label: section?.getAttribute("aria-label"), title, eyebrow };
   }
 
   const room = await draw({ state: "room", ...ROOM });
@@ -190,7 +192,8 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
   check(challenge.gold.join() === "Play the challenge" && challenge.went[0]?.["to"] === "/challenge" && (challenge.went[0]?.["search"] as { code?: string })?.code === "K7QM2X", "Play the challenge opens it");
 
   const event = await draw({ state: "event", ...EVENT, endsAt: Date.now() + 31 * 60_000 + 30_000 });
-  check(event.state === "event" && /LiveThe Arena/.test(event.text) && /You’re in/.test(event.text) && /31 min left/.test(event.text), `a live event entered: its name and time left (${event.text})`);
+  check(event.state === "event" && /LiveYou’re in/.test(event.text) && /31 min left/.test(event.text), `a live event entered: LIVE in the eyebrow and the time left (${event.text})`);
+  check(event.title === EVENT.title && event.eyebrow === "LiveYou’re in", `the event's name is the title line, never cut into the eyebrow (${event.title} / ${event.eyebrow})`);
   check(event.gold.join() === "Back to the event" && event.went[0]?.["to"] === "/tournament" && (event.went[0]?.["search"] as { id?: string })?.id === EVENT.id, "Back to the event opens its page");
 
   const back = await draw({ state: "back", type: "unblock" });

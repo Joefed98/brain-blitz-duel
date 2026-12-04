@@ -73,8 +73,15 @@ try {
       const { context, page } = await openThemeScreen(browser, server.origin, { ...screen, sizes: [] }, viewport);
       const path = join(out, `${file}-${viewport.name}.png`);
       const state = await page.locator("[data-hp-banner]").first().getAttribute("data-hp-banner");
+      // Any line in the banner or today's three that is cut short (its text wider than its box).
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-hp-banner] *, .hp-today-card *")]
+          .filter((el) => el.children.length === 0 && !el.closest(".sr-only") && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 0.5)
+          .map((el) => el.textContent?.trim())
+          .filter(Boolean),
+      );
       await page.screenshot({ path, fullPage: true });
-      console.log(`${path} (banner: ${state})`);
+      console.log(`${path} (banner: ${state}; cut: ${cut.length ? cut.join(" | ") : "none"})`);
       await context.close();
     }
 } finally {

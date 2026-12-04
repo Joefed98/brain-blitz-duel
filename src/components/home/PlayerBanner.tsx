@@ -8,8 +8,8 @@
  *   players, gold Rejoin;
  * - **A friend's challenge** (open, not yet played, the soonest to close): who sent it and when it closes, gold Play
  *   the challenge;
- * - **A live event you've entered** (only where tournaments are open): its name and the time left, gold Back to the
- *   event;
+ * - **A live event you've entered** (only where tournaments are open): LIVE, its name as the title and the time left,
+ *   gold Back to the event;
  * - **Placed** (rated play open to the player, placement done): the tier, the Joulz Rating large, the bar to the next
  *   division, "+22 this week" and gold Find a match, which starts the search. No streak or coins (the top line has
  *   them). The other two ratings (Puzzles, Arcade) are two small chips under the banner, each opening Compete.
@@ -440,12 +440,14 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
       <section aria-label="Your live event" className="hp-banner jz-cut-lg" data-hp-banner="event" data-hp-event={hero.id}>
         <div className="hp-banner-top">
           <div className="hp-banner-text">
+            {/* LIVE stays in the eyebrow and the event's name is the title, two lines at most (Joe, 4 Dec 2026: the
+                eyebrow cut "Lunchtime Arena"). */}
             <p className="hp-banner-eyebrow hp-banner-live">
               <LiveTag />
-              <span data-ellipsis>{hero.title}</span>
+              <span data-ellipsis>You’re in</span>
             </p>
             <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
-              You’re in
+              {hero.title}
             </h2>
             <p data-ellipsis className="hp-banner-sub">
               {leftIn(hero.endsAt, now)}
