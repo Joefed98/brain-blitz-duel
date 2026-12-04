@@ -8,9 +8,10 @@ export const CAPTAIN_RIG_FILES: Readonly<Record<string, string>> = {
  "/cosmetics/redrawn/cel4.power-surge.webp": "03a71b0467",
  "/cosmetics/redrawn/cel4.shockwave.webp": "73059ea24a",
  "/cosmetics/redrawn/cel4.spotlight.webp": "0b858195ba",
+ "/cosmetics/redrawn/se4.neon-captain.webp": "c55593a3c0",
  "/identity/captain-rig/run.webp": "99eb77be68"
 };
 /** Each sheet's frame box (width, height in px) and frame count, frames side by side. */
 export const CAPTAIN_RIG_SHEETS: Readonly<Record<string, { frame: readonly [number, number]; frames: number }>> = {"run": {"frame": [120, 160], "frames": 8}};
-/** The published files' total size in bytes (8 files). */
-export const CAPTAIN_RIG_BYTES = 189864;
+/** The published files' total size in bytes (9 files). */
+export const CAPTAIN_RIG_BYTES = 206666;

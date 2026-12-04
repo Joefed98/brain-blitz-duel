@@ -42,7 +42,8 @@ The masters (WebP, quality 92): `ready`, `win` (the rig re-matched to the approv
 `public/identity/captain/`, which stay as they are: silhouette overlap 95.7 % and 96.7 %, captain-rig-check holds it at
 93 % or more), the eight run frames (published as the sheet `public/identity/captain-rig/run.webp` for N3's Roofbound
 runner), the four dance frames and the victory pose (references for the celebrations), and `neon-captain` (the special
-edition, waiting for Joe's word before it is wired). `../celebrations/` holds the seven celebration masters.
+edition, published as `public/cosmetics/redrawn/se4.neon-captain.webp` and drawn behind its switch, on since Joe's
+approval of 4 Dec 2026). `../celebrations/` holds the seven celebration masters.
 
 ## Replaces
 

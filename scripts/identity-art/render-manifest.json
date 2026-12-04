@@ -10,14 +10,14 @@
       "pieces": [
         { "id": "ready", "pose": "ready", "approval": "master", "matches": "public/identity/captain/ready.webp" },
         { "id": "win", "pose": "win", "approval": "master", "matches": "public/identity/captain/win.webp" },
-        { "id": "run-0", "pose": "run-0", "approval": "proposed" },
-        { "id": "run-1", "pose": "run-1", "approval": "proposed" },
-        { "id": "run-2", "pose": "run-2", "approval": "proposed" },
-        { "id": "run-3", "pose": "run-3", "approval": "proposed" },
-        { "id": "run-4", "pose": "run-4", "approval": "proposed" },
-        { "id": "run-5", "pose": "run-5", "approval": "proposed" },
-        { "id": "run-6", "pose": "run-6", "approval": "proposed" },
-        { "id": "run-7", "pose": "run-7", "approval": "proposed" },
+        { "id": "run-0", "pose": "run-0", "approval": "approved" },
+        { "id": "run-1", "pose": "run-1", "approval": "approved" },
+        { "id": "run-2", "pose": "run-2", "approval": "approved" },
+        { "id": "run-3", "pose": "run-3", "approval": "approved" },
+        { "id": "run-4", "pose": "run-4", "approval": "approved" },
+        { "id": "run-5", "pose": "run-5", "approval": "approved" },
+        { "id": "run-6", "pose": "run-6", "approval": "approved" },
+        { "id": "run-7", "pose": "run-7", "approval": "approved" },
         { "id": "dance-0", "pose": "dance-0", "approval": "master" },
         { "id": "dance-1", "pose": "dance-1", "approval": "master" },
         { "id": "dance-2", "pose": "dance-2", "approval": "master" },
@@ -35,13 +35,13 @@
       "transparent": false,
       "masters": "docs/art/blender/celebrations",
       "pieces": [
-        { "id": "spotlight", "scene": "spotlight", "item": "celebration.spotlight", "out": "public/cosmetics/redrawn/cel4.spotlight.webp", "approval": "proposed", "withdrawn": true },
-        { "id": "shockwave", "scene": "shockwave", "item": "celebration.shockwave", "out": "public/cosmetics/redrawn/cel4.shockwave.webp", "approval": "proposed", "withdrawn": true },
-        { "id": "circuit", "scene": "circuit", "item": "celebration.circuit-overload", "out": "public/cosmetics/redrawn/cel4.circuit.webp", "approval": "proposed", "withdrawn": true },
-        { "id": "confetti-pop", "scene": "confetti-pop", "item": "celebration.confetti-pop", "out": "public/cosmetics/redrawn/cel4.confetti-pop.webp", "approval": "proposed", "withdrawn": false },
-        { "id": "fireworks", "scene": "fireworks", "item": "celebration.fireworks", "out": "public/cosmetics/redrawn/cel4.fireworks.webp", "approval": "proposed", "withdrawn": false },
-        { "id": "gold-rush", "scene": "gold-rush", "item": "celebration.gold-rush", "out": "public/cosmetics/redrawn/cel4.gold-rush.webp", "approval": "proposed", "withdrawn": false },
-        { "id": "power-surge", "scene": "power-surge", "item": "celebration.power-surge", "out": "public/cosmetics/redrawn/cel4.power-surge.webp", "approval": "proposed", "withdrawn": false }
+        { "id": "spotlight", "scene": "spotlight", "item": "celebration.spotlight", "out": "public/cosmetics/redrawn/cel4.spotlight.webp", "approval": "approved", "withdrawn": true },
+        { "id": "shockwave", "scene": "shockwave", "item": "celebration.shockwave", "out": "public/cosmetics/redrawn/cel4.shockwave.webp", "approval": "approved", "withdrawn": true },
+        { "id": "circuit", "scene": "circuit", "item": "celebration.circuit-overload", "out": "public/cosmetics/redrawn/cel4.circuit.webp", "approval": "approved", "withdrawn": true },
+        { "id": "confetti-pop", "scene": "confetti-pop", "item": "celebration.confetti-pop", "out": "public/cosmetics/redrawn/cel4.confetti-pop.webp", "approval": "approved", "withdrawn": false },
+        { "id": "fireworks", "scene": "fireworks", "item": "celebration.fireworks", "out": "public/cosmetics/redrawn/cel4.fireworks.webp", "approval": "approved", "withdrawn": false },
+        { "id": "gold-rush", "scene": "gold-rush", "item": "celebration.gold-rush", "out": "public/cosmetics/redrawn/cel4.gold-rush.webp", "approval": "approved", "withdrawn": false },
+        { "id": "power-surge", "scene": "power-surge", "item": "celebration.power-surge", "out": "public/cosmetics/redrawn/cel4.power-surge.webp", "approval": "approved", "withdrawn": false }
       ],
       "quality": 82,
       "budget": 81920
@@ -53,8 +53,10 @@
       "transparent": true,
       "masters": "docs/art/blender/captain-rig",
       "pieces": [
-        { "id": "neon-captain", "scene": "neon-captain", "item": "avatar-special-edition.neon-captain-joulz", "approval": "proposed" }
-      ]
+        { "id": "neon-captain", "scene": "neon-captain", "item": "avatar-special-edition.neon-captain-joulz", "out": "public/cosmetics/redrawn/se4.neon-captain.webp", "approval": "approved" }
+      ],
+      "quality": 88,
+      "budget": 81920
     }
   }
 }

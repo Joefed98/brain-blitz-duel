@@ -100,5 +100,18 @@ ${STOP("rd3-sweep", "opacity:0")}`,
 ${STOP("rd3-flash", "opacity:.4")}`,
 };
 
+/**
+ * The Neon Captain Joulz special edition (stage 12 A1, Joe's approval of 4 Dec 2026): the helmet rendered on the rig
+ * on a blue-black medallion with a gold rim (scripts/identity-art/celebrations.py neon_captain), drawn in the
+ * avatar's 100 x 100 box, clipped to its circle, as the approved special edition is. A still.
+ */
+export const V3_SPECIAL_EDITIONS: Record<string, string> = {
+  "avatar-special-edition.neon-captain-joulz":
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="overflow: visible" aria-hidden="true">` +
+    `<defs><clipPath id="{{p}}se4c"><circle cx="50" cy="50" r="50"></circle></clipPath></defs>` +
+    `<image href="${IMG("se4.neon-captain")}" x="0" y="0" width="100" height="100" clip-path="url(#{{p}}se4c)"></image></svg>`,
+};
+
+const pieceOf = (markup: string) => /\/cosmetics\/redrawn\/([\w.-]+)\.webp/.exec(markup)![1]!;
 /** The pieces these draw (public/cosmetics/redrawn/<piece>.webp). */
-export const V3_PIECES: readonly string[] = Object.values(V3_CELEBRATIONS).map((c) => /\/cosmetics\/redrawn\/([\w.-]+)\.webp/.exec(c.svg)![1]!);
+export const V3_PIECES: readonly string[] = [...Object.values(V3_CELEBRATIONS).map((c) => pieceOf(c.svg)), ...Object.values(V3_SPECIAL_EDITIONS).map(pieceOf)];

@@ -8,7 +8,7 @@
  */
 import type { FinishArt } from "../../src/design/identity/cosmeticsArt.data";
 import { V2_ACCESSORIES, V2_CELEBRATIONS, V2_COSMETIC_PIECES, V2_COSMETICS_CSS, V2_FINISHES, V2_REACTIONS, V2_TILE_STYLES } from "./v2/cosmetics";
-import { V3_CELEBRATIONS, V3_COSMETICS_CSS, V3_PIECES } from "./v3/celebrations";
+import { V3_CELEBRATIONS, V3_COSMETICS_CSS, V3_PIECES, V3_SPECIAL_EDITIONS } from "./v3/celebrations";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 
@@ -241,6 +241,7 @@ export function buildCosmetics() {
     reactions: { ...reactions, ...V2_REACTIONS },
     celebrations: { ...celebrations, ...V2_CELEBRATIONS, ...V3_CELEBRATIONS },
     tiles: { ...tiles, ...V2_TILE_STYLES },
+    specials: { ...V3_SPECIAL_EDITIONS },
     css,
     images: [...images],
   };
