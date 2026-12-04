@@ -52,8 +52,9 @@ def drum(top_light=None):
         bpy.context.object.data.materials.append(top_light if (top_light is not None and z > 0.5) else studio.gold("polished"))
         bpy.ops.object.shade_smooth()
     bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.98, depth=0.04, location=(0, 0, 0.57))
-    # The top: polished gold, so it carries the key's highlight (brushed, it read dull).
-    bpy.context.object.data.materials.append(studio.gold("polished", rough=0.13))
+    # The top: satin gold (Joe, 4 Dec 2026): bright highlights from the key, but no clear reflections of the scene
+    # (brushed, it read dull; polished, it mirrored the fireworks and blew out under the spots).
+    bpy.context.object.data.materials.append(studio.gold("polished", rough=0.34))
 
 
 def floor(material, size=40):
@@ -376,13 +377,13 @@ def power_surge(s):
 
 def neon_captain(s):
     """The Neon Captain Joulz special edition: the helmet (black lacquer, a gold rim, a cyan visor) on a
-    navy enamel medallion with a polished gold rim, the helmet at 70 % of the disc as the rendered avatars have it."""
+    medallion in the suit's blue-black with a polished gold rim, the helmet at 70 % of the disc as the rendered avatars have it."""
     studio.world(1.0)
     bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=1.0, depth=0.12, location=(0, 0.2, 0), rotation=(math.radians(90), 0, 0))
     d = bpy.context.object
     m = d.modifiers.new("b", "BEVEL")
     m.width, m.segments = 0.03, 4
-    d.data.materials.append(studio.enamel("#0E1630", 0.04, "medallion"))
+    d.data.materials.append(studio.suit("medallion", coat=0.12, coat_rough=0.3, spec=0.02))  # the suit's blue-black (Joe, 4 Dec 2026)
     bpy.ops.object.shade_smooth()
     bpy.ops.mesh.primitive_torus_add(major_radius=0.985, minor_radius=0.035, location=(0, 0.13, 0), rotation=(math.radians(90), 0, 0), major_segments=128)
     bpy.context.object.data.materials.append(studio.gold("polished"))

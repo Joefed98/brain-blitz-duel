@@ -49,9 +49,10 @@ METALS = {
     "platinum": ("#FFFFFF", "#E4E9F2", "#AEB8CB", "#F2F5FA"),
     "steel": ("#E8ECF2", "#A9B2C0", "#6C7686", "#C9D0DA"),
     "black-nickel": ("#8C93A3", "#3A3F4B", "#1C1F27", "#5A6070"),
-    # The brand's warm gold for rendered pieces (Joe, 4 Dec 2026: "warmer and richer"): deeper than the champagne
-    # token stops above, which stay the flat art's.
-    "gold-rich": ("#FFE6A0", "#E9A93A", "#A96A16", "#F7CB6A"),
+    # The brand's warm gold for rendered pieces (Joe, 4 Dec 2026: "warmer and richer", then "a warm, rich
+    # yellow-gold, between the old champagne and this one; gold, not bronze"): richer than the champagne token stops
+    # above, which stay the flat art's.
+    "gold-rich": ("#FFEDB5", "#EABC52", "#B0852A", "#F7D57E"),
 }
 NAVY = "#141A2E"  # the Captain's suit (CAPTAIN_SUIT in hero.renderer.ts)
 SUIT = "#070A15"  # the rendered suit and helmet: near-black with a slight blue tint (Joe, 4 Dec 2026)
@@ -358,21 +359,22 @@ def gold(finish="polished", rough=None):
     return metal("gold-rich", finish, rough=rough if rough is not None else {"polished": 0.1, "brushed": 0.2, "matte": 0.36}[finish])
 
 
-def suit(name=None):
+def suit(name=None, coat=1.0, coat_rough=0.05, spec=0.12):
     """The Captain's suit and helmet: near-black with a slight blue tint under a glossy clear coat, so the highlights
-    still draw the limbs' and the helmet's shape."""
-    key = ("suit", name)
+    still draw the limbs' and the helmet's shape. A flat face (a medallion) takes a thinner, softer coat, or it mirrors
+    the key as a grey band."""
+    key = ("suit", name, coat, coat_rough, spec)
     if key in _CACHE:
         return _CACHE[key]
     m, nt, p = _principled(name or "suit")
     p.inputs["Base Color"].default_value = hexc(SUIT)
     p.inputs["Roughness"].default_value = 0.4
-    p.inputs["Specular IOR Level"].default_value = 0.12
-    p.inputs["Sheen Weight"].default_value = 0.04
+    p.inputs["Specular IOR Level"].default_value = spec
+    p.inputs["Sheen Weight"].default_value = 0.04 if spec > 0.05 else 0.0
     p.inputs["Sheen Roughness"].default_value = 0.4
     p.inputs["Sheen Tint"].default_value = hexc("#3A4C86")
-    p.inputs["Coat Weight"].default_value = 1.0
-    p.inputs["Coat Roughness"].default_value = 0.05
+    p.inputs["Coat Weight"].default_value = coat
+    p.inputs["Coat Roughness"].default_value = coat_rough
     _bump(nt, p, "wear", 3, 0.006)
     _CACHE[key] = m
     return m
