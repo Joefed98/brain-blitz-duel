@@ -202,3 +202,11 @@
   color: var(--jz-text-3);
   font: var(--jz-type-caption);
 }
+
+/* ------------------------------------------------------------------ the week's rows (the hub's, under "All n") */
+/* A row's second line wraps rather than ending in an ellipsis (TournamentHub's ScheduleRow, `tn-row-sub`). */
+.tn-list-row .jz-row-sub:has(> .tn-row-sub) {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}

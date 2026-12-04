@@ -183,7 +183,13 @@ function ScheduleRow({ ev, hub, onOpen, onRemind }: { ev: TournamentEventView; h
         onClick={() => onOpen(ev.id)}
         leading={<TournamentArt name={KIND_ART[ev.kind]} size={40} />}
         title={ev.title}
-        sub={sub}
+        // A long line ("number · 50 coins · 418 entered") takes a second line rather than ending in an ellipsis
+        // (stage 10 PR 10.4: Compete's "All n" opens these rows on a 375 px phone).
+        sub={
+          <span className="tn-row-sub" data-wrap-ok>
+            {sub}
+          </span>
+        }
       >
         <span className="tn-when" data-tone={when.tone}>
           {when.text}
