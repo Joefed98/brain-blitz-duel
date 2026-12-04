@@ -2778,6 +2778,13 @@ outside the repo.
   `orbitFuelBank{Easy,Hard,Expert}.server.ts`, `bun scripts/orbit-fuel-bank.ts --level=…`): orbit-levels-check, bands
   `bun scripts/orbit-level-bands.ts`. Human limits in the tuning are each game's own bot constraint (documented per
   game), measured with main's `scripts/level-tune.ts` (checkpoints every 300 ticks), not #444's.
+- **Orbit's slips on screen** (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp;
+  `docs/arcade-standard/orbit.md` "What a slip shows"): belts are drawn at the camera's x as well as its y (the expansion's
+  view drew them without it since 22 Nov 2026, so the rocket crashed on a belt drawn elsewhere); grace's hold names the
+  slip from `src/lib/arcade/orbitSlips.ts` (OUT OF FUEL, OUT OF REACH for orbitRev 17's lost flight, AT THE CROSSING for a
+  tap at a figure-eight's crossing, else CRASHED), a lost flight's rocket drifts on and fades for half a second, and every
+  figure-eight's crossing is marked faintly. orbitSlips observes the art game's step and never writes to a state.
+  orbit-crash-check (~15 s); diagnosis tools `scripts/orbit-crash-causes.ts`, `scripts/orbit-crash-frames.ts`.
 - **Cards & Board overhaul, stage 1** (15 Nov 2026, phase 2 step 4; `docs/design/pages-review/cards-board/GALLERY.md`;
   display, input mapping, sound and haptics only, no stamps): Free Cell, Summit, Five Hands and Thirteen draw real
   cards and Mahjong real tiles, Blender renders (`scripts/cards-board-art/`: `textures.ts` paints the faces,
@@ -3119,6 +3126,15 @@ outside the repo.
   `__DUELZ_REVEAL_BEAT_AT__` holds the clock for checks and frames (never in production). reveal-beat-check (headless
   Chromium, ~1 min); frames `bun scripts/shots/opening-beat-shots.ts` (`screenshots/stage4-pr43-dec-2026/`). The bars
   ticking up arrive with 4.2.
+- **Overcharge in the game header** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points · 6s"
+  stands centred in the space the race strip leaves (the round line's slot, under the name), at the score's size
+  (`--jz-size-heading`, Archivo 800, fitted down to the slot on one line) in gold (`--jz-gold-ink`) (`HeaderLine`,
+  `.game-frame-line-oc`), no longer in the score's sub-line (the computer's panel keeps its sub-line; the score's line still glows). In a room's arcade round
+  the race strip keeps its width but is hidden for the whole window, its dots held where they were (`useOverchargeHold` in
+  `RaceStrip.tsx`, on the header and the panel alike); when it ends the strip comes back and the dots glide to their new places
+  over `RACE_RETURN_MS` (600 ms), with reduced motion in place. Practice and the Daily (no strip): the text in the same centred place. The
+  header stays 52 px. header-overcharge-check (~2 s, happy-dom); shots `bun scripts/shots/oc-header-shots.ts`
+  (`screenshots/overcharge-header-dec-2026/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
