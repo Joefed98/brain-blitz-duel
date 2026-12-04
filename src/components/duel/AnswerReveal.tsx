@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
@@ -58,6 +59,8 @@ const REVEAL_SCORE_DELAY_MS = 350;
 import { fx } from "@/lib/fx";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
+import { RaceLanes } from "@/components/results/RaceLanes";
+import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
 import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
@@ -865,6 +868,11 @@ function LiveAnswerReveal({
   // The step-up card: practice, a star earned on this run, and a level above this one (never rooms, rated or the Daily).
   const stepUp = practice && onPlayLevel && starLine ? levelAbove(puzzle.type, puzzleLevel(puzzle)) : null;
   const [engineOpen, setEngineOpen] = useState(false);
+  // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
+  // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
+  // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  const [roomView, setRoomView] = useState(false);
   const secondsLeft = Math.max(
     0,
     Math.ceil((puzzleRevealMs(puzzle) - Math.max(0, now - startedAt)) / 1000),
@@ -1033,7 +1041,11 @@ function LiveAnswerReveal({
   // button sits here) and practice's stars and new best go into the template's slots on both paths.
   const head = (
     <div data-reveal-head className="rs-head shrink-0 items-center">
-      <span className="reveal-title min-w-0 truncate">{def.name}</span>
+      {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
+      <span className="flex min-w-0 items-center gap-1.5">
+        <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
+        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+      </span>
       <span className="flex shrink-0 items-center gap-1">
         {challenge && !practice ? (
           challenge
@@ -1043,6 +1055,19 @@ function LiveAnswerReveal({
             facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
           />
         )}
+        {lanesOn ? (
+          <button
+            type="button"
+            data-race-lanes-toggle=""
+            className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
+            aria-label="Who’s ahead"
+            aria-pressed={roomView}
+            title="Who’s ahead"
+            onClick={() => setRoomView((v) => !v)}
+          >
+            <Icon name="leaderboard" size={20} />
+          </button>
+        ) : null}
         <MuteToggle variant="speaker" />
       </span>
     </div>
@@ -1142,9 +1167,16 @@ function LiveAnswerReveal({
       </div>
         }
         stage={
-        /* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
-           until each family's boards draw at the box's size: S5). */
-        <div ref={solvedBoard} data-skin-off className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base animate-rise-settle">
+        <>
+        {/* Race lanes over the board while "Who's ahead" is on (stage 4 PR 4.8); the board below keeps its layout. */}
+        {lanesOn && roomView ? (
+          <div data-race-lanes-view="" className="race-lanes-over">
+            <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+          </div>
+        ) : null}
+        {/* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
+           until each family's boards draw at the box's size: S5). */}
+        <div ref={solvedBoard} data-skin-off data-race-hidden={lanesOn && roomView ? "" : undefined} className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base animate-rise-settle">
           <div ref={trayRef} aria-hidden="true" data-reveal-tray className="reveal-tray" />
           {/* Drawn from the first frame (P2, 22 Nov 2026): while a room's board is still on its way, its row is held. */}
           {answersReady && !solutionLock ? <SolutionSwitch type={puzzle.type} root={solvedBoard} onChange={setSwitchState} off={gameViews.groups.length > 0} /> : !solutionLock && gameViews.groups.length === 0 ? (
@@ -1177,6 +1209,7 @@ function LiveAnswerReveal({
           ) : null}
           </div>
         </div>
+        </>
         }
         viewControl={gameViews.groups.length ? { groups: gameViews.groups, onChange: gameViews.setView } : null}
         breakdown={

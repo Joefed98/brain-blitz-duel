@@ -1,3 +1,25 @@
+# Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
+
+Joe's note: "the Orbit crash when nothing visible was hit". The sim judged every slip correctly; three things on screen
+were wrong (`scripts/orbit-crash-causes.ts` counts each slip's cause on today's deal; `scripts/orbit-crash-frames.ts`
+draws the frame before a belt crash with the sim's belt outlined):
+
+- **Belts were drawn in the wrong place.** The expansion's view drew each belt's rocks without the camera's sideways
+  shift (`drawBelt(…, cam.y, …)`, since 22 Nov 2026), so once the 390 px view had panned across the 1,000 px world the
+  rocks showed up to ~600 px from the belt the rocket hits, and the real belt was undrawn (in the diagnosis, 48 of 50 belt
+  crashes on Normal, Hard and Expert, 42 with the drawn rocks off screen). Now drawn at the camera's x and y.
+- **A lost flight said CRASHED.** orbitRev 17 ends a flight that can no longer reach anything; the hold now says
+  **OUT OF REACH**, and the rocket drifts on along its flight and fades for half a second (`ORBIT_LOST_DRIFT_TICKS`, 30;
+  still under reduced motion) after the sim has moved it back.
+- **A tap at a figure-eight's crossing said CRASHED** with nothing drawn there. The crossing (`innerLobe`) is marked
+  faintly on every figure-eight path (`ORBIT_CROSSING_COLOUR`, `orbitCrossingSegments`) and the hold says
+  **AT THE CROSSING**. An empty tank still says OUT OF FUEL; a belt, rock or moon CRASHED.
+
+The causes come from `src/lib/arcade/orbitSlips.ts`, which observes the art game's step (before, input, after) and never
+writes to a state. orbit-crash-check (~15 s, no browser; `--shots=<dir>`) proves the belts' rocks sit within 2 px of the
+sim's belt on panned frames, every slip's word against its cause from the sim's own rules (CRASHED only when a belt, rock
+or moon was really met), the drift, the crossing marks and that the art step leaves every state as the sim's.
+
 # Orbit: orbitRev 17's lines, belts and levels (D5, 23 Nov 2026)
 
 Joe's decisions of 23 Nov 2026 (the Normal scoring refit, the ladder test; the difficulty spec's "### Orbit"), folded

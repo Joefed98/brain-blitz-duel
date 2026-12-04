@@ -82,6 +82,8 @@ interface RoomOpts {
   arcadeType?: string;
   /** A stored arcade run for this device (slot 1): the round's puzzle and the run's answer (the Retro reveals' summary). */
   arcadeRun?: { puzzle: PuzzleData; answer: string };
+  /** This device's stored reveal for the round (extra.reveal, as the server's grade stores it), in place of FOUR_PART_REVEAL (PR 4.2). */
+  reveal?: { lines: string[]; tiles: { label: string; value: string }[] } & Record<string, unknown>;
   /** The host's user id (default u1, this device: "u2" draws the lobby as a guest sees it). */
   host?: string;
   /** The room's stored settings (duels.selected_categories; default [], an older room's Standard mix). */
@@ -201,6 +203,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       ? players.flatMap((p) =>
           Array.from({ length: rounds }, (_, r) => {
             const row = { ...result(p.player_slot, r + 1), ...(opts.arcadeRun && p.player_slot === 1 ? { answer: opts.arcadeRun.answer } : opts.answer !== undefined && p.player_slot === 1 ? { answer: opts.answer } : {}) };
+            if (opts.reveal && p.player_slot === 1) return { ...row, extra: { reveal: opts.reveal } };
             return opts.revealParts && p.player_slot === 1 ? { ...row, extra: { reveal: FOUR_PART_REVEAL } } : row;
           }),
         )

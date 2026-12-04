@@ -438,12 +438,17 @@ function tracePath(ctx: CanvasRenderingContext2D, p: Planet, px: number, py: num
 }
 
 /** Rocks and dust stay inside a 3.8px ribbon, with butt ends on the collision arc. */
-function drawBelt(ctx: CanvasRenderingContext2D, p: Planet, tick: number, cam: number, still: boolean): void {
+/**
+ * A belt's rocks at their place in the drawn view: `camX`, `camY` the view's top-left in the world (stage 12 N2, 3 Dec 2026:
+ * the expansion's view drew them without camX, so once the camera had panned sideways they showed away from the belt the
+ * rocket hits; display only).
+ */
+function drawBelt(ctx: CanvasRenderingContext2D, p: Planet, tick: number, camX: number, camY: number, still: boolean): void {
   const start = orbitBeltStart(p, tick);
   if (start < 0) return;
   const points = Array.from({ length: 129 }, (_, k) => {
     const o = orbitBeltOffset(p, (start + Math.trunc(ORBIT_BELT_SPAN * k / 128)) & 65535);
-    return { x: (p.x + o.u) / FP, y: (p.y + o.v) / FP - cam };
+    return { x: (p.x + o.u) / FP - camX, y: (p.y + o.v) / FP - camY };
   });
   ctx.save();
   ctx.beginPath();
@@ -466,7 +471,7 @@ function drawBelt(ctx: CanvasRenderingContext2D, p: Planet, tick: number, cam: n
     const hash = Math.imul((p.hazard ^ p.x ^ p.y) + k * 977, 0x85ebca6b) >>> 0;
     const r = 1.1 + (hash % 8) / 10;
     ctx.save();
-    ctx.translate((p.x + o.u) / FP, (p.y + o.v) / FP - cam);
+    ctx.translate((p.x + o.u) / FP - camX, (p.y + o.v) / FP - camY);
     ctx.rotate((hash % 360) * Math.PI / 180 + (still ? 0 : tick / 180) * (hash & 1 ? 1 : -1));
     ctx.fillStyle = k % 3 === 0 ? "#756455" : k % 3 === 1 ? "#A29989" : "#68645D";
     ctx.beginPath();
@@ -508,6 +513,24 @@ function drawOrbitPaths(ctx: CanvasRenderingContext2D, state: { planets: Planet[
     ctx.lineWidth = cur ? 1.5 : 1;
     ctx.globalAlpha = cur ? 0.95 : 0.5;
     tracePath(ctx, p, p.x / FP - camX, p.y / FP - camY, 0, 65536, 72);
+    ctx.stroke();
+    // Stage 12 N2 (display only): a figure-eight's crossing, where letting go crashes, drawn faintly over its path.
+    if (p.kind === ORBIT_EIGHT) drawCrossing(ctx, p, p.x / FP - camX, p.y / FP - camY);
+  }
+  ctx.restore();
+}
+
+/** The faint red of a figure-eight's crossing (orbitCrossingSegments). */
+export const ORBIT_CROSSING_COLOUR = "rgba(255,96,96,0.5)";
+function drawCrossing(ctx: CanvasRenderingContext2D, p: Planet, cx: number, cy: number): void {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = ORBIT_CROSSING_COLOUR;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  for (const seg of orbitCrossingSegments(p)) {
+    ctx.beginPath();
+    seg.forEach((o, k) => (k ? ctx.lineTo(cx + o.u, cy + o.v) : ctx.moveTo(cx + o.u, cy + o.v)));
     ctx.stroke();
   }
   ctx.restore();
@@ -713,7 +736,7 @@ function drawOrbitArtWorld(ctx: CanvasRenderingContext2D, state: OrbitState, siz
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    drawBelt(ctx, p, state.tick, cam, still);
+    drawBelt(ctx, p, state.tick, 0, cam, still);
   }
 
   // Release guide, faintly, for a moment after the tap.
@@ -829,6 +852,7 @@ import { orbitRewardObserve, drawOrbitShootingStar } from './orbitRewards.render
 import { drawPlanetRing, drawRenderedPlanet, drawSunWarmth, orbitPlanetTurn } from "./orbitPlanets.renderer";
 import { drawHudPill, hudPillWidth, HUD_PILL_GAP } from "./hudPill.renderer";
 import { ORBIT_GRACE_HOLD_TICKS } from "./orbitRev3";
+import { orbitCrossingSegments, orbitLostDrift, orbitSlipCause, orbitSlipObserve, ORBIT_SLIP_LABELS } from "./orbitSlips";
 import { drawCatchLock, drawHoldRing, drawLaunchPuff, drawSunBloom, orbitFlameOn, orbitLowFuel, orbitLowFuelWash, ORBIT_SUN_HOLD_MS } from "./orbitEffects.renderer";
 
 /** The run's slips so far (display only): checkpoint respawns used plus orbitRev 15's automatic respawns; never falls. */
@@ -866,7 +890,8 @@ function drawOrbitXpHud(ctx: CanvasRenderingContext2D, state: OrbitRev3State, ri
 function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
   const left = state.hold ?? 0;
   const secs = Math.ceil(left / 60);
-  const dry = state.dry === state.respawnTick;
+  const cause = orbitSlipCause(state);
+  const dry = cause === "dry";
   const fade = Math.min(1, (ORBIT_GRACE_HOLD_TICKS - left) / 10, left / 10);
   ctx.save();
   ctx.globalAlpha = fade;
@@ -884,7 +909,7 @@ function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: 
   ctx.stroke();
   ctx.fillStyle = dry ? "#FF9A8A" : "#FFFFFF";
   ctx.font = "800 18px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(dry ? "OUT OF FUEL" : "CRASHED", w / 2, by + 26);
+  ctx.fillText(ORBIT_SLIP_LABELS[cause], w / 2, by + 26);
   ctx.fillStyle = ORBIT_GOLD;
   ctx.font = "800 24px 'Archivo', system-ui, sans-serif";
   ctx.fillText(`BACK IN ${secs}`, w / 2, by + 54);
@@ -1145,7 +1170,7 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
       ctx.arc(px, py, r + 6 + pulse, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawBelt(ctx, p, state.tick, cam.y, still);
+    drawBelt(ctx, p, state.tick, cam.x, cam.y, still);
   }
 
   // Rev 4: black holes in view. orbitRev 7: every hole ahead is live (bright rim); one behind is spent and fades.
@@ -1232,6 +1257,17 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
     ctx.restore();
   }
   if (sputter && !still) drawSputter(ctx, sputter, cam);
+  // Stage 12 N2 (display only): a lost flight's rocket drifts on along its flight and fades for half a second (still under
+  // reduced motion) while the sim has already moved it back.
+  const drift = orbitLostDrift(state, still);
+  if (drift) {
+    ctx.save();
+    ctx.globalAlpha = drift.alpha;
+    ctx.translate(drift.x - cam.x, drift.y - cam.y);
+    ctx.rotate(drift.angle);
+    drawRev3RocketBody(ctx, false, Boolean(state.xp));
+    ctx.restore();
+  }
 
   // The end of the play layers: the HUD and the success layer's HUD burst are top left. The success layer's capture chain
   // resets on a slip: misses count the slips so far, which only rise (the Action overhaul: it read the respawns left).
@@ -1417,6 +1453,7 @@ export const orbitRev3ArtGame = {
     orbitCameraObserve(state);
     orbitRewardObserve(state);
     const next = orbitRev3Game.step(state, input);
+    orbitSlipObserve(state, input, next);
     orbitCameraObserve(next);
     orbitRewardObserve(next);
     return next;
@@ -1941,7 +1978,7 @@ function drawFuelMeter(ctx: CanvasRenderingContext2D, state: OrbitRev3State, spu
   // A turned world (the landscape board; uprightSprites.ts): the meter is not drawn in the world, its level goes to the
   // panel (a Fuel row, gold at a quarter or less), the words of a dry tank are drawn as ever (text, upright by its wrapper).
   if (spriteTurn() !== 0) {
-    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25 });
+    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25, bar: share });
     if (sputter && !(state.xp && (state.hold ?? 0) > 0)) drawSputterWords(ctx, sputter, W, H, still);
     return;
   }

@@ -1439,6 +1439,7 @@ function DuelScreen() {
           <RoomChatSlot.Provider value={chatButton}>
           {scoresAreIn ? <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} /> : ratedBetween ?? <RoundResultsTable
             roundTitle={roundTitle}
+            gameType={puzzle?.type}
             best={bestLine}
             rows={table}
             times={roundTimes}

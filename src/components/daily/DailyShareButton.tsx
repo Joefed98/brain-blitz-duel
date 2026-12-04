@@ -21,6 +21,7 @@ export function DailyShareButton({
   day,
   className,
   record = sendShareEvent,
+  variant,
 }: {
   kind: DailyKind;
   total: number;
@@ -32,6 +33,7 @@ export function DailyShareButton({
   day?: string | null;
   className?: string;
   record?: ShareRecorder;
+  variant?: "gold" | "secondary";
 }) {
   const link = dailyShareLink(APP_URL, kind);
   const card = useMemo(
@@ -42,6 +44,7 @@ export function DailyShareButton({
   return (
     <ShareResultButton
       className={className}
+      variant={variant}
       linkPrefix={card ? "\n" : ""}
       input={{
         title: `${APP_NAME} daily`,
