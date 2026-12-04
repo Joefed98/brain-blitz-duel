@@ -45,6 +45,8 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 type CellLook = "plain" | "given" | "selected" | "right" | "wrong";
 
@@ -457,6 +459,20 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: hidden letters decoded ("14 of 20 letters"), the reveal's own tally. Without the solution
+ * (the public half at the buzzer), the hidden letters filled in.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "codeword") return null;
+  const mine = replayCodeword(puzzle.numbers, puzzle.givens, decodeCodeword(answer ?? "", puzzle.numbers));
+  const given = new Set(puzzle.givens.map((g) => g.n));
+  const hidden = puzzle.numbers - given.size;
+  if (!puzzle.solution) return count(mine.filter((l, i) => !!l && !given.has(i + 1)).length, hidden, "letters");
+  const tally = codewordTally(mine, puzzle.solution, puzzle.givens);
+  return count(tally.correct, tally.hidden, "letters");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -512,4 +528,5 @@ export const codewordPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

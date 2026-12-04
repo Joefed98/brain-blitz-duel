@@ -22,6 +22,8 @@ import { playLock, playWrong } from "@/lib/sound";
 import { fx } from "@/lib/fx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { effectCue, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
@@ -488,6 +490,12 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/** Stage 12's shared finish: tiles placed on the grid ("12 of 15 tiles"), the reveal's own count. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tilegrid") return null;
+  return count(placedCount(decodeTileGrid(answer ?? "", tileGridSize(puzzle))), tileGridTiles(puzzle), "tiles");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -541,5 +549,6 @@ export const tileGridPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;
