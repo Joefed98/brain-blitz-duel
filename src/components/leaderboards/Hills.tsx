@@ -3,9 +3,9 @@
  * hill tile, hill page and guest result):
  *
  * - `HillKingPill`, on a Games tab tile: the week's king, one only, never "and others" (a hill nobody has climbed shows
- *   nothing): the king's avatar with a small crown, no name (Joe, 4 Dec 2026: no name is ever cut with "…", and a
- *   16-character name can't fit a 105 px tile), in the art's top-left corner, clear of the offline badge (top right)
- *   and of the tile's bottom band (stars, name, motif). Your own is ringed in gold; a hidden king is a plain disc.
+ *   nothing): the king's avatar at 18 px with a small crown, no name (Joe, 4 Dec 2026: no name is ever cut with "…",
+ *   and a 16-character name can't fit a 105 px tile), in the tile's star row after the stars (GameTile's `badge`;
+ *   #607's proposal), off the game's pieces. Your own is ringed in gold; a hidden king is a plain disc.
  *   The tile's description says who it is ("King of the Hill this week: Ann_Hill").
  * - `HillPanel`, on a game's page: "King of the Hill", Expert, this week's hill deal, the rule and when it ends, the
  *   king's card, the top 5 with their times, your best, the tie-break written out once, and the play button.
@@ -50,9 +50,9 @@ export function HillKingPill({ row }: { row: HillRow }) {
   return (
     <span className="hl-king-slot" aria-hidden="true">
       <span className="hl-king" data-hill-king={row.isMe ? "you" : row.hidden ? "hidden" : "player"}>
-        <RowChip row={row} size={30} />
+        <RowChip row={row} size={18} />
         <span className="hl-king-crown">
-          <LevelCrown on size={14} />
+          <LevelCrown on size={9} />
         </span>
       </span>
     </span>

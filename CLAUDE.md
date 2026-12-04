@@ -2216,7 +2216,7 @@ outside the repo.
   (`public.hill_record_run`; `hillRule`: arcade games but the card games their best run, puzzles and card games the first
   try only); guests, flagged runs, the intro example and runs after the week never count. Tiles show the king
   (`HillKingPill`, one read `hillKingsFn`), the game page the hill (`HillPanel`, `hillBoardFn`: king's card, top 5 with
-  times, your best, the tie-break; tiles show only the king's avatar with a small crown, no name), and after a hill run,
+  times, your best, the tie-break; tiles show only the king's avatar, 18 px with a small crown in the star row, GameTile's `badge`, no name), and after a hill run,
   Back to the game page, which opens the hill with what the run did (`HillRunLine`; never on the reveal; a guest whose run
   would have taken it is offered Save your progress). Names in the hill's rows and on the king's card fit, never "…"
   (`useFitName` in `@/design/identity`: drop the emblem, shrink to 10 px, then two lines). Rows through `leaderboards.row_json` (under-18s hidden). Weeks

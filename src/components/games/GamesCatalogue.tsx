@@ -264,13 +264,13 @@ function CatalogueTile({
           </span>
         }
         stars={levelStarsOf(progress, type)}
+        badge={king ? <HillKingPill row={king} /> : undefined}
         tileStyle={tileStyle}
         onClick={() => onOpen(type)}
         aria-label={nameOf(type)}
         aria-describedby={tileDescriptionId(type)}
         className="gm-tile"
       />
-      {king ? <HillKingPill row={king} /> : null}
       {tileExtra ? tileExtra(type) : null}
     </div>
   );
