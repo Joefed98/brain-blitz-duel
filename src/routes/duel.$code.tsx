@@ -172,6 +172,8 @@ import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
+import { courseGhostOf, liveGhostGame } from "@/lib/live/courseGhosts";
+import { useGhostLayer } from "@/lib/live/useGhostLayer";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
 import { awardRoundsFor } from "@/lib/duel/awardRounds";
 import { roomInvite } from "@/lib/duel/roomLink";
@@ -581,14 +583,27 @@ function DuelScreen() {
           round,
           roundCount: duel.round_count ?? TOTAL_ROUNDS,
           me: { key: String(mySlot), colour: racerColour(looks.get(mySlot)?.colour) },
-          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour) })),
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name })),
           scoreMax: liveScoreMax(puzzle.type),
           roundStartMs: phaseStart,
           roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle),
           quietFromMs: ratedMatchId ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null,
+          // Stage 3 PR 4: a course game's round sends this run's position and draws the others as ghosts (Apex keeps its own
+          // channel, raceGhosts.ts, for now).
+          ghosts: liveGhostGame(puzzle.type) ? { snap: courseGhostOf(puzzle.type)!.snap } : null,
         }
       : null;
   useRaceFeed(raceInput);
+  // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
+  // run adds the run's ghost, never in the dark final round.
+  useGhostLayer({
+    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle,
+    type: puzzle?.type ?? null,
+    round,
+    phaseStartMs: phaseStart,
+    ratedMatchId: ratedMatchId ?? null,
+    dark: liveDark(round, duel?.round_count ?? TOTAL_ROUNDS),
+  });
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
   const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;

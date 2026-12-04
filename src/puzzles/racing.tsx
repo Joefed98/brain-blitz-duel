@@ -1,4 +1,6 @@
 import type { CanvasSize } from "@/lib/arcade/engine";
+import { RECORDED_GHOST_COLOUR } from "@/lib/arcade/courseGhosts.renderer";
+import { ghostsNow } from "@/lib/live/ghosts";
 import { useEffect, useMemo, useRef } from "react";
 
 import { useGameLookRef } from "@/lib/skins/equipped";
@@ -131,8 +133,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const ghosts = useRaceGhosts();
   // The rendered car's images (every yaw, braking and the paint masks), asked for before the lights go out.
   useEffect(() => preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES), []);
+  // Stage 3 PR 4: a rated match against a recorded run adds the run's own car as a ghost called "Ghost" (its track from the
+  // server, ghosts.ts), redrawn with the live ghosts as it moves. Nothing in any other room or in practice.
   useEffect(() => {
-    setRacingGhosts(ghosts);
+    const merged = () => {
+      const recorded = ghostsNow().filter((g) => g.recorded);
+      setRacingGhosts(recorded.length ? [...ghosts, ...recorded.map((g) => ({ name: g.name, colour: RECORDED_GHOST_COLOUR, s: g.gx, x: g.gy }))] : ghosts);
+    };
+    merged();
+    const id = setInterval(merged, 150);
+    return () => clearInterval(id);
   }, [ghosts]);
   useEffect(
     () => () => {
