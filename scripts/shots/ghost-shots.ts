@@ -4,7 +4,7 @@
  * live ghosts (Jo and Sam) placed near the player through the live ghost store; then a recorded run's "Ghost" in a few games.
  * Writes one contact sheet a game to screenshots/live-ghosts-dec-2026/ (or --out=<dir>).
  *
- *   bun scripts/shots/ghost-shots.ts [game ids…] [--out=<dir>]
+ *   bun scripts/shots/ghost-shots.ts [game ids] [--out=<dir>]
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";

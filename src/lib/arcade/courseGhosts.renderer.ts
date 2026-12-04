@@ -61,7 +61,7 @@ const TAG_TEXT = "#EEF2FF";
 /**
  * One ghost at screen point (x, y) in the renderer's current transform, as a disc of radius `r` (the player's own body size),
  * its name above it. `scale` is the transform's px per world unit when the renderer draws in world units, so the tag stays
- * 12 px tall on screen. The tag is kept inside 0…`worldW`, so a ghost at the world's edge keeps its whole name.
+ * 12 px tall on screen. The tag is kept between 0 and `worldW`, so a ghost at the world's edge keeps its whole name.
  */
 export function drawCourseGhost(ctx: Ctx, x: number, y: number, r: number, ghost: CourseGhostView, worldW = Infinity, scale = 1): void {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !(r > 0)) return;
