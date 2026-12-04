@@ -15,7 +15,7 @@ import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { puzzleDef } from "@/lib/duel/catalogue";
 
 import { TILE, type SceneSet, type TileScene } from "./scene";
-import { CAT_GLOW, OWN_WORLD, isV5, liftOf } from "./v5";
+import { CAT_GLOW, CONTENT_END, OWN_WORLD, cropOf, isV5, liftOf, spotOf } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -76,25 +76,30 @@ function BackgroundBox({ type }: { type: string }) {
  */
 function V5Box({ type, scene }: { type: string; scene: TileScene }) {
   const lift = liftOf(type);
-  const [x, y, r] = lift.spot;
+  const [x, y, r] = spotOf(type);
   const cat = puzzleDef(type as never).category;
   const own = OWN_WORLD.has(type);
-  const crop = `translate(${lift.dx}px, ${lift.dy}px) scale(${lift.zoom})`;
+  const crop = cropOf(type);
+  const fade = `linear-gradient(180deg, #000 0, #000 ${CONTENT_END - 6}px, transparent ${CONTENT_END}px)`;
   return (
     <>
       {own ? <BackgroundBox type={type} /> : <div style={{ position: "absolute", inset: 0, background: CAT_GLOW[cat] }} />}
-      <div
-        data-v5-scene={type}
-        style={{
-          position: "absolute",
-          inset: 0,
-          transform: crop,
-          transformOrigin: "50% 50%",
-          filter: `drop-shadow(0 6px 7px rgba(0,0,0,.42)) drop-shadow(0 1.5px 2px rgba(0,0,0,.35)) ${lift.grade}`,
-        }}
-      >
-        {lift.hero ? <style>{lift.hero.replaceAll("&", `[data-v5-scene="${type}"]`)}</style> : null}
-        {scene.kind === "canvas" ? <CanvasBox scene={scene} k={Math.ceil(2 * lift.zoom * 2) / 2} /> : <div style={{ position: "absolute", inset: 0 }}>{scene.render()}</div>}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}>
+        <div
+          data-v5-scene={type}
+          style={{
+            position: "absolute",
+            inset: 0,
+            transform: crop.transform,
+            transformOrigin: "0 0",
+            // The scene's own width only (a board drawn wider shows no part-columns at the tile's sides).
+            clipPath: crop.clip,
+            filter: `drop-shadow(0 6px 7px rgba(0,0,0,.42)) drop-shadow(0 1.5px 2px rgba(0,0,0,.35)) ${lift.grade}`,
+          }}
+        >
+          {lift.hero ? <style>{lift.hero.replaceAll("&", `[data-v5-scene="${type}"]`)}</style> : null}
+          {scene.kind === "canvas" ? <CanvasBox scene={scene} k={Math.max(2, Math.ceil(4 * crop.zoom) / 2)} /> : <div style={{ position: "absolute", inset: 0 }}>{scene.render()}</div>}
+        </div>
       </div>
       <div
         style={{

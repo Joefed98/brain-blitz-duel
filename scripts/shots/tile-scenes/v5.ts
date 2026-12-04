@@ -4,16 +4,15 @@
  * game's own scene (a design tool, never imported by the app).
  *
  * - The field: a puzzle sits on its category colour, deep, with a soft glow behind the board (`CAT_GLOW`); a game with a
- *   world of its own (Minefield, Bonk, Tenfall, Pull!) keeps it (`OWN_WORLD`).
- * - The poster crop: the scene is scaled by `zoom` about its centre and moved so the key pieces sit in the top ~70 %,
- *   clear of the live name (`dx`, `dy` in tile px after the zoom).
+ *   world of its own (Bonk, Tenfall, Pull!) keeps it (`OWN_WORLD`).
+ * - The poster crop: a window onto the scene (whole rows from its top) fills the art's area, the top ~55 % of the tile;
+ *   below it the scene fades out, so the live band (stars, name, motif) sits on the field alone.
  * - Depth: soft contact shadows under every piece (a drop shadow on the scene's layer).
  * - The grade: a colour-and-contrast lift (`grade`), the same on every tile unless a game asks for less.
- * - The light: a soft spotlight on the hero (`spot`: x, y, radius in tile px) and a gentle vignette round it.
+ * - The light: a soft spotlight on the art's area and a gentle vignette round it.
  * - The hero: one element lit (`hero`: CSS scoped to the tile's scene, or a canvas painter's own glow).
  *
- * `spot` is also exported to the app (tileScenes.data.ts): below 100 px the tile draws its art about 30 % larger,
- * centred there.
+ * The spot is also exported to the app (tileScenes.data.ts).
  */
 import { isRetired, puzzleDef } from "../../../src/lib/duel/catalogue";
 import type { PuzzleType } from "../../../src/lib/duel/types";
@@ -36,50 +35,132 @@ export function isV5(type: string): boolean {
 }
 
 /** Games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as arcade and sports games do. */
-export const OWN_WORLD = new Set<string>(["minesweeper", "whack", "tendrop", "clayshoot"]);
+export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot"]);
+
+/**
+ * The art's area on the tile (tile px): whole pieces from `CONTENT_TOP` down, faded out by `CONTENT_END`, so the
+ * live frame's band below (stars, name, motif) sits on the field alone (Joe's review of T1: nothing under the name).
+ */
+export const CONTENT_TOP = 4;
+export const CONTENT_END = 60;
+/** The height a window's rows fill (a little short of the fade, so the last row ends before it). */
+const CONTENT_H = 54;
 
 export interface Lift {
-  /** Scale about the scene's centre (1 = as drawn). */
-  zoom: number;
-  /** Moves the zoomed scene (tile px). */
-  dx: number;
-  dy: number;
-  /** The spotlight: x, y and radius in tile px (after the crop). */
-  spot: [number, number, number];
+  /**
+   * The crop: the scene's rows from `top` to `bottom` (scene px; a row may start above 0 where a scene draws there)
+   * fill the art's area from CONTENT_TOP, centred on `cx`. `zoom` sets the scale instead of `bottom`.
+   */
+  top: number;
+  bottom?: number;
+  zoom?: number;
+  cx?: number;
+  /** The scene's columns shown (scene px; default its own width, 0–104). */
+  clipX?: [number, number];
+  /** The spotlight's radius (tile px), centred on the art's area. */
+  light?: number;
   /** The colour-and-contrast grade (a CSS filter). */
   grade: string;
   /** CSS for the hero, scoped to this tile's scene by the harness. */
   hero?: string;
 }
 
-const DEFAULT: Lift = { zoom: 1.08, dx: 0, dy: -6, spot: [52, 42, 40], grade: "saturate(1.2) contrast(1.08)" };
+const DEFAULT: Lift = { top: 0, bottom: 104, grade: "saturate(1.2) contrast(1.08)" };
 
-/** Per game: what differs from the default. */
+/** Per game: the window onto its scene (whole rows from the top; the rows below fade out above the band). */
 const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
-  // Box Six: the gold pick, lit (v5).
-  sudoku: {
-    spot: [50, 44, 38],
-    hero: "& .logic-sudoku-cell.bg-primary\\/20{box-shadow:0 0 0 1.5px #F7D57A,0 0 12px 3px rgba(255,200,70,.85),0 0 30px 6px rgba(255,190,60,.4);z-index:3;position:relative;filter:saturate(1.5) brightness(1.06)}",
-  },
-  // Gridlock: the key car in a deep champagne gold, lit (v5 note 1: not yellow).
+  // Word
+  wordsmith: { top: 2, bottom: 84 },
+  tilegrid: { top: 6, bottom: 74 },
+  wordslide: { top: 12, bottom: 64 },
+  wordhunt: { top: 0, bottom: 70 },
+  wordsearch: { top: 0, bottom: 54 },
+  letterwheel: { top: -1, bottom: 76 },
+  strikeout: { top: 14, bottom: 84 },
+  codeword: { top: 4, bottom: 66 },
+  swapword: { top: 0, bottom: 74 },
+  // Number
+  balance: { top: 12, bottom: 88 },
+  target: { top: 2, bottom: 86 },
+  equation: { top: 22, zoom: 1 },
+  numpyramid: { top: 8, bottom: 92 },
+  measure: { top: 0, bottom: 82 },
+  checkout: { top: -9, bottom: 72 },
+  numline: { top: 10, bottom: 94 },
+  kakuro: { top: 16, bottom: 78 },
+  // Speed
+  reaction: { top: 10, bottom: 102 },
+  numhunt: { top: 2, bottom: 100 },
+  chain: { top: 10, bottom: 88 },
+  whack: { top: 0, zoom: 1 },
+  tendrop: { top: 4, bottom: 98 },
+  clayshoot: { top: 18, bottom: 86 },
+  // Attention
+  symscan: { top: 0, zoom: 1 },
+  spotdiff: { top: 8, bottom: 56 },
+  countup: { top: 8, bottom: 94 },
+  maze: { top: 6, bottom: 98 },
+  bomb: { top: 4, bottom: 94 },
+  pairmatch: { top: 4, zoom: 1.06 },
+  // Pattern
   unblock: {
-    spot: [40, 50, 40],
+    top: 0,
+    bottom: 88,
+    // Gridlock: the key car in a deep champagne gold, lit (v5 note 1: not yellow).
     hero: "& .unblock-car--gold{filter:sepia(.75) saturate(1.7) hue-rotate(-8deg) brightness(.98) contrast(1.08) drop-shadow(0 0 5px rgba(230,186,110,.85)) drop-shadow(0 0 12px rgba(214,168,96,.5))}",
   },
-  // Polypotions: the tubes closer together in the frame.
-  tubes: { zoom: 1.04, dy: -34, spot: [52, 40, 42] },
-  // Lightbender: the beam's corner and its gem in the light.
-  laser: { zoom: 1.15, dx: -6, dy: -2, spot: [56, 38, 42] },
-  // Island Link: the doubled bridge up top in the light.
-  bridges: { zoom: 1.12, dy: 0, spot: [52, 30, 40] },
+  blockparty: { top: 0, zoom: 1 },
+  pipes: { top: 8, bottom: 68 },
+  flow: { top: 4, bottom: 100 },
+  iceslide: { top: 0, bottom: 104 },
+  push: { top: 0, bottom: 66 },
+  laser: { top: 2, bottom: 70 },
+  gravity: { top: 0, bottom: 76 },
+  sudoku: { top: 0, bottom: 62, cx: 46, clipX: [0, 88] },
+  tower: { top: 6, bottom: 100 },
+  tubes: { top: 0, bottom: 104 },
+  safe: { top: 26, zoom: 1.1 },
+  nonogram: { top: -2, bottom: 96 },
+  flood: { top: 2, bottom: 66 },
+  // Logic
+  minesweeper: { top: 36, bottom: 98 },
+  tents: { top: 0, bottom: 64 },
+  shikaku: { top: 6, bottom: 94 },
+  lightup: { top: 4, bottom: 70 },
+  trail: { top: 6, bottom: 98 },
+  fences: { top: 4, bottom: 94 },
+  fillomino: { top: 4, bottom: 78 },
+  bridges: { top: 4, bottom: 54 },
 };
 
 export function liftOf(type: string): Lift {
   return { ...DEFAULT, ...(LIFTS[type as PuzzleType] ?? {}) };
 }
 
-/** The spot as a share of the tile (what the app's small crop centres on). */
-export function spotShare(type: string): [number, number] {
-  const [x, y] = liftOf(type).spot;
-  return [Math.round((x / TILE) * 100) / 100, Math.round((y / TILE) * 100) / 100];
+/** The crop as a CSS transform (origin 0 0) and its scale. */
+export function cropOf(type: string): { transform: string; zoom: number; clip: string } {
+  const lift = liftOf(type);
+  const zoom = lift.zoom ?? CONTENT_H / ((lift.bottom ?? 104) - lift.top);
+  const cx = lift.cx ?? TILE / 2;
+  const tx = TILE / 2 - cx * zoom;
+  const ty = CONTENT_TOP - lift.top * zoom;
+  const [l, r] = lift.clipX ?? [0, TILE];
+  return { transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, zoom, clip: `inset(-80px ${TILE - r}px -80px ${l}px)` };
+}
+
+/** The spotlight: x, y and radius (tile px), on the art's area. */
+export function spotOf(type: string): [number, number, number] {
+  return [TILE / 2, (CONTENT_TOP + CONTENT_END) / 2, liftOf(type).light ?? 40];
+}
+
+/** The small crop's scale in the app (GameIcon under 100 px draws the art alone, this much larger). */
+export const SMALL_SCALE = 1.3;
+
+/**
+ * Where the app's small crop is centred, as a share of the tile: across, the art's middle; down, the point that keeps
+ * the art's top row 2 px from the tile's top at SMALL_SCALE (so the small tile cuts no piece along its top either).
+ */
+export function spotShare(_type: string): [number, number] {
+  const y = (2 * SMALL_SCALE) / (SMALL_SCALE - 1);
+  return [0.5, Math.round((y / TILE) * 100) / 100];
 }

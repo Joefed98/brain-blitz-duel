@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -10,10 +10,11 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /**
  * How a card's name fits its row (stage 12 T1, Joe: a long name shrinks to fit and is never cut with an ellipsis): one
- * line at the full size, then one line stepping down to 80 %, then two lines (balanced) from 92 % down, then three
- * lines as a last resort. The first step that fits wins; the CSS estimate from the name's length is the first frame.
+ * line at the full size, then one line stepping down to 80 %, then two lines (balanced) from 92 % down, then two lines
+ * a little narrower on Archivo's width axis; never below 10 px (the CSS floor), a long word breaking where TILE_NAME_BREAKS says. The first step that fits wins;
+ * the CSS estimate from the name's length is the first frame.
  */
-export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2 | 3, scale: number])[] = [
+export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2, scale: number, stretch?: number])[] = [
   [1, 1],
   [1, 0.92],
   [1, 0.86],
@@ -23,8 +24,81 @@ export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2 | 3, scale: numbe
   [2, 0.76],
   [2, 0.68],
   [2, 0.6],
-  [3, 0.6],
+  // Last: two lines a little narrower on Archivo's width axis (Don't Break the Chain on a 104 px tile).
+  [2, 0.6, 112],
+  [2, 0.6, 100],
 ];
+
+/**
+ * Where a long one-word name may break when it takes two lines (Joe's review of T1: never clipped, never "...", never
+ * under 10 px; a name that won't fit takes two lines). Only words of 8 letters or more; every other name breaks at its
+ * spaces. A break shows a hyphen at the end of the first line (drawn, never text: the name's text is unchanged).
+ */
+export const TILE_NAME_BREAKS: Readonly<Record<string, string>> = {
+  Ballpark: "Ball|park",
+  Blockzone: "Block|zone",
+  Checkout: "Check|out",
+  Counterweight: "Counter|weight",
+  Cryptogrid: "Crypto|grid",
+  Gemstone: "Gem|stone",
+  Grappler: "Grap|pler",
+  Gridlock: "Grid|lock",
+  Interlock: "Inter|lock",
+  Labyrinth: "Laby|rinth",
+  Lamplighter: "Lamp|lighter",
+  Lightbender: "Light|bender",
+  Loopline: "Loop|line",
+  Matchmaker: "Match|maker",
+  Minefield: "Mine|field",
+  Operator: "Oper|ator",
+  Pipeline: "Pipe|line",
+  Polypotions: "Poly|potions",
+  Roofbound: "Roof|bound",
+  Roundabout: "Round|about",
+  Solitaire: "Soli|taire",
+  Spacewalk: "Space|walk",
+  Strikeout: "Strike|out",
+  Swapword: "Swap|word",
+  Tessellate: "Tessel|late",
+  Thirteen: "Thir|teen",
+  Wavefront: "Wave|front",
+};
+
+/**
+ * A name with a soft hyphen at each long word's break (TILE_NAME_BREAKS), for a heading that wraps where it must
+ * (the Games page's game of the day): it breaks there, with a hyphen, only when the word won't fit its line.
+ */
+export function softBreaks(name: string): string {
+  return name
+    .split(/(\s+)/)
+    .map((w) => TILE_NAME_BREAKS[w]?.replace("|", "\u00AD") ?? w)
+    .join("");
+}
+
+/** A name with its break points (TILE_NAME_BREAKS): a hyphen marker and a <wbr> inside each long word. */
+function withBreaks(node: ReactNode): ReactNode {
+  if (typeof node === "string") {
+    const parts = node.split(/(\s+)/);
+    if (!parts.some((w) => TILE_NAME_BREAKS[w])) return node;
+    return parts.map((w, i) => {
+      const at = TILE_NAME_BREAKS[w];
+      if (!at) return w;
+      const [a, b] = at.split("|");
+      return (
+        <Fragment key={i}>
+          {a}
+          <span aria-hidden="true" className="jz-tile-hy" />
+          <wbr />
+          {b}
+        </Fragment>
+      );
+    });
+  }
+  if (Array.isArray(node)) return node.map((c, i) => <Fragment key={i}>{withBreaks(c as ReactNode)}</Fragment>);
+  if (isValidElement<{ children?: ReactNode }>(node) && node.props.children !== undefined)
+    return cloneElement(node, undefined, withBreaks(node.props.children));
+  return node;
+}
 
 /** The card's name in the tile's bottom row: Archivo at its widest and heaviest, in capitals, fitted (TILE_NAME_STEPS). */
 function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
@@ -42,11 +116,26 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
       const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 0;
       return el.scrollWidth <= el.clientWidth + 0.5 && (lineHeight === 0 || el.scrollHeight <= lineHeight * lines + 1);
     };
+    // A long word broken over two lines shows a hyphen at the end of the first (the marker is drawn, never text).
+    const hyphens = () => {
+      for (const hy of el.querySelectorAll<HTMLElement>(".jz-tile-hy")) {
+        delete hy.dataset["on"];
+        const next = hy.nextSibling?.nextSibling;
+        if (!next || next.nodeType !== Node.TEXT_NODE || !next.textContent) continue;
+        const range = document.createRange();
+        range.setStart(next, 0);
+        range.setEnd(next, 1);
+        if (range.getBoundingClientRect().top > hy.getBoundingClientRect().top + 2) hy.dataset["on"] = "";
+      }
+    };
     const fit = () => {
       if (!el.isConnected || el.getBoundingClientRect().width <= 0) return;
-      for (const [lines, scale] of TILE_NAME_STEPS) {
+      for (const [lines, scale, stretch] of TILE_NAME_STEPS) {
         el.dataset["lines"] = String(lines);
         el.style.setProperty("--tile-name-scale", String(scale));
+        if (stretch) el.style.setProperty("--tile-name-stretch", `${stretch}%`);
+        else el.style.removeProperty("--tile-name-stretch");
+        hyphens();
         if (fits(lines)) return;
       }
     };
@@ -71,7 +160,7 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
   }, [plain]);
   return (
     <span ref={ref} className="jz-tile-name" data-lines={plain.length > 12 ? "2" : "1"}>
-      {text}
+      {withBreaks(text)}
       {/* A word joiner: the motif stays on the name's last line, just after its last word. */}
       <span className="jz-tile-motif-slot">
         {"\u2060"}

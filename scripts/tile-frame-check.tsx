@@ -6,7 +6,9 @@
  *     its art alone, about 30 % larger, centred on the spot; an arcade game's tile is untouched until T2.
  *  3. GameTile's card: the fade, the stars just above the name, the name with the game's motif just after its last
  *     word (a word joiner keeps them on one line), never an ellipsis: the name's fit steps (TILE_NAME_STEPS) shrink a
- *     line, then wrap to two, and the card's CSS clips nothing.
+ *     line, then wrap to two (never three), never under 10 px; every long word in a live game's name has a break point
+ *     (TILE_NAME_BREAKS), shown with a drawn hyphen, so the name's text is unchanged; the card's CSS clips nothing.
+ *  4. The Games page's game of the day breaks a long name at its soft hyphen, so it never runs under Play.
  *
  *   bun scripts/tile-frame-check.tsx
  */
@@ -15,8 +17,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { GameIcon, V5_SMALL_PX } from "../src/components/app/GameIcon";
 import { TILE_SCENES, TILE_V5_SPOTS } from "../src/components/app/gameIcons/tileScenes.data";
-import { GameTile, TILE_NAME_STEPS } from "../src/design/components/GameTile";
-import { ACTIVE_PUZZLE_TYPES, puzzleDef } from "../src/lib/duel/catalogue";
+import { GameTile, TILE_NAME_BREAKS, TILE_NAME_STEPS, softBreaks } from "../src/design/components/GameTile";
+import { ACTIVE_PUZZLE_TYPES, puzzleDef, puzzleName } from "../src/lib/duel/catalogue";
 import type { PuzzleType } from "../src/lib/duel/types";
 
 let failures = 0;
@@ -36,7 +38,7 @@ for (const type of puzzles) {
   const spot = TILE_V5_SPOTS[type];
   check(Boolean(spot), `${type}: a v5 tile`);
   check(Boolean(TILE_SCENES[type]), `${type}: has its tile image`);
-  if (spot) check(spot.every((v) => v > 0.1 && v < 0.9), `${type}: its spot is inside the tile (${spot.join(", ")})`);
+  if (spot) check(spot[0] > 0.1 && spot[0] < 0.9 && spot[1] > 0 && spot[1] < 0.5, `${type}: the small crop's centre is in the art's area, the top half (${spot.join(", ")})`);
 }
 for (const type of v5) check((puzzles as string[]).includes(type), `${type}: a v5 tile for a game that is not an active puzzle`);
 check(v5.length === puzzles.length, `${v5.length} v5 tiles for ${puzzles.length} active puzzle-category games`);
@@ -67,14 +69,33 @@ for (const type of ["sudoku", "chain", "breaker"] as PuzzleType[]) {
 const css = readFileSync("src/design/components.css", "utf8");
 const card = /\.jz-tile\[data-size="card"\] \.jz-tile-name \{([^}]*)\}/.exec(css)?.[1] ?? "";
 check(/text-overflow: clip/.test(card) && !/ellipsis/.test(card), "the card's name is never cut with an ellipsis");
-check(/font-stretch: 125%/.test(card) && /font-weight: 800/.test(card) && /text-transform: uppercase/.test(card), "the name: Archivo at its widest and heaviest, capitals");
+check(/font-stretch: var\(--tile-name-stretch, 125%\)/.test(card) && /font-weight: 800/.test(card) && /text-transform: uppercase/.test(card), "the name: Archivo at its widest and heaviest, capitals");
 check(TILE_NAME_STEPS[0]![0] === 1 && TILE_NAME_STEPS[0]![1] === 1, "the fit starts at one line, full size");
 check(TILE_NAME_STEPS.some(([lines]) => lines === 2) && TILE_NAME_STEPS.findIndex(([l]) => l === 2) > TILE_NAME_STEPS.findIndex(([l, s]) => l === 1 && s < 1), "a name shrinks on one line before it takes two");
 for (let i = 1; i < TILE_NAME_STEPS.length; i++) {
-  const [l0, s0] = TILE_NAME_STEPS[i - 1]!;
-  const [l1, s1] = TILE_NAME_STEPS[i]!;
-  check(l1 > l0 || (l1 === l0 && s1 < s0), `fit step ${i}: more lines, or the same lines smaller`);
+  const [l0, s0, w0 = 125] = TILE_NAME_STEPS[i - 1]!;
+  const [l1, s1, w1 = 125] = TILE_NAME_STEPS[i]!;
+  check(l1 > l0 || (l1 === l0 && (s1 < s0 || (s1 === s0 && w1 < w0))), `fit step ${i}: more lines, or the same lines smaller or narrower`);
 }
+
+check(/font-size: max\(10px, calc\(9\.2cqw \* var\(--tile-name-scale, 1\)\)\)/.test(card), "the name is never under 10 px");
+check(TILE_NAME_STEPS.every(([lines]) => lines <= 2), "a name takes two lines at most");
+check(/\.jz-tile-hy\[data-on\]::after \{\s*content: "-";/.test(css), "a broken word shows a drawn hyphen");
+for (const type of ACTIVE_PUZZLE_TYPES) {
+  for (const word of puzzleName(type).split(/\s+/)) {
+    if (word.length < 9 || word.includes("-")) continue;
+    const at = TILE_NAME_BREAKS[word];
+    check(Boolean(at) && at!.replace("|", "") === word, `${type}: "${word}" has a break point`);
+  }
+}
+const broken = renderToStaticMarkup(<GameTile type="balance" size="card" name="Counterweight" />);
+check(/Counter<span aria-hidden="true" class="jz-tile-hy"><\/span><wbr\/>weight/.test(broken), "Counterweight breaks as Counter-/weight, the hyphen drawn");
+check(broken.replace(/<[^>]+>/g, "").replace("\u2060", "") === "Counterweight", "the name's text is unchanged by its break");
+// 4. The game of the day.
+check(softBreaks("Counterweight") === "Counter\u00ADweight" && softBreaks("Island Link") === "Island Link", "the hero name's soft hyphens");
+const games = readFileSync("src/polish-layout/games.css", "utf8");
+check(/\.gm-hero-name \{[^}]*hyphens: manual;[^}]*overflow-wrap: anywhere;/.test(games), "the hero name wraps inside its column, never under Play");
+check(readFileSync("src/components/games/GamesCatalogue.tsx", "utf8").includes("{softBreaks(name)}"), "the hero draws its name with the soft breaks");
 
 console.log(`tile-frame-check: ${v5.length} v5 tiles; ${assertions} assertions.`);
 if (failures) {

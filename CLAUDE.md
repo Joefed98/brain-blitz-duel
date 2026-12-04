@@ -3097,14 +3097,18 @@ outside the repo.
 - **Stage 12 T1: the v5 tiles and the tile frame** (4 Dec 2026; presentation only, no stamps; `docs/design/tiles-v5/`):
   the 51 games in a puzzle category redrawn to Joe's approved v5 style by one light rig in the tile pipeline
   (`scripts/shots/tile-scenes/v5.ts`, used by `bun scripts/shots/tile-scenes.ts`: the category's lit field, or the game's
-  own world for Minefield, Bonk, Tenfall and Pull!; a poster crop with the key pieces in the top ~70 %; contact shadows; a
-  grade; a spotlight and vignette; per-game `hero` CSS, Gridlock's champagne car). Each v5 tile's spot is written to
-  `TILE_V5_SPOTS` (`tileScenes.data.ts`); GameIcon draws a v5 tile (`data-tile="v5"`) with the fine light edge and no
-  coloured border, and below 100 px its art alone, 1.3× about the spot. GameTile's card is the live v5 frame: the fade,
-  the stars above the name, the name in Archivo wdth 125 / 800 capitals with the game's motif just after its last word
-  (bright family colour in either theme), fitted by `TILE_NAME_STEPS` (shrink one line to 80 %, then two balanced lines,
-  never an ellipsis). The 32 arcade tiles keep today's art and border until T2 (the frame is on every card).
-  tile-frame-check (~1 s); contact sheet `bun scripts/shots/tile-v5-sheet.ts`, app shots `bun scripts/shots/tiles-v5-shots.ts`.
+  own world for Bonk, Tenfall and Pull!; a window onto each scene filling the top of the tile (px 4–60) from a whole row
+  of pieces, faded out above the band, clipped to the scene's width; contact shadows; a grade; a spotlight and vignette;
+  per-game `hero` CSS, Gridlock's champagne car). Each v5 tile's small-crop centre is written to `TILE_V5_SPOTS`
+  (`tileScenes.data.ts`); GameIcon draws a v5 tile (`data-tile="v5"`) with the fine light edge and no coloured border,
+  and below 100 px its art alone, 1.3×. GameTile's card is the live v5 frame: the fade (a clear dark band), the stars
+  above the name, the name in Archivo wdth 125 / 800 capitals with the game's motif just after its last word (bright
+  family colour in either theme), fitted by `TILE_NAME_STEPS` (one line down to 80 %, then two balanced lines, then two
+  a little narrower; never three, never under 10 px, never clipped or "..."), long words breaking at
+  `TILE_NAME_BREAKS` (a drawn hyphen; **a new game whose name has a word of 9+ letters needs a line there**,
+  tile-frame-check). The Games page's game of the day breaks the same words (`softBreaks`). The 32 arcade tiles keep
+  today's art and border until T2 (the frame is on every card). tile-frame-check (~1 s); contact sheet
+  `bun scripts/shots/tile-v5-sheet.ts`, app shots `bun scripts/shots/tiles-v5-shots.ts`.
   **Re-run tile-scenes.ts after changing a puzzle's look or the rig.**
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
