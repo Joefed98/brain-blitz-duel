@@ -300,7 +300,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     check(fetches === 1, `one card fetch for the room across five renders and phase moves (${fetches})`);
     const items = $$(el, "ul.rs-list > li");
     check(items.length === N, `a full room of ${N}: every row drawn`);
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
     const strips = $$(el, "ul.rs-list > li [data-card-size='band'][data-card-kind='card']");
     check(strips.length === 2, `the two accounts draw their card band (${strips.length})`);
     const host = items[0]!;
@@ -308,13 +308,13 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     check(hostBand?.getAttribute("data-card-art") === "card-art.grid" && hostBand.getAttribute("data-frame") === "frame.gold" && hostBand.getAttribute("data-tone") === "gold" && hostBand.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf", "every cosmetic on the band: card art, frame (its metal), name colour");
     check(!!hostBand?.querySelector("[data-card-avatar]") && !!hostBand?.querySelector("[data-card-tier='volt']"), "the avatar and the tier emblem on the band");
     check((host.querySelector("[data-card-name]")?.textContent ?? "") === LONG && !host.querySelector("[data-card-name]")?.hasAttribute("data-ellipsis") && !(host.querySelector("[data-card-name]")?.textContent ?? "").includes("…"), "a 16-character name, never cut");
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
     check(!!items[1]!.querySelector("[data-card-size='band'][data-card-kind='card']"), "the under-18 is shown with their card inside the room");
     check(!el.textContent!.includes("Hidden player") && !el.querySelector("[data-hidden-player]"), "nobody is Hidden player inside their own room");
     const guest = items[4]!;
     // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
     check(guest.querySelector("[data-card-kind='guest'] [data-player-badge]")?.textContent === "G" && !guest.querySelector("[data-card-kind='card']"), "a guest keeps colour and initial");
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
     check(items.every((li) => [...li.querySelectorAll(".rs-total, [data-medal], .rs-move")].every((n) => !n.closest(".jzcard-chip, .jzcard-band"))), "scores, places and arrows sit outside every band and chip");
     check(!el.querySelector("[data-card-sheet]"), "no card open before a tap");
     const open = host.querySelector("[data-open-card]") as HTMLElement | null;
@@ -340,7 +340,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     );
     check(fetches === 1, "one fetch on the round leaderboard");
     // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
     check($$(el, "ol.rs-list > li [data-card-size='band'][data-card-kind='card']").length === 2, "the round leaderboard draws the account bands");
     check($$(el, "ol.rs-list > li").every((li) => [...li.querySelectorAll(".rs-total")].every((n) => !n.closest(".jzcard-chip, .jzcard-band"))), "round scores sit outside every band and chip");
     await act(async () => setSeats!([...seats, { id: "seat-11", player_slot: 11 }]));

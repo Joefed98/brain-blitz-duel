@@ -290,7 +290,11 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
     to the band's own shape, the frame's metal as its edge, the avatar ringed in it, the name in its name colour on a
     dark shade that ends 20 px past the name (4.5:1 or more), the tier emblem from 180 px wide. Scores and places sit
     outside it. Guests, hidden players and `compact` rows (rooms of 11 and more) draw the chip. Its name shrinks to
-    10 px, then takes two lines; one that still can't fit hides the avatar. Stage 7's boards can use it as it is.
+    10 px, then takes two lines; one that still can't fit hides the avatar. `you` adds a "You" tag (before the
+    emblem). Stage 7's boards can use it as it is.
+  - **A player row** (Joe, 4 Dec 2026): place or medal on the left, the band across all the room up to the round
+    points and score on the right, and no box round the row (a list or lobby cell holding a band drops its panel
+    and dividers; compact rooms and all-guest lists keep theirs).
   - `PlayerChip` (a row's name area in compact rows, and guests') and `PlayerDisc` (the avatar alone).
 - **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
   never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.

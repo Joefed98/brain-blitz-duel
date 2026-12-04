@@ -64,7 +64,7 @@ function framePage(frame: string): CardSpec[] {
     const p = playerFor(art, frame, art.length % 2 ? TEST_PLAYERS.nova : TEST_PLAYERS.long);
     cards.push({ kind: "full", player: p, width: 300 });
     for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: p, height: h });
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): every art in every frame on the band, at
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): every art in every frame on the band, at
     // a lobby cell's width (104 px) and a full row's (330 px).
     cards.push({ kind: "band", player: p, width: 104, height: 36 }, { kind: "band", player: p, width: 330 });
   }
@@ -72,7 +72,7 @@ function framePage(frame: string): CardSpec[] {
   const wide = { ...playerFor("card-art.joulz-navy", frame, TEST_PLAYERS.long), name: WIDE_NAME };
   for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: wide, height: h });
   cards.push({ kind: "full", player: wide, width: 240 });
-  // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): the widest name on the band.
+  // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): the widest name on the band.
   for (const w of [104, 200, 330]) cards.push({ kind: "band", player: wide, width: w, height: w < 150 ? 36 : 40 });
   cards.push({ kind: "chip", player: p, width: 220, signature: true }, { kind: "disc", player: p, size: 40 }, { kind: "disc", player: p, size: 20 });
   return cards;
@@ -86,7 +86,7 @@ function kindsPage(): CardSpec[] {
     cards.push({ kind: "full", player: p, width: 240 }, { kind: "full", player: p, width: 343 });
     for (const h of MINI_HEIGHTS) cards.push({ kind: "mini", player: p, height: h }, { kind: "mini", player: p, height: h, blank: true });
     for (const w of [150, 200, 320]) cards.push({ kind: "chip", player: p, width: w, signature: true });
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): guests and hidden players keep the chip.
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): guests and hidden players keep the chip.
     for (const w of [104, 200, 330]) cards.push({ kind: "band", player: p, width: w });
     cards.push({ kind: "disc", player: p, size: 28 });
   }
@@ -109,7 +109,7 @@ async function measure(page: import("playwright").Page): Promise<Measured> {
     const text: Measured["text"] = [];
     const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
     const inside = (a: DOMRect, b: { left: number; top: number; right: number; bottom: number }, slack = 0.75) => a.left >= b.left - slack && a.top >= b.top - slack && a.right <= b.right + slack && a.bottom <= b.bottom + slack;
-    // Proposed for Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): the band (a row's name area on the card's
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band): the band (a row's name area on the card's
     // art): clipped to itself, the art never stretched, the avatar, name and emblem inside it, the name never cut (at
     // most two lines, no "…", at least 10 px: Joe's band rule, shrink to 10 px then two lines), plain names measured
     // for contrast like the cards'.

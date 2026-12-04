@@ -102,13 +102,15 @@ export function RoomFullCard({ player }: { player: NameplatePlayer | null | unde
  * colour behind the avatar and name); a guest's or hidden player's plain colour and initial; and in a room's compact
  * view (11 players and more) the chip. `size` is the avatar's px.
  */
-export function RoomPlate({ player, label, signature = false, size, compact }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number; compact?: boolean }) {
+export function RoomPlate({ player, label, signature = false, size, compact, you = false }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number; compact?: boolean; you?: boolean }) {
   const ctx = useContext(RoomCardsContext);
   const small = compact ?? isCompactRoom(ctx?.seats ?? 0);
   const card = cardPlayerFromNameplate(player);
   const shown = player.kind === "hidden" ? undefined : label;
-  if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} height={(size ?? 32) + 8} />;
-  return <PlayerChip player={card} label={shown} signature={signature} {...(size ? { size } : {})} />;
+  // My own row (Joe, 4 Dec 2026: a clear "you" marker): a "You" tag on the band, "(you)" after the chip's name.
+  if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} height={(size ?? 32) + 8} you={you} />;
+  const after = you ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : undefined;
+  return <PlayerChip player={card} label={shown} signature={signature} after={after} {...(size ? { size } : {})} />;
 }
 
 /** The room screen hands its cards (useRoomCards) and seats to the host; cleared when it leaves. */
@@ -138,6 +140,7 @@ export function RoomPlayerName({
   look,
   label,
   after,
+  you = false,
   className,
 }: {
   slot: number;
@@ -146,11 +149,13 @@ export function RoomPlayerName({
   /** The written name when it differs from the stored one ("Nova (you)"). */
   label?: string;
   after?: ReactNode;
+  /** This player's own row (its "you" marker is drawn by the plate). */
+  you?: boolean;
   className?: string;
 }) {
   const ctx = useContext(RoomCardsContext);
   const player = roomNameplate(name, look, ctx?.seatOf(slot));
-  const strip = <RoomPlate player={player} {...(label ? { label } : {})} />;
+  const strip = <RoomPlate player={player} you={you} {...(label ? { label } : {})} />;
   const cls = `room-player${className ? ` ${className}` : ""}`;
   if (ctx && nameplateOpens(player))
     return (

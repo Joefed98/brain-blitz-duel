@@ -51,7 +51,7 @@ changed, on five screens: podium, standings, final2, lobby3, reveal150. Strips b
 1. The three changes: approved as proposed.
 2. The name's floor at 12 px: approved.
 
-## 4. The "…" follow-up (approved by Joe, 4 Dec 2026): proposed check line
+## 4. The "…" follow-up (approved by Joe, 4 Dec 2026): check line (approved by Joe, 4 Dec 2026)
 
 ### theme-check
 
@@ -59,7 +59,7 @@ changed, on five screens: podium, standings, final2, lobby3, reveal150. Strips b
 | --- | --- | --- |
 | "a closed leaderboard row's verdict line is not one line with an ellipsis": the line must be `white-space: nowrap` with `text-overflow: ellipsis` | "a closed leaderboard row's verdict line is cut (it must wrap, never end in an ellipsis)": not `nowrap`, no ellipsis, nothing past its box | The round results line now wraps, as Joe approved. The line is still checked to show the verdict on every closed row (unchanged). |
 
-## 5. The card band (Joe's decision, 4 Dec 2026): proposed check lines
+## 5. The card band (Joe's decision, 4 Dec 2026): check lines (approved by Joe, 4 Dec 2026)
 
 Every player row in rooms and results is now a band of the player's card: the lobby, round results, standings, the room panel and the podium's lower rows. Rooms of 11 and more, guests and hidden players keep the chip.
 

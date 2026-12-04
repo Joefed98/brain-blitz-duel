@@ -60,7 +60,8 @@ export function FitName({
       // Two lines are allowed for a name (Joe, 4 Dec 2026): no-wrap-check passes them (data-wrap-ok); three never are.
       if (n === 2) el.setAttribute("data-wrap-ok", "");
       else el.removeAttribute("data-wrap-ok");
-      if (linesRef.current !== n) {
+      // A change is reported, and "does not fit" every time (the card may have made room and must hear it again).
+      if (linesRef.current !== n || n === 3) {
         linesRef.current = n;
         report.current?.(n);
       }

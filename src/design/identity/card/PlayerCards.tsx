@@ -490,11 +490,14 @@ export function PlayerBand({
   label,
   height = 40,
   compact = false,
+  you = false,
   className,
 }: {
   player: CardPlayer;
   /** The written name when it differs from the stored one. */
   label?: string | undefined;
+  /** This player's own row: a "You" tag on the band (the chip leaves it to the row). */
+  you?: boolean | undefined;
   /** 32–56 px. */
   height?: number;
   /** Rooms of 11 and more: the chip. */
@@ -508,14 +511,18 @@ export function PlayerBand({
   const name = label ?? player.name;
   // A name too wide for two lines (the widest names in a lobby cell) takes the avatar's room; kept for this name and
   // height, so the refit with more room can't bring the avatar back and loop.
-  const fitKey = `${name}|${height}`;
+  // A narrow band (a lobby cell) leaves the emblem to the full card, so the name keeps its room. My own row's "You"
+  // tag comes before the emblem: the emblem needs 80 px more there.
+  const showEmblem = !!player.rank && width >= BAND_EMBLEM_FROM + (you ? 80 : 0);
+  // The key holds the emblem too: once the band has measured itself and the emblem goes, the avatar comes back and the
+  // name is fitted again.
+  const fitKey = `${name}|${height}|${showEmblem ? 1 : 0}`;
   const [tightFor, setTightFor] = useState<string | null>(null);
   const onLines = useCallback((n: 1 | 2 | 3) => {
     if (n === 3) setTightFor(fitKey);
   }, [fitKey]);
   if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={Math.max(20, height - 10)} />;
-  // A narrow band (a lobby cell) leaves the emblem to the full card, so the name keeps its room.
-  const emblem = player.rank && width >= BAND_EMBLEM_FROM ? <Emblem tier={player.rank.tier} /> : null;
+  const emblem = showEmblem && player.rank ? <Emblem tier={player.rank.tier} /> : null;
   return (
     <span
       ref={ref}
@@ -538,6 +545,11 @@ export function PlayerBand({
             <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={height - 4} roomOf="marked" onLines={onLines} marker="jz-name" />
           </span>
         </span>
+        {you ? (
+          <span className="jzcard-band-you" data-you-tag="">
+            You
+          </span>
+        ) : null}
         {emblem}
       </span>
       <span className="jzcard-band-edge" data-card-frame="" />

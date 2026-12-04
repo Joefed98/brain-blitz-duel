@@ -60,9 +60,8 @@ export function ScoresAreIn({
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span className="room-player">
-                    <RoomPlate player={plateOf(row.slot, row.name, look)} />
+                    <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                   </span>
-                  {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                   {row.status === "inactive" ? <LeftTag /> : null}
                 </span>
                 {isMe && row.roundScore >= 150 ? (

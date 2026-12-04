@@ -294,9 +294,8 @@ export function Podium({
                   <span className="flex min-w-0 flex-wrap items-center gap-1">
                     {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
                     <span className="room-player">
-                      <RoomPlate player={plateOf(row.slot, row.name, look)} />
+                      <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                     </span>
-                    {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                     {row.status === "inactive" ? <LeftTag /> : null}
                   </span>
                   {mark?.note ? <span data-tie-note className="rs-sub">{mark.note}</span> : null}

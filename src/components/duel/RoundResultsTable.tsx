@@ -145,9 +145,8 @@ export function RoundResultsTable({
                       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                         {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
                         <span className="room-player">
-                          <RoomPlate player={plateOf(row.slot, row.name, look)} />
+                          <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                         </span>
-                        {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                         {row.status === "inactive" ? <LeftTag /> : null}
                         {won && <span className="rs-pill shrink-0">Round won</span>}
                       </span>
