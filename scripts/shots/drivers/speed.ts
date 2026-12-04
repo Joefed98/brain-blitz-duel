@@ -75,7 +75,8 @@ const reaction: Driver = {
     await flashTapper(page, Number.POSITIVE_INFINITY);
     await graded;
   },
-  solveShotsMs: [150, 500, 900],
+  // The last time stays up for a second, then "Done" (the gold pulse plays from the start).
+  solveShotsMs: [150, 600, 1300],
 };
 
 /* ------------------------------------------------------------------ Ascend */
