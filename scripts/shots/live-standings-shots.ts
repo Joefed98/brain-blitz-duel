@@ -1,0 +1,129 @@
+/**
+ * Review shots for stage 3 PR 5 (live standings after finishing, chat held): a room's live round on the safe-area harness
+ * after this device's answer is stored, at 375×667 and 390×844, dark and light (game screens stay dark in the light theme,
+ * DESIGN.md §2): Breaker with five players (two finished, three still playing with live scores), the same with the chat
+ * sheet open, and Box Six (a puzzle round: no live scores). The live scores are put into the page's live-seats store (the
+ * race feed's readings, liveSeats.ts), since the harness opens no live channel. One contact sheet each to
+ * screenshots/live-standings-dec-2026/ (or --out=<dir>).
+ *
+ *   bun scripts/shots/live-standings-shots.ts [--out=<dir>]
+ */
+import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { chromium, type Browser, type Page } from "playwright";
+
+import { chromiumPath, puzzleFor } from "../arcade-viewport-lib";
+import { DEVICE_INIT } from "../device-emulation";
+import { startSafeAreaServer } from "../safe-area-server";
+
+const args = process.argv.slice(2);
+const OUT = args.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/live-standings-dec-2026";
+const SIZES = [[375, 667], [390, 844]] as const;
+const THEMES = ["dark", "light"] as const;
+const NAMES = ["Me", "Ali", "Sam", "Kit", "Jo"];
+
+const iso = (ms: number) => new Date(ms).toISOString();
+function room(type: string, puzzle: unknown) {
+  const now = Date.now();
+  const player = (slot: number) => ({
+    id: `p${slot}`, duel_id: "d0000000-0000-4000-8000-000000000001", player_slot: slot, display_name: NAMES[slot - 1], user_id: `u${slot}`, ready_round: 2,
+    intro_ready_round: 2, muted_by_host: false, last_reaction_at: null, last_seen_at: iso(now), status: "active", joined_at: iso(now - 60_000),
+    // Me and Ali have finished round 2; Sam, Kit and Jo still play.
+    submitted_round: slot <= 2 ? 2 : 1,
+  });
+  return {
+    duel: {
+      id: "d0000000-0000-4000-8000-000000000001", room_code: "SAFE", status: "in_progress", selected_categories: [], tournament_history: [], disbanded_at: null,
+      host_user_id: "u1", max_players: 10, round_count: 6, round_order: Array(6).fill(type), no_maths: false,
+      puzzles_public: Array(6).fill(puzzle), current_round: 2, phase: "puzzle", phase_started_at: iso(now - 30_000),
+      round_started_at: iso(now - 30_000), next_duel_id: null, created_at: iso(now - 60_000),
+    },
+    players: [1, 2, 3, 4, 5].map(player),
+    results: [
+      { id: "r1", duel_id: "d0000000-0000-4000-8000-000000000001", player_slot: 1, round_number: 2, answer: "", is_correct: true, ms_remaining: 20_000, reaction_avg_ms: null, correct_count: null, errors: null, extra: null, score: 118, submitted_at: iso(now - 2_000) },
+    ],
+  };
+}
+
+const MESSAGES = [
+  { id: "m1", duel_id: "d0000000-0000-4000-8000-000000000001", sender_user_id: "u2", sender_name: "Ali", text: "That last ball was so close", created_at: iso(Date.now() - 9_000) },
+  { id: "m2", duel_id: "d0000000-0000-4000-8000-000000000001", sender_user_id: "u1", sender_name: "Me", text: "Sam’s catching up", created_at: iso(Date.now() - 6_000) },
+];
+
+async function shot(browser: Browser, origin: string, type: string, w: number, h: number, theme: string, chat: boolean): Promise<Buffer> {
+  const puzzle = puzzleFor(type);
+  const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await context.addInitScript(DEVICE_INIT);
+  if (theme === "light") await context.addInitScript(`try { localStorage.setItem("duelz-appearance:v1", "light"); } catch {} document.addEventListener("DOMContentLoaded", () => document.documentElement.setAttribute("data-theme", "light"));`);
+  const page: Page = await context.newPage();
+  await page.addInitScript(
+    (r) => {
+      (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: r.puzzles, verdict: { isCorrect: true, score: 118 }, latencyMs: 50, submissions: [], verdictAt: null, room: r.room };
+      // The harness's chat: the sheet drawn open with messages (scripts/safe-area-harness.tsx).
+      if (r.messages.length) Object.assign(window, { __harnessChatMessages: r.messages, __harnessChatOpen: true });
+      try {
+        localStorage.setItem("duelz_onboarding_seen", "1");
+      } catch {
+        /* the harness works without it */
+      }
+    },
+    { puzzles: { [type]: puzzle }, room: room(type, puzzle), messages: chat ? MESSAGES : [] },
+  );
+  await page.goto(`${origin}/safe-area.html?mode=room`, { timeout: 180_000 });
+  await page.waitForSelector("[data-live-standings]", { timeout: 120_000 });
+  // The three players still playing, with live scores where the round has them (an arcade round): kept in the store over the
+  // race feed's own (empty, with no channel) readings.
+  if (type === "breaker")
+    await page.evaluate(async () => {
+      const store = (await import(/* @vite-ignore */ "/src/lib/live/liveSeats.ts")) as {
+        setLiveSeats: (s: unknown) => void;
+        subscribeLiveSeats: (fn: () => void) => () => void;
+      };
+      const mine = { readings: [{ key: "3", sc: 104 }, { key: "4", sc: 87 }, { key: "5", sc: 62 }], hidden: false };
+      store.subscribeLiveSeats(() => store.setLiveSeats(mine));
+      store.setLiveSeats(mine);
+    });
+  if (chat) await page.waitForSelector("[data-chat-held-note]", { timeout: 20_000 });
+  await page.waitForTimeout(900);
+  const png = await page.screenshot();
+  await context.close();
+  return png;
+}
+
+async function sheet(frames: { label: string; png: Buffer }[], file: string): Promise<void> {
+  const imgs = await Promise.all(frames.map((f) => loadImage(f.png)));
+  const gap = 24;
+  const label = 44;
+  const scale = 0.5;
+  const W = imgs.reduce((s, i) => s + i.width * scale + gap, gap);
+  const H = Math.max(...imgs.map((i) => i.height * scale)) + label + gap;
+  const c = createCanvas(Math.round(W), Math.round(H));
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#04060C";
+  ctx.fillRect(0, 0, c.width, c.height);
+  let x = gap;
+  imgs.forEach((img, i) => {
+    ctx.fillStyle = "#EEF2FF";
+    ctx.font = "600 22px sans-serif";
+    ctx.fillText(frames[i]!.label, x, 30);
+    ctx.drawImage(img, x, label, img.width * scale, img.height * scale);
+    x += img.width * scale + gap;
+  });
+  writeFileSync(file, c.toBuffer("image/jpeg", 88));
+}
+
+mkdirSync(OUT, { recursive: true });
+const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-live-standings-shots", buildId: "live-standings-shots" });
+const browser = await chromium.launch({ executablePath: chromiumPath() });
+try {
+  for (const [name, type, chat] of [["breaker", "breaker", false], ["breaker-chat", "breaker", true], ["box-six", "sudoku", false]] as const) {
+    const frames: { label: string; png: Buffer }[] = [];
+    for (const [w, h] of SIZES) for (const theme of THEMES) frames.push({ label: `${w}×${h} ${theme}`, png: await shot(browser, server.origin, type, w, h, theme, chat) });
+    await sheet(frames, `${OUT}/${name}.jpg`);
+    console.log(`  ${name}: ${frames.length} frames`);
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exit(0);
