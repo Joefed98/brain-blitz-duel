@@ -70,7 +70,7 @@ import { DuelOverall } from "@/components/duel/DuelOverall";
 import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
   loadGameSounds,
@@ -1574,6 +1574,7 @@ function DuelScreen() {
             <TimerBar
               msRemaining={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !myResult}
             />
           ) : undefined

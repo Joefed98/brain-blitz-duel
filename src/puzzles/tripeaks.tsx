@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_REV, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
@@ -100,6 +101,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={TP_WORLD_W}
       worldH={TP_WORLD_H}
       game={game}
+      endHoldMs={(state: TpState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : 0)}
       sounds={tripeaksSounds}
       checkpoint={tpCheckpoint}
       interval={TP_CHECKPOINT_INTERVAL}

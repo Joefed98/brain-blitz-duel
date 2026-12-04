@@ -886,6 +886,31 @@ function drawOrbitXpHud(ctx: CanvasRenderingContext2D, state: OrbitRev3State, ri
   });
 }
 
+/** A run that ended during a grace hold: the planets reached, in the hold card's place (display only). */
+function drawOrbitEndPlaque(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
+  const n = state.best;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(6,8,16,0.78)";
+  const bw = 228, bh = 84;
+  const bx = w / 2 - bw / 2, by = h * 0.42 - bh / 2;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(bx, by, bw, bh, 14);
+  else ctx.rect(bx, by, bw, bh);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(245,184,46,0.75)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = ORBIT_GOLD;
+  ctx.font = "900 32px 'Archivo', system-ui, sans-serif";
+  ctx.fillText(`${n} ${n === 1 ? "PLANET" : "PLANETS"}`, w / 2, by + 34);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 15px 'Archivo', system-ui, sans-serif";
+  ctx.fillText(`OF ${ORBIT_TOTAL} REACHED`, w / 2, by + 64);
+  ctx.restore();
+}
+
 /** orbitRev 15: the hold after an automatic respawn: what happened, then a whole-second countdown, over the view. */
 function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
   const left = state.hold ?? 0;
@@ -1293,7 +1318,11 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
   if (state.fuel !== undefined) drawFuelMeter(ctx, state, sputter, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H, still);
   // Stage 2: the sun reached: a bloom of light, ALL 40 PLANETS! and the planets counting up.
   if (state.xp) drawSunBloom(ctx, state, cam, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H, still);
-  if ((state.hold ?? 0) > 0) {
+  if ((state.hold ?? 0) > 0 && state.ended !== 0 && !state.xp) {
+    // The buzzer during a grace hold (4 Dec 2026, the arcade finishes audit: a run ended under "OUT OF FUEL · BACK IN
+    // 2"): the slip notice gives way to the planets reached.
+    drawOrbitEndPlaque(ctx, state, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H);
+  } else if ((state.hold ?? 0) > 0) {
     // orbitRev 15 (grace): an automatic respawn's hold, counted down over the planet ("BACK IN 3"), the run carrying on.
     drawGraceHold(ctx, state, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H);
   } else if (state.tick - state.respawnTick < 45) {

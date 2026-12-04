@@ -181,3 +181,22 @@ player who has an ordinary or a bad run, most runs, sees a designed finish in 6 
 - The "Time's up" voice fix (shared item 1) should land before or with F4, since it touches every arcade game.
 - Four reveal faults to hand to their owners (shared item 5): Summit's and Thirteen's empty table on a clear, Tilt's
   "1 maze left" and "Maze 4" on a three-maze stamp, Coral Pop's "88 left" copy.
+
+## The shared fixes (4 Dec 2026, Joe approved the audit; display and sound only, no stamps)
+
+One PR for the items every game shares, before F4–F6:
+
+- **"Time's up" only when the clock runs out.** `arcadeEndedEarly(runMs)` (`src/lib/arcade/clock.ts`: the run reported
+  its end with more than 250 ms of its clock left) is passed to `TimerBar` as `endedEarly` by practice, rooms and async
+  runs; such an end shows 0 but plays neither `time_up` nor `voice.timesUp`, and stops the last-ten cue.
+- **The card clears are held.** Mahjong, Summit, Thirteen and Free Cell hold the fixed answer `CARDS_CLEAR_HOLD_MS`
+  (1.6 s, `cardsFx.renderer.ts`) after a clear (`endHoldMs`); any other end is sent at once.
+- **No failure word on a good run.** High Rise: no "LAST LIFE LOST" over the end (the floor count is the finish).
+  Grappler: at the buzzer the plaque is "n / N · STRETCHES SWUNG", never "TIME". Orbit: a buzzer that lands in a grace
+  hold draws "n PLANETS · OF 40 REACHED" in place of "OUT OF FUEL · BACK IN n". Thirteen: at the buzzer the dead-end
+  note gives way to "n / 28 · REMOVED" (a run that ends stuck keeps "NO MOVES · LEFT").
+- **Crazy Golf's confetti sound removed**: a birdie lifts the flag (`minigolf.flag`); the slot and its file stay.
+- **The reveal faults.** Summit and Thirteen draw the table as dealt, dimmed, under a gold "ALL 28 CLEARED" /
+  "PYRAMID CLEARED" plaque after a clear. Tilt counts tiltRev 13's three mazes (the near-miss line, the reveal's discs,
+  and the play area's "ALL 3 MAZES!" final banner, which never fired on a three-maze Normal run). Coral Pop's near-miss
+  counts the reef as the Bubbles cleared row does ("78 bubbles left to clear" beside "8 of 86 bubbles").

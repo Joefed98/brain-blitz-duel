@@ -13,7 +13,7 @@
  * reveal plays as a player sees it.
  *
  *   bun scripts/audit/finish-audit.ts [games…] [--out=.shots/finish-audit] [--url=http://127.0.0.1:5191] [--jobs=2]
- *       [--modes=bot,weak]
+ *       [--modes=bot,weak] [--size=390x844] [--theme=dark|light]
  *
  * It needs a dev server started with scripts/audit/vite.audit.config.ts (see that file).
  */
@@ -64,8 +64,9 @@ const OUT = opt("out") ?? ".shots/finish-audit";
 const ORIGIN = (opt("url") ?? "http://127.0.0.1:5191").replace(/\/$/, "");
 const JOBS = Number(opt("jobs") ?? 2);
 const MODES = (opt("modes") ?? "bot,weak").split(",") as ("bot" | "weak")[];
-const W = 390;
-const H = 844;
+const [W, H] = (opt("size") ?? "390x844").split("x").map(Number) as [number, number];
+/** --theme=light: the app's light appearance (localStorage "duelz-appearance:v1", read by APPEARANCE_BOOT). */
+const THEME = opt("theme") === "light" ? "light" : "dark";
 const REVEAL = "[data-reveal-score], [data-arcade-reveal]";
 
 const ALL = ARCADE_GROUPS.flatMap((g) => g.games.filter((t) => !RETIRED_TYPES.has(t as PuzzleType))) as PuzzleType[];
@@ -117,10 +118,11 @@ async function play(browser: Browser, game: PuzzleType, mode: "bot" | "weak") {
   const context = await browser.newContext({
     viewport: { width: W, height: H },
     deviceScaleFactor: 1,
-    colorScheme: "dark",
+    colorScheme: THEME,
     recordVideo: { dir, size: { width: W, height: H } },
   });
   await context.addInitScript(INIT);
+  if (THEME === "light") await context.addInitScript(() => localStorage.setItem("duelz-appearance:v1", "light"));
   if (log) {
     await context.addInitScript((l) => {
       (window as unknown as { __DUELZ_AUDIT_INPUT__?: unknown }).__DUELZ_AUDIT_INPUT__ = l;
