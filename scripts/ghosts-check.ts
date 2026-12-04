@@ -332,7 +332,12 @@ const finals = new Map<string, unknown>();
       setCourseGhostSource(null);
       const again = frame(type, state);
       check(none.equals(empty) && none.equals(again), `${type}: with no ghost source or an empty one, every pixel as before`);
-      check(!none.equals(one), `${type}: a ghost given is drawn`);
+      let changed = 0;
+      for (let i = 0; i < none.length; i += 4) if (none[i] !== one[i] || none[i + 1] !== one[i + 1] || none[i + 2] !== one[i + 2]) changed += 1;
+      const share = changed / (none.length / 4);
+      check(changed > 0, `${type}: a ghost given is drawn`);
+      // A ghost is a small disc and its name tag: it changes a few hundred pixels, never the whole view.
+      check(share < 0.02, `${type}: and drawn small, at the player's own size (${changed} pixels, ${(share * 100).toFixed(2)} % of the frame)`);
     } catch (error) {
       setCourseGhostSource(null);
       check(false, `${type}: drawn without error (${(error as Error).message.split("\n")[0]})`);
