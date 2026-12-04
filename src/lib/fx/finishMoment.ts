@@ -76,6 +76,14 @@ function regionRect(): { left: number; top: number; width: number; height: numbe
   return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 }
 
+/**
+ * The easing on each step between keyframes, never on the whole run: an easing given in the timing bends the run's
+ * clock, so a hold "from 26 % to 80 %" would start fading a third of the way through (the first cut looked washed out).
+ */
+export function eachEased(frames: Keyframe[], easing = "ease-out"): Keyframe[] {
+  return frames.map((f) => ({ easing, ...f }));
+}
+
 const SVG = "http://www.w3.org/2000/svg";
 
 function motifSvg(type: string, size: number, colour: string): SVGSVGElement | null {
@@ -278,7 +286,7 @@ export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions):
 
   const animate = (node: Element, frames: Keyframe[], duration = FINISH_MS, delay = 0) => {
     if (typeof (node as HTMLElement).animate === "function")
-      (node as HTMLElement).animate(frames, { duration, delay, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+      (node as HTMLElement).animate(eachEased(frames, "cubic-bezier(.2,.8,.2,1)"), { duration, delay, easing: "linear", fill: "forwards" });
   };
   if (reduced) {
     animate(scrim, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]);

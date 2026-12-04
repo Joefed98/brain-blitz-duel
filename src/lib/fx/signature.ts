@@ -34,7 +34,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { demoHushed, playVoice } from "@/lib/sound";
 import { ANNOUNCER_MIN_SCORE } from "./announcer";
-import { FINISH_MS, finishCueFor, finishMomentUntil, finishRecentlyPlayed } from "./finishMoment";
+import { eachEased, FINISH_MS, finishCueFor, finishMomentUntil, finishRecentlyPlayed } from "./finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
 import { SOUND_MANIFEST } from "./manifest";
 import { puzzleInfo } from "@/lib/duel/catalogue";
@@ -397,7 +397,7 @@ export function playSignature(tier: SignatureTier, game?: SignatureGame): void {
           { opacity: 1, transform: "scale(1)", offset: 0.82 },
           { opacity: 0, transform: "scale(1.06)" },
         ];
-    if (typeof name.animate === "function") name.animate(frames, { duration: SIGNATURE_MOMENT_MS, easing: "ease-out", fill: "forwards" });
+    if (typeof name.animate === "function") name.animate(eachEased(frames), { duration: SIGNATURE_MOMENT_MS, easing: "linear", fill: "forwards" });
   }
   const timing = { duration: SIGNATURE_MS, easing: "ease-out", fill: "forwards" as const };
   const animate = (el: HTMLElement, frames: Keyframe[]) => {
@@ -563,15 +563,15 @@ export function perfectMomentLabel(target: HTMLElement, type: string): void {
   document.body.appendChild(layer);
   if (typeof label.animate === "function")
     label.animate(
-      reduced
+      eachEased(reduced
         ? [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
         : [
             { opacity: 0, transform: "translate(-50%, 10px) scale(0.7)" },
             { opacity: 1, transform: "translate(-50%, 0) scale(1.1)", offset: 0.15 },
             { opacity: 1, transform: "translate(-50%, -4px) scale(1)", offset: 0.8 },
             { opacity: 0, transform: "translate(-50%, -12px) scale(1)" },
-          ],
-      { duration: PERFECT_MOMENT_MS, easing: "ease-out", fill: "forwards" },
+          ]),
+      { duration: PERFECT_MOMENT_MS, easing: "linear", fill: "forwards" },
     );
   setTimeout(() => layer.remove(), PERFECT_MOMENT_MS + 50);
 }

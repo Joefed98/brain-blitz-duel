@@ -1141,7 +1141,7 @@ function LiveAnswerReveal({
         <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
           {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span ref={verdictRef} data-verdict-line="" className="reveal-verdict truncate">
+            <span ref={verdictRef} className="reveal-verdict truncate">
               {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
             </span>
             {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
