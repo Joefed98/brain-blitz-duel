@@ -12,7 +12,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -95,11 +95,6 @@ interface AnswerRevealProps {
   personalBest?: boolean;
   /** Practice goals: the star this run earned ("Silver star earned"), shown with the new-best moment. */
   starLine?: string | null;
-  /**
-   * Practice only: a line in the Joules line's place (King of the Hill's, Stage 7 PR 6: what a hill run did). A hill
-   * run shows it instead of the Joules line, so the reveal's board keeps the room it has with that line.
-   */
-  practiceNote?: ReactNode;
   /**
    * Celebrations' hero run on a round score of HERO_RUN_SCORE or more (once per round); false for a
    * reveal reopened from a results list (the daily's AsyncResults).
@@ -841,7 +836,6 @@ function LiveAnswerReveal({
   players,
   personalBest,
   starLine = null,
-  practiceNote = null,
   heroRun: heroRunAllowed = true,
   startedAt,
   now,
@@ -1181,7 +1175,7 @@ function LiveAnswerReveal({
         }
       />
       )}
-      {practiceActions ? practiceNote ?? <PracticeJoules /> : null}
+      {practiceActions ? <PracticeJoules /> : null}
       {practiceActions && stepUp ? (
         <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} />
       ) : practiceActions ? (

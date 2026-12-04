@@ -782,42 +782,70 @@ button.lb-yest-in {
 }
 
 /* ------------------------------------------------------------------ King of the Hill (Stage 7, PR 6, 4 Dec 2026)
-   A tile's king (a pill over the bottom of the art: the slot is the art's square, so the pill sits on it whatever the
-   name and stars under it), a game's hill panel and a hill run's reveal line. Calm: the crown is the level crown, no
+   A tile's king (the avatar with a small crown in the art's top-left corner, no name), a game's hill panel and, at its
+   top after a hill run, what the run did. Calm: the crown is the level crown, no
    glow or motion. */
 .hl-king-slot {
   position: absolute;
-  inset: 0 0 auto 0;
-  display: flex;
-  align-items: flex-end;
-  aspect-ratio: 1;
-  padding: var(--jz-space-4);
+  top: var(--jz-space-8);
+  left: var(--jz-space-8);
   pointer-events: none;
 }
 .hl-king {
-  display: flex;
-  align-items: center;
-  gap: var(--jz-space-4);
-  width: 100%;
-  min-width: 0;
-  padding: 2px var(--jz-space-8) 2px var(--jz-space-4);
-  border: 1px solid color-mix(in srgb, var(--jz-gold) 55%, transparent);
-  border-radius: var(--jz-radius-sm);
-  background: color-mix(in srgb, var(--jz-bg) 86%, transparent);
-  color: var(--jz-white);
+  position: relative;
+  display: block;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--jz-bg);
+}
+.hl-king > .lb-chip-mark {
+  display: block;
 }
 .hl-king[data-hill-king="you"] {
-  border-color: var(--jz-gold);
-  color: var(--jz-gold-ink);
+  box-shadow:
+    0 0 0 2px var(--jz-gold),
+    0 0 0 3px var(--jz-bg);
 }
-.hl-king-name {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--jz-size-caption);
-  font-weight: var(--jz-weight-bold);
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.hl-king-crown {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--jz-bg);
+}
+/* A name kept whole (useFitName): its font is cut to fit (down to 10 px, then two lines), never cut with "…". */
+.lb-slim-text[data-fit-name],
+.pcard-name[data-fit-name] {
+  text-overflow: clip;
+}
+.lb-slim-text[data-fit-lines="2"],
+.pcard-name[data-fit-lines="2"] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.15;
+}
+/* The hill's rows run the panel's width with narrower place and score columns (two digits, scores to 200), so a
+   16-character name keeps its room; the column heads line up with them. */
+.hl-panel > [data-board-around],
+.hl-panel > .hl-yours,
+.hl-panel > .lb-colh {
+  margin-inline: calc(-1 * var(--jz-space-12));
+}
+.hl-panel > [data-board-around],
+.hl-panel > .hl-yours > [data-board-around] {
+  border-radius: 0;
+}
+.hl-panel .lb-slim .lb-place,
+.hl-panel .lb-colh[data-colh="slim"] .lb-colh-place {
+  min-width: 36px;
+}
+.hl-panel [data-time-last] .lb-value,
+.hl-panel .lb-colh-score {
+  min-width: 40px;
 }
 .hl-panel {
   display: flex;

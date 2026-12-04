@@ -3,15 +3,19 @@
  * for the server functions (setHillFunctionsForChecks). The rules (who counts, the order, privacy) are hills-check's
  * (PostgreSQL); here the screens show exactly what the server sent.
  *
- *  1. A tile's king: one king, never "and others"; your own reads "You"; a hidden king "Hidden player"; the catalogue
- *     draws a pill only on games with a king.
+ *  1. A tile's king: one king, never "and others", the avatar with a small crown and no name (Joe, 4 Dec 2026: no name
+ *     is ever cut, and 16 characters can't fit a tile); your own ringed; a hidden king a plain disc; the description
+ *     names the king; the catalogue draws one only on games with a king.
  *  2. A game's hill: Expert, this week's hill deal and when it ends, the rule, the king's card with "1st · 196 · 0:48",
  *     the top 5 with times, your best when it's outside the top 5, the tie-break once, the play button; a hidden king
  *     with no card and nothing to open; an empty hill; a failed read.
- *  3. A hill run's reveal line: crowned, counted with the place, the first try's rule, the week over, a guest's run that
- *     would have taken the hill (Save opens the save-your-progress sheet), and nothing for a guest's run that wouldn't.
- *  4. Wiring: the game page draws the panel only for a game with a hill; the hill's Play deals the hill; Play again
- *     plays the hill again only on arcade hills; the reveal's line takes the Joules line's place; the styles are tokens
+ *  3. A hill run's line, at the top of the game's hill after Back: crowned, counted with the place, the first try's
+ *     rule, the week over, a guest's run that would have taken the hill (Save opens the save-your-progress sheet), and
+ *     nothing for a guest's run that wouldn't.
+ *  4. Wiring: the game page draws the panel only for a game with a hill, with the last hill run's line; the hill's Play
+ *     deals the hill; Play again plays the hill again only on arcade hills; nothing hill-related on the reveal (Joe, 4 Dec
+ *     2026: nothing there may make the board smaller); names in the rows and on the king's card fit, never "…" (the
+ *     shrinking itself is measured by no-wrap-check in Chromium on 16-character names at 375 px); the styles are tokens
  *     only, with no motion.
  *
  *   bun scripts/hills-ui-check.tsx
@@ -84,15 +88,17 @@ setHillFunctionsForChecks({
   const hidden = kings.find((k) => k.row.hidden)!;
   const named = kings.find((k) => !k.row.isMe && !k.row.hidden)!;
   let root = await mount(React.createElement(hills.HillKingPill, { row: named.row }));
-  check($$("[data-hill-king]").length === 1 && text("[data-hill-king]") === named.row.name, `one king, by name (${text("[data-hill-king]")})`);
+  check($$("[data-hill-king]").length === 1 && $("[data-hill-king]")?.getAttribute("data-hill-king") === "player", "one king");
   check(!/other/i.test(text()), "never \"and others\"");
-  check(!!$("[data-hill-king] [data-jz='level-crown']"), "the crown");
+  check(text("[data-hill-king]") === "" && !$("[data-hill-king] [data-ellipsis]"), `no name on the tile (${text("[data-hill-king]")})`);
+  check(!!$("[data-hill-king] [data-row-chip='card']"), "the king's avatar");
+  check(!!$("[data-hill-king] .hl-king-crown [data-jz='level-crown']"), "a small crown on it");
   root.unmount();
   root = await mount(React.createElement(hills.HillKingPill, { row: mine.row }));
-  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "you" && text("[data-hill-king]") === "You", "your own crown reads You");
+  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "you" && text("[data-hill-king]") === "", "your own: ringed, no name");
   root.unmount();
   root = await mount(React.createElement(hills.HillKingPill, { row: hidden.row }));
-  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "hidden" && text("[data-hill-king]") === "Hidden player" && !!$("[data-hidden-disc]"), "a hidden king: Hidden player on a plain disc");
+  check($("[data-hill-king]")?.getAttribute("data-hill-king") === "hidden" && text("[data-hill-king]") === "" && !!$("[data-hidden-disc]"), "a hidden king: a plain disc");
   root.unmount();
   check(hills.hillKingWords(named.row) === `King of the Hill this week: ${named.row.name}` && hills.hillKingWords(mine.row) === "King of the Hill this week: you", "the tile's description names the king");
 
@@ -132,6 +138,11 @@ setHillFunctionsForChecks({
   check(rows.length === 5 && /0:48/.test(rows[0]?.textContent ?? "") && /0:53/.test(rows[1]?.textContent ?? ""), "the top 5 with their times");
   check(!!$("[data-board-colh]") && /Time/.test(text("[data-board-colh]")), "headed Place, Player, Score, Time");
   check(!!$("[data-hill-yours] li[data-me]") && /1:11/.test(text("[data-hill-yours]")), "your best, outside the top 5, under it");
+  const named = $$("[data-hill-panel] li .lb-slim-text");
+  check(named.length === 6 && named.every((el) => el.hasAttribute("data-fit-name") && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
+  const cardName = $("[data-hill-king-card] [data-card-name]");
+  check(!!cardName?.hasAttribute("data-fit-name") && !cardName.hasAttribute("data-ellipsis") && /WarMachineMMXXVI/.test(cardName.textContent ?? ""), "the king's card fits its name (16 characters), never \"…\"");
+  check(!$("[data-hill-run]"), "no run line before a hill run");
   check((text("[data-hill-panel]").match(/Ties go to the faster finish/g) ?? []).length === 1, "the tie-break written out once");
   await click($("[data-hill-play]"));
   check(played === 1 && text("[data-hill-play]") === "Play this week’s hill deal", "the play button plays the hill");
@@ -158,7 +169,15 @@ setHillFunctionsForChecks({
   root.unmount();
 }
 
-/* ------------------------------------------------------------------ 3. the reveal line */
+/* ------------------------------------------------------------------ 3. the run line (on the game's hill) */
+{
+  mode = { page: hillPageFixture("tubes") };
+  const root = await mount(React.createElement(hills.HillPanel, { game: "tubes", onPlay: () => {}, lastRun: { counted: true, king: false, rank: 3 } }));
+  const panel = $("[data-hill-panel]");
+  const first = panel?.querySelector("[data-hill-run]");
+  check(!!first && first === panel?.querySelector(".hl-head")?.nextElementSibling && /3rd/.test(first.textContent ?? ""), "the last hill run's line, at the top of the game's hill");
+  root.unmount();
+}
 {
   const line = async (hill: unknown) => mount(React.createElement(hills.HillRunLine, { hill: hill as never }));
   let root = await line({ counted: true, king: true, crowned: true, rank: 1 });
@@ -189,12 +208,14 @@ setHillFunctionsForChecks({
 {
   const fs = await import("node:fs");
   const practice = fs.readFileSync("src/routes/practice.tsx", "utf8");
-  check(/hill=\{hasHill\(pageType\) \? <HillPanel game=\{pageType\} onPlay=\{\(\) => void load\(pageType, true, HILL_LEVEL, true\)\} \/> : null\}/.test(practice), "the game page draws the panel only for a game with a hill; its Play deals the hill");
+  check(/hill=\{\s*hasHill\(pageType\) \? \(\s*<HillPanel\s+game=\{pageType\}\s+lastRun=\{lastHill\?\.game === pageType \? lastHill\.outcome : null\}\s+onPlay=\{\(\) => void load\(pageType, true, HILL_LEVEL, true\)\}\s*\/>\s*\) : null\s*\}/.test(practice), "the game page draws the panel only for a game with a hill, with the last run's line; its Play deals the hill");
+  check(/if \(hill\) setLastHill\(\{ game: \(rest as Graded\)\.puzzle\.type, outcome: hill \}\)/.test(practice) && /setLastHill\(null\)/.test(practice), "a graded hill run's outcome is kept for its page, cleared when the page closes");
   check(/\{ hill: true \}/.test(practice) && /hillRun\.current/.test(practice), "a hill run asks for the hill deal");
   check(/hillRun\.current && hillRule\(type\) === "best" \? load\(type, true, HILL_LEVEL, true\) : load\(type, true\)/.test(practice), "Play again plays the hill again only on arcade hills");
-  check(/practiceNote=\{graded\.hill \? <HillRunLine hill=\{graded\.hill\} \/> : null\}/.test(practice), "the reveal shows the hill line");
+  const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const StageComponent"));
+  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "")), "nothing hill-related on the reveal but Play again");
   const reveal = fs.readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
-  check(/practiceActions \? practiceNote \?\? <PracticeJoules \/> : null/.test(reveal), "the hill line takes the Joules line's place (the board keeps its room)");
+  check(!/practiceNote|HillRunLine/.test(reveal) && /\{practiceActions \? <PracticeJoules \/> : null\}/.test(reveal), "the reveal is as before (no hill line)");
   const css = fs.readFileSync("src/polish-layout/leaderboards.css", "utf8");
   const hillCss = css.slice(css.indexOf("King of the Hill (Stage 7, PR 6"));
   check(hillCss.length > 100 && !/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(hillCss), "the hill styles use tokens only");

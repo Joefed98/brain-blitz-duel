@@ -104,7 +104,7 @@ import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoic
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
 import { swapScreen } from "@/components/transitions/screenSwap";
-import { HillPanel, HillRunLine, hillKingWords, useHillKings } from "@/components/leaderboards/Hills";
+import { HillPanel, hillKingWords, useHillKings } from "@/components/leaderboards/Hills";
 import { HILL_LEVEL, hasHill, hillRule, type HillRow, type HillRunOutcome } from "@/lib/leaderboards/hills";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
@@ -310,6 +310,7 @@ function PracticeScreen() {
   );
   const shutPage = useCallback(() => {
     setNotice(null);
+    setLastHill(null);
     setPageType(null);
     const history = (router as { history?: { back?: () => void } }).history;
     if (pushedPage.current && history?.back) {
@@ -363,6 +364,8 @@ function PracticeScreen() {
   // run waiting for the server whose result is on screen, and a line for a game that can't be played now.
   /** This run is on this week's hill deal (Stage 7 PR 6): its reveal says what it did on the hill. */
   const hillRun = useRef(false);
+  /** The last hill run's outcome, shown on its game's page after Back (cleared when the page closes). */
+  const [lastHill, setLastHill] = useState<{ game: PuzzleType; outcome: HillRunOutcome } | null>(null);
   const packSeed = useRef<number | null>(null);
   /** The server's start token for this round (practiceReceipt.ts): asked for as the clock starts, sent with the answer. */
   const startToken = useRef<Promise<string | null> | null>(null);
@@ -653,6 +656,10 @@ function PracticeScreen() {
         extra = null;
       }
       setGraded({ ...(rest as Graded), extra });
+      // King of the Hill (Joe, 4 Dec 2026): what a hill run did is said on the game's page after Back, never on the
+      // reveal, so nothing there can make the board smaller.
+      const hill = (rest as Graded).hill;
+      if (hill) setLastHill({ game: (rest as Graded).puzzle.type, outcome: hill });
       if (!wasExample) {
         // Stars and bests are the server's (the grade's own `progress`, counted on the account); intro examples never count.
         const record = practiceRunRecord(result.progress, deviceBest);
@@ -780,7 +787,13 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
-                hill={hasHill(pageType) ? <HillPanel game={pageType} onPlay={() => void load(pageType, true, HILL_LEVEL, true)} /> : null}
+                hill={hasHill(pageType) ? (
+                    <HillPanel
+                      game={pageType}
+                      lastRun={lastHill?.game === pageType ? lastHill.outcome : null}
+                      onPlay={() => void load(pageType, true, HILL_LEVEL, true)}
+                    />
+                  ) : null}
               />
         </PhoneShell>
       );
@@ -948,7 +961,6 @@ function PracticeScreen() {
           myExtra={graded.extra ?? null}
           personalBest={newBest}
           starLine={earnedStar}
-          practiceNote={graded.hill ? <HillRunLine hill={graded.hill} /> : null}
           startedAt={startedAt}
           now={now}
           onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}

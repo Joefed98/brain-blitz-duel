@@ -10,6 +10,7 @@ import {
   PlayerCard,
   nameplateLook,
   nameplateOpens,
+  useFitName,
   useNameplateSheet,
   type NameplatePlayer,
 } from "@/design/identity";
@@ -370,9 +371,9 @@ function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
 }
 
 /** A row's tier emblem, small, beside the name (visible, placed players only). */
-function RowTier({ tier }: { tier: string | null | undefined }) {
+function RowTier({ tier, ref }: { tier: string | null | undefined; ref?: RefObject<HTMLImageElement | null> }) {
   const src = tier ? emblemRender(tier) : null;
-  return src ? <img className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
+  return src ? <img ref={ref} className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
 }
 
 /**
@@ -386,6 +387,7 @@ export function SlimRow({
   gap,
   gapExtra,
   showTime = false,
+  fitNames = false,
   onOpen,
 }: {
   row: BoardRow;
@@ -395,6 +397,8 @@ export function SlimRow({
   gapExtra?: string | null | undefined;
   /** The Daily's Time column (time used), after the score. */
   showTime?: boolean;
+  /** Names drawn whole at any length, their font cut to fit, never "…" (FitRowName; King of the Hill's rows). */
+  fitNames?: boolean;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const name = rowName(row);
@@ -407,10 +411,17 @@ export function SlimRow({
       <RowChip row={row} />
       <span className="lb-slim-who">
         <span className="lb-slim-name">
-          <span className="lb-slim-text" data-ellipsis>
-            {name}
-          </span>
-          <RowTier tier={row.hidden ? null : row.tier} />
+          {fitNames ? (
+            // Your own row is marked by its gold bar, so its name carries no " (you)" here (it stays in the label).
+            <FitRowName name={row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
+          ) : (
+            <>
+              <span className="lb-slim-text" data-ellipsis>
+                {name}
+              </span>
+              <RowTier tier={row.hidden ? null : row.tier} />
+            </>
+          )}
         </span>
         {gapText ? (
           <span className="lb-slim-gap" data-board-gap>
@@ -445,11 +456,30 @@ export function SlimRow({
 }
 
 /** The board opened on you: your row with the rows above and below, slim, on one solid panel. */
+/** A row's name kept whole (useFitName: the tier emblem put away, then the font cut to fit, never "…"). */
+function FitRowName({ name, tier }: { name: string; tier: string | null | undefined }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const emblem = useRef<HTMLImageElement>(null);
+  useFitName(box, text, `${name}|${tier ?? ""}`, emblem);
+  return (
+    <>
+      <span ref={box} className="lb-slim-text" data-fit-name="">
+        <span ref={text} data-fit-text="">
+          {name}
+        </span>
+      </span>
+      <RowTier tier={tier} ref={emblem} />
+    </>
+  );
+}
+
 export function AroundList({
   rows,
   gap,
   gapExtra,
   showTime = false,
+  fitNames = false,
   label,
   onOpen,
 }: {
@@ -457,6 +487,8 @@ export function AroundList({
   gap: BoardGap | null | undefined;
   gapExtra?: string | null | undefined;
   showTime?: boolean;
+  /** Every row's name whole, shrunk to fit (SlimRow's `fitNames`). */
+  fitNames?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
@@ -471,6 +503,7 @@ export function AroundList({
             gap={gap}
             gapExtra={gapExtra}
             showTime={showTime}
+            fitNames={fitNames}
             onOpen={onOpen}
           />
         ))}

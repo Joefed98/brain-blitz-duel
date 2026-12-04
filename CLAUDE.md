@@ -2211,8 +2211,10 @@ outside the repo.
   (`public.hill_record_run`; `hillRule`: arcade games but the card games their best run, puzzles and card games the first
   try only); guests, flagged runs, the intro example and runs after the week never count. Tiles show the king
   (`HillKingPill`, one read `hillKingsFn`), the game page the hill (`HillPanel`, `hillBoardFn`: king's card, top 5 with
-  times, your best, the tie-break), the reveal what the run did (`HillRunLine`, in the Joules line's place; a guest whose run
-  would have taken it is offered Save your progress). Rows through `leaderboards.row_json` (under-18s hidden). Weeks
+  times, your best, the tie-break; tiles show only the king's avatar with a small crown, no name), and after a hill run,
+  Back to the game page, which opens the hill with what the run did (`HillRunLine`; never on the reveal; a guest whose run
+  would have taken it is offered Save your progress). Names in the hill's rows and on the king's card fit, never "…"
+  (`useFitName` in `@/design/identity`: drop the emblem, shrink to 10 px, then two lines). Rows through `leaderboards.row_json` (under-18s hidden). Weeks
   older than 8 purged (pg_cron `hills-purge`). Migration `20261204100000_hills.sql` (**not applied until merged**).
   hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens `scripts/screens/leaderboards-s7-hills.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device

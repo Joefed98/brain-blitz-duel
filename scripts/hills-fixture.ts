@@ -11,6 +11,9 @@ export interface HarnessHills {
   kings: HillKing[];
 }
 
+/** A 16-character name of wide capitals: the longest a username can be, at about its widest. */
+export const WIDE_NAME = "WarMachineMMXXVI";
+
 const hillRow = (rank: number, value: number, i: number, timeMs: number, extra: Parameters<typeof row>[3] = {}): HillRow => ({ ...row(rank, value, i, extra), timeMs });
 
 /** A hill's page for `game` (the week of the moment it is drawn). */
@@ -19,7 +22,8 @@ export function hillPageFixture(game: string, opts: { empty?: boolean; hiddenKin
   const top: HillRow[] = opts.empty
     ? []
     : [
-        hillRow(1, 196, 0, 48_000, opts.hiddenKing ? { hidden: true } : {}),
+        // The widest 16-character name we know of on the king's card and in the first row (Joe: names shrink to fit).
+        hillRow(1, 196, 0, 48_000, opts.hiddenKing ? { hidden: true } : { name: WIDE_NAME }),
         hillRow(2, 196, 1, 53_000),
         hillRow(3, 194, 2, 39_000, { hidden: !opts.hiddenKing }),
         hillRow(4, 188, 3, 62_000, opts.meInside ? { isMe: true, name: "Electromagnetic9" } : {}),
