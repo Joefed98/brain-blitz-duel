@@ -1,5 +1,5 @@
 /**
- * Clips of the showpieces (stage 12 A3, Joe's update of 4 Dec 2026): Neon Circuit, Gold Circuit and Aurora moving on
+ * Clips of the showpieces and the live arts (stage 12 A3, Joe's updates of 4 Dec 2026): any of them moving on
  * PlayerCard (358 px) and the mini card (112 px), dark page, 390 px wide, through the player-card harness over
  * public/. Each clip starts at the animations' time 0 (Neon Circuit's tubes flicker on) and is drawn frame by frame
  * at 30 fps on the animations' own clock, then written as MP4 by ffmpeg, beside a still of the same page under
@@ -27,6 +27,10 @@ const NAMES: Record<string, string> = {
   "card-art.gold-circuit": "Gold Circuit",
   "card-art.aurora": "Aurora",
   "card-art.galaxy": "Galaxy (the reference)",
+  "card-art.neon-wave": "Neon Wave",
+  "card-art.neon-pulse": "Neon Pulse",
+  "card-art.sunset": "Sunset",
+  "card-art.grid-runner": "Grid Runner",
 };
 const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const items = ids.length ? ids : ["card-art.neon-circuit", "card-art.gold-circuit", "card-art.aurora"];

@@ -37,6 +37,13 @@ export interface Showpiece {
   shine?: boolean;
   /** Current pulses along the live traces, their colour. */
   pulse?: string;
+  /** How the light layers move (step 2's live arts; the three showpieces keep their own). */
+  motion?: "flicker" | "breathe" | "beat" | "cycle";
+  /** The motion's period, seconds. */
+  period?: number;
+  /** Current running along the lit tubes: a bright band crossing the card, masked by each named layer's own light,
+   *  so it shows only where that light is. `linear`: an even sweep, every period (the oscilloscope's). */
+  run?: { layers: string[]; colour: string; period: number; width: number; linear?: boolean };
 }
 
 export const V3_SHOWPIECES: Record<string, Showpiece> = {
@@ -45,9 +52,27 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
   "card-art.aurora": { key: "au", layers: ["a", "b", "c"] },
 };
 
+/**
+ * Step 2's live arts (Joe, 4 Dec 2026: every card art to the Galaxy standard, alive), rendered the same way
+ * (scripts/identity-art/card_live.py):
+ *  - Neon Wave: each tube flickers on in turn and hums; current runs along each.
+ *  - Neon Pulse: the heartbeat tube beats in time with the oscilloscope's sweep across the card.
+ *  - Sunset: the sun's road on the swell shimmers (three phases cross-faded, always summing to one).
+ *  - Grid Runner: the grid breathes; current runs along the light-cycle's ribbon towards the sun.
+ */
+export const V3_LIVE_ARTS: Record<string, Showpiece> = {
+  "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
+  "card-art.neon-pulse": { key: "np", layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
+  "card-art.sunset": { key: "ss", layers: ["a", "b", "c"], motion: "cycle", period: 6 },
+  "card-art.grid-runner": { key: "gr", layers: ["grid", "trail"], motion: "breathe", period: 4.8, run: { layers: ["trail"], colour: "#F0FEFF", period: 3, width: 60 } },
+};
+
+/** A showpiece or a live art (both drawn and animated here). */
+export const liveSpec = (id: string): Showpiece | undefined => V3_SHOWPIECES[id] ?? V3_LIVE_ARTS[id];
+
 /** The showpieces' pieces beside the base: its layers and its shine mask. */
 export const showpiecePieces = (id: string, base: string): string[] => {
-  const s = V3_SHOWPIECES[id];
+  const s = liveSpec(id);
   return s ? [...s.layers.map((l) => `${base}.${l}`), ...(s.shine ? [`${base}.shine`] : [])] : [];
 };
 
@@ -57,8 +82,11 @@ const ADD = "mix-blend-mode:screen;mix-blend-mode:plus-lighter";
 
 const pathOf = (pts: Pt[]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
 
+/** Run layers are cross-faded in turn (Aurora, Sunset): only the first is on at rest. */
+const cycles = (s: Showpiece) => s.key === "au" || s.motion === "cycle";
+
 export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
-  const s = V3_SHOWPIECES[id];
+  const s = liveSpec(id)!;
   const p = "{{p}}";
   const k = s.key;
   const shade = d.shade ?? 0.55;
@@ -84,13 +112,23 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
       ? `<mask id="${p}shm" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="112"><image href="${IMG(`${base}.shine`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image></mask>` +
         `<linearGradient id="${p}sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF6E0" stop-opacity="0"></stop><stop offset="0.5" stop-color="#FFF6E0" stop-opacity="0.7"></stop><stop offset="1" stop-color="#FFF6E0" stop-opacity="0"></stop></linearGradient>`
       : "") +
+    (s.run
+      ? s.run.layers.map((l) => `<mask id="${p}rm${l}" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="112"><image href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image></mask>`).join("") +
+        `<linearGradient id="${p}rw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${s.run.colour}" stop-opacity="0"></stop><stop offset="0.5" stop-color="${s.run.colour}" stop-opacity="1"></stop><stop offset="1" stop-color="${s.run.colour}" stop-opacity="0"></stop></linearGradient>`
+      : "") +
     // Isolated: the light layers add to the art alone, never to the card behind it.
     `</defs><g clip-path="url(#${p}c)" style="isolation:isolate">` +
     `<image href="${IMG(base)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>` +
     s.layers
-      .map((l, i) => `<image class="sp-${k}-${l}" style="${ADD}${k === "au" && i > 0 ? ";opacity:0" : ""}" href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>`)
+      .map((l, i) => `<image class="sp-${k}-${l}" style="${ADD}${cycles(s) && i > 0 ? ";opacity:0" : ""}" href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>`)
       .join("") +
     (pulses ? `<g class="sp-${k}-pulses" mask="url(#${p}tm)" style="${ADD}">${pulses}</g>` : "") +
+    // The current: a band of light crossing the card, seen only through each lit layer's own light.
+    (s.run
+      ? s.run.layers
+          .map((l, i) => `<g mask="url(#${p}rm${l})" style="${ADD}"><g class="sp-${k}-run" style="animation-delay:${(i * 0.7).toFixed(1)}s"><rect x="${-s.run!.width}" y="-20" width="${s.run!.width}" height="160" fill="url(#${p}rw)" transform="skewX(-14)"></rect></g></g>`)
+          .join("")
+      : "") +
     (s.shine ? `<g mask="url(#${p}shm)" style="${ADD}"><g class="sp-${k}-shine"><rect x="-70" y="-20" width="60" height="160" fill="url(#${p}sw)" transform="skewX(-22)"></rect></g></g>` : "") +
     `<rect width="300" height="112" fill="url(#${p}sh)"></rect>` +
     `<rect class="pc-strip-veil" width="300" height="112" fill="url(#${p}veil)"></rect>` +
@@ -106,7 +144,9 @@ const still = (on: string[], off: string[]) => {
 };
 
 export function v3ShowpieceCss(id: string): string {
-  const { key: k, layers, shine, pulse } = V3_SHOWPIECES[id];
+  const spec = liveSpec(id)!;
+  const { key: k, layers, shine, pulse, motion, run } = spec;
+  const period = spec.period ?? 6;
   const css: string[] = [];
   // Unscoped (the class names are the showpiece's own): the stage 6 cards (jzcard) carry this CSS without a .pcard.
   const sel = (l: string) => `.sp-${k}-${l}`;
@@ -134,6 +174,46 @@ export function v3ShowpieceCss(id: string): string {
       ...layers.map((l) => `${sel(l)}{animation:pc-sp-au-${l} 18s linear infinite}`),
     );
   }
+  if (motion === "flicker") {
+    // Each tube flickers on in turn (a stutter, then full), then hums.
+    css.push(
+      `@keyframes pc-sp-${k}-on{0%{opacity:0}6%{opacity:.85}10%{opacity:.08}18%{opacity:1}23%{opacity:.3}30%,100%{opacity:1}}`,
+      `@keyframes pc-sp-${k}-hum{0%,100%{opacity:1}45%{opacity:.86}71%{opacity:.97}72%{opacity:.62}73.5%{opacity:.96}}`,
+      ...layers.map((l, i) => `${sel(l)}{opacity:0;animation:pc-sp-${k}-on 1.4s linear ${(0.2 + i * 0.45).toFixed(2)}s both,pc-sp-${k}-hum ${(6.2 + i * 0.85).toFixed(2)}s ease-in-out ${(1.6 + i * 0.45).toFixed(2)}s infinite}`),
+    );
+  }
+  if (motion === "breathe") {
+    // The first layer breathes; the rest hold steady.
+    css.push(`@keyframes pc-sp-${k}-breathe{0%,100%{opacity:.7}50%{opacity:1}}`, `${sel(layers[0]!)}{animation:pc-sp-${k}-breathe ${period}s ease-in-out infinite}`);
+  }
+  if (motion === "beat") {
+    // A heartbeat, in time with the sweep crossing the peak (52 % of the way): lub, dub, rest.
+    css.push(
+      `@keyframes pc-sp-${k}-beat{0%,46%{opacity:.55}52%{opacity:1}57%{opacity:.7}62%{opacity:1}74%,100%{opacity:.55}}`,
+      ...layers.map((l) => `${sel(l)}{animation:pc-sp-${k}-beat ${period}s linear infinite}`),
+    );
+  }
+  if (motion === "cycle" && k !== "au") {
+    // Phases cross-faded in turn; at every moment they sum to one.
+    const n = layers.length;
+    const at = (j: number) => ((j * 100) / n).toFixed(3);
+    layers.forEach((l, i) => {
+      const frames =
+        i === 0
+          ? `0%,100%{opacity:1}${at(1)}%,${at(n - 1)}%{opacity:0}`
+          : `${i === 1 ? "0%" : `0%,${at(i - 1)}%`}{opacity:0}${at(i)}%{opacity:1}${i + 1 < n ? `${at(i + 1)}%,100%` : "100%"}{opacity:0}`;
+      css.push(`@keyframes pc-sp-${k}-${l}{${frames}}`, `${sel(l)}{animation:pc-sp-${k}-${l} ${period}s linear infinite}`);
+    });
+  }
+  if (run) {
+    const travel = 300 + 2 * run.width + 40;
+    css.push(
+      run.linear
+        ? `@keyframes pc-sp-${k}-sweep{0%{transform:translateX(0)}100%{transform:translateX(${travel}px)}}`
+        : `@keyframes pc-sp-${k}-sweep{0%{transform:translateX(0)}60%,100%{transform:translateX(${travel}px)}}`,
+      `.sp-${k}-run{animation:pc-sp-${k}-sweep ${run.period}s ${run.linear ? "linear" : "ease-in-out"} infinite}`,
+    );
+  }
   if (pulse) {
     css.push(
       `@keyframes pc-sp-${k}-run{0%{stroke-dashoffset:9}70%,100%{stroke-dashoffset:-100}}`,
@@ -146,9 +226,10 @@ export function v3ShowpieceCss(id: string): string {
       `.sp-${k}-shine{animation:pc-sp-${k}-shine ${k === "nc" ? 5.5 : 4.6}s ease-in-out 1.2s infinite}`,
     );
   }
-  const on = k === "au" ? [sel("a")] : layers.map(sel);
+  const on = cycles(spec) ? [sel(layers[0]!)] : layers.map(sel);
   const off = [
-    ...(k === "au" ? layers.slice(1).map(sel) : []),
+    ...(cycles(spec) ? layers.slice(1).map(sel) : []),
+    ...(run ? [`.sp-${k}-run`] : []),
     ...(pulse ? [`.sp-${k}-pulses`, `.sp-${k}-pulse path`] : []),
     ...(shine ? [`.sp-${k}-shine`] : []),
   ];

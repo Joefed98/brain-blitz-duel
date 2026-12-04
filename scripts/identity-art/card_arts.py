@@ -1170,8 +1170,11 @@ BUILDERS = {
 
 
 def showpieces():
+    import card_live
     import card_showpieces
 
+    # Step 2's live arts (card_live.py) render the same way as the showpieces.
+    card_showpieces.SHOWPIECES.update(card_live.LIVE_ARTS)
     return card_showpieces
 
 

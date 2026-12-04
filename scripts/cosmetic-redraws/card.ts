@@ -15,7 +15,7 @@ import { STRIP_CSS, v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
 import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
 import { V3_CARD_ARTS, V3_NAME_COLOURS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
-import { V3_SHOWPIECES, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
+import { liveSpec, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
@@ -254,8 +254,8 @@ export function buildCardPieces(): {
     const piece = v3ArtPiece(id);
     images.delete(id);
     images.add(piece);
-    if (V3_SHOWPIECES[id]) {
-      // A showpiece: its base, its light layers and its shine mask, animated (v3/showpieces.ts).
+    if (liveSpec(id)) {
+      // A showpiece or a live art: its base, its light layers and its masks, animated (v3/showpieces.ts).
       cardArts[id] = v3ShowpieceMarkup(id, d, piece);
       for (const extra of showpiecePieces(id, piece)) images.add(extra);
       css[id] = STRIP_CSS + v3ShowpieceCss(id);

@@ -45,8 +45,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   current running along them and a shine across the chip; Aurora's curtain drifts through three phases over a starlit
   lake and a pine shore. Still under Reduce Motion and Battery saver (every light on, Aurora on its first phase);
   showpiece-motion-check proves it on PlayerCard and the mini card. Clips: `bun scripts/shots/showpiece-clips.tsx`.
-- **Step 2, once Joe approves the showpieces' level:** the other card arts, the name colours and the frames redone to
-  the same standard (Galaxy as the reference).
+- **Step 2** (Joe approved the showpieces' level, 4 Dec 2026): the other card arts, the name colours and the frames
+  redone to the same standard (Galaxy as the reference), in batches, each stopping for Joe. The live arts are rendered
+  like the showpieces (`scripts/identity-art/card_live.py`, through `card_arts.py`) and animated by the same code
+  (`V3_LIVE_ARTS` in `v3/showpieces.ts`: flicker and hum, breathe, a heartbeat, cross-faded phases, and current running
+  through a layer's own light); live-art-motion-check proves them, still under Reduce Motion and Battery saver.
+  - Batch 1: Neon Wave (three neon waves over perforated gunmetal), Neon Pulse (a heartbeat over an oscilloscope's
+    graticule and machined rings, beating with the sweep), Sunset (a great sun in a calm sea under lit cloud bands,
+    a sailboat and gulls, its road shimmering), Grid Runner (a neon grid to a striped sun between neon-edged mountains
+    under stars, a light-cycle's ribbon streaking towards it). Clips and stills: `screenshots/stage12-a3-dec-2026/live-arts/`.
 
 ## A4 carries, in addition to its plan row
 
