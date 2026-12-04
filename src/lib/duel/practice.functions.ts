@@ -117,6 +117,13 @@ async function dealPractice(type: PuzzleType, unblockRow: unknown): Promise<{ pu
 }
 
 /** Generates one puzzle of the requested type with the same code rooms use. */
+/** This week's hill deal for a game (Stage 7 PR 6, hills.server.ts), dealt once and stored for every player. */
+async function weekHill(type: PuzzleType) {
+  const { adminDb } = await import("@/lib/data/db.server");
+  const { weekHillDeal } = await import("@/lib/leaderboards/hills.server");
+  return weekHillDeal(await adminDb(), type);
+}
+
 export const practiceGenerateFn = createServerFn({ method: "POST" })
   .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean }) => {
     const b = record(input);
@@ -132,17 +139,10 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const type = playableType(data.type);
     if (!(await practiceLimit("deal"))) throw new Error(PRACTICE_BUSY);
-    if (data.hill === true) {
-      if (await heldBack(type)) throw new Error(EARLY_ACCESS_HELD);
-      const { adminDb } = await import("@/lib/data/db.server");
-      const { weekHillDeal } = await import("@/lib/leaderboards/hills.server");
-      const { pub, priv, mark } = await weekHillDeal(await adminDb(), type);
-      return { puzzle: pub, sealed: await sealDeal(pub, priv, { __dealtAt: Date.now(), __hill: mark }) };
-    }
     const { generatePuzzle } = await import("./generate.server");
     const example = data.example === true;
     let unblockRow = null;
-    if (type === "unblock") {
+    if (type === "unblock" && data.hill !== true) {
       const { adminDb } = await import("@/lib/data/db.server");
       const supabaseAdmin = await adminDb();
       if (example) {
@@ -155,13 +155,16 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
         unblockRow = await drawUnblockRow(supabaseAdmin);
       }
     }
-    if (!example) {
+    if (!example || data.hill === true) {
       // Early access (Joulz Plus, wave 2 E2): a game marked for members is held back from everyone else until its day.
       if (await heldBack(type)) throw new Error(EARLY_ACCESS_HELD);
       // Slow types come from their precomputed bank; a fresh seed picks the board.
       // Practice offers every level the game has, all open from the start (src/lib/levels/modes.ts).
-      const { pub, priv } = await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null));
-      return { puzzle: pub, sealed: await sealDeal(pub, priv, { __dealtAt: Date.now() }) };
+      // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
+      const hill = data.hill === true ? await weekHill(type) : null;
+      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null)));
+      const tags = hill ? { __hill: hill.mark } : {};
+      return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, __dealtAt: Date.now() }) };
     }
     const { withSeededRandom } = await import("./random");
     const { INTRO_EXAMPLE_ID, INTRO_EXAMPLE_SEED, LIVE_INTRO_EXAMPLE_TYPES } = await import("./puzzleDemo");

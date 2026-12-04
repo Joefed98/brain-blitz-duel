@@ -2202,6 +2202,19 @@ outside the repo.
   3 when opened on you, the band's title only over the top view's podium; a hidden 1st "Hidden player", no card). The
   phone's board picker sheet scrolls (`.jz-sheet .lb-options`). leaderboards-around-ui-check section 7; screens
   `scripts/screens/leaderboards-s7-category.ts`.
+- **King of the Hill** (Stage 7 PR 6, 4 Dec 2026, `docs/leaderboards.md` "King of the Hill"; no gameplay, scoring,
+  stamp, rating or level change): one hill per live game with an Expert level, each UK week (Monday to Monday), weekly
+  only; accounts only; order highest score, then fastest finish, then earliest. Every player plays one shared hill deal
+  (`weekHillDeal`, `src/lib/leaderboards/hills.server.ts`: dealt once at Expert from `hillSeed`, stored in
+  `public.hill_deals`), asked for with `practiceGenerateFn({ type, hill: true })` and sealed with its hill mark
+  (`__hill`, `<game>@<week>`, inside the seal only). Practice's grading records a hill run from the play's stored row
+  (`public.hill_record_run`; `hillRule`: arcade games but the card games their best run, puzzles and card games the first
+  try only); guests, flagged runs, the intro example and runs after the week never count. Tiles show the king
+  (`HillKingPill`, one read `hillKingsFn`), the game page the hill (`HillPanel`, `hillBoardFn`: king's card, top 5 with
+  times, your best, the tie-break), the reveal what the run did (`HillRunLine`, in the Joules line's place; a guest whose run
+  would have taken it is offered Save your progress). Rows through `leaderboards.row_json` (under-18s hidden). Weeks
+  older than 8 purged (pg_cron `hills-purge`). Migration `20261204100000_hills.sql` (**not applied until merged**).
+  hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens `scripts/screens/leaderboards-s7-hills.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards

@@ -147,6 +147,48 @@ Each of the eleven category boards (`RATED_CATEGORIES`: Word … Strategy) is dr
 
 Checks: leaderboards-around-ui-check section 7; screens `scripts/screens/leaderboards-s7-category.ts`.
 
+## King of the Hill (Stage 7, PR 6, 4 Dec 2026)
+
+One hill per live game with an Expert level (83 today), each week: UK Monday 00:00 to the next Monday 00:00. Accounts
+only. Joe's order: the highest score, then the fastest finish, then whoever got there first.
+
+**The deal.** Every player plays the same hill deal that week. The server deals it once at Expert from the seed
+`hill:<game>:<week>` (`hillSeed`), stores both halves (`public.hill_deals`) and hands the phone the public half with the
+private half sealed, the hill mark (`<game>@<week>`) inside the seal (`practiceGenerateFn({ type, hill: true })`,
+`weekHillDeal` in `src/lib/leaderboards/hills.server.ts`). The mark can't be made or changed outside the seal; one
+written into the public half makes the deal unreadable.
+
+**What counts** (`hillRule`, `src/lib/leaderboards/hills.ts`):
+
+- Arcade games (not the card games): unlimited tries on the week's deal, your best run counts.
+- Puzzles and the card games: your first try on the week's deal counts (a second try would replay a known board).
+
+A run on the hill deal is recorded by Practice's grading from the play's stored row (`public.hill_record_run`: score,
+time used, level, flagged), never from anything the phone says. It still counts as an ordinary Expert Practice run for
+stars and bests. Never counted: a guest (told whether the run would have taken the hill, and nothing is stored), an
+account waiting for deletion, the intro example, a flagged run, another game or level, a run graded after its week.
+
+**Where it shows.**
+
+- The Games tab: each tile with a king this week shows it over the bottom of the art (one only, never "and others";
+  yours reads "You"; a hidden king "Hidden player"). One read for the whole tab (`hillKingsFn`).
+- A game's page, under Play: "King of the Hill", Expert, "This week's hill deal · ends in 3 d 4 h", the rule, the
+  king's card with "1st · 196 · 0:48", the top 5 with their times (Place, Player, Score, Time), your best when it's
+  outside the top 5, the tie-break written out once, and "Play this week's hill deal" (`hillBoardFn`).
+- A hill run's reveal, in the Joules line's place: "You're King of the Hill", "Counted for this week's hill · 3rd",
+  "Only your first try on this week's deal counts.", or for a guest whose run would have taken the hill "That beats
+  this week's king. Save your progress to claim the hill." with Save.
+- Play again replays the hill deal on arcade hills, and deals an ordinary round on puzzle and card hills.
+
+**Privacy and storage.** Rows go through `leaderboards.row_json`, so a player hidden on global boards stays "Hidden
+player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`
+(migration `20261204100000_hills.sql`): anon and authenticated reach nothing; the service role reads and writes only
+through the functions. A removed account takes its rows with it. `public.hill_purge()` (pg_cron `hills-purge`, daily)
+removes weeks older than 8.
+
+Checks: hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens
+`scripts/screens/leaderboards-s7-hills.ts`.
+
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)
 
 A player's card, avatar and frame show wherever they appear:
