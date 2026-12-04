@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
+import { GameMotif } from "@/design/components/GameMotif";
 import { GameIcon } from "@/components/app/GameIcon";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { LevelIntro } from "@/components/levels/LevelIntro";
@@ -93,6 +94,8 @@ export function GamePage({
             {name}
           </h1>
           <span className="gm-page-sub">
+            {/* Stage 12: the game's motif before its tag, 14 px inside the line. */}
+            <GameMotif type={type} size={14} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 4 }} />
             <span data-game-tag={tag.id}>{tag.label}</span>
             {" · "}
             <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)} seconds</span>

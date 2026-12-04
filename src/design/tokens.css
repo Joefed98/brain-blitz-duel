@@ -318,6 +318,20 @@
   --group-action: var(--category-arcade);
   --group-strategy: #8E80FF;
 
+  /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
+     --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
+
   /* ------------------------------------------------ player colours (PLAYER_COLOURS, playerLook.ts; never reorder) */
   --jz-player-0: #DFD855;
   --jz-player-1: #E3945F;
@@ -453,6 +467,18 @@
   --jz-stage-vignette: rgb(140 150 180 / 0.18);
   --jz-stage-glow: 0.3;
   --jz-stage-band: 0.1;
+  /* Game motifs on light pages (stage 12): the same hue, deep enough for 3.4 : 1 on --jz-bg and white. */
+  --jz-motif-word: #367DFF;
+  --jz-motif-number: #1B9552;
+  --jz-motif-speed: #E05900;
+  --jz-motif-attention: #F700B3;
+  --jz-motif-pattern: #A959FF;
+  --jz-motif-logic: #1F937F;
+  --jz-motif-retro: #08909F;
+  --jz-motif-action: #FF2929;
+  --jz-motif-sports: #349532;
+  --jz-motif-cards: #FF1A67;
+  --jz-motif-strategy: #7E6EFF;
 }
 /*
  * Game screens stay dark in every theme until step 4 restyles them (Joe, 14 Nov 2026): a game screen (PhoneShell's
@@ -464,6 +490,18 @@
   --screen-edge: #070709;
 }
 :root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) {
+  /* Game screens keep the bright motif colours (stage 12). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
   --jz-bg: #04060C;
   --jz-bg-raised: #090D1A;
   --jz-raised: #090D1A;
