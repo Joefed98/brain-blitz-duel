@@ -18,7 +18,11 @@
   Featured line) is proposed on both PRs, not applied.
 - **4 Dec 2026 (later):** Joe approved that fixture line; applied on #561 (82e9e6a1f) and merged into #565
   (b8c1e48ce). celebrations-check passes on both. "Daily Arcade" cut at 375×667 goes on the clean-up list.
-- **Next:** waiting for Joe. Nothing goes to the merge captain until he says so; then 10.1 and 10.2 go together.
+- **Live:** 10.1 and 10.2 merged to main.
+- **Also done (4 Dec 2026):** PR 10.3 (Games: moods, Game of the week, All by category), draft
+  https://github.com/Joefed98/brain-blitz-duel/pull/593, from main e281b0970. Its frames are at 375×667 and 390×844, dark
+  and light. Five check-line changes are proposed in the PR, not applied. It needs the full suite after approval.
+- **Next:** Joe reviews 10.3. 10.4 onwards one at a time, each after Joe's review.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
