@@ -2535,7 +2535,7 @@ export function wavefrontStdParts(state: WavState): BandParts {
   const score = wavStdScore(state);
   const charged = stdLivesCharged(lost, state.lives <= 0);
   return stdBandParts(
-    state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
+    state.oc ? WAVEFRONT_STD_OC : state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
     score,
     wavStdUnits(state),
     `${state.wavesCleared} waves · ${state.shapesDown} ships · ${state.armourHits} armour hits · gunship ${Math.min(state.bossDmg ?? 0, WAV_X_MID_HP)}/${WAV_X_MID_HP}${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`,
@@ -2805,6 +2805,8 @@ function wavefrontWideFor(level?: Level | null): ArcadeGame<WavState, ArcadeInpu
  * gunship's hit points) counts twice towards the core.
  */
 export const WAV_REV_OVERCHARGE = 17;
+/** wavRev 17's spec: wavRev 16's parts and lines, stamped 17 (the core counts the window's units twice, under its cap). */
+export const WAVEFRONT_STD_OC: StdSpec = { ...WAVEFRONT_STD_WIDE, rev: WAV_REV_OVERCHARGE };
 const wavefrontOverchargeByLevel = new Map<string, ArcadeGame<WavState, ArcadeInputEvent | null>>();
 function wavefrontOverchargeFor(level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
   const key = level ?? "normal";
