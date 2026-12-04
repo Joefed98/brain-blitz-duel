@@ -5,7 +5,7 @@
  *     (11.0); every step in order; the winner's name before 2nd's; rooms of two with no rows, podium step or 3rd, rooms
  *     of three with no rows; the versus screen's fade ending exactly at DUEL_START_MS (unchanged, 6.0 s); arrivals that
  *     settle 2 px; the close finish on the voice line's rule (1–5 apart, never level);
- *  2. nothing reads winnerRevealMs yet (PR 3 wires it): the server and the room still end the reveal on WINNER_REVEAL_MS;
+ *  2. the server and the room wait the scene's length (winnerRevealMsFor, PR 3); WINNER_REVEAL_MS stays the shortest;
  *  3. the kit draws: GoldRule a decorative hairline; CardArc stage 1's Arc, unchanged, struck once; CardSlot carrying
  *     its child, its arrival on the slot (never the card's insides), a blank slot with no name, avatar or colour and a
  *     label for screen readers (stage 6's MiniPlayerCard and its blank state), a card landing on a blank of exactly
@@ -84,7 +84,8 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
 /* 2. Not wired yet. */
 {
   const files = ["src/lib/duel/duel.functions.ts", "src/routes/duel.$code.tsx", "src/lib/fx/roomMoments.ts", "src/components/duel/WinnerReveal.tsx"];
-  check(files.every((f) => !read(f).includes("winnerRevealMs")), "nothing reads winnerRevealMs yet (PR 3 switches the server and the room to it)");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3 wires it: the server and the room wait the scene's length).
+  check(["src/lib/duel/duel.functions.ts", "src/routes/duel.$code.tsx"].every((f) => read(f).includes("winnerRevealMsFor(")), "the server and the room wait the scene's length (winnerRevealMsFor, PR 3)");
   check(/WINNER_REVEAL_MS = 6_300;/.test(read("src/lib/duel/startPresentation.ts")), "the server's winner reveal is still 6.3 s in PR 1");
 }
 
