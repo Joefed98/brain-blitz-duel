@@ -1,3 +1,4 @@
+import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -218,14 +219,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
 
+      // Stage 12 F4: every run's answer is fixed at its end (sent as the draft at once) and submitted once the RUN
+      // BANKED marquee has played (RETRO_PAYOFF_MS, after a crash's beat; display only).
       if (snakeGame.isOver(state.current) && !submitted.current) {
-        if (state.current.dead) {
-          if (deadAt.current === null) {
-            deadAt.current = time;
-          } else if (time - deadAt.current >= ARCADE_CRASH_FREEZE_MS) {
-            finish();
-          }
-        } else {
+        if (deadAt.current === null) {
+          deadAt.current = time;
+          draftRef.current?.(encode());
+        } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, RETRO_PAYOFF_MS)) {
           finish();
         }
       }

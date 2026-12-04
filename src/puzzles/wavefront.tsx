@@ -64,8 +64,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={wavCheckpoint}
       interval={WAV_CHECKPOINT_INTERVAL}
       encodeRun={encodeWavefrontRun}
-      // Stage 3 of the Retro overhaul: the boss's staged explosion plays out before the run is sent (display only).
-      endHoldMs={(state) => ((state as { bossKilled?: number }).bossKilled ? RETRO_PAYOFF_MS : 0)}
+      // Stage 3 of the Retro overhaul: the boss's staged explosion plays out before the run is sent; stage 12 F4: every
+      // other end holds for the RUN BANKED marquee (display only).
+      endHoldMs={() => RETRO_PAYOFF_MS}
       pointer={(kind, x, y) => {
         if (kind === "down" && y < wavDragZoneTop(worldH)) return null;
         // wavRev 14: the touch starts the charged shot's hold and the lift ends it (a lift after 1 s fires the blast).

@@ -1,3 +1,4 @@
+import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
 import { beatAmbient, beatFill } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -173,6 +174,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       { count: (s) => Math.trunc((s.maxStreak ?? 0) / 10), sound: "ding", volume: 0.6 },
     ]);
 
+    let endedAt: number | null = null;
     const finish = () => {
       if (submitted.current) return;
       submitted.current = true;
@@ -245,7 +247,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
 
-      if (beatGame.isOver(state.current) && !submitted.current) finish();
+      // Stage 12 F4: the run's answer is fixed at the chart's end (sent as the draft at once) and submitted once its
+      // finish has played (the RUN BANKED marquee, or FULL COMBO!; RETRO_PAYOFF_MS; display only).
+      if (beatGame.isOver(state.current) && !submitted.current) {
+        if (endedAt === null) {
+          endedAt = time;
+          draftRef.current?.(encode());
+        } else if (time - endedAt >= RETRO_PAYOFF_MS) finish();
+      }
       frameTiming.end();
     };
 

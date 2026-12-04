@@ -13,7 +13,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { fxFlash, fxSparks, fxStreak, retroFx } from "./retroFx.renderer";
+import { fxFlash, fxSparks, fxStreak, retroEndAge, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { bfNearTop } from "./retroMoments";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -274,7 +274,54 @@ export const BLOCKFALL_FX: ArcadeFxSpec<BfState> = {
 
 export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
-  withRetroTextFloor(BF_WORLD_W, BF_WORLD_H, () => arcadeFx(ctx, BLOCKFALL_FX, state, () => drawBlockfallWorld(ctx, state, size, view), size));
+  withRetroTextFloor(BF_WORLD_W, BF_WORLD_H, () =>
+    arcadeFx(ctx, BLOCKFALL_FX, state, () => {
+      drawBlockfallWorld(ctx, state, size, view);
+      drawBlockfallFinish(ctx, state, size);
+    }, size),
+  );
+}
+
+/**
+ * Stage 12 F4: every run's finish (display only). At the run's end (the buzzer or a top-out) a light sweeps down the
+ * well as the stack locks, then the Retro marquee counts the lines cleared and the pieces placed (the tally
+ * `blockfall.linesCount` already plays, now drawn).
+ */
+function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize): void {
+  const age = retroEndAge(ctx, "blockfall-lock", state.ended !== 0, state.tick);
+  if (age === null) return;
+  const W = BF_WORLD_W;
+  const H = BF_WORLD_H;
+  const L = bfLayout(state.rev);
+  ctx.save();
+  ctx.scale(size.width / W, size.height / H);
+  // (From 30 ms, so a still picture of the ended run, drawn once, shows no sweep.)
+  const sweep = (age - 30) / 450;
+  if (!reducedMotion() && sweep > 0 && sweep < 1) {
+    const y = L.by + L.bh * sweep;
+    const g = ctx.createLinearGradient(0, y - 40, 0, y + 6);
+    g.addColorStop(0, "rgba(160,236,248,0)");
+    g.addColorStop(1, "rgba(220,250,255,0.55)");
+    ctx.fillStyle = g;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillRect(L.bx, Math.max(L.by, y - 40), L.bw, Math.min(46, y - L.by + 6));
+    ctx.globalCompositeOperation = "source-over";
+  }
+  retroRunBanked(
+    ctx,
+    ctx,
+    "blockfall",
+    true,
+    state.tick,
+    W,
+    H,
+    [
+      { label: "LINES", value: state.lines },
+      { label: "PIECES", value: state.pieces },
+    ],
+    { accent: "#36E2F5", y: L.by + L.bh * 0.42, delayMs: state.ended === 2 ? 350 : 250 },
+  );
+  ctx.restore();
 }
 
 function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {

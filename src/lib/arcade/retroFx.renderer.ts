@@ -336,3 +336,159 @@ export function retroPayoffBanner(ctx: CanvasRenderingContext2D, width: number, 
   }
   ctx.restore();
 }
+
+/** One count on the every-run marquee: a label and the run's own number (counted up), or a fixed value. */
+export interface RetroMarqueeStat {
+  label: string;
+  value: number;
+  /** Written after the number ("/ 81", "%"). */
+  suffix?: string;
+}
+
+/** The every-run finish's look: its accent (the game's neon) and where its band sits. */
+export interface RetroMarqueeLook {
+  /** The marquee's neon: edges, bulbs, title. */
+  accent: string;
+  /** The band's centre (world px); default the middle of the world. */
+  y?: number;
+  /** Dim the world behind it (0…1, default 0.55). */
+  dim?: number;
+}
+
+const MARQUEE_INK = "#0B0618";
+const BULB_STEP_MS = 90;
+
+/**
+ * Stage 12 F4 (4 Dec 2026, Joe's art direction: every run gets a designed finish, bold colour, glow and motion): the
+ * Retro family's every-run finish, a neon marquee drawn over the stopped world while the stage holds the submit
+ * (RETRO_PAYOFF_MS, `retroEndAge`). The world dims, a band of ink with neon edges and chasing bulbs opens from the
+ * middle, the title stamps in with a glow, and each count rises in turn with the run's own numbers. Never "game over":
+ * the title names what was banked. Reduced motion: the finished marquee, still. Display only.
+ */
+export function retroMarquee(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  title: string,
+  stats: readonly RetroMarqueeStat[],
+  age: number,
+  look: RetroMarqueeLook,
+): void {
+  const still = reducedMotion();
+  const t = still ? RETRO_PAYOFF_MS : Math.max(0, age);
+  const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
+  const floor = retroTextFloor();
+  const titlePx = Math.max(floor + 4, Math.min(30, Math.floor((width - 40) / (title.length * 1.05))));
+  const statPx = floor + 3;
+  const rows = stats.length;
+  const bandH = titlePx + 30 + rows * (statPx + 12);
+  const cy = look.y ?? height / 2;
+  const top = Math.round(cy - bandH / 2);
+  const open = ease(t / 220);
+  const halfW = Math.round(((width - 16) / 2) * open);
+  const left = Math.round(width / 2 - halfW);
+  const w = halfW * 2;
+
+  ctx.save();
+  // The world dims behind it.
+  ctx.fillStyle = `rgba(4,2,12,${((look.dim ?? 0.55) * ease(t / 300)).toFixed(3)})`;
+  ctx.fillRect(0, 0, width, height);
+
+  if (w > 4) {
+    // The band: ink, then a faint accent wash rising from its floor.
+    ctx.fillStyle = MARQUEE_INK;
+    ctx.globalAlpha = 0.92;
+    ctx.fillRect(left, top, w, bandH);
+    const wash = ctx.createLinearGradient(0, top, 0, top + bandH);
+    wash.addColorStop(0, "rgba(0,0,0,0)");
+    wash.addColorStop(1, look.accent);
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = wash;
+    ctx.fillRect(left, top, w, bandH);
+
+    // Neon edges with a glow.
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = look.accent;
+    ctx.shadowBlur = arcadeReducedEffects() ? 0 : 14;
+    ctx.fillStyle = look.accent;
+    ctx.fillRect(left, top, w, 3);
+    ctx.fillRect(left, top + bandH - 3, w, 3);
+    ctx.shadowBlur = 0;
+
+    // Chasing marquee bulbs along both edges (every third lit, stepping; still under reduced motion).
+    const step = still ? 0 : Math.floor(t / BULB_STEP_MS);
+    for (let x = left + 6, i = 0; x < left + w - 4; x += 10, i++) {
+      const lit = (i + step) % 3 === 0;
+      ctx.fillStyle = lit ? "#FFFFFF" : look.accent;
+      ctx.globalAlpha = lit ? 1 : 0.45;
+      ctx.fillRect(x, top - 5, 3, 3);
+      ctx.fillRect(x, top + bandH + 2, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // The title stamps in (a little large, settling) with a glow.
+  const titleAge = t - 160;
+  if (titleAge > 0) {
+    const pop = still ? 1 : 1 + 0.35 * (1 - ease(titleAge / 200));
+    const ty = top + 14 + titlePx / 2;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, titleAge / 120);
+    ctx.translate(width / 2, ty);
+    ctx.scale(pop, pop);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]] as const) retroText(ctx, title, dx, dy - titlePx / 2, titlePx, MARQUEE_INK, "center");
+    retroText(ctx, title, 0, -titlePx / 2, titlePx, look.accent, "center", arcadeReducedEffects() ? 0 : 8);
+    ctx.restore();
+    // A light sweep across the title once.
+    const sweep = (titleAge - 200) / 500;
+    if (!still && sweep > 0 && sweep < 1) {
+      const sx = left + w * sweep;
+      const g = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.55)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillRect(sx - 30, top + 8, 60, titlePx + 12);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  // The counts, each rising in turn from the run's own numbers.
+  stats.forEach((s, i) => {
+    const sAge = t - 360 - i * 180;
+    if (sAge <= 0) return;
+    const y = top + titlePx + 26 + i * (statPx + 12);
+    const v = still ? s.value : Math.round(s.value * ease(sAge / 650));
+    const value = `${v}${s.suffix ?? ""}`;
+    ctx.globalAlpha = Math.min(1, sAge / 120);
+    retroText(ctx, s.label, width / 2 - 8, y, statPx, "#C9C2E6", "right");
+    retroText(ctx, value, width / 2 + 8, y, statPx, "#FFFFFF", "left", arcadeReducedEffects() ? 0 : 4);
+  });
+  ctx.restore();
+}
+
+/** The every-run finish's title (the Retro family's template; never "game over"). */
+export const RETRO_RUN_BANKED = "RUN BANKED";
+
+/**
+ * Draws the every-run marquee once the run has ended (`ended`), on the payoff clock (`retroEndAge`, keyed by `key` and
+ * `game`), `delayMs` after the end so the game's own end moment (a crash flash, the last note) reads first. Answers
+ * whether it drew. Stage 12 F4; display only.
+ */
+export function retroRunBanked(
+  ctx: CanvasRenderingContext2D,
+  key: object,
+  game: string,
+  ended: boolean,
+  tick: number,
+  width: number,
+  height: number,
+  stats: readonly RetroMarqueeStat[],
+  look: RetroMarqueeLook & { title?: string; delayMs?: number },
+): boolean {
+  const age = retroEndAge(key, `${game}-banked`, ended, tick);
+  if (age === null) return false;
+  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, age - (look.delayMs ?? 0), look);
+  return true;
+}

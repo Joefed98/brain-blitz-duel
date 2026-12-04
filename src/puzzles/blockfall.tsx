@@ -1,3 +1,4 @@
+import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
 import { useMemo, useRef } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -171,6 +172,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={bfCheckpoint}
       interval={BF_CHECKPOINT_INTERVAL}
       encodeRun={encodeBlockfallRun}
+      // Stage 12 F4: every run holds for its finish (the lock sweep and the RUN BANKED marquee; the answer is fixed and
+      // sent first; display only).
+      endHoldMs={() => RETRO_PAYOFF_MS}
       discrete
       inputKind={BF_INPUT_MOVE}
       pointer={pointer}

@@ -804,34 +804,74 @@ function drawWorld(ctx: Ctx, s: Pin4State, key: Ctx): void {
   // payoff, on the presentation clock while the stage holds the submit; display only).
   const over = s.tick >= pinRunTicksOf(s) || s.lost >= pinBallsOf(s);
   const rollAge = retroEndAge(key, "pinball-roll", over, s.tick);
-  if (rollAge !== null) drawCounterRoll(ctx, s.points, rollAge);
+  if (rollAge !== null) {
+    drawCounterRoll(ctx, s.points, rollAge);
+    // Over the dimmed table (the same line drawn above it, under the counter).
+    if (s.lost >= pinBallsOf(s) && s.tick < pinRunTicksOf(s)) retroText(ctx, "RUN BANKED", P4_WORLD_W / 2 - 12, 420 + S, 16, "#FFD24A", "center", 6);
+  }
 }
 
-/** The mechanical counter: the total's digits each spinning up through 0–9 and settling left to right. */
+/**
+ * The mechanical counter: the total's digits each spinning up through 0–9 and settling left to right. Stage 12 F4
+ * (4 Dec 2026): drawn as the backbox's marquee, half again as large (40 × 58 digits), over a dimmed table, in a neon
+ * gold frame with a glow and chasing bulbs; each digit flashes as it lands. Display only.
+ */
 function drawCounterRoll(ctx: Ctx, points: number, age: number): void {
   const digits = String(Math.max(0, Math.round(points))).padStart(6, "0");
-  const w = 26;
-  const h = 36;
-  const x0 = P4_WORLD_W / 2 - 12 - (digits.length * w) / 2;
-  const y0 = 300 + S;
+  const w = 40;
+  const h = 58;
+  const cx = P4_WORLD_W / 2 - 12;
+  const x0 = cx - (digits.length * w) / 2;
+  const y0 = 296 + S;
+  const still = reducedMotion();
+  const t = still ? 10_000 : age;
+  const fade = Math.min(1, t / 200);
+  const glowOn = !arcadeReducedEffects();
   ctx.save();
-  ctx.globalAlpha = Math.min(1, age / 200);
-  ctx.fillStyle = "rgba(10,4,24,0.86)";
-  ctx.fillRect(x0 - 10, y0 - 34, digits.length * w + 20, h + 46);
+  // The table dims behind the backbox.
+  ctx.fillStyle = `rgba(6,2,16,${(0.5 * fade).toFixed(3)})`;
+  ctx.fillRect(0, 0, P4_WORLD_W, P4_WORLD_H);
+  ctx.globalAlpha = fade;
+  const px0 = x0 - 16;
+  const py0 = y0 - 46;
+  const pw = digits.length * w + 32;
+  const ph = h + 66;
+  ctx.fillStyle = "rgba(10,4,24,0.94)";
+  ctx.fillRect(px0, py0, pw, ph);
+  ctx.shadowColor = LOCK_GOLD;
+  ctx.shadowBlur = glowOn ? 16 : 0;
   ctx.strokeStyle = LOCK_GOLD;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x0 - 10, y0 - 34, digits.length * w + 20, h + 46);
-  retroText(ctx, "TABLE TOTAL", P4_WORLD_W / 2 - 12, y0 - 26, retroTextFloor(), LOCK_GOLD, "center");
+  ctx.lineWidth = 3;
+  ctx.strokeRect(px0, py0, pw, ph);
+  ctx.shadowBlur = 0;
+  // Chasing bulbs round the frame (every third lit, stepping; still under reduced motion).
+  const step = still ? 0 : Math.floor(t / 90);
+  let k = 0;
+  const bulb = (x: number, y: number) => {
+    const lit = (k++ + step) % 3 === 0;
+    ctx.fillStyle = lit ? "#FFFFFF" : LOCK_GOLD;
+    ctx.globalAlpha = fade * (lit ? 1 : 0.45);
+    ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  };
+  for (let x = px0 + 8; x < px0 + pw - 4; x += 12) { bulb(x, py0 - 6); bulb(x, py0 + ph + 6); }
+  for (let y = py0 + 8; y < py0 + ph - 4; y += 12) { bulb(px0 - 6, y); bulb(px0 + pw + 6, y); }
+  ctx.globalAlpha = fade;
+  retroText(ctx, "TABLE TOTAL", cx, py0 + 12, retroTextFloor() + 5, LOCK_GOLD, "center", glowOn ? 6 : 0);
   for (let i = 0; i < digits.length; i++) {
     const settle = 300 + i * 160;
     const final = Number(digits[i]);
-    const spinning = age < settle;
-    const shown = spinning ? Math.floor(age / 45 + i * 3) % 10 : final;
+    const spinning = t < settle;
+    const shown = spinning ? Math.floor(t / 45 + i * 3) % 10 : final;
+    const landed = t - settle;
     ctx.fillStyle = "#1C1030";
-    ctx.fillRect(x0 + i * w + 2, y0, w - 4, h);
+    ctx.fillRect(x0 + i * w + 3, y0, w - 6, h);
     ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.fillRect(x0 + i * w + 2, y0, w - 4, 4);
-    retroText(ctx, String(shown), x0 + i * w + w / 2, y0 + 8, 20, spinning ? "rgba(255,255,255,0.6)" : "#FFFFFF", "center");
+    ctx.fillRect(x0 + i * w + 3, y0, w - 6, 6);
+    if (!spinning && landed < 220 && !still) {
+      ctx.fillStyle = `rgba(255,216,74,${(0.5 * (1 - landed / 220)).toFixed(3)})`;
+      ctx.fillRect(x0 + i * w + 3, y0, w - 6, h);
+    }
+    retroText(ctx, String(shown), x0 + i * w + w / 2, y0 + 12, 30, spinning ? "rgba(255,255,255,0.6)" : "#FFFFFF", "center", !spinning && glowOn ? 4 : 0);
   }
   ctx.restore();
 }

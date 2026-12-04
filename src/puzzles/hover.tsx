@@ -217,9 +217,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
       if (hoverGame.isOver(state.current) && !submitted.current) {
         if (state.current.crashed) {
+          // Stage 12 F4: a crash's answer is fixed now (sent as the draft at once) and submitted once the crash beat and
+          // the RUN BANKED marquee have played (RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
-          } else if (time - crashedAt.current >= HOVER_CRASH_FREEZE_MS) {
+            draftRef.current?.(encode());
+          } else if (time - crashedAt.current >= Math.max(HOVER_CRASH_FREEZE_MS, RETRO_PAYOFF_MS)) {
             finish();
           }
         } else {

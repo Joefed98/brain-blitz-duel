@@ -249,7 +249,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           endedAt = time;
           if (!submitted.current) draftRef.current?.(encode());
         }
-        if (time - endedAt >= (state.current.cleared ? RETRO_PAYOFF_MS : 0)) finish();
+        // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).
+        if (time - endedAt >= RETRO_PAYOFF_MS) finish();
       }
       frameTiming.end();
     };

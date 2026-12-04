@@ -1,3 +1,4 @@
+import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal } from "@/lib/desktop";
 import { useFissionThumb } from "@/lib/arcade/fissionThumb";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -126,6 +127,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={burstCheckpoint}
       interval={BURST_CHECKPOINT_INTERVAL}
       encodeRun={encodeBurstRun}
+      // Stage 12 F4: every run holds for its finish (FLAWLESS! on a complete run, the RUN BANKED marquee otherwise; the
+      // answer is fixed and sent first; display only).
+      endHoldMs={() => RETRO_PAYOFF_MS}
       tickInput={tickInput}
       pointer={(kind, x) => {
         // One thumb (fissionThumb.ts): touching fires and heads for the thumb's x; dragging follows; lifting stops.
