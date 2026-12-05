@@ -14,6 +14,7 @@ import { avatarKey, avatarMarkup, celebrationScene, ensureCosmeticStyles } from 
 import { CELEBRATIONS } from "@/design/identity/liveArt";
 import type { PublicCosmetics } from "@/lib/cosmetics/types";
 import { ordinal } from "@/lib/duel/ordinal";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** How long a celebration plays before it rests on its still. */
 export const CELEBRATION_PLAY_MS = 3000;
@@ -53,7 +54,9 @@ function Scene({ item, place, name, cosmetics }: { item: string; place: number; 
   return (
     <figure className="jz-celebration" data-celebration={item}>
       <span className="jz-celebration-art" dangerouslySetInnerHTML={html} />
-      <figcaption className="jz-celebration-name">{name}</figcaption>
+      <figcaption className="jz-celebration-name">
+        <FitName text={name} min={11} twoLineMin={11} />
+      </figcaption>
     </figure>
   );
 }

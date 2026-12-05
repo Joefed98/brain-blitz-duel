@@ -159,7 +159,7 @@ export function RoomPanel({
                 <span className="dk-rp-place">{status === "waiting" ? "" : row.position}</span>
                 {/* One identity everywhere (13 Nov 2026): the shared nameplate strip; a tap opens the full card. */}
                 <span className="dk-rp-name-wrap">
-                  <RoomPlayerName slot={row.slot} name={row.name || "Player"} look={looks.get(row.slot)} />
+                  <RoomPlayerName slot={row.slot} name={row.name || "Player"} look={looks.get(row.slot)} you={row.slot === mySlot} />
                   {word ? <span className="dk-rp-status">{word}</span> : null}
                 </span>
                 {status === "waiting" ? null : <span className="dk-rp-score">{row.total}</span>}
