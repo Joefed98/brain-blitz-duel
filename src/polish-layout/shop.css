@@ -100,13 +100,10 @@
 .shop-hero-title {
   max-width: 100%;
   margin: 0;
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-title);
   line-height: var(--jz-line-title);
   font-weight: var(--jz-weight-bold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .shop-hero-line {
   margin: 0 0 var(--jz-space-4);
@@ -192,25 +189,19 @@
 }
 .shop-tile-name {
   margin: 0;
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-body);
   line-height: var(--jz-line-body);
   font-weight: var(--jz-weight-bold);
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .shop-tile-meta {
   margin: 0 0 var(--jz-space-8);
-  overflow: hidden;
   color: var(--jz-text-3);
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .shop-rarity-word {
   color: var(--jz-rarity-epic);
@@ -440,22 +431,16 @@
   gap: 2px;
 }
 .shop-bundle-row-name {
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-body);
   line-height: var(--jz-line-body);
   font-weight: var(--jz-weight-bold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .shop-bundle-row-kind {
-  overflow: hidden;
   color: var(--jz-text-3);
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .shop-bundle-row .shop-owned {
   min-height: 44px;

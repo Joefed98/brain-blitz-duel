@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import type { CSSProperties } from "react";
 
 import { LiveTag } from "@/design/components";
@@ -101,12 +102,15 @@ export function ReplayBroadcast({
     <div data-replay-broadcast={phase} className="replay-broadcast" style={style} aria-hidden="true">
       <span className="replay-broadcast-row">
         <LiveTag kind="replay" className="shrink-0" />
-        <span data-replay-line className="replay-broadcast-line">
+        {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): the caption and the game shrink to 10 px, then take two lines. */}
+        <FitText min={10} data-replay-line="" className="replay-broadcast-line">
           {phase === "slow" ? "Deciding move" : phase === "end" ? "Final score" : `${name}’s run`}
-        </span>
+        </FitText>
         {phase === "slow" ? <span data-replay-slow className="replay-broadcast-slow">½×</span> : null}
         <span data-replay-bug className="replay-broadcast-bug">
-          <span className="replay-broadcast-game">{game}</span>
+          <FitText min={10} className="replay-broadcast-game">
+            {game}
+          </FitText>
           {phase === "end" ? <span className="replay-broadcast-score">{score}</span> : null}
         </span>
       </span>

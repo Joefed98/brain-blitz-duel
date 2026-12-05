@@ -38,11 +38,8 @@
   flex-direction: column;
 }
 .rt-mh-name {
-  overflow: hidden;
   font: var(--jz-type-body);
   color: var(--jz-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .rt-mh-sub {
   font: var(--jz-type-caption);
