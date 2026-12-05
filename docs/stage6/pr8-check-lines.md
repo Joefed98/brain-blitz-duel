@@ -288,9 +288,9 @@ index 27ec8cfb8..edd927eb5 100644
    check(!/tournamentsBackend\(\)\.then\(\(b\) => b\?\.(publicCard|cardBadges)|getPublicCard|cardBadgesFn/.test(screen), "the rows fetch nothing: their plates come with the board (one call per page)");
 ```
 
-## Pending: the Friends rows on the card band (Joe, 5 Dec 2026)
+## The Friends rows on the card band (Joe, 5 Dec 2026)
 
-Joe asked for the Friends rows to draw the card band, not the ringed disc. That changes three of the lines approved above. **These three replacements are not committed** (friends-ui-check fails 3 on the branch until they are). Applied, run and reverted: 60 passed, 0 failed. The band now also carries `data-avatar` and `data-avatar-colour`, as the disc and full card do, so the row line can still check the avatar, and it now checks the card art too.
+Joe asked for the Friends rows to draw the card band, not the ringed disc. That changes three of the lines approved above. **Approved by Joe on 5 Dec 2026 exactly as below and committed**; friends-ui-check passed 10 of 10 runs. Applied, run and reverted: 60 passed, 0 failed. The band now also carries `data-avatar` and `data-avatar-colour`, as the disc and full card do, so the row line can still check the avatar, and it now checks the card art too.
 
 ```diff
 diff --git a/scripts/friends-ui-check.tsx b/scripts/friends-ui-check.tsx
@@ -301,7 +301,7 @@ index fa51e24b5..45c35feff 100644
    await settle(60);
 -  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
 -  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='disc']`);
-+  // Changed with Joe's approval, <date> (stage 6 PR 8: friends' rows draw the card art band, Joe's rule of 5 Dec 2026).
++  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends' rows draw the card art band, Joe's rule of 5 Dec 2026).
 +  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='band']`);
    check(
 -    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",

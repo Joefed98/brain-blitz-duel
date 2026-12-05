@@ -340,14 +340,14 @@ const ACCOUNT = {
   calls.length = 0;
   const list = await mount(() => React.createElement(screens.FriendsList, { onBack: () => {}, onOpen: () => {}, onAdd: () => {} }));
   await settle(60);
-  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
-  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='disc']`);
+  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends' rows draw the card art band, Joe's rule of 5 Dec 2026).
+  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='band']`);
   check(
-    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",
-    "a friend's row draws their ringed avatar: frame metal, avatar and colour",
+    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-card-art") === "card-art.bolt-stripes" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",
+    "a friend's row draws their card band: frame metal, card art, avatar and colour",
   );
-  check(!!priya?.querySelector("[data-card-avatar] .jzcard-av svg"), "the disc draws the avatar inside the frame's ring");
-  check($(`[data-friend-request] [data-card-size='disc']`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's ringed avatar");
+  check(!!priya?.querySelector("[data-card-window] .jzcard-art") && !!priya.querySelector("[data-card-avatar] .jzcard-av svg") && priya.querySelector("[data-card-name]")?.textContent === "Priya", "the band draws the card art edge to edge, the avatar in the frame's ring and the name along the bottom");
+  check($(`[data-friend-request] [data-card-size='band']`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's card band");
   check(!$(`[data-friend='${uid(4)}'] [data-card-size]`) && !!$(`[data-friend='${uid(4)}'] .fr-badge`), "a friend whose card couldn't be read keeps their colour and initial");
   check(calls.filter((c) => c.fn === "overview").length === 1 && !calls.some((c) => c.fn === "profile"), "the list asks once (the cards come with it), never once a friend");
   check(!$("[data-friends-section='blocked'] [data-card-size]"), "blocked players show no card");
