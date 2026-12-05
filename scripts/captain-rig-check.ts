@@ -132,6 +132,7 @@ for (const c of cels) {
   const piece = c.out!.replace(/^public/, "").replace(/\.webp$/, "");
   check(svg.includes(`href="${piece}.webp"`), `${id}: draws its rig render (${piece})`);
   check(svg.includes("{{place}}"), `${id}: draws the winner's place`);
+  check(svg.includes("{{avatar}}") && svg.indexOf("{{avatar}}") > svg.indexOf(`href="${piece}.webp"`) && svg.indexOf("{{avatar}}") < svg.indexOf("{{place}}"), `${id}: draws the winner's own avatar on the render (Joe, 4 Dec 2026)`);
   check(!/mote|sparkle|glitter|confetti|twinkle/i.test(svg.replace(/href="[^"]+"/g, "")), `${id}: no dust, motes, sparkle or confetti in its markup`);
   for (const cls of new Set([...svg.matchAll(/class="(rd3-[\w-]+)"/g)].map((m) => m[1]!))) {
     check(new RegExp(`prefers-reduced-motion[^\\n]*\\.${cls}\\{animation:none`).test(css), `${id}: .${cls} stops under prefers-reduced-motion`);
