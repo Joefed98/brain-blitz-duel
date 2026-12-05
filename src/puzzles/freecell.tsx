@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { FC_CHECKPOINT_INTERVAL, FC_INPUT_MOVE, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, fcCardsFor, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
@@ -124,6 +125,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={FC_WORLD_W}
       worldH={FC_WORLD_H}
       game={game}
+      endHoldMs={(state: FcState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : 0)}
       sounds={freecellSounds}
       checkpoint={fcCheckpoint}
       interval={FC_CHECKPOINT_INTERVAL}

@@ -362,6 +362,8 @@ function drawPyramidFx(ctx: CanvasRenderingContext2D, fx: FxTimeline, L: PyLayou
 
 /** The dead-end note between the piles (display only), two short lines, or null. */
 export function pyDeadEndLines(state: PyState): readonly [string, string] | null {
+  // At the buzzer (4 Dec 2026, the arcade finishes audit): the run's count, not a dead-end note held to the end.
+  if (state.ended === 2) return [`${state.removed} / ${pyCardsOf(state)}`, "REMOVED"];
   const d = pyDeadEnd(state);
   return d === "wait" ? ["NO MOVES", "UNDO OR RESET"] : d === "over" ? ["NO MOVES", "LEFT"] : null;
 }

@@ -26,6 +26,14 @@ export function arcadeMsRemaining(runMs: number): number {
   return Math.max(0, runMs - tick * TICK_MS);
 }
 
+/**
+ * The run ended with time still on its clock (a crash, a clear, a finished course): more than a quarter of a second of
+ * `runMs` left at the last report of the end. The timer shows 0 but says no "Time's up" (TimerBar's `endedEarly`).
+ */
+export function arcadeEndedEarly(runMs: number): boolean {
+  return ended && runMs - tick * TICK_MS > 250;
+}
+
 /** The live loop's last report says its run is over (lib/battery.ts parks its frames). */
 export function arcadeClockEnded(): boolean {
   return ended;
