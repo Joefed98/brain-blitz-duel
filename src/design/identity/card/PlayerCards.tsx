@@ -207,10 +207,24 @@ function accessibleName(player: CardPlayer): string {
 
 /* ---------------------------------------------------------------- the full card */
 
-export function FullCard({ player, width = 300, className }: { player: CardPlayer; width?: number; className?: string }) {
+export function FullCard({ player, width = 300, blank = false, className }: { player: CardPlayer; width?: number; /** Stage 8's blank card, full size (stage 6 PR 9): no name, avatar or player colour. */ blank?: boolean; className?: string }) {
   const { prefix, known, avatarHtml, tone } = useCardBits(player, "pf");
   const u = width / FULL_W;
   const style = useMemo(() => ({ ["--jzcard-u" as string]: `${u}px`, ["--pc-u" as string]: `${u}px`, width: `${width}px`, height: `${(FULL_H * u).toFixed(2)}px` }), [u, width]);
+  if (blank) {
+    return (
+      <div className={`jzcard jzcard-full${className ? ` ${className}` : ""}`} style={style} data-tone="neutral" data-card-size="full" data-card-blank="" role="img" aria-label="Player card, not yet revealed" data-skin-off="">
+        <span className="jzcard-base jzcard-plain-edge" />
+        <span className="jzcard-full-avatar">
+          <span className="jzcard-blank-socket jzcard-full-socket" />
+        </span>
+        <span className="jzcard-line jzcard-full-blank">
+          <span className="jzcard-blank-bar" />
+          <span className="jzcard-blank-bar" data-short="" />
+        </span>
+      </div>
+    );
+  }
   const founder = playerNumberLabel(player.playerNumber ?? 0);
   const plain = player.kind !== "card";
   const I = FULL_WINDOW_INSET;
@@ -247,8 +261,10 @@ export function FullCard({ player, width = 300, className }: { player: CardPlaye
           <Ring html={avatarHtml} size="calc(118 * var(--jzcard-u))" />
         )}
       </span>
-      <span className="jzcard-line jzcard-full-name">
-        {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} />}
+      {/* The line is the room the name is fitted to (stage 6 PR 9: a name measuring its own shrink-to-fit box never fitted
+          and always drew at 12 px). */}
+      <span className="jzcard-line jzcard-full-name" data-fit-room="">
+        {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} roomOf="marked" className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} roomOf="marked" />}
       </span>
       {player.kind === "hidden" ? (
         <span className="jzcard-line jzcard-full-title" data-card-title="">This player’s card is private</span>

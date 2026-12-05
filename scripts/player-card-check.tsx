@@ -15,7 +15,7 @@
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, cropFor, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
+import { CardInBox, cardForBox, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, cropFor, refSize, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
 import { CARD_ART_FOCUS } from "../src/design/identity/card/cardArtFocus.data";
 import { FRAME_WINDOWS } from "../src/design/identity/card/frameWindows.data";
 import { FULL_H, FULL_W, FULL_WINDOW_INSET, MINI_H, MINI_W } from "../src/design/identity/card/rules";
@@ -153,6 +153,50 @@ check(Object.values(CARD_ART_FOCUS).filter((f) => f.deep).length <= 8, "at most 
   check(mine.includes("data-you-tag") && />You</.test(mine) && !band.includes("data-you-tag"), "my own band carries a \"You\" tag; others don't");
   const compact = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, compact: true }));
   check(compact.includes('data-card-size="chip"') && !compact.includes('data-card-size="band"'), "a compact row (rooms of 11+) draws the chip");
+}
+
+// 5. Stage 8's hand-off (stage 6 PR 9; Joe's plan of 30 Nov 2026): a card fitted to any box, blank or landed, and the
+//    share canvas's paint laid out at the DOM card's size (card-art-fit-check lays its boxes beside the DOM card's).
+{
+  const fits: [number, number, string, number, number][] = [
+    // box w, box h → size, card w, card h
+    [343, 600, "full", 343, 514],
+    [400, 900, "full", 343, 514],
+    [300, 450, "full", 300, 450],
+    [240, 360, "full", 240, 360],
+    [239, 600, "mini", 239, 89],
+    [343, 150, "mini", 343, 128],
+    [403, 150, "mini", 402, 150],
+    [600, 300, "mini", 402, 150],
+    [600, 380, "full", 253, 380],
+    [300, 380, "full", 253, 380],
+    [600, 200, "mini", 402, 150],
+    [193, 72, "mini", 193, 72],
+    [257, 96, "mini", 257, 96],
+    [107, 40, "mini", 107, 40],
+    [106, 40, "none", 0, 0],
+    [400, 39, "none", 0, 0],
+  ];
+  for (const [w, h, size, cw, ch] of fits) {
+    const f = cardForBox(w, h);
+    const ok = f.size === size && (size === "none" || (Math.abs(f.width - cw) <= 1 && Math.abs(f.height - ch) <= 1 && f.width <= w + 0.5 && f.height <= h + 0.5));
+    check(ok, `a ${w} × ${h} box holds the ${size} card${size === "none" ? "" : ` (${f.size} ${f.width} × ${f.height})`}`);
+  }
+  check(cardForBox(343, 600, { size: "mini" }).size === "mini" && cardForBox(193, 72, { size: "full" }).size === "none", "a size asked for is drawn only where it fits");
+  const share = cardForBox(1000, 373, { unbounded: true });
+  check(share.size === "mini" && share.height === 373 && cardForBox(480, 720, { unbounded: true }).width === 480, "the share canvas's boxes hold cards larger than any screen's (a wide box the mini card, a tall one the full card)");
+  check(refSize("full", 480) === 343 && refSize("full", 200) === 240 && refSize("mini", 373) === 150 && refSize("mini", 72) === 72, "a canvas card is laid out at the DOM card's size range, then scaled");
+  const fullBox = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 600 }));
+  check(fullBox.includes('data-card-box="full"') && fullBox.includes('data-card-size="full"') && fullBox.includes('width:343px'), "a tall box draws the full card");
+  const miniBox = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 112 }));
+  check(miniBox.includes('data-card-box="mini"') && miniBox.includes('data-card-height="112"'), "a short box draws the mini card at its height");
+  check(!html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 80, height: 30 })).includes("data-card-size"), "a box too small for a card draws none");
+  for (const [w, h] of [[343, 600], [343, 112]] as const) {
+    const blank = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: w, height: h, blank: true }));
+    check(blank.includes("data-card-blank") && !blank.includes("Valkyrie") && !blank.includes("data-card-avatar") && !blank.includes("data-card-art") && !blank.includes("data-name-colour") && blank.includes('data-tone="neutral"'), `the ${h > 300 ? "full" : "mini"} blank card shows no name, avatar, art or player colour`);
+  }
+  const landing = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 112, landing: true }));
+  check(landing.includes("jzcard-landing") && landing.includes("Valkyrie"), "the mini card lands on its box");
 }
 
 if (failures) {

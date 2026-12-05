@@ -298,6 +298,11 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
     points and score on the right, and no box round the row (a list or lobby cell holding a band drops its panel
     and dividers; compact rooms and all-guest lists keep theirs).
   - `PlayerChip` (a row's name area in compact rows, and guests') and `PlayerDisc` (the avatar alone).
+  - `CardInBox` (stage 8's hand-off, stage 6 PR 9): a card fitted to a box, the full or the mini card, whichever fits
+    and covers more of it (`cardForBox`), centred; `blank` and `landing` as above (the full card has a blank too).
+    Stage 8's `CardSlot` moves the slot; this decides what stands in it.
+  - `paintCard(ctx, player, box)`: the same card on a canvas (the share image at 1080), laid out at the DOM card's
+    size and scaled, from the same crop, windows and layers; card-art-fit-check holds it to the DOM card's boxes.
 - **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
   never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
 - **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
