@@ -24,10 +24,10 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
-| fail sting | 2 | 0 | 75 | 77 |
+| fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 224 | 1 | 1510 | 1735 |
+| **all** | 225 | 1 | 1509 | 1735 |
 
 ## Silent and placeholder cues
 
@@ -510,6 +510,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `burst.gameOver` | No longer played: the last life lost plays burst.lifeLost, then the RUN BANKED marquee's finish [retro-finish-dec-2026.md] |  | 5–40 (per move) | silent | none | 260 | fail sting | `burst.gameOver` |
 | `burst.signature` | Fission: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `burst.signature` |
 | `burst.finish` | Fission: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `burst.finish` |
 
@@ -2193,7 +2194,6 @@ Grouped by game or screen.
 | `burst.freezeCaught` | Fission: A FREEZE icon is caught (burstRev 2+) [arcade.md] |  | 0–3 | recorded sound | `burst.freezeCaught` | 120 | game event | `burst.freezeCaught` |
 | `burst.shot` | Fission: A shot is fired (at most one per 70 ms, two at once) [arcade.md] |  | 50–200 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `burst.shot` |
 | `music.burst` | Fission: music_burst |  | loop | recorded sound | `music_burst` | loop | music | `music_burst` |
-| `burst.gameOver` | No longer played: the last life lost plays burst.lifeLost, then the RUN BANKED marquee's finish [retro-finish-dec-2026.md] |  | 5–40 (per move) | recorded sound | `burst.gameOver` | 260 | fail sting | `burst.gameOver` |
 | `burst.clearTick` | Fission: The wave-clear bonus ticks in [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `burst.clearTick` | 700 | game event | `burst.clearTick` |
 
 ### Five Hands
@@ -3785,7 +3785,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bubble.line` | effects | `bubble.line` | 600 |
 | `bubble.jokerLand` | effects | `bubble.jokerLand` | 680 |
 | `burst.start` | effects | `burst.start` | 475 |
-| `burst.gameOver` | effects | `burst.gameOver` | 886 |
 | `burst.freezeCaught` | effects | `burst.freezeCaught` | 487 |
 | `swing.starTaken` | effects | `swing.starTaken` | 184 |
 | `swing.dragon` | effects | `swing.dragon` | 604 |

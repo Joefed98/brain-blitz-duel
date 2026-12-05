@@ -95,9 +95,10 @@ export const KEPT_UNUSED_SOUNDS: readonly KeptUnusedSound[] = [
   kept("unblock.slide.mp3"),
   kept("unblock.slideLong.mp3"),
   kept("whack.bonk.mp3"),
-  // Stage 12 F4 (4 Dec 2026): Pinball's falling "game over" phrase, against the stage's "never game over" rule; the
-  // counter roll and the RUN BANKED line end the run instead.
-  { file: "pinball.gameOver.mp3", slot: "pinball.gameOver", note: "Stage 12 F4, 4 Dec 2026: no game-over phrase at a Retro finish" },
+  // Stage 12 F4 (4 Dec 2026): Pinball's and Fission's falling "game over" phrases, against the stage's "never game
+  // over" rule; the counter roll and the RUN BANKED marquee end the run instead.
+  { ...kept("pinball.gameOver.mp3"), note: "Stage 12 F4, 4 Dec 2026: no game-over phrase at a Retro finish" },
+  { ...kept("burst.gameOver.mp3"), note: "Stage 12 F4, 4 Dec 2026: no game-over phrase at a Retro finish" },
 ];
 
 /** Each listed file's URL (`/sounds/<file>`). */
