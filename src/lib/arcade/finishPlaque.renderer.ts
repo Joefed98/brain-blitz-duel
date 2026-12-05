@@ -10,7 +10,7 @@
  * clock, while its stage holds the submit), never read by a sim. Reduced motion (`still`): the finished plaque, still.
  * Reduced effects: no canvas blur, fewer sparks.
  */
-import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
+import { ARCADE_FX_DISPLAY_FONT, arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
 /** How long the plaque takes to finish (its last chip landed): the stages hold at least this long. */
@@ -215,4 +215,25 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+}
+
+/** Per canvas: the end it is drawing (`key`) and when its plaque starts. */
+const endSeen = new WeakMap<object, { key: number; start: number }>();
+/**
+ * The plaque's clock: ms since this canvas's plaque started for this end (`key`: the end's tick, or any value that
+ * changes with the run). With `game`, Joe's rule (5 Dec 2026): the game's own moment plays first and in full, so the
+ * plaque starts only once the shared success layer's last banner for the game has ended (negative until then: nothing
+ * drawn). Display only.
+ */
+export function finishPlaqueAge(ctx: object, key: number, game?: string): number {
+  const now = arcadeFxNow();
+  let seen = endSeen.get(ctx);
+  if (!seen || seen.key !== key) endSeen.set(ctx, (seen = { key, start: now }));
+  if (game) seen.start = Math.max(seen.start, arcadeFxMomentUntil(game));
+  return now - seen.start;
+}
+
+/** How long a stage holds its submit for the plaque: the plaque, after whatever of the game's own moment is still to run. */
+export function finishPlaqueHoldMs(game: string): number {
+  return FINISH_PLAQUE_MS + Math.max(0, arcadeFxMomentUntil(game) - arcadeFxNow());
 }

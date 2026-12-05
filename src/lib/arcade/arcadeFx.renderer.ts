@@ -672,6 +672,17 @@ interface Memory {
 
 const memories = new WeakMap<object, Map<string, Memory>>();
 
+/** Per game: when (the layer's clock, ms) the latest of its own moments (banners) ends. */
+const momentUntil = new Map<string, number>();
+/** When the game's latest own moment (a banner of the shared success layer) ends, on the layer's clock (0: none). */
+export function arcadeFxMomentUntil(game: string): number {
+  return momentUntil.get(game) ?? 0;
+}
+/** The shared success layer's clock (ms). */
+export function arcadeFxNow(): number {
+  return clock();
+}
+
 let clock: () => number = () =>
   typeof performance !== "undefined" && typeof performance.now === "function"
     ? performance.now()
@@ -810,6 +821,9 @@ function spawn<S>(
   const seed = (m.seed = (m.seed + 1) | 0);
   const big = event.kind === "clear" || event.kind === "final";
   const textColours = arcadeFxTextColours(spec.game);
+  // Stage 12 F5 (5 Dec 2026, Joe's rule): a game's own moment (every banner but the small "+n" pop) plays first and in
+  // full; a finish plaque waits until the last one ends (arcadeFxMomentUntil).
+  if (event.kind !== "pop") momentUntil.set(spec.game, Math.max(momentUntil.get(spec.game) ?? 0, now + t.popLife));
 
   const n = event.textOnly ? 0 : still ? Math.min(3, t.particles) : t.particles;
   for (let i = 0; i < n; i++) {

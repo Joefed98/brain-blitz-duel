@@ -1,4 +1,5 @@
 import { drawFinishPlaque } from "./finishPlaque.renderer";
+import { arcadeFxMomentUntil } from "./arcadeFx.renderer";
 /**
  * Grappler's stage-2 effects (the Action overhaul, 15 Nov 2026; display only, the jungle, swingRev 17+): each is drawn
  * from the sim moment it observes and never writes the state. A physical moment lasts at most 900 ms and never holds an
@@ -156,6 +157,9 @@ const realNow = () => (typeof performance === "undefined" ? 0 : performance.now(
 export function swingEndAt(s: SwingState): number {
   if (s.ended === 0) return -1;
   if (!endSeen || endSeen.course !== s.ceil) endSeen = { course: s.ceil, at: realNow() };
+  // Stage 12 F5 (5 Dec 2026, Joe's rule): the game's own moment plays first and in full, so the end (plaque, tally and its
+  // sounds) waits for the shared success layer's last banner.
+  endSeen.at = Math.max(endSeen.at, arcadeFxMomentUntil("swing"));
   return endSeen.at;
 }
 
@@ -173,10 +177,9 @@ export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: nu
   if (at < 0 || !s.sections) return;
   const ms = realNow() - at;
   const c = swingAssaultCounts(s);
-  const cleared = c.sections >= c.sectionTotal;
   // Stage 12 F5 (5 Dec 2026): the Action family's plaque (Iron Wall's gold frame), headed with what the run achieved,
-  // never "TIME": COURSE CLEARED! on a cleared course, otherwise the stretches swung tallying up (swingEndTally, which
-  // the stretch-tally sound follows); the share of the course, pars and gates in the chips.
+  // never "TIME": the stretches swung tallying up (swingEndTally, which the stretch-tally sound follows), after the game's
+  // own COURSE CLEARED! banner on a cleared course; the share of the course, pars and gates in the chips.
   const pct = c.sectionTotal > 0 ? Math.round((100 * c.sections) / c.sectionTotal) : 0;
   drawFinishPlaque(
     ctx,
@@ -184,9 +187,8 @@ export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: nu
     H,
     ms,
     {
-      ...(cleared
-        ? { headline: "COURSE CLEARED!" }
-        : { count: { value: c.sections, after: ` / ${c.sectionTotal}`, shown: swingEndTally(s, ms, still) }, line: "STRETCHES SWUNG" }),
+      count: { value: c.sections, after: ` / ${c.sectionTotal}`, shown: swingEndTally(s, ms, still) },
+      line: "STRETCHES SWUNG",
       chips: [
         { label: "Course", value: pct, suffix: "%" },
         { label: "Pars beaten", value: c.parsBeaten },

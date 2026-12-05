@@ -44,7 +44,14 @@ import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junc
 import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_RUN_TICKS, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
-import { inkFailedOnBlock } from "@/lib/arcade/inkBridge.renderer";
+import { inkFailedOnBlock, inkShowsFinish } from "@/lib/arcade/inkBridge.renderer";
+import { tiltShowsFinish } from "@/lib/arcade/tiltArt.renderer";
+import { arcadeFxMomentUntil, arcadeFxNow } from "@/lib/arcade/arcadeFx.renderer";
+import { orbitEndedInHold } from "@/lib/arcade/orbit.renderer";
+import type { OrbitRev3State } from "@/lib/arcade/orbitRev3";
+import { swingAssaultCounts } from "@/lib/arcade/swing";
+import { bubbleShowsFinish } from "@/lib/arcade/bubble.renderer";
+import { btShowsFinish } from "@/lib/arcade/ballTrackArt.renderer";
 import { BULLSEYE_ARROWS, type BullseyeState } from "@/lib/arcade/bullseye";
 import type { BubState } from "@/lib/arcade/bubble";
 import { SLICE_SPECIAL_NONE, type SliceState } from "@/lib/arcade/slice";
@@ -144,9 +151,11 @@ const AMBIENCE_VOLUME = 0.22;
 export function orbitSounds(): GameSounds<OrbitState> {
   let prev: OrbitState | null = null;
   const announced = new Set<number>();
+  const finish = plaqueFinish("orbit", "orbit3");
   return {
     frame(state, running) {
       beginFrame("orbit", state);
+      finish(orbitEndedInHold(state as unknown as OrbitRev3State));
       if (running) ensureSlotLoop("orbit.ambience", "arc_space_ambience", AMBIENCE_VOLUME);
       else stopSlotLoop("orbit.ambience", "arc_space_ambience");
       if (prev && state.tick > prev.tick) {
@@ -241,9 +250,11 @@ export function swingSounds(): GameSounds<SwingState> {
   // Stage 2: the end's tally (the count last sounded) and the pterodactyl's screech held for its shadow to cross.
   let tallied = -1;
   let screechDue = -1;
+  const finish = plaqueFinish("swing");
   return {
     frame(state, running) {
       beginFrame("swing", state);
+      finish(state.ended !== 0 && (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal);
       // Stage 2 (15 Nov 2026): a press that grabbed nothing (swingPress.ts judges it a few ticks on).
       if (running && observeSwingPress(state)) effectCue("swing.outOfReach");
       // The end: one tick of the tally for each stretch counted up (the renderer's count, swingEndTally).
@@ -770,6 +781,21 @@ function retroFinishSound(game: string, now: boolean, before: boolean, delayMs =
   if (now && !before) later(delayMs, () => ownCue(`${game}.finish`, "shared.celebrate.streak"));
 }
 
+/**
+ * Stage 12 F5 (5 Dec 2026): the Action and Strategy plaque's sound, once as the plaque stamps in: the game's own
+ * `<game>.finish` recording once set, the shared streak flourish until then (as the Retro family's).
+ */
+function plaqueFinish(game: string, fxGame = game): (shows: boolean) => void {
+  let seen = false;
+  return (shows) => {
+    // Joe's rule (5 Dec 2026): the game's own moment first, so the sound waits for its last banner, as the plaque does.
+    if (shows && !seen && arcadeFxNow() >= arcadeFxMomentUntil(fxGame)) {
+      ownCue(`${game}.finish`, "shared.celebrate.streak");
+      seen = true;
+    } else if (!shows) seen = false;
+  };
+}
+
 /** Pinball's multiball start sounds this far apart, one for each extra ball released. */
 const PIN_MULTIBALL_STAGGER_MS = 120;
 
@@ -1064,9 +1090,11 @@ const TILT_ROLL_SPEED = 40;
 export function tiltSounds(): GameSounds<TiltState> {
   let prev: TiltState | null = null;
   const knock = toyKnock("tilt.knock");
+  const finish = plaqueFinish("tilt");
   return {
     frame(state, running) {
       beginFrame("tilt", state);
+      finish(tiltShowsFinish(state));
       toyRoll("tilt.roll", running && Math.abs(state.vx) + Math.abs(state.vy) > TILT_ROLL_SPEED);
       if (prev && state.tick > prev.tick) {
         if (state.caught && !prev.caught) { sfx("tilt.caught", "arc_crash"); feel("impact"); }
@@ -1108,9 +1136,11 @@ export function tiltSounds(): GameSounds<TiltState> {
 
 export function ballTrackSounds(course?: BtCourse): GameSounds<BtState> {
   let prev: BtState | null = null;
+  const finish = plaqueFinish("balltrack");
   return {
     frame(state, running) {
       beginFrame("balltrack", state);
+      finish(btShowsFinish(state, state.rev) && !running && state.tick > 0);
       toyRoll("balltrack.roll", running && state.balls.some((b) => b.cell >= 0));
       if (prev && state.tick > prev.tick) {
         // The Strategy overhaul (15 Nov 2026): a light success haptic for a marble home.
@@ -1175,9 +1205,11 @@ export function skylinePerfectRate(streak: number): number {
 
 export function skylineSounds(): GameSounds<SkylineState> {
   let prev: SkylineState | null = null;
+  const finish = plaqueFinish("skyline");
   return {
     frame(state) {
       beginFrame("skyline", state);
+      finish(state.missed || state.tick >= SKYLINE_RUN_TICKS);
       if (prev && state.tick > prev.tick) {
         if (state.blocks.length > prev.blocks.length) {
           sfx("skyline.drop", "arc_clank", 0.8, 1, true);
@@ -1227,9 +1259,11 @@ const INK_ROLL_SPEED = 40;
 export function inkBridgeSounds(): GameSounds<InkState> {
   let prev: InkState | null = null;
   let armed = -1;
+  const finish = plaqueFinish("inkbridge");
   return {
     frame(state, running) {
       beginFrame("inkbridge", state);
+      finish(inkShowsFinish(state));
       loopCue("inkbridge.coinRoll", running && !!state.dropping && state.ball.on >= 0 && Math.abs(state.ball.sp) > INK_ROLL_SPEED, 0.25);
       if (prev && state.tick > prev.tick) {
         // Keep one draw sound after the first segment of each stroke.
@@ -1286,9 +1320,11 @@ const WAVES_VOLUME = 0.18;
 export function bubbleSounds(): GameSounds<BubState> {
   let prev: BubState | null = null;
   let lastPop = -1e9;
+  const finish = plaqueFinish("bubble");
   return {
     frame(state, running) {
       beginFrame("bubble", state);
+      finish(bubbleShowsFinish(state));
       if (running) ensureSlotLoop("bubble.waves", "arc_sea_waves", WAVES_VOLUME);
       else stopSlotLoop("bubble.waves", "arc_sea_waves");
       if (prev && state.tick > prev.tick) {
@@ -2317,9 +2353,11 @@ export function fiveHandsSounds(): GameSounds<FhState> {
 export const MOON_SCROLL_TALLY_TICKS = 24;
 export function ninjaSounds(): GameSounds<NinjaState> {
   let prev: NinjaState | null = null;
+  const finish = plaqueFinish("ricochet");
   return {
     frame(state, running) {
       beginFrame("ricochet", state);
+      finish(isMoonState(state) && state.ended !== 0);
       const moon = isMoonState(state) ? (state as MoonState) : null;
       loopCue("ricochet.lanternRide", running && moon !== null && moon.mode === MODE_RIDE && moon.ended === 0);
       // The Action overhaul (15 Nov 2026): a scuff loop while sliding on moss or ice (silent until its file is set).
