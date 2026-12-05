@@ -72,7 +72,13 @@ export function claimFinishMoment(type: string, ms: number): boolean {
   const at = Date.now();
   shown = { type, at, until: at + Math.max(0, ms) };
   const cue = finishCueFor(type);
-  if (cue) soundCue(cue);
+  // Display and sound only: a cue that can't be dispatched (a test DOM whose window takes another realm's events) must
+  // never break the stage that claimed the finish.
+  try {
+    if (cue) soundCue(cue);
+  } catch {
+    /* the finish still shows */
+  }
   return true;
 }
 
@@ -90,7 +96,12 @@ export interface FinishVerdictDetail {
 
 export function announceFinishVerdict(detail: FinishVerdictDetail): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<FinishVerdictDetail>(FINISH_VERDICT_EVENT, { detail }));
+  try {
+    const Ev = (window as unknown as { CustomEvent?: typeof CustomEvent }).CustomEvent ?? CustomEvent;
+    window.dispatchEvent(new Ev<FinishVerdictDetail>(FINISH_VERDICT_EVENT, { detail }));
+  } catch {
+    /* display only: a stage simply shows no verdict-led finish */
+  }
 }
 
 export function resetFinishMoment(): void {

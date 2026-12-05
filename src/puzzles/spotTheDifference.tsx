@@ -559,7 +559,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
   };
 
   return (
-    <div data-stage-column="2" data-polish="spotdiff" className="spot-difference-stage flex min-h-0 flex-1 flex-col items-center gap-2">
+    <div data-stage-column="2" data-polish="spotdiff" className="spot-difference-stage relative flex min-h-0 flex-1 flex-col items-center gap-2">
       <div className="flex w-full shrink-0 items-center justify-center gap-3 font-mono text-sm uppercase tracking-widest">
         {twoPictures && !framed ? <span className="text-muted-foreground" data-dt-picture={scene + 1}>Picture {scene + 1} / {scenes.length}</span> : null}
         <span ref={hudFoundRef} className="inline-block text-primary">{foundGroups.length} / {total} found</span>
@@ -597,14 +597,6 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
             <Panel shapes={current.bottom} theme={current.theme} found={foundCells} hidden={hiddenFound} wrongCell={wrong} onTap={tap} fitHeight shapeSize={SHAPE} cols={grid.cols} gridRows={grid.rows} />
           </div>
         </div>
-        {finale ? (
-          <FinishTally
-            tone="attention"
-            place="band"
-            head={`${foundGroups.length + hiddenFound.length} spotted`}
-            moment={!hasHidden || anyHiddenFound ? perfectMomentName("spotdiff") : null}
-          />
-        ) : null}
       </div>
       {twoPictures && !lastScene ? (
         <button
@@ -630,6 +622,15 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
         >
           Done
         </button>
+      ) : null}
+      {/* Over the Done row, clear of the pictures, where the solve's own gold rings land. */}
+      {finale ? (
+        <FinishTally
+          tone="attention"
+          place="band"
+          head={`${foundGroups.length + hiddenFound.length} spotted`}
+          moment={!hasHidden || anyHiddenFound ? perfectMomentName("spotdiff") : null}
+        />
       ) : null}
     </div>
   );
