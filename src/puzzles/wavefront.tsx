@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal } from "@/lib/desktop";
 import { wavefrontFill } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -66,7 +66,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeWavefrontRun}
       // Stage 3 of the Retro overhaul: the boss's staged explosion plays out before the run is sent; stage 12 F4: every
       // other end holds for the RUN BANKED marquee (display only).
-      endHoldMs={() => RETRO_PAYOFF_MS}
+      endHoldMs={() => retroFinishHoldMs("wavefront")}
       pointer={(kind, x, y) => {
         if (kind === "down" && y < wavDragZoneTop(worldH)) return null;
         // wavRev 14: the touch starts the charged shot's hold and the lift ends it (a lift after 1 s fires the blast).

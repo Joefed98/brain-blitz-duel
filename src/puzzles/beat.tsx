@@ -1,4 +1,4 @@
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { beatAmbient, beatFill } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -181,6 +181,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -252,8 +254,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (beatGame.isOver(state.current) && !submitted.current) {
         if (endedAt === null) {
           endedAt = time;
+          endHold = retroFinishHoldMs("beat");
           draftRef.current?.(encode());
-        } else if (time - endedAt >= RETRO_PAYOFF_MS) finish();
+        } else if (time - endedAt >= endHold) finish();
       }
       frameTiming.end();
     };

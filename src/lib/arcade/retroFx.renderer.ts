@@ -13,6 +13,7 @@
  * effects (a slow phone, the battery saver) halve the particles.
  */
 import { reducedMotion } from "./art.renderer";
+import { arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { retroText, retroTextFloor } from "./retro.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
@@ -310,7 +311,9 @@ export function retroEndAge(ctx: object, game: string, ended: boolean, tick: num
     return null;
   }
   let m = games.get(game);
-  const now = typeof performance === "undefined" ? 0 : performance.now();
+  // The shared success layer's clock (performance.now in play), so a finish's wait for the game's own moment and its
+  // age are read on one clock.
+  const now = arcadeFxNow();
   if (!m || tick < m.tick) games.set(game, (m = { tick, at: now }));
   return reducedMotion() ? RETRO_PAYOFF_MS : now - m.at;
 }
@@ -488,8 +491,10 @@ export const RETRO_RUN_BANKED = "RUN BANKED";
 
 /**
  * Draws the every-run marquee once the run has ended (`ended`), on the payoff clock (`retroEndAge`, keyed by `key` and
- * `game`), `delayMs` after the end so the game's own end moment (a crash flash, the last note) reads first. Answers
- * whether it drew. Stage 12 F4; display only.
+ * `game`), `delayMs` after the end so the game's own end moment (a crash flash, the last note) reads first, and never
+ * before the game's own last moment has ended (Joe's rule, 5 Dec 2026: a banner, a border flash or a crash's red flash
+ * still on screen at the end plays in full first; arcadeFxMomentUntil). Answers whether it drew. Stage 12 F4; display
+ * only.
  */
 export function retroRunBanked(
   ctx: CanvasRenderingContext2D,
@@ -504,6 +509,24 @@ export function retroRunBanked(
 ): boolean {
   const age = retroEndAge(key, `${game}-banked`, ended, tick);
   if (age === null) return false;
-  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, age - (look.delayMs ?? 0), look);
+  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, age - retroFinishWait(game, age, look.delayMs ?? 0), look);
   return true;
+}
+
+/**
+ * How long after the end (ms) a Retro finish starts: its own `delayMs`, or later while the game's own last moment is
+ * still on screen (Joe's rule). Under reduced motion the payoff is drawn finished at once (retroEndAge), so no wait.
+ */
+export function retroFinishWait(game: string, age: number, delayMs = 0): number {
+  if (reducedMotion()) return 0;
+  const endAt = arcadeFxNow() - age;
+  return Math.max(delayMs, arcadeFxMomentUntil(game) - endAt);
+}
+
+/**
+ * How long a Retro stage holds its submit at the run's end: the payoff (RETRO_PAYOFF_MS) after whatever of the game's
+ * own last moment is still to run (Joe's rule). Measured once, as the run ends.
+ */
+export function retroFinishHoldMs(game: string): number {
+  return RETRO_PAYOFF_MS + Math.max(0, arcadeFxMomentUntil(game) - arcadeFxNow());
 }
