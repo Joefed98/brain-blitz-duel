@@ -32,7 +32,21 @@
   - No check line or fixture changes, except one pre-approved routine: no-wrap-check goes from 63 to 72 parts.
   - Two decisions for Joe: the calm panel shows today's best Daily place, not the week's; and its "Opens after the
     beta's first week" wording.
-- **Next:** Joe reviews 10.4. 10.5 onwards one at a time, each after Joe's review.
+- **4 Dec 2026 (later still):** Joe approved #603 (10.4) with three changes, all made:
+  - "Best Daily place today" kept.
+  - "Opens soon" in place of "Opens after the beta's first week".
+  - A clearly visible tier wash. It is stronger, scrolls with the page over its top 760 px, and lights the standing
+    panel in the tier's colour: tint, rim, the bar, the tier word. Every line in the panel stays at 4.5:1 or more.
+  - main a76405cab is merged in, and #603 is out of draft for the quick side (head 82a76c901).
+- **#593:** main a76405cab merged in. It carries #589's T2 tiles, and practice-switch-check keeps both sets of changes.
+  celebrations-check passes on the merged head, and the frames are redrawn. Still a draft for Saturday night's batch
+  run (head 0363b9ee9).
+- **Also done (4 Dec 2026):** PR 10.5 (You: quiet Customise, the lit trophy shelf, badges four across, stars by game),
+  draft https://github.com/Joefed98/brain-blitz-duel/pull/621, branch claude/stage10-you. It is on the quick side,
+  from main 42eba4ca8 with a76405cab merged in.
+  - The only CI change is the routine no-wrap-check 63 → 72 parts, the same lines as #603.
+  - Four decisions are for Joe in the PR.
+- **Next:** Joe reviews 10.5. 10.6 onwards one at a time, each after Joe's review.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
