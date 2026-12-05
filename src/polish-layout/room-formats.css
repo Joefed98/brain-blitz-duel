@@ -565,3 +565,153 @@
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
 }
+
+/*
+ * Stage 9 PR 5: the 1v1 draft (DraftScreens.tsx; gallery screen 9). The steps along the top: done quiet, now cyan, to
+ * come faint. Banned games dim with a red cross, picked ones say whose pick in cyan; gold only on Ban / Pick (the
+ * Button). The lineup's cards land one by one (a fade and a short rise, a fade in place under reduced motion).
+ */
+.df-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--jz-space-4);
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.df-step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--jz-space-4) 2px;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-surface);
+  color: var(--jz-text-3);
+  text-align: center;
+}
+.df-step[data-state="done"] {
+  color: var(--jz-text-2);
+}
+.df-step[data-state="now"] {
+  background: var(--jz-cyan-panel);
+  box-shadow: inset 0 0 0 1.5px var(--jz-cyan);
+  color: var(--jz-cyan);
+}
+.df-step-what {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.df-step-who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.df-tag {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-cyan);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.df-tag[data-mark="ban"] {
+  color: var(--jz-red);
+}
+.df-tag[data-mark="choice"] {
+  color: var(--jz-text);
+}
+.vt-tile[data-mark="ban"] {
+  opacity: 0.5;
+}
+.df-lineup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+  flex: none;
+  margin: var(--jz-space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.df-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+  padding: var(--jz-space-12) var(--jz-space-4);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--jz-slow) var(--jz-ease),
+    transform var(--jz-slow) var(--jz-ease);
+}
+.df-card[data-landed] {
+  opacity: 1;
+  transform: none;
+}
+.df-card[data-decider] {
+  box-shadow: inset 0 0 0 1.5px var(--jz-cyan);
+}
+.df-card-label {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.df-card-back {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-black);
+}
+.df-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-card-by {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--jz-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-banned {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  color: var(--jz-text-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .df-card {
+    transform: none;
+    transition: opacity var(--jz-slow) linear;
+  }
+}
