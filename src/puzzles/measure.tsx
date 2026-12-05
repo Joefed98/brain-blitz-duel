@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
-import { FinishSteps } from "@/components/puzzles/familyFinish";
+import { BEAT_CLEAR_MS, FinishSteps, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useStageCorrectHold } from "@/components/puzzles/StageCorrect";
 import { NumberStage, numberArt, stageFailCue, type StageExit } from "@/components/puzzles/number/overhaul";
 import {
@@ -635,6 +635,9 @@ function Stage({
   }, [outOfMoves, locked, allActions, onSubmit, setSelected, boardOut, stage, setStage]);
   // Completion effect: only when the last board (the whole puzzle) is solved.
   const solveFx = useSolveFx(complete && stage >= MEASURE_BOARDS - 1, "measure.solve", SOLVE_MS);
+  // Joe's rule (5 Dec 2026): the jugs' own celebration and the signature beat play first and in full; the four
+  // puzzles' row lands after them (the reveal holds for it).
+  const stepsShown = useFamilyFinish(complete && stage >= MEASURE_BOARDS - 1, "measure", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
   const advance = () => {
     setSelected(null);
     if (stage >= MEASURE_BOARDS - 1) {
@@ -806,7 +809,7 @@ function Stage({
         className="relative flex min-h-0 w-full flex-1 items-center justify-center"
       >
         {/* Stage 12's family finish (F1): the round's puzzles as jugs filling to their marks in turn, the last on gold. */}
-        {solveFx ? <FinishSteps kind="jug" count={MEASURE_BOARDS} line={`${MEASURE_BOARDS} of ${MEASURE_BOARDS} puzzles`} /> : null}
+        {stepsShown ? <FinishSteps kind="jug" count={MEASURE_BOARDS} line={`${MEASURE_BOARDS} of ${MEASURE_BOARDS} puzzles`} /> : null}
         <NumberStage type="measure" index={stage} exit={exit} quiet={exit === "fail"} className="justify-center">
         <Jugs
           key={stage}

@@ -40,7 +40,7 @@ import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/F
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { goldFlip, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
-import { FinishStamp, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
@@ -327,7 +327,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   }, [replay?.moves, goodNow]);
 
   // Stage 12's family finish (F1): a solve within par gets ON PAR slammed onto the board, after the rows turn gold.
-  const onPar = useFamilyFinish(finished && parOn && withinPar, "wordslide", 1800, false);
+  // Joe's rule (5 Dec 2026): the rows' gold flip and the signature beat play first and in full; ON PAR lands after them.
+  const onPar = useFamilyFinish(finished && parOn && withinPar, "wordslide", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
 
   // All five rows are words: the padlocks click shut down the rows in a cascade (display only).
   useWordFinish(finished, () => {
