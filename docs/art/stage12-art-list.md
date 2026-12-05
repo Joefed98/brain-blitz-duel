@@ -15,6 +15,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
 - Live now: the Neon Captain Joulz special edition on the rig (`se4.neon-captain`, its switch on), with the two
   approved lines in `cosmetic-redraws-check.ts` and one in `cosmetics-art-check.ts` (the disc may be the redraw's image).
 
+## A2 (#584), Joe's notes of 4 Dec 2026
+
+- Shapes and metals approved, the Top 500 redraw included; Founding Supporter rendered only (its catalogue row and rule
+  in A4's migration).
+- The colour pass: each frame's own colours pop (more saturated and brighter), its enamels, gems and neon lit from
+  within with a soft glow a few px from the frame. This replaces "no frame glows" for the coloured parts only; still
+  no sparkles, stars or rainbow, the metal stays metal, the gold mirror-bright, the card's name and number contrast
+  unchanged (`frame_build.py`'s `pop()`).
+
 ## After A2, before A3: the celebrations again
 
 - Redraw all seven celebrations with the winner's own avatar disc on the plinth; Captain Joulz may cheer beside it
