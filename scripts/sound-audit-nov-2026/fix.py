@@ -48,6 +48,9 @@ ATTACK, RELEASE = 0.5, 5
 MAX_DISTORTION = 14
 MONO_SIDE_DB = -15
 SKIP_LEVEL = {"clay.missPuff", "music_beat"}
+# Stage 12 N1 (5 Dec 2026, Joe's game notes): Tempo's note hit was levelled to the short-effect target (-22.7) and reads
+# too quiet over its own track; it takes the longest effects' target instead, about 6 dB louder.
+TARGET_OVERRIDE = {"beat.note8bit": -16.5}
 LOOP_RECUT = {"swing.lava": 0.04, "wavefront.danger": 0.04, "racing_idle_loop": 0.04, "curling_sweep_loop": 0.25}
 # Bar lengths (s), from each bed's onset autocorrelation and its loop length in whole bars: ricochet 25 bars of 4 x
 # 0.6 s (100 bpm), cross 125 beats of 0.48 s (125 bpm, bar 4 beats), pool 72 beats of 0.682 s (88 bpm), matchup 30
@@ -140,6 +143,8 @@ def distortion_db(lin, lim):
 
 
 def target_for(name, kind, secs):
+    if name in TARGET_OVERRIDE:
+        return TARGET_OVERRIDE[name], 3.0
     if kind == "music":
         return MUSIC_LUFS, 2.0
     if kind == "voice":
