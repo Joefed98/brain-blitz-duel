@@ -5,6 +5,7 @@
  *
  *  - COMBO_WORDS: lane C's combo callouts (src/lib/feel/milestones.ts), in the order the milestones reach them.
  *  - RESULT_TIER_WORDS: stage 4's result tiers on the reveal (LiveWord), lowest first.
+ *  - RESULT_LOW_WORDS: the reveal's headline under the first tier (Joe, 4 Dec 2026), lowest first.
  *  - RATING_TIER_WORDS: W3a's rating tiers (src/lib/rated/tiers.ts), by tier id.
  *
  * Words only: no thresholds, no rules. The callouts are typed in capitals as lane C ships them today.
@@ -12,6 +13,8 @@
 export const COMBO_WORDS = ["CHARGED", "SUPERCHARGED", "OVERLOAD", "LIGHTNING"] as const;
 
 export const RESULT_TIER_WORDS = ["Charged", "Supercharged", "Overload", "Lightning"] as const;
+
+export const RESULT_LOW_WORDS = ["Warming up", "Nearly there"] as const;
 
 export const RATING_TIER_WORDS = {
   spark: "Spark",

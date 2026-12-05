@@ -4,6 +4,7 @@
  * server checks, progress ("4 of 7 days"). No hidden badges.
  * Accounts only, once the server has answered (a guest has no badges; nothing is drawn until there is data).
  */
+import { FitText } from "@/components/app/FitText";
 import {
   BADGE_GROUP_LABEL,
   BADGE_GROUPS,
@@ -35,7 +36,7 @@ export function BadgeCollection() {
       {BADGE_GROUPS.map((group) => (
         <div key={group} className="bd-group" data-badge-group={group}>
           <h3 className="bd-group-title">
-            <span data-ellipsis>{BADGE_GROUP_LABEL[group]}</span>
+            <FitText>{BADGE_GROUP_LABEL[group]}</FitText>
             <span className="bd-group-count">
               {BADGES.filter((b) => b.group === group && earned.has(b.slug)).length} of {BADGES.filter((b) => b.group === group).length}
             </span>
@@ -46,7 +47,7 @@ export function BadgeCollection() {
               return (
                 <li key={b.slug} className="bd-tile" data-badge={b.slug} data-locked={mine ? undefined : ""} data-status={b.status}>
                   <img src={badgeArtUrl(b.slug)} alt="" width={56} height={56} draggable={false} />
-                  <span className="bd-name">{b.name}</span>
+                  <FitText className="bd-name">{b.name}</FitText>
                   <span className="bd-rarity">{BADGE_RARITY_LABEL[b.rarity]}</span>
                   <span className="bd-how" data-badge-how>
                     {mine ? (mine.number !== null ? `Earned · #${String(mine.number).padStart(4, "0")}` : "Earned") : badgeHowLine(b)}

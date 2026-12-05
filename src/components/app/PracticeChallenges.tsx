@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 import { useEffect, useMemo, useState } from "react";
 
@@ -205,7 +206,7 @@ export function ChallengeMoments() {
       <Icon name="check" size={18} className="pc-moment-icon" />
       <span className="pc-moment-text">
         <span className="pc-moment-title">Challenge done</span>
-        <span className="pc-moment-name">{c.name}</span>
+        <FitText className="pc-moment-name">{c.name}</FitText>
       </span>
       {head.coins > 0 ? (
         <span data-challenge-moment-coins className="pc-moment-coins">
