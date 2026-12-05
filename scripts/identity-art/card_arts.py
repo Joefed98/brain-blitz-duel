@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.prism"}
+UNPUBLISHED: set[str] = {"name-colour.prism", "name-colour.neon-flux"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1288,11 +1288,66 @@ def prism_bar():
     studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 50, 24.0, "#E6ECFF", size_y=1.2)
 
 
+def flux_bar():
+    """Neon Flux (5 Dec 2026): a lit neon tube whose gas runs from cyan into magenta and back along its length, once a
+    bar, a white-hot core facing the viewer, the colour deepening to the tube's edges, the key's highlight along its
+    top (the neon names' tube, `name_bar("neon", ...)`, with the colour changing along x). The bar is twice the
+    name's width and repeats along its length (`prism_tile`), so the current flows along the name as it slides."""
+    studio.world(0.8)
+    w = PRISM_W + PRISM_PERIOD
+    studio.ortho_box((0, 0, w, 128), 1 / 128, origin=(w / 2, 64.0), depth=6.0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.5, depth=24.0, location=(0, 0.0, 0), rotation=(0, math.pi / 2, 0))
+    rod = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    m, nt, p = principled("bar.flux")
+    p.inputs["Roughness"].default_value = 0.2
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.18
+    tc = node(nt, "ShaderNodeTexCoord")
+    sx = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sx.inputs["Vector"])
+    along = nt.nodes.new("ShaderNodeMath")  # the tube's length is its local z: one cyan-magenta-cyan run a bar
+    along.operation = "MULTIPLY"
+    nt.links.new(sx.outputs["Z"], along.inputs[0])
+    along.inputs[1].default_value = 1 / 8
+    fr = nt.nodes.new("ShaderNodeMath")
+    fr.operation = "PINGPONG"
+    nt.links.new(along.outputs[0], fr.inputs[0])
+    fr.inputs[1].default_value = 0.5
+    gas = nt.nodes.new("ShaderNodeValToRGB")
+    gas.color_ramp.elements[0].color = hexc("#00C8F0")
+    gas.color_ramp.elements[1].position = 0.5
+    gas.color_ramp.elements[1].color = hexc("#FF2FB8")
+    nt.links.new(fr.outputs[0], gas.inputs[0])
+    nt.links.new(gas.outputs["Color"], p.inputs["Base Color"])
+    core = nt.nodes.new("ShaderNodeMix")  # the hot core: pale where the tube faces the viewer
+    core.data_type = "RGBA"
+    lw = node(nt, "ShaderNodeLayerWeight", Blend=0.5)
+    ramp = nt.nodes.new("ShaderNodeMapRange")
+    ramp.inputs["From Min"].default_value = 0.0
+    ramp.inputs["From Max"].default_value = 0.05
+    ramp.inputs["To Min"].default_value = 0.55
+    ramp.inputs["To Max"].default_value = 0.0
+    nt.links.new(lw.outputs["Facing"], ramp.inputs["Value"])
+    nt.links.new(ramp.outputs["Result"], core.inputs["Factor"])
+    nt.links.new(gas.outputs["Color"], core.inputs["A"])
+    core.inputs["B"].default_value = hexc("#F4FBFF")
+    nt.links.new(core.outputs["Result"], p.inputs["Emission Color"])
+    p.inputs["Emission Strength"].default_value = 0.9
+    rod.data.materials.append(m)
+    studio.area("strip", (0.0, -3.0, 3.0), (0.0, 0.0, 0.0), 260, 24.0, "#FFF8EE", size_y=0.7)
+    studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 60, 24.0, "#D9E4FF", size_y=1.2)
+
+
+FLUX_SATURATION = 2.2  # Neon Flux's gas colour restored after the film look
+FLUX_FLOOR = 0.30  # the letters' darkest relative luminance, as Prism's
+# The bars that slide along the name (twice its width, repeating): their grade, (saturation, floor), None = Prism's.
+SLIDING_BARS = {"name-colour.prism": (None, None), "name-colour.neon-flux": (FLUX_SATURATION, FLUX_FLOOR)}
 PRISM_SATURATION = 2.3  # the glass's colour restored after the film look (teal, violet, rose and gold each clear)
 PRISM_FLOOR = 0.30  # the letters' darkest relative luminance: dark glass is mixed towards white until it reaches this
 
 
-def prism_tile(img):
+def prism_tile(img, saturation=None, floor=None):
     """The extra period blended into the bar's start, so its last pixel runs into its first; the colour restored
     (PRISM_SATURATION); then every pixel's hue kept but mixed towards white until its relative luminance reaches
     PRISM_FLOOR (bright glass, never dark)."""
@@ -1305,9 +1360,10 @@ def prism_tile(img):
     lin = np.where(b <= 0.04045, b / 12.92, ((b + 0.055) / 1.055) ** 2.4)
     # The film look desaturates bright colour; give the glass its colour back around each pixel's own luminance.
     y = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
-    lin = np.clip(y + (lin - y) * PRISM_SATURATION, 0, 1)
+    lin = np.clip(y + (lin - y) * (PRISM_SATURATION if saturation is None else saturation), 0, 1)
     y = lin @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    k = np.clip((PRISM_FLOOR - y) / np.maximum(1 - y, 1e-6), 0, 1)[..., None]
+    fl = PRISM_FLOOR if floor is None else floor
+    k = np.clip((fl - y) / np.maximum(1 - y, 1e-6), 0, 1)[..., None]
     lin = lin + (1 - lin) * k
     out = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055)
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
@@ -1322,6 +1378,7 @@ NAME_BARS = {
     "name-colour.gold-leaf": lambda: name_bar("leaf", "#F2B23A"),
     "name-colour.emerald-glow": lambda: name_bar("gem", "#0FB86A", "#9DFFC8", "#C8FFE4"),
     "name-colour.prism": prism_bar,
+    "name-colour.neon-flux": flux_bar,
 }
 
 
@@ -1374,7 +1431,7 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
             return Image.open(png).convert("RGB").copy()
 
     if item in NAME_BARS:
-        prism = item == "name-colour.prism"
+        prism = item in SLIDING_BARS
         studio.reset(round((PRISM_W + PRISM_PERIOD if prism else 512) * scale), round(128 * scale), samples=samples, transparent=False)
         NAME_BARS[item]()
         with tempfile.TemporaryDirectory() as tmp:
@@ -1382,7 +1439,7 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
             studio.render(png)
             img = Image.open(png).convert("RGB")
             if prism:
-                return prism_tile(img)
+                return prism_tile(img, *SLIDING_BARS[item])
             return gem_grade(img, NAME_GEMS[item]) if item in NAME_GEMS else lift(img, NAME_FLOOR)
     else:
         studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)

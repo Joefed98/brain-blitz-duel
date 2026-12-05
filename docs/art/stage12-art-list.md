@@ -138,6 +138,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     the light round the letters is at most 0.016 on every card art. Lowest 6.11:1, none under; at least 5.3:1 at any
     moment of the slide (`screenshots/stage12-a3-dec-2026/live-arts/prism-ratios.md`, `prism-before-after.png`,
     the slide on Galaxy `prism-slide-galaxy.mp4`). Master only until Joe approves it.
+  - **Neon Flux** (5 Dec 2026): today white letters with a cyan and magenta glow that flickers (`nc-flux`), every one
+    of 128 names under 4.5 (lowest 1.95:1). Redrawn as a lit neon tube (`flux_bar`): the gas runs from cyan into
+    magenta and back once a bar, a white-hot core facing the viewer, the key's highlight along the top, the bar twice
+    the name's width and repeating, so the current flows along the name as it slides (5 s, as today); Prism's dense
+    dark edge, then today's two glows (cyan close, magenta wider). Today's flicker animated the glow round the text,
+    which would paint over a rendered fill, so the redraw hums instead: its own class (`rd-flux`) slides and dips to
+    0.96 opacity twice every 3 s (opacity dims the dark edge too, so the dip is kept small), and both stop under
+    Reduce Motion. Lowest 5.56:1, none under; at least 4.7:1 at the hum's dimmest (`neon-flux-ratios.md`, `neon-flux-before-after.png`, `neon-flux-slide-galaxy.mp4`). Master only
+    until Joe approves it.
 
 ## A4 carries, in addition to its plan row
 

@@ -6,10 +6,10 @@
  * Reduce Motion.
  *
  *   bun scripts/shots/showpiece-clips.tsx [--out=screenshots/stage12-a3-dec-2026/showpieces] [--seconds=12] [ids…]
- *       [--name=<name-colour id> [--style=<json file with {className, style}>] [--tag=<file name suffix>]]
+ *       [--name=<name-colour id> [--style=<json file with {className, style}>] [--css=<css file>] [--tag=<file name suffix>]]
  *
  * --name draws the cards' names in that name colour (a moving one, such as Prism's slide, moves in the clip);
- * --style stands in a candidate style for it, as scripts/shots/name-colour-measure.tsx takes.
+ * --style stands in a candidate style for it, as scripts/shots/name-colour-measure.tsx takes, and --css adds its motion.
  */
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -72,7 +72,7 @@ mkdirSync(out, { recursive: true });
 // Shots only: each showpiece draws its redraw whatever its switch.
 const arts = CARD_ARTS as Record<string, string>;
 for (const id of items) if (R.REDRAWN_CARD_ARTS[id]) arts[id] = R.REDRAWN_CARD_ARTS[id]!;
-const extraCss = items.map((id) => R.REDRAWN_CARD_CSS[id] ?? "").join("\n");
+const extraCss = [...items.map((id) => R.REDRAWN_CARD_CSS[id] ?? ""), opt("css") ? readFileSync(opt("css")!, "utf8") : ""].join("\n");
 
 const base = TEST_PLAYERS.long;
 const lookOf = (cardArt: string) =>
