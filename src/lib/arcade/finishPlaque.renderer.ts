@@ -1,0 +1,218 @@
+/**
+ * Stage 12 F5 (5 Dec 2026, Joe's art direction: every run gets a designed finish, bold colour, glow and motion,
+ * desirable not muted): the Action and Strategy families' every-run finish, the plaque. Iron Wall's WALL HELD card is
+ * the model (the arcade finishes audit, docs/stage12-game-identity/audit-arcade.md): the world dims, a navy plate in a
+ * glowing gold frame stamps in, its headline names what the run achieved with the run's own number counting up, and a
+ * row of chips counts the rest in turn; a light sweeps the frame once and gold sparks twinkle at its corners. Never
+ * "game over", "time" or a failure word.
+ *
+ * Display only: drawn over the stopped world from the time since the run ended (`ms`, the game's own presentation
+ * clock, while its stage holds the submit), never read by a sim. Reduced motion (`still`): the finished plaque, still.
+ * Reduced effects: no canvas blur, fewer sparks.
+ */
+import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+
+/** How long the plaque takes to finish (its last chip landed): the stages hold at least this long. */
+export const FINISH_PLAQUE_MS = 1500;
+
+const GOLD = "#F2C75C";
+const GOLD_HOT = "#FFE6A3";
+const PLATE = "rgba(11,15,28,0.95)";
+const INK = "#F3F1EC";
+const SOFT = "rgba(243,241,236,0.72)";
+
+/** One chip under the headline: a label and the run's number (counted up), or fixed text. */
+export interface FinishChip {
+  label: string;
+  value: number | string;
+  /** Written after a counted number ("/ 6", " m"). */
+  suffix?: string;
+}
+
+export interface FinishPlaqueSpec {
+  /** The big number, counted up (e.g. 261), with the text either side ("", " m CLIMBED"); `shown`, where given, is the
+   *  number to draw now (a game whose sound ticks with its own tally passes that tally, so the two agree). */
+  count?: { value: number; before?: string; after?: string; shown?: number };
+  /** A headline in place of a count (a fixed achievement, e.g. "ALL 10 LEVELS"). */
+  headline?: string;
+  /** One line under the headline (e.g. "OF THE COURSE"). */
+  line?: string;
+  chips?: readonly FinishChip[];
+  /** The frame's colour (gold by default; a game's own accent). */
+  accent?: string;
+}
+
+export interface FinishPlaqueOptions {
+  still: boolean;
+  /** The plate's centre (world px); default 40 % down. */
+  cy?: number;
+  /** Dim the world behind it (0…1; default 0.6, 0 to leave the world as it is). */
+  dim?: number;
+  /** The plate's width; default the world's less 40 px, at most 340. */
+  width?: number;
+}
+
+const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
+
+/** The plate's height for a spec (the stage and checks read it to keep the plate clear of controls). */
+export function finishPlaqueHeight(spec: FinishPlaqueSpec): number {
+  return 26 + 46 + (spec.line ? 26 : 0) + ((spec.chips?.length ?? 0) > 0 ? 46 : 0) + 10;
+}
+
+/** Draws the plaque `ms` after the run ended (nothing before 0). */
+export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: number, ms: number, spec: FinishPlaqueSpec, opts: FinishPlaqueOptions): void {
+  if (ms < 0) return;
+  const t = opts.still ? 10_000 : ms;
+  const lite = arcadeReducedEffects();
+  const accent = spec.accent ?? GOLD;
+  const pw = Math.min(opts.width ?? W - 40, 340);
+  const ph = finishPlaqueHeight(spec);
+  const cy = opts.cy ?? H * 0.4;
+  const left = W / 2 - pw / 2;
+  const top = cy - ph / 2;
+  ctx.save();
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+
+  // The world dims behind it.
+  const dim = opts.dim ?? 0.6;
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(6,8,16,${(dim * ease(t / 260)).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // The plate stamps in (a little large, settling), in a glowing frame.
+  const inAge = t / 220;
+  const scale = opts.still ? 1 : 1.12 - 0.12 * ease(inAge);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, inAge * 1.5);
+  ctx.translate(W / 2, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-W / 2, -cy);
+  ctx.fillStyle = PLATE;
+  ctx.beginPath();
+  ctx.roundRect(left, top, pw, ph, 14);
+  ctx.fill();
+  if (!lite) {
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 18;
+  }
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // A fine inner rule.
+  ctx.strokeStyle = "rgba(226,192,122,0.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(left + 5, top + 5, pw - 10, ph - 10, 10);
+  ctx.stroke();
+
+  // The headline: the run's number counting up, or the achievement.
+  let y = top + 26 + 20;
+  const countAge = (t - 120) / 900;
+  const text = spec.count
+    ? `${spec.count.before ?? ""}${opts.still ? spec.count.value : (spec.count.shown ?? Math.round(spec.count.value * ease(countAge)))}${spec.count.after ?? ""}`
+    : (spec.headline ?? "");
+  let px = 40;
+  ctx.font = `900 ${px}px ${ARCADE_FX_DISPLAY_FONT}`;
+  while (px > 22 && typeof ctx.measureText === "function" && (ctx.measureText(text)?.width ?? 0) > pw - 36) {
+    px -= 2;
+    ctx.font = `900 ${px}px ${ARCADE_FX_DISPLAY_FONT}`;
+  }
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.fillText(text, W / 2 + 2, y + 2);
+  if (!lite) {
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 12;
+  }
+  const landed = spec.count?.shown !== undefined ? spec.count.shown >= spec.count.value : countAge >= 1;
+  ctx.fillStyle = landed || opts.still ? accent : GOLD_HOT;
+  ctx.fillText(text, W / 2, y);
+  ctx.shadowBlur = 0;
+  y += 23 + 6;
+  if (spec.line) {
+    ctx.font = `800 17px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.fillStyle = INK;
+    ctx.fillText(spec.line, W / 2, y + 4);
+    y += 26;
+  }
+
+  // The chips, each counting up in turn.
+  const chips = spec.chips ?? [];
+  if (chips.length > 0) {
+    const gap = 8;
+    const cw = Math.min(110, (pw - 24 - gap * (chips.length - 1)) / chips.length);
+    const total = chips.length * cw + gap * (chips.length - 1);
+    chips.forEach((chip, i) => {
+      const age = opts.still ? 1 : (t - 380 - i * 170) / 260;
+      if (age <= 0) return;
+      const x = W / 2 - total / 2 + i * (cw + gap);
+      const lift = opts.still ? 0 : 6 * (1 - ease(age));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, age * 2);
+      ctx.fillStyle = "rgba(24,32,58,0.95)";
+      ctx.beginPath();
+      ctx.roundRect(x, y + 4 + lift, cw, 36, 9);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(226,192,122,0.4)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const value =
+        typeof chip.value === "number"
+          ? `${opts.still ? chip.value : Math.round(chip.value * ease((t - 380 - i * 170) / 600))}${chip.suffix ?? ""}`
+          : chip.value;
+      ctx.font = `900 16px ${ARCADE_FX_DISPLAY_FONT}`;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(value, x + cw / 2, y + 16 + lift);
+      ctx.font = `700 10px ${ARCADE_FX_DISPLAY_FONT}`;
+      ctx.fillStyle = SOFT;
+      ctx.fillText(chip.label.toUpperCase(), x + cw / 2, y + 32 + lift);
+      ctx.restore();
+    });
+  }
+
+  // A light sweeps the frame once (from 300 ms, over 600 ms).
+  const sweep = (t - 300) / 600;
+  if (!opts.still && sweep > 0 && sweep < 1 && typeof ctx.createLinearGradient === "function") {
+    const sx = left + pw * sweep;
+    const g = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0);
+    if (g) {
+      g.addColorStop(0, "rgba(255,240,200,0)");
+      g.addColorStop(0.5, "rgba(255,240,200,0.22)");
+      g.addColorStop(1, "rgba(255,240,200,0)");
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(left, top, pw, ph, 14);
+      ctx.clip();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - 40, top, 80, ph);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  // Gold sparks twinkling at the corners (not under reduced motion).
+  if (!opts.still && t > 160) {
+    const n = lite ? 4 : 8;
+    for (let i = 0; i < n; i++) {
+      const corner = i % 4;
+      const cx = corner % 2 === 0 ? left : left + pw;
+      const cyy = corner < 2 ? top : top + ph;
+      const phase = ((t / 1000) * 2.4 + i * 0.37) % 1;
+      const r = 1.5 + 2.5 * Math.sin(Math.PI * phase);
+      const off = 8 + 10 * ((i * 7) % 5) / 5;
+      const dx = (corner % 2 === 0 ? -1 : 1) * off * (0.4 + 0.6 * phase);
+      const dy = (corner < 2 ? -1 : 1) * off * (0.4 + 0.6 * phase);
+      ctx.globalAlpha = Math.sin(Math.PI * phase) * Math.min(1, (t - 160) / 200);
+      ctx.fillStyle = i % 2 ? GOLD_HOT : accent;
+      ctx.beginPath();
+      ctx.arc(cx + dx, cyy + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}

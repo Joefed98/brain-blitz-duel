@@ -1,3 +1,4 @@
+import { drawFinishPlaque } from "./finishPlaque.renderer";
 /**
  * Grappler's stage-2 effects (the Action overhaul, 15 Nov 2026; display only, the jungle, swingRev 17+): each is drawn
  * from the sim moment it observes and never writes the state. A physical moment lasts at most 900 ms and never holds an
@@ -7,12 +8,11 @@
  *  - The streak meter: an arc of eight segments under the HUD's STREAK, one lit per clean grab of the block of eight;
  *    the eighth bursts (gold sparks round the arc, STREAK_BURST_TICKS) as the block pays.
  *  - The pterodactyl's shadow sweeping across the canopy as it starts the chase, before its screech (PTERO_SHADOW_TICKS).
- *  - The end: "COURSE CLEARED!" (or, at the buzzer, "n / N STRETCHES SWUNG") with the stretches cleared tallying up (swingEndTally; the stage holds its
+ *  - The end: the family plaque (finishPlaque.renderer.ts), "COURSE CLEARED!" (or, at the buzzer, "n / N STRETCHES SWUNG") with the stretches cleared tallying up (swingEndTally; the stage holds its
  *    submit SWING_END_HOLD_MS so it is seen).
  * The out-of-reach tint is drawn by drawJungleGrabPoints from swingPress.ts.
  */
 import { SWING_V15_GATE_SPEED, SWING_V17_STREAK_BLOCK, swingAssaultCounts, swingStreakNow, type SwingState } from "./swing";
-import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
 
 const FP = 256;
 
@@ -174,33 +174,25 @@ export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: nu
   const ms = realNow() - at;
   const c = swingAssaultCounts(s);
   const cleared = c.sections >= c.sectionTotal;
-  const n = swingEndTally(s, ms, still);
-  const fade = still ? 1 : Math.min(1, ms / 250);
-  const cy = H * 0.36;
-  ctx.save();
-  ctx.globalAlpha = fade;
-  ctx.fillStyle = "rgba(6,12,10,0.78)";
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - 170, cy - 48, 340, 104, 18);
-  ctx.fill();
-  ctx.textAlign = "center";
-  ctx.lineJoin = "round";
-  if (cleared) {
-    ctx.fillStyle = "#F2C75C";
-    ctx.font = `900 34px ${ARCADE_FX_DISPLAY_FONT}`;
-    ctx.fillText("COURSE CLEARED!", W / 2, cy - 4);
-    ctx.fillStyle = "#F5F5F7";
-    ctx.font = `800 22px ${ARCADE_FX_DISPLAY_FONT}`;
-    ctx.fillText(`${n} / ${c.sectionTotal} stretches`, W / 2, cy + 34);
-  } else {
-    // At the buzzer (4 Dec 2026, the arcade finishes audit: no "TIME" plaque over a good run): the stretches swung,
-    // counting up, are the headline.
-    ctx.fillStyle = "#F2C75C";
-    ctx.font = `900 40px ${ARCADE_FX_DISPLAY_FONT}`;
-    ctx.fillText(`${n} / ${c.sectionTotal}`, W / 2, cy - 2);
-    ctx.fillStyle = "#F5F5F7";
-    ctx.font = `800 20px ${ARCADE_FX_DISPLAY_FONT}`;
-    ctx.fillText("STRETCHES SWUNG", W / 2, cy + 34);
-  }
-  ctx.restore();
+  // Stage 12 F5 (5 Dec 2026): the Action family's plaque (Iron Wall's gold frame), headed with what the run achieved,
+  // never "TIME": COURSE CLEARED! on a cleared course, otherwise the stretches swung tallying up (swingEndTally, which
+  // the stretch-tally sound follows); the share of the course, pars and gates in the chips.
+  const pct = c.sectionTotal > 0 ? Math.round((100 * c.sections) / c.sectionTotal) : 0;
+  drawFinishPlaque(
+    ctx,
+    W,
+    H,
+    ms,
+    {
+      ...(cleared
+        ? { headline: "COURSE CLEARED!" }
+        : { count: { value: c.sections, after: ` / ${c.sectionTotal}`, shown: swingEndTally(s, ms, still) }, line: "STRETCHES SWUNG" }),
+      chips: [
+        { label: "Course", value: pct, suffix: "%" },
+        { label: "Pars beaten", value: c.parsBeaten },
+        ...(c.gateTotal > 0 ? [{ label: "Gates", value: c.gates, suffix: ` / ${c.gateTotal}` }] : []),
+      ],
+    },
+    { still, cy: H * 0.36 },
+  );
 }
