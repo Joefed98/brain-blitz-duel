@@ -2,7 +2,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 
 import { LiveTag } from "@/design/components";
 import { useFlipRows } from "@/components/fx/useFlipRows";
-import { RoomPlayerName } from "@/components/duel/RoomPlayer";
+import { RoomPlate, RoomPlayerName, useRoomNameplate } from "@/components/duel/RoomPlayer";
 import { youStyle } from "@/components/duel/Standings";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { readLiveSeats, subscribeLiveSeats } from "@/lib/live/liveSeats";
@@ -17,6 +17,11 @@ const NONE = () => null;
  * closes, then this round's rows on stage 4's standings row look (the nameplate strip, `rs-row`, the rows sliding with
  * `useFlipRows` as players finish and live scores move; reduced motion: no slide), then a line about chat and the chat
  * button. Live scores come from the race feed (liveSeats.ts), only in an arcade round outside the final round.
+ *
+ * Rows (Joe, 4 Dec 2026: the card band like every other room row): a left cell, the band in the middle (avatar and name,
+ * "You" on my own; compact rooms of 11+, guests and hidden players keep the plain chip, RoomPlate's rule), the score on the
+ * right. The left cell holds the finished tick, never a place number: finished rivals' scores stay closed until the
+ * results, so this round has no true order yet.
  */
 export function LiveStandings({
   players,
@@ -46,6 +51,7 @@ export function LiveStandings({
   const rows = liveStandingRows({ players, round, mySlot, myScore, seats });
   const flip = useFlipRows(rows, { from: rows, slideMs: 300 });
   const playing = stillPlayingNames(players, round, mySlot);
+  const plateOf = useRoomNameplate();
   return (
     <div data-live-standings data-skin="room" className="live-standings" aria-hidden={covered || undefined} inert={covered || undefined}>
       <header className="live-standings-head">
@@ -74,6 +80,7 @@ export function LiveStandings({
             style={row.state === "you" ? youStyle(looks.get(row.slot)) : undefined}
             className="rs-row room-row"
           >
+            <RowStart row={row} />
             {onFollow && row.state === "playing" && !row.hidden ? (
               <button
                 type="button"
@@ -82,12 +89,15 @@ export function LiveStandings({
                 aria-label={`Watch ${row.name}’s screen`}
                 onClick={() => onFollow(row.slot)}
               >
-                <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />
+                {/* The whole row follows, so the band is drawn without its own card button (no button inside a button). */}
+                <span className="room-player" data-room-plate={row.slot}>
+                  <RoomPlate player={plateOf(row.slot, row.name, looks.get(row.slot))} />
+                </span>
                 <RowEnd row={row} />
               </button>
             ) : (
               <>
-                <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />
+                <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} you={row.state === "you"} />
                 <RowEnd row={row} />
               </>
             )}
@@ -109,23 +119,24 @@ export function LiveStandings({
   );
 }
 
-function RowEnd({ row }: { row: LiveRow }) {
-  if (row.state === "you")
-    return (
-      <span className="live-standings-end">
-        {row.score !== null ? <span className="jz-score rs-total tabular-nums">{row.score}</span> : null}
-        <span data-live-tick aria-label="Finished" className="live-standings-tick">
-          ✓
-        </span>
+/** The left cell: the finished tick for you and finished rivals, empty (keeping the column) for players still playing. */
+function RowStart({ row }: { row: LiveRow }) {
+  if (row.state === "playing") return <span className="live-standings-start" aria-hidden="true" />;
+  return (
+    <span className="live-standings-start">
+      <span data-live-tick aria-label="Finished" className="live-standings-tick">
+        ✓
       </span>
-    );
+    </span>
+  );
+}
+
+function RowEnd({ row }: { row: LiveRow }) {
+  if (row.state === "you") return <span className="live-standings-end">{row.score !== null ? <span className="jz-score rs-total tabular-nums">{row.score}</span> : null}</span>;
   if (row.state === "finished")
     return (
       <span className="live-standings-end">
         <span className="rs-meta">Finished</span>
-        <span data-live-tick aria-hidden="true" className="live-standings-tick">
-          ✓
-        </span>
       </span>
     );
   if (row.hidden) return <span className="live-standings-end rs-meta">Hidden till the end</span>;

@@ -220,6 +220,8 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
   const { Standings } = await import("../src/components/duel/Standings");
   const { RoundResultsTable } = await import("../src/components/duel/RoundResultsTable");
   const { Podium } = await import("../src/components/duel/Podium");
+  const { LiveStandings } = await import("../src/components/live/LiveStandings");
+  const { setLiveSeats } = await import("../src/lib/live/liveSeats");
   type RoomCardsAnswer = import("../src/lib/identity/roomCards").RoomCardsAnswer;
   type Standing = import("../src/lib/duel/scoring").Standing;
   type PlayerLooks = import("../src/lib/duel/playerLook").PlayerLooks;
@@ -347,6 +349,38 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     await settle(60);
     check(fetches === 2, `someone joining fetches the room's cards once more (${fetches})`);
     check($$(el, "ol.rs-list > li [data-card-size='band']").length === 0 && $$(el, "ol.rs-list > li [data-card-size='chip'][data-card-kind='card']").length === 2, "a room of 11 draws the compact chips");
+    await act(async () => root.unmount());
+    el.remove();
+  });
+
+  // Stage 3 PR 5's follow-up (Joe, 4 Dec 2026): the live standings' rows draw the card band like every other room row.
+  await section("live standings", async () => {
+    resetRoomCards();
+    // Seat 2 (an account) is me and finished; seat 1 (an account) still plays with a live score; guests either way.
+    const livePlayers = seats.map((s) => ({ player_slot: s.player_slot, display_name: nameOf(s.player_slot), status: "active", submitted_round: s.player_slot === 2 || s.player_slot === 3 ? 2 : null }));
+    setLiveSeats({ readings: [{ key: "1", sc: 96 }, { key: "4", sc: 40 }], hidden: false });
+    let followed: number | null = null;
+    const { el, root } = await mount(() =>
+      React.createElement(LiveStandings, { players: livePlayers as never, round: 2, mySlot: 2, myScore: 118, msLeft: 24_000, looks, onFollow: (s: number) => void (followed = s) }),
+    );
+    const items = $$(el, "[data-live-row]");
+    check(items.length === N, `every player listed (${items.length})`);
+    const mine = items.find((li) => li.getAttribute("data-live-row") === "you")!;
+    check(!!mine.querySelector("[data-card-size='band'][data-card-kind='card'] [data-you-tag]"), "my own row: my card band with its You tag");
+    const live = items.find((li) => li.querySelector("[data-live-follow='1']"))!;
+    check(!!live?.querySelector("[data-card-size='band'][data-card-kind='card']"), "a still-playing account: their card band");
+    check(!live.querySelector("button button") && !live.querySelector("[data-open-card]"), "a Follow row has no button inside its button (the row follows; no card button)");
+    await act(async () => (live.querySelector("[data-live-follow='1']") as HTMLElement).click());
+    check(followed === 1, "a tap on the band's row follows that player");
+    const guest = items.find((li) => li.getAttribute("data-live-row") === "finished")!;
+    check(!!guest.querySelector("[data-card-kind='guest']") && !guest.querySelector("[data-card-size='band']"), "a guest keeps the plain chip");
+    check(items.every((li) => [...li.querySelectorAll(".rs-total, [data-live-tick], [data-jz='live-tag']")].every((n) => !n.closest(".jzcard-chip, .jzcard-band"))), "ticks, LIVE and scores sit outside every band and chip");
+    check(items.every((li) => li.firstElementChild?.classList.contains("live-standings-start")), "every row starts with the same left cell");
+    check(items.filter((li) => li.getAttribute("data-live-row") !== "playing").every((li) => !!li.querySelector(".live-standings-start [data-live-tick]")) && items.filter((li) => li.getAttribute("data-live-row") === "playing").every((li) => !li.querySelector("[data-live-tick]")), "the finished tick on the left for finished rows only, never a place number");
+    await act(async () => setSeats!([...seats, { id: "seat-11", player_slot: 11 }]));
+    await settle(60);
+    check($$(el, "[data-live-row] [data-card-size='band']").length === 0 && $$(el, "[data-live-row] [data-card-size='chip'][data-card-kind='card']").length === 2, "a room of 11 draws the compact chips");
+    setLiveSeats(null);
     await act(async () => root.unmount());
     el.remove();
   });

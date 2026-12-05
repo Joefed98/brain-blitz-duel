@@ -30,13 +30,23 @@
     font-weight: 750;
     color: var(--jz-text-2);
   }
+  /* A fixed minimum width, right-aligned, so every row's band is the same width ("Finished", "LIVE 104" and a lone score). */
   .live-standings-end {
     display: inline-flex;
+    min-width: 5.75rem;
     flex-shrink: 0;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--jz-space-8);
     margin-left: auto;
     white-space: nowrap;
+  }
+  /* The left cell (the finished tick), the same width on every row so the bands line up. */
+  .live-standings-start {
+    display: inline-flex;
+    width: 1.5rem;
+    flex-shrink: 0;
+    justify-content: center;
   }
   .live-standings-tick {
     font-weight: 800;
@@ -177,7 +187,9 @@
     /* A 44px target even in a compact room's 36px rows (11 players or more). */
     min-height: 44px;
     min-width: 0;
+    flex: 1 1 0;
     align-items: center;
+    gap: 10px;
     text-align: left;
   }
 }
