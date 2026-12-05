@@ -44,9 +44,17 @@ recording lands (`plaqueFinish` in `gameSounds.ts`). Apex's finish keeps `racing
 
 ## Pictures
 
-- `sheets/`: 375×667 and 390×844, dark and light, strong (bot) and poor (weak) runs: each game's finish 1.2 s before the
-  reveal beside its reveal (`python3 -I scripts/audit/finish-f6-sheets.py`, from `scripts/audit/finish-audit.ts` runs).
-- `clips/`: 8 s round each run's end at 390×844 dark, `<game>-bot.mp4` and `<game>-weak.mp4`.
+- `sheets/`: 375×667 and 390×844, dark and light, strong (bot) and poor (weak) runs: each game's finish 0.6 s before the
+  reveal's first frame beside its reveal (`python3 -I scripts/audit/finish-f6-sheets.py`, from
+  `scripts/audit/finish-audit.ts` runs). The script finds the reveal's first frame in the video (its header matched
+  against the reveal's screenshot): the report's reveal time is on the audit's clock, which starts about 1.3 s before
+  the video, so a frame "1.2 s before the reveal" by it could already be the reveal (Top Bins' poor run did).
+- `clips/`: 8 s round each run's end at 390×844 dark (6 s before the reveal's first frame), `<game>-bot.mp4` and
+  `<game>-weak.mp4`.
+
+The plaque is drawn on the live stage only: the card games' reveal pictures and replays draw the same renderers without
+the stage's view, and Top Bins' and Apex's reveal and replay renderers draw outside `drawingLive`, so no reveal carries
+it.
 
 A capture note: under two parallel capture jobs at 375×667, Cue Ball's sim fell more than 3 s behind the page's 93 s
 clock and the time-out cut its plaque short; captured alone, the plaque plays in full (the run in the sheets).
