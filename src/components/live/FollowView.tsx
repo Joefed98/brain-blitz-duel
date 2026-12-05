@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Icon, LiveTag } from "@/design/components";
+import { FitText } from "@/components/app/FitText";
 import { RoomMiniCard } from "@/components/duel/RoomPlayer";
 import { arenaFrame, canvasRatio, cancelArenaFrame } from "@/lib/battery";
 import type { PlayerLook } from "@/lib/duel/playerLook";
@@ -159,7 +160,10 @@ export function FollowView({
               onClick={() => p.player_slot !== seat && onSwitch(p.player_slot)}
             >
               <RoomMiniCard slot={p.player_slot} name={p.display_name ?? "Player"} look={looks.get(p.player_slot)} size={24} />
-              <span className="truncate">{p.display_name?.trim() || "Player"}</span>
+              {/* Never cut (Joe, 5 Dec 2026): the name shrinks to 10 px, then takes two lines; its own span, so the disc's initial isn't read as part of it. */}
+              <FitText min={10} className="live-follow-chip-name" data-follow-chip-name="">
+                {p.display_name?.trim() || "Player"}
+              </FitText>
             </button>
           ))}
         </nav>
