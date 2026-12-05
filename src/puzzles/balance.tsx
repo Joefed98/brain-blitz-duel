@@ -38,6 +38,8 @@ import type { BalancePuzzleData, BalanceScale } from "@/lib/duel/types";
 import { playLock } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -642,6 +644,28 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
 const revealBeamHeight = (stageHeight: number) => Math.round(Math.min(250, Math.max(130, stageHeight * 0.42)));
 
 /**
+ * An answer's hangs and which scales count as balanced, as the reveal draws them: limited rounds credit each scale on its
+ * own (hung within its limit); stored rounds count scales in order. Needs only the public half.
+ */
+function balancedScales(data: BalancePuzzleData, answer: string | null | undefined) {
+  const scales = data.scales;
+  const placements = decodeBalance(answer ?? "", scales);
+  const placeLimits = balancePlaceLimits(data);
+  const hangs = placeLimits ? splitCountSuffix(answer).counts : [];
+  const solvedInOrder = balanceSolvedCount(scales, placements);
+  const okAt = placeLimits
+    ? balanceScalesSolved(scales, placements).map((ok, s) => ok && (hangs[s] ?? 0) <= (placeLimits[s] ?? 0))
+    : scales.map((_, s) => s < solvedInOrder);
+  return { placements, placeLimits, hangs, okAt };
+}
+
+/** Stage 12's shared finish: scales balanced ("2 of 4 scales"), the reveal's own count. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "balance") return null;
+  return count(balancedScales(puzzle, answer).okAt.filter(Boolean).length, balanceScaleCount(puzzle), "scales");
+}
+
+/**
  * The answer reveal (the Number overhaul, 15 Nov 2026): one scale at a time, drawn large with its rendered art, on
  * numbered tabs marked balanced, not balanced or nothing hung (opening on the first not balanced). A scale not
  * balanced switches between your weights (the balance under the beam, the weights left on the tray) and a balanced
@@ -652,14 +676,11 @@ const revealBeamHeight = (stageHeight: number) => Math.round(Math.min(250, Math.
 function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining }: PuzzleRevealProps) {
   const data = puzzle.type === "balance" ? puzzle : null;
   const scales = data?.scales ?? [];
-  const placements = data ? decodeBalance(myAnswer ?? "", scales) : [];
-  const placeLimits = data ? balancePlaceLimits(data) : null;
-  const hangs = placeLimits ? splitCountSuffix(myAnswer).counts : [];
-  // Limited rounds credit each scale on its own (hung within its limit); stored rounds count scales in order.
-  const solvedInOrder = data ? balanceSolvedCount(scales, placements) : 0;
-  const okAt = placeLimits
-    ? balanceScalesSolved(scales, placements).map((ok, s) => ok && (hangs[s] ?? 0) <= (placeLimits[s] ?? 0))
-    : scales.map((_, s) => s < solvedInOrder);
+  const mineAll = data ? balancedScales(data, myAnswer) : null;
+  const placements = mineAll?.placements ?? [];
+  const placeLimits = mineAll?.placeLimits ?? null;
+  const hangs = mineAll?.hangs ?? [];
+  const okAt = mineAll?.okAt ?? [];
   const marks = balanceRevealMarks(placements, okAt);
   const [index, setIndex] = useRevealBoard(marks);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -752,6 +773,7 @@ export const balancePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 
 const SCALE_WORDS = ["no", "one", "two", "three", "four", "five", "six"] as const;

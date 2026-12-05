@@ -18,6 +18,8 @@ import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const DIGITS = [1, 2, 3, 4, 5, 6];
 
@@ -410,6 +412,17 @@ export function sudokuRevealCells(givens: readonly number[], solution: readonly 
  * Solution: the finished grid, the cells you missed or got wrong ringed. Yours: your grid, wrong digits in red, empty
  * cells empty. Under it, the numbers behind the score: right, wrong and empty among your cells.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "sudoku") return null;
+  // The reveal's "Right of N"; the public half (the buzzer) counts the squares filled.
+  const mine = decodeSudoku(answer);
+  const blanks = puzzle.givens.filter((given) => !given).length;
+  if (puzzle.solution?.length) return count(sudokuRevealCells(puzzle.givens, puzzle.solution, mine).correct, blanks, "squares right", { one: "square right" });
+  const filled = puzzle.givens.filter((given, cell) => !given && (mine[cell] ?? 0)).length;
+  return count(filled, blanks, "squares filled", { one: "square filled" });
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "sudoku") return null;
   const solution = puzzle.solution ?? puzzle.givens;
@@ -467,4 +480,5 @@ export const miniSudokuPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
