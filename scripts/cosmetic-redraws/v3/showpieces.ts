@@ -190,6 +190,8 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
     (s.shine ? `<g mask="url(#${p}shm)" style="${ADD}"><g class="sp-${k}-shine"><rect x="-70" y="-20" width="60" height="160" fill="url(#${p}sw)" transform="skewX(-22)"></rect></g></g>` : "") +
     `<rect width="300" height="112" fill="url(#${p}sh)"></rect>` +
     `<rect class="pc-strip-veil" width="300" height="112" fill="url(#${p}veil)"></rect>` +
+    // The art's outermost edge dark: it sits under the frame, so a bright art never shows past the frame's edge.
+    `<rect x="0.75" y="0.75" width="298.5" height="110.5" rx="9.5" fill="none" stroke="#06080F" stroke-width="1.5"></rect>` +
     `</g>`
   );
 }

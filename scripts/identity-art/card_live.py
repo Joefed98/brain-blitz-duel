@@ -1572,7 +1572,7 @@ def mesh_at(name, base_mesh, loc, mat=None, rot=(0, 0, 0), scale=None):
 
 # ================================================================================================= Bolt Stripes
 
-BS_GROUPS = [-70.0, 0.0, 70.0, 140.0, 210.0, 280.0]
+BS_GROUPS = [150.0, 205.0, 260.0]  # right of the name column only: no gold runs behind the name
 
 
 def bolt_stripes(layer=None):
@@ -1814,8 +1814,8 @@ def sunburst(layer=None):
 
 
 def crimson(layer=None):
-    """Crimson (Epic): a theatre's crimson velvet curtain in deep folds, its gold fringe along the hem and a gold rope
-    tieback on the right, over a black stage. layer None: the curtain in the house's dim glow; "spot": a warm follow
+    """Crimson (Epic): a theatre's crimson velvet curtain in deep folds, its gold fringe along the hem, over a black
+    stage. layer None: the curtain in the house's dim glow; "spot": a warm follow
     spot on the curtain right of the name; "foot": the footlights along the stage's edge, warm from below."""
     studio.world(0.04)
     C.scene_cam(lens=90.0, height=0.2, tilt=0.1)
@@ -1831,7 +1831,7 @@ def crimson(layer=None):
     verts, faces = [], []
     for z in zs:
         for x in xs:
-            gather = 1.0 + 0.6 * max(0.0, (x - 2.6)) / 5.4 * max(0.0, (1.2 - z)) / 3.2  # gathered towards the tieback
+            gather = 1.0 + 0.25 * max(0.0, (x - 2.6)) / 5.4  # the folds a little tighter to the right
             yy = 0.22 * math.sin(x * 4.2 * gather) + 0.08 * math.sin(x * 9.0 + 1.3)
             verts.append(C.Vector((float(x), 1.0 + yy, float(z))))
     nx = len(xs)
@@ -1844,15 +1844,10 @@ def crimson(layer=None):
     for x in np.arange(-8, 8, 0.09):
         bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.012, depth=0.22, location=(float(x), 0.74, hem - 0.12))
         bpy.context.object.data.materials.append(g)
-    # The tieback: a gold rope swag across the gathered folds on the right, and its tassel.
-    rope = [(2.6 + 2.6 * t, 0.62 - 0.1 * math.sin(math.pi * t), 0.3 - 0.45 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 40)]
-    C._line(rope, 0.06, g)
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.16, radius2=0.03, depth=0.5, location=(3.9, 0.55, -0.45))
-    bpy.context.object.data.materials.append(g)
     stage = water("#050304", 0.12)
     C.ground(stage, z_world=-1.25, depth=40)
     if layer == "spot":
-        spot("follow", (3.4, -14.0, 7.0), (2.8, 1.0, 0.9), 40000, "#FFE2B8", size_deg=13.0, blend=0.45)
+        spot("follow", (3.4, -14.0, 7.0), (2.8, 1.0, 0.9), 26000, "#FFE2B8", size_deg=17.0, blend=1.0)
     if layer == "foot":
         # The footlights sit in their trough below the stage's lip: only their warm light shows, up the curtain.
         for x in np.arange(-1.0, 8.0, 0.9):
@@ -1936,9 +1931,9 @@ def emerald(layer=None):
 
 
 def lava(layer=None):
-    """Lava (Epic): a field of black crust broken into plates, molten rock glowing in every crack and a molten channel
-    winding through the right of the field towards the viewer. layer None: the crust in its own dull red glow; "heat":
-    the cracks at full heat; "flow": the channel's bright molten rock (the app runs a pulse down it)."""
+    """Lava (Epic): a field of black crust broken into plates, molten rock glowing in every crack.
+    layer None: the crust in its own dull red glow; "heat": the cracks at full heat, right of the name; "flow": the hot
+    pockets where the cracks run white-hot (the app runs a pulse down through them)."""
     studio.world(0.02)
     C.scene_cam(lens=70.0, height=4.0, tilt=-1.0)
     m, nt, p = C.principled("crust")
@@ -1962,43 +1957,32 @@ def lava(layer=None):
     crack = C.node(nt, "ShaderNodeMapRange", **{"From Min": 0.09, "From Max": 0.0})
     nt.links.new(edge, crack.inputs["Value"])
     C.bump_from(nt, p, edge, 0.6, 0.1)
-    heat = layer == "heat"
-    xr = C.node(nt, "ShaderNodeMapRange", **{"From Min": -6.0, "From Max": 14.0, "To Min": 0.15, "To Max": 1.0})
-    nt.links.new(sep.outputs["X"], xr.inputs["Value"])
+    heat, flow = layer == "heat", layer == "flow"
     far = C.node(nt, "ShaderNodeMapRange", **{"From Min": 60.0, "From Max": 8.0, "To Min": 0.15, "To Max": 1.0})
     nt.links.new(sep.outputs["Y"], far.inputs["Value"])
-    side = math_node(nt, "ADD", 0.06, math_node(nt, "MULTIPLY", 0.94, screen_fade(nt, 0.38, 0.75)))
-    k = math_node(nt, "MULTIPLY", math_node(nt, "POWER", crack.outputs["Result"], 2.2), math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", side, far.outputs["Result"]), 9.0 if heat else 0.35))
-    rp = ramp_node(nt, [(0.0, "#6A0800"), (0.5, "#FF3A08"), (1.0, "#FFB030")])
+    # Right of the name only: the cracks under the name barely glow, so the name keeps its contrast.
+    side = math_node(nt, "POWER", screen_fade(nt, 0.42, 0.8), 1.4)
+    if not (heat or flow):
+        side = math_node(nt, "ADD", 0.35, math_node(nt, "MULTIPLY", 0.65, side))  # the dull glow runs under the name too
+    # Hot pockets: where the crust is thinnest the cracks run white-hot (the "flow" layer; the app runs a pulse
+    # down through them).
+    hotn = C.node(nt, "ShaderNodeTexNoise", Scale=0.11, Detail=2.0)
+    nt.links.new(pos, hotn.inputs["Vector"])
+    hot = C.node(nt, "ShaderNodeMapRange", **{"From Min": 0.52, "From Max": 0.7})
+    nt.links.new(hotn.outputs["Fac"], hot.inputs["Value"])
+    amount = 9.0 if heat else (22.0 if flow else 0.35)
+    k = math_node(nt, "MULTIPLY", math_node(nt, "POWER", crack.outputs["Result"], 2.6 if flow else 2.2), math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", side, far.outputs["Result"]), amount))
+    if flow:
+        k = math_node(nt, "MULTIPLY", k, math_node(nt, "POWER", hot.outputs["Result"], 1.5))
+    rp = ramp_node(nt, [(0.0, "#6A0800"), (0.5, "#FF3A08"), (1.0, "#FFB030")] if not flow else [(0.0, "#FF4A08"), (0.6, "#FF9A20"), (1.0, "#FFE6A0")])
     nt.links.new(crack.outputs["Result"], rp.inputs[0])
     nt.links.new(rp.outputs[0], p.inputs["Emission Color"])
     nt.links.new(k, p.inputs["Emission Strength"])
-    if heat:
-        studio._glow(m, "#FF5A10", 0.25)
+    # (No glow pass: the whole crust is one material, and marking it would wash the field red.)
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0.0, 40.0, -1.0))
     ob = bpy.context.object
     ob.scale = (140.0, 110.0, 1.0)
     ob.data.materials.append(m)
-    # The channel: a winding ribbon of molten rock from the far right towards the viewer.
-    on = layer == "flow"
-    molten = studio.emissive("#FF4200", 1.6, glass_colour="#C82A00", name="molten", glow=1.0) if on else studio.emissive("#FF4A10", 0.3, glass_colour="#3A0A04", name="molten.dull")
-    pts = [(9.0 - 4.0 * t + 1.4 * math.sin(t * 5.0), 70.0 - 66.0 * t, -0.98) for t in np.linspace(0, 1, 120)]
-    verts, faces = [], []
-    for i, (x, y, z) in enumerate(pts):
-        wdt = 0.12 + 0.3 * (1 - pts[i][1] / 70.0)
-        verts += [C.Vector((x - wdt, y, z)), C.Vector((x + wdt, y, z))]
-        if i:
-            a = 2 * (i - 1)
-            faces.append((a, a + 1, a + 3, a + 2))
-    C.mesh("channel", verts, faces, molten)
-    if on:
-        for t in np.linspace(0.1, 0.95, 8):
-            x, y, z = pts[int(t * 119)]
-            o = point(f"channel.{t:.2f}", (0, 0, 0), 0, "#FF6A18")
-            o.location = (x, y, -0.2)
-            o.visible_glossy = False
-            o.data.energy = 16.0 * (1.2 - t) + 6
-            o.data.shadow_soft_size = 0.5
     lights_unseen()
 
 

@@ -84,9 +84,12 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     and magenta from behind; three phases cross-fade so the sea rolls), Hexes (a honeycomb of dark machined cells; a
     few glow amber and a heat band crosses them), Dots (an LED matrix in deep blue; waves of light pass through it in
     three phases), Sunburst (a low sun over a sea of billowed clouds; the sun breathes), Crimson (red stage velvet
-    under a follow spot, footlight warmth at the hem; the spot and footlights breathe), Emerald (emerald crystals
-    lit from within on dark rock, a green rim; the glow breathes), Lava (black basalt cracked by molten channels; heat
-    breathes and the flow runs down the channels). The switches stay as they were (Crimson and Emerald off).
+    in deep folds with a gold fringe, under a soft follow spot, footlight warmth at the hem; the spot and footlights
+    breathe), Emerald (emerald crystals lit from within on dark rock, a green rim; the glow breathes), Lava (black
+    crust broken into plates, molten rock in every crack right of the name and white-hot pockets; heat breathes and a
+    pulse runs down through the pockets). The switches stay as they were (Crimson and Emerald off). Every live art's
+    outermost 1.5 units are now drawn dark (`showpieces.ts`): that edge sits under the frame, and a bright art no longer
+    shows a 1 px fringe past the frame's edge.
 
 ## A4 carries, in addition to its plan row
 
