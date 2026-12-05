@@ -31,6 +31,8 @@ import { COUNT_DEPTH_REV, COUNT_TOPUP_REV } from "@/lib/duel/depth/tally";
 import { dealtTopupRev } from "@/lib/duel/depthTopup";
 import { ATTENTION_REWORK_TIME_MS, countUpCounts, countUpStageTruth, usesCountRev2 } from "@/lib/duel/attentionRev";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 type SceneShape = CountUpShape["shape"];
@@ -391,16 +393,11 @@ function useTrayWidth(): { ref: (el: HTMLElement | null) => void; width: number 
   return { ref, width: width > 0 ? width : 340 };
 }
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
-  return puzzle.type === "countup" ? <TallyReveal puzzle={puzzle} myAnswer={myAnswer} /> : null;
-}
-
-function TallyReveal({ puzzle, myAnswer }: { puzzle: CountUpPuzzleData; myAnswer: string | null | undefined }) {
-  const tray = useTrayWidth();
-  const revealRef = useRef<HTMLDivElement>(null);
+/** Each tray's right count, the count given and how near it was (the reveal's figures; the finish's count). */
+function tallyTrays(puzzle: CountUpPuzzleData, answer: string | null | undefined) {
   const rev2 = usesCountRev2(puzzle);
-  const parts = splitStages(myAnswer, rev2 ? puzzle.stages.length : STAGE_COUNT);
-  const trays = puzzle.stages.map((stage, i) => {
+  const parts = splitStages(answer, rev2 ? puzzle.stages.length : STAGE_COUNT);
+  return puzzle.stages.map((stage, i) => {
     const truth = rev2 ? countUpStageTruth(stage) : (puzzle.counts?.[i] ?? null);
     const given = parseCount(parts[i] ?? "");
     const exact = truth !== null && given === truth;
@@ -408,6 +405,27 @@ function TallyReveal({ puzzle, myAnswer }: { puzzle: CountUpPuzzleData; myAnswer
     const near = truth !== null && given !== null && !exact && Math.abs(given - truth) <= (rev2 ? 1 : 2);
     return { stage, truth, given, exact, near };
   });
+}
+
+/**
+ * Stage 12's shared finish: the trays counted exactly ("2 of 4 exact"), the reveal's own line; a stored round's public
+ * half (no right counts) says the trays answered ("2 of 3 trays").
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "countup") return null;
+  const trays = tallyTrays(puzzle, answer);
+  if (trays.some((t) => t.truth === null)) return count(trays.filter((t) => t.given !== null).length, trays.length, "trays");
+  return count(trays.filter((t) => t.exact).length, trays.length, "trays exact", { one: "tray exact" });
+}
+
+function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  return puzzle.type === "countup" ? <TallyReveal puzzle={puzzle} myAnswer={myAnswer} /> : null;
+}
+
+function TallyReveal({ puzzle, myAnswer }: { puzzle: CountUpPuzzleData; myAnswer: string | null | undefined }) {
+  const tray = useTrayWidth();
+  const revealRef = useRef<HTMLDivElement>(null);
+  const trays = tallyTrays(puzzle, myAnswer);
   // The Attention overhaul's reveal (15 Nov 2026): one tray at a time, large, the shapes that count ringed gold; the
   // right count against yours in big numbers; a tab for each tray. The first tray you got wrong opens first. The tabs
   // are the reveal template's views control (G6, A2, 27 Nov 2026), each marked right or wrong.
@@ -772,4 +790,5 @@ export const countUpPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

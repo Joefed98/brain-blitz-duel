@@ -25,6 +25,8 @@ import { logicArt } from "./logicArt";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** SVG units per grid cell. */
 const CELL = 100;
@@ -446,6 +448,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "bridges") return null;
+  // The reveal's "Islands met": islands with exactly their number of bridges.
+  const pairs = bridgePairs(puzzle.islands, puzzle.size);
+  const deg = islandDegrees(puzzle.islands, pairs, decodeBridges(answer, pairs.length));
+  return count(puzzle.islands.filter((isl, i) => deg[i] === isl.n).length, puzzle.islands.length, "islands done", { one: "island done" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "bridges") return null;
   const pairs = bridgePairs(puzzle.islands, puzzle.size);
@@ -502,4 +513,5 @@ export const bridgesPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

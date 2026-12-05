@@ -25,6 +25,8 @@ import { useSolveMoment } from "@/lib/fx/patternFx";
 import { gameFx } from "@/lib/fx/kit";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /**
  * The dots are centred children of their own cells; the paths are one SVG layer
@@ -442,6 +444,13 @@ const FLOW_REVEAL_VIEWS = [
   { id: "yours", label: "Yours" },
 ] as const;
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "flow") return null;
+  // The reveal's "Pairs".
+  return count(flowRevealView(puzzle, answer, null).pairsJoined, puzzle.pairs.length, "pairs");
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
   // Solution and Yours on the template's views control (G4, 27 Nov 2026), one board at a time, each at the stage's size.
   const shown = useRevealViews(FLOW_REVEAL_VIEWS);
@@ -531,4 +540,5 @@ export const flowPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
