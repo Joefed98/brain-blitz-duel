@@ -14,6 +14,8 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { reducedMotion } from "../art.renderer";
 import { CARD_FONT, drawChip, drawSlot, roundRect } from "./cards.renderer";
 import { drawCardButton, inButton } from "./cardButtons.renderer";
 import { CardLayer, CardMotion, drawRealFelt } from "./realArt.renderer";
@@ -196,6 +198,30 @@ export const FIVEHANDS_FX: ArcadeFxSpec<FhState> = {
 
 export function drawFiveHands(ctx: CanvasRenderingContext2D, state: FhState, size: CanvasSize, view?: FhView): void {
   arcadeFx(ctx, FIVEHANDS_FX, state, () => drawFiveHandsWorld(ctx, state, size, view), size);
+  if (fiveHandsShowsFinish(state)) drawFiveHandsFinish(ctx, state, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer ends ends on the family plaque (a finished table keeps its count-up). */
+export const fiveHandsShowsFinish = (state: FhState): boolean => state.ended === 2;
+
+/** The plaque: the points counting up, a pip lighting for each hand made, the best hand under it (display only). */
+function drawFiveHandsFinish(ctx: CanvasRenderingContext2D, state: FhState, size: CanvasSize): void {
+  const hands = state.rows.map((row) => fhRowHand(row, state.rev));
+  const best = hands.reduce((b, h) => (h.points > b.points ? h : b), { points: 0, name: "" });
+  const made = hands.filter((h) => h.points > 0).length;
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.finishTick || state.tick, "fivehands"),
+    {
+      count: { value: fhPointsShown(state), after: " POINTS" },
+      line: made === 1 ? "1 HAND MADE" : `${made} HANDS MADE`,
+      pips: hands.map((h) => h.points > 0),
+      chips: best.points > 0 ? [{ label: "Best hand", value: best.name.toUpperCase() }] : [],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 function drawFiveHandsWorld(ctx: CanvasRenderingContext2D, state: FhState, size: CanvasSize, view?: FhView): void {

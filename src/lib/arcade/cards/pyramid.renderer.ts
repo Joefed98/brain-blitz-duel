@@ -10,6 +10,8 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { reducedMotion } from "../art.renderer";
 import { rankOf } from "./cards";
 import { CARD_FONT, drawChip, drawSlot, roundRect } from "./cards.renderer";
 import { drawCardButton, drawResetConfirm, inButton, type CardButtonBox } from "./cardButtons.renderer";
@@ -166,6 +168,29 @@ export const PYRAMID_FX: ArcadeFxSpec<PyState> = {
 
 export function drawPyramid(ctx: CanvasRenderingContext2D, state: PyState, size: CanvasSize, view?: PyView): void {
   arcadeFx(ctx, PYRAMID_FX, state, () => drawPyramidWorld(ctx, state, size, view), size);
+  if (pyramidShowsFinish(state)) drawPyramidFinish(ctx, state, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer or a dead end ends ends on the family plaque (a clear keeps CLEARED!). */
+export const pyramidShowsFinish = (state: PyState): boolean => state.ended === 2 || state.ended === 3;
+
+/** The plaque: cards removed counting up out of the pyramid's, the pairs and Kings under it (display only). */
+function drawPyramidFinish(ctx: CanvasRenderingContext2D, state: PyState, size: CanvasSize): void {
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.finishTick || state.tick, "pyramid"),
+    {
+      count: { value: state.removed, after: ` / ${pyCardsOf(state)}` },
+      line: "CARDS REMOVED",
+      chips: [
+        { label: "Pairs of 13", value: state.pairs },
+        { label: "Kings", value: state.kings },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 function drawPyramidWorld(ctx: CanvasRenderingContext2D, state: PyState, size: CanvasSize, view?: PyView): void {

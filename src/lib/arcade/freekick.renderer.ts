@@ -94,6 +94,7 @@ import {
 } from "./freekick";
 import { sceneBelow, type ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { FREEKICK_FX } from "./sportsFx.renderer";
 
 const W = FREEKICK_WORLD_W;
@@ -1278,15 +1279,45 @@ function fkViewUnzoom(ctx: CanvasRenderingContext2D): void {
 export function drawFreekickArt(ctx: CanvasRenderingContext2D, state: FreekickState, size: CanvasSize): void {
   if (!freekickViewOn(state)) {
     arcadeFx(ctx, FREEKICK_FX, state, () => drawFreekickWorld(ctx, state, size), size);
-    return;
+  } else {
+    // The world under the zoom (the success layer's pops too, at the points it projects); the zoom's corners filled first.
+    ctx.save();
+    ctx.fillStyle = FREEKICK_ART_BG;
+    ctx.fillRect(0, 0, W, H);
+    fkViewZoom(ctx);
+    arcadeFx(ctx, FREEKICK_FX, state, () => drawFreekickWorld(ctx, state, size, true), size);
+    ctx.restore();
   }
-  // The world under the zoom (the success layer's pops too, at the points it projects); the zoom's corners filled first.
-  ctx.save();
-  ctx.fillStyle = FREEKICK_ART_BG;
-  ctx.fillRect(0, 0, W, H);
-  fkViewZoom(ctx);
-  arcadeFx(ctx, FREEKICK_FX, state, () => drawFreekickWorld(ctx, state, size, true), size);
-  ctx.restore();
+  if (freekickShowsFinish(state)) drawFreekickFinish(ctx, state);
+}
+
+/** Stage 12 F6 (5 Dec 2026): every run ends on the Sports scoreboard once its last kick has played out. */
+export const freekickShowsFinish = (state: FreekickState): boolean => freekickGameFor(state.freekickRev, state.level).isOver(state);
+
+/**
+ * The scoreboard (the arcade finishes audit: "the tenth kick's SAVED, then cut"): goals counting up out of ten, a pip
+ * for each kick lighting gold for a goal, the targets and the best streak under it; low on the pitch, so the kicks'
+ * dots on the goal frame stay in view (display only; the stage holds finishPlaqueHoldMs).
+ */
+function drawFreekickFinish(ctx: CanvasRenderingContext2D, state: FreekickState): void {
+  const chips = [
+    { label: "Targets", value: state.targets },
+    { label: "Best streak", value: state.best },
+  ];
+  if ((state.skill ?? 0) > 0) chips.push({ label: "Skill shots", value: state.skill ?? 0 });
+  drawFinishPlaque(
+    ctx,
+    W,
+    H,
+    finishPlaqueAge(ctx, state.tick, "freekick"),
+    {
+      count: { value: state.goals, after: ` / ${FREEKICK_KICKS}` },
+      line: "GOALS",
+      pips: Array.from({ length: FREEKICK_KICKS }, (_, i) => state.outs[i] === FK_OUT_GOAL),
+      chips,
+    },
+    { still: reducedMotion(), cy: H * 0.64, dim: 0.4 },
+  );
 }
 
 function drawFreekickWorld(ctx: CanvasRenderingContext2D, state: FreekickState, size: CanvasSize, zoomed = false): void {

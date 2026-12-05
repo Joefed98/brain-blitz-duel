@@ -5,6 +5,7 @@ import { playTone } from "@/lib/sound";
 
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { lookKey } from "@/lib/arcade/skins/look";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
@@ -22,7 +23,7 @@ import {
   MINIGOLF_W,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
-import { drawMinigolfCourse, drawMinigolfPlay, minigolfCamera, minigolfSceneFor, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
+import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
 import { courseArtKey } from "@/lib/arcade/skins/minigolfCourse";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { withArcadeFx } from "@/lib/arcade/arcadeFx.renderer";
@@ -112,9 +113,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       draw: (ctx, s, size) => {
         const turned = turnedRef.current;
         // Turned: every text upright (uprightText.ts), and the HUD's values noted for the panel, never drawn in the world.
-        return withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
+        withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
           withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () => drawMinigolfPlay(ctx, s, () => world(ctx, s, size), MINIGOLF_VIEW_H, lookRef.current, turned)),
         );
+        // Stage 12 F6 (5 Dec 2026): the scorecard, drawn upright on its own (never through the upright-text patch).
+        if (minigolfShowsFinish(s)) drawMinigolfFinish(ctx, s, MINIGOLF_VIEW_H, turned);
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,6 +175,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldW={MINIGOLF_W}
         worldH={MINIGOLF_VIEW_H}
         game={game}
+        endHoldMs={() => finishPlaqueHoldMs("minigolf")}
         sounds={minigolfSounds}
         checkpoint={minigolfCheckpoint}
         interval={SPORTS_CHECKPOINT_INTERVAL}

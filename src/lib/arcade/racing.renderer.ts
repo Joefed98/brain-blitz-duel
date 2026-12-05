@@ -39,6 +39,8 @@ import {
 import {
   drawCornerFlash,
   drawFinish,
+  drawRacingTimeUp,
+  racingShowsTimeUp,
   drawParticles,
   drawSpeedLines,
   observeRacingFx,
@@ -1860,7 +1862,8 @@ function drawRacingWorld(ctx: CanvasRenderingContext2D, state: RacingState, size
   drawHud(ctx, state);
   const entry = racingCornerEntry(state, fx.entryAt);
   if (entry) drawCornerFlash(ctx, entry, W / 2, 70, ARCADE_FX_DISPLAY_FONT);
-  drawFinish(ctx, state, fx.finishedMs, W, 50, ARCADE_FX_DISPLAY_FONT, fx.laps);
+  drawFinish(ctx, state, fx.finishedMs, W, 50, ARCADE_FX_DISPLAY_FONT, fx.laps, H);
+  if (racingShowsTimeUp(state)) drawRacingTimeUp(ctx, state, W, H);
   ctx.restore();
 }
 

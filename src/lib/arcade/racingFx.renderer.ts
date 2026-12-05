@@ -25,18 +25,21 @@ import {
   RACING_ROAD_X,
   RACING_SECTOR_LEN,
   RACING_SECTORS,
+  RACING_TOTAL,
   RACING_SEG,
   RACING_VMAX,
   RACING_WALL_LIMIT,
   racingCornerAdviceOf,
   racingWallLimit,
   racingGoTick,
+  racingIsOver,
   racingKmh,
   racingPace10,
   type RacingCornerSign,
   type RacingState,
 } from "./racing";
 import { skinReducedMotion } from "./skins/motion.renderer";
+import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
 
 type Ctx2D = CanvasRenderingContext2D;
 
@@ -243,7 +246,7 @@ export function observeRacingFx(
 
 /** The stage's submit hold after a finished race, so the flag and the count-up play before the reveal. */
 export function racingFinishHoldMs(s: RacingState): number {
-  return s.finishTick > 0 ? RACING_FINISH_HOLD_MS : 0;
+  return s.finishTick > 0 ? RACING_FINISH_HOLD_MS : finishPlaqueHoldMs("racing");
 }
 
 /* ============================== Painters ============================== */
@@ -323,57 +326,73 @@ export function drawCornerFlash(ctx: Ctx2D, e: CornerEntry, x: number, y: number
 }
 
 /**
- * The finish: a chequered flag waving in over the road, then the two lap times and the average speed counting up on a
- * dark panel under it. `ms` since the finish was seen (null: not finished); still under reduced motion or with the
+ * The finish: a chequered flag waving in over the road, then (stage 12 F6, 5 Dec 2026: the arcade finishes audit asked
+ * for it larger) the family plaque under it, the average speed counting up with the two lap times and the clean
+ * sectors in chips. `ms` since the finish was seen (null: not finished); still under reduced motion or with the
  * celebrations off (the final numbers at once).
  */
-export function drawFinish(ctx: Ctx2D, s: RacingState, ms: number | null, w: number, top: number, font: string, laps: readonly number[]): void {
+export function drawFinish(ctx: Ctx2D, s: RacingState, ms: number | null, w: number, top: number, font: string, laps: readonly number[], h = 760): void {
   if (ms === null) return;
   const still = reducedMotionNow() || !FX_CELEBRATIONS;
   const t = still ? RACING_FINISH_HOLD_MS : ms;
   const flagIn = Math.min(1, t / 320);
   const cx = w / 2;
-  const fw = 120;
-  const fh = 70;
+  const fw = 168;
+  const fh = 98;
   ctx.save();
   ctx.globalAlpha = flagIn;
   const fy = top + (1 - flagIn) * -30;
   // The pole and the flag in a waving 8 × 5 check.
   ctx.fillStyle = "#2A2830";
-  ctx.fillRect(cx - fw / 2 - 4, fy, 3, fh + 18);
+  ctx.fillRect(cx - fw / 2 - 5, fy, 4, fh + 24);
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 5; j++) {
-      const wave = still ? 0 : Math.sin(t / 140 + i * 0.7) * 3;
+      const wave = still ? 0 : Math.sin(t / 140 + i * 0.7) * 4;
       ctx.fillStyle = (i + j) % 2 ? "#F4F1EA" : "#141418";
       ctx.fillRect(cx - fw / 2 + (i * fw) / 8, fy + (j * fh) / 5 + wave * (i / 8), fw / 8 + 0.5, fh / 5 + 0.5);
     }
   }
   ctx.restore();
-  // The count-up panel.
-  const counted = still ? 1 : Math.max(0, Math.min(1, (t - 380) / RACING_FINISH_COUNT_MS));
-  if (counted <= 0) return;
-  const ease = 1 - Math.pow(1 - counted, 3);
-  const py = top + fh + 10;
-  ctx.save();
-  ctx.fillStyle = "rgba(10,10,14,0.78)";
-  ctx.beginPath();
-  ctx.roundRect(cx - 130, py, 260, 92, 14);
-  ctx.fill();
-  ctx.textAlign = "center";
-  const lapText = (ticks: number) => `${((ticks * ease) / 60).toFixed(1)} s`;
-  const cols = [
-    { label: "LAP 1", value: lapText(laps[0] ?? 0) },
-    { label: "LAP 2", value: lapText(laps[1] ?? 0) },
-    { label: "AVG KM/H", value: ((racingPace10(s) / 10) * ease).toFixed(1) },
-  ];
-  cols.forEach((c, i) => {
-    const x = cx - 86 + i * 86;
-    ctx.fillStyle = "#F3F1EC";
-    ctx.font = `800 20px ${font}`;
-    ctx.fillText(c.value, x, py + 46);
-    ctx.fillStyle = "rgba(243,241,236,0.72)";
-    ctx.font = `800 10px ${font}`;
-    ctx.fillText(c.label, x, py + 66);
-  });
-  ctx.restore();
+  // The plaque, from 380 ms.
+  const lapText = (ticks: number) => `${(ticks / 60).toFixed(1)} s`;
+  drawFinishPlaque(
+    ctx as CanvasRenderingContext2D,
+    w,
+    h,
+    still ? 10_000 : t - 380,
+    {
+      count: { value: Math.round(racingPace10(s) / 10), after: " KM/H" },
+      line: "AVERAGE SPEED",
+      chips: [
+        { label: "Lap 1", value: lapText(laps[0] ?? 0) },
+        { label: "Lap 2", value: lapText(laps[1] ?? 0) },
+        { label: "Clean sectors", value: s.clean, suffix: ` / ${RACING_SECTORS}` },
+      ],
+    },
+    { still, cy: top + fh + 34 + 77, dim: 0.35 },
+  );
+  void font;
+}
+
+/** Stage 12 F6 (5 Dec 2026): a race the buzzer ends before the line ends on the plaque (a finish keeps its flag). */
+export const racingShowsTimeUp = (s: RacingState): boolean => s.finishTick === 0 && racingIsOver(s);
+
+/** The buzzer's plaque: the share of the race driven counting up, the lap reached, the average speed and clean sectors. */
+export function drawRacingTimeUp(ctx: Ctx2D, s: RacingState, w: number, h: number): void {
+  drawFinishPlaque(
+    ctx as CanvasRenderingContext2D,
+    w,
+    h,
+    finishPlaqueAge(ctx, s.tick, "racing"),
+    {
+      count: { value: Math.floor((Math.min(s.s, RACING_TOTAL) * 100) / RACING_TOTAL), after: "%" },
+      line: "OF THE RACE",
+      chips: [
+        { label: "Lap", value: Math.min(RACING_LAPS, Math.floor(s.s / RACING_LAP) + 1), suffix: ` / ${RACING_LAPS}` },
+        { label: "Avg km/h", value: Math.round(racingPace10(s) / 10) },
+        { label: "Clean sectors", value: s.clean, suffix: ` / ${RACING_SECTORS}` },
+      ],
+    },
+    { still: reducedMotionNow(), cy: h * 0.36, dim: 0.45 },
+  );
 }

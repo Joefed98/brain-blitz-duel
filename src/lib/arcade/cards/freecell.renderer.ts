@@ -10,6 +10,8 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { reducedMotion } from "../art.renderer";
 import { NO_CARD } from "./cards";
 import { CARD_FONT, drawChip, drawSlot, roundRect } from "./cards.renderer";
 import { drawCardButton, drawResetConfirm, inButton, type CardButtonBox } from "./cardButtons.renderer";
@@ -330,6 +332,31 @@ export const FREECELL_FX: ArcadeFxSpec<FcState> = {
 /** Draws a frame of FreeCell with the shared success layer (`view`: the phone's press and drag; the reveal passes none). */
 export function drawFreecell(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize, view?: FcView): void {
   arcadeFx(ctx, FREECELL_FX, state, () => drawFreecellWorld(ctx, state, size, view), size);
+  if (freecellShowsFinish(state)) drawFreecellFinish(ctx, state, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer ends ends on the family plaque (a clear keeps ALL HOME! and its cascade). */
+export const freecellShowsFinish = (state: FcState): boolean => state.ended === 2;
+
+/** The plaque: cards home counting up out of the deal's, the moves under it (display only). */
+function drawFreecellFinish(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize): void {
+  const home = fcHomeCount(state);
+  const total = home + state.cols.reduce((n, c) => n + c.length, 0) + state.cells.filter((c) => c !== NO_CARD).length;
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.finishTick || state.tick, "freecell"),
+    {
+      count: { value: home, after: ` / ${total}` },
+      line: "CARDS HOME",
+      chips: [
+        { label: "Suits started", value: state.home.filter((h) => h > 0).length, suffix: " / 4" },
+        { label: "Moves", value: state.moves },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize, view?: FcView): void {

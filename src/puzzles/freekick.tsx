@@ -51,6 +51,7 @@ import {
 import { encodeFreekickRun, freekickKickSummaries, replayFreekickRun, type FreekickKickSummary } from "@/lib/duel/freekick";
 import { strikeFromStroke, STRIKE_LABEL } from "@/lib/arcade/freekickStroke";
 import { FREEKICK_TIME_MS, type FreekickPuzzleData } from "@/lib/duel/types";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { LAND_SVG_STYLE, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { freekickSounds } from "@/lib/fx/freekickSounds";
@@ -378,6 +379,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       locked={locked}
       worldW={FREEKICK_WORLD_W}
       worldH={FREEKICK_WORLD_H}
+      endHoldMs={() => finishPlaqueHoldMs("freekick")}
       game={game}
       sounds={freekickSounds}
       checkpoint={freekickCheckpoint}
