@@ -31,6 +31,13 @@ over".
 Every Retro stage now holds 1.6 s at the end of every run (Hover's and Rally's, Meteor's and Spacewalk's crash
 freezes were 0.8 s; buzzer ends were 0).
 
+## Coral Pop's results (Joe, 5 Dec 2026)
+
+Not a Retro game, carried here at Joe's word: the reveal's "% of the reef" is worked out on screen from the stored
+"Bubbles cleared: 8 of 86 bubbles" row (`bubbleReefShown` in `StrategyRunSummary.tsx`), so the two agree on every
+stamp (a reef that grew read 0 %). Display only: no stored data changes (#608 gated its own stored line on O3's
+bubbleRev 13). A cleared reef reads 100 %, and older runs without the row keep their stored figure.
+
 ## Sounds
 
 `docs/sound-cues/retro-finish-dec-2026.md`. The marquee plays the game's own silent `<game>.finish` slot once it has a
@@ -40,7 +47,7 @@ the kept-unused list), and Fission's `burst.gameOver` slot is no longer used.
 
 ## Pictures
 
-`sheets/`: one sheet per size (375×667, 390×844) and theme (dark, light) and run (strong, poor): the finish mid-count
+`sheets/`: one sheet per size (375×667, 390×844), theme (dark, light) and run (strong, poor), eight in all: the finish mid-count
 beside the reveal. `clips/`: an 8-second clip of each game's poor-run finish at 390×844, dark. Made with
 `scripts/audit/finish-audit.ts` and `scripts/audit/finish-f4-sheets.py`.
 
