@@ -526,14 +526,19 @@ export function PlayerBand({
   // height, so the refit with more room can't bring the avatar back and loop.
   // A narrow band (a lobby cell) leaves the emblem to the full card, so the name keeps its room. My own row's "You"
   // tag sits on the art above the strip (its top-right corner), so it takes none of the name's room.
-  const showEmblem = !!player.rank && width >= BAND_EMBLEM_FROM;
+  // With natural breaks (the boards), a name that would take two lines puts the tier emblem away first and is fitted
+  // again at one line (Joe, 5 Dec 2026: shrink to 10 px before two lines; the boards' rule, the emblem goes first). Kept
+  // for this name and height, so the refit can't bring the emblem back and loop.
+  const [emblemOffFor, setEmblemOffFor] = useState<string | null>(null);
+  const showEmblem = !!player.rank && width >= BAND_EMBLEM_FROM && emblemOffFor !== `${name}|${height}`;
   // The key holds the emblem too: once the band has measured itself and the emblem goes, the avatar comes back and the
   // name is fitted again.
   const fitKey = `${name}|${height}|${showEmblem ? 1 : 0}`;
   const [tightFor, setTightFor] = useState<string | null>(null);
   const onLines = useCallback((n: 1 | 2 | 3) => {
+    if (n >= 2 && breaks === "natural" && showEmblem) return setEmblemOffFor(`${name}|${height}`);
     if (n === 3) setTightFor(fitKey);
-  }, [fitKey]);
+  }, [fitKey, breaks, showEmblem, name, height]);
   if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={34} />;
   const emblem = showEmblem && player.rank ? <Emblem tier={player.rank.tier} /> : null;
   return (
