@@ -39,7 +39,7 @@ import {
   type RacingState,
 } from "./racing";
 import { skinReducedMotion } from "./skins/motion.renderer";
-import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
+import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs, finishPlaqueLive } from "./finishPlaque.renderer";
 
 type Ctx2D = CanvasRenderingContext2D;
 
@@ -354,7 +354,8 @@ export function drawFinish(ctx: Ctx2D, s: RacingState, ms: number | null, w: num
     }
   }
   ctx.restore();
-  // The plaque, from 380 ms.
+  // The plaque, from 380 ms, on the live stage alone (drawingLive): a reveal's or replay's frame keeps just the flag.
+  if (!finishPlaqueLive()) return;
   const lapText = (ticks: number) => `${(ticks / 60).toFixed(1)} s`;
   drawFinishPlaque(
     ctx as CanvasRenderingContext2D,

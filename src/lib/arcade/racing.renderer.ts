@@ -17,6 +17,7 @@
  * racingRev 2 adds the start: the car on its grid box at the line, a gantry of five red lights over the road coming on
  * one a second with a large 5-4-3-2-1, then all out and GO (display of racingLightsOn, the sim's own schedule).
  */
+import { finishPlaqueLive } from "./finishPlaque.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
 import { RACING_FX } from "./sportsFx.renderer";
@@ -1863,7 +1864,8 @@ function drawRacingWorld(ctx: CanvasRenderingContext2D, state: RacingState, size
   const entry = racingCornerEntry(state, fx.entryAt);
   if (entry) drawCornerFlash(ctx, entry, W / 2, 70, ARCADE_FX_DISPLAY_FONT);
   drawFinish(ctx, state, fx.finishedMs, W, 50, ARCADE_FX_DISPLAY_FONT, fx.laps, H);
-  if (racingShowsTimeUp(state)) drawRacingTimeUp(ctx, state, W, H);
+  // The live stage alone (drawingLive): reveals and replays draw the race without it.
+  if (finishPlaqueLive() && racingShowsTimeUp(state)) drawRacingTimeUp(ctx, state, W, H);
   ctx.restore();
 }
 

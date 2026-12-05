@@ -4,7 +4,7 @@ two themes.
     python3 -I scripts/audit/finish-f6-sheets.py <out dir> <label>=<audit dir> [<label>=<audit dir> ...]
 
 Two sheets (WebP) per size and theme, the strong (bot) runs and the poor (weak) runs: a row per game, the finish
-mid-count (1.2 s before the reveal) beside the reveal 5 s in, each scaled to 45 %. Needs ffmpeg and Pillow.
+fully stamped in (0.6 s before the reveal's first frame in the video, `reveal_start`) beside the reveal 5 s in, each scaled to 45 %. Needs ffmpeg and Pillow.
 """
 import json
 import os
@@ -59,6 +59,33 @@ def grab(video, at, path):
     return Image.open(path).convert("RGB") if os.path.exists(path) else None
 
 
+def reveal_start(video, reveal_at, reveal_png, cache):
+    """When the reveal first shows in the video (s). The report's revealAtS is on the audit's clock, which starts before
+    the video does (about 1.3 s under load), so the frame "1.2 s before the reveal" by it can already be the reveal: the
+    reveal's header row (its name, Practice and the speaker, the same from its first frame) is matched against the
+    reveal's own screenshot over the 6 s before revealAtS, 10 frames a second, and the first frame of the last run of
+    matching frames is the reveal's first."""
+    os.makedirs(cache, exist_ok=True)
+    start = max(0, reveal_at - 6)
+    if not os.listdir(cache):
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{start:.2f}", "-i", video, "-t", "6", "-vf", "fps=10", os.path.join(cache, "f%03d.png")], check=False)
+    names = sorted(os.listdir(cache))
+    ref = Image.open(reveal_png).convert("L")
+    band = (0, 0, ref.width, 44)
+    ref_band = ref.crop(band)
+    def like(name):
+        im = Image.open(os.path.join(cache, name)).convert("L").resize(ref.size).crop(band)
+        diff = sum(abs(a - b) for a, b in zip(im.getdata(), ref_band.getdata())) / (band[2] * band[3])
+        return diff < 12
+    first = None
+    for i in range(len(names) - 1, -1, -1):
+        if like(names[i]):
+            first = i
+        else:
+            break
+    return start + (first if first is not None else len(names)) / 10
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -81,11 +108,15 @@ def main():
                 y = 50 + i * (th + 8)
                 draw.text((8, y + 8), what, fill=(242, 199, 92), font=font(15))
                 draw.text((8, y + 32), f"{m} run: {e.get('score')} pts", fill=(189, 189, 204), font=font(12))
-                end = grab(e["video"], e["revealAtS"] - 1.2, os.path.join(src, game, f"{m}-end.png"))
                 rev = os.path.join(src, game, f"{m}-reveal-late.png")
+                # The finish 0.6 s before the reveal's first frame in the video (reveal_start): fully stamped in.
+                shown = reveal_start(e["video"], e["revealAtS"], rev, os.path.join(src, game, f"{m}-tail"))
+                e["revealShownS"] = shown
+                end = grab(e["video"], shown - 0.6, os.path.join(src, game, f"{m}-end.png"))
                 for k, img in enumerate([end, Image.open(rev).convert("RGB") if os.path.exists(rev) else None]):
                     if img is not None:
                         sheet.paste(img.resize((tw, th), Image.LANCZOS), (lw + 8 + k * (tw + 8), y))
+            json.dump(report, open(os.path.join(src, "report-shown.json"), "w"))
             dest = os.path.join(out, f"sheet-{label}-{mode}.webp")
             sheet.save(dest, quality=80)
             print(dest, os.path.getsize(dest))

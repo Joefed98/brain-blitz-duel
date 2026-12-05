@@ -51,7 +51,7 @@ import {
 import { encodeFreekickRun, freekickKickSummaries, replayFreekickRun, type FreekickKickSummary } from "@/lib/duel/freekick";
 import { strikeFromStroke, STRIKE_LABEL } from "@/lib/arcade/freekickStroke";
 import { FREEKICK_TIME_MS, type FreekickPuzzleData } from "@/lib/duel/types";
-import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
+import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { LAND_SVG_STYLE, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { freekickSounds } from "@/lib/fx/freekickSounds";
@@ -357,7 +357,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [, lookRef] = useGameLookRef("freekick");
   const game = useMemo(() => {
     const art = freekickArtGameFor(data?.freekickRev, undefined, data?.level);
-    return { ...art, draw: (ctx: CanvasRenderingContext2D, s: FreekickState, size: CanvasSize) => withFreekickLook(lookRef.current, () => art.draw(ctx, s, size)) };
+    return { ...art, draw: (ctx: CanvasRenderingContext2D, s: FreekickState, size: CanvasSize) => drawingLive(() => withFreekickLook(lookRef.current, () => art.draw(ctx, s, size))) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.freekickRev, data?.level]);
   const stroke = useRef<StrokePoint[]>([]);

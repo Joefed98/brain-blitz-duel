@@ -168,7 +168,8 @@ export const PYRAMID_FX: ArcadeFxSpec<PyState> = {
 
 export function drawPyramid(ctx: CanvasRenderingContext2D, state: PyState, size: CanvasSize, view?: PyView): void {
   arcadeFx(ctx, PYRAMID_FX, state, () => drawPyramidWorld(ctx, state, size, view), size);
-  if (pyramidShowsFinish(state)) drawPyramidFinish(ctx, state, size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && pyramidShowsFinish(state)) drawPyramidFinish(ctx, state, size);
 }
 
 /** Stage 12 F6 (5 Dec 2026): a run the buzzer or a dead end ends ends on the family plaque (a clear keeps CLEARED!). */

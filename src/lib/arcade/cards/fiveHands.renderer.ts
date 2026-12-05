@@ -198,7 +198,8 @@ export const FIVEHANDS_FX: ArcadeFxSpec<FhState> = {
 
 export function drawFiveHands(ctx: CanvasRenderingContext2D, state: FhState, size: CanvasSize, view?: FhView): void {
   arcadeFx(ctx, FIVEHANDS_FX, state, () => drawFiveHandsWorld(ctx, state, size, view), size);
-  if (fiveHandsShowsFinish(state)) drawFiveHandsFinish(ctx, state, size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && fiveHandsShowsFinish(state)) drawFiveHandsFinish(ctx, state, size);
 }
 
 /** Stage 12 F6 (5 Dec 2026): a run the buzzer ends ends on the family plaque (a finished table keeps its count-up). */

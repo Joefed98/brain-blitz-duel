@@ -249,6 +249,20 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.restore();
 }
 
+/** Whether the frame being drawn is a live stage's (stage 12 F6): renderers that reveals and replays share draw their
+ *  plaque only inside `drawingLive`, so a reveal's final picture never carries it. Display only. */
+let live = false;
+export function drawingLive<T>(draw: () => T): T {
+  const was = live;
+  live = true;
+  try {
+    return draw();
+  } finally {
+    live = was;
+  }
+}
+export const finishPlaqueLive = (): boolean => live;
+
 /** Per canvas: the end it is drawing (`key`) and when its plaque starts. */
 const endSeen = new WeakMap<object, { key: number; start: number }>();
 /**

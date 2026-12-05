@@ -94,7 +94,7 @@ import {
 } from "./freekick";
 import { sceneBelow, type ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
+import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { FREEKICK_FX } from "./sportsFx.renderer";
 
 const W = FREEKICK_WORLD_W;
@@ -1288,7 +1288,8 @@ export function drawFreekickArt(ctx: CanvasRenderingContext2D, state: FreekickSt
     arcadeFx(ctx, FREEKICK_FX, state, () => drawFreekickWorld(ctx, state, size, true), size);
     ctx.restore();
   }
-  if (freekickShowsFinish(state)) drawFreekickFinish(ctx, state);
+  // The live stage alone (drawingLive): reveals and replays draw the pitch without it.
+  if (finishPlaqueLive() && freekickShowsFinish(state)) drawFreekickFinish(ctx, state);
 }
 
 /** Stage 12 F6 (5 Dec 2026): every run ends on the Sports scoreboard once its last kick has played out. */

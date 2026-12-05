@@ -128,7 +128,8 @@ export const TRIPEAKS_FX: ArcadeFxSpec<TpState> = {
 
 export function drawTripeaks(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize, view?: TpView): void {
   arcadeFx(ctx, TRIPEAKS_FX, state, () => drawTripeaksWorld(ctx, state, size, view), size);
-  if (tripeaksShowsFinish(state)) drawTripeaksFinish(ctx, state, size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && tripeaksShowsFinish(state)) drawTripeaksFinish(ctx, state, size);
 }
 
 /** Stage 12 F6 (5 Dec 2026): a run the buzzer or the stock ends ends on the family plaque (a clear keeps CLEARED!). */

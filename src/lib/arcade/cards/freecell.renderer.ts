@@ -332,7 +332,8 @@ export const FREECELL_FX: ArcadeFxSpec<FcState> = {
 /** Draws a frame of FreeCell with the shared success layer (`view`: the phone's press and drag; the reveal passes none). */
 export function drawFreecell(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize, view?: FcView): void {
   arcadeFx(ctx, FREECELL_FX, state, () => drawFreecellWorld(ctx, state, size, view), size);
-  if (freecellShowsFinish(state)) drawFreecellFinish(ctx, state, size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && freecellShowsFinish(state)) drawFreecellFinish(ctx, state, size);
 }
 
 /** Stage 12 F6 (5 Dec 2026): a run the buzzer ends ends on the family plaque (a clear keeps ALL HOME! and its cascade). */
