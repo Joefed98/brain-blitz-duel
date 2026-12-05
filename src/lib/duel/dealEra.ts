@@ -194,6 +194,16 @@ export const DEAL_PINS = {
   bubblePreOvercharge: { texts: false },
   /** arcade.server.ts: Ball Tracker btRev 9 at every level, before btRev 10's Overcharge (stage 12 O3, 4 Dec 2026). */
   balltrackPreOvercharge: { texts: false },
+  /** arcade.server.ts: Mahjong mahjongRev 2 (Normal) and 3 (levels), before mahjongRev 4's Overcharge (stage 12 O4, 4 Dec 2026). */
+  mahjongPreOvercharge: { texts: false },
+  /** arcade.server.ts: Summit tripeaksRev 4 at every level, before tripeaksRev 5's Overcharge (stage 12 O4, 4 Dec 2026). */
+  tripeaksPreOvercharge: { texts: false },
+  /** arcade.server.ts: Thirteen pyramidRev 4 at every level, before pyramidRev 5's Overcharge (stage 12 O4, 4 Dec 2026). */
+  pyramidPreOvercharge: { texts: false },
+  /** Pull! clayRev 11 at every level, before clayRev 12's Overcharge (stage 12 O4, 4 Dec 2026). */
+  clayPreOvercharge: { texts: false },
+  /** Bonk whackRev 5 at every level, before whackRev 6's Overcharge (stage 12 O4, 4 Dec 2026). */
+  whackPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

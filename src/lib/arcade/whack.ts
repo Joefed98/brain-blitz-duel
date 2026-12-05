@@ -19,6 +19,7 @@ import {
   type InputRange,
 } from "./engine";
 import { bandCurve, bandMapTotal, bandPoints } from "./scoreBands";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
 
@@ -215,6 +216,9 @@ export interface WhackState {
   taps: number;
   /** Pops released so far. */
   next: number;
+  /** whackRev 6 (Overcharge, stage 12 O4): the run's seeded window and the targets it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 function init(seed: number, level?: WhackLevel): WhackState {
@@ -381,7 +385,8 @@ export function whackCheckpoint(state: WhackState): WhackCheckpoint {
   const snapshot = whackCheckpointState(state);
   let checksum = 0x811c9dc5;
   // whackRev 3: the combo and the diamonds, last (they are in no encoded field).
-  for (const value of [...Object.values(snapshot), ...(state.dp ? whackDepthChecksumValues(state.dp) : [])]) {
+  // whackRev 6 (Overcharge, stage 12 O4): the window and its extra, last (earlier states never carry `oc`).
+  for (const value of [...Object.values(snapshot), ...(state.dp ? whackDepthChecksumValues(state.dp) : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : [])]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -507,6 +512,7 @@ export const whackTargetGame: ArcadeGame<WhackState, ArcadeInputEvent | null> = 
 
 /** The game for a stored whackRev (absent = the original score), and a level's schedule (whackRev 4 rounds only). */
 export function whackGameFor(rev?: number | null, level?: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  if (rev === WHACK_REV_OC) return whackOcGame(level ?? null);
   if (rev === WHACK_REV_QUICK) return level ? whackLevelGame(level, true) : whackQuickGame;
   if (rev === WHACK_REV_NOTES && level) return whackLevelGame(level);
   if (rev === WHACK_REV_NOTES) return whackNotesGame;
@@ -696,7 +702,9 @@ export function whackCountedHits(state: Pick<WhackState, "hits" | "hf" | "schedu
 }
 
 export function whackDepthScore(state: WhackState): WhackDepthScore {
-  const raw = whackScore(whackCountedHits(state), state.wrong, state.schedule.total, state.empty, state.bombs);
+  // whackRev 6 (Overcharge): the targets bonked in the window count once more towards the hits (capped at all of them).
+  const counted = state.oc ? Math.min(state.schedule.total, whackCountedHits(state) + ocExtraOf(state)) : whackCountedHits(state);
+  const raw = whackScore(counted, state.wrong, state.schedule.total, state.empty, state.bombs);
   const base = bandMapTotal(WHACK_BANDS_MAP, raw);
   const dp = state.dp;
   if (!dp) return { base, combo: 0, diamonds: 0, score: base };
@@ -770,4 +778,28 @@ function whackLevelGame(level: WhackLevel, wide = false): ArcadeGame<WhackState,
     levelGames.set(key, game);
   }
   return game;
+}
+
+/* ================= Overcharge (whackRev 6, stage 12 O4, 4 Dec 2026) ================= */
+
+/**
+ * whackRev 6 (docs/stage12/overcharge-pull-bonk.md, stage 12 O4): rooms deal it at every level; whackRev 5's play, schedule,
+ * diamonds and parts exactly, with one seeded 8 s window (overcharge.ts, from the room seed) in which every target bonked
+ * counts twice towards the hits (the base part; capped at all the targets). The combo and the diamonds are unchanged.
+ * States add `oc` and `ocExtra`, folded into the checksum last.
+ */
+export const WHACK_REV_OC = 6;
+
+const whackOcGames = new Map<string, ArcadeGame<WhackState, ArcadeInputEvent | null>>();
+/** whackRev 6's game: whackRev 5's (Normal or the level's) with the seed's window; the core units are the targets bonked. */
+export function whackOcGame(level: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  const key = level ? JSON.stringify(level) : "normal";
+  let game = whackOcGames.get(key);
+  if (!game) whackOcGames.set(key, (game = withOvercharge(whackGameFor(WHACK_REV_QUICK, level), (s) => s.hits)));
+  return game;
+}
+
+/** The words for the targets an Overcharge window added (empty with no window). */
+export function whackOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
+  return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
 }

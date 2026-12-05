@@ -3145,6 +3145,15 @@ outside the repo.
   puzzle's seed, and its shared step counts the extra). Pins `ricoPreOvercharge`, `bastionPreOvercharge`,
   `orbitPreOvercharge`, `bubblePreOvercharge`, `balltrackPreOvercharge` deal the stamps before. No score-band tuning.
   overcharge-o3-check.
+- **Overcharge, O4** (stage 12, 4 Dec 2026; `docs/arcade-standard/mahjong.md`, `tripeaks.md`, `pyramid.md` top sections,
+  `docs/stage12/overcharge-pull-bonk.md`): Mahjong `mahjongRev 4` (mahjongRev 2's play at Normal, 3's at a level), Summit
+  `tripeaksRev 5`, Thirteen `pyramidRev 5`, Pull! `clayRev 12` and Bonk `whackRev 6` are the stamp before's game exactly at
+  every level, with one seeded 8 s window a run in which the core's units count twice under its own cap (pairs, peak
+  cards, pyramid cards, clay points, right hits). Games with Undo or Reset count the most units held (`ocHigh`,
+  `withOverchargeHigh` in overcharge.ts), so a unit undone and taken again counts once. Pull! and Bonk are stamped inside
+  D3's layer (`dealD3Speed`) and store the extra in `extra.depth.ocExtra` for the reveal's rows. Pins
+  `mahjongPreOvercharge`, `tripeaksPreOvercharge`, `pyramidPreOvercharge`, `clayPreOvercharge`, `whackPreOvercharge`. No
+  score-band tuning. overcharge-o4-check.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
