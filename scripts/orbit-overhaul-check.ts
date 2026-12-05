@@ -793,7 +793,8 @@ const popcount = (n: number) => { let c = 0; for (let v = n >>> 0; v; v &= v - 1
     const scoreAt = ar.indexOf("data-reveal-score={myScore}");
     const slotAt = ar.indexOf("data-reveal-run-picture");
     const pictureAt = ar.indexOf("<GameRunPicture puzzle={puzzle} myAnswer={myAnswer} />");
-    const breakdownAt = ar.indexOf("<RevealBreakdown lines={breakdownLines}");
+    // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the stored breakdown is the sheet "See breakdown" opens.
+    const breakdownAt = ar.indexOf("<BreakdownSheet open={open}");
     ok(scoreAt > 0 && slotAt > scoreAt && pictureAt > slotAt && breakdownAt > pictureAt && typeof orbitPuzzle.RunPicture === "function", "Orbit's arcade reveal: the score, its run picture (data-reveal-run-picture), then the stored breakdown below");
     const e = ORBIT_FUEL_BANK[0]!;
     const r = bigRun(e, e.taps.map((t) => ev(t, ORBIT_INPUT_TAP)));
