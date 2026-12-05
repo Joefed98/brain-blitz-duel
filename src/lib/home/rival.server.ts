@@ -22,6 +22,8 @@ interface Pick {
   daily?: DailyBoardKind;
   row: RivalRow;
   points?: number;
+  /** A nudge's friend's finished total (the only score the line ever carries before you've played). */
+  score?: number;
 }
 
 const warn = (what: string, e: { message: string } | null | undefined) => {
@@ -110,14 +112,14 @@ export async function rivalLine(
     if (chosen) break;
   }
 
-  // Before you've played a Daily: the friend placed highest on it (no score).
+  // Before you've played a Daily: the friend placed highest on it, with their finished total (Joe, 5 Dec 2026).
   if (!chosen) {
     for (const p of pages) {
       if (!p.exists || p.played) continue;
       const { data: friend, error } = await readDailyFriendNudge(client, { viewer, kind: DAILY_ROOM_KIND[p.kind], day });
       warn(`nudge ${p.kind}`, error);
       if (!friend) continue;
-      chosen = { kind: "nudge", source: "daily", daily: p.kind, row: { pid: friend.pid, name: friend.name } as RivalRow };
+      chosen = { kind: "nudge", source: "daily", daily: p.kind, row: { pid: friend.pid, name: friend.name } as RivalRow, score: friend.total };
       break;
     }
   }
@@ -161,5 +163,6 @@ async function withCard(client: Db, pick: Pick): Promise<RivalLine | null> {
     colour: pick.row.colour ?? card?.colour ?? null,
     card,
     ...(pick.points !== undefined ? { points: pick.points } : {}),
+    ...(pick.score !== undefined ? { score: pick.score } : {}),
   };
 }

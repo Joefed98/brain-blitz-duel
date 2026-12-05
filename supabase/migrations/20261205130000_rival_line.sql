@@ -9,9 +9,11 @@
 --   public.daily_friend_nudge(viewer, kind, day)
 --                                           before the viewer has played a Daily, the friend placed highest on that
 --                                           day's board (counted runs only, an account not waiting for deletion, no
---                                           block either way): one row, the player's id and username, or none. Never
---                                           a score or a place: the Daily keeps other players' scores until you've
---                                           played.
+--                                           block either way): one row, the player's id, username and finished total,
+--                                           or none. Joe's one exception to the Daily's rule (5 Dec 2026): a friend's
+--                                           own total, and only once they have finished today (a board entry is a
+--                                           finished, counted run). Never a place, answers, extras or the board:
+--                                           strangers' scores and the board stay closed until you've played.
 --
 -- Both are callable by the service role only.
 
@@ -28,13 +30,13 @@ AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.daily_friend_nudge(p_viewer uuid, p_kind text, p_day date)
-RETURNS TABLE (player_id uuid, username text)
+RETURNS TABLE (player_id uuid, username text, total integer)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT e.player_id, p.username
+  SELECT e.player_id, p.username, e.total
     FROM public.daily_boards b
     JOIN public.daily_board_entries e ON e.room_id = b.room_id
     JOIN public.profiles p ON p.user_id = e.player_id

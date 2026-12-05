@@ -8,8 +8,9 @@
  *
  * Which board: the Joulz Rating once rated play is open to everyone (RATED_PLAY_FOR_EVERYONE); until then, and for a
  * player with no rating yet, today's Daily: the friend just above you, else the player just above you on today's Daily
- * top 100 (Puzzle, then Arcade). Before you've played a Daily, a nudge names the friend placed highest on it, with no
- * score: the Daily keeps other players' scores until you've played.
+ * top 100 (Puzzle, then Arcade). Before you've played a Daily, a nudge names the friend placed highest on it and their
+ * finished total: Joe's one exception to the Daily's rule (5 Dec 2026), a friend's own total once they've finished
+ * today; strangers' scores and the board stay closed until you've played.
  */
 import type { NameplateCard } from "@/design/identity/nameplate";
 import type { BoardRow, DailyBoardKind } from "@/lib/leaderboards/boards";
@@ -29,6 +30,8 @@ export interface RivalLine {
   card: NameplateCard | null;
   /** The points to pass them (the board's own gap: their value less yours, plus one); not on a nudge. */
   points?: number;
+  /** A nudge's friend's finished total on that Daily (nothing else of theirs). */
+  score?: number;
 }
 
 /** What the server answers: a line, or none (a guest, nobody eligible above you, first place). */
@@ -68,11 +71,12 @@ const DAILY_NAME: Record<DailyBoardKind, string> = { puzzle: "Daily Puzzle", arc
  * The line's words, as a row of two lines (the title's bold part first):
  *   friend / near on a Daily  "15 to pass" " Sam"   over "Today’s Daily Puzzle"
  *   friend / near on rating   "15 to pass" " Sam"   over "Joulz Rating"
- *   nudge                     "Beat " "Sam"         over "They’ve played today’s Daily Puzzle"
+ *   nudge                     "Sam scored " "642"   over "Beat them in today’s Daily Puzzle"
  */
 export function rivalWords(line: RivalLine): { lead: string; strong: string; rest: string; sub: string } {
   const daily = DAILY_NAME[line.daily ?? "puzzle"];
-  if (line.kind === "nudge") return { lead: "Beat ", strong: line.name, rest: "", sub: `They’ve played today’s ${daily}` };
+  if (line.kind === "nudge")
+    return { lead: `${line.name} scored `, strong: (line.score ?? 0).toLocaleString("en-GB"), rest: "", sub: `Beat them in today’s ${daily}` };
   return {
     lead: "",
     strong: `${(line.points ?? 1).toLocaleString("en-GB")} to pass`,
@@ -84,6 +88,6 @@ export function rivalWords(line: RivalLine): { lead: string; strong: string; res
 /** The whole line as one sentence (the button's accessible name). */
 export function rivalSentence(line: RivalLine): string {
   const w = rivalWords(line);
-  if (line.kind === "nudge") return `Beat ${line.name}: they’ve played today’s ${DAILY_NAME[line.daily ?? "puzzle"]}`;
+  if (line.kind === "nudge") return `${w.lead}${w.strong}: beat them in today’s ${DAILY_NAME[line.daily ?? "puzzle"]}`;
   return `${w.strong}${w.rest} on ${line.source === "rating" ? "the Joulz Rating" : `today’s ${DAILY_NAME[line.daily ?? "puzzle"]}`}`;
 }

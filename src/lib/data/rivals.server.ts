@@ -13,12 +13,15 @@ export async function readRivalBlocked(client: Db, viewer: string, players: read
   return { data: new Set(data ?? []), error };
 }
 
-/** Before the viewer has played: the friend placed highest on that day's Daily board (id and username), or null. */
+/** Before the viewer has played: the friend placed highest on that day's Daily board (id, username and their finished total), or null. */
 export async function readDailyFriendNudge(
   client: Db,
   input: { viewer: string; kind: "daily_puzzle" | "daily_arcade"; day: string },
-): Promise<Result<{ pid: string; name: string } | null>> {
+): Promise<Result<{ pid: string; name: string; total: number } | null>> {
   const { data, error } = await client.rpc("daily_friend_nudge", { p_viewer: input.viewer, p_kind: input.kind, p_day: input.day });
   const row = Array.isArray(data) ? data[0] : null;
-  return { data: row && row.player_id && row.username ? { pid: row.player_id, name: row.username } : null, error };
+  return {
+    data: row && row.player_id && row.username && Number.isInteger(row.total) ? { pid: row.player_id, name: row.username, total: row.total } : null,
+    error,
+  };
 }

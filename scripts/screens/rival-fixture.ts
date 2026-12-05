@@ -26,9 +26,9 @@ export const RIVAL_NEAR: RivalAnswer = {
   line: { kind: "near", source: "daily", daily: "arcade", name: "Valkyrie_Strike1", colour: 21, card: card("coral-pop", 21, "card-art.circuit", "frame.plain"), points: 128 },
 };
 
-/** Before you've played today: the friend placed highest on today's Daily Puzzle (no score). */
+/** Before you've played today: the friend placed highest on today's Daily Puzzle, with their finished total. */
 export const RIVAL_NUDGE: RivalAnswer = {
-  line: { kind: "nudge", source: "daily", daily: "puzzle", name: "Sam_Volt", colour: 12, card: card("apex", 12, "card-art.galaxy", "frame.gold") },
+  line: { kind: "nudge", source: "daily", daily: "puzzle", name: "Sam_Volt", colour: 12, card: card("apex", 12, "card-art.galaxy", "frame.gold"), score: 642 },
 };
 
 /** No line: nobody the line may name is above you (or you're first). */

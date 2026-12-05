@@ -1,7 +1,7 @@
 /**
  * Home's rival line (stage 10 PR 10.7; rules in src/lib/home/rival.ts): one row under the hero naming the player just
  * above you and the gap to pass them ("15 to pass Sam" over "Today’s Daily Puzzle"), or before today's Daily a friend
- * to beat. Their avatar ringed in their frame's metal (stage 6's PlayerDisc), two lines each fitted to the width (FitText,
+ * to beat ("Sam scored 642" over "Beat them in today’s Daily Puzzle"). Their avatar ringed in their frame's metal (stage 6's PlayerDisc), two lines each fitted to the width (FitText,
  * never cut), a chevron. A tap opens the board the line is about (the Daily top 100, or the Joulz Rating opened on you), or the
  * Daily itself for a nudge. While the answer is on its way the row keeps its height as a quiet skeleton, never an old name.
  */

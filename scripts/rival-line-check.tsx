@@ -8,7 +8,9 @@
  *   3. On a local PostgreSQL with every migration applied, through the real server function: a friend above you on
  *      today's Daily first (an under-18 friend included), else the player just above you on the Daily top 100, skipping
  *      a blocked player, an under-18 who isn't your friend, an adult who opted out and an account waiting for deletion;
- *      before you've played, a nudge naming your friend with no score; no line for a guest or with nobody to name; the
+ *      before you've played, a nudge naming your friend with their finished total (Joe's one exception to the Daily's
+ *      rule, 5 Dec 2026: never a stranger's, an unfinished run's, another day's, a blocked friend's or a hidden
+ *      under-18's total, and never a place or the board); no line for a guest or with nobody to name; the
  *      Joulz Rating once rated play is open to everyone; never an id in the answer; the new functions for the server only.
  *
  *   bun scripts/rival-line-check.tsx
@@ -82,9 +84,9 @@ await section("rules", () => {
   check(fw.strong === "15 to pass" && fw.rest === " Sam" && fw.sub === "Today’s Daily Puzzle", "…drawn as \"15 to pass Sam\" (the gap bold) over \"Today’s Daily Puzzle\"");
   check(rivalSentence({ ...friend, kind: "near", daily: "arcade", points: 1284 }) === "1,284 to pass Sam on today’s Daily Arcade", "a near player on the Daily Arcade, the number grouped");
   check(rivalSentence({ ...friend, source: "rating", daily: undefined as never }) === "15 to pass Sam on the Joulz Rating" && rivalWords({ ...friend, source: "rating" }).sub === "Joulz Rating", "the Joulz Rating");
-  const nudge: RivalLine = { kind: "nudge", source: "daily", daily: "puzzle", name: "Sam", colour: 1, card: null };
+  const nudge: RivalLine = { kind: "nudge", source: "daily", daily: "puzzle", name: "Sam", colour: 1, card: null, score: 1642 };
   const nw = rivalWords(nudge);
-  check(rivalSentence(nudge) === "Beat Sam: they’ve played today’s Daily Puzzle" && nw.lead === "Beat " && nw.strong === "Sam" && nw.sub === "They’ve played today’s Daily Puzzle", "the nudge: \"Beat Sam\" (the name bold) over \"They’ve played today’s Daily Puzzle\", no score");
+  check(rivalSentence(nudge) === "Sam scored 1,642: beat them in today’s Daily Puzzle" && nw.lead === "Sam scored " && nw.strong === "1,642" && nw.sub === "Beat them in today’s Daily Puzzle", "the nudge: \"Sam scored 1,642\" (the score bold) over \"Beat them in today’s Daily Puzzle\" (Joe, 5 Dec 2026)");
   check(![friend, nudge].some((l) => /…|\.\.\./.test(rivalSentence(l) + Object.values(rivalWords(l)).join(""))), "no \"…\" in any line");
 });
 
@@ -140,6 +142,11 @@ const LEAVING = uid(8); // adult stranger waiting for deletion
 const FRESH = uid(9); // adult who hasn't played today: FRIEND is their friend
 const LONER = uid(10); // adult who hasn't played and has no friends
 const GUEST = uid(11); // a guest
+const WAITER = uid(12); // adult who hasn't played: their one friend STARTER hasn't finished today (and finished yesterday)
+const STARTER = uid(13);
+const SHUNNER = uid(14); // adult who hasn't played: their one friend SHUNNED finished, but there's a block between them
+const SHUNNED = uid(15);
+const KID_PAL = uid(16); // adult who hasn't played: their one friend is the under-18 Young_Pal
 
 async function databaseChecks(db: LocalDb) {
   const q = (sql: string) => {
@@ -167,6 +174,11 @@ async function databaseChecks(db: LocalDb) {
     [LEAVING, "Leaving_Soon", 30],
     [FRESH, "Fresh_Face", 30],
     [LONER, "Lone_Wolf", 30],
+    [WAITER, "Still_Waiting", 30],
+    [STARTER, "Slow_Starter", 30],
+    [SHUNNER, "Shunner", 30],
+    [SHUNNED, "Shunned_Pal", 30],
+    [KID_PAL, "Kid_Pal", 30],
   ];
   q(`INSERT INTO auth.users (id, is_anonymous, email) VALUES ${accounts.map(([id], i) => `('${id}', false, 'r${i}@example.com')`).join(", ")}, ('${GUEST}', true, NULL)`);
   for (const [id, name, age] of accounts) q(`SELECT public.create_profile('${id}', '${name}', 3::smallint, DATE '${yearsAgo(age)}', 'GB')`);
@@ -177,6 +189,9 @@ async function databaseChecks(db: LocalDb) {
   friends(VIEW, FRIEND);
   friends(VIEW, TEEN_FRIEND);
   friends(FRESH, FRIEND);
+  friends(WAITER, STARTER);
+  friends(SHUNNER, SHUNNED);
+  friends(KID_PAL, TEEN_FRIEND);
   q(`INSERT INTO leaderboard_settings (user_id, show_on_boards) VALUES ('${OPTOUT}', false)`);
   q(`INSERT INTO player_blocks (blocker_id, blocked_id) VALUES ('${VIEW}', '${BLOCKED}')`);
   q(`UPDATE profiles SET deletion_requested_at = now() WHERE user_id = '${LEAVING}'`);
@@ -205,7 +220,17 @@ async function databaseChecks(db: LocalDb) {
   play(VIEW, 840);
   play(FRIEND, 800);
   play(TEEN_FRIEND, 790);
+  play(SHUNNED, 777);
+  // Slow_Starter started today's and hasn't finished; they finished yesterday's with 555.
+  q(`INSERT INTO async_attempts (room_id, user_id, display_name, started_at, finished_at, rounds_done, total_score, tie_ms) VALUES ('${room}', '${STARTER}', 'P', TIMESTAMPTZ '${started}', NULL, 3, 444, 300000)`);
+  const yesterday = ukDayKey(now - 86_400_000);
+  const room0 = q(`INSERT INTO async_rooms (kind, room_key, day, seed, round_count, opens_at, closes_at) VALUES ('daily_puzzle', 'daily_puzzle:${yesterday}', DATE '${yesterday}', 6, 6, TIMESTAMPTZ '${new Date(now - 90_000_000).toISOString()}', TIMESTAMPTZ '${new Date(now - 3_700_000).toISOString()}') RETURNING id`).split("\n")[0]!;
+  const old = new Date(now - 80_000_000).toISOString();
+  const oldId = q(`INSERT INTO async_attempts (room_id, user_id, display_name, started_at, finished_at, rounds_done, total_score, tie_ms) VALUES ('${room0}', '${STARTER}', 'P', TIMESTAMPTZ '${old}', TIMESTAMPTZ '${old}', 6, 555, 300000) RETURNING id`).split("\n")[0]!;
+  q(`INSERT INTO async_results (room_id, attempt_id, user_id, round_number, started_at, answered, score, extra) VALUES ('${room0}', '${oldId}', '${STARTER}', 1, TIMESTAMPTZ '${old}', true, 555, '{}'::jsonb)`);
   q(`SELECT public.leaderboard_refresh()`);
+  // A block alongside a friendship (blocking removes it in the app; set here directly to prove the SQL's own guard).
+  q(`INSERT INTO player_blocks (blocker_id, blocked_id) VALUES ('${SHUNNED}', '${SHUNNER}')`);
   const tok = (id: string) => accountToken(id);
 
   await section("a near player", async () => {
@@ -230,7 +255,7 @@ async function databaseChecks(db: LocalDb) {
     setTotal(SHOWN, 100);
     const line = await lineOf(tok(VIEW));
     check(line === null, `above you only a player waiting for deletion, an opted-out adult, an under-18 stranger and a blocked player: no line (got ${JSON.stringify(line)})`);
-    q(`DELETE FROM player_blocks`);
+    q(`DELETE FROM player_blocks WHERE '${VIEW}' IN (blocker_id, blocked_id)`);
     const unblocked = await lineOf(tok(VIEW));
     check(unblocked?.name === "Blocked_One", `the same player once unblocked (got ${JSON.stringify(unblocked)})`);
     q(`INSERT INTO player_blocks (blocker_id, blocked_id) VALUES ('${BLOCKED}', '${VIEW}')`);
@@ -239,11 +264,28 @@ async function databaseChecks(db: LocalDb) {
   });
 
   await section("the nudge", async () => {
+    // Earned: your friend's finished total, and nothing else of theirs or of the board.
     const answer = await ask(tok(FRESH));
     const line = "line" in answer ? answer.line : null;
-    check(line?.kind === "nudge" && line.name === "Sam_Volt" && line.points === undefined && line.daily === "puzzle", `before you've played: your friend who has, with no score (got ${JSON.stringify(line)})`);
-    check(!JSON.stringify(answer).includes("800") && !/rank|value|total/.test(JSON.stringify(answer)), "the nudge carries no score or place (the Daily keeps them until you've played)");
-    check((await lineOf(tok(LONER))) === null, "no friend has played and you haven't: no line");
+    check(line?.kind === "nudge" && line.name === "Sam_Volt" && line.score === 800 && line.points === undefined && line.daily === "puzzle", `before you've played: your friend who has, with their finished total (Sam_Volt, 800; got ${JSON.stringify(line)})`);
+    const text = JSON.stringify(answer);
+    check(!/rank|value|total|timeMs|rows|answer|extra/.test(text), "…one number: no place, time, answers, extras or board rows");
+    const strangers = ["900", "880", "870", "860", "850", "840"];
+    check(!strangers.some((t) => text.includes(t)), "…and no stranger's total (Near_Nova, Leaving_Soon, Opted_Out, Young_Stranger, Blocked_One, the viewer)");
+    const kid = await lineOf(tok(KID_PAL));
+    check(kid?.kind === "nudge" && kid.name === "Young_Pal" && kid.score === 790, `an under-18 friend's total to their friend, as the boards show them to friends (got ${JSON.stringify(kid)})`);
+    // Refused: strangers, an unfinished run, another day's run, a blocked friend, a hidden under-18.
+    const loner = await ask(tok(LONER));
+    check("line" in loner && loner.line === null && !strangers.some((t) => JSON.stringify(loner).includes(t)), "no friend has played and you haven't: no line, and no stranger's total (an under-18 stranger's included)");
+    const waiter = await ask(tok(WAITER));
+    check("line" in waiter && waiter.line === null && !/444|555/.test(JSON.stringify(waiter)), "a friend who hasn't finished today (and finished yesterday): nothing sent");
+    const shunner = await ask(tok(SHUNNER));
+    check("line" in shunner && shunner.line === null && !JSON.stringify(shunner).includes("777"), "a friend with a block between you: nothing sent");
+    const sql = (viewer: string) => q(`SET ROLE service_role; SELECT coalesce(string_agg(username || '=' || total, ','), '-') FROM public.daily_friend_nudge('${viewer}', 'daily_puzzle', DATE '${today}');`).split("\n").at(-1);
+    check(sql(FRESH) === "Sam_Volt=800" && sql(LONER) === "-" && sql(WAITER) === "-" && sql(SHUNNER) === "-", "the SQL itself: a friend's finished total only (not a stranger's, an unfinished run's or a blocked friend's)");
+    check(q(`SET ROLE service_role; SELECT count(*) FROM public.daily_friend_nudge('${WAITER}', 'daily_puzzle', DATE '${yesterday}');`).split("\n").at(-1) === "1", "…and a day's own board only (yesterday's finished run is yesterday's)");
+    // You've played: no nudge, the board's line instead.
+    check((await lineOf(tok(VIEW)))?.kind !== "nudge", "once you've played: never a nudge");
   });
 
   await section("guests and ids", async () => {
