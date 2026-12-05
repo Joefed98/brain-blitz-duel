@@ -14,6 +14,7 @@ import { useClock } from "@/components/app/useClock";
 import { useNavPlacement } from "@/components/nav/navigation";
 import { DailyHero, FriendsRow, PlayFriends, RecentlyPlayed, WeeklyCard, openFromHome } from "@/components/home/HomeSections";
 import { PlayerBanner, RatingChips, useHero } from "@/components/home/PlayerBanner";
+import { RivalLine } from "@/components/home/RivalLine";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
 import { isShareRef } from "@/lib/share/shareRef";
@@ -31,6 +32,7 @@ import { useHomeBed } from "@/lib/useScreenMusic";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
 import { getStoredName } from "@/lib/duel/session";
 import { useRoomStart } from "@/lib/home/useRoomStart";
+import { useRivalLine } from "@/lib/home/useRivalLine";
 import { celebrationSound, celebrationsOn } from "@/lib/fx/celebrations";
 import { useShopOn } from "@/lib/identity/shopSwitch";
 import { friendsByRecent, useFeaturedToday, useFriendsOverview } from "@/lib/home/homeData";
@@ -88,6 +90,7 @@ const RECENT_MAX_DESKTOP = 6;
  *    stage 10 PR 10.2 the adaptive hero (a room playing, a friend's challenge, a live event entered, ranked play, pick
  *    up where you left off, a new player's first game; src/lib/home/heroPriority.ts);
  * 3. placed players only: the Puzzles and Arcade ratings as two small chips (each opens Compete);
+ *    then, for accounts, the rival line (stage 10 PR 10.7): the player just above you and the gap to pass them;
  * 4. Today: Daily Puzzle, Daily Arcade and Featured (the game of the day), with the streak's flame (stage 10 PR 10.1);
  * 5. Play friends: Create and Join, one tap each;
  * 6. Jump back in: this device's last four games (after the hero's, when it shows the last one).
@@ -139,6 +142,8 @@ function Home() {
   const dailyShown = useMemo(() => (mounted ? shownDailyStatus(daily) : shownDailyStatus({ status: daily.status }, Date.now(), false)), [daily, mounted]);
   const accountId = account.kind === "account" ? account.userId : null;
   const overview = useFriendsOverview(accountId);
+  // The rival line (stage 10 PR 10.7): accounts only; a guest is never asked, and the unknown account waits.
+  const rival = useRivalLine(account.kind === "unknown" ? undefined : accountId);
   const friends = useMemo(() => friendsByRecent(overview?.friends ?? []), [overview]);
   const playerNumber = account.kind === "account" ? account.playerNumber : null;
   const passAsk = shopOn || cachedPass(playerNumber);
@@ -191,6 +196,11 @@ function Home() {
 
         <PlaySlot id="chips" state={hero === null ? "pending" : hero.state === "placed" ? "show" : "hide"}>
           <RatingChips hero={hero} />
+        </PlaySlot>
+
+        {/* The rival line (stage 10 PR 10.7): reserved when the last answer had one, so it never pops in. */}
+        <PlaySlot id="rival" state={!rival.settled ? "pending" : rival.line ? "show" : "hide"}>
+          <RivalLine line={rival.line} pending={!rival.settled} />
         </PlaySlot>
 
         <PlaySlot id="welcome" state={slotState(welcome !== null, welcome === true)}>
