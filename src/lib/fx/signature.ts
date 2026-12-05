@@ -64,7 +64,7 @@ export const SIGNATURE_LATE_MS = 4000;
 /** The longest the shared frame holds the board for the beat, from the solve or run's end (ms). */
 export const SIGNATURE_HOLD_MAX_MS = 2000;
 /** The longest the shared finish holds it, from the buzzer or the run's end (ms): FINISH_MS after a slow grade. */
-export const FINISH_HOLD_MAX_MS = 2600;
+export const FINISH_HOLD_MAX_MS = 3100;
 
 export const SIGNATURE_CUES: Record<SignatureTier, string> = {
   solve: "shared.signature.solve",
