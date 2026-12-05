@@ -1,5 +1,5 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
-import { countUp, fxCrack, fxFlash, fxSparks, retroEndAge, retroFx, retroPayoffBanner, type RetroFx } from "./retroFx.renderer";
+import { countUp, fxCrack, fxFlash, fxSparks, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked, type RetroFx } from "./retroFx.renderer";
 import { drawArtSprite } from "./sprites.renderer";
 import { reducedMotion } from "./art.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -58,6 +58,7 @@ import {
   type BrkState,
   breakerStdParts,
   brkPaddleWOf,
+  BRK_RUN_TICKS,
 } from "./breaker";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -433,8 +434,10 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     [state.deep ? brkDeepHudItem(state) : null, fire > 0 ? { text: `FIREBALL ${Math.ceil(fire / 60)}`, colour: FIRE } : state.lives !== undefined ? brkLivesHudItem(state) : null],
     { wrapMain: (draw) => successHud(ctx, "breaker", state.tick, 12, 8, draw) },
   );
-  // Stage 2: the relaunch counts down on the paddle (3, 2, 1).
-  if (state.pause > 0) {
+  // Stage 2: the relaunch counts down on the paddle (3, 2, 1); never once the run has ended (stage 12 F4: the buzzer
+  // used to land on "RELAUNCH 3").
+  const runEnded = !state.cleared && (state.tick >= BRK_RUN_TICKS || Boolean(state.out));
+  if (state.pause > 0 && !runEnded) {
     retroText(ctx, "RELAUNCH", BRK_WORLD_W / 2, BRK_PADDLE_Y - 64, 14, PADDLE, "center");
     retroText(ctx, String(Math.max(1, Math.ceil(state.pause / 60))), state.paddleX, BRK_PADDLE_Y - 36, 24, RETRO_WHITE, "center", 4);
   }
@@ -451,6 +454,24 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
       fxSparks(fx, ctx, brkWorldW(state) / 2, BRK_PADDLE_Y * 0.42, Math.min(0.99, clearAge / 900), GOLD, { n: 16, spread: 90, seed: 7 });
     }
   }
+  // Stage 12 F4: every run that doesn't clear the wall banks it under the Retro marquee, the bricks broken counting up
+  // (and the gold bricks, where dealt); a clear keeps WALL CLEARED! and TIME BONUS above. Display only.
+  const total = state.std ? state.bricks.length : brkWallSize(state);
+  const gold = brkGoldDealt(state);
+  retroRunBanked(
+    ctx,
+    key,
+    "breaker",
+    runEnded,
+    state.tick,
+    brkWorldW(state),
+    brkWorldH(state),
+    [
+      { label: "BRICKS", value: state.std ? brkAllDestroyed(state) : brkDestroyed(state), suffix: `/${total}` },
+      ...(gold > 0 ? [{ label: "GOLD", value: Math.min(gold, state.goldBroken ?? 0), suffix: `/${gold}` }] : []),
+    ],
+    { accent: "#36E2F5", y: BRK_PADDLE_Y * 0.5 },
+  );
 }
 
 /**
