@@ -3,7 +3,7 @@
  * (public/tiles/<type>.webp) in the live tile frame at 160 px (the card) and 104 px (the Games grid on a phone),
  * dark and light, with today's image beside it when `--before=<dir>` holds the older files.
  *
- *   bun scripts/shots/tile-v5-sheet.ts [types…] [--before=<dir>] [--out=<dir>]     writes <out>/tiles-v5-{dark,light}.webp
+ *   bun scripts/shots/tile-v5-sheet.ts [types…] [--before=<dir>] [--out=<dir>] [--name=tiles-v5]   writes <out>/<name>-{dark,light}.webp
  *
  * No types: every game in a puzzle category. The frame here is a copy of GameTile's card CSS for judging the art, with
  * the card's own name fit (TILE_NAME_STEPS, TILE_NAME_BREAKS, the 10 px floor); the app's own frame is GameTile
@@ -23,6 +23,7 @@ import { motifFamily } from "../../src/lib/gameFrame/motif";
 const args = process.argv.slice(2);
 const OUT = resolve(args.find((a) => a.startsWith("--out="))?.slice(6) ?? ".shots/tiles-v5");
 const BEFORE = args.find((a) => a.startsWith("--before="))?.slice(9) ?? null;
+const NAME = args.find((a) => a.startsWith("--name="))?.slice(7) ?? "tiles-v5";
 const listed = args.filter((a) => !a.startsWith("--"));
 const types = listed.length ? listed : ACTIVE_PUZZLE_TYPES.filter((t) => puzzleDef(t).category !== "arcade");
 const BRIGHT: Record<string, string> = {
@@ -79,7 +80,7 @@ b{display:block;margin-top:4px;font-weight:600}
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", process.env.CHROMIUM_PATH].find((p): p is string => Boolean(p && existsSync(p))) });
 for (const skin of ["dark", "light"] as const) {
-  const file = join(OUT, `tiles-v5-${skin}.html`);
+  const file = join(OUT, `${NAME}-${skin}.html`);
   writeFileSync(file, html(skin));
   const page = await browser.newPage({ viewport: { width: 1220, height: 800 }, deviceScaleFactor: 2 });
   await page.goto(`file://${file}`);
@@ -135,9 +136,9 @@ for (const skin of ["dark", "light"] as const) {
   const shot = await loadImage(await page.screenshot({ fullPage: true }));
   const canvas = createCanvas(shot.width, shot.height);
   canvas.getContext("2d").drawImage(shot, 0, 0);
-  writeFileSync(join(OUT, `tiles-v5-${skin}.webp`), await canvas.encode("webp", 82));
+  writeFileSync(join(OUT, `${NAME}-${skin}.webp`), await canvas.encode("webp", 82));
   await page.close();
   if (!process.env["KEEP_HTML"]) unlinkSync(file);
 }
 await browser.close();
-console.log(`wrote ${join(OUT, "tiles-v5-dark.webp")} and tiles-v5-light.webp (${types.length} games)`);
+console.log(`wrote ${join(OUT, `${NAME}-dark.webp`)} and ${NAME}-light.webp (${types.length} games)`);
