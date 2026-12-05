@@ -16,7 +16,9 @@ import {
   lanesBlockHeight,
   LANE_MIN,
   LANE_FILL_MAX,
+  LANE_NAME_SIZES,
   LANES_FILL_BLOCK,
+  laneFillNameWidth,
 } from "@/lib/duel/raceLanes";
 import { prefersReducedMotion } from "@/lib/motion";
 import { playCueSlot } from "@/lib/sound";
@@ -37,6 +39,46 @@ const GAP = 8;
 const RIGHT = 12;
 /** The run's ease (the app's --jz-ease). */
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+/**
+ * A tall lane's name at the largest size that fits (#626 review, 5 Dec 2026, Joe: the names read ~11 px): from 17 px
+ * down, one line if it fits the column, else two lines if each word fits and both lines sit inside the lane; never "…".
+ * Measured before paint, again when the column or lane changes.
+ */
+function LaneName({ text, laneH }: { text: string; laneH: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fits = () => el.scrollWidth <= el.clientWidth + 0.5 && el.scrollHeight <= laneH - 6 + 0.5;
+    const fit = () => {
+      for (const size of LANE_NAME_SIZES) {
+        el.style.fontSize = `${size}px`;
+        el.style.whiteSpace = "nowrap";
+        if (fits()) return void (el.dataset["lines"] = "1", el.dataset["size"] = String(size));
+        el.style.whiteSpace = "normal";
+        if (fits()) return void (el.dataset["lines"] = "2", el.dataset["size"] = String(size));
+      }
+      el.dataset["lines"] = "2";
+      el.dataset["size"] = String(LANE_NAME_SIZES[LANE_NAME_SIZES.length - 1]);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [text, laneH]);
+  return (
+    <span ref={ref} data-lane-name="" className="race-name race-name-fill">
+      {text}
+    </span>
+  );
+}
 
 const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.colour]?.hex : undefined);
 
@@ -99,7 +141,7 @@ export function RaceLanes({
     const node = box.current;
     if (node) setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 1);
   };
-  const nameW = laneNameWidth(n);
+  const nameW = fill ? laneFillNameWidth(n) : laneNameWidth(n);
   const looks = new Map(players.map((p) => [p.slot, p.look]));
   const myLane = lanes.find((l) => l.isMe) ?? null;
 
@@ -166,7 +208,7 @@ export function RaceLanes({
       {lanes.map((l) => (
         <div key={l.slot} data-lane={l.slot} data-me={l.isMe ? "" : undefined} className="race-lane" style={{ "--row": String(l.index), "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}>
           {/* A long name shrinks to 10 px, then takes two lines (answer reveal redesign, 4 Dec 2026: never "…"). */}
-          <FitText min={10} className="race-name">{l.isMe ? "You" : l.name}</FitText>
+          {fill ? <LaneName text={l.isMe ? "You" : l.name} laneH={lh} /> : <FitText min={10} className="race-name">{l.isMe ? "You" : l.name}</FitText>}
           <span className="race-track">
             <span className="race-line" />
             {l.isMe && best !== null ? <span data-lane-best className="race-best" style={{ "--at": String(laneX(best, max)) } as CSSProperties} /> : null}

@@ -32,6 +32,7 @@ import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
 import { RaceLanes } from "@/components/results/RaceLanes";
+import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { BreakdownPlay, RevealBreakdown } from "./RevealBreakdown";
@@ -383,8 +384,25 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // The one reveal template (G1; src/components/duel/RevealScreen.tsx): the score card, the run's picture on the stage
   // (a room adds the chart as its "Room" view), the breakdown and tiles behind "See breakdown". The column scrolls, so
   // a tall picture is never cut off; PhoneShell's `reveal` paints the game's colours.
-  // The stage's views (G1): in a room the chart is the default view (the room's result), the run one tap away.
-  const [view, setView] = useState(practice || players.length < 2 ? "run" : "room");
+  // The stage's views (G1). Joe's room reveal flow (5 Dec 2026): a room opens on "Your run" (the score landing, the tier
+  // word), then ROOM_SLIDE_AFTER_LAND_MS after the landing slides by itself to "Room" (the race lanes) for the rest of
+  // the reveal; a tap on the switch stops the slide, and either view is still a tap away. Practice has no Room side.
+  const [view, setViewState] = useState("run");
+  const autoRoom = !practice && players.length >= 2;
+  // The lanes run in the first time "Room" shows, where they can be seen (not while hidden).
+  const [roomSeen, setRoomSeen] = useState(false);
+  const [roomArrived, setRoomArrived] = useState(false);
+  const auto = useAutoRoomView(autoRoom, seq.plan ? Math.round(seq.plan.land) : 0, () => {
+    setRoomSeen(true);
+    setViewState("room");
+    setRoomArrived(true);
+  });
+  useRoomArrival(roomArrived, () => frameRef.current?.querySelector("[data-reveal-view=\"room\"]"));
+  const setView = (id: string) => {
+    auto.stop();
+    if (id === "room") setRoomSeen(true);
+    setViewState(id);
+  };
   // The arc fits the room's folded reveal (stage 4 PR 4.1): the chart keeps its full height and the folded reveal never
   // scrolls (room-16-check, Joe 1 Nov 2026), so on a short phone with a big room the arc gives way, by just the overflow,
   // down to ARC_FIT_MIN; its number shrinks with it (--arc-size). Practice, the run view and an opened breakdown keep
@@ -419,12 +437,15 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       {!practice ? (
         <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM ? " min-h-0" : ""}`}>
           {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
+          {/* Joe's room flow (5 Dec 2026): the lanes run in when "Room" first shows, not while hidden behind "Your run". */}
           {players.length >= RACE_LANES_FROM ? (
             <RaceLanes
               players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
               type={puzzle.type}
               best={roomBest}
               fill
+              key={roomSeen ? "seen" : "waiting"}
+              animate={roomSeen}
             />
           ) : (
           <ArcadeScoreChart

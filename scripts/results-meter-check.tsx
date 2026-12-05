@@ -36,9 +36,10 @@ import { TIERS } from "../src/lib/results/tiers";
 import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
 import { SHORT_REVEAL_QUERY as SHORT_QUERY_LIB } from "../src/lib/results/shortReveal";
 import { revealShown, revealSummary } from "../src/components/duel/ArcadeReveal";
+import { ROOM_SLIDE_AFTER_LAND_MS, ROOM_SLIDE_PX, slideInRoom } from "../src/components/results/useAutoRoomView";
 import { summaryText } from "../src/lib/duel/revealBreakdown";
 import { SCORE_JARGON } from "../src/lib/duel/scoreList";
-import { LANE_FILL_MAX, LANE_MAX, LANES_FILL_BLOCK, LANE_TOP, laneHeight } from "../src/lib/duel/raceLanes";
+import { LANE_FILL_MAX, LANE_MAX, LANE_NAME_SIZES, LANES_FILL_BLOCK, LANE_TOP, laneFillNameWidth, laneHeight, laneNameWidth } from "../src/lib/duel/raceLanes";
 import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
 
 const failures: string[] = [];
@@ -260,7 +261,35 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const stdSummary = summaryText(revealSummary(std, 140)!.summary);
   check(SCORE_JARGON.every((re) => !re.test(stdSummary)) && /stars 110/.test(stdSummary), `a standard line led by Core folds to its part name ("${stdSummary}")`);
   check(laneHeight(4, LANES_FILL_BLOCK, LANE_FILL_MAX) === LANE_FILL_MAX && laneHeight(6, LANES_FILL_BLOCK, LANE_FILL_MAX) === Math.floor((LANES_FILL_BLOCK - LANE_TOP) / 6) && laneHeight(4, 500) === LANE_MAX, "the reveal's lanes fill up to 360 px; elsewhere they keep LANE_MAX");
-  check(/best=\{roomBest\}\s*fill\s*\/>/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal's race lanes take the spare height");
+  check(/best=\{roomBest\}\s*fill\s/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal's race lanes take the spare height");
+  // #626 follow-up (5 Dec 2026, Joe: the names read ~11 px): a tall lane's name takes the largest size that fits, from
+  // 17 px, on one line or two inside the lane, in a wider column; the other lanes keep FitText and their column.
+  const lanesSrc = read("src/components/results/RaceLanes.tsx");
+  check(LANE_NAME_SIZES[0] === 17 && LANE_NAME_SIZES[LANE_NAME_SIZES.length - 1] === 10 && laneFillNameWidth(6) > laneNameWidth(6) && laneFillNameWidth(9) === laneNameWidth(9), "tall lanes' names: 17 px down to 10, a wider column below 9 players");
+  check(/\{fill \? <LaneName text=\{l\.isMe \? "You" : l\.name\} laneH=\{lh\} \/> : <FitText min=\{10\} className="race-name">/.test(lanesSrc) && /const nameW = fill \? laneFillNameWidth\(n\) : laneNameWidth\(n\);/.test(lanesSrc), "the reveal's lanes fit each name to its lane; elsewhere unchanged");
+}
+
+/* 9. Joe's room reveal flow (5 Dec 2026): your score first, then the room's race lanes, inside the reveal's own time. */
+{
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  const puzzle = read("src/components/duel/AnswerReveal.tsx");
+  check(ROOM_SLIDE_AFTER_LAND_MS === 3000, "the room view comes 3 s after the score lands");
+  check(/const \[view, setViewState\] = useState\("run"\);/.test(arcade) && /useAutoRoomView\(autoRoom, seq\.plan \? Math\.round\(seq\.plan\.land\) : 0,/.test(arcade) && /const autoRoom = !practice && players\.length >= 2;/.test(arcade), "a room's arcade reveal opens on Your run and slides to Room after the landing (never in practice)");
+  check(/const setView = \(id: string\) => \{\s*auto\.stop\(\);/.test(arcade) && /onView=\{setView\}/.test(arcade), "a tap on the arcade switch stops the auto-slide");
+  check(/key=\{roomSeen \? "seen" : "waiting"\}\s*animate=\{roomSeen\}/.test(arcade), "the lanes run in when Room first shows, so their run-in is seen");
+  check(/useAutoRoomView\(lanesOn, autoLand,/.test(puzzle) && /const setRoomView = \(next: \(v: boolean\) => boolean\) => \{\s*autoRoomView\.stop\(\);/.test(puzzle) && /setAutoLand\(Math\.round\(sequencePlan\(myScore, "puzzle"\)\.land\)\)/.test(puzzle), "a room's puzzle reveal brings the lanes in after the landing; a tap on Who's ahead stops it");
+  const played: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = [];
+  const el = { animate: (frames: Keyframe[], opts: KeyframeAnimationOptions) => { played.push({ frames, opts }); } } as unknown as Element;
+  const g = globalThis as unknown as { window?: unknown };
+  const had = g.window;
+  for (const reduce of [false, true]) {
+    g.window = { matchMedia: () => ({ matches: reduce }) };
+    slideInRoom(el);
+  }
+  g.window = had;
+  const [full, calm] = played;
+  check(!!full && JSON.stringify(full.frames[0]).includes(`translateX(${ROOM_SLIDE_PX}px)`) && full.frames[1]!.opacity === 1, "the room view slides in from the right as it fades up");
+  check(!!calm && calm.frames.every((f) => !("transform" in f)) && calm.frames[0]!.opacity === 0 && calm.frames[1]!.opacity === 1, "reduced motion: a fade, no slide");
 }
 
 if (failures.length) {

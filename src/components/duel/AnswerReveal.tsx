@@ -69,6 +69,7 @@ import { bandArcFor, bandBudget, bandStepDown, type BandMode } from "@/lib/resul
 import { BAND_ARC_COMPACT } from "@/lib/results/meter";
 import { topTier } from "@/lib/results/tiers";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -869,7 +870,20 @@ function LiveAnswerReveal({
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
   const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
-  const [roomView, setRoomView] = useState(false);
+  const [roomView, setRoomViewState] = useState(false);
+  // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
+  // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
+  // race lanes slide in over the board by themselves; a tap on "Who's ahead" stops that and toggles as before.
+  const [autoLand, setAutoLand] = useState(0);
+  const [roomArrived, setRoomArrived] = useState(false);
+  const autoRoomView = useAutoRoomView(lanesOn, autoLand, () => {
+    setRoomViewState(true);
+    setRoomArrived(true);
+  });
+  const setRoomView = (next: (v: boolean) => boolean) => {
+    autoRoomView.stop();
+    setRoomViewState(next);
+  };
   const secondsLeft = Math.max(
     0,
     Math.ceil((puzzleRevealMs(puzzle) - Math.max(0, now - startedAt)) / 1000),
@@ -937,6 +951,7 @@ function LiveAnswerReveal({
   const celebrate = useCelebrationsOn();
   const scope = useCelebrationScope();
   const revealRoot = useRef<HTMLDivElement>(null);
+  useRoomArrival(roomArrived, () => revealRoot.current?.querySelector("[data-race-lanes-view]"));
   const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
   const [arcadeSequence, setArcadeSequence] = useState(false);
   const dialRef = useRef<HTMLElement | null>(null);
@@ -965,6 +980,7 @@ function LiveAnswerReveal({
       return;
     }
     dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]") ?? null;
+    setAutoLand(Math.round(sequencePlan(myScore, "puzzle").land));
     setBeat("run");
   }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

@@ -192,10 +192,8 @@
   height: 4px;
   margin-top: -2px;
 }
-.race-lanes[data-lanes-fill] .race-name {
-  font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
-}
-.race-lanes[data-lanes-fill] .race-name[style*="white-space: normal"] {
+/* A tall lane's name (LaneName): its size is set by the fit, two lines at 1.1 when it wraps. */
+.race-lanes[data-lanes-fill] .race-name-fill {
   line-height: 1.1;
+  overflow-wrap: normal;
 }

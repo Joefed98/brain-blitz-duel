@@ -494,6 +494,10 @@ if (BROWSER) {
             await pinned(page, where);
             await common(page, where, 16);
           } else if (screen.name.startsWith("answer reveal")) {
+            // Joe's room reveal flow (5 Dec 2026): the reveal opens on "Your run" and slides to "Room" by itself about 3 s
+            // after the score lands; everything below is the Room view, so wait for it to arrive first.
+            await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-chart-panel]', { timeout: 10_000 });
+            await page.waitForTimeout(500);
             // 1 Nov 2026 (Joe: the breakdown squashed the chart): the breakdown is one line until tapped; the chart
             // keeps its full height and the reveal does not scroll. Then, opened, everything below holds as before.
             const folded = await page.evaluate(() => {

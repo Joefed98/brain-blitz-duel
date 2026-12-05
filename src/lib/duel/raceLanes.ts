@@ -82,6 +82,17 @@ export function laneNameWidth(n: number): number {
   return n >= 9 ? 72 : 86;
 }
 
+/**
+ * The arcade reveal's taller lanes (LANE_FILL_MAX, answer reveal PR 3, 5 Dec 2026): a wider names column so a name can
+ * take its largest size (LANE_NAME_SIZES), narrower again from 9 players.
+ */
+export function laneFillNameWidth(n: number): number {
+  return n >= 9 ? 72 : 112;
+}
+
+/** A lane name's sizes, px, largest first: the first at which it fits on one line, or on two within the lane. */
+export const LANE_NAME_SIZES: readonly number[] = [17, 16, 15, 14, 13, 12, 11, 10];
+
 /** The whole block's height for `n` lanes of `lh` px. */
 export function lanesBlockHeight(n: number, lh: number): number {
   return LANE_TOP + n * lh;
