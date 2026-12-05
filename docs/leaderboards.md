@@ -111,7 +111,7 @@ loses its panel, its dividers and your row's fill; your place stays gold). `RowB
 with no card (a failed card read) and hidden or deleted players keep the plain disc and name. Bands take more height
 than the old 46 px rows (64 px with the gap), so 16 rows scroll on a phone.
 
-Names: #600's `FitName` shrinks a name to 10 px on one line first, and only then takes two lines, breaking once at the
+Names: the band puts the tier emblem away first, then #600's `FitName` shrinks the name to 10 px on one line, and only then takes two lines, breaking once at the
 natural point nearest the middle (`nameBreakParts`: after "_", at a lower-to-upper case change, between letters and
 digits; "WarMachine | MMXXVI"), never mid-word and never "…". The boards ask for it (`PlayerBand breaks="natural"`);
 rooms keep #600's default. names-fit-check measures the band names through `[data-card-name]`. The full rows' badges
