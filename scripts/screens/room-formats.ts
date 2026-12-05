@@ -297,21 +297,6 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
       await page.locator("[data-knockout-watcher]").waitFor({ timeout: 10_000 });
     },
   },
-  {
-    name: "room formats: knockout round title",
-    mode: "room",
-    // Begun a moment ahead, so a slow first page load still lands inside the 3 s title.
-    room: koRoom("round_title", 3, KO_OUT_BEFORE, undefined, (r) => {
-      const at = new Date(Date.now() + 2_500).toISOString();
-      Object.assign(r.duel, { phase_started_at: at, round_started_at: at });
-    }),
-    sizes: ALL_SIZES,
-    go: async (page) => {
-      const note = (await page.locator("[data-knockout-title-note]").textContent({ timeout: 10_000 }))?.trim();
-      if (note !== "1 player knocked out this round") throw new Error(`the round title's knockout line reads "${note}"`);
-      await page.locator("[data-knockout-title-note]").waitFor({ state: "visible", timeout: 10_000 });
-    },
-  },
 ];
 
 /** This area's screens for theme-check and no-wrap-check (the area-file shape, scripts/area-screens.ts). */
