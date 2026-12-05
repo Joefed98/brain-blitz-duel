@@ -24,13 +24,13 @@ import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
-import { snakeStepTicksOf, type SnakeState } from "@/lib/arcade/snake";
-import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, type BrkState } from "@/lib/arcade/breaker";
-import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, type RallyState } from "@/lib/arcade/rally";
+import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
+import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
+import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
 import type { Pin4State } from "@/lib/arcade/pinball4";
-import { burstRadius, burstCeiling, burstFloorY, type BurstState } from "@/lib/arcade/burst";
-import { BEAT_COMBO_TIERS, beatFallOf, BEAT_JUDGE_PENDING, type BeatState } from "@/lib/arcade/beat";
+import { burstRadius, burstCeiling, burstFloorY, burstLivesOf, type BurstState } from "@/lib/arcade/burst";
+import { BEAT_COMBO_TIERS, beatFallOf, BEAT_JUDGE_PENDING, BEAT_RUN_TICKS, BEAT_V9_RUN_TICKS, type BeatState } from "@/lib/arcade/beat";
 import { BINTOSS_AIM, BINTOSS_FLY, BINTOSS_NARROW_FROM, BINTOSS_THROWS, BINTOSS_WAIT, type BinTossState } from "@/lib/arcade/binToss";
 import type { TiltState } from "@/lib/arcade/tilt";
 import { tiltPitLip } from "@/lib/arcade/tiltLip";
@@ -361,6 +361,7 @@ export function wavefrontSounds(): GameSounds<WavState> {
   return {
     frame(state, running) {
       beginFrame("wavefront", state);
+      if (prev && state.tick >= prev.tick) retroFinishSound("wavefront", state.ended !== 0 && !state.bossKilled, prev.ended !== 0 && !prev.bossKilled, 200);
       loopCue("wavefront.danger", running && wavDanger(state));
       // wavRev 14: the charge-up hum while a hold is charging the heavy shot (stops on the lift or the run's end).
       loopCue("wavefront.charge", running && !!state.charge && (state.chargeAt ?? 0) > 0 && state.ended === 0, 0.5);
@@ -543,6 +544,7 @@ export function hoverSounds(): GameSounds<HoverState> {
     frame(state, running) {
       beginFrame("hover", state);
       start(running);
+      if (prev && state.tick >= prev.tick) retroFinishSound("hover", state.crashed, prev.crashed, 200);
       if (prev && state.tick < prev.tick) { clean = 0; scraped = -1; }
       // Stage 3 of the Retro overhaul: a run flown to the end flies off the top (the round-end payoff).
       if (prev && hoverSurvived(state) && !hoverSurvived(prev)) effectCue("hover.flyOff");
@@ -597,6 +599,8 @@ export function snakeSounds(): GameSounds<SnakeState> {
     frame(state, running) {
       beginFrame("snake", state);
       start(running);
+      const snakeBanked = (n: SnakeState) => !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
+      if (prev && state.tick >= prev.tick) retroFinishSound("snake", snakeBanked(state), snakeBanked(prev), state.dead ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         if (state.dead && !prev.dead) { sfx("snake.dead", "arc_retro_explode"); feel("impact"); }
         // snakeRev 15: a forgiven crash (the comet holds still; its stand-in the crash's own sound, softer).
@@ -642,6 +646,9 @@ export function beatSounds(): GameSounds<BeatState> {
     frame(state, running) {
       beginFrame("beat", state);
       start(running);
+      const beatBanked = (b: BeatState) =>
+        !(b.chart.ticks.length > 0 && b.maxCombo >= b.chart.ticks.length) && b.tick >= (b.exp ? BEAT_V9_RUN_TICKS : BEAT_RUN_TICKS);
+      if (prev && state.tick >= prev.tick) retroFinishSound("beat", beatBanked(state), beatBanked(prev));
       if (prev && state.tick > prev.tick) {
         // A combo of 10 or more broken: its glow bands vanish (its own file stands in for the miss).
         const broke = prev.combo >= 10 && state.combo < prev.combo;
@@ -691,6 +698,8 @@ export function breakerSounds(): GameSounds<BrkState> {
     frame(state, running) {
       beginFrame("breaker", state);
       start(running);
+      const brkBanked = (b: BrkState) => !b.cleared && (b.tick >= BRK_RUN_TICKS || Boolean(b.out));
+      if (prev && state.tick >= prev.tick) retroFinishSound("breaker", brkBanked(state), brkBanked(prev));
       if (prev && state.tick < prev.tick) { volley = 0; lastBreak = -999; }
       // Stage 3: the wall cleared, the time left ticking into speed points (the round-end payoff).
       if (prev && state.cleared && !prev.cleared) effectCue("breaker.timeToPoints");
@@ -753,6 +762,14 @@ function later(ms: number, play: () => void): void {
   else if (typeof setTimeout !== "undefined") setTimeout(play, ms);
 }
 
+/**
+ * Stage 12 F4: the Retro family's every-run finish sounds as its marquee opens (`delayMs` after the run's end, matching
+ * the marquee's own delay): the game's `<game>.finish` slot once it has a file, the streak flourish until then.
+ */
+function retroFinishSound(game: string, now: boolean, before: boolean, delayMs = 0): void {
+  if (now && !before) later(delayMs, () => ownCue(`${game}.finish`, "shared.celebrate.streak"));
+}
+
 /** Pinball's multiball start sounds this far apart, one for each extra ball released. */
 const PIN_MULTIBALL_STAGGER_MS = 120;
 
@@ -806,9 +823,9 @@ export function pinballSounds(): GameSounds<PinState> {
           if ((p4.jackpots ?? 0) > (q4.jackpots ?? 0) || (p4.skills ?? 0) > (q4.skills ?? 0)) sfx("shared.celebrate.chime", "correct", 0.9);
         }
         const over = state.lost >= pinBallsOf(state as never) && prev.lost < pinBallsOf(state as never) && state.tick < pinRunTicksOf(state);
-        if (over) effectCue("pinball.gameOver");
+        // Stage 12 F4: no falling "game over" phrase: the run's end plays the finish as the counter rolls (below).
         if (state.lost > prev.lost) feel("impact");
-        if (state.lost > prev.lost && !(over && cueHasFile("pinball.gameOver"))) sfx("pinball.ballLost", "arc_retro_explode");
+        if (state.lost > prev.lost) sfx("pinball.ballLost", "arc_retro_explode");
         if (state.live && !prev.live) sfx("pinball.launch", "arc_bounce", 0.8);
         if (state.bumps > prev.bumps) sfx("pinball.bumperHit", "arc_retro_hit", 0.8, 1, true);
         if (state.slings > prev.slings) sfx("pinball.sling", "arc_retro_blip", 0.6, 1.3, true);
@@ -845,6 +862,8 @@ export function rallySounds(): GameSounds<RallyState> {
     frame(state, running) {
       beginFrame("rally", state);
       start(running);
+      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS;
+      if (prev && state.tick >= prev.tick) retroFinishSound("rally", rallyEnded(state), rallyEnded(prev), state.dead ? 200 : 0);
       if (prev && state.tick < prev.tick) rally = 0;
       if (prev && state.tick > prev.tick) {
         if ((state.lostAt ?? 0) > (prev.lostAt ?? 0)) rally = 0;
@@ -903,8 +922,11 @@ export function burstSounds(): GameSounds<BurstState> {
     frame(state, running) {
       beginFrame("burst", state);
       start(running);
+      const burstBanked = (b: BurstState) => b.ended !== 0 && !b.done && !(b.ended === 1 && b.lives === burstLivesOf(b) && b.cleared >= 4);
+      if (prev && state.tick >= prev.tick) retroFinishSound("burst", burstBanked(state), burstBanked(prev), state.ended === 2 ? 200 : 0);
       if (prev && state.tick > prev.tick) {
-        if (state.ended === 2 && prev.ended !== 2) { sfx("burst.gameOver", "arc_retro_explode"); feel("impact"); }
+        // Stage 12 F4: the last life lost sounds as a life lost; the RUN BANKED marquee's finish follows (no game-over sting).
+        if (state.ended === 2 && prev.ended !== 2) { sfx("burst.lifeLost", "arc_lose_life"); feel("impact"); }
         else if (state.lives < prev.lives) { sfx("burst.lifeLost", "arc_lose_life"); feel("impact"); effectCue("burst.lifeIconBreak"); }
         // The Retro overhaul, stage 2: a split pitched by the atom's size (the biggest lowest).
         if (state.hits > prev.hits) sfx("burst.hit", "arc_retro_hit", 0.8, BURST_SPLIT_RATES[state.popSize] ?? 1, true);
@@ -2377,6 +2399,8 @@ export function blockfallSounds(): GameSounds<BfState> {
         if (state.ended === 2 && prev.ended === 0) { sfx("blockfall.topOut", "arc_retro_explode", 0.8); feel("impact"); }
         // The run's end: the lines count up (after the top-out's crash when the stack topped out).
         if (state.ended !== 0 && prev.ended === 0 && state.lines > 0) later(state.ended === 2 ? TALLY_AFTER_CRASH_MS : 0, () => effectCue("blockfall.linesCount"));
+        // Stage 12 F4: a run with no lines still sounds its finish as the marquee opens.
+        if (state.ended !== 0 && prev.ended === 0 && state.lines === 0) retroFinishSound("blockfall", true, false, state.ended === 2 ? TALLY_AFTER_CRASH_MS : 0);
         // The Retro overhaul, stage 2: a refused move or turn dunks, a hard drop whooshes.
         if (state.rejects > prev.rejects) effectCue("blockfall.turnRefused", 120);
         if (bfHardDropped(prev, state, prevGhost)) effectCue("blockfall.hardDrop");

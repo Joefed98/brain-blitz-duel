@@ -1,6 +1,6 @@
 import { useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { hoverGapTop, hoverWorldH } from "@/lib/arcade/hover";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -153,6 +153,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -217,9 +219,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
       if (hoverGame.isOver(state.current) && !submitted.current) {
         if (state.current.crashed) {
+          // Stage 12 F4: a crash's answer is fixed now (sent as the draft at once) and submitted once the crash beat and
+          // the RUN BANKED marquee have played (RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
-          } else if (time - crashedAt.current >= HOVER_CRASH_FREEZE_MS) {
+            endHold = retroFinishHoldMs("hover");
+            draftRef.current?.(encode());
+          } else if (time - crashedAt.current >= Math.max(HOVER_CRASH_FREEZE_MS, endHold)) {
             finish();
           }
         } else {
@@ -227,8 +233,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // the fly-off has played (stage 3 of the Retro overhaul, RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
+            endHold = retroFinishHoldMs("hover");
             draftRef.current?.(encode());
-          } else if (time - crashedAt.current >= RETRO_PAYOFF_MS) {
+          } else if (time - crashedAt.current >= endHold) {
             finish();
           }
         }
