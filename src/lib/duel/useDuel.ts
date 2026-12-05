@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { batched, usePageHidden } from "@/lib/battery";
+import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -311,7 +312,9 @@ export function useDuel(roomCode: string): DuelState {
     beat();
     const id = window.setInterval(beat, 4000);
     return () => window.clearInterval(id);
-  }, [me?.id, hidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [me?.id, hidden]);
+  // The TV as the show (5 Dec 2026): out of the room, this phone plays every sound again (the heartbeat sets it in one).
+  useEffect(() => () => setRoomSoundsOnTv(false), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Safety net against a missed realtime event, only while the live channel is down (it reloads the
   // room each time it (re)connects, and the phase-change and foreground reads above catch the rest).

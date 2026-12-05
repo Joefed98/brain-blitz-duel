@@ -11,6 +11,10 @@
  *     can't read the codes table.
  *  3. The real TvScreen and TvSheet in happy-dom: each moment's markup, no score where the room keeps it back.
  *  4. The wiring: the lobby menu's "Show on a TV", the /tv route, the rate limits.
+ *  6. The TV as the show (5 Dec 2026): a moment for each of the room's screens, the table before the last round, the
+ *     category before the game, the attached TV on the database (its sound reaching every phone's heartbeat, never an
+ *     outsider's), the phone's sound gate (the room's sounds to the TV, the game's kept), the cross-fades, the podium on
+ *     stage 8's beats and every moment drawn.
  *  5. The look pass (5 Dec 2026): the stage's layout rules (16 players fit, band names at 28 px or more at 1920 × 1080,
  *     nothing on the TV under 28 px), the players as stage 6's bands and chips, the backdrop's modes, the podium in
  *     stage 8's show kit, no "…" anywhere, and the cards' server read (an under-18 drawn on colour and initial).
@@ -131,6 +135,25 @@ await withRoomHarness(t, "tv-check", [ALI, BO, OUT], async (h) => {
     const open = (await call(fns.tvViewFn, { code }, token(OUT))) as { roundScores?: { score: number }[] | null };
     check((open.roundScores ?? []).map((r) => r.score).join() === "150,140", "the winner reveal: the round's scores");
   });
+  await section("the TV as the show: a TV attached with its sound on", async () => {
+    const beat = async (user: string) => (await call(duel.heartbeatFn, { roomId }, token(user))) as { ok: boolean; seen?: unknown; tv?: boolean };
+    check((await beat(ALI)).tv === false, "a TV polling with its sound off: the phones keep every sound");
+    await call(fns.tvViewFn, { code, sound: true }, token(OUT));
+    check((await beat(ALI)).tv === true && (await beat(BO)).tv === true, "Sound on: every phone in the room hears that the TV takes the room's sounds");
+    const row = q(`SELECT sound_on || ',' || (last_seen_at IS NOT NULL) FROM public.room_tv_codes WHERE duel_id = '${roomId}'`);
+    check(row === "true,true", `the TV's poll and its sound are noted (${row})`);
+    q(`UPDATE public.room_tv_codes SET last_seen_at = now() - interval '11 seconds' WHERE duel_id = '${roomId}'`);
+    check((await beat(ALI)).tv === false, "a TV that stopped asking (over 10 s): the phones play every sound again");
+    await call(fns.tvViewFn, { code, sound: true }, token(OUT));
+    check((await beat(ALI)).tv === true, "back again");
+    await call(fns.tvViewFn, { code, sound: false }, token(OUT));
+    check((await beat(ALI)).tv === false, "the TV's sound off reaches the phones at once (a change is always noted)");
+    const outsider = await beat(OUT);
+    check(outsider.tv === undefined && outsider.seen === undefined, "someone outside the room hears nothing about its TV");
+    const before = q(`SELECT last_seen_at FROM public.room_tv_codes WHERE duel_id = '${roomId}'`);
+    await call(fns.tvViewFn, { code, sound: false }, token(OUT));
+    check(q(`SELECT last_seen_at FROM public.room_tv_codes WHERE duel_id = '${roomId}'`) === before, "polls within 5 s with the same sound write nothing");
+  });
   await section("Play again, an old code, a disbanded room", async () => {
     q(`UPDATE public.duels SET status = 'finished' WHERE id = '${roomId}'`);
     await call(duel.rematchFn, { roomId }, token(ALI));
@@ -241,6 +264,104 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   const many = Array.from({ length: 16 }, (_, i) => player(i + 1, i === 7 ? "Bartholomew_Smit" : `P${i + 1}`, 2));
   const big = renderToStaticMarkup(React.createElement(TvScreen, { view: buildTvView(room({ current_round: 2, phase: "standings" }), many, RESULTS, 1_030_000), nowMs: 1_030_000 }));
   check((big.match(/data-tv-standing=/g) ?? []).length === 16 && /data-tv-board="standings"/.test(big) && !big.includes("…"), "16 players: every row on the one board, no \"…\"");
+}
+
+/* ------------------------------------------------------------ 6. the TV as the show (5 Dec 2026) */
+{
+  const S = await import("../src/lib/tv/tvShow");
+  const at = (o: Partial<DuelRow>) => buildTvView(room(o), PLAYERS, RESULTS, 1_030_000);
+  const moments: [Partial<DuelRow>, string][] = [
+    [{ status: "waiting", current_round: 0, phase: "starting" }, "lobby"],
+    [{ current_round: 1, phase: "starting" }, "prepare"],
+    [{ current_round: 2, phase: "round_title" }, "title"],
+    [{ current_round: 2, phase: "intro" }, "intro"],
+    [{ current_round: 2, phase: "puzzle" }, "live"],
+    [{ current_round: 2, phase: "reveal" }, "reveal"],
+    [{ current_round: 2, phase: "result" }, "round"],
+    [{ current_round: 2, phase: "standings" }, "standings"],
+    [{ current_round: 3, phase: "result" }, "held"],
+    [{ current_round: 3, phase: "winner_reveal" }, "winner"],
+    [{ status: "finished", current_round: 3, phase: "result" }, "podium"],
+  ];
+  for (const [o, want] of moments) check(S.tvMomentOf(at(o)) === want, `${o.status ?? "in_progress"} ${o.phase} round ${o.current_round}: the TV shows ${want} (${S.tvMomentOf(at(o))})`);
+  check(Object.keys(S.TV_BEDS).length === 11 && S.TV_BEDS.lobby === "lobby_loop" && S.TV_BEDS.round === "standings_loop" && S.TV_BEDS.podium === "podium_loop" && S.TV_BEDS.live === null, "each moment's bed is the room's own (round music in the live round)");
+  const title = at({ current_round: 2, phase: "round_title" });
+  check(title.game === null && title.category === "arcade", "the round title: its category as the phones show it, still no game");
+  check(at({ current_round: 1, phase: "starting" }).category === null, "Prepare to Duel names no round's category");
+  const st = at({ current_round: 2, phase: "standings" });
+  check(st.previousStandings.length === 3 && st.previousStandings.map((s) => s.total).join() === "121,101,91", `the standings carry the table after the round before, for the count-up and slide (${JSON.stringify(st.previousStandings)})`);
+  check(at({ current_round: 1, phase: "standings" }).previousStandings.length === 0, "after round 1 there is no table before");
+  check(at({ current_round: 3, phase: "result" }).previousStandings.every((s) => s.total < 300) && at({ current_round: 3, phase: "result" }).ending === null, "while the final round is held: no table through it, no ending");
+  const end = at({ current_round: 3, phase: "winner_reveal" }).ending;
+  check(!!end && end.sharedFirst === false && typeof end.photoFinish === "boolean", "from the winner reveal: how it ended, for the closing line");
+  check(at({ status: "waiting", current_round: 0, phase: "starting" }).picks === "Mixed", "the picks line for Prepare to Duel");
+
+  // Attached: a recent poll with the sound on.
+  const iso = (ms: number) => new Date(ms).toISOString();
+  check(S.tvSounding({ last_seen_at: iso(100_000), sound_on: true }, 105_000) && !S.tvSounding({ last_seen_at: iso(100_000), sound_on: false }, 101_000) && !S.tvSounding({ last_seen_at: iso(100_000), sound_on: true }, 100_000 + S.TV_ATTACHED_MS + 1) && !S.tvSounding(null, 0), "attached only with the sound on and a poll within 10 s");
+  check(S.tvSeenDue({ last_seen_at: null, sound_on: false }, false, 0) && S.tvSeenDue({ last_seen_at: iso(0), sound_on: false }, true, 1) && !S.tvSeenDue({ last_seen_at: iso(0), sound_on: true }, true, 4_999) && S.tvSeenDue({ last_seen_at: iso(0), sound_on: true }, true, 5_000), "a poll is noted on the first, a sound change, or every 5 s");
+  const room_ = ["prepareToDuel", "music_prepare", "room.prepare", "room.round.3", "room.finalRound", "crowd.murmur", "crowd.swell", "shared.tier.lightning", "shared.roundResults", "shared.celebrate.victory", "winner_drumroll", "winner_crash", "podium_fanfare", "round_won", "player_joined"];
+  const game = ["rally.hit", "correct", "wrong", "lock", "tick", "warning_tick", "arc_combo", "pz_place", "shared.reject", "shared.ui.tap"];
+  const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
+  const channel = (id: string) => (SOUND_MANIFEST as Record<string, { channel?: string }>)[id]?.channel;
+  for (const id of room_) if (!S.isRoomLevelSound(id, channel(id))) check(false, `${id} should play from the TV`);
+  for (const id of game) if (S.isRoomLevelSound(id, channel(id))) check(false, `${id} is the player's own game sound`);
+  check(S.isRoomLevelSound("voice.newLeader", "voice") && S.isRoomLevelSound("music_word_1", "music"), "every voice line and every music track is the room's");
+  check(true, "the room's sounds go to the TV; a game's own sounds stay on the phone");
+  const { TV_SOUND_CUES } = await import("../src/components/tv/useTvSound");
+  const missing = TV_SOUND_CUES.filter((c) => !/[<–N]/.test(c) && !(c in (SOUND_MANIFEST as object)));
+  check(missing.length === 0, `every cue the TV plays is in the sound manifest (${missing.join(", ") || "all"})`);
+
+  // The phone's gate: the heartbeat's flag, read by the sound module before every room sound.
+  const sound = readFileSync("src/lib/sound.ts", "utf8");
+  check(/export function playSound[\s\S]{0,300}if \(tvTakes\(cue\)\) return 0;/.test(sound), "playSound (and so every voice line and cue) checks the gate first");
+  check(/export function startMusic[\s\S]{0,200}if \(roomSoundsOnTv\(\)\) return;/.test(sound) && /function startRoundTrack[\s\S]{0,160}if \(roomSoundsOnTv\(\)\) return;/.test(sound), "no bed or round music on a phone while the TV plays them");
+  check(/export function ensureLoop[\s\S]{0,120}tvTakes\(id\)/.test(sound) && /onRoomSoundsOnTv\(\(on\) => \{[\s\S]{0,200}stopMusic\(\);[\s\S]{0,80}haltRoundMusic/.test(sound), "the crowd's loops too, and what was playing stops when the TV takes over");
+  const api = readFileSync("src/lib/duel/api.ts", "utf8");
+  const useDuel = readFileSync("src/lib/duel/useDuel.ts", "utf8");
+  check(/setRoomSoundsOnTv\(reply\?\.tv === true\)/.test(api) && /useEffect\(\(\) => \(\) => setRoomSoundsOnTv\(false\), \[\]\)/.test(useDuel), "the heartbeat sets the gate; leaving the room clears it");
+  const { roomSoundsOnTv, setRoomSoundsOnTv } = await import("../src/lib/tv/tvSoundGate");
+  setRoomSoundsOnTv(true);
+  const was = roomSoundsOnTv();
+  setRoomSoundsOnTv(false);
+  check(was && !roomSoundsOnTv(), "the gate's switch");
+
+  // The screens: every moment drawn, the hand-over, nothing under 28 px, no game named before its intro.
+  const React = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { TvScreen } = await import("../src/components/tv/TvScreen");
+  const draw = (o: Partial<DuelRow>, extra: Record<string, unknown> = {}) => renderToStaticMarkup(React.createElement(TvScreen, { view: at(o), nowMs: 1_030_000, ...extra }));
+  const titleHtml = draw({ current_round: 2, phase: "round_title" });
+  check(/data-tv-moment="title"/.test(titleHtml) && />ROUND 2</.test(titleHtml) && />ARCADE</.test(titleHtml) && !/Hover/.test(titleHtml), "the round title: ROUND 2 and its category, the game not named");
+  check(/FINAL ROUND/.test(draw({ current_round: 3, phase: "round_title" })), "the final round's title");
+  const introHtml = draw({ current_round: 2, phase: "intro" });
+  check(/data-tv-moment="intro"/.test(introHtml) && /class="tv-intro-goal"/.test(introHtml) && (introHtml.match(/<li>/g) ?? []).length >= 1 && /data-tv-clock="intro"/.test(introHtml), "the intro: its goal, how to play, the still's frame and the time to the start");
+  const prepareHtml = draw({ current_round: 1, phase: "starting" });
+  check(/data-tv-full="prepare" data-seats="3"/.test(prepareHtml) && /data-show="lineup"/.test(prepareHtml) && /data-tv-moment="prepare"/.test(prepareHtml), "Prepare to Duel: stage 8's lineup over the whole screen");
+  const revealHtml = draw({ current_round: 2, phase: "reveal" });
+  check(/data-tv-reveal=""/.test(revealHtml) && /Time’s up/.test(revealHtml) && !/data-tv-round-score/.test(revealHtml), "time's up: who finished, no scores yet");
+  const roundHtml = draw({ current_round: 2, phase: "result" });
+  check((roundHtml.match(/--rail-share:/g) ?? []).length === 3, "the round's scores on their 0–200 rails");
+  const stHtml = draw({ current_round: 2, phase: "standings" });
+  // Sam (slot 3) takes round 2 with 200 and climbs from 3rd to 1st.
+  const climb = [...RESULTS.filter((r) => !((r as { player_slot: number; round_number: number }).player_slot === 3 && (r as { round_number: number }).round_number === 2)), result(3, 2, 200)];
+  const climbHtml = renderToStaticMarkup(React.createElement(TvScreen, { view: buildTvView(room({ current_round: 2, phase: "standings" }), PLAYERS, climb, 1_030_000), nowMs: 1_030_000 }));
+  const samRow = /<li[^>]*data-tv-standing="3"[^>]*>/.exec(climbHtml)?.[0] ?? "";
+  check((stHtml.match(/--dx:/g) ?? []).length === 3 && /data-moved="up"/.test(samRow) && /--dy:120px/.test(samRow) && /data-moved="down"/.test(climbHtml), `the standings: every row slides from its place after the round before (Sam up two rows: ${samRow.slice(0, 160)})`);
+  check(/data-tv-sound="off"/.test(draw({ current_round: 2, phase: "puzzle" }, { onSoundOn: () => {} })) && !/data-tv-sound/.test(draw({ current_round: 2, phase: "puzzle" }, { onSoundOn: () => {}, soundOn: true })), "Sound on until it's tapped, then gone");
+  check(/data-tv-sound="off"/.test(draw({ current_round: 1, phase: "starting" }, { onSoundOn: () => {} })), "Sound on over Prepare to Duel too");
+  for (const [o] of moments) if (draw(o).includes("…")) check(false, `${o.phase}: a "…"`);
+  check(true, "no \"…\" in any moment");
+  const screen = readFileSync("src/components/tv/TvScreen.tsx", "utf8");
+  check(S.TV_MOMENT_FADE_MS >= 400 && /el\.animate\(frames, \{ duration: TV_MOMENT_FADE_MS/.test(screen) && /const motion = reduced \? ""/.test(screen), "every hand-over a cross-fade through the Web Animations API (reduced motion: the fade alone, never a cut)");
+  const L = await import("../src/lib/tv/tvLayout");
+  const { scenePlan } = await import("../src/lib/fx/showTimings");
+  for (const n of [2, 3, 6, 16]) {
+    const land = L.tvPodiumLandMs(n, false);
+    const plan = scenePlan(n, false);
+    if (!(land[3] <= land[2] && land[2] < land[1] && land[1] === plan.winnerName && land[1] < plan.end)) check(false, `${n} players: the podium's names land off the scene's beats`);
+  }
+  check(true, "the podium's names land on stage 8's scene for the room's size, the winner after the held silence and before the reveal ends");
 }
 
 /* ------------------------------------------------------------ 4. the wiring */

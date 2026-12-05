@@ -9,6 +9,7 @@
  * band's name (16 px on the TV) reads at about 28 px or more with 16 players and larger with fewer.
  */
 import { miniWidthFor } from "@/design/identity/card/rules";
+import { scenePlan } from "@/lib/fx/showTimings";
 
 export const TV_STAGE_W = 1920;
 export const TV_STAGE_H = 1080;
@@ -98,5 +99,18 @@ export function tvStageScale(w: number, h: number): number {
   return Math.min(w / TV_STAGE_W, h / TV_STAGE_H);
 }
 
-/** The podium's landing order (names last, stage 8's rule): 3rd, then 2nd, then 1st, ms after the moment opens. */
-export const TV_PODIUM_LAND_MS: Record<1 | 2 | 3, number> = { 3: 1100, 2: 2000, 1: 3100 };
+/**
+ * When each podium place lands, ms into the winner reveal (the show, 5 Dec 2026: on stage 8's own scene for the room's
+ * size, scenePlan, so the TV's names land with the phones' beats): 3rd as the third step comes, the runner-up as the
+ * count stops, the winner after the held silence, with the crash.
+ */
+export function tvPodiumLandMs(players: number, close: boolean): Record<1 | 2 | 3, number> {
+  const plan = scenePlan(players, close);
+  return { 3: plan.third, 2: plan.secondStop, 1: plan.winnerName };
+}
+
+/** The podium's landing order (names last, stage 8's rule): 3rd, then 2nd, then 1st, ms after the moment opens (three players). */
+export const TV_PODIUM_LAND_MS: Record<1 | 2 | 3, number> = tvPodiumLandMs(3, false);
+
+/** A score counting up on the TV (round scores and standings), ms. */
+export const TV_COUNT_MS = 1_200;

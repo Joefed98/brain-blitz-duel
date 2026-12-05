@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { TvScreen } from "@/components/tv/TvScreen";
 import { Button, CodeInput } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
+import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import { ensureSession } from "@/lib/duel/session";
+import { loadSoundGroup, unlockAudio } from "@/lib/sound";
 import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_POLL_MS, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 
 import "@/components/tv/tv.css";
@@ -31,9 +33,24 @@ function TvPage() {
   const [typed, setTyped] = useState("");
   const [view, setView] = useState<TvView | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const shownFor = useRef<string | null>(null);
+  // The TV as the show (5 Dec 2026): Sound on (a tap; a browser plays nothing before one). Each poll tells the server,
+  // so the room's phones leave the room's sounds to this screen (tvShow.ts).
+  const [soundOn, setSoundOn] = useState(false);
+  const soundRef = useRef(false);
+  soundRef.current = soundOn;
+  const turnSoundOn = () => {
+    unlockAudio();
+    for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
+    setSoundOn(true);
+  };
+  // The room's clock: the shared one (as the room's moments read it) once measured, else the view's own.
+  useEffect(() => {
+    void initServerClock();
+  }, []);
+  const offsetRef = useRef(0);
+  const clock = () => (clockOffsetMs() !== 0 ? serverNow() : Date.now() + offsetRef.current);
 
   useEffect(() => {
     if (!code) return;
@@ -43,12 +60,13 @@ function TvPage() {
       try {
         await ensureSession();
         const { tvViewFn } = await import("@/lib/tv/tv.functions");
-        const answer: TvAnswer = await tvViewFn({ data: { code } });
+        const answer: TvAnswer = await tvViewFn({ data: { code, sound: soundRef.current } });
         if (!live) return;
         if (answer.ok) {
           shownFor.current = code;
           setView(answer);
-          setOffset(answer.serverNowMs - Date.now());
+          offsetRef.current = answer.serverNowMs - Date.now();
+          setNow(clock());
           setRefusal(null);
         } else if (shownFor.current !== code || answer.reason === "ended") {
           // A refusal before anything was shown (or the room closed): back to the entry with its line.
@@ -87,15 +105,20 @@ function TvPage() {
     };
   }, [code, seats]);
 
-  // The round's clock: once a second, only while a round's clock runs.
-  const ticking = view?.phase === "puzzle" && view.timeLimitMs !== null;
+  // The clocks on screen (the round's and the intro's): four times a second while a room is shown.
+  const showing = !!view;
   useEffect(() => {
-    if (!ticking) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    if (!showing) return;
+    const t = setInterval(() => setNow(clock()), 250);
     return () => clearInterval(t);
-  }, [ticking]);
+  }, [showing]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The new sound setting reaches the server at once, not at the next poll.
+  useEffect(() => {
+    if (!code || !soundOn) return;
+    void import("@/lib/tv/tv.functions").then(({ tvViewFn }) => tvViewFn({ data: { code, sound: true } })).catch(() => undefined);
+  }, [code, soundOn]);
 
-  if (code && view) return <TvScreen view={view} nowMs={now + offset} cards={cards} />;
+  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {

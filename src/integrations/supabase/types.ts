@@ -1991,18 +1991,24 @@ export type Database = {
           created_at: string
           created_by: string
           duel_id: string
+          last_seen_at: string | null
+          sound_on: boolean
         }
         Insert: {
           code: string
           created_at?: string
           created_by: string
           duel_id: string
+          last_seen_at?: string | null
+          sound_on?: boolean
         }
         Update: {
           code?: string
           created_at?: string
           created_by?: string
           duel_id?: string
+          last_seen_at?: string | null
+          sound_on?: boolean
         }
         Relationships: [
           {

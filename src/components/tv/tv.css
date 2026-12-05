@@ -29,7 +29,9 @@
     left: 0;
     display: grid;
     height: 176px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
     align-items: center;
     gap: 56px;
     padding: 18px 56px;
@@ -296,6 +298,226 @@
     font-size: var(--jz-size-body);
     color: var(--jz-text-2);
   }
+
+  /* The show (5 Dec 2026): each moment is a layer; one hands over to the next with a cross-fade (TvScreen's Layer,
+     through the Web Animations API, so reduced motion keeps the fade alone). */
+  .tv-layer-full,
+  .tv-layer-stage {
+    position: absolute;
+    inset: 0;
+  }
+  .tv-layer-stage[data-tv-leaving],
+  .tv-layer-full[data-tv-leaving] {
+    pointer-events: none;
+  }
+  .tv-show-full {
+    position: absolute;
+    inset: 0;
+  }
+  /* Prepare to Duel (stage 8's lineup and versus, drawn for a computer's screen) read from across a room: laid out in a
+     box 1/2.2 of the window and drawn 2.2 times as large, so it fills the TV as it fills a phone. The versus screen of
+     two places its cards from its measured box, which a zoom would throw off, so it is drawn at the window's own size. */
+  .tv-show-full[data-tv-full="prepare"]:not([data-seats="2"]) {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: calc(100vw / 2.2);
+    height: calc(100dvh / 2.2);
+    zoom: 2.2;
+  }
+  .tv-show-full[data-tv-full="prepare"] .jz-show-screen {
+    position: absolute;
+    z-index: 0;
+  }
+  .tv-sound [data-jz="button"],
+  .tv-sound-float [data-jz="button"] {
+    zoom: 1.9;
+  }
+  .tv-sound-float {
+    position: absolute;
+    top: 40px;
+    right: 56px;
+    z-index: 3;
+  }
+  .tv-clock[data-soft] {
+    font-size: 96px;
+    color: var(--jz-text-2);
+  }
+  /* The round title: ROUND n and its category, large, the round's numeral faint behind. */
+  .tv-title-moment {
+    position: relative;
+    flex-direction: column;
+  }
+  .tv-title-ghost {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 760px;
+    font-weight: 900;
+    line-height: 1;
+    color: color-mix(in srgb, var(--jz-gold) 9%, transparent);
+    transform: translate(-50%, -54%);
+    pointer-events: none;
+  }
+  .tv-title-lines {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+    animation: tv-title-punch 520ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+  }
+  .tv-title-big {
+    font-size: 208px;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    color: var(--jz-white);
+  }
+  .tv-title-moment[data-final] .tv-title-big {
+    color: var(--jz-gold);
+    font-size: 220px;
+  }
+  .tv-title-cat {
+    font-size: 64px;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+    color: var(--jz-gold);
+  }
+  .tv-title-of {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--jz-text-2);
+  }
+  @keyframes tv-title-punch {
+    from {
+      opacity: 0.4;
+      transform: scale(1.12);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* The intro: the game's still large on the left, its goal and how to play on the right. */
+  .tv-intro {
+    display: grid;
+    grid-template-columns: 760px minmax(0, 1fr);
+    gap: 72px;
+    align-items: center;
+  }
+  .tv-intro-still {
+    display: flex;
+    width: 760px;
+    height: 800px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid color-mix(in srgb, var(--jz-gold) 40%, transparent);
+    border-radius: 24px;
+    background: var(--jz-bg-raised);
+  }
+  .tv-intro-still-in {
+    display: flex;
+    width: 380px;
+    max-height: 400px;
+    align-items: center;
+    justify-content: center;
+    zoom: 2;
+  }
+  .tv-intro-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tv-intro-label {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--jz-gold);
+  }
+  .tv-intro-goal {
+    margin-bottom: 26px;
+    font-size: 56px;
+    font-weight: 850;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .tv-intro-how {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 30px;
+    padding-left: 1.1em;
+    font-size: 40px;
+    font-weight: 650;
+    line-height: 1.2;
+    list-style: disc;
+    color: var(--jz-text);
+  }
+  .tv-intro-note {
+    font-size: 30px;
+    font-weight: 650;
+    color: var(--jz-text-2);
+  }
+  /* A round's scores: each row's rail fills behind it to its score out of 200. */
+  .tv-rail-row {
+    position: relative;
+  }
+  .tv-rail-row::before {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 54px;
+    width: calc((100% - 54px) * var(--rail-share, 0));
+    border-radius: 10px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--jz-gold) 6%, transparent), color-mix(in srgb, var(--jz-gold) 30%, transparent));
+    content: "";
+    transform-origin: left center;
+    animation: tv-rail-fill 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--row-delay, 0ms);
+  }
+  .tv-rail-row > * {
+    position: relative;
+  }
+  @keyframes tv-rail-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+  /* The standings: every row slides from its place after the round before to its new one. */
+  .tv-slide-row {
+    animation: tv-slide 900ms cubic-bezier(0.3, 0.8, 0.2, 1) 350ms both;
+  }
+  .tv-slide-row[data-moved="up"] .tv-score {
+    color: var(--timer-green);
+  }
+  @keyframes tv-slide {
+    from {
+      transform: translate(var(--dx, 0), var(--dy, 0));
+    }
+    to {
+      transform: none;
+    }
+  }
+  /* A player finishing lights up with a short lift, as the spotlight warms. */
+  .tv-row[data-finished] > :is(.jzcard-band, .tv-plain) {
+    animation: tv-finish 480ms cubic-bezier(0.2, 0.9, 0.2, 1.3) both;
+  }
+  @keyframes tv-finish {
+    from {
+      transform: scale(1.06);
+    }
+    to {
+      transform: none;
+    }
+  }
 }
 
 /* Stage 6's card pieces on the TV. Outside the layer, as card.css is (an unlayered rule would win over a layered one). */
@@ -311,4 +533,11 @@
    signature) would be under 28 px on the TV, so the TV leaves them to the phones; the art, frame, avatar and name stay. */
 .tv-screen :is(.jzcard-guest-tag, .jzcard-mini-title, .jzcard-mini-sig, .jzcard-mini .jzcard-pill, .jzcard-mini-pins) {
   display: none;
+}
+
+/* Prepare to Duel's versus screen of two on the TV (drawn at the window's size, unzoomed): its lines at a TV's size.
+   Outside the layer, as show.css is. */
+.tv-show-full[data-seats="2"] :is(.jz-show-head1, .jz-show-head2, .jz-show-note) {
+  font-size: 34px;
+  line-height: 1.25;
 }

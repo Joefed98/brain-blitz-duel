@@ -9,6 +9,9 @@ export interface TvCodeRow {
   duel_id: string;
   created_by: string;
   created_at: string;
+  /** The TV's last poll and whether its sound was on (20261205100000_room_tv_presence.sql); absent before it. */
+  last_seen_at?: string | null;
+  sound_on?: boolean | null;
 }
 
 /** The room's TV code, if one was made. */
@@ -32,4 +35,9 @@ export async function insertTvCode(client: Db, row: { code: string; duel_id: str
 /** Removes the room's code (an old one, before a new one is made). */
 export async function deleteTvCodeForRoom(client: Db, roomId: string): Promise<void> {
   await client.from("room_tv_codes").delete().eq("duel_id", roomId);
+}
+
+/** Notes the TV's poll and its sound (the TV as the show, 5 Dec 2026). A database without the columns fails quietly. */
+export async function noteTvSeen(client: Db, code: string, soundOn: boolean, nowIso: string): Promise<void> {
+  await client.from("room_tv_codes").update({ last_seen_at: nowIso, sound_on: soundOn }).eq("code", code);
 }

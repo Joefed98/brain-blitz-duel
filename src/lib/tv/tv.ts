@@ -61,6 +61,8 @@ export interface TvView {
   roundCount: number;
   /** The current round's game, once its round has begun (never a later round's). */
   game: { type: string; name: string } | null;
+  /** The current round's category from its round title on (as the phones' round title shows it), never a later round's. */
+  category: string | null;
   /** The phase's start and the round's clock, server ms, for the timer; serverNow to line the TV's clock up. */
   phaseStartedAtMs: number | null;
   timeLimitMs: number | null;
@@ -73,6 +75,15 @@ export interface TvView {
   roundScores: TvRoundScore[] | null;
   /** The final round's results are held (its results screen, before the winner reveal). */
   finalHeld: boolean;
+  /**
+   * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
+   * and slides each card from its old place to its new one, as the phones' standings do.
+   */
+  previousStandings: { slot: number; total: number; position: number }[];
+  /** The room's picks as its lobby shows them ("Mixed", "Logic, Pattern, Retro"), for Prepare to Duel. */
+  picks: string;
+  /** Once the whole game is open (the winner reveal on): how it ended, for the TV's closing voice lines. */
+  ending: { photoFinish: boolean; cleanSweep: boolean; sharedFirst: boolean } | null;
 }
 
 export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };
