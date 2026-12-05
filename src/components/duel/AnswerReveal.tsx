@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
@@ -13,7 +14,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -583,20 +584,6 @@ export const SPEED_VISUAL_REVEAL_TYPES: ReadonlySet<string> = new Set(["tendrop"
 const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
 
 /**
- * The verdict line on one line with no ellipsis (stage 12, Joe: no "…"): steps the font down until the text fits its
- * box, to 13 px at the least, after each change of words. The box keeps its line height, so nothing around it moves.
- */
-function useFitLine(ref: RefObject<HTMLElement | null>): void {
-  useIsoLayoutEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    node.style.fontSize = "";
-    let px = parseFloat(getComputedStyle(node).fontSize) || 18;
-    while (px > 13 && node.scrollWidth > node.clientWidth + 0.5) node.style.fontSize = `${--px}px`;
-  });
-}
-
-/**
  * The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", or on a miss what was achieved ("3 of 15
  * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
  * figure fail (puzzle-finish-check proves every puzzle has one).
@@ -666,9 +653,9 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           </span>
         ))}
       </span>
-      <span className="reveal-meta min-w-0 flex-1 truncate">
+      <FitText className="reveal-meta min-w-0 flex-1">
         {finished} of {players.length} finished, results in {secondsLeft}s
-      </span>
+      </FitText>
     </div>
   );
 }
@@ -888,8 +875,6 @@ function LiveAnswerReveal({
     [gameDef, puzzle, myAnswer, myCorrect, myScore],
   );
   const missShare = achieved ? achievedShare(achieved) : null;
-  const verdictRef = useRef<HTMLSpanElement>(null);
-  useFitLine(verdictRef);
   // Puzzle polish (3 Nov 2026): Don't Break the Chain takes the shared verdict row like every other puzzle (it hid the
   // mark and heading before); no puzzle owns the layout now.
   const puzzleOwnsRevealLayout = false as boolean;
@@ -1055,7 +1040,7 @@ function LiveAnswerReveal({
       {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
       <span className="flex min-w-0 items-center gap-1.5">
         <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
-        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+        <FitText className="reveal-title">{def.name}</FitText>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <MetaChips
@@ -1141,14 +1126,14 @@ function LiveAnswerReveal({
         <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
           {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span ref={verdictRef} className="reveal-verdict truncate">
+            <FitText className="reveal-verdict" min={13}>
               {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
-            </span>
+            </FitText>
             {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
             {!puzzleOwnsRevealLayout && !solutionLock ? (
-              <span data-reveal-heading className="reveal-meta truncate">
+              <FitText data-reveal-heading="" className="reveal-meta">
                 {revealHeading(puzzle, myCorrect, switchState)}
-              </span>
+              </FitText>
             ) : null}
           </span>
           <ArcMeter inline score={myScore} best={practice ? best : null}>

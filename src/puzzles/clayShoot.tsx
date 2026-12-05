@@ -1,3 +1,4 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
@@ -279,6 +280,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           if (applied && recordInput(events.current, applied, game.inputRanges)) playTick();
+          // The dev audit's played log (auditInput.ts; scripts/shots capture drivers; never in a production build).
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, game.inputRanges); }
           state.current = game.step(state.current, inputAt(events.current, state.current.tick + 1));
           if (state.current.tick % CLAY_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(clayCheckpoint(state.current));

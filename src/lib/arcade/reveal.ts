@@ -25,7 +25,7 @@ import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS,
 import { MG_CORE_FULL } from "./cards/muggins";
 import { arcadeStdParts } from "./standard";
 import { revealStdParts } from "./revealStdParts";
-import { BUB_V9_CREDIT_PER, bubStdCleared, type BubState } from "./bubble";
+import { bubStdCleared, type BubState } from "./bubble";
 
 export interface ArcadeRevealTile {
   label: string;
@@ -544,19 +544,12 @@ const BUILDERS: Record<string, Builder> = {
     // also carry startCount. Neither popped nor shots is the starting total.
     const state = r["state"];
     const start = n(r, "startCount") || (state && typeof state === "object" ? n(state as Run, "startCount") : 0);
-    // The standard's runs (bubbleRev 11+) count the reef as the Bubbles cleared row does (bubStdCleared: the net shrink,
-    // or a quarter of the bubbles burst or dropped), so "% of the reef" agrees with "8 of 86 bubbles" when the reef grew
-    // (4 Dec 2026). Older runs keep the net shrink.
-    const st = state && typeof state === "object" ? (state as BubState) : null;
-    const stdCleared =
-      st?.std && start > 0
-        ? bubStdCleared(st)
-        : r["chests"] !== undefined && start > 0
-          ? Math.max(
-              Math.max(0, Math.min(start, start - n(r, "bubblesLeft"))),
-              Math.max(0, Math.min(start, Math.floor((n(r, "popped") + n(r, "dropped")) / BUB_V9_CREDIT_PER))),
-            )
-          : null;
+    // From bubbleRev 13 (stage 12 O3's Overcharge stamp; its states carry `oc`) the reef is counted as the Bubbles
+    // cleared row counts it (bubStdCleared: the net shrink, or a quarter of the bubbles burst or dropped), so "% of the
+    // reef" agrees with "8 of 86 bubbles" when the reef grew (4 Dec 2026). Every older run keeps the net shrink, so its
+    // stored extra is unchanged (Joe, 5 Dec 2026; d6-legacy-check).
+    const st = state && typeof state === "object" ? (state as BubState & { oc?: unknown }) : null;
+    const stdCleared = st?.std && st.oc !== undefined && start > 0 ? bubStdCleared(st) : null;
     const pct =
       start > 0
         ? Math.max(0, Math.min(100, Math.round((100 * (stdCleared ?? start - n(r, "bubblesLeft"))) / start)))
@@ -907,10 +900,13 @@ const BUILDERS: Record<string, Builder> = {
   },
   tilt: (r, s) => {
     // tiltRev 8 (the expansion, docs/expansions/x200-tilt.md): three mazes and quick stars; tiltRev 10 four mazes again;
-    // Levels (stage 3): a level's run stores its own maze count (Easy three). Every run's state holds its mazes (4 Dec
-    // 2026: the replay result carries no tiltRev, so tiltRev 13's three-maze 200 drew an empty "Maze 4" disc).
-    const list = (r["state"] as { list?: unknown[] } | undefined)?.list;
-    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : Array.isArray(list) && list.length > 0 ? list.length : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 ? 3 : 4;
+    // Levels (stage 3): a level's run stores its own maze count (Easy three). tiltRev 13's runs (their states carry
+    // `three` on Normal, `lv13` on a level) count their own mazes (4 Dec 2026: the replay result carries no tiltRev, so
+    // a three-maze 200 drew an empty "Maze 4" disc); every older run keeps its count, so its stored extra is unchanged
+    // (Joe, 5 Dec 2026; d6-legacy-check).
+    const st = r["state"] as { list?: unknown[]; three?: number; lv13?: number } | undefined;
+    const own = st && (st.three || st.lv13) && Array.isArray(st.list) && st.list.length > 0 ? st.list.length : 0;
+    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : own > 0 ? own : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 ? 3 : 4;
     const done = n(r, "mazes") >= all;
     const quick = n(r, "totalQuick") > 0;
     // tiltRev 11: no gold stars; mazes within par and a clean run instead.

@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
@@ -519,7 +520,7 @@ function StepPicture({
         <span className="bomb-rv-wire" style={{ backgroundImage: `url(${wireSprite(colour)})`, backgroundColor: WIRE_HEX[colour] }} aria-hidden="true">
           <i />
         </span>
-        <span className="bomb-rv-word">Cut {index + 1}</span>
+        <FitText className="bomb-rv-word">Cut {index + 1}</FitText>
       </span>
     );
   }
@@ -530,7 +531,7 @@ function StepPicture({
       <span className="bomb-rv-cap" style={{ backgroundImage: `url(${capSprite(colour)})`, color: colour === "BLACK" ? "#F2F2F2" : "#111" }} aria-hidden="true">
         {label}
       </span>
-      <span className="bomb-rv-word">Press {label}</span>
+      <FitText className="bomb-rv-word">Press {label}</FitText>
     </span>
   );
 }

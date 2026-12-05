@@ -207,3 +207,10 @@ Thirteen's buzzer 1.2 s (`CARDS_BUZZER_HOLD_MS`); Tilt's reveal rows (`revealStd
 replay result carries no stamp) now count the run's own mazes. Review: `finish-fixes/` (a sheet for each of 375×667 and
 390×844, dark and light, from `scripts/audit/finish-fix-sheets.py`; 8 s clips in `finish-fixes/clips/`). The game
 screens and reveals draw the same in both themes (only app pages take the light theme).
+
+**5 Dec 2026, the captain's run (Joe's call):** #608's results fixes changed the stored extra of runs on existing stamps
+(d6-legacy-check, 29 of 900 cases, scores unchanged), so the new lines are gated on a stamp and every older run's stored
+extra is byte for byte as before, with no fixture re-recorded. Tilt counts its own mazes from tiltRev 13 (its states
+carry `three` on Normal, `lv13` on a level). Coral Pop's "% of the reef" counts as the Bubbles cleared row does from
+bubbleRev 13, stage 12 O3's Overcharge stamp (its states carry `oc`); until O3 lands, live Coral Pop runs keep the old
+figure. The near-miss line and the in-game banners are worked out at display time and stay fixed on every stamp.

@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -323,7 +324,7 @@ export function WordsmithPuzzle({
         {word || " "}
       </div>
       {message ? (
-        <p data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0 truncate text-center font-mono text-xs leading-6 text-warn">{message}</p>
+        <FitText as="p" data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>
       ) : (
         <div data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0">
           <HudPills testId="wordsmith" items={summary} />

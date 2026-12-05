@@ -13,6 +13,7 @@
  *   celebration (wave 2's E2) draws in its own layer inside the podium only (`entrance`), never over the placings,
  *   and the placings are drawn from the first frame (never waiting on it); under reduced motion it isn't drawn.
  */
+import { FitText } from "@/components/app/FitText";
 import { useMemo, type ReactNode } from "react";
 
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
@@ -161,9 +162,9 @@ export function MultiFilling({
             <li key={seat.seatId} className="rm-seat" data-you={seat.you ? "" : undefined} data-seat={seat.seatId}>
               <SeatDisc seat={seat} size={40} />
               <span className="rm-seat-text">
-                <span className="jz-heading rm-name" data-ellipsis>
+                <FitText className="jz-heading rm-name">
                   {seat.name}
-                </span>
+                </FitText>
                 {seat.recorded ? <RecordedTag /> : null}
               </span>
               <SeatEmblem seat={seat} />
@@ -277,10 +278,10 @@ export function MultiStandings({
               </span>
               <Move row={row} />
               <SeatDisc seat={seat} size={32} />
-              <span className="jz-body rm-name rm-grow" data-ellipsis>
+              <FitText className="jz-body rm-name rm-grow">
                 {seat.name}
                 {seat.you ? <span className="rm-quiet"> (you)</span> : null}
-              </span>
+              </FitText>
               {seat.left ? <LeftTag /> : seat.recorded ? <RecordedTag /> : null}
               <span className="jz-score-m" data-points>
                 {row.points}
@@ -386,9 +387,9 @@ export function MultiFinal({
             return (
               <li key={row.seatId} className="rm-pod" data-pod-place={row.place} data-standing={row.seatId}>
                 <SeatDisc seat={seat} size={row.place === 1 ? 56 : 48} />
-                <span className="jz-caption rm-name rm-centre" data-ellipsis>
+                <FitText className="jz-caption rm-name rm-centre">
                   {seat.you ? "You" : seat.name}
-                </span>
+                </FitText>
                 <SeatEmblem seat={seat} />
                 {seat.left ? (
                   <LeftTag />
@@ -452,10 +453,10 @@ export function MultiFinal({
               <li key={row.seatId} className="rm-row" data-standing={row.seatId} data-place={row.place} data-you={seat.you ? "" : undefined} data-left={seat.left ? "" : undefined}>
                 <span className="jz-score-s rm-place">{shared(row.place) ? `=${row.place}` : row.place}</span>
                 <SeatDisc seat={seat} size={32} />
-                <span className="jz-body rm-name rm-grow" data-ellipsis>
+                <FitText className="jz-body rm-name rm-grow">
                   {seat.name}
                   {seat.you ? <span className="rm-quiet"> (you)</span> : null}
-                </span>
+                </FitText>
                 <SeatEmblem seat={seat} />
                 {seat.left ? <LeftTag /> : seat.recorded ? <RecordedTag /> : change !== undefined ? <span className="jz-caption"><Change change={change} /></span> : null}
                 <span className="jz-score-m" data-points>
