@@ -45,6 +45,15 @@ import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLIN
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
 import { inkFailedOnBlock, inkShowsFinish } from "@/lib/arcade/inkBridge.renderer";
+import { pyramidShowsFinish } from "@/lib/arcade/cards/pyramid.renderer";
+import { fiveHandsShowsFinish } from "@/lib/arcade/cards/fiveHands.renderer";
+import { tripeaksShowsFinish } from "@/lib/arcade/cards/tripeaks.renderer";
+import { freecellShowsFinish } from "@/lib/arcade/cards/freecell.renderer";
+import { mahjongShowsFinish } from "@/lib/arcade/mahjong.renderer";
+import { minigolfShowsFinish } from "@/lib/arcade/minigolf.renderer";
+import { poolShowsFinish } from "@/lib/arcade/pool.renderer";
+import { freekickShowsFinish } from "@/lib/arcade/freekick.renderer";
+import { racingShowsTimeUp } from "@/lib/arcade/racingFx.renderer";
 import { tiltShowsFinish } from "@/lib/arcade/tiltArt.renderer";
 import { arcadeFxMomentUntil, arcadeFxNow } from "@/lib/arcade/arcadeFx.renderer";
 import { orbitEndedInHold } from "@/lib/arcade/orbit.renderer";
@@ -1496,9 +1505,11 @@ const SURFACE_VOLUME = 0.32;
 /** Minigolf: the putt, rails and logs, boulders and planters (a bush rustles in a planter), the roll, a splash, the cup and a birdie. */
 export function minigolfSounds(): GameSounds<MinigolfState> {
   let prev: MinigolfState | null = null;
+  const finish = plaqueFinish("minigolf");
   return {
     frame(state, running) {
       beginFrame("minigolf", state);
+      finish(minigolfShowsFinish(state));
       loopCue("minigolf.roll", running && state.phase === MG_ROLL && Math.abs(state.vx) + Math.abs(state.vy) > MG_STOP_V * 4, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         if (prev.phase === MG_AIM && state.phase === MG_ROLL) {
@@ -1570,9 +1581,11 @@ function minigolfStruck(s: MinigolfState): "rail" | "rock" | "planter" {
 /** Speed Pool: the cue (soft or hard), ball on ball, cushions, pockets, fouls, the chalk at the start and the black. */
 export function poolSounds(): GameSounds<PoolState> {
   let prev: PoolState | null = null;
+  const finish = plaqueFinish("pool");
   return {
     frame(state) {
       beginFrame("pool", state);
+      finish(poolShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         if (prev.tick === 0) effectCue("pool.chalk");
         if (prev.phase === POOL_AIM && state.phase === POOL_ROLL) {
@@ -1960,9 +1973,11 @@ function strokeBow(pts: readonly { x: number; y: number }[]): number {
 
 export function freekickSounds(): GameSounds<FreekickState> {
   let prev: FreekickState | null = null;
+  const finish = plaqueFinish("freekick");
   return {
     frame(state, running) {
       beginFrame("freekick", state);
+      finish(freekickShowsFinish(state));
       loopCue("freekick.crowd", running, CROWD_VOLUME);
       if (prev && state.tick > prev.tick && state.freekickRev >= FREEKICK_REV_5) layeredSound(prev, state, running);
       if (prev && state.tick > prev.tick) {
@@ -2011,9 +2026,11 @@ export function racingSounds(): GameSounds<RacingState> {
   let prev: RacingState | null = null;
   let started = false;
   let squealing = false;
+  const finish = plaqueFinish("racing");
   return {
     frame(state, running) {
       beginFrame("racing", state);
+      finish(racingShowsTimeUp(state));
       const gridded = running && state.s === 0 && state.v === 0;
       const driving = running && !gridded && state.finishTick === 0;
       loopCue("racing.idle", gridded, ENGINE_VOLUME);
@@ -2140,9 +2157,11 @@ export function mahjongSounds(): GameSounds<MahjongState> {
   let prev: MahjongState | null = null;
   let chain = 0;
   let lastPairAt = -1e9;
+  const finish = plaqueFinish("mahjong");
   return {
     frame(state) {
       beginFrame("mahjong", state);
+      finish(mahjongShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, Math.max(state.lastPairTick, state.lastShuffleTick, state.lastUndoTick ?? 0, state.lastResetTick ?? 0), false, false);
         if (state.pairs > prev.pairs) {
@@ -2176,9 +2195,11 @@ export function mahjongSounds(): GameSounds<MahjongState> {
 /** Free Cell: a move placed, a card home, the auto moves home, a refused tap and the solve. */
 export function freecellSounds(): GameSounds<FcState> {
   let prev: FcState | null = null;
+  const finish = plaqueFinish("freecell");
   return {
     frame(state) {
       beginFrame("freecell", state);
+      finish(freecellShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, Math.max(state.lastTick, state.noteTick ?? 0), fcNoMoves(state), fcNoMoves(prev));
         if (prev.tick === 0) effectCue("freecell.shuffle");
@@ -2244,9 +2265,11 @@ export function freecellPick(): void {
 /** Summit (TriPeaks): each run card a semitone higher than the last (up to an octave), the stock's next card, peaks, a refused tap and the clear. */
 export function tripeaksSounds(): GameSounds<TpState> {
   let prev: TpState | null = null;
+  const finish = plaqueFinish("tripeaks");
   return {
     frame(state) {
       beginFrame("tripeaks", state);
+      finish(tripeaksShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, state.ended === 3, prev.ended === 3);
         if (prev.tick === 0) effectCue("tripeaks.shuffle");
@@ -2312,9 +2335,11 @@ const PS_BIG_HAND = 10;
  */
 export function fiveHandsSounds(): GameSounds<FhState> {
   let prev: FhState | null = null;
+  const finish = plaqueFinish("fivehands");
   return {
     frame(state) {
       beginFrame("fivehands", state);
+      finish(fiveHandsShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, false, false);
         if (prev.tick === 0) effectCue("fivehands.shuffle");
@@ -2503,9 +2528,11 @@ export function pyramidSounds(): GameSounds<PyState> {
   let prev: PyState | null = null;
   let chain = 0;
   let lastPairAt = -1e9;
+  const finish = plaqueFinish("pyramid");
   return {
     frame(state) {
       beginFrame("pyramid", state);
+      finish(pyramidShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, pyDeadEnd(state) !== null, pyDeadEnd(prev) !== null);
         if (prev.tick === 0) effectCue("pyramid.shuffle");
