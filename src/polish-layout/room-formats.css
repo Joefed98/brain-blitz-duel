@@ -614,6 +614,11 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.df-turn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .df-tag {
   overflow: hidden;
   font-size: 11px;
@@ -631,6 +636,9 @@
 }
 .vt-tile[data-mark="ban"] {
   opacity: 0.5;
+}
+.xf-show-result.df-head {
+  min-height: 0;
 }
 .df-lineup {
   display: grid;
@@ -686,13 +694,11 @@
 }
 .df-card-name {
   max-width: 100%;
-  overflow: hidden;
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .df-card-by {
   max-width: 100%;

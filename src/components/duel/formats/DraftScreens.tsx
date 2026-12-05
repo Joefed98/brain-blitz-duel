@@ -89,13 +89,13 @@ export function DraftScreen({
       <ol className="df-steps" aria-label="The draft’s steps">
         {history.map((h, i) => (
           <li key={i} className="df-step" data-state={i < step ? "done" : i === step ? "now" : undefined} aria-current={i === step ? "step" : undefined}>
-            <span className="df-step-what">{draftStepLabel(i).split(" ")[0]}</span>
-            <span className="df-step-who">{nameOf(h.slot)}</span>
+            <span className="df-step-what" data-one-line>{draftStepLabel(i).split(" ")[0]}</span>
+            <span className="df-step-who" data-names>{nameOf(h.slot)}</span>
           </li>
         ))}
         <li className="df-step" data-state={step >= 4 ? "now" : undefined}>
-          <span className="df-step-what">Decider</span>
-          <span className="df-step-who">Wheel</span>
+          <span className="df-step-what" data-one-line>Decider</span>
+          <span className="df-step-who" data-names>Wheel</span>
         </li>
       </ol>
       <div
@@ -110,7 +110,9 @@ export function DraftScreen({
       </div>
       <div className="vt-status jz-card" data-draft-turn aria-live="polite">
         <span className="vt-dot" aria-hidden="true" />
-        <span className="vt-status-text">{lede}</span>
+        <span className="vt-status-text df-turn-text" data-names>
+          {lede}
+        </span>
         <span className="vt-status-time">{Math.ceil(left / 1000)} s</span>
       </div>
       <div className="vt-grid" role="group" aria-label="The pool">
@@ -133,12 +135,12 @@ export function DraftScreen({
               <span className="vt-text">
                 <span className="vt-name">{puzzleName(type)}</span>
                 {tag ? (
-                  <span className="df-tag" data-mark={mark!.action}>
+                  <span className="df-tag" data-mark={mark!.action} data-names>
                     {mark!.action === "ban" ? "✕ " : ""}
                     {tag}
                   </span>
                 ) : selected ? (
-                  <span className="df-tag" data-mark="choice">
+                  <span className="df-tag" data-mark="choice" data-one-line>
                     {verb === "Ban" ? "Your ban" : "Your pick"}
                   </span>
                 ) : null}
@@ -199,25 +201,31 @@ export function DraftReveal({
   const shown = (i: number) => elapsed >= i * DRAFT_CARD_STEP_MS;
   return (
     <div data-draft-reveal className="xf-show flex min-h-0 flex-1 flex-col pt-1 text-center">
-      <p className="xf-show-sub">The draft · Best of 3</p>
-      <p className="xf-show-kicker jz-show-line">The match</p>
-      <GoldRule className="xf-show-rule" play={!reduced} />
+      <p className="xf-show-sub" data-one-line>
+        The draft · Best of 3
+      </p>
+      <div className="xf-show-result df-head">
+        <p className="xf-show-kicker jz-show-line" data-one-line>
+          The match
+        </p>
+        <GoldRule className="xf-show-rule" play={!reduced} />
+      </div>
       <ol className="df-lineup" aria-label="The match’s games">
         {match.map((m, i) => (
           <li key={m.game} className="df-card" data-landed={shown(i) ? "" : undefined} style={{ "--i": i } as CSSProperties}>
-            <span className="df-card-label">{m.label}</span>
+            <span className="df-card-label" data-one-line>{m.label}</span>
             <GameIcon type={m.game} size={56} />
             <span className="df-card-name">{puzzleName(m.game)}</span>
-            <span className="df-card-by">{possessive(nameOf(m.by))} pick</span>
+            <span className="df-card-by" data-names>{possessive(nameOf(m.by))} pick</span>
           </li>
         ))}
         <li className="df-card" data-decider data-landed={shown(2) ? "" : undefined} style={{ "--i": 2 } as CSSProperties}>
-          <span className="df-card-label">Decider</span>
+          <span className="df-card-label" data-one-line>Decider</span>
           <span className="df-card-back" aria-hidden="true">
             ?
           </span>
           <span className="df-card-name">{left.map(puzzleName).join(" or ")}</span>
-          <span className="df-card-by">The wheel, if it’s needed</span>
+          <span className="df-card-by" data-names>Wheel, if needed</span>
         </li>
       </ol>
       <p className="df-banned">
