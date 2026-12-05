@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { pushForPlayer } from "@/config/pushConfig";
 import { Button } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
+import { playCueSlot } from "@/lib/sound";
 import {
   askKind,
   declineNotifications,
@@ -30,7 +31,11 @@ export function NotificationAsk() {
     if (!inAudience) return;
     const moment = pendingAsk();
     const kind = askKind();
-    if (moment && kind) setDue({ moment, kind });
+    if (moment && kind) {
+      setDue({ moment, kind });
+      // N133 (Lane D, group 3): the ask (or the iPhone how-to) appearing, once.
+      playCueSlot("moment.push.ask");
+    }
   }, [inAudience]);
 
   if (!due || !inAudience) return null;

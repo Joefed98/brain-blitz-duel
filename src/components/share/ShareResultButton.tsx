@@ -13,6 +13,7 @@ import {
 import { noteShareFinish, sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
 import type { DuelPlayerRow, DuelRow, RoundResultRow } from "@/lib/duel/types";
 import { Button } from "@/design/components";
+import { playCueSlot } from "@/lib/sound";
 
 /** How long "Copied" shows after the clipboard fallback. */
 export const COPIED_MS = 2000;
@@ -63,6 +64,8 @@ export function ShareResultButton({
     // No await before shareResult: iOS opens the sheet only straight from the tap.
     void shareResult(linkPrefix === undefined ? input : { ...input, linkPrefix }).then((outcome: ShareOutcome) => {
       if (outcome !== "copied") return;
+      // N107 (Lane D, group 3): the "Copied" moment's sound, once, as the label turns.
+      playCueSlot("moment.ui.copied");
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), COPIED_MS);
