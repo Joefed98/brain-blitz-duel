@@ -22,6 +22,7 @@ import {
   decodeMazePath,
   encodeMazePath,
   mazeOpen,
+  mazeRoute,
   verifyMazePath,
 } from "@/lib/duel/maze";
 import { useStageState } from "@/lib/duel/stageState";
@@ -46,6 +47,8 @@ import { mazeStandard } from "@/lib/duel/standard/attention";
 
 import { playMazeTrace } from "./labyrinthArt";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const GOLD = "var(--primary)";
 
@@ -553,6 +556,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
   );
 }
 
+/**
+ * Stage 12's shared finish: how far along the route ("45% of the way", the reveal's How far), or the exit reached; on
+ * the public half (no stored route) measured on the maze's own shortest route.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "maze") return null;
+  const cols = mazeColsOf(puzzle);
+  const keys = mazeKeysOf(puzzle);
+  const trail = decodeMazeTrail(answer, puzzle.start, cols, puzzle.cells.length);
+  const walk = usesMazeDepth(puzzle) ? (keys.length ? mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols, keys) : mazeTrailWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols)) : null;
+  const mine = walk ? mazeTrailRoute(walk) : decodeMazePath(answer);
+  const route = puzzle.solution ?? mazeRoute(puzzle.cells, puzzle.start, puzzle.exit, cols);
+  const verdict = verifyMazePath(puzzle.cells, puzzle.start, puzzle.exit, route, mine, cols);
+  const allKeys = !keys.length || mazeKeysTaken(walk ?? mine, keys).length === keys.length;
+  if (verdict.solved && allKeys) return { text: "Reached the exit" };
+  return { text: `${verdict.walked <= 1 ? 0 : Math.min(99, Math.round(verdict.progress * 100))}% of the way` };
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "maze") return null;
   const depth = usesMazeDepth(puzzle);
@@ -639,4 +660,5 @@ export const mazeDashPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

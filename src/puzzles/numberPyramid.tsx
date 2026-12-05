@@ -37,6 +37,8 @@ import "@/polish-layout/batch-w-numpyramid.css";
 import "@/polish-number/numpyramid.css";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
@@ -613,6 +615,13 @@ function npRevealNote(b: NpRevealBoard, side: RevealSide): string {
   return parts.length ? parts.join(" · ") : "Not complete";
 }
 
+/** Stage 12's shared finish: pyramids complete ("3 of 4 pyramids"), the reveal's own marks; the sums need no solution. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "numpyramid") return null;
+  const boards = npRevealBoards(puzzle, answer);
+  return count(boards.filter((b) => b.mark === "right").length, boards.length, "pyramids");
+}
+
 function Reveal({ puzzle, myAnswer, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
   const [dev, setDev] = useState(false);
   useEffect(() => setDev(devDiagnosticsOn()), []);
@@ -694,4 +703,5 @@ export const numberPyramidPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

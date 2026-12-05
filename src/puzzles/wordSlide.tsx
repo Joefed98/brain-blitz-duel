@@ -34,6 +34,8 @@ import { playSound } from "@/lib/sound";
 import { fx } from "@/lib/fx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -478,6 +480,33 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   );
 }
 
+/** The player's final grid for an answer, as both reveals replay it. */
+function replayMine(puzzle: WordSlidePuzzleData, answer: string | null | undefined) {
+  return replayWordSlide(puzzle.grid, decodeSlideTokens(answer ?? "", wordSlideSize(puzzle)), { swaps: slideSwapsOn(puzzle), ...(wordSlideSize(puzzle) !== WS_SIZE ? { size: wordSlideSize(puzzle) } : {}) });
+}
+
+/**
+ * Stage 12's shared finish: rows made into the dealt words ("3 of 5 rows"). Without the words (the public half at the
+ * buzzer), the slides made.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "wordslide") return null;
+  const size = wordSlideSize(puzzle);
+  const rows = wsRows(size);
+  const replay = replayMine(puzzle, answer);
+  // Which rows are words is the server's to say (the dictionary never ships): the buzzer counts the slides made.
+  if (!puzzle.words?.length) return count(replay.moves, null, "slides made", { one: "slide made" });
+  const left = puzzle.words.map((w) => w.toUpperCase());
+  let made = 0;
+  for (const r of rows) {
+    const at = left.indexOf(markedRowWord(replay.grid, r, size));
+    if (at < 0) continue;
+    left.splice(at, 1);
+    made++;
+  }
+  return count(made, rows.length, "rows");
+}
+
 /**
  * The Word overhaul's reveal (wordSlideRev 6+): the five dealt words as a solved grid (gold) and your final grid, one at
  * a time and large (the shared Solution / Yours switch), your rows that read as words in teal; the numbers the score is
@@ -485,7 +514,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
  */
 function RevealOverhaul({ puzzle, myAnswer, myCorrect, validRows }: PuzzleRevealProps) {
   if (puzzle.type !== "wordslide") return null;
-  const replay = replayWordSlide(puzzle.grid, decodeSlideTokens(myAnswer ?? "", wordSlideSize(puzzle)), { swaps: slideSwapsOn(puzzle), ...(wordSlideSize(puzzle) !== WS_SIZE ? { size: wordSlideSize(puzzle) } : {}) });
+  const replay = replayMine(puzzle, myAnswer);
   const words = puzzle.words ?? [];
   const good = new Set<number>(wsRows(wordSlideSize(puzzle)).filter((r) => myCorrect || validRows?.includes(r)));
   // G2 (21 Nov 2026): the cell from the stage's width (the board's gaps, 6 px padding and 2 px edge each side); a level's
@@ -522,7 +551,7 @@ function Reveal(props: PuzzleRevealProps) {
 
 function RevealOlder({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, validRows }: PuzzleRevealProps) {
   if (puzzle.type !== "wordslide") return null;
-  const replay = replayWordSlide(puzzle.grid, decodeSlideTokens(myAnswer ?? "", wordSlideSize(puzzle)), { swaps: slideSwapsOn(puzzle), ...(wordSlideSize(puzzle) !== WS_SIZE ? { size: wordSlideSize(puzzle) } : {}) });
+  const replay = replayMine(puzzle, myAnswer);
   const words = puzzle.words ?? [];
   const good = new Set<number>(wsRows(wordSlideSize(puzzle)).filter((r) => myCorrect || validRows?.includes(r)));
   const elapsed = myMsRemaining === undefined ? null : ((timeLimitMs - myMsRemaining) / 1000).toFixed(1);
@@ -561,5 +590,6 @@ export const wordSlidePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

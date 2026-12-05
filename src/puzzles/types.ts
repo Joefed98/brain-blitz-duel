@@ -1,3 +1,4 @@
+import type { Achieved } from "@/lib/finish/achieved";
 import type { ScoreParts } from "@/lib/duel/puzzleScoreRev";
 import type { ComponentType } from "react";
 import type { Level } from "@/lib/levels/levels";
@@ -136,4 +137,10 @@ export interface PuzzleDefinition {
    * the stored answer and the stored score, never a grade.
    */
   RunPicture?: ComponentType<RunPictureProps>;
+  /**
+   * Stage 12's shared finish (4 Dec 2026): what an answer achieved, in plain words ("3 of 15 pairs"), from the puzzle the
+   * phone holds and an answer: the stage's draft at the buzzer (the time-out finish, public half only) or the stored
+   * answer on the reveal (the full puzzle, the miss headline). Display only; src/lib/finish/achieved.ts.
+   */
+  achieved?: (puzzle: PuzzleData, answer: string) => Achieved | null;
 }
