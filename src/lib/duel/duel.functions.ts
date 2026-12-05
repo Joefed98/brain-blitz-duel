@@ -991,6 +991,25 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       return { ok: true };
     }
 
+    // The underdog's pick and the Mystery reveal (stage 9 PR 3): the 10 s pick closes on the wheel's fallback; each
+    // wheel's reveal runs its fixed length, then the round's title as usual.
+    if (room.phase === "underdog") {
+      const { underdogDue } = await import("./roomFormats/extras");
+      if (!underdogDue(elapsed)) return { ok: true };
+      const { closeUnderdog } = await import("./roomFormats/extras.server");
+      await closeUnderdog(client, room.id, null, nowIso());
+      return { ok: true };
+    }
+
+    if (room.phase === "underdog_reveal" || room.phase === "mystery_reveal") {
+      const { WHEEL_REVEAL_MS } = await import("./roomFormats/extras");
+      if (elapsed < WHEEL_REVEAL_MS) return { ok: true };
+      const titleAt = new Date(phaseStart + WHEEL_REVEAL_MS).toISOString();
+      const { error } = await moveTimedPhase(client, room.id, round, room.phase, stamp, "round_title", titleAt);
+      if (error) throw dbError(error, "duel");
+      return { ok: true };
+    }
+
     if (room.phase === "starting") {
       if (elapsed < DUEL_START_MS) return { ok: true };
       // Fixed deadlines preserve the same title position after reconnects.
@@ -1277,6 +1296,51 @@ export const castVetoFn = createServerFn({ method: "POST" })
     if (cast === "locked") return { ok: false as const, message: "Your veto is locked in." };
     if (cast !== "ok") return { ok: false as const, message: "That game isn’t in the veto." };
     return { ok: true as const };
+  });
+
+/**
+ * The underdog's pick (stage 9 PR 3): only last place, only during the 10 s (and the cast grace), only one of the three
+ * dealt options. The pick closes at once; the wheel's reveal shows it to everyone.
+ */
+export const pickUnderdogFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; game: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId"), game: text(b["game"], SHORT_MAX, "game") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { ok: false as const, message: "You’ve left this room." };
+    const room = await getRoom(client, data.roomId);
+    const { UNDERDOG_GRACE_MS, UNDERDOG_MS, underdogStateOf } = await import("./roomFormats/extras");
+    const underdog = underdogStateOf(room.format_state);
+    const stamp = room.phase_started_at ?? room.round_started_at;
+    const elapsed = stamp ? Date.now() - Date.parse(stamp) : 0;
+    if (room.phase !== "underdog" || !underdog || elapsed > UNDERDOG_MS + UNDERDOG_GRACE_MS)
+      return { ok: false as const, message: "The pick has closed." };
+    if (underdog.chooser !== player.player_slot) return { ok: false as const, message: "Only last place chooses." };
+    const { closeUnderdog, underdogOptionsFor } = await import("./roomFormats/extras.server");
+    const options = await underdogOptionsFor(client, room, player.player_slot);
+    if (!options?.includes(data.game as PuzzleType)) return { ok: false as const, message: "That game isn’t one of the three." };
+    await closeUnderdog(client, room.id, data.game, nowIso());
+    return { ok: true as const };
+  });
+
+/** The underdog's three options, for last place's phone only (stage 9 PR 3); null for anyone else. */
+export const underdogOptionsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { options: null };
+    const room = await getRoom(client, data.roomId);
+    const { underdogOptionsFor } = await import("./roomFormats/extras.server");
+    return { options: await underdogOptionsFor(client, room, player.player_slot) };
   });
 
 /**
