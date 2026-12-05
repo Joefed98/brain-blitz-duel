@@ -182,7 +182,8 @@ export const OWN_END_MS: Readonly<Record<string, number>> = {
   whack: 900,
   tendrop: 900,
   clayshoot: 900,
-  reaction: 900,
+  // Flash's last result ("148 ms" or "Missed") stays 1 s after the run's end, then DONE pops in (320 ms) and is read.
+  reaction: 1900,
   symscan: 1100,
   countup: 1100,
 };
