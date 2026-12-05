@@ -238,7 +238,12 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
-      await page.locator("[data-format-reveal='mystery'] [data-wheel-result] .xf-show-title").waitFor({ timeout: 10_000 });
+      const title = page.locator("[data-format-reveal='mystery'] [data-wheel-result] .xf-show-title");
+      await title.waitFor({ timeout: 10_000 });
+      // LiveWord draws the name three times (the readable text and two aria-hidden light layers): the readable one
+      // must be exactly the dealt game's name.
+      const name = (await title.locator(".jz-liveword-text").textContent())?.trim();
+      if (name !== "Loopline") throw new Error(`the Mystery wheel's title reads "${name}", not "Loopline"`);
     },
   },
 ];
