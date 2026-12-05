@@ -1,7 +1,7 @@
 import { heldHorizontal } from "@/lib/desktop";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { tiltArenaSceneFor, tiltArtGameFor, WALNUT_TABLE_EDGE } from "@/lib/arcade/tiltArt.renderer";
+import { tiltArenaSceneFor, tiltArtGameFor, tiltShowsFinish, WALNUT_TABLE_EDGE } from "@/lib/arcade/tiltArt.renderer";
 import { tiltSounds } from "@/lib/fx/gameSounds";
 import { useRef } from "react";
 
@@ -21,6 +21,7 @@ import {
 import { encodeTiltRun, replayTiltRun } from "@/lib/duel/tilt";
 import { TILT_TIME_MS, type TiltPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -60,6 +61,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={tiltCheckpoint}
       interval={TILT_CHECKPOINT_INTERVAL}
       encodeRun={encodeTiltRun}
+      // Stage 12 F5 (5 Dec 2026): a tiltRev 11+ run holds its submit while the finish plaque plays (display only).
+      endHoldMs={(state) => (tiltShowsFinish(state) ? finishPlaqueHoldMs("tilt") : 0)}
       pointer={(kind, x) => {
         // c identifies the touch, so the sim knows a new drag is not a jump.
         if (kind === "down") touch.current = (touch.current + 1) % 256;
