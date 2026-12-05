@@ -20,6 +20,8 @@ export interface V2Art {
   sweep?: boolean;
   /** A slow flash over the whole card (a storm's lightning, prestige only), its colour. */
   flash?: string;
+  /** The art's outermost edge drawn dark: it sits under the frame, so a bright edge never shows past the frame. */
+  edge?: boolean;
 }
 
 export interface V2Frame {
@@ -51,6 +53,7 @@ export function v2ArtMarkup(id: string, d: V2Art, piece: string = id): string {
     (d.flash ? `<rect class="rd2-flash" width="300" height="112" fill="${d.flash}" opacity="0"></rect>` : "") +
     (d.sweep ? `<g class="rd2-sweep"><rect x="-60" y="-20" width="46" height="160" fill="url(#${p}sw)" transform="skewX(-22)"></rect></g>` : "") +
     `<rect class="pc-strip-veil" width="300" height="112" fill="url(#${p}veil)"></rect>` +
+    (d.edge ? `<rect x="0.75" y="0.75" width="298.5" height="110.5" rx="9.5" fill="none" stroke="#06080F" stroke-width="1.5"></rect>` : "") +
     `</g>`
   );
 }

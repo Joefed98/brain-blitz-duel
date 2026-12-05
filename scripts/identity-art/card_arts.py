@@ -37,7 +37,8 @@ from studio import hexc  # noqa: E402
 MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
-UNPUBLISHED: set[str] = set()
+# Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
+UNPUBLISHED: set[str] = {"name-colour.amethyst"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1099,13 +1100,46 @@ def name_bar(kind, colour, core=None):
     light from top to bottom. A neon is a glass tube lit inside: its hot pale core facing the viewer, the colour
     deepening to its edges, the key's highlight along its top. Electric Orange is anodised aluminium, finely streaked
     along its length."""
-    studio.world(0.8)
+    studio.world(0.25 if kind == "gem" else 0.8)
     studio.ortho_box((0, 0, 512, 128), 1 / 128, origin=(256.0, 64.0), depth=6.0)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.5, depth=8.0, location=(0, 0.0, 0), rotation=(0, math.pi / 2, 0))
+    gem = kind == "gem"
+    # A gem is cut: a ten-sided rod, flat-shaded, so each facet runs along the name as its own band of light.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10 if gem else 128, radius=0.5, depth=8.0, location=(0, 0.0, 0), rotation=(0, math.pi / 2, 0))
     rod = bpy.context.object
-    bpy.ops.object.shade_smooth()
+    if gem:
+        rod.rotation_euler[0] = math.pi / 10  # a facet square to the viewer, the table of the cut
+    else:
+        bpy.ops.object.shade_smooth()
     m, nt, p = principled(f"bar.{kind}")
-    if kind == "neon":
+    if gem:
+        # Amethyst lit from within: bright lilac where a facet faces the viewer, deepening to violet at the cut's
+        # edges but never dark, a glassy coat over it, and fine inclusions (noise) catching the light.
+        p.inputs["Base Color"].default_value = hexc(colour)
+        p.inputs["Roughness"].default_value = 0.08
+        p.inputs["Coat Weight"].default_value = 0.6
+        p.inputs["Coat Roughness"].default_value = 0.04
+        p.inputs["Specular IOR Level"].default_value = 0.3
+        lw = node(nt, "ShaderNodeLayerWeight", Blend=0.35)
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = hexc(core)
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[1].color = hexc(colour)
+        ramp.color_ramp.elements[1].position = 0.75
+        nt.links.new(lw.outputs["Facing"], ramp.inputs[0])
+        nz = node(nt, "ShaderNodeTexNoise", Scale=22.0, Detail=4.0)
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "SCREEN"
+        fac = nt.nodes.new("ShaderNodeMath")
+        fac.operation = "MULTIPLY"
+        nt.links.new(nz.outputs["Fac"], fac.inputs[0])
+        fac.inputs[1].default_value = 0.22
+        nt.links.new(fac.outputs[0], mix.inputs["Factor"])
+        nt.links.new(ramp.outputs[0], mix.inputs["A"])
+        mix.inputs["B"].default_value = hexc("#F2C8FF")
+        nt.links.new(mix.outputs["Result"], p.inputs["Emission Color"])
+        p.inputs["Emission Strength"].default_value = 0.55
+    elif kind == "neon":
         p.inputs["Base Color"].default_value = hexc(colour)
         p.inputs["Roughness"].default_value = 0.2
         p.inputs["Coat Weight"].default_value = 1.0
@@ -1137,7 +1171,7 @@ def name_bar(kind, colour, core=None):
     # tops, never a hot spot at one end of a name.
     studio.area("strip", (0.0, -3.0, 3.0), (0.0, 0.0, 0.0), 260, 14.0, "#FFF8EE", size_y=0.7)
     studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 60, 14.0, "#D9E4FF", size_y=1.2)
-    if kind != "neon":  # a neon's middle is its own light; a front light would print a white band across it
+    if kind not in ("neon", "gem"):  # a neon's middle is its own light; a front light would print a white band across it
         studio.area("front", (0.0, -6.0, 0.0), (0.0, 0.0, 0.0), 90, 14.0, "#FFFFFF", size_y=2.0)
 
 
@@ -1146,6 +1180,7 @@ NAME_BARS = {
     "name-colour.neon-pink": lambda: name_bar("neon", "#FF2FB8", "#FF9EDD"),
     "name-colour.neon-red": lambda: name_bar("neon", "#FF2236", "#FF9C98"),
     "name-colour.electric-orange": lambda: name_bar("metal", "#FF6A12"),
+    "name-colour.amethyst": lambda: name_bar("gem", "#8A3CFF", "#D8A8FF"),
 }
 
 
@@ -1203,7 +1238,8 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
         with tempfile.TemporaryDirectory() as tmp:
             png = Path(tmp) / "bar.png"
             studio.render(png)
-            return lift(Image.open(png).convert("RGB"), NAME_FLOOR)
+            img = Image.open(png).convert("RGB")
+            return gem_grade(img, NAME_GEMS[item]) if item in NAME_GEMS else lift(img, NAME_FLOOR)
     else:
         studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)
         bpy.context.scene.cycles.volume_bounces = 1
@@ -1215,6 +1251,28 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
 
 
 NAME_FLOOR = 0.5  # a name's letters never go dark: the bar's darkest value raised to this (as the second pass's lift)
+
+
+# A gem name's grade (Joe, 5 Dec 2026: Amethyst bright and glowing, 4.5:1 on every card art): the render's own light
+# (its luminance, from its darkest to its brightest point) mapped through the stone's stops, so the facets keep their
+# bands of light and the darkest point of the letters is still a bright amethyst (relative luminance 0.26 or more).
+NAME_GEMS = {
+    "name-colour.amethyst": [(0.0, "#A46CFF"), (0.4, "#B886FF"), (0.7, "#CEA6FF"), (0.9, "#ECD8FF"), (1.0, "#FFF6FF")],
+}
+
+
+def gem_grade(img, stops):
+    from PIL import Image
+
+    a = np.asarray(img).astype(np.float32) / 255
+    lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    y = lin @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    lo, hi = np.percentile(y, 1), np.percentile(y, 99.5)
+    t = np.clip((y - lo) / max(hi - lo, 1e-6), 0, 1)
+    pos = np.array([p for p, _ in stops], np.float32)
+    rgb = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for _, c in stops], np.float32)
+    out = np.stack([np.interp(t, pos, rgb[:, k]) for k in range(3)], -1)
+    return Image.fromarray((out + 0.5).astype(np.uint8), "RGB")
 
 
 def lift(img, floor):

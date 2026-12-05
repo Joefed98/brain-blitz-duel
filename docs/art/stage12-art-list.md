@@ -83,13 +83,34 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     glass tiles running to a violet horizon; light runs up the seams), Waves (black-glass swells lit cyan on the crests
     and magenta from behind; three phases cross-fade so the sea rolls), Hexes (a honeycomb of dark machined cells; a
     few glow amber and a heat band crosses them), Dots (an LED matrix in deep blue; waves of light pass through it in
-    three phases), Sunburst (a low sun over a sea of billowed clouds; the sun breathes), Crimson (red stage velvet
-    in deep folds with a gold fringe, under a soft follow spot, footlight warmth at the hem; the spot and footlights
-    breathe), Emerald (emerald crystals lit from within on dark rock, a green rim; the glow breathes), Lava (black
-    crust broken into plates, molten rock in every crack right of the name and white-hot pockets; heat breathes and a
-    pulse runs down through the pockets). The switches stay as they were (Crimson and Emerald off). Every live art's
-    outermost 1.5 units are now drawn dark (`showpieces.ts`): that edge sits under the frame, and a bright art no longer
-    shows a 1 px fringe past the frame's edge.
+    three phases), Sunburst (a low sun over a sea of billowed clouds; the sun breathes). Every live art's outermost
+    1.5 units are now drawn dark (`showpieces.ts`): that edge sits under the frame, and a bright art no longer shows a
+    1 px fringe past the frame's edge. Joe approved all six (5 Dec 2026).
+  - Batch 4's follow-up (Joe, 5 Dec 2026): **Lava** is today's art again (the second pass's render, its depth, the
+    molten flow and rising embers, and its motion), with only the 1 px fringe fix (`edge` in `v2/compose.ts`); the
+    batch 4 redo is dropped. **Crimson** redone: red stage velvet in deep folds, a drawn-back panel gathered by a
+    polished twisted gold rope with a bullion tassel, a gold fringe along both hems, under a soft follow spot with
+    footlight warmth (the spot and footlights breathe). **Emerald** redone: a glowing green crystal cavern, big lit
+    crystals in clusters with green mist and floating motes round them, the name's side darker (the glow breathes, a
+    glint runs along the rim light). Both stay switched off until Joe approves them.
+  - **Amethyst name colour** (Joe, 5 Dec 2026: Stage 10 measured it at 3.96–4.15:1): a cut amethyst rod rendered on
+    the studio and graded through the stone's own stops (`NAME_GEMS` in `card_arts.py`), so the letters' darkest point
+    is still a bright amethyst, with a close dark edge and a violet glow outside it. Measured by
+    `scripts/shots/name-colour-measure.tsx` (the letters' darkest paint against what is drawn right round them) on
+    every card art, PlayerCard and the mini card, dark and light: today's lowest 1.12:1 (all 128 under 4.5), the
+    redraw's lowest 4.77:1 (none under). Master only (`docs/art/blender/name-colours/`) until Joe approves it; wiring it
+    in changes cosmetic-redraws-check's example of a name colour with no redraw (amethyst → sapphire), proposed to Joe.
+  - Batch 5 (5 Dec 2026): the tier arts, each redone on the studio to Galaxy's standard with its own light. **Spark**
+    (a forge: an anvil before a brick hearth, two showers of sparks trading places off it), **Charge** (three glass
+    energy cells, their cores glowing and arcs jumping between them), **Volt** (a high-voltage arc between two chrome
+    spheres on posts, jumping through three paths), **Surge** (a night swell, its crest lit electric blue, spray
+    sparkling), **Storm** (a violet thunderhead over dark ground; now and then the bolt strikes and lights it all),
+    **Lightning** (the same in gold, the strike hitting the ground with rain in the flash). Their switches are on, as
+    the second pass's were.
+  - **Next in A3, after batch 5** (Joe, 5 Dec 2026, from the coverage check: no new PR): the five name colours no row
+    covered, Gold Leaf, Sapphire, Emerald Glow, Prism and Neon Flux, as material textures by Chrome's method, held to
+    the Galaxy bar (bold colour, shine, every name at 4.5:1 on every card art, dark and light), before/after stills on
+    the PR.
 
 ## A4 carries, in addition to its plan row
 
@@ -98,5 +119,11 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   `SELECT economy.restore_item('celebration.spotlight', '<note>');` and the same for the other two.
 - **The four award icons redrawn** (Close, Comeback, Fastest, Perfect; `public/identity/awards/`): today they are line
   icons on a dark disc, the flattest of the identity art. Redraw them on the studio to the badges' standard.
+- **The seven game looks still drawn in code** (Joe, 5 Dec 2026): Apex's Racing Stripes, Molten Gold and Neon Paint;
+  Top Bins' Comet, Retro Leather and Neon Football; Cue Ball's Neon Table world theme. Rendered in the studio and drawn
+  by each game's skin code (`src/lib/arcade/skins/`); skins-default-check stays green (the default look unchanged).
+  Before/after stills, and clips for anything that moves.
+- **A light pass on the earlier renders** (Joe, 5 Dec 2026): Clutch, Captain's Calls and Neon Signs (emotes) and Circuit
+  Trace (tile style), on the studio's light and materials so they match the rest.
 - **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
   500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.

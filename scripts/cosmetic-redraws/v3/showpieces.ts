@@ -89,7 +89,11 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  *  - Sunburst: the sun and its light on the cloud tops breathe; a warm glint crosses the tops.
  *  - Crimson: the follow spot breathes, a glint crosses its pool; the footlights flicker on.
  *  - Emerald: the crystals' inner light breathes; a glint runs along the rim light.
- *  - Lava: the cracks' heat breathes; a pulse of light runs down the molten channel.
+ *  - Spark: the forge's glow breathes; two showers of sparks trade places off the anvil, a warm glint over the forge.
+ *  - Charge: the cells' cores breathe and a glint runs through them; the arcs between them flicker on and hum.
+ *  - Volt: the arc between the two chrome spheres jumps through three paths (cross-faded).
+ *  - Surge: the crest's light breathes and a glint rides along it; the spray sparkles.
+ *  - Storm and Lightning: the cloud's glow breathes; now and then the bolt strikes and lights the clouds and ground.
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
@@ -113,7 +117,13 @@ export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.sunburst": { key: "sb", layers: ["sun"], motion: { sun: "breathe" }, period: 6, run: { layers: ["sun"], colour: "#FFF0D0", period: 7, width: 60 } },
   "card-art.crimson": { key: "cr", layers: ["spot", "foot"], motion: { spot: "breathe", foot: "flicker" }, period: 5, run: { layers: ["spot"], colour: "#FFF0E0", period: 6.5, width: 50 } },
   "card-art.emerald": { key: "em", layers: ["glow", "rim"], motion: { glow: "breathe", rim: "steady" }, period: 4.5, run: { layers: ["rim"], colour: "#E0FFF4", period: 5.5, width: 44 } },
-  "card-art.lava": { key: "lv", layers: ["heat", "flow"], motion: { heat: "breathe", flow: "steady" }, period: 3.8, run: { layers: ["flow"], colour: "#FFD8A0", period: 2.2, width: 30, linear: true, axis: "y" } },
+  // Step 2 batch 5: the tier arts.
+  "card-art.tier.spark": { key: "tsp", layers: ["forge", "a", "b"], motion: { forge: "breathe", a: "twinkle", b: "twinkle" }, period: 2.4, run: { layers: ["forge"], colour: "#FFE2B0", period: 6, width: 50 } },
+  "card-art.tier.charge": { key: "tch", layers: ["core", "arcs"], motion: { core: "breathe", arcs: "flicker" }, period: 4, run: { layers: ["core"], colour: "#E0FFF8", period: 4.5, width: 44 } },
+  "card-art.tier.volt": { key: "tvo", layers: ["a", "b", "c"], motion: "cycle", period: 1.5 },
+  "card-art.tier.surge": { key: "tsu", layers: ["crest", "spray"], motion: { crest: "breathe", spray: "twinkle" }, period: 4.5, run: { layers: ["crest"], colour: "#E0F2FF", period: 5, width: 60 } },
+  "card-art.tier.storm": { key: "tst", layers: ["glow", "flash", "bolt"], motion: { glow: "breathe", flash: "glint", bolt: "glint" }, period: 5 },
+  "card-art.tier.lightning": { key: "tli", layers: ["glow", "flash", "bolt"], motion: { glow: "breathe", flash: "glint", bolt: "glint" }, period: 5 },
 };
 
 /** A showpiece or a live art (both drawn and animated here). */

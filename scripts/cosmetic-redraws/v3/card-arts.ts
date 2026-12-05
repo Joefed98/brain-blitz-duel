@@ -45,7 +45,13 @@ export const V3_CARD_ARTS: Record<string, V2Art> = {
   "card-art.sunburst": { shade: 0.6 },
   "card-art.crimson": { shade: 0.6 },
   "card-art.emerald": { shade: 0.55 },
-  "card-art.lava": { shade: 0.7, shadeTo: 0.66 },
+  // Step 2 batch 5: the tier arts, live (card_live.py).
+  "card-art.tier.spark": { shade: 0.6 },
+  "card-art.tier.charge": { shade: 0.6 },
+  "card-art.tier.volt": { shade: 0.6 },
+  "card-art.tier.surge": { shade: 0.6 },
+  "card-art.tier.storm": { shade: 0.6 },
+  "card-art.tier.lightning": { shade: 0.6 },
 };
 
 export const v3ArtPiece = (id: string) => `card-art4.${id.replace(/^card-art\./, "")}`;
