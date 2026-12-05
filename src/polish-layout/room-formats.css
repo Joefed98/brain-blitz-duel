@@ -229,3 +229,104 @@
     transition: none;
   }
 }
+
+/*
+ * Stage 9 PR 3: the underdog's pick and the wheel reveals (ExtraScreens.tsx). Gold only on Choose (the Button); the
+ * chosen option and the pointer are cyan; the face-down backs carry their category's colour as a thin edge only.
+ */
+.xf-sub {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.xf-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  flex: none;
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+}
+.xf-lead-kicker,
+.xf-kicker {
+  margin: 0;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jz-text-2);
+}
+.xf-lead-title {
+  margin: 0;
+  font-size: var(--jz-size-heading);
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text);
+}
+.xf-lead-body {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  color: var(--jz-text-2);
+}
+.xf-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  flex: none;
+}
+.xf-options > .vt-tile[data-state="picked"] {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.xf-cat {
+  font-size: var(--jz-size-caption);
+  color: var(--jz-text-2);
+}
+.xf-backs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+  flex: none;
+}
+.xf-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-4);
+  min-width: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line), inset 0 -3px 0 var(--cat, var(--jz-line));
+}
+.xf-back-mark {
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text-3);
+}
+.xf-back-cat {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+}
+.xf-result {
+  align-items: center;
+  text-align: center;
+}
+.xf-game {
+  margin: 0;
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text);
+}
+.xf-credit {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  color: var(--jz-text-2);
+}

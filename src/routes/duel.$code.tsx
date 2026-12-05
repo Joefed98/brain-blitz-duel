@@ -93,6 +93,8 @@ import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import {
   castVeto,
+  pickUnderdog,
+  underdogOptions,
   advancePhase,
   checkMoves,
   checkWord,
@@ -151,6 +153,7 @@ import {
   puzzleShowsTimer,
   puzzleTimeLimitMs,
   puzzleRunMs,
+  isLiveType,
 } from "@/lib/duel/catalogue";
 import {
   INTRO_COUNTDOWN_MS,
@@ -191,6 +194,8 @@ import { RoomCardsHost, RoomMiniCard, usePublishRoomCards, useRoomShowPlayer } f
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
+import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
+import { WHEEL_REVEAL_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
 import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
@@ -674,7 +679,9 @@ function DuelScreen() {
     } else if (phase === "veto_reveal") {
       const veto = vetoStateOf(duel.format_state);
       due = elapsed >= (veto ? vetoRevealMs(veto) : 0);
-    } else if (phase === "starting") due = elapsed >= DUEL_START_MS;
+    } else if (phase === "underdog") due = underdogDue(elapsed);
+    else if (phase === "underdog_reveal" || phase === "mystery_reveal") due = elapsed >= WHEEL_REVEAL_MS;
+    else if (phase === "starting") due = elapsed >= DUEL_START_MS;
     else if (phase === "round_title") due = elapsed >= ROUND_TITLE_MS;
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(roomPlayers, round, now));
@@ -756,7 +763,7 @@ function DuelScreen() {
       ? "lobby_loop"
       : duel?.status === "finished"
         ? "podium_loop"
-        : phase === "veto" || phase === "veto_reveal"
+        : phase === "veto" || phase === "veto_reveal" || phase === "underdog" || phase === "underdog_reveal" || phase === "mystery_reveal"
         ? "lobby_loop"
         : phase === "result" || phase === "standings"
           ? "standings_loop"
@@ -805,7 +812,7 @@ function DuelScreen() {
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS - (now - phaseStart)) / 1000)) :
     phase === "standings" ? Math.max(0, Math.ceil((STANDINGS_MS - (now - phaseStart)) / 1000)) : null;
-  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
+  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
   const chatButton = <RoomChatButton chat={chat} available={chatAvailable} />;
@@ -1144,6 +1151,41 @@ function DuelScreen() {
           ) : (
             <VetoReveal state={vetoState} phaseStart={phaseStart} now={now} />
           )}
+        </RoomChatSlot.Provider>
+        <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+      </PhoneShell>,
+    );
+  }
+
+  // The underdog's pick and its reveal, and the Mystery round's reveal (stage 9 PR 3), between a round's standings and
+  // the next round's title.
+  const underdogState = phase === "underdog" || phase === "underdog_reveal" ? underdogStateOf(duel.format_state) : null;
+  const mysteryState = phase === "mystery_reveal" ? mysteryStateOf(duel.format_state) : null;
+  if (duel.status === "in_progress" && (underdogState || mysteryState) && phaseStart !== null) {
+    const rounds = duel.round_count ?? TOTAL_ROUNDS;
+    const chooserName = players.find((p) => p.player_slot === underdogState?.chooser)?.display_name ?? "Last place";
+    return withPanel(
+      <PhoneShell skin="room" topAction={leaveAction}>
+        {dropout}
+        <RoomChatSlot.Provider value={chatButton}>
+          {mysteryState?.game ? (
+            <MysteryReveal state={mysteryState} round={round} rounds={rounds} phaseStart={phaseStart} now={now} />
+          ) : underdogState && phase === "underdog_reveal" && underdogState.chosen ? (
+            <UnderdogReveal state={underdogState} chooserName={chooserName} round={round} rounds={rounds} phaseStart={phaseStart} now={now} />
+          ) : underdogState ? (
+            <UnderdogPick
+              key={round}
+              state={underdogState}
+              chooserName={chooserName}
+              isChooser={!!me && me.player_slot === underdogState.chooser}
+              round={round}
+              rounds={rounds}
+              phaseStart={phaseStart}
+              now={now}
+              loadOptions={() => underdogOptions(duel.id)}
+              onPick={(game) => pickUnderdog(duel.id, game)}
+            />
+          ) : null}
         </RoomChatSlot.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
       </PhoneShell>,
@@ -1512,7 +1554,9 @@ function DuelScreen() {
     const autoSeconds = Math.max(0, Math.ceil((STANDINGS_MS - (now - (phaseStart ?? now))) / 1000));
     // Above Continue: the round's winner (or those level on the top score) and the next round's game.
     const topRound = Math.max(0, ...table.map((row) => row.roundScore));
-    const nextType = duel.round_order?.[round] as PuzzleType | undefined;
+    // A Mystery round's game is masked ("mystery") and the underdog's final isn't in the order until it's picked: no card.
+    const nextRaw = duel.round_order?.[round];
+    const nextType = isLiveType(nextRaw) ? nextRaw : undefined;
     const extras = {
       winners: topRound > 0 ? table.filter((row) => row.roundScore === topRound).map((row) => ({ slot: row.slot, name: row.name })) : [],
       winnerScore: topRound,
