@@ -70,3 +70,34 @@ export function meterLine(place: MeterPlace, score: number | null, best: number 
  */
 export const INLINE_METER_SIZE = 100;
 export const INLINE_METER_MARGIN = 6;
+
+/**
+ * The answer reveal's band arc (answer reveal redesign, Joe's "A with arc", 4 Dec 2026): a 10 px arc in the score's own
+ * colour (arcColour.ts), 16 px in from its box, the big number in its centre. Its box is as tall as the arc's ends reach
+ * (their round caps included), so the band above the board is never taller than it must be.
+ */
+export const BAND_ARC_STROKE = 10;
+export const BAND_ARC_INSET = 16;
+/** The band arc's sizes: full on a short phone (375 × 667) and a taller one, and the compact step of the fit rule. */
+export const BAND_ARC_SHORT = 150;
+export const BAND_ARC_TALL = 164;
+export const BAND_ARC_COMPACT = 112;
+
+/** The slim arc (the fit rule's last step, smaller than the compact one): a 7 px stroke 8 px in, no marks. */
+export const BAND_ARC_SLIM_STROKE = 7;
+export const BAND_ARC_SLIM_INSET = 8;
+/** True for a band arc drawn slim (any size under the compact one). */
+export function bandArcSlim(size: number): boolean {
+  return size < BAND_ARC_COMPACT;
+}
+
+/** The band arc's geometry for a box `size` wide (r is the stroke's centre line). */
+export function bandArcGeometry(size: number): { r: number; cx: number; cy: number; height: number; circumference: number; length: number } {
+  const slim = bandArcSlim(size);
+  const r = size / 2 - (slim ? BAND_ARC_SLIM_INSET : BAND_ARC_INSET);
+  const cx = size / 2;
+  const cy = size / 2;
+  const height = Math.ceil(cy + r * Math.SQRT1_2 + (slim ? BAND_ARC_SLIM_STROKE : BAND_ARC_STROKE) / 2 + 2);
+  const circumference = 2 * Math.PI * r;
+  return { r, cx, cy, height, circumference, length: (circumference * ARC_SWEEP) / 360 };
+}

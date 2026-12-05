@@ -57,6 +57,7 @@ for the top tier only, the puzzle reveal's opening beat). Silent until Joe's rec
 | `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. | 0.7 s |
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. | 0.9 s |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. | 1.2 s |
+| `shared.tier.reel` | The tier word's reel: a soft tick as each word rolls in while the arc counts up ("Warming up", "Nearly there", then the tiers). | 0.12 s |
 
 ## Race lanes (stage 4 PR 4.8, 3 Dec 2026)
 
