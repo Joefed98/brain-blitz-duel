@@ -83,6 +83,15 @@ for (let i = 1; i < TILE_NAME_STEPS.length; i++) {
 
 check(/font-size: max\(10px, calc\(9\.2cqw \* var\(--tile-name-scale, 1\)\)\)/.test(card), "the name is never under 10 px");
 check(TILE_NAME_STEPS.every(([lines]) => lines <= 2), "a name takes two lines at most");
+// Joe's polish list, 4 Dec 2026 ("TESSEL-LATE"): a one-word name narrows on one line before it breaks, and one line
+// means one line of text, not one line's width.
+{
+  const firstTwo = TILE_NAME_STEPS.findIndex(([l]) => l === 2);
+  const oneWord = TILE_NAME_STEPS.map(([l, , w, only], i) => ({ l, w, only, i })).filter((s) => s.only);
+  check(oneWord.length > 0 && oneWord.every((s) => s.l === 1 && s.w !== undefined && s.w < 125 && s.i < firstTwo), "a one-word name narrows on one line before it takes two");
+  const src = readFileSync("src/design/components/GameTile.tsx", "utf8");
+  check(/getClientRects\(\)/.test(src) && /oneLine &&/.test(src), "one line is judged by the text's line boxes, not its width alone");
+}
 check(/\.jz-tile-hy\[data-on\]::after \{\s*content: "-";/.test(css), "a broken word shows a drawn hyphen");
 for (const type of ACTIVE_PUZZLE_TYPES) {
   for (const word of puzzleName(type).split(/\s+/)) {
