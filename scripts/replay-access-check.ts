@@ -117,7 +117,8 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
         status,
         current_round: round,
         phase,
-        round_count: 2,
+        // Changed with Joe's approval, 4 Dec 2026 (stage 3 PR 10: round 2 is not this room's last round, so this pins the earlier rounds' rule; a last round waits for the winner reveal, proved by final-hold-check).
+        round_count: 3,
         puzzles_public: [
           { type: "hover", seed: 1 },
           { type: "rally", seed: 12345, rallyRev: 3 },
