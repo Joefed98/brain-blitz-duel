@@ -1,0 +1,407 @@
+/*
+ * Stage 12's family finishes (F1): the word wall (Nucleus) and the gold trace (Forage), drawn over the board at the
+ * round's end, every run. Tokens only. Every animation ends visible (the wall is unmounted by the stage, never faded
+ * to nothing), and under reduced motion each piece only fades in where it stands.
+ */
+
+[data-finish-wall] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 12px;
+  pointer-events: none;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--jz-bg) 70%, transparent) 0%, color-mix(in srgb, var(--jz-bg) 92%, transparent) 70%);
+  font-family: var(--jz-font);
+  animation: family-finish-in 220ms var(--jz-ease) both;
+}
+
+[data-finish-wall-head] {
+  color: var(--jz-white);
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 118%;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--category-word) 85%, transparent), 0 2px 0 var(--jz-scrim);
+  animation: family-finish-head 520ms var(--jz-ease) both;
+}
+
+[data-finish-wall-words] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-finish-wall-words] > li {
+  --fw-i: 0;
+  position: relative;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--category-word) 26%, var(--jz-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--category-word) 70%, transparent), 0 0 14px color-mix(in srgb, var(--category-word) 45%, transparent);
+  color: var(--jz-white);
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: family-finish-drop 420ms var(--jz-ease) both;
+  animation-delay: calc(180ms + var(--fw-i) * 70ms);
+}
+
+[data-finish-wall-words] > li[data-best] {
+  order: -1;
+  flex-basis: 100%;
+  max-width: max-content;
+  padding: 8px 18px;
+  background: var(--jz-gold-metal);
+  box-shadow: 0 0 0 1px var(--jz-gold-ledge), 0 0 26px color-mix(in srgb, var(--jz-gold) 75%, transparent);
+  color: var(--jz-on-gold);
+  font-size: 24px;
+  font-weight: 900;
+  animation-name: family-finish-best;
+  animation-duration: 640ms;
+}
+
+[data-finish-wall-more] {
+  opacity: 0.85;
+}
+
+[data-finish-wall-stamp] {
+  position: absolute;
+  top: -12px;
+  right: -10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--jz-white);
+  color: var(--jz-on-gold);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  transform: rotate(6deg);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--jz-gold) 80%, transparent);
+}
+
+/* Forage: the longest trace drawn gold over the grid, with its word and the count under it. */
+[data-finish-trace] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: visible;
+}
+
+[data-finish-trace] path {
+  fill: none;
+  stroke: var(--jz-gold);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--jz-gold) 90%, transparent));
+  animation: family-finish-trace 700ms var(--jz-ease-out) both;
+}
+
+[data-finish-trace] circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: var(--jz-gold);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--jz-gold) 90%, transparent));
+  animation: family-finish-dot 360ms var(--jz-ease) both;
+}
+
+[data-finish-trace-word] {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 31;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--jz-gold-metal);
+  box-shadow: 0 0 0 1px var(--jz-gold-ledge), 0 0 26px color-mix(in srgb, var(--jz-gold) 75%, transparent);
+  color: var(--jz-on-gold);
+  font-family: var(--jz-font);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: family-finish-chip 520ms var(--jz-ease) 520ms both;
+}
+
+[data-finish-trace-word] > span {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* A stamp slammed onto the board (solve-only finishes). */
+[data-finish-stamp] {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 22px 8px;
+  border-radius: 12px;
+  background: var(--jz-gold-metal);
+  box-shadow: 0 0 0 2px var(--jz-gold-ledge), 0 0 34px color-mix(in srgb, var(--jz-gold) 85%, transparent), 0 10px 24px var(--jz-scrim);
+  color: var(--jz-on-gold);
+  font-family: var(--jz-font);
+  font-weight: 900;
+  font-stretch: 118%;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  animation: family-finish-stamp 520ms var(--jz-ease) 380ms both;
+}
+
+[data-finish-stamp] > span {
+  font-size: 32px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+[data-finish-stamp] > small {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+@keyframes family-finish-stamp {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); }
+  55% { opacity: 1; transform: translate(-50%, -50%) rotate(-5deg) scale(0.94); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1); }
+}
+
+@keyframes family-finish-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes family-finish-head {
+  0% { opacity: 0; transform: scale(0.6); }
+  55% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes family-finish-drop {
+  0% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes family-finish-best {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.7); }
+  60% { opacity: 1; transform: translateY(0) scale(1.14); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes family-finish-trace {
+  from { stroke-dashoffset: var(--trace-len, 1000); }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes family-finish-dot {
+  0% { opacity: 0; transform: scale(0.2); }
+  70% { opacity: 1; transform: scale(1.3); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes family-finish-chip {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.7); }
+  60% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-finish-wall],
+  [data-finish-wall-head],
+  [data-finish-wall-words] > li,
+  [data-finish-trace] path,
+  [data-finish-trace] circle,
+  [data-finish-trace-word],
+  [data-finish-stamp] {
+    animation: family-finish-in 240ms linear both;
+  }
+  [data-finish-trace] path { stroke-dashoffset: 0; }
+}
+
+/* The Number family's finish: the round's steps landing gold in turn, the last one striking. */
+[data-finish-steps] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--jz-bg) 66%, transparent) 0%, color-mix(in srgb, var(--jz-bg) 90%, transparent) 72%);
+  font-family: var(--jz-font);
+  animation: family-finish-in 200ms var(--jz-ease) both;
+}
+
+[data-finish-steps-row] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+}
+
+[data-finish-step] {
+  --fs-i: 0;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--category-number) 22%, var(--jz-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--category-number) 70%, transparent);
+  animation: family-finish-step 420ms var(--jz-ease) both;
+  animation-delay: calc(60ms + var(--fs-i) * 150ms);
+}
+
+[data-finish-step][data-last] {
+  animation-name: family-finish-strike;
+  animation-duration: 560ms;
+}
+
+[data-finish-step] svg {
+  width: 48px;
+  height: 44px;
+  overflow: visible;
+}
+
+[data-step-scale] path,
+[data-step-jug] path {
+  fill: none;
+  stroke: var(--jz-white);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-step-scale] [data-step-pan] {
+  fill: color-mix(in srgb, var(--jz-white) 30%, transparent);
+}
+
+[data-step-beam] {
+  transform-box: view-box;
+  transform-origin: 24px 12px;
+  animation: family-finish-rock 520ms var(--jz-ease) both;
+  animation-delay: calc(60ms + var(--fs-i) * 150ms);
+}
+
+[data-step-scale] [data-step-pointer] {
+  stroke: var(--jz-gold);
+  stroke-width: 3.4;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--jz-gold) 90%, transparent));
+}
+
+[data-step-jug] [data-step-fill] {
+  fill: color-mix(in srgb, var(--category-number) 80%, var(--jz-white));
+  transform-box: view-box;
+  transform-origin: 18px 44px;
+  transform: translateY(16px);
+  animation: family-finish-fill 520ms var(--jz-ease-out) both;
+  animation-delay: calc(60ms + var(--fs-i) * 150ms);
+}
+
+[data-step-jug] [data-step-mark] {
+  stroke: var(--jz-gold);
+  stroke-width: 3;
+  stroke-dasharray: 3 3;
+}
+
+[data-step-result] {
+  color: var(--jz-white);
+  font-size: 24px;
+  font-weight: 900;
+  font-stretch: 112%;
+  white-space: nowrap;
+}
+
+[data-finish-step][data-last] [data-step-result] {
+  color: var(--jz-on-gold);
+}
+
+[data-finish-step][data-last] {
+  background: var(--jz-gold-metal);
+  box-shadow: 0 0 0 2px var(--jz-gold-ledge), 0 0 30px color-mix(in srgb, var(--jz-gold) 85%, transparent);
+}
+
+[data-finish-step][data-last] [data-step-scale] path,
+[data-finish-step][data-last] [data-step-jug] path {
+  stroke: var(--jz-on-gold);
+}
+
+[data-finish-steps-line] {
+  color: var(--jz-white);
+  font-size: 22px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--category-number) 85%, transparent);
+  animation: family-finish-head 480ms var(--jz-ease) 380ms both;
+}
+
+@keyframes family-finish-step {
+  0% { opacity: 0; transform: translateY(14px) scale(0.8); }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.06); box-shadow: 0 0 0 2px var(--jz-gold), 0 0 22px color-mix(in srgb, var(--jz-gold) 80%, transparent); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes family-finish-strike {
+  0% { opacity: 0; transform: scale(0.5); }
+  50% { opacity: 1; transform: scale(1.28); }
+  72% { transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes family-finish-rock {
+  0% { transform: rotate(-16deg); }
+  45% { transform: rotate(9deg); }
+  75% { transform: rotate(-3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes family-finish-fill {
+  from { transform: translateY(40px); }
+  to { transform: translateY(16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-finish-steps],
+  [data-finish-step],
+  [data-finish-steps-line] {
+    animation: family-finish-in 240ms linear both;
+  }
+  [data-step-beam],
+  [data-step-jug] [data-step-fill] {
+    animation: none;
+  }
+}
