@@ -11,7 +11,7 @@
  * Scoring: each core unit earned inside the window adds one more unit (`ocExtra` on the state, counted by the game's own
  * core line and capped as before by its part's maximum and the 200 total). Joe tunes the rest later.
  */
-import { rngBelow } from "./engine";
+import { rngBelow, type ArcadeGame } from "./engine";
 
 /** The window's length, ticks (8 s at 60 ticks a second). */
 export const OC_TICKS = 480;
@@ -43,4 +43,33 @@ export function ocActive(window: OcWindow | undefined, tick: number): boolean {
 /** The extra units for `gained` core units earned on `tick` (as many again inside the window, none outside it). */
 export function ocBonus(window: OcWindow | undefined, tick: number, gained: number): number {
   return gained > 0 && ocActive(window, tick) ? gained : 0;
+}
+
+/** The fields an Overcharge stamp adds to a state (absent on every other round). */
+export interface OcFields {
+  oc?: OcWindow;
+  ocExtra?: number;
+}
+
+/** The core units a state counts again for Overcharge (0 on a state with no window). */
+export function ocExtraOf(state: OcFields): number {
+  return state.oc ? state.ocExtra ?? 0 : 0;
+}
+
+/**
+ * A game's Overcharge stamp (stage 12 O1, 3 Dec 2026): `game`'s play exactly, plus the seed's window on its state from
+ * init, and every core unit gained inside it (`units`, the game's own core count, which never falls) added once more to
+ * `ocExtra`. The game's core part reads `ocExtraOf` and keeps its own cap. Nothing else changes.
+ */
+export function withOvercharge<S extends { tick: number } & OcFields, I>(game: ArcadeGame<S, I>, units: (state: S) => number): ArcadeGame<S, I> {
+  return {
+    ...game,
+    init: (seed: number) => ({ ...game.init(seed), oc: ocWindow(seed, game.runTicks), ocExtra: 0 }),
+    step: (state: S, input: I) => {
+      const next = game.step(state, input);
+      if (next === state) return next;
+      const extra = ocBonus(next.oc, next.tick, units(next) - units(state));
+      return extra > 0 ? { ...next, ocExtra: (next.ocExtra ?? 0) + extra } : next;
+    },
+  };
 }

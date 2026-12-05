@@ -1,5 +1,26 @@
 # Blockzone: blockfallRev 2 (3 Nov 2026)
 
+## blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`blockfallRev 4`** (`BLOCKFALL_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per
+game, older rounds replay exactly, no score-band tuning). It is blockfallRev 2 at Normal and blockfallRev 3 at the levels's game exactly at every level (the same proved deals, gravity, previews and full lines),
+on exactly the seed blockfallRev 2 at Normal and blockfallRev 3 at the levels dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every line cleared inside the window counts twice towards Lines (`ocExtra`; the part's straight line takes lines + those, still capped at 95, and the total at 200). Pieces, multi-line clears and the low stack are blockfallRev 2's (3's at a level). The reveal's line reads "23 lines (4 in Overcharge)"; the help's spec is `BF_ZONE_STD_SPEC_OC` (its Lines line says lines count twice in Overcharge).
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts): the game before it, plus the window on the
+  state and the units won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `blockfallPreOvercharge` deals blockfallRev 2 (Normal) and 3 (the levels) as before.
+- **Intro demo:** a demo recorded on blockfallRev 2 or 4 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o1-check proves it.
+
 Blockfall is shown as **Blockzone** since 3 Nov 2026 (`gameNames.ts`; the id stays `blockfall`). Rooms and practice
 deal `blockfallRev` 2; a blockfallRev 1 round (below) replays and scores exactly as before (moon-blockzone-check replays
 12 runs recorded on main; blockfall-check keeps proving rev 1's rules and deal).

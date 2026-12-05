@@ -17,6 +17,7 @@
  *
  *   bun scripts/blockfall-check.ts
  */
+import { BLOCKFALL_REV_OVERCHARGE } from "../src/lib/arcade/blockfall"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { execFileSync } from "node:child_process";
 import { inputAt, recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
@@ -154,7 +155,7 @@ function ok(cond: boolean, label: string): void {
   // Rooms dealt blockfallRev 1 from this deal until 3 Nov 2026; they now deal Blockzone (blockfallRev 2) from its own
   // proved deal (the brief changed the rule; moon-blockzone-check proves the new deal).
   const dealt = generateBlockfall();
-  ok(BLOCKFALL_REV === 1 && dealt.blockfallRev === 2, "deal: blockfallRev 1 keeps this deal; rooms now deal blockfallRev 2");
+  ok(BLOCKFALL_REV === 1 && dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE, "deal: blockfallRev 1 keeps this deal; rooms now deal blockfallRev 4 (blockfallRev 2's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 }
 
 /* 5–6. The bands. */
