@@ -1,189 +1,237 @@
 /*
- * The room TV (stage 3, 4 Dec 2026; TvScreen.tsx): a 16:9 screen read from across a room, so type is large and every
- * value is a token. Three columns under a header: join, the moment, standings. A game screen (dark in the light theme).
+ * The room TV (stage 3; the look pass, 5 Dec 2026; TvScreen.tsx, src/lib/tv/tvLayout.ts): one fixed 1920 × 1080 stage
+ * scaled whole to the window, read from across a room, so nothing on it is under 28 px at 1920 × 1080 (a board's rows
+ * are laid out at the band's own size and scaled up; tvLayout.ts proves the scale). Every value is a token. A game
+ * screen (dark in the light theme). Names never end in "…": they shrink, then take two lines (stage 6's FitName).
  */
 @layer components {
   .tv-screen {
-    display: grid;
-    min-height: 100dvh;
-    grid-template-columns: minmax(16rem, 22%) minmax(0, 1fr) minmax(18rem, 26%);
-    grid-template-rows: auto minmax(0, 1fr);
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
     background: var(--jz-bg);
     color: var(--jz-text);
-    font-size: clamp(16px, 1.25vw, 28px);
     text-align: left;
   }
+  .tv-stage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    transform-origin: center center;
+  }
+  /* The header strip: the game and round, the moment's title, the clock, the room code. */
   .tv-head {
-    display: flex;
-    grid-column: 1 / -1;
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: grid;
+    height: 176px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 1.25em;
-    padding: 1.1em 2em;
-    border-bottom: 1px solid var(--jz-line);
+    gap: 56px;
+    padding: 18px 56px;
+    border-bottom: 2px solid color-mix(in srgb, var(--jz-gold) 36%, transparent);
   }
-  .tv-wordmark {
-    display: inline-flex;
-    font-size: 2.2em;
-  }
-  .tv-context {
-    overflow: hidden;
-    font-size: 1.4em;
-    font-weight: 750;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tv-head [data-jz="live-tag"] {
-    margin-left: auto;
-    zoom: 1.8;
-  }
-  .tv-join,
-  .tv-standings {
+  .tv-head-main {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 0.75em;
-    padding: 1.6em 1.8em;
+    gap: 6px;
   }
-  .tv-join {
-    border-right: 1px solid var(--jz-line);
-  }
-  .tv-standings {
-    border-left: 1px solid var(--jz-line);
-    background: var(--jz-bg-raised);
-  }
-  .tv-label,
-  .tv-side-title {
-    font-size: 1.05em;
-    font-weight: 750;
-    color: var(--jz-text-2);
-  }
-  .tv-code {
-    font-size: 3.6em;
-    font-weight: 850;
-    letter-spacing: 0.08em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .tv-hint,
-  .tv-sub {
-    font-size: 0.95em;
-    color: var(--jz-text-2);
-  }
-  .tv-main {
+  .tv-head-line {
     display: flex;
     min-width: 0;
-    min-height: 0;
-    padding: 1.6em 2.2em;
+    align-items: center;
+    gap: 28px;
+  }
+  .tv-wordmark {
+    display: inline-flex;
+    flex: none;
+    zoom: 1.75;
+  }
+  .tv-context {
+    min-width: 0;
+    font-size: 34px;
+    font-weight: 750;
+    line-height: 1.1;
+    color: var(--jz-text-2);
+    overflow-wrap: anywhere;
+  }
+  .tv-head-line [data-jz="live-tag"] {
+    flex: none;
+    zoom: 2;
+  }
+  .tv-title {
+    font-size: 60px;
+    font-weight: 850;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .tv-clock {
+    font-size: 136px;
+    font-weight: 850;
+    line-height: 1;
+    color: var(--jz-gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-join {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .tv-join-label {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--jz-text-2);
+    white-space: nowrap;
+  }
+  .tv-join-label b {
+    color: var(--jz-text);
+  }
+  .tv-code {
+    font-size: 108px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The board under the header. */
+  .tv-body {
+    position: absolute;
+    top: 198px;
+    right: 56px;
+    bottom: 34px;
+    left: 56px;
+    display: flex;
+    justify-content: center;
   }
   .tv-moment {
     display: flex;
     width: 100%;
-    min-width: 0;
-    flex-direction: column;
-    gap: 1em;
-  }
-  .tv-title {
-    font-size: 2.4em;
-    font-weight: 850;
-    line-height: 1.1;
-  }
-  .tv-clock {
-    font-size: 3.2em;
-    font-weight: 850;
-    color: var(--jz-gold);
-    font-variant-numeric: tabular-nums;
-  }
-  .tv-players {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
-    gap: 0.75em;
-  }
-  .tv-player {
-    display: flex;
-    min-width: 0;
     align-items: center;
-    gap: 0.7em;
-    padding: 0.7em 0.9em;
-    border: 1px solid var(--jz-line);
-    background: var(--jz-bg-raised);
+    justify-content: center;
   }
-  .tv-player[data-finished] {
-    border-color: var(--timer-green);
+  .tv-board-box {
+    position: relative;
+    flex: none;
   }
-  .tv-tick {
-    margin-left: auto;
-    font-size: 0.9em;
-    font-weight: 700;
-    color: var(--jz-text-2);
-    white-space: nowrap;
-  }
-  .tv-player[data-finished] .tv-tick {
-    color: var(--timer-green);
-  }
-  .tv-rows {
-    display: flex;
-    flex-direction: column;
+  .tv-board {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    grid-auto-flow: column;
+    transform-origin: top left;
   }
   .tv-row {
     display: flex;
     min-width: 0;
+    height: 56px;
     align-items: center;
-    gap: 0.7em;
-    padding: 0.6em 0;
-    border-bottom: 1px solid var(--jz-line);
+    gap: 10px;
   }
-  .tv-rows-big .tv-row {
-    font-size: 1.3em;
-  }
-  /* 11 to 16 players: tighter rows and tiles, so every one fits a 16:9 screen without scrolling. */
-  .tv-screen[data-tv-many] .tv-standings {
-    gap: 0.5em;
-    font-size: 0.9em;
-  }
-  .tv-screen[data-tv-many] .tv-row {
-    padding: 0.28em 0;
-  }
-  .tv-screen[data-tv-many] .tv-rows-big .tv-row {
-    font-size: 1.05em;
-  }
-  .tv-screen[data-tv-many] .tv-player {
-    padding: 0.45em 0.8em;
-  }
-  .tv-place {
-    min-width: 1.6em;
-    font-weight: 800;
-    color: var(--jz-text-2);
-  }
-  .tv-name {
-    overflow: hidden;
+  .tv-plain {
+    display: flex;
     min-width: 0;
+    height: 56px;
     flex: 1 1 auto;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tv-score {
-    font-weight: 850;
-    font-variant-numeric: tabular-nums;
-  }
-  .tv-podium {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9em;
-  }
-  .tv-podium-row {
-    display: flex;
     align-items: center;
-    gap: 1em;
-    padding: 0.8em 1.1em;
+    padding: 0 12px 0 8px;
     border: 1px solid var(--jz-line);
+    border-radius: 10px;
     background: var(--jz-bg-raised);
   }
-  .tv-podium-row[data-tv-podium="1"] {
+  .tv-place {
+    display: flex;
+    width: 44px;
+    flex: none;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 850;
+    color: var(--jz-text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-score {
+    width: 96px;
+    flex: none;
+    font-size: 30px;
+    font-weight: 850;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-row[data-first] .tv-score {
+    color: var(--jz-gold);
+  }
+  .tv-tick {
+    width: 122px;
+    flex: none;
+    font-size: 17px;
+    font-weight: 800;
+    text-align: right;
+    color: var(--jz-text-2);
+  }
+  /* Who has finished: lit, ringed and ticked; those still playing a little dimmer. */
+  .tv-row[data-finished] .tv-tick {
+    color: var(--timer-green);
+  }
+  .tv-row[data-finished] > :is(.jzcard-band, .tv-plain) {
+    box-shadow: 0 0 0 2px var(--timer-green);
+  }
+  .tv-row[data-waiting] > :is(.jzcard-band, .tv-plain) {
+    opacity: 0.66;
+  }
+  /* The podium: stage 8's show kit, laid out at its own size and scaled. */
+  .tv-podium-box {
+    position: relative;
+    flex: none;
+  }
+  .tv-podium {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+    transform-origin: top left;
+  }
+  .tv-podium-place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .tv-podium-block {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid var(--jz-line);
+    border-radius: 10px 10px 0 0;
+    background: var(--jz-bg-raised);
+  }
+  .tv-podium-block[data-place="1"] {
     border-color: var(--jz-gold);
   }
-  .tv-big {
-    font-size: 1.7em;
+  .tv-podium-total {
+    font-size: 40px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity var(--jz-slow) ease;
+  }
+  .tv-podium-place[data-landed] .tv-podium-total {
+    opacity: 1;
+  }
+  .tv-podium-rule {
+    position: absolute;
+    bottom: 0;
   }
   /* The code entry (before a room is shown). */
   .tv-entry {
@@ -210,8 +258,8 @@
   /* A TV is read from across the room: the entry grows with the screen. */
   @media (min-width: 1280px) {
     .tv-entry {
-      min-height: calc(100dvh / 1.8);
-      zoom: 1.8;
+      min-height: calc(100dvh / 2);
+      zoom: 2;
     }
   }
   @media (min-width: 2400px) {
@@ -248,4 +296,19 @@
     font-size: var(--jz-size-body);
     color: var(--jz-text-2);
   }
+}
+
+/* Stage 6's card pieces on the TV. Outside the layer, as card.css is (an unlayered rule would win over a layered one). */
+.tv-row > .jzcard-band {
+  height: 56px;
+}
+.tv-screen .jzcard-band .jzcard-name,
+.tv-screen .jzcard-chip-name {
+  font-size: 16px;
+}
+
+/* Read from across a room: the small lines a card or chip carries (a guest's tag, a mini card's title, tier pill and
+   signature) would be under 28 px on the TV, so the TV leaves them to the phones; the art, frame, avatar and name stay. */
+.tv-screen :is(.jzcard-guest-tag, .jzcard-mini-title, .jzcard-mini-sig, .jzcard-mini .jzcard-pill, .jzcard-mini-pins) {
+  display: none;
 }

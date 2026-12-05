@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { FitName } from "@/design/identity/card/FitName";
 import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
@@ -1028,7 +1029,8 @@ function LiveAnswerReveal({
       {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
       <span className="flex min-w-0 items-center gap-1.5">
         <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
-        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+        {/* The game's name shrinks to fit, never cut (Joe, 4 Dec 2026: no "…" anywhere). */}
+        <FitName text={def.name} twoLines={false} min={12} className="reveal-title min-w-0" />
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <MetaChips
