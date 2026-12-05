@@ -92,7 +92,8 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     polished twisted gold rope with a bullion tassel, a gold fringe along both hems, under a soft follow spot with
     footlight warmth (the spot and footlights breathe). **Emerald** redone: a glowing green crystal cavern, big lit
     crystals in clusters with green mist and floating motes round them, the name's side darker (the glow breathes, a
-    glint runs along the rim light). Both stay switched off until Joe approves them.
+    glint runs along the rim light). Joe approved both as they are and both are switched on (5 Dec 2026); Lava
+    and batch 5 approved the same day.
   - **Amethyst name colour** (Joe, 5 Dec 2026: Stage 10 measured it at 3.96–4.15:1): a cut amethyst rod rendered on
     the studio and graded through the stone's own stops (`NAME_GEMS` in `card_arts.py`), so the letters' darkest point
     is still a bright amethyst, with a close dark edge and a violet glow outside it. Measured by
