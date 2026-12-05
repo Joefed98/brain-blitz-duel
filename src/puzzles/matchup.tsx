@@ -1,6 +1,6 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { FrameStill } from "@/components/puzzles/FrameStill";
-import { matchupCascadeFeel } from "@/lib/fx/gameSounds";
+import { matchupCascadeFeel, playGameFinish } from "@/lib/fx/gameSounds";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -288,7 +288,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // Stage 12 F5: the ticks follow the plaque's count, which waits for the game's own last banner (Joe's rule).
         const wait = matchupShowsFinish(state.current) ? Math.max(0, finishPlaqueHoldMs("matchup") - FINISH_PLAQUE_MS) : 0;
         for (let k = 0; k < met; k++) timers.push(window.setTimeout(() => liveCue("matchup.goalTick"), wait + GOAL_TICK_FROM_MS + k * GOAL_TICK_STEP_MS));
-        if (matchupShowsFinish(state.current)) timers.push(window.setTimeout(() => playSlotOr("matchup.finish", "shared.celebrate.streak", 1), wait));
+        if (matchupShowsFinish(state.current)) timers.push(window.setTimeout(() => playGameFinish("matchup"), wait));
       }
       overSeen = over;
       reportArcadeTick(state.current.tick, matchupGame.isOver(state.current));

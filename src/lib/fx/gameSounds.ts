@@ -796,6 +796,11 @@ function plaqueFinish(game: string, fxGame = game): (shows: boolean) => void {
   };
 }
 
+/** A game's finish sound played from its stage (Gemstone's, beside the goal ticks): the same `<game>.finish` as above. */
+export function playGameFinish(game: string): void {
+  ownCue(`${game}.finish`, "shared.celebrate.streak");
+}
+
 /** Pinball's multiball start sounds this far apart, one for each extra ball released. */
 const PIN_MULTIBALL_STAGGER_MS = 120;
 
