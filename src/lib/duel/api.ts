@@ -15,6 +15,8 @@ import {
 import {
   advancePhaseFn,
   castVetoFn,
+  pickUnderdogFn,
+  underdogOptionsFn,
   checkWordFn,
   checkMovesFn,
   createRoomFn,
@@ -38,6 +40,7 @@ import {
   type SubmitExtra,
 } from "./duel.functions";
 import type { MovesView } from "./moves";
+import type { PuzzleType } from "./types";
 import { OwnAnswers, ROOM_RESULT_COLUMNS, type RoomResultRow } from "./roomResults";
 import type { LinkRoomState } from "./roomLink";
 import { ensureSession } from "./session";
@@ -234,6 +237,21 @@ export async function castVeto(roomId: string, game: string, lock: boolean): Pro
     | { ok: false; message: string }
     | null;
   return reply && reply.ok === false ? reply.message : null;
+}
+
+/** The underdog's pick (stage 9 PR 3). The server's refusal, or null when it counted. */
+export async function pickUnderdog(roomId: string, game: string): Promise<string | null> {
+  const reply = (await pickUnderdogFn({ data: { roomId, game }, fetch: fetchFor(POLICIES.step) })) as
+    | { ok: true }
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
+}
+
+/** The underdog's three options, asked by last place's phone only (null for anyone else). */
+export async function underdogOptions(roomId: string): Promise<PuzzleType[] | null> {
+  const reply = (await underdogOptionsFn({ data: { roomId }, fetch: fetchFor(POLICIES.step) })) as { options: PuzzleType[] | null } | null;
+  return reply?.options ?? null;
 }
 
 /** Tapping READY on the round intro. */

@@ -21,6 +21,8 @@ import { useReducedMotion } from "@/lib/motion";
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 /** A slice's icon, in the wheel's 260-unit drawing (about 28 px on a 168 px wheel). */
 const ICON = 44;
+/** The show wheel's icons (stage 9 PR 3, Joe 5 Dec 2026): large, about 70 px on a 360 px wheel. */
+const SHOW_ICON = 52;
 
 export function FormatWheel({
   games,
@@ -29,6 +31,7 @@ export function FormatWheel({
   spinMs,
   size = 220,
   label,
+  show = false,
 }: {
   /** The games on the wheel (repeated round it to at least six segments). */
   games: PuzzleType[];
@@ -40,6 +43,11 @@ export function FormatWheel({
   size?: number;
   /** The accessible description, said once the wheel has stopped. */
   label: string;
+  /**
+   * The show wheel (the underdog's pick and the Mystery round, Joe 5 Dec 2026): sized by its box (CSS), large icons, a
+   * glow while it spins, the pointer kicking at each slice it passes (so the slowing reads), the chosen slice flaring.
+   */
+  show?: boolean;
 }) {
   const id = useId().replace(/:/g, "");
   const reduced = useReducedMotion();
@@ -51,13 +59,19 @@ export function FormatWheel({
   const stopped = t >= 1;
   const c = 130;
   const r = 112;
+  const icon = show ? SHOW_ICON : ICON;
+  // The slice under the pointer: its index changes as the wheel passes each boundary (the pointer's kick, keyed on it).
+  const step = 360 / Math.max(1, n);
+  const under = Math.floor((((-angle % 360) + 360 + step / 2) % 360) / step);
   return (
     <svg
       data-format-wheel
       data-stopped={stopped ? "" : undefined}
       viewBox="0 0 260 260"
-      width={size}
-      height={size}
+      width={show ? undefined : size}
+      height={show ? undefined : size}
+      data-show={show ? "" : undefined}
+      data-spinning={!stopped ? "" : undefined}
       role="img"
       aria-label={stopped ? label : "The wheel is spinning"}
       className="fw-wheel"
@@ -93,9 +107,9 @@ export function FormatWheel({
               />
               {/* Upright: turned back by the wheel's angle about the icon's own centre. */}
               <g transform={`rotate(${-angle} ${x} ${y})`} data-fw-icon={game}>
-                <rect x={x - ICON / 2 - 2} y={y - ICON / 2 - 2} width={ICON + 4} height={ICON + 4} rx={9} className="fw-icon-ring" data-won={won ? "" : undefined} />
+                <rect x={x - icon / 2 - 2} y={y - icon / 2 - 2} width={icon + 4} height={icon + 4} rx={show ? 11 : 9} className="fw-icon-ring" data-won={won ? "" : undefined} />
                 {href ? (
-                  <image href={href} x={x - ICON / 2} y={y - ICON / 2} width={ICON} height={ICON} clipPath={`url(#fw-clip-${id})`} preserveAspectRatio="xMidYMid slice" />
+                  <image href={href} x={x - icon / 2} y={y - icon / 2} width={icon} height={icon} clipPath={`url(#fw-clip-${id})`} preserveAspectRatio="xMidYMid slice" />
                 ) : null}
               </g>
             </g>
@@ -104,7 +118,7 @@ export function FormatWheel({
       </g>
       <circle cx={c} cy={c} r={18} fill={`url(#fw-rim-${id})`} />
       <circle cx={c} cy={c} r={11} className="fw-hub" />
-      <path d={`M${c - 11},2 L${c + 11},2 L${c},26 Z`} className="fw-pointer" />
+      <path key={show && !stopped ? under : "rest"} d={`M${c - 11},2 L${c + 11},2 L${c},26 Z`} className="fw-pointer" data-tick={show && !stopped ? "" : undefined} />
     </svg>
   );
 }
