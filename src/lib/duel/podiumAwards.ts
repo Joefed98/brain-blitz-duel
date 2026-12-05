@@ -136,12 +136,13 @@ function comeback(
   finalPlace: ReadonlyMap<number, number>,
   tie: TieRounds,
   mode: ScoringMode,
+  knockout?: ReadonlyMap<number, number>,
 ): Candidate[] {
   if (rounds.length < 2 || players.length < 3) return [];
   // The lowest place each player held after any round before the last (the latest such round).
   const lowest = new Map<number, { place: number; round: number }>();
   for (let round = 1; round < rounds.length; round++)
-    for (const row of standings(players, results, round, new Map(), tie, mode)) {
+    for (const row of standings(players, results, round, new Map(), tie, mode, knockout)) {
       const held = lowest.get(row.slot);
       if (!held || row.position >= held.place) lowest.set(row.slot, { place: row.position, round });
     }
@@ -203,16 +204,18 @@ export function podiumAwards(
   tie?: TieRounds,
   /** The room's scoring (scoringMode.ts): the places the podium shows. */
   mode: ScoringMode = "total",
+  /** Knockout rooms only (stage 9 PR 4): each knocked-out slot's round out, so the places are the shared ranking's. */
+  knockout?: ReadonlyMap<number, number>,
 ): PodiumAward[] {
   const inRoom = [...players].filter((p) => p.status !== "left").sort((a, b) => a.player_slot - b.player_slot);
   const rows = [...results].sort((a, b) => a.round_number - b.round_number || a.player_slot - b.player_slot);
   if (inRoom.length < 2 || rounds.length === 0) return [];
-  const final = standings(inRoom, rows, rounds.length, new Map(), tie, mode);
+  const final = standings(inRoom, rows, rounds.length, new Map(), tie, mode, knockout);
   const finalPlace = new Map(final.map((row) => [row.slot, row.position]));
   const candidates: Record<AwardId, Candidate[]> = {
     perfect: perfect(inRoom, rows, rounds),
     fastest: fastest(inRoom, rows, rounds),
-    comeback: comeback(inRoom, rows, rounds, finalPlace, tie, mode),
+    comeback: comeback(inRoom, rows, rounds, finalPlace, tie, mode, knockout),
     close: close(inRoom, rows, rounds),
   };
   const given = new Map<number, number>();

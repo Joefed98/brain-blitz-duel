@@ -91,6 +91,30 @@ const extraRoom = (
   return r;
 };
 const BACKS = FINALS.map(familyOf);
+
+/**
+ * PR 4: a knockout room of seven over four rounds (2, 2, 1 and 1 out). `out` the drops so far; the room otherwise as the
+ * shared fixture draws it (round scores from `scores`).
+ */
+const KO_SETTINGS = ["word", "pattern", "logic", "retro", "action", "rounds:4", "groups:2", "format:knockout"];
+const koRoom =
+  (phase: string, rounds: number, out: { slot: number; round: number }[], scores?: (slot: number, round: number) => number, then?: (r: ReturnType<ReturnType<typeof room>>) => void) =>
+  () => {
+    const r = room("in_progress", phase, { players: 7, rounds, settings: KO_SETTINGS, ...(scores ? { scores } : {}) })();
+    for (const p of r.players) Object.assign(p, { status: "active", last_seen_at: new Date(Date.now() + 60_000).toISOString() });
+    Object.assign(r.duel, { format_state: { knockout: { out } } });
+    then?.(r);
+    return r;
+  };
+/** Round 3's scores: Sam (slot 3) and slot 2 level on 90 at the line; slot 2 used more time (the fixture's 0 ms left). */
+const KO_SCORES = (slot: number, round: number) => (round === 3 ? ({ 1: 150, 2: 90, 3: 90 } as Record<number, number>)[slot] ?? 0 : 160 - slot * 12 - round);
+const KO_OUT_BEFORE = [
+  { slot: 7, round: 1 },
+  { slot: 6, round: 1 },
+  { slot: 5, round: 2 },
+  { slot: 4, round: 2 },
+];
+
 /** The reveals held just after the wheel stops (the check-only clock). */
 const STOPPED = { __DUELZ_VETO_AT__: WHEEL_SPIN_MS + 400 };
 
@@ -244,6 +268,33 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
       // must be exactly the dealt game's name.
       const name = (await title.locator(".jz-liveword-text").textContent())?.trim();
       if (name !== "Loopline") throw new Error(`the Mystery wheel's title reads "${name}", not "Loopline"`);
+    },
+  },
+  {
+    // Round 3 of 4: three left, one goes; a tie on the drop line settled by time used.
+    name: "room formats: knockout standings, a tie on the line",
+    mode: "room",
+    room: koRoom("standings", 3, [...KO_OUT_BEFORE, { slot: 2, round: 3 }], KO_SCORES),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-knockout-standings]").waitFor({ timeout: 10_000 });
+      const tie = (await page.locator("[data-knockout-tie]").textContent())?.trim();
+      if (tie !== "Sam and Another long player name were level on 90 points. Sam used less time and stays.")
+        throw new Error(`the knockout tie line reads "${tie}"`);
+    },
+  },
+  {
+    // Me (slot 1) out in round 2: round 3's intro shows the watcher's screen.
+    name: "room formats: knockout, the watcher",
+    mode: "room",
+    room: koRoom("standings", 2, [{ slot: 7, round: 1 }, { slot: 6, round: 1 }, { slot: 1, round: 2 }, { slot: 5, round: 2 }], undefined, (r) => {
+      // Five seconds into the intro (past the round title, which everyone sees first).
+      const at = new Date(Date.now() - 5_000).toISOString();
+      Object.assign(r.duel, { phase: "intro", current_round: 3, round_count: 4, round_order: [...r.duel.round_order, r.duel.round_order[0]], puzzles_public: [...r.duel.puzzles_public, r.duel.puzzles_public[0]], phase_started_at: at, round_started_at: at });
+    }),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-knockout-watcher]").waitFor({ timeout: 10_000 });
     },
   },
 ];

@@ -100,3 +100,19 @@ export async function closeRoomUnderdog(
   });
   return { data: (data as boolean | null) ?? null, error };
 }
+
+/**
+ * A knockout room's drop for one round (room_knockout_drop, stage 9 PR 4): appends `out` ({ slot, round }, drop order)
+ * to format_state.knockout.out once, while the round's results are on screen. True when this call wrote it.
+ */
+export async function roomKnockoutDrop(
+  client: Db,
+  input: { roomId: string; round: number; out: Json },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("room_knockout_drop", {
+    p_room_id: input.roomId,
+    p_round: input.round,
+    p_out: input.out,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}

@@ -4,6 +4,7 @@
  * totals, the top three's names, the round games and the room code — never an answer, a puzzle, a
  * board or a round's details (share-check proves no answer reaches it).
  */
+import { roomKnockout } from "@/lib/duel/roomFormats/knockout";
 import { HIDDEN_PLAYER_NAME } from "@/design/identity/nameplate";
 import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { APP_NAME } from "@/lib/brand";
@@ -89,6 +90,8 @@ export function roomShareData(input: {
     undefined,
     roomTieRounds(duel.puzzles_public),
     roomScoringMode(duel),
+    // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
+    roomKnockout(duel),
   );
   const link = roomShareLink(input.origin, duel.room_code);
   return {
