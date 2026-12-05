@@ -1,4 +1,5 @@
 import { successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { btStarPath } from "./ballTrackColours.renderer";
 import { strategyArtVersion, strategyImage, type StrategyArtName } from "./strategyArt";
 import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
@@ -991,4 +992,27 @@ export function btDrawHud(ctx: CanvasRenderingContext2D, w: number, hud: BtHudVi
   // The combo from two home in a row (gold once it scores, from BT_V7_COMBO_FROM).
   if (hud.streak !== null && hud.streak >= 2) left.push({ label: "Combo", value: `×${hud.streak}`, opts: { h, gold: hud.streak >= BT_V7_COMBO_FROM } });
   drawHudPillRow(ctx, 8, y, left, w - 8 - rw - HUD_PILL_GAP);
+}
+
+/** Stage 12 F5 (5 Dec 2026): a finished btRev 8+ run (the arcade scoring standard) ends on the Strategy family's plaque. */
+export const btShowsFinish = (_s: BtState, rev: number | null | undefined): boolean => (rev ?? 0) >= 8;
+
+/**
+ * The finish (the arcade finishes audit: "the last marble drops, nothing"): the marbles home counting up on the family
+ * plaque, every run (a run of every marble keeps ALL 36 HOME! above it), the gold marbles under it (display only; the
+ * stage holds FINISH_PLAQUE_MS). Drawn in the canvas's own pixels (w × h).
+ */
+export function drawBallTrackFinish(ctx: CanvasRenderingContext2D, s: BtState, total: number, w: number, h: number): void {
+  drawFinishPlaque(
+    ctx,
+    w,
+    h,
+    finishPlaqueAge(ctx, s.tick, "balltrack"),
+    {
+      count: { value: s.home, after: ` / ${total}` },
+      line: "MARBLES HOME",
+      chips: s.golds !== undefined ? [{ label: "Gold marbles", value: s.golds }] : [],
+    },
+    { still: reducedMotion(), cy: h * 0.44 },
+  );
 }
