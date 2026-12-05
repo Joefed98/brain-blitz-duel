@@ -9,7 +9,7 @@
  *  3. Where: the arcade reveal's Room view draws lanes from 3 players and keeps the snake for 2; the puzzle reveal's
  *     "Who's ahead" (a header button, the board kept laid out underneath) only in rooms of 3 or more, never in practice
  *     or the final round; the server sends puzzle rows' stored scores (no answer, summary or extra) and nothing in the
- *     final round; my landing's sound slot is in the manifest, silent until its file is set.
+ *     final round; my landing's sound slot is in the manifest with its file (Joe's pick, 5 Dec 2026).
  *
  *   bun scripts/race-lanes-check.tsx
  */
@@ -94,7 +94,7 @@ function check(ok: boolean, message: string): void {
   check(/const finalRound = roundNumber >= room\.round_count;/.test(server) && /for \(const row of finalRound \? \[\] : rows\)/.test(server), "the server: nothing in the final round");
   check(/progress\.push\(\{ playerSlot: row\.player_slot, score: row\.score \}\);/.test(server), "the server: a puzzle row's stored score alone");
   const slot = (MANIFEST as Record<string, { url: string | null }>)["shared.lanes.land"];
-  check(!!slot && slot.url === null, "my landing's sound slot, silent until its file");
+  check(!!slot && slot.url === "/sounds/shared.lanes.land.mp3", "my landing's sound slot, with its file");
 }
 
 if (failures.length) {

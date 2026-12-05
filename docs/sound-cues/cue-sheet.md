@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 912 | 960 |
-| room moment | 1 | 0 | 52 | 53 |
-| music | 10 | 0 | 106 | 116 |
+| game event | 43 | 0 | 919 | 962 |
+| music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
+| room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 225 | 1 | 1509 | 1735 |
+| **all** | 215 | 1 | 1521 | 1737 |
 
 ## Silent and placeholder cues
 
@@ -41,7 +41,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `shared.tier.supercharged` |
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `shared.tier.overload` |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `shared.tier.lightning` |
-| `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. [shared.md] |  | 5–40 (per move) | silent | none | 400 | game event | `shared.lanes.land` |
 
 ### App-wide sounds
 
@@ -49,20 +48,10 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `warning_5` | none: Registered for fx.onTimerWarning5, but the 5 s mark is visual only (src/lib/fx/index.ts) [core.md] |  | 0 | silent | `warning_5` | 130 | game event | `warning_5` |
 
-### Room moments
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `room.winner` | "And the winner is…" starts: a slow ray wheel turns behind the line. [room.md] |  | 1 per room | silent | none | 6000 | room moment | `room.winner` |
-
 ### Music: screens
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.prepare` | Prepare to Duel: none (stopped for the voice line) |  | loop | silent | none | 6000 | music | `music_prepare` |
-| `music.roundTitle` | Round title: none (stopped for the voice line) |  | loop | silent | none | 3000 | music | `music_round_title` |
-| `music.reveal` | Answer reveal (rooms and practice): none (stopped as the score lands) |  | loop | silent | none | 8000 | music | `music_reveal` |
-| `music.winner` | Winner reveal: none (drum roll and voice) |  | loop | silent | none | 6300 | music | `music_winner` |
 | `music.tension` | Tension bed (not placed): registered, no file, never started (startMusic refuses it) |  | loop | silent | none | loop | music | `tension_loop` |
 
 ### Cryptogrid
@@ -615,7 +604,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pinball.gameOver` | No longer played: the last drain plays pinball.ballLost, then the counter roll (Joe's file kept, keptUnusedSounds.ts) [retro-finish-dec-2026.md] |  | 5–40 (per move) | silent | none | 1600 | fail sting | `pinball.gameOver` |
-| `pinball.multiballStart` | No longer played: multiball plays the zap once a ball (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `pinball.multiballStart` |
 | `pinball.signature` | Pinball: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pinball.signature` |
 | `pinball.finish` | Pinball: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pinball.finish` |
 
@@ -651,7 +639,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `cross.jetPuff` | No longer played: a hop plays no jet puff (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | silent | none | 80 | game event | `cross.jetPuff` |
 | `cross.traffic` | No longer played: Spacewalk plays no traffic loop [sounds-bring-back.md] |  | 5–40 (per move) | silent | none | loop | game event | `cross.traffic` |
 | `cross.signature` | Spacewalk: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `cross.signature` |
 | `cross.finish` | Spacewalk: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `cross.finish` |
@@ -693,7 +680,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `pyramid.undo` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pyramid.undo` |
 | `pyramid.signature` | Thirteen: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pyramid.signature` |
 | `pyramid.finish` | Thirteen: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pyramid.finish` |
 
@@ -717,12 +703,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `wavefront.signature` | Wavefront: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wavefront.signature` |
 | `wavefront.finish` | Wavefront: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
-
-### show
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. [shared.md] |  | 5–40 (per move) | silent | none | 500 | game event | `show.daily.star` |
 
 ### voice
 
@@ -758,16 +738,16 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | Screen or game | Category | In rooms | Music today | Own slot |
 |---|---|---|---|---|
-| Prepare to Duel | screen | | **none** | `music_prepare` |
-| Round title | screen | | **none** | `music_round_title` |
-| Answer reveal (rooms and practice) | screen | | **none** | `music_reveal` |
-| Winner reveal | screen | | **none** | `music_winner` |
 | Tension bed (not placed) | screen | | **none** | `tension_loop` |
 | Home / join (/), and since 1 Nov 2026 the app-wide home bed | screen | | music_home | `music_home` |
 | Practice game list (/practice) | screen | | music_practice | `music_practice` |
 | Room lobby | screen | | lobby_loop | `lobby_loop` |
+| Prepare to Duel | screen | | music_prepare | `music_prepare` |
+| Round title | screen | | music_round_title | `music_round_title` |
 | Round intro (rooms and practice) | screen | | intro_loop | `intro_loop` |
+| Answer reveal (rooms and practice) | screen | | music_reveal | `music_reveal` |
 | Round result and standings | screen | | standings_loop | `standings_loop` |
+| Winner reveal | screen | | music_winner | `music_winner` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
 | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
 | Cryptogrid | word | yes | music_word_2 (shared) | `music_word_codeword` |
@@ -912,6 +892,7 @@ Grouped by game or screen.
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares sfx_streak_flourish.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroDance` | 1200 | game event | `shared.celebrate.heroDance` |
 | `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with heroRun's whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares sfx_streak_flourish_big.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroGrand` | 2000 | game event | `shared.celebrate.heroGrand` |
 | `shared.celebrate.firework` | Unused since 1 Dec 2026 (the 200 lap's fireworks dropped, Joe: no sparkles); was each firework as it burst. Shares sfx_meter_crackle_1.mp3, at 0.6. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.firework` | 450 | game event | `shared.celebrate.firework` |
+| `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.lanes.land` | 400 | game event | `shared.lanes.land` |
 | `shared.ui.tap` | A tap on a button, link, tab, chip, segment or row that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.tap` | 60 | UI tap | `shared.ui.tap` |
 | `shared.ui.on` | A tap that turns a switch (role="switch" or "checkbox") on. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.on` | 110 | game event | `shared.ui.on` |
 | `shared.ui.off` | A tap that turns a switch off. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.off` | 110 | game event | `shared.ui.off` |
@@ -990,6 +971,7 @@ Grouped by game or screen.
 | `room.round.5` | Round 5 title starts: two hairlines slide in from opposite edges, above and below. [room.md] |  | 1 (that round) | recorded sound | `room.round.5` | 2850 | room moment | `room.round.5` |
 | `room.round.6` | Round 6 title starts (only in 7-round rooms; in 6-round rooms round 6 is the final): a ring of fine ticks turns into place. [room.md] |  | 1 (that round) | recorded sound | `room.round.6` | 2850 | room moment | `room.round.6` |
 | `room.finalRound` | The last round's title starts (replaces room.round.N for that round): gold edge glow, two shock rings, gold rails shooting in, the title punches in. [room.md] |  | 1 per room | recorded sound | `room.finalRound` | 2900 | room moment | `room.finalRound` |
+| `room.winner` | "And the winner is…" starts: a slow ray wheel turns behind the line. [room.md] |  | 1 per room | recorded sound | `room.winner` | 6000 | room moment | `room.winner` |
 | `room.winner.lock` | Winner reveal, 5.8 s (the drum roll's cut, WINNER_ROLL_END_MS): the two sweeping spotlights lock onto the line, the edges are dimmed and a gold spot holds through the silence before the podium. [room.md] |  | 1 per room | recorded sound | `room.winner.lock` | 500 | room moment | `room.winner.lock` |
 | `room.award` | The final screen's first award card rises in, 1.3 s after it opens (PodiumAwards.tsx; only when someone earned an award). Plays the moment card's recording (shared.momentcard.mp3). Not on the shared clock: each phone plays it when its own final screen opens. Skipped, with the animation, under reduced motion or reduced effects. [room.md] |  | 5–40 (per move) | recorded sound | `room.award` | 500 | room moment | `room.award` |
 
@@ -1000,10 +982,14 @@ Grouped by game or screen.
 | `music.home` | Home / join (/), and since 1 Nov 2026 the app-wide home bed: Play, Practice's list, Tournaments, Profile and the settings sheet: music_home (music_menu.mp3) |  | loop | recorded sound | `music_home` | 60000 | music | `music_home` |
 | `music.practice` | Practice game list (/practice): music_home (the home bed carries on; the slot is not started since 1 Nov 2026) |  | loop | recorded sound | `music_practice` | 60000 | music | `music_practice` |
 | `music.lobby` | Room lobby: lobby_loop (crossfades the home bed out over 400 ms; leaving the lobby for a tab page crossfades it out and the home bed resumes where it was) |  | loop | recorded sound | `lobby_loop` | loop | music | `lobby_loop` |
+| `music.prepare` | Prepare to Duel: none (stopped for the voice line) |  | loop | recorded sound | `music_prepare` | 6000 | music | `music_prepare` |
+| `music.roundTitle` | Round title: none (stopped for the voice line) |  | loop | recorded sound | `music_round_title` | 3000 | music | `music_round_title` |
 | `music.intro` | Round intro (rooms and practice): intro_loop |  | loop | recorded sound | `intro_loop` | loop | music | `intro_loop` |
+| `music.reveal` | Answer reveal (rooms and practice): none (stopped as the score lands) |  | loop | recorded sound | `music_reveal` | 8000 | music | `music_reveal` |
 | `music.standings` | Round result and standings: standings_loop |  | loop | recorded sound | `standings_loop` | loop | music | `standings_loop` |
+| `music.winner` | Winner reveal: none (drum roll and voice) |  | loop | recorded sound | `music_winner` | 6300 | music | `music_winner` |
 | `music.podium` | Podium / final result: podium_loop |  | loop | recorded sound | `podium_loop` | loop | music | `podium_loop` |
-| `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track: music_final_round (a synthesised placeholder, 152 BPM) |  | loop | recorded sound | `music_final_round` | 12600 | music | `music_final_round` |
+| `music.finalRound` | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)): in place of the game's own round bed, from the 3-2-1 to the buzzer; Tempo keeps its own track: music_final_round (Joe's pick, 5 Dec 2026) |  | loop | recorded sound | `music_final_round` | 58000 | music | `music_final_round` |
 
 ### Replays
 
@@ -2076,11 +2062,11 @@ Grouped by game or screen.
 | `breaker.capsuleIcon` | Breaker: A caught power-up: its icon rises over the paddle (the Retro overhaul) [arcade.md] |  | 0–8 | recorded sound | `breaker.capsuleIcon` | 120 | game event | `breaker.capsuleIcon` |
 | `breaker.start` | Breaker: The run starts [arcade.md] |  | 1 | recorded sound | `breaker.start` | 120 | game event | `breaker.start` |
 | `breaker.ballLost` | Breaker: A ball is lost [arcade.md] |  | 0–3 | recorded sound | `arc_retro_explode` (shared) | 260 | fail sting | `breaker.ballLost` |
-| `breaker.powerUp` | Breaker: A power-up is caught [arcade.md] |  | 2–6 | recorded sound | `arc_retro_pickup` (shared) | 100 | game event | `breaker.powerUp` |
-| `breaker.fireballLit` | Breaker: Fireball is lit (brkRev 2+) [arcade.md] |  | 0–3 | recorded sound | `arc_retro_coin` (shared) | 120 | game event | `breaker.fireballLit` |
+| `breaker.powerUp` | Breaker: A power-up is caught [arcade.md] |  | 2–6 | recorded sound | `breaker.powerUp` | 100 | game event | `breaker.powerUp` |
+| `breaker.fireballLit` | Breaker: Fireball is lit (brkRev 2+) [arcade.md] |  | 0–3 | recorded sound | `breaker.fireballLit` | 120 | game event | `breaker.fireballLit` |
 | `breaker.brickHit` | Breaker: A brick is hit (at most one per 50 ms, three at once) [arcade.md] |  | 50–150 | recorded sound | `arc_retro_hit` (shared) | 120 | game event | `breaker.brickHit` |
-| `breaker.laser` | Breaker: The laser fires [arcade.md] |  | 0–6 | recorded sound | `arc_laser_beam` (shared) | 370 | game event | `breaker.laser` |
-| `breaker.multiball` | Breaker: Extra balls appear (one per ball) [arcade.md] |  | 0–6 | recorded sound | `arc_multiball` (shared) | 64 | game event | `breaker.multiball` |
+| `breaker.laser` | Breaker: The laser fires [arcade.md] |  | 0–6 | recorded sound | `breaker.laser` | 370 | game event | `breaker.laser` |
+| `breaker.multiball` | Breaker: Extra balls appear (one per ball) [arcade.md] |  | 0–6 | recorded sound | `breaker.multiball` | 64 | game event | `breaker.multiball` |
 | `breaker.paddle` | Breaker: A ball bounces off the paddle [arcade.md] |  | 30–80 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `breaker.paddle` |
 | `music.breaker` | Breaker: music_breaker |  | loop | recorded sound | `music_breaker` | loop | music | `music_breaker` |
 
@@ -2189,10 +2175,10 @@ Grouped by game or screen.
 | `burst.lifeIconBreak` | A life is lost (beside burst.lifeLost) [arcade-effects.md] | The ship breaks into red shards | 0–3 | recorded sound | `burst.lifeIconBreak` | 200 | game event | `burst.lifeIconBreak` |
 | `burst.start` | Fission: The run starts [arcade.md] |  | 1 | recorded sound | `burst.start` | 120 | game event | `burst.start` |
 | `burst.lifeLost` | Fission: A life is lost [arcade.md] |  | 0–3 | recorded sound | `arc_lose_life` (shared) | 220 | fail sting | `burst.lifeLost` |
-| `burst.hit` | Fission: An atom is split or destroyed (at most one per 50 ms, three at once) [arcade.md] |  | 30–100 | recorded sound | `arc_retro_hit` (shared) | 120 | game event | `burst.hit` |
-| `burst.powerUp` | Fission: A shield or burst power-up is caught [arcade.md] |  | 1–5 | recorded sound | `arc_retro_pickup` (shared) | 100 | game event | `burst.powerUp` |
+| `burst.hit` | Fission: An atom is split or destroyed (at most one per 50 ms, three at once) [arcade.md] |  | 30–100 | recorded sound | `burst.hit` | 120 | game event | `burst.hit` |
+| `burst.powerUp` | Fission: A shield or burst power-up is caught [arcade.md] |  | 1–5 | recorded sound | `burst.powerUp` | 100 | game event | `burst.powerUp` |
 | `burst.freezeCaught` | Fission: A FREEZE icon is caught (burstRev 2+) [arcade.md] |  | 0–3 | recorded sound | `burst.freezeCaught` | 120 | game event | `burst.freezeCaught` |
-| `burst.shot` | Fission: A shot is fired (at most one per 70 ms, two at once) [arcade.md] |  | 50–200 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `burst.shot` |
+| `burst.shot` | Fission: A shot is fired (at most one per 70 ms, two at once) [arcade.md] |  | 50–200 | recorded sound | `burst.shot` | 50 | game event | `burst.shot` |
 | `music.burst` | Fission: music_burst |  | loop | recorded sound | `music_burst` | loop | music | `music_burst` |
 | `burst.clearTick` | Fission: The wave-clear bonus ticks in [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `burst.clearTick` | 700 | game event | `burst.clearTick` |
 
@@ -2404,9 +2390,9 @@ Grouped by game or screen.
 | `hover.flyOff` | The run lasted the minute (stage 3 of the Retro overhaul) [arcade-effects.md] | The saucer lifts away with streaks; COURSE COMPLETE and the barriers counting up | 0–1 | recorded sound | `hover.flyOff` | 700 | game event | `hover.flyOff` |
 | `hover.start` | Hover: The run starts [arcade.md] |  | 1 | recorded sound | `hover.start` | 120 | game event | `hover.start` |
 | `hover.crash` | Hover: The craft crashes [arcade.md] |  | 0–1 | recorded sound | `hover.crash` | 260 | fail sting | `hover.crash` |
-| `hover.gate` | Hover: A barrier is passed; since the Retro overhaul (15 Nov 2026) a semitone higher for each gate in a row passed without a scrape or a shield breaking, at most an octave [arcade.md] |  | 20–60 | recorded sound | `arc_retro_note` (shared) | 90 | game event | `hover.gate` |
-| `hover.star` | Hover: A gold star is collected (hoverRev 2+) [arcade.md] |  | 3–10 | recorded sound | `arc_retro_coin` (shared) | 120 | game event | `hover.star` |
-| `hover.thrust` | Hover: Each tap: the thrust puff under the saucer (the Retro overhaul) [arcade.md] |  | every tap | recorded sound | `arc_retro_blip` (shared) | 60 | game event | `hover.thrust` |
+| `hover.gate` | Hover: A barrier is passed; since the Retro overhaul (15 Nov 2026) a semitone higher for each gate in a row passed without a scrape or a shield breaking, at most an octave [arcade.md] |  | 20–60 | recorded sound | `hover.gate` | 90 | game event | `hover.gate` |
+| `hover.star` | Hover: A gold star is collected (hoverRev 2+) [arcade.md] |  | 3–10 | recorded sound | `hover.star` | 120 | game event | `hover.star` |
+| `hover.thrust` | Hover: Each tap: the thrust puff under the saucer (the Retro overhaul) [arcade.md] |  | every tap | recorded sound | `hover.thrust` | 60 | game event | `hover.thrust` |
 | `hover.scrape` | Hover: The saucer's edge passes within 3 px of a gap's edge: sparks off the barrier (the Retro overhaul; hoverScrape in retroMoments.ts) [arcade.md] |  | 0–20 | recorded sound | `hover.scrape` | 150 | game event | `hover.scrape` |
 | `hover.deadCentre` | Hover: A tight gate threaded dead centre: its rims flash gold (hoverRev 9+, the Retro overhaul) [arcade.md] |  | 0–10 | recorded sound | `hover.deadCentre` | 250 | fail sting | `hover.deadCentre` |
 | `hover.shieldShatter` | Hover: A shield shatters in place of a crash: glass shards round the saucer (hoverRev 9+, the Retro overhaul; was hover.crash) [arcade.md] |  | 0–3 | recorded sound | `hover.shieldShatter` | 450 | game event | `hover.shieldShatter` |
@@ -2576,6 +2562,7 @@ Grouped by game or screen.
 | `pinball.flipper` | Pinball: A flipper is raised (each side once per press) [arcade.md] |  | 50–150 | recorded sound | `pinball.flipper` | 50 | UI tap | `pinball.flipper` |
 | `music.pinball` | Pinball (arcade): music_rally (borrowed from Rally) |  | loop | recorded sound | `music_pinball` | 60000 | music | `music_pinball` |
 | `pinball.rampChase` | Pinball: A plain ramp shot: the ramp light chases the ball up [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `pinball.rampChase` | 500 | game event | `pinball.rampChase` |
+| `pinball.multiballStart` | No longer played: multiball plays the zap once a ball (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | recorded sound | `pinball.multiballStart` | 1200 | game event | `pinball.multiballStart` |
 
 ### Rainbow Bridge
 
@@ -2618,11 +2605,11 @@ Grouped by game or screen.
 | `rally.spinShot` | A ball still curving from a swiped return strikes a pink pad or a gold target (rallyRev 13) [arcade-effects.md] | The pad's or target's own burst | 0–8 | recorded sound | `rally.spinShot` | 360 | game event | `rally.spinShot` |
 | `rally.wallBounce` | A ball turns back off a side or the far wall (no return, bumper or pad; at most one per 120 ms, volume 0.4) [arcade-effects.md] | The ball changes direction at the wall | 60–150 | recorded sound | `rally.wallBounce` | 60 | game event | `rally.wallBounce` |
 | `rally.fwip` | Rally: A swiped return starts a curl: a white swirl leaves the ball (the Retro overhaul) [arcade.md] |  | 0–20 | recorded sound | `rally.fwip` | 150 | game event | `rally.fwip` |
-| `rally.edgeSave` | Rally: A return on the paddle's last 4 px: sparks off that end (rallyEdgeSave in retroMoments.ts) [arcade.md] |  | 0–15 | recorded sound | `arc_retro_hit` (shared) | 100 | game event | `rally.edgeSave` |
+| `rally.edgeSave` | Rally: A return on the paddle's last 4 px: sparks off that end (rallyEdgeSave in retroMoments.ts) [arcade.md] |  | 0–15 | recorded sound | `rally.edgeSave` | 100 | game event | `rally.edgeSave` |
 | `rally.start` | Rally: The run starts [arcade.md] |  | 1 | recorded sound | `rally.start` | 120 | game event | `rally.start` |
 | `rally.dead` | Rally: The rally ends [arcade.md] |  | 0–1 | recorded sound | `rally.dead` | 260 | fail sting | `rally.dead` |
 | `rally.goldHit` | Rally: The gold ball is returned [arcade.md] |  | 3–10 | recorded sound | `rally.goldHit` | 90 | game event | `rally.goldHit` |
-| `rally.hit` | Rally: The ball is returned [arcade.md] |  | 30–80 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `rally.hit` |
+| `rally.hit` | Rally: The ball is returned [arcade.md] |  | 30–80 | recorded sound | `rally.hit` | 50 | game event | `rally.hit` |
 | `rally.lifeLost` | Rally: The blue ball is missed with a life to spare (rallyRev 13); the run goes on [arcade.md] |  | 0–1 | recorded sound | `rally.lifeLost` | 420 | fail sting | `rally.lifeLost` |
 | `music.rally` | Rally: music_rally |  | loop | recorded sound | `music_rally` | loop | music | `music_rally` |
 
@@ -2721,6 +2708,7 @@ Grouped by game or screen.
 | `cross.closeCall` | Spacewalk: A close call (crossRev 9+; Joe's recording since 6 Nov 2026, was arc_retro_pickup at 0.6) [arcade.md] |  | 0–12 | recorded sound | `cross.closeCall` | 220 | game event | `cross.closeCall` |
 | `music.cross` | Spacewalk: music_cross (music_cross.mp3, Joe's recorded bed since 6 Nov 2026) |  | loop | recorded sound | `music_cross` | 60000 | music | `music_cross` |
 | `cross.tally` | Spacewalk: The end: the crossings tally [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `cross.tally` | 1000 | game event | `cross.tally` |
+| `cross.jetPuff` | No longer played: a hop plays no jet puff (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | recorded sound | `cross.jetPuff` | 80 | game event | `cross.jetPuff` |
 
 ### Summit
 
@@ -2786,6 +2774,7 @@ Grouped by game or screen.
 | `pyramid.deal` | Thirteen: A stock card turned onto the waste [arcade.md] |  | 10–60 | recorded sound | `pyramid.deal` | 220 | game event | `pyramid.deal` |
 | `pyramid.invalid` | Thirteen: A tap refused (a covered card, a pair not adding to 13, an empty stock) [arcade.md] |  | 0–10 | recorded sound | `pyramid.invalid` | 434 | game event | `pyramid.invalid` |
 | `pyramid.clear` | Thirteen: All 28 pyramid cards removed [arcade.md] |  | 0–1 | recorded sound | `pyramid.clear` | 1666 | game event | `pyramid.clear` |
+| `pyramid.undo` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `pyramid.undo` | 200 | game event | `pyramid.undo` |
 | `pyramid.reset` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `pyramid.reset` | 300 | fail sting | `pyramid.reset` |
 | `pyramid.pairFly` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `pyramid.pairFly` | 200 | game event | `pyramid.pairFly` |
 | `pyramid.kingFlourish` | Thirteen [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `pyramid.kingFlourish` | 200 | game event | `pyramid.kingFlourish` |
@@ -2922,6 +2911,18 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `arc_rainbow_pot` | Stand-in for Rainbow Bridge's pot until the slot's own file decodes [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `arc_rainbow_pot` | 1000 | success sting | `arc_rainbow_pot` |
 
+### arc_retro_coin
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `arc_retro_coin` | Stand-in for a Retro coin or star until the slot's own file decodes [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `arc_retro_coin` | 120 | game event | `arc_retro_coin` |
+
+### arc_retro_note
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `arc_retro_note` | Stand-in for a Retro note or gate chime until the slot's own file decodes [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `arc_retro_note` | 90 | game event | `arc_retro_note` |
+
 ### arc_retro_pickup
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -2982,6 +2983,12 @@ Grouped by game or screen.
 | `crowd.big` | Layered over the murmur in a rated match, in the final round and once the room has finished. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.big` | 6000 | game event | `crowd.big` |
 | `crowd.swell` | The final round is announced (room.finalRound) and the podium's fanfare lands (podium_fanfare); at most once in 4 s, only while the bed is on and audible. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.swell` | 2200 | game event | `crowd.swell` |
 
+### show
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. [shared.md] |  | 5–40 (per move) | recorded sound | `show.daily.star` | 500 | game event | `show.daily.star` |
+
 ### voice
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3005,26 +3012,26 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 
 | File (manifest id) | Channel | Used by | Length (ms) |
 |---|---|---|---|
-| `player_joined` | effects | `player_joined` | 110 |
-| `round_start` | effects | `round_start` | 180 |
+| `player_joined` | effects | `player_joined` | 508 |
+| `round_start` | effects | `round_start` | 789 |
 | `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `symscan.revealGrid` | 55 |
-| `countdown_step` | effects | `countdown_step`, `balltrack.countdown` | 251 |
+| `countdown_step` | effects | `countdown_step`, `balltrack.countdown` | 480 |
 | `place` | effects | `place`, `numpyramid.swap` | 50 |
-| `move` | effects | `move`, `shared.timelapse.move` | 40 |
+| `move` | effects | `move`, `shared.timelapse.move` | 250 |
 | `correct` | effects | `correct` | 120 |
-| `wrong` | effects | `wrong` | 140 |
-| `lock` | effects | `lock` | 90 |
+| `wrong` | effects | `wrong` | 335 |
+| `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 680 |
-| `podium_fanfare` | effects | `podium_fanfare` | 350 |
-| `stage_complete` | effects | `stage_complete`, `junction.complete` | 160 |
-| `complete` | effects | `complete` | 200 |
+| `podium_fanfare` | effects | `podium_fanfare` | 1368 |
+| `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
+| `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo` | 90 |
-| `warning_10` | effects | `warning_10` | 10000 |
-| `warning_tick` | effects | `warning_tick` | 120 |
-| `warning_tick_final` | effects | `warning_tick_final` | 250 |
-| `warning_5` | effects | `warning_5` (registered, never played) | 130 |
+| `warning_10` | effects | `warning_10` | 1000 |
+| `warning_tick` | effects | `warning_tick` | 250 |
+| `warning_tick_final` | effects | `warning_tick_final` | 471 |
+| `warning_5` | effects | `warning_5` (registered, never played) | 1000 |
 | `time_up` | effects | `time_up` | 250 |
-| `reveal_score` | effects | `reveal_score` | 140 |
+| `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
 | `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
@@ -3032,12 +3039,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `hover.gate` | 90 |
-| `arc_retro_pickup` | effects | `breaker.powerUp`, `burst.powerUp`, `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `burst.shot`, `hover.thrust`, `rally.hit` | 50 |
-| `arc_retro_coin` | effects | `breaker.fireballLit`, `hover.star` | 120 |
+| `arc_retro_note` | effects | `arc_retro_note` | 90 |
+| `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
+| `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
-| `arc_retro_hit` | effects | `breaker.brickHit`, `burst.hit`, `rally.edgeSave`, `wavefront.armourHit` | 120 |
+| `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `bullseye.thud` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
@@ -3061,8 +3068,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_gem_match` | effects | `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `breaker.laser`, `arc_laser_beam` | 370 |
-| `arc_multiball` | effects | `breaker.multiball`, `arc_multiball` | 64 |
+| `arc_laser_beam` | effects | `arc_laser_beam` | 370 |
+| `arc_multiball` | effects | `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
 | `arc_big_explode` | effects | `arc_big_explode` | 810 |
@@ -3103,8 +3110,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `round10` | voice | `round10` | 2847 |
 | `round11` | voice | `round11` | 3101 |
 | `winnerIs` | voice | `winnerIs` | 1883 |
-| `winner_drumroll` | effects | `winner_drumroll` | 4000 |
-| `winner_crash` | effects | `winner_crash` | 2480 |
+| `winner_drumroll` | effects | `winner_drumroll` | 3817 |
+| `winner_crash` | effects | `winner_crash` | 2151 |
 | `lobby_loop` | music | `music.lobby` | loop |
 | `music_bubble` | music | `music.bubble` | loop |
 | `music_matchup` | music | `music.matchup` | loop |
@@ -3150,56 +3157,63 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `intro_loop` | music | `music.intro` | loop |
 | `shared.signature.solve` | effects | `shared.signature.solve` | 1000 |
 | `shared.signature.fast` | effects | `shared.signature.fast` | 1000 |
-| `shared.perfect` | effects | `shared.perfect` | 486 |
-| `shared.roundResults` | effects | `shared.roundResults` | 875 |
-| `shared.celebrate.zap` | effects | `shared.celebrate.zap` | 380 |
-| `shared.celebrate.chime` | effects | `shared.celebrate.chime` | 600 |
+| `shared.perfect` | effects | `shared.perfect` | 1212 |
+| `shared.roundResults` | effects | `shared.roundResults` | 980 |
+| `shared.celebrate.zap` | effects | `shared.celebrate.zap` | 799 |
+| `shared.celebrate.chime` | effects | `shared.celebrate.chime` | 994 |
 | `shared.celebrate.crackle1` | effects | `shared.celebrate.crackle1` | 450 |
 | `shared.celebrate.crackle2` | effects | `shared.celebrate.crackle2` | 378 |
 | `shared.celebrate.crackle3` | effects | `shared.celebrate.crackle3` | 450 |
-| `shared.celebrate.victory` | effects | `shared.celebrate.victory` | 1756 |
+| `shared.celebrate.victory` | effects | `shared.celebrate.victory` | 1993 |
 | `shared.celebrate.heroRun` | effects | `shared.celebrate.heroRun` | 1500 |
-| `shared.celebrate.overtake` | effects | `shared.celebrate.overtake` | 280 |
-| `shared.celebrate.countTick` | effects | `shared.celebrate.countTick` | 60 |
-| `shared.celebrate.countDing` | effects | `shared.celebrate.countDing` | 487 |
+| `shared.celebrate.overtake` | effects | `shared.celebrate.overtake` | 796 |
+| `shared.celebrate.countTick` | effects | `shared.celebrate.countTick` | 250 |
+| `shared.celebrate.countDing` | effects | `shared.celebrate.countDing` | 759 |
 | `shared.celebrate.thunder` | effects | `shared.celebrate.thunder` | 750 |
-| `shared.celebrate.prepareThunder` | effects | `shared.celebrate.prepareThunder` | 750 |
-| `shared.celebrate.streak` | effects | `shared.celebrate.streak` | 1200 |
-| `shared.celebrate.streakBig` | effects | `shared.celebrate.streakBig` | 1993 |
-| `shared.celebrate.logoCharge` | effects | `shared.celebrate.logoCharge` | 687 |
-| `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1200 |
+| `shared.celebrate.prepareThunder` | effects | `shared.celebrate.prepareThunder` | 1480 |
+| `shared.celebrate.streak` | effects | `shared.celebrate.streak` | 1188 |
+| `shared.celebrate.streakBig` | effects | `shared.celebrate.streakBig` | 2455 |
+| `shared.celebrate.logoCharge` | effects | `shared.celebrate.logoCharge` | 1480 |
+| `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1122 |
 | `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 1993 |
-| `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 450 |
-| `shared.ui.tap` | effects | `shared.ui.tap` | 60 |
-| `shared.ui.on` | effects | `shared.ui.on` | 110 |
-| `shared.ui.off` | effects | `shared.ui.off` | 110 |
-| `shared.ui.confirm` | effects | `shared.ui.confirm` | 130 |
-| `shared.ui.error` | effects | `shared.ui.error` | 130 |
-| `brand.logo` | effects | `brand.logo` | 1100 |
-| `brand.chime` | effects | `brand.chime` | 400 |
+| `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 753 |
+| `shared.lanes.land` | effects | `shared.lanes.land` | 747 |
+| `show.daily.star` | effects | `show.daily.star` | 800 |
+| `shared.ui.tap` | effects | `shared.ui.tap` | 293 |
+| `shared.ui.on` | effects | `shared.ui.on` | 438 |
+| `shared.ui.off` | effects | `shared.ui.off` | 480 |
+| `shared.ui.confirm` | effects | `shared.ui.confirm` | 306 |
+| `shared.ui.error` | effects | `shared.ui.error` | 480 |
+| `brand.logo` | effects | `brand.logo` | 1480 |
+| `brand.chime` | effects | `brand.chime` | 795 |
 | `crowd.murmur` | effects | `crowd.murmur` | 8000 |
 | `crowd.big` | effects | `crowd.big` | 8000 |
 | `crowd.swell` | effects | `crowd.swell` | 2200 |
 | `music_final_round` | music | `music.finalRound` | loop |
-| `shared.help.open` | effects | `shared.help.open` | 486 |
-| `shared.help.close` | effects | `shared.help.close` | 486 |
-| `shared.overchargeStart` | effects | `shared.overchargeStart` | 600 |
-| `shared.overchargeEnd` | effects | `shared.overchargeEnd` | 500 |
-| `room.prepare` | effects | `room.prepare` | 5165 |
-| `room.prepare.flash` | effects | `room.prepare.flash` | 486 |
+| `shared.help.open` | effects | `shared.help.open` | 542 |
+| `shared.help.close` | effects | `shared.help.close` | 599 |
+| `shared.overchargeStart` | effects | `shared.overchargeStart` | 781 |
+| `shared.overchargeEnd` | effects | `shared.overchargeEnd` | 800 |
+| `room.prepare` | effects | `room.prepare` | 4686 |
+| `room.prepare.flash` | effects | `room.prepare.flash` | 1000 |
 | `room.round.1` | effects | `room.round.1` | 1600 |
 | `room.round.2` | effects | `room.round.2` | 1600 |
 | `room.round.3` | effects | `room.round.3` | 1600 |
 | `room.round.4` | effects | `room.round.4` | 1600 |
 | `room.round.5` | effects | `room.round.5` | 1600 |
 | `room.round.6` | effects | `room.round.6` | 1600 |
-| `room.finalRound` | effects | `room.finalRound` | 2880 |
-| `room.winner.lock` | effects | `room.winner.lock` | 486 |
-| `room.award` | effects | `room.award` | 486 |
+| `room.finalRound` | effects | `room.finalRound` | 2468 |
+| `room.winner` | effects | `room.winner` | 5462 |
+| `room.winner.lock` | effects | `room.winner.lock` | 732 |
+| `room.award` | effects | `room.award` | 776 |
 | `music_home` | music | `music.home` | loop |
 | `music_practice` | music | `music.practice` | loop |
-| `shared.highlight.start` | effects | `shared.highlight.start` | 606 |
-| `shared.highlight.clip` | effects | `shared.highlight.clip` | 486 |
+| `music_prepare` | music | `music.prepare` | loop |
+| `music_round_title` | music | `music.roundTitle` | loop |
+| `music_reveal` | music | `music.reveal` | loop |
+| `music_winner` | music | `music.winner` | loop |
+| `shared.highlight.start` | effects | `shared.highlight.start` | 990 |
+| `shared.highlight.clip` | effects | `shared.highlight.clip` | 508 |
 | `shared.slowmo` | effects | `shared.slowmo` | 1360 |
 | `shared.slowmo.end` | effects | `shared.slowmo.end` | 486 |
 | `shared.highlight.skip` | effects | `shared.highlight.skip` | 486 |
@@ -3208,7 +3222,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.replay.speed` | effects | `shared.replay.speed` | 486 |
 | `shared.replay.seek` | effects | `shared.replay.seek` | 486 |
 | `shared.replay.close` | effects | `shared.replay.close` | 486 |
-| `shared.momentcard` | effects | `shared.momentcard` | 486 |
+| `shared.momentcard` | effects | `shared.momentcard` | 690 |
 | `shared.timelapse.start` | effects | `shared.timelapse.start` | 606 |
 | `shared.timelapse.move` | effects | `shared.timelapse.move` | 40 |
 | `shared.timelapse.end` | effects | `shared.timelapse.end` | 486 |
@@ -3391,7 +3405,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordsearch.finish` | effects | `wordsearch.finish` | 1000 |
 | `wordsmith.finish` | effects | `wordsmith.finish` | 1080 |
 | `letterwheel.finish` | effects | `letterwheel.finish` | 1080 |
-| `wordslide.finish` | effects | `wordslide.finish` | 1001 |
+| `wordslide.finish` | effects | `wordslide.finish` | 961 |
 | `strikeout.finish` | effects | `strikeout.finish` | 1000 |
 | `swapword.finish` | effects | `swapword.finish` | 1000 |
 | `numline.place` | effects | `numline.place` | 120 |
@@ -3448,7 +3462,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `numline.fail` | effects | `numline.fail` | 90 |
 | `target.select` | effects | `target.select` | 528 |
 | `target.combine` | effects | `target.combine` | 184 |
-| `target.solve` | effects | `target.solve` | 138 |
+| `target.solve` | effects | `target.solve` | 600 |
 | `target.operator` | effects | `target.operator` | 486 |
 | `target.undo` | effects | `target.undo` | 528 |
 | `target.reset` | effects | `target.reset` | 528 |
@@ -3571,7 +3585,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `gravity.boardClear` | effects | `gravity.boardClear` | 486 |
 | `gravity.outOfTilts` | effects | `gravity.outOfTilts` | 588 |
 | `gravity.lock` | effects | `gravity.lock` | 201 |
-| `gravity.solve` | effects | `gravity.solve` | 1080 |
+| `gravity.solve` | effects | `gravity.solve` | 1000 |
 | `rings.solve` | effects | `rings.solve` | 1080 |
 | `lightsout.solve` | effects | `lightsout.solve` | 1000 |
 | `bomb.cut` | effects | `bomb.cut` | 486 |
@@ -3780,12 +3794,19 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `balltrack.wrong` | effects | `balltrack.wrong` | 300 |
 | `balltrack.switch` | effects | `balltrack.switch` | 180 |
 | `breaker.start` | effects | `breaker.start` | 475 |
+| `breaker.powerUp` | effects | `breaker.powerUp` | 394 |
+| `breaker.fireballLit` | effects | `breaker.fireballLit` | 480 |
+| `breaker.laser` | effects | `breaker.laser` | 446 |
+| `breaker.multiball` | effects | `breaker.multiball` | 396 |
 | `bubble.waves` | effects | `bubble.waves` | 2249 |
 | `bubble.bomb` | effects | `bubble.bomb` | 662 |
 | `bubble.line` | effects | `bubble.line` | 600 |
 | `bubble.jokerLand` | effects | `bubble.jokerLand` | 680 |
 | `burst.start` | effects | `burst.start` | 475 |
+| `burst.hit` | effects | `burst.hit` | 148 |
+| `burst.powerUp` | effects | `burst.powerUp` | 310 |
 | `burst.freezeCaught` | effects | `burst.freezeCaught` | 487 |
+| `burst.shot` | effects | `burst.shot` | 373 |
 | `swing.starTaken` | effects | `swing.starTaken` | 184 |
 | `swing.dragon` | effects | `swing.dragon` | 604 |
 | `skyline.perfect` | effects | `skyline.perfect` | 483 |
@@ -3818,12 +3839,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `skyline.sliver` | effects | `skyline.sliver` | 675 |
 | `hover.start` | effects | `hover.start` | 475 |
 | `hover.crash` | effects | `hover.crash` | 388 |
+| `hover.gate` | effects | `hover.gate` | 476 |
+| `hover.star` | effects | `hover.star` | 443 |
+| `hover.thrust` | effects | `hover.thrust` | 479 |
 | `hover.scrape` | effects | `hover.scrape` | 197 |
 | `hover.deadCentre` | effects | `hover.deadCentre` | 363 |
 | `hover.shieldShatter` | effects | `hover.shieldShatter` | 438 |
 | `breaker.goldTang` | effects | `breaker.goldTang` | 288 |
 | `breaker.capsuleIcon` | effects | `breaker.capsuleIcon` | 108 |
 | `rally.fwip` | effects | `rally.fwip` | 213 |
+| `rally.edgeSave` | effects | `rally.edgeSave` | 476 |
 | `wavefront.powerChirp` | effects | `wavefront.powerChirp` | 438 |
 | `wavefront.boltZip` | effects | `wavefront.boltZip` | 138 |
 | `burst.fizzle` | effects | `burst.fizzle` | 108 |
@@ -3836,6 +3861,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `snake.rockGraze` | effects | `snake.rockGraze` | 168 |
 | `cross.land` | effects | `cross.land` | 38 |
 | `pinball.ballLocked` | effects | `pinball.ballLocked` | 475 |
+| `pinball.multiballStart` | effects | `pinball.multiballStart` | 1088 |
 | `pinball.multiballEnd` | effects | `pinball.multiballEnd` | 588 |
 | `blockfall.turnRefused` | effects | `blockfall.turnRefused` | 68 |
 | `blockfall.hardDrop` | effects | `blockfall.hardDrop` | 188 |
@@ -3850,6 +3876,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `snake.goldStar` | effects | `snake.goldStar` | 288 |
 | `snake.warp` | effects | `snake.warp` | 438 |
 | `snake.laneWhoosh` | effects | `snake.laneWhoosh` | 475 |
+| `cross.jetPuff` | effects | `cross.jetPuff` | 412 |
 | `burst.lifeIconBreak` | effects | `burst.lifeIconBreak` | 188 |
 | `wavefront.plateOff` | effects | `wavefront.plateOff` | 188 |
 | `cross.lifeLost` | effects | `cross.lifeLost` | 350 |
@@ -3885,6 +3912,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `rally.start` | effects | `rally.start` | 438 |
 | `rally.dead` | effects | `rally.dead` | 475 |
 | `rally.goldHit` | effects | `rally.goldHit` | 120 |
+| `rally.hit` | effects | `rally.hit` | 84 |
 | `rally.lifeLost` | effects | `rally.lifeLost` | 475 |
 | `rally.serve` | effects | `rally.serve` | 228 |
 | `rally.spinShot` | effects | `rally.spinShot` | 472 |
@@ -4074,7 +4102,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `matchup.jackpotBlast` | effects | `matchup.jackpotBlast` | 1200 |
 | `matchup.swap` | effects | `matchup.swap` | 200 |
 | `matchup.invalid` | effects | `matchup.invalid` | 280 |
-| `matchup.hint` | effects | `matchup.hint` | 300 |
+| `matchup.hint` | effects | `matchup.hint` | 800 |
 | `wordfall.longWord` | effects | `wordfall.longWord` | 648 |
 | `wordfall.parReached` | effects | `wordfall.parReached` | 720 |
 | `wordfall.danger` | effects | `wordfall.danger` | 528 |
@@ -4285,6 +4313,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `freecell.reset` | effects | `freecell.reset` | 588 |
 | `mahjong.undo` | effects | `mahjong.undo` | 288 |
 | `mahjong.reset` | effects | `mahjong.reset` | 282 |
+| `pyramid.undo` | effects | `pyramid.undo` | 480 |
 | `pyramid.reset` | effects | `pyramid.reset` | 475 |
 | `tripeaks.flip` | effects | `tripeaks.flip` | 288 |
 | `cards.confirm` | effects | `cards.confirm` | 238 |

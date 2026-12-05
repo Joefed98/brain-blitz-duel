@@ -522,7 +522,7 @@ for (const mineFirst of [true, false]) {
   const slots = Object.values(C.CELEBRATION_SOUND_SLOTS).flat();
   for (const slot of slots) {
     const entry = (SOUND_MANIFEST as Record<string, { channel: string; url: string | null; frequency: number }>)[slot];
-    check(!!entry && entry.channel === "effects" && /^\/sounds\/sfx_[a-z_0-9]+\.mp3$/.test(entry.url ?? "") && entry.frequency === 0, `${slot}: not an effects slot on an sfx_ file (no beep)`);
+    check(!!entry && entry.channel === "effects" && /^\/sounds\/(sfx_[a-z_0-9]+|shared\.celebrate\.[A-Za-z0-9]+)\.mp3$/.test(entry.url ?? "") && entry.frequency === 0, `${slot}: not an effects slot on an sfx_ or shared.celebrate.* file (no beep)`);
   }
   C.resetCelebrationMemory();
   const turns = Array.from({ length: 7 }, () => C.nextCrackleSlot());
