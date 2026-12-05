@@ -14,13 +14,12 @@ import { meterLine } from "@/lib/results/meter";
 import { ArcMeter } from "@/components/results/ArcMeter";
 import { useArcColour } from "@/components/results/useArcColour";
 import { FitText } from "@/components/app/FitText";
-import { lowWordFor } from "@/lib/results/arcColour";
 import { BAND_ARC_SHORT, BAND_ARC_TALL } from "@/lib/results/meter";
 import { SHORT_REVEAL_QUERY } from "@/lib/results/shortReveal";
 import { useRevealSequence } from "@/components/results/useRevealSequence";
+import { TierReel } from "@/components/results/TierReel";
 import { topTier } from "@/lib/results/tiers";
 import { SEQUENCE } from "@/lib/results/timings";
-import { LiveWord } from "@/design/components";
 import { CLAY_FREE_EMPTY_SHOTS, CLAY_REV_BANDS } from "@/lib/arcade/clayShoot";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -355,7 +354,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const countUp = useCountUp(sequence ? null : myScore);
   const seq = useRevealSequence(sequence, myScore, "arcade");
   const shownScore = seq.plan ? (seq.value ?? 0) : countUp;
-  // The tier word's slot is kept from the first frame when the sequence will land a word, so nothing moves under it.
+  // Marks the reel when the sequence will land a tier word (data-reveal-tier, for the checks).
   const seqTier = seq.plan ? topTier(myScore) : null;
   const celebration = useCelebration(puzzle, myAnswer, myScore, myReveal, personalBest, round);
   // The meter's best mark: practice's best; in a room, this device's room best for the game (only when above the score).
@@ -462,7 +461,6 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // The headline: the tier the sequence has landed (its slot kept from the first frame), or with no sequence the
   // score's tier; under 150 "Warming up" / "Nearly there" (tiers.ts's words).
   const settledTier = topTier(myScore);
-  const lowWord = myScore !== null && !settledTier ? lowWordFor(myScore) : null;
   const arcLine = meterLine(practice ? "practice" : "room", myScore, meterBest);
   // The score band (the template's second slot; answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the
   // score's colour round the big number on the left; the headline, the celebration's line, the "off" chip, practice's
@@ -491,18 +489,19 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
             <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
           </ArcMeter>
           <div data-reveal-band-side="" className="reveal-band-side">
-            {seqTier ? (
-              <div data-reveal-tier="" className="reveal-tier-slot reveal-band-word reveal-band-tier">
-                {seq.tier ? <LiveWord key={seq.tier.tier.word} text={seq.tier.tier.word} strength={seq.tier.tier.strength} crackle={seq.tier.tier.crackle} seed={myScore ?? 1} /> : null}
-              </div>
-            ) : settledTier ? (
-              <FitText as="p" min={10} data-reveal-word="tier" className="reveal-band-word reveal-band-tier">
-                {settledTier.word}
-              </FitText>
-            ) : lowWord ? (
-              <FitText as="p" min={10} data-reveal-word="low" className="reveal-band-word">
-                {lowWord}
-              </FitText>
+            {/* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): it rolls up a word each time the charging
+                arc crosses a mark (the sequence's own value and holds), stops on the player's word as the count lands, then
+                pulses softly in its arc colour; with no sequence (reduced motion, Battery saver, automation) it is still. */}
+            {myScore !== null ? (
+              <TierReel
+                score={myScore}
+                value={seq.value}
+                rolling={!!seq.plan && !seq.landed}
+                pulse={!!seq.plan && seq.landed}
+                data-reveal-word={settledTier ? "tier" : "low"}
+                data-reveal-tier={seqTier ? "" : undefined}
+                className={`reveal-band-word${settledTier ? " reveal-band-tier" : ""}`}
+              />
             ) : null}
             {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
             {arcLine ? (

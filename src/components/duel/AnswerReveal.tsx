@@ -64,10 +64,11 @@ import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
 import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
 import { FitText } from "@/components/app/FitText";
-import { arcColourAt, lowWordFor } from "@/lib/results/arcColour";
+import { arcColourAt } from "@/lib/results/arcColour";
 import { bandArcFor, bandBudget, bandStepDown, type BandMode } from "@/lib/results/bandFit";
 import { BAND_ARC_COMPACT } from "@/lib/results/meter";
 import { topTier } from "@/lib/results/tiers";
+import { TierReel } from "@/components/results/TierReel";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
@@ -953,6 +954,11 @@ function LiveAnswerReveal({
   const revealRoot = useRef<HTMLDivElement>(null);
   useRoomArrival(roomArrived, () => revealRoot.current?.querySelector("[data-race-lanes-view]"));
   const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
+  // The band's word pulses once the beat that rolled it has handed over (reel.ts); never without a beat.
+  const [bandPulse, setBandPulse] = useState(false);
+  useEffect(() => {
+    if (beat === "settle") setBandPulse(true);
+  }, [beat]);
   const [arcadeSequence, setArcadeSequence] = useState(false);
   const dialRef = useRef<HTMLElement | null>(null);
   // Decided before the first paint the score lands in, so the settled screen never flashes first. Rooms play it only
@@ -1169,9 +1175,9 @@ function LiveAnswerReveal({
         </ArcMeter>
         <div data-reveal-band-side="" className="reveal-band-side">
           {myScore !== null ? (
-            <FitText as="p" min={10} data-reveal-word={topTier(myScore) ? "tier" : "low"} className={`reveal-band-word${topTier(myScore) ? " reveal-band-tier" : ""}`}>
-              {topTier(myScore)?.word ?? lowWordFor(myScore)}
-            </FitText>
+            /* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): the opening beat's overlay rolls it with the
+               count; here it stands landed and, once a beat has played, pulses softly in its arc colour, then rests. */
+            <TierReel score={myScore} rolling={false} pulse={bandPulse} sound={false} data-reveal-word={topTier(myScore) ? "tier" : "low"} className={`reveal-band-word${topTier(myScore) ? " reveal-band-tier" : ""}`} />
           ) : null}
           <div data-verdict-row="" className="reveal-band-verdict">
             {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} small /> : null}
