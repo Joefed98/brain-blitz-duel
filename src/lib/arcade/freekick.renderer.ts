@@ -1883,7 +1883,7 @@ function noteCross(state: FreekickState): void {
   if (f && f.out !== 0 && (f.crossX !== 0 || f.crossY !== 0) && !row[state.k]) row[state.k] = { x: f.crossX / M, y: f.crossY / M, goal: f.out === FK_OUT_GOAL };
 }
 
-/** The run's end: the ten kicks as dots on the goal frame (gold goals, red misses), with the tally. */
+/** The run's end: the ten kicks as dots on the goal frame (gold goals, red misses). */
 function paintKickDots(ctx: Ctx, cam: FkCamera, state: FreekickState): void {
   const row = crosses.get(`${state.seed}:${state.level ?? ""}`) ?? [];
   ctx.save();
@@ -1899,14 +1899,6 @@ function paintKickDots(ctx: Ctx, cam: FkCamera, state: FreekickState): void {
     ctx.stroke();
     ctx.fill();
   }
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `900 30px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = "rgba(4,6,12,0.85)";
-  const t = `${state.goals} OF ${FREEKICK_KICKS} SCORED`;
-  ctx.strokeText(t, W / 2, 132);
-  ctx.fillStyle = GOLD;
-  ctx.fillText(t, W / 2, 132);
+  // The tally itself is the scoreboard's now (stage 12 F6, drawFreekickFinish), so it is never said twice.
   ctx.restore();
 }
