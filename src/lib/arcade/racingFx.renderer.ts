@@ -244,9 +244,10 @@ export function observeRacingFx(
   };
 }
 
-/** The stage's submit hold after a finished race, so the flag and the count-up play before the reveal. */
+/** The stage's submit hold after the race, so the flag and the plaque (or the buzzer's plaque) play before the reveal. */
 export function racingFinishHoldMs(s: RacingState): number {
-  return s.finishTick > 0 ? RACING_FINISH_HOLD_MS : finishPlaqueHoldMs("racing");
+  // Stage 12 F6 (5 Dec 2026): a race the buzzer ended holds for its plaque too; a race still running holds nothing.
+  return s.finishTick > 0 ? RACING_FINISH_HOLD_MS : racingShowsTimeUp(s) ? finishPlaqueHoldMs("racing") : 0;
 }
 
 /* ============================== Painters ============================== */
