@@ -73,7 +73,7 @@ def main():
             sheet = Image.new("RGB", (lw + 2 * (tw + 8) + 8, 50 + len(rows) * (th + 8)), BG)
             draw = ImageDraw.Draw(sheet)
             kind = "strong" if mode == "bot" else "poor"
-            draw.text((8, 14), f"Retro finishes (F4), {label}, {kind} runs: the finish, then the reveal", fill=(245, 245, 247), font=font(18))
+            draw.text((8, 14), f"F4 Retro, {label}, {kind} runs", fill=(245, 245, 247), font=font(18))
             for i, (game, m, what) in enumerate(rows):
                 e = report[game][m]
                 y = 50 + i * (th + 8)
