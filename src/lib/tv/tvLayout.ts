@@ -63,16 +63,32 @@ export const TV_BOARD_W = TV_STAGE_W - 2 * TV_PAD_X;
 export const TV_BOARD_H = TV_STAGE_H - TV_HEAD_H - TV_PAD_TOP - TV_PAD_BOTTOM;
 
 /** How a board of `count` players is laid out: one tall column up to eight, else two, scaled to fill without scrolling. */
-export function tvBoardLayout(count: number, kind: TvBoardKind): TvBoardLayout {
+export function tvBoardLayout(count: number, kind: TvBoardKind, boardW: number = TV_BOARD_W): TvBoardLayout {
   const n = Math.max(1, Math.min(16, Math.floor(count) || 1));
   const cols: 1 | 2 = n <= TV_ONE_COL_UPTO ? 1 : 2;
   const rows = Math.ceil(n / cols);
-  const colW = cols === 1 ? Math.min(TV_BOARD_W, TV_ONE_COL_MAX_W) : (TV_BOARD_W - TV_COL_GAP) / 2;
+  const colW = cols === 1 ? Math.min(boardW, TV_ONE_COL_MAX_W) : (boardW - TV_COL_GAP) / 2;
   const nativeH = rows * TV_ROW_H + (rows - 1) * TV_ROW_GAP;
   const minRowW = TV_BAND_MIN_W + TV_ROW_EXTRAS[kind];
   const scale = Math.min(TV_MAX_SCALE, TV_BOARD_H / nativeH, colW / minRowW);
   return { cols, rows, scale, colW, nativeColW: colW / scale, height: nativeH * scale };
 }
+
+/** The lobby's QR panel beside the board (5 Dec 2026): the code's side and the panel's width with its gap, stage px. */
+export const TV_QR_PX = 420;
+export const TV_QR_PANEL_W = TV_QR_PX + 72;
+/** The lobby's board: the stage's board less the QR panel. */
+export const TV_LOBBY_BOARD_W = TV_BOARD_W - TV_QR_PANEL_W;
+
+/**
+ * The round's results with the round winner's replay beside them (5 Dec 2026): the replay panel's width and its moment
+ * area's height, stage px, and the board's width beside it. Up to TV_REPLAY_UPTO players (one column of scores); a bigger
+ * room's scores need the whole board.
+ */
+export const TV_REPLAY_W = 780;
+export const TV_REPLAY_PX = 640;
+export const TV_REPLAY_UPTO = 8;
+export const TV_SCORES_BESIDE_REPLAY_W = TV_BOARD_W - TV_REPLAY_W - TV_COL_GAP;
 
 /** The band name's size on the stage at a board's scale, px (before any shrinking a long name needs). */
 export function tvNamePx(layout: Pick<TvBoardLayout, "scale">): number {
@@ -80,18 +96,20 @@ export function tvNamePx(layout: Pick<TvBoardLayout, "scale">): number {
 }
 
 /**
- * The podium's scale: its native box (1st's mini card at TV_PODIUM_CARD_H, 2nd's and 3rd's at TV_PODIUM_SIDE_H, each over
- * its block, TV_PODIUM_GAP apart) fitted to the board.
+ * The podium (Joe, 5 Dec 2026: the winner's full card, large and centred, the others' cards round it at a TV's size):
+ * the winner as stage 6's full card TV_WINNER_CARD_W wide, 2nd and 3rd as mini cards TV_PODIUM_SIDE_H tall either side,
+ * TV_PODIUM_GAP apart, each over a plinth with its medal and total. Laid out on the stage at its own size (scale 1).
  */
-export const TV_PODIUM_CARD_H = 150;
-export const TV_PODIUM_SIDE_H = 110;
-export const TV_PODIUM_GAP = 20;
-export const TV_PODIUM_NATIVE_W = miniWidthFor(TV_PODIUM_CARD_H) + 2 * miniWidthFor(TV_PODIUM_SIDE_H) + 2 * TV_PODIUM_GAP;
-/** The podium blocks' heights by place, px before scaling (they fill the stage's height under the cards). */
-export const TV_PODIUM_BLOCK_H: Record<1 | 2 | 3, number> = { 1: 230, 2: 176, 3: 136 };
-/** The tallest place: 1st's card, the gap, its block and the floor. */
-export const TV_PODIUM_NATIVE_H = TV_PODIUM_CARD_H + 12 + TV_PODIUM_BLOCK_H[1] + 8;
-export const TV_PODIUM_SCALE = Math.min(TV_BOARD_W / TV_PODIUM_NATIVE_W, TV_BOARD_H / TV_PODIUM_NATIVE_H);
+export const TV_WINNER_CARD_W = 400;
+export const TV_WINNER_CARD_H = Math.round((TV_WINNER_CARD_W * 480) / 320);
+export const TV_PODIUM_SIDE_H = 180;
+export const TV_PODIUM_GAP = 96;
+export const TV_PODIUM_NATIVE_W = TV_WINNER_CARD_W + 2 * miniWidthFor(TV_PODIUM_SIDE_H) + 2 * TV_PODIUM_GAP;
+/** The plinths' heights under the cards: the medal and the total, px. */
+export const TV_PODIUM_BLOCK_H: Record<1 | 2 | 3, number> = { 1: 210, 2: 132, 3: 132 };
+/** The tallest place: the winner's card, the gap, its plinth. */
+export const TV_PODIUM_NATIVE_H = TV_WINNER_CARD_H + 20 + TV_PODIUM_BLOCK_H[1];
+export const TV_PODIUM_SCALE = Math.min(1, TV_BOARD_W / TV_PODIUM_NATIVE_W, TV_BOARD_H / TV_PODIUM_NATIVE_H);
 
 /** The whole stage's scale in a window of `w` × `h` CSS px (the same picture on any screen). */
 export function tvStageScale(w: number, h: number): number {

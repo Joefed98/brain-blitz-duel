@@ -109,6 +109,20 @@
 .jz-card-slot-card {
   position: relative;
 }
+/* The full card's landing (the room TV's winner): the card fades and settles onto its blank. */
+.jz-card-slot-card[data-full-landing] {
+  animation: jz-show-full-land 520ms var(--jz-ease) both;
+}
+@keyframes jz-show-full-land {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 /* ------------------------------------------------------------------ reduced motion: fades in place */
 @media (prefers-reduced-motion: reduce) {

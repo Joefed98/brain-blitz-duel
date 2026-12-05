@@ -9,7 +9,7 @@
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
 
 import { buildTvView } from "../../src/lib/tv/tv.server";
@@ -48,12 +48,23 @@ const TYPES = ["breaker", "hover", "rally", "tilt", "snake", "orbit"];
 const SCORES = [
   [104, 131, 92, 140, 77, 118],
   [120, 88, 133, 97, 141, 102],
-  [76, 142, 118, 101, 95, 130],
+  [76, 183, 118, 101, 95, 130],
   [139, 95, 87, 126, 110, 99],
   [111, 123, 140, 90, 128, 84],
   [128, 117, 136, 99, 105, 121],
 ];
 const iso = (ms: number) => new Date(ms).toISOString();
+/** Round 3's winner (Ali, slot 2, 183) for the results' replay: a stored rally run at today's revision that scores 183. */
+const RALLY = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: { type: string; puzzle: { rallyRev?: number }; answer: string; score: number | string }[] }).runs.find(
+  (r) => r.type === "rally" && r.puzzle.rallyRev === 14 && Number(r.score) === 183,
+)!;
+const REPLAY = {
+  round: 3,
+  puzzle: RALLY.puzzle,
+  winner: { slot: 2, name: "Ali", score: 183, isCorrect: true, answer: RALLY.answer, extra: null, reactionAvgMs: null, msRemaining: 0 },
+  runnerUp: 130,
+  answered: 6,
+};
 
 interface Spec {
   status: string;
@@ -97,6 +108,7 @@ const MOMENTS: { name: string; spec: Spec; show: string }[] = [
   { name: "round 3 live", show: "live", spec: { status: "in_progress", phase: "puzzle", round: 3, finished: (p) => (p === 2 || p === 5 ? 3 : 2), at: 41_000 } },
   { name: "round 3 time's up", show: "reveal", spec: { status: "in_progress", phase: "reveal", round: 3, at: 1500 } },
   { name: "round 3 scores", show: "round", spec: { status: "in_progress", phase: "result", round: 3, at: 2600 } },
+  { name: "round 3 scores, the winner’s replay", show: "round", spec: { status: "in_progress", phase: "result", round: 3, at: 4200 } },
   { name: "standings after round 3", show: "standings", spec: { status: "in_progress", phase: "standings", round: 3, at: 2600 } },
   { name: "final round title", show: "title", spec: { status: "in_progress", phase: "round_title", round: 6, finished: () => 5, at: 1400 } },
   { name: "final round scores are in", show: "held", spec: { status: "in_progress", phase: "result", round: 6, at: 1500 } },
@@ -113,6 +125,40 @@ async function openTv(page: Page, origin: string): Promise<void> {
     w["__harnessTv"] = v;
   }, view({ status: "waiting", phase: "starting", round: 0, finished: () => 0, at: 0 }, Date.now()) as never);
   await page.addInitScript((c) => ((window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards = c), CARDS as never);
+  await page.addInitScript((r) => ((window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay = r), REPLAY as never);
+  // The room's live channel stood in: every seat sends its live run score each 400 ms, as the race feed does (the TV
+  // shows only the players still playing). Never in a production build (checkOverride).
+  await page.addInitScript(() => {
+    const base = [38, 52, 61, 47, 29, 55, 44, 33, 58, 40, 36, 50, 31, 42, 48, 27];
+    const rate = [1.6, 2.1, 1.2, 1.9, 2.4, 1.4, 1.8, 2.0, 1.1, 1.7, 1.5, 1.3, 2.2, 1.6, 1.0, 1.9];
+    (window as unknown as Record<string, unknown>)["__DUELZ_LIVE_OPENER__"] = {
+      open(topic: string) {
+        let cb: ((m: { payload?: unknown }) => void) | null = null;
+        let timer = 0;
+        const from = Date.now();
+        const ch = {
+          on(_t: string, _f: unknown, fn: (m: { payload?: unknown }) => void) {
+            cb = fn;
+            return ch;
+          },
+          subscribe(done?: (s: string) => void) {
+            done?.("SUBSCRIBED");
+            if (!topic.startsWith("room-live-")) return;
+            timer = window.setInterval(() => {
+              const s = (Date.now() - from) / 1000 + 40;
+              for (let k = 1; k <= 16; k++) cb?.({ payload: { k: String(k), t: Date.now(), sc: Math.min(200, Math.round(base[k - 1]! + s * rate[k - 1]!)) } });
+            }, 400);
+          },
+          send: async () => "ok",
+          stop: () => window.clearInterval(timer),
+        };
+        return ch;
+      },
+      close(ch: { stop(): void }) {
+        ch.stop();
+      },
+    };
+  });
   await page.goto(`${origin}/safe-area.html?mode=tv`, { timeout: 180_000 });
   await page.waitForSelector("[data-tv-screen]", { timeout: 60_000 });
 }
@@ -213,7 +259,7 @@ try {
     await show(page, { status: "in_progress", phase: "reveal", round: 3, at: 0 }, "reveal", 0);
     await page.waitForTimeout(2200);
     await show(page, { status: "in_progress", phase: "result", round: 3, at: 0 }, "round", 0);
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(8000);
     await show(page, { status: "in_progress", phase: "standings", round: 3, at: 0 }, "standings", 0);
     await page.waitForTimeout(4500);
     await cdp.send("Page.stopScreencast");

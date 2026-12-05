@@ -1993,6 +1993,7 @@ export type Database = {
           duel_id: string
           last_seen_at: string | null
           sound_on: boolean
+          watcher_user_id: string | null
         }
         Insert: {
           code: string
@@ -2001,6 +2002,7 @@ export type Database = {
           duel_id: string
           last_seen_at?: string | null
           sound_on?: boolean
+          watcher_user_id?: string | null
         }
         Update: {
           code?: string
@@ -2009,6 +2011,7 @@ export type Database = {
           duel_id?: string
           last_seen_at?: string | null
           sound_on?: boolean
+          watcher_user_id?: string | null
         }
         Relationships: [
           {

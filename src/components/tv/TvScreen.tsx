@@ -21,9 +21,9 @@ import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib
 import {
   TV_COL_GAP,
   TV_PODIUM_BLOCK_H,
-  TV_PODIUM_CARD_H,
   TV_PODIUM_GAP,
   TV_PODIUM_SIDE_H,
+  TV_WINNER_CARD_W,
   TV_PODIUM_NATIVE_H,
   TV_PODIUM_NATIVE_W,
   TV_PODIUM_SCALE,
@@ -32,13 +32,24 @@ import {
   TV_STAGE_H,
   TV_STAGE_W,
   TV_COUNT_MS,
+  TV_REPLAY_PX,
+  TV_REPLAY_UPTO,
+  TV_SCORES_BESIDE_REPLAY_W,
+  TV_LOBBY_BOARD_W,
+  TV_QR_PX,
   tvBoardLayout,
   tvPodiumLandMs,
   tvStageScale,
   type TvBoardKind,
 } from "@/lib/tv/tvLayout";
 
+import { TvJoinQr } from "./TvJoinQr";
 import { useTvSound } from "./useTvSound";
+import { useTvLive } from "./useTvLive";
+import { RoundHighlightView } from "@/components/replay/RoundHighlight";
+import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
+import type { ReplayRound } from "@/lib/replay/replay.server";
+import { NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import "./tv.css";
 
 /**
@@ -64,6 +75,7 @@ export function TvScreen({
   soundOn = false,
   onSoundOn,
   clock,
+  loadReplay,
 }: {
   view: TvView;
   nowMs: number;
@@ -74,6 +86,8 @@ export function TvScreen({
   onSoundOn?: () => void;
   /** The room's clock, ms (the route's); nowMs when absent. */
   clock?: () => number;
+  /** The round winner's replay for the results moment (tvReplayFn); absent: no replay (a check's still). */
+  loadReplay?: (round: number) => Promise<ReplayRound | null>;
 }) {
   const looks = useMemo(
     () => resolvePlayerLooks(view.players.map((p) => ({ player_slot: p.slot, colour: p.colour, icon: p.icon }))),
@@ -94,7 +108,8 @@ export function TvScreen({
   };
   const layers = useLayers(key, view);
   const sound = onSoundOn ? <SoundButton onSoundOn={onSoundOn} /> : null;
-  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks });
+  const liveScores = useTvLive(view);
+  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores });
   return (
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
       {layers.map((l) => (
@@ -287,6 +302,9 @@ interface DrawProps {
   now: () => number;
   player: (slot: number, name: string) => CardPlayer;
   looks: Map<number, PlayerLook>;
+  loadReplay?: ((round: number) => Promise<ReplayRound | null>) | undefined;
+  /** Live scores of the players still playing (useTvLive), only where the room's race strip shows them. */
+  liveScores: Record<number, number>;
 }
 
 /** Moments drawn over the whole window, as the room's own: Prepare to Duel (stage 8) and the round title's effects. */
@@ -303,7 +321,7 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
     if (seats.length < 2) return null;
     return (
       <div className="tv-show-full" data-tv-full="prepare" data-seats={seats.length}>
-        <ShowPrepare startedAt={started} seats={seats} roomCode={view.roomCode} rounds={view.roundCount} picks={view.picks} firstGame={undefined} />
+        <ShowPrepare startedAt={started} seats={seats} roomCode={view.roomCode} rounds={view.roundCount} picks={view.picks} firstGame={undefined} tv />
       </div>
     );
   }
@@ -318,24 +336,27 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
 
 /* ------------------------------------------------------------------ the stage's moments */
 
-function Moment({ view, moment, nowMs, now, player, landAt }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
+function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
   if (moment === "lobby")
     return (
-      <section data-tv-moment="lobby" className="tv-moment">
-        <Board kind="lobby" count={view.players.length}>
-          {view.players.map((p) => (
-            <li key={p.slot} data-tv-player={p.slot} className="tv-row">
-              <Plate player={player(p.slot, p.name)} />
-            </li>
-          ))}
-        </Board>
+      <section data-tv-moment="lobby" className="tv-moment tv-lobby">
+        <div className="tv-lobby-board">
+          <Board kind="lobby" count={view.players.length} width={TV_LOBBY_BOARD_W}>
+            {view.players.map((p) => (
+              <li key={p.slot} data-tv-player={p.slot} className="tv-row">
+                <Plate player={player(p.slot, p.name)} />
+              </li>
+            ))}
+          </Board>
+        </div>
+        <TvJoinQr roomCode={view.roomCode} size={TV_QR_PX} />
       </section>
     );
   if (moment === "prepare") return <section data-tv-moment="prepare" className="tv-moment" aria-label="Prepare to Duel" />;
   if (moment === "title") return <RoundTitleMoment view={view} />;
   if (moment === "intro") return <IntroMoment view={view} />;
   if (moment === "podium" || moment === "winner") return <Podium view={view} player={player} landAt={landAt} now={now} />;
-  if (moment === "round") return <RoundScores view={view} nowMs={nowMs} player={player} />;
+  if (moment === "round") return <RoundScores view={view} now={now} player={player} loadReplay={loadReplay} />;
   if (moment === "standings") return <StandingsMoment view={view} player={player} />;
   const ticks = moment === "held" || view.phase === "puzzle" || view.phase === "reveal";
   return (
@@ -344,7 +365,13 @@ function Moment({ view, moment, nowMs, now, player, landAt }: DrawProps & { land
         {view.players.map((p) => (
           <li key={p.slot} data-tv-player={p.slot} data-finished={ticks && p.finished ? "" : undefined} data-waiting={ticks && !p.finished ? "" : undefined} className="tv-row">
             <Plate player={player(p.slot, p.name)} />
-            <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "Time’s up" : "Playing"}</span>
+            {moment === "live" && !p.finished && liveScores[p.slot] !== undefined ? (
+              <span className="tv-tick tv-live-score" data-tv-live={p.slot}>
+                <span className="tv-live-tag">LIVE</span> {liveScores[p.slot]}
+              </span>
+            ) : (
+              <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "Time’s up" : "Playing"}</span>
+            )}
           </li>
         ))}
       </Board>
@@ -428,12 +455,35 @@ function CountUp({ from, to, delayMs = 0 }: { from: number; to: number; delayMs?
   return <span ref={ref}>{to}</span>;
 }
 
-/** A round's scores, best first: each on a 0–200 rail filling behind its row as the numbers count up. */
-function RoundScores({ view, player }: { view: TvView; nowMs: number; player: (slot: number, name: string) => CardPlayer }) {
+/** The round winner's replay, asked for once a round as its results open (never earlier: the server's rule too). */
+function useRoundReplay(view: TvView, loadReplay: DrawProps["loadReplay"]): ReplayRound | null {
+  const [replay, setReplay] = useState<{ round: number; data: ReplayRound } | null>(null);
+  const want = !!loadReplay && !!view.roundScores && view.players.length <= TV_REPLAY_UPTO ? view.round : 0;
+  useEffect(() => {
+    if (!want || !loadReplay) return;
+    let live = true;
+    void loadReplay(want)
+      .then((data) => live && data && setReplay({ round: want, data }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+  return replay && replay.round === want && replay.data.winner ? replay.data : null;
+}
+
+/**
+ * A round's scores, best first: each on a 0–200 rail filling behind its row as the numbers count up; beside them, in a
+ * room of up to TV_REPLAY_UPTO, the round winner's replay (the results screen's own highlight, once the round has closed
+ * for everyone).
+ */
+function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () => number; player: (slot: number, name: string) => CardPlayer; loadReplay: DrawProps["loadReplay"] }) {
   const scores = view.roundScores ?? [];
+  const replay = useRoundReplay(view, loadReplay);
+  const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
   return (
-    <section data-tv-moment="round" className="tv-moment">
-      <Board kind="scores" count={scores.length}>
+    <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
+      <Board kind="scores" count={scores.length} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
         {scores.map((r, i) => (
           <li
             key={r.slot}
@@ -450,6 +500,18 @@ function RoundScores({ view, player }: { view: TvView; nowMs: number; player: (s
           </li>
         ))}
       </Board>
+      {replay ? (
+        <aside className="tv-replay" data-tv-replay={replay.winner?.slot}>
+          <p className="tv-replay-head">
+            Replay · <b>{replay.winner?.name}</b>
+          </p>
+          <div className="tv-replay-panel" data-skin-off="">
+            <ReplayBoundary>
+              <RoundHighlightView round={replay} players={scores.length} broadcast px={TV_REPLAY_PX} {...(msLeft !== undefined ? { msLeft } : {})} />
+            </ReplayBoundary>
+          </div>
+        </aside>
+      ) : null}
     </section>
   );
 }
@@ -505,8 +567,8 @@ function Plate({ player }: { player: CardPlayer }) {
 }
 
 /** A board: rows laid out at the band's own size and scaled up as far as the stage allows (tvBoardLayout). */
-function Board({ kind, count, children }: { kind: TvBoardKind; count: number; children: ReactNode }) {
-  const layout = tvBoardLayout(count, kind);
+function Board({ kind, count, width, children }: { kind: TvBoardKind; count: number; width?: number; children: ReactNode }) {
+  const layout = tvBoardLayout(count, kind, width);
   const outerW = layout.cols * layout.colW + (layout.cols - 1) * TV_COL_GAP;
   const style = {
     width: outerW / layout.scale,
@@ -550,34 +612,42 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
     return () => timers.forEach(clearTimeout);
   }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
   const top = view.standings.slice(0, 3);
-  // Blocks drawn 2nd, 1st, 3rd from the left; places land 3rd first (landed counts how many have).
+  // Drawn 2nd, 1st, 3rd from the left; places land 3rd first (landed counts how many have).
   const order = [top[1], top[0], top[2]].filter(Boolean);
   return (
     <section data-tv-moment="podium" className="tv-moment">
       <div className="tv-podium-box" style={{ width: TV_PODIUM_NATIVE_W * TV_PODIUM_SCALE, height: TV_PODIUM_NATIVE_H * TV_PODIUM_SCALE }}>
         <ol className="tv-podium" style={{ width: TV_PODIUM_NATIVE_W, height: TV_PODIUM_NATIVE_H, gap: TV_PODIUM_GAP, transform: `scale(${TV_PODIUM_SCALE})` }}>
           {order.map((s) => {
-            const shown = landed >= 4 - Math.min(s!.position, 3);
+            const place = Math.min(s!.position, 3) as 1 | 2 | 3;
+            const shown = landed >= 4 - place;
+            const winner = s === top[0];
             return (
-              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} className="tv-podium-place">
+              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} data-winner={winner ? "" : undefined} className="tv-podium-place">
                 <CardSlot
                   player={player(s!.slot, s!.name)}
-                  height={s!.position === 1 ? TV_PODIUM_CARD_H : TV_PODIUM_SIDE_H}
+                  {...(winner ? { full: TV_WINNER_CARD_W } : { height: TV_PODIUM_SIDE_H })}
                   arrive={still ? "none" : "drop"}
                   blank={!shown}
                   nameDrop={shown && !still}
                   play={!still}
-                  label={`${["First", "Second", "Third"][Math.min(s!.position, 3) - 1]} place, name to come`}
+                  label={`${["First", "Second", "Third"][place - 1]} place, name to come`}
                 />
-                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[Math.min(s!.position, 3) as 1 | 2 | 3] }}>
+                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place] }}>
                   <Medal place={s!.position} size="l" />
+                  {/* The winner's name in the room's size (the full card's own name line is a phone's), once it lands. */}
+                  {winner && shown ? (
+                    <span className="tv-podium-name" data-tv-winner-name="">
+                      {s!.name}
+                    </span>
+                  ) : null}
                   <span className="tv-podium-total">{s!.total}</span>
                 </div>
               </li>
             );
           })}
         </ol>
-        <GoldRule className="tv-podium-rule" play={!still} delayMs={300} style={{ left: "4%", width: "92%" }} />
+        <GoldRule className="tv-podium-rule" play={!still} delayMs={300} style={{ left: "2%", width: "96%" }} />
       </div>
     </section>
   );

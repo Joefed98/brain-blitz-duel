@@ -25,9 +25,15 @@ export function tvSounding(row: { last_seen_at?: string | null; sound_on?: boole
   return Number.isFinite(seen) && nowMs - seen <= TV_ATTACHED_MS && seen - nowMs <= TV_ATTACHED_MS;
 }
 
-/** Whether a poll should be written down: the first, a sound change, or the last note older than TV_SEEN_EVERY_MS. */
-export function tvSeenDue(row: { last_seen_at?: string | null; sound_on?: boolean | null }, sound: boolean, nowMs: number): boolean {
+/** Whether a poll should be written down: the first, a sound change, a new watching device, or the last note older than TV_SEEN_EVERY_MS. */
+export function tvSeenDue(
+  row: { last_seen_at?: string | null; sound_on?: boolean | null; watcher_user_id?: string | null },
+  sound: boolean,
+  nowMs: number,
+  watcher?: string,
+): boolean {
   if ((row.sound_on === true) !== sound) return true;
+  if (watcher && row.watcher_user_id !== watcher) return true;
   const seen = row.last_seen_at ? Date.parse(row.last_seen_at) : Number.NaN;
   return !Number.isFinite(seen) || nowMs - seen >= TV_SEEN_EVERY_MS;
 }

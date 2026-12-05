@@ -118,7 +118,11 @@ function TvPage() {
     void import("@/lib/tv/tv.functions").then(({ tvViewFn }) => tvViewFn({ data: { code, sound: true } })).catch(() => undefined);
   }, [code, soundOn]);
 
-  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} />;
+  // The round winner's replay at the round's results (the server refuses it earlier).
+  const loadReplay = (round: number) =>
+    import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
+
+  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {
