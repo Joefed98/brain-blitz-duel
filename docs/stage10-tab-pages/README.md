@@ -53,7 +53,18 @@
   - New: migration `20261205120000_brain_profile.sql`, `brainMediansFn`, the Worker task `you:brain-profile` on rated
     play's hourly trigger, and brain-profile-check on shard `e` (as the plan placed it).
   - Four decisions are for Joe in the PR. It needs the full suite after approval.
-- **Next:** Joe reviews 10.6. 10.7 onwards one at a time, each after Joe's review.
+- **Also done (5 Dec 2026):** PR 10.7 (Home: the rival line), draft https://github.com/Joefed98/brain-blitz-duel/pull/643,
+  stacked on #628. The nudge shows the friend's score (head 2fa2fa3e8). For the next full-suite batch.
+- **5 Dec 2026 (evening, Joe out; carried on without review):**
+  - PR 10.8 (the Shop, bulked out), draft https://github.com/Joefed98/brain-blitz-duel/pull/657, stacked on #643.
+    - All 44 items on sale are on shelves and buyable any day (question 21).
+    - Try-on is on your own card. The podium tab waits for stage 8 PR 3.
+    - Two check lines are held for Joe (shop-check, shop-pages-check). Full suite.
+  - PR 10.9 (the game page as a poster), draft https://github.com/Joefed98/brain-blitz-duel/pull/662, from main, quick
+    side.
+    - Posters from the stage 12 rig at 1,040 px. They stay out of the offline download, and the tile is the fallback.
+    - Two practice-bests-check lines are held for Joe.
+- **Next:** Joe reviews 10.7 to 10.9; then 10.10 (docs).
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
