@@ -246,7 +246,28 @@ export const BALANCE_CSS = `
 @keyframes bal-nudge { 0%, 100% { translate: 0 0; } 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
 [data-polish="balance"] .bal-failing { filter: grayscale(1) brightness(.7); transition: filter 200ms; animation: nov-stage-leave 420ms cubic-bezier(.5,0,.75,0) 380ms both; }
 [data-polish="balance"] .bal-solving .bal-beam-rect { filter: none; }
+/* The solve, made to show (Joe, 5 Dec 2026; display only, all inside the game's own moment, before the beat): the post
+   and the "28 | 28" reading flash solid gold on a dark edge, and the hung weights pulse gold one after another. */
+[data-polish="balance"] .bal-post-flash { opacity: 0; animation: bal-gold-flash 900ms linear forwards; }
+[data-polish="balance"] .bal-solving .bal-torque { animation: bal-torque-gold 900ms linear forwards; }
+[data-polish="balance"] .bal-solving [style*="--bal-turn"] .bal-bell {
+  animation: bal-bell-gold 320ms ease-out calc(140ms + min(var(--bal-turn, 0), 6) * 70ms) both; }
+@keyframes bal-gold-flash { 0%, 30%, 62% { opacity: 0.95; } 15%, 46% { opacity: 0.3; } 85% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes bal-torque-gold {
+  0%, 30%, 62%, 85% { background: var(--jz-gold); color: var(--jz-ink-gold); border-color: var(--jz-ink-gold); transform: scale(1.12); }
+  15%, 46% { background: var(--jz-surface-2); color: var(--jz-white); transform: scale(1); }
+  100% { transform: scale(1); }
+}
+@keyframes bal-bell-gold {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); filter: drop-shadow(0 0 2px var(--jz-ink-gold)) drop-shadow(0 0 8px var(--jz-gold)) brightness(1.25) sepia(0.6) saturate(1.8); }
+  100% { transform: scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-polish="balance"] .bal-rack[data-nudge], [data-polish="balance"] .bal-failing { animation: none; }
+  /* Reduced motion: the post and the reading hold gold, still, while the solve shows; the weights don't move. */
+  [data-polish="balance"] .bal-post-flash { animation: none; opacity: 0.95; }
+  [data-polish="balance"] .bal-solving .bal-torque { animation: none; background: var(--jz-gold); color: var(--jz-ink-gold); border-color: var(--jz-ink-gold); }
+  [data-polish="balance"] .bal-solving [style*="--bal-turn"] .bal-bell { animation: none; }
 }
 `;

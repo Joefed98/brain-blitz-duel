@@ -192,6 +192,9 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       <ellipse cx={cx} cy={H - 1.5} rx={baseW + 8} ry={big ? 4 : 2.5} fill="#000" opacity="0.4"/>
       {/* The Number overhaul's rendered pieces (public/number/balance): the iron column, the brass foot on its plinth. */}
       <image href={numberArt("balance", "column")} x={cx - standW - 3} y={top - 2} width={standW * 2 + 6} height={H - baseH - top + 4} preserveAspectRatio="none"/>
+      {/* The solve, made to show (Joe, 5 Dec 2026; display only): the post flashes solid gold on a dark edge. */}
+      {showControls && solving ? <rect className="bal-post-flash" x={cx - standW - 1} y={top} width={standW * 2 + 2} height={H - baseH - top} rx={standW}
+        fill="var(--jz-gold)" stroke="var(--jz-ink-gold)" strokeWidth="2"/> : null}
       <image href={numberArt("balance", "foot")} x={cx - baseW} y={H - baseH - (big ? 8 : 5)} width={baseW * 2} height={baseH + (big ? 8 : 5)} preserveAspectRatio="none"/>
       <g className="bal-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${cx}px ${beamY}px`, transition: TILT_EASE }}>
         <image className="bal-beam-rect" href={numberArt("balance", "beam")} x="0" y={beamY - barH / 2 - 1} width={width} height={barH + 2} preserveAspectRatio="none"/>
@@ -218,6 +221,8 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       style={{ left: cx - 7, top: beamY - 7 }} /> : null}
     {Array.from({ length: pegs }, (_, peg) => {
       const item = onPeg.get(peg), available = selected != null && !item;
+      // The solve's pulse runs along the hung weights left to right (Joe, 5 Dec 2026).
+      const turn = item ? [...onPeg.keys()].filter((p) => p < peg).length : 0;
       return <div key={peg} className="absolute flex flex-col items-center" style={{ top: beamY - 32, left: peg * spacing, width: spacing, transform: `translateY(${offset(peg)}px)`, transition: TILT_EASE }}>
         {showControls ? <Button type="button" variant="ghost" onClick={() => { if (available) onPlace?.(peg); else if (!item && selected == null) onEmptyNotch?.(); }}
           aria-label={`Place at distance ${pegDistance(peg, pegs)} on the ${pegIsLeft(peg, pegs) ? 'left' : 'right'}`} aria-disabled={!available}
@@ -225,7 +230,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
           <span className={available ? 'bal-notch-label bal-notch-active' : 'bal-notch-label'} style={{ width: labelW }}>{pegDistance(peg, pegs)}</span>
         </Button> : <div className="flex h-11 w-full items-center justify-center font-mono text-sm"><span className="bal-notch-label" style={{ width: labelW }}>{pegDistance(peg, pegs)}</span></div>}
         {item && <div key={item.fixed ? 'f' : `t${item.tray}`} data-reveal-mark={!item.fixed && item.tray !== undefined && marks?.has(item.tray) ? "moved" : undefined} data-bell-tray={!item.fixed ? item.tray : undefined} className={`flex flex-col items-center ${showControls && !item.fixed && !kitFx ? 'bal-drop' : ''}`}
-          style={edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : undefined}>
+          style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
           {rod > 0 ? <span className="bal-rod" aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
           <svg className="bal-hook" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0V3.2a2.1 2.1 0 1 1-2.1 2.1" fill="none" stroke="#D9A940" strokeWidth="1.6" strokeLinecap="round"/></svg>
           {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill}/></Button>}

@@ -1,3 +1,4 @@
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
@@ -143,6 +144,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
       const delta = time - last;
@@ -189,15 +192,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
 
+      // Stage 12 F4: every run's answer is fixed at its end (sent as the draft at once) and submitted once the
+      // crossings tally has played (RETRO_PAYOFF_MS, after a hit's beat; display only).
       if (crossGame.isOver(state.current) && !submitted.current) {
-        if (state.current.dead) {
-          if (deadAt.current === null) {
-            deadAt.current = time;
-            playWrong();
-          } else if (time - deadAt.current >= ARCADE_CRASH_FREEZE_MS) {
-            finish();
-          }
-        } else {
+        if (deadAt.current === null) {
+          deadAt.current = time;
+          endHold = retroFinishHoldMs("cross");
+          draftRef.current?.(encode());
+          if (state.current.dead) playWrong();
+        } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
         }
       }

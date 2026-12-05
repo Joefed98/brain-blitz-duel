@@ -125,6 +125,60 @@ export function useWordFinish(active: boolean, play: () => (() => void) | void):
   }, []);
 }
 
+/** How long each tile of a gold wave stays solid gold (Joe, 5 Dec 2026). */
+export const GOLD_WAVE_HOLD_MS = 300;
+
+/**
+ * A gold wave over rendered letter tiles (Joe, 5 Dec 2026: Forage's ripple barely showed, the tiles' paint ignores
+ * filters): each tile turns solid gold (its own gold render, data-wa-tone) with a dark edge for GOLD_WAVE_HOLD_MS as the
+ * wave passes, lifting a little, then goes back to exactly what it was. Display only. Reduced motion: every tile gold at
+ * once for the same time, no lift and no stagger. Returns a cancel function that restores every tile.
+ */
+export function goldWave(tiles: readonly { el: Element | null | undefined; delay: number }[]): () => void {
+  if (typeof window === "undefined") return () => {};
+  const reduced = prefersReducedMotion();
+  const timers: number[] = [];
+  const restores = new Map<HTMLElement, () => void>();
+  const animations: Animation[] = [];
+  for (const tile of tiles) {
+    const el = tile.el;
+    if (!(el instanceof HTMLElement)) continue;
+    const delay = reduced ? 0 : Math.max(0, Math.min(tile.delay, WORD_FINISH_MAX_MS - GOLD_WAVE_HOLD_MS));
+    timers.push(
+      window.setTimeout(() => {
+        if (!el.isConnected || restores.has(el)) return;
+        const tone = el.getAttribute("data-wa-tone");
+        const outline = el.style.outline;
+        const offset = el.style.outlineOffset;
+        el.setAttribute("data-wa-tone", "gold");
+        el.style.outline = "2px solid var(--jz-ink-gold)";
+        el.style.outlineOffset = "-2px";
+        const restore = () => {
+          if (tone === null) el.removeAttribute("data-wa-tone");
+          else el.setAttribute("data-wa-tone", tone);
+          el.style.outline = outline;
+          el.style.outlineOffset = offset;
+        };
+        restores.set(el, restore);
+        if (!reduced && typeof el.animate === "function")
+          animations.push(el.animate([{ transform: "scale(1)" }, { transform: "scale(1.1)", offset: 0.35 }, { transform: "scale(1)" }], { duration: GOLD_WAVE_HOLD_MS, easing: "ease-out" }));
+        timers.push(
+          window.setTimeout(() => {
+            restore();
+            restores.delete(el);
+          }, GOLD_WAVE_HOLD_MS),
+        );
+      }, delay),
+    );
+  }
+  return () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    animations.forEach((a) => a.cancel());
+    restores.forEach((restore) => restore());
+    restores.clear();
+  };
+}
+
 /** Orders cells by distance from a point (row, col): a ripple's delay per cell. */
 export function rippleDelay(cell: number, cols: number, fromRow: number, fromCol: number, stepMs: number): number {
   const r = Math.floor(cell / cols);

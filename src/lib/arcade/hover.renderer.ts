@@ -47,7 +47,7 @@ import {
   RETRO_RED,
   RETRO_WHITE,
 } from "./retro.renderer";
-import { RETRO_PAYOFF_MS, countUp, fxFlash, fxShards, fxSparks, retroEndAge, retroFx, retroPayoffBanner } from "./retroFx.renderer";
+import { RETRO_PAYOFF_MS, countUp, fxFlash, fxShards, fxSparks, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
 import { hoverScrape } from "./retroMoments";
 
 const FP = 256;
@@ -396,6 +396,22 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
     ctx.fillStyle = "rgba(255,59,92,0.2)";
     ctx.fillRect(0, 0, HOVER_WORLD_W, HOVER_WORLD_H);
   }
+  // Stage 12 F4: a crash banks the run under the Retro marquee (the barriers flown, the gold stars taken), after the
+  // crash's red beat; a run flown to the end keeps COURSE COMPLETE above. Display only.
+  retroRunBanked(
+    ctx,
+    ctx,
+    "hover",
+    state.crashed && crashIndicator,
+    state.tick,
+    HOVER_WORLD_W,
+    HOVER_WORLD_H,
+    [
+      { label: "BARRIERS", value: state.gates, suffix: `/${state.totalGates}` },
+      ...((state.totalStars ?? 0) > 0 ? [{ label: "GOLD STARS", value: state.stars ?? 0, suffix: `/${state.totalStars ?? 0}` }] : []),
+    ],
+    { accent: SAUCER, y: HOVER_WORLD_H * 0.48, delayMs: 200 },
+  );
 }
 
 const STAR_GOLD = "#FFD84A";
