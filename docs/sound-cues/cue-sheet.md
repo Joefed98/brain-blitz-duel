@@ -23,11 +23,11 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
-| fail sting | 3 | 0 | 74 | 77 |
+| fail sting | 3 | 0 | 73 | 76 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1521 | 1737 |
+| **all** | 215 | 1 | 1520 | 1736 |
 
 ## Silent and placeholder cues
 
@@ -873,7 +873,6 @@ Grouped by game or screen.
 | `shared.roundResults` | The room's Round results screen appears (RoundResult, RoundResultsTable, once on mount): every player but the round's top scorer, who hears round_won instead (never both). In a two-player room the loser's "round lost" or the tie's "tie" voice line follows it. Sound batch 4 (room.roundResults.mp3). [shared.md] |  | 5–40 (per move) | recorded sound | `shared.roundResults` | 900 | game event | `shared.roundResults` |
 | `shared.help.open` | An in-game "?" help sheet opens. [shared.md] |  | 0–2 | recorded sound | `shared.help.open` | 150 | UI tap | `shared.help.open` |
 | `shared.help.close` | An in-game "?" help sheet closes (close button, tap outside or Escape). [shared.md] |  | 0–2 | recorded sound | `shared.help.close` | 150 | UI tap | `shared.help.close` |
-| `shared.reject` | Not played since 15 Nov 2026 (the November game reviews, [review-nov-2026.md](review-nov-2026.md)): every shake puzzleReject() paints (Operator, Chroma Lines, Labyrinth, Lamplighter, Counterweight, Slider, Heave, Cryptogrid, and every game's own animate-shake: Shikaku, Tents, Trail, Gridlock, Tessellate…) now sounds the quiet wrong once (playRejectWrong); the slot keeps its file for the other cues that share ui.nope.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.reject` | 200 | fail sting | `shared.reject` |
 | `shared.celebrate.zap` | Create a room (the Play tab's button) and GO (goStrike, with the thunder). sfx_joulz_zap.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.zap` | 380 | game event | `shared.celebrate.zap` |
 | `shared.celebrate.chime` | A spark burst: practice's New best!, the podium's "You win!" on the winner's phone, the lobby meter filling up. sfx_spark_chime.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.chime` | 600 | game event | `shared.celebrate.chime` |
 | `shared.celebrate.crackle1` | A lobby join (the charge meter rising): the three crackles rotate 1, 2, 3, so the same one never plays twice in a row. sfx_meter_crackle_1.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.crackle1` | 450 | game event | `shared.celebrate.crackle1` |
@@ -4174,7 +4173,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `balltrack.countdown` | effects | `balltrack.countdown` | 251 |
 | `matchup.select` | effects | `matchup.select` | 80 |
 | `whack.emptyTap` | effects | `whack.emptyTap` | 68 |
-| `shared.reject` | effects | `shared.reject` | 528 |
 | `clayshoot.escape` | effects | `clayshoot.escape` | 388 |
 | `chain.reverse` | effects | `chain.reverse` | 528 |
 | `minigolf.stone` | effects | `minigolf.stone` | 300 |
