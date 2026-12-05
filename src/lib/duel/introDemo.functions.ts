@@ -14,16 +14,16 @@ import { WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
-import { CROSS_REV_LIGHT } from "@/lib/arcade/cross";
+import { CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE } from "@/lib/arcade/cross";
 import { FLIP_REV_GRACE } from "@/lib/arcade/flip";
 import { MOON_MID_REV } from "@/lib/arcade/ricochetNinja";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_FIT, HOVER_REV_OVERCHARGE, HOVER_REV_SHIELD } from "@/lib/arcade/hover";
-import { RALLY_REV_LADDER, RALLY_REV_LIVES } from "@/lib/arcade/rally";
+import { RALLY_REV_LADDER, RALLY_REV_LIVES, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
 import { WAV_REV_OVERCHARGE, WAV_REV_WIDE } from "@/lib/arcade/wavefront";
 import { BURST_REV_OVERCHARGE, BURST_REV_SMALL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BEAT_REV_FLOOR, BEAT_REV_LANES } from "@/lib/arcade/beat";
+import { BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
 import { BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
@@ -36,7 +36,7 @@ import { MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
 import { SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
-import { PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
+import { PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { chainDemoCompatible } from "./chain";
 import { pairUsesDepth } from "./depth/matchmaker";
 import { STRIKEOUT_REV4 } from "./strikeout";
@@ -71,15 +71,21 @@ export const SAME_PLAY_DEMO_REVS = {
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
   burst: [BURST_REV_SMALL, BURST_REV_OVERCHARGE],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
-  cross: [CROSS_REV_LIGHT],
+  // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
+  // 15 plays.
+  cross: [CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).
-  rally: [RALLY_REV_LIVES, RALLY_REV_LADDER],
+  // rallyRev 15 (Overcharge, stage 12 O2) plays rallyRev 14 with one seeded window of double gold-ball hits: a demo on 13,
+  // 14 or 15 plays.
+  rally: [RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE],
   // beatRev 12 (the Retro overhaul) plays beatRev 11 exactly (a miss scores 0, not less), so a demo on either played.
   // beatRev 13 (D5's ladder, 23 Nov 2026) plays beatRev 12 exactly at Normal (only the golden-note and streak lines
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).
-  beat: [BEAT_REV_FLOOR, BEAT_REV_LANES],
+  // beatRev 14 (Overcharge, stage 12 O2) plays beatRev 13 with one seeded window of double judged notes: a demo on 12, 13
+  // or 14 plays.
+  beat: [BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
@@ -457,7 +463,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // (as High Rise's skylineRev 8), and until one is recorded the intro shows its still.
   // pinRev 7 (the Retro overhaul) plays pinRev 6 exactly: a demo recorded on either plays.
   // pinRev 9 (D5's ladder) plays pinRev 8 exactly at Normal (only its lines moved): a demo recorded on it plays too.
-  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_STD && demo.puzzle.pinRev !== PIN_REV_JOULZ && demo.puzzle.pinRev !== PIN_REV_SAVE && demo.puzzle.pinRev !== PIN_REV_LADDER) return null;
+  // pinRev 10 (Overcharge, stage 12 O2) plays pinRev 9 with one seeded window of double table points: a demo on it plays too.
+  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_STD && demo.puzzle.pinRev !== PIN_REV_JOULZ && demo.puzzle.pinRev !== PIN_REV_SAVE && demo.puzzle.pinRev !== PIN_REV_LADDER && demo.puzzle.pinRev !== PIN_REV_OVERCHARGE) return null;
   // World expansion E5 (25 Oct 2026, docs/expansions/e5.md): Swish binRev 7 and Slice sliceRev 9
   // play in larger worlds with new features; an older demo would show the old world (and its touches would land
   // elsewhere), so each shows its still until a demo is recorded on its new revision.

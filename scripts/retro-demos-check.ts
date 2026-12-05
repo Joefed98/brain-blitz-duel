@@ -39,7 +39,7 @@ const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge", pinball: "pinballPreOvercharge", rally: "rallyPreOvercharge", beat: "beatPreOvercharge", cross: "crossPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): the four, as Breaker's
 for (const demo of fixture.demos) {
   const t = demo.type;
   const pin = OVERCHARGE_DEMO_PIN[t];

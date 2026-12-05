@@ -96,8 +96,10 @@ import {
   PIN_REV_SAVE,
   pinball8For,
   pinball9For,
+  pinball10For,
   pinFlipLenOf,
   PIN_REV_LADDER,
+  PIN_REV_OVERCHARGE,
   pinBallsOf,
   pinball7Game,
   type P4Ball,
@@ -990,6 +992,16 @@ const pinball8ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 /** pinRev 9 (D5's ladder): pinRev 8's table and art, a level's flippers drawn at their own length (from the state). */
 const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  // pinRev 10 (Overcharge, stage 12 O2): pinRev 9's art on its Overcharge game.
+  if (rev === PIN_REV_OVERCHARGE) {
+    const key = `oc:${level ?? "normal"}`;
+    let game = pinball9ArtGames.get(key);
+    if (!game) {
+      game = { ...pinball10For(level), draw: (ctx, state, size) => draw(ctx, state, size) };
+      pinball9ArtGames.set(key, game);
+    }
+    return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  }
   if (rev === PIN_REV_LADDER) {
     const key = level ?? "normal";
     let game = pinball9ArtGames.get(key);

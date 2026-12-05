@@ -73,6 +73,11 @@ const { dealAt } = await import("./level-tune");
 import type { PuzzleData } from "../src/lib/duel/types";
 import type { Level } from "../src/lib/levels/levels";
 import type { BeatLegacyFixture } from "./beat-ladder-legacy-record";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): these proofs were written for beatRev 13, whose deals and play beatRev 14 keeps exactly (overcharge-o2-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name beatRev 14.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("beatPreOvercharge", true);
+}
 
 const FULL = process.env.CHECKS_FULL === "1";
 let passes = 0;
@@ -141,11 +146,12 @@ section("2. The stamp and the pin");
     pinPreRetro(retro);
   }
   ok("beatPreLanes" in DEAL_PINS, "DEAL_PINS lists beatPreLanes");
-  ok(LIVE_BANDS.beat.rev === 13 && LIVE_BANDS.beat.std === beat.BEAT_STD_SPEC_V13 && ARCADE_STANDARD.beat.spec === beat.BEAT_STD_SPEC_V13, "LIVE_BANDS and the standard name beatRev 13's spec");
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): beatRev 14 is beatRev 13's play and parts with Overcharge.
+  ok(LIVE_BANDS.beat.rev === 14 && LIVE_BANDS.beat.std === beat.BEAT_STD_SPEC_V14 && ARCADE_STANDARD.beat.spec === beat.BEAT_STD_SPEC_V14 && JSON.stringify(beat.BEAT_STD_SPEC_V14.parts) === JSON.stringify(beat.BEAT_STD_SPEC_V13.parts), "LIVE_BANDS and the standard name beatRev 14's spec, beatRev 13's parts");
   ok(beat.BEAT_STD_SPEC_V13.parts.reduce((a, p) => a + p.max, 0) === 200, "beatRev 13's parts sum to 200");
   const help = liveStdHelp("beat");
   ok(/5 in every 9/.test(help) && /70 %/.test(help), `the help says the new lines ("5 in every 9", "70 %"): ${help}`);
-  ok(PRACTICE_STAMPS.beat.includes("beatRev=13"), `practice stamps read beatRev=13 (${PRACTICE_STAMPS.beat})`);
+  ok(PRACTICE_STAMPS.beat.includes("beatRev=14"), `practice stamps read beatRev=14 (${PRACTICE_STAMPS.beat})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 }
 
 section("3. Normal is beatRev 12's play, on the lower lines");

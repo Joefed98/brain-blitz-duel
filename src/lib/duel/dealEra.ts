@@ -176,6 +176,14 @@ export const DEAL_PINS = {
   burstPreOvercharge: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
+  pinballPreOvercharge: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
+  rallyPreOvercharge: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
+  beatPreOvercharge: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
+  crossPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

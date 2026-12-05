@@ -225,9 +225,13 @@ check(!/W\/S the power/.test(read("src/puzzles/minigolf.tsx")), "Crazy Golf: the
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): Fission's burstRev 15 and Wavefront's wavRev 17 keep the play of the stamp before, so theirs are the dealt
     // stamp and the one before; Blockzone's blockfallRev 4 keeps blockfallRev 2's Normal play (3 is dealt only at the
     // levels), so its list is 2 and 4, and 1 and 3 stay stopped.
-    const want = game === "blockfall" ? [2, rev] : game === "cross" ? [rev] : [(rev ?? 0) - 1, rev];
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): Spacewalk's crossRev 15 keeps crossRev 13's
+    // Normal play (14 is dealt only at the levels), so its list is 13 and 15, and 12 and 14 stay stopped; Rally's rallyRev 15
+    // and Tempo's beatRev 14 keep the play of the two stamps before (each played the one before it exactly at Normal), so
+    // theirs are the dealt stamp and the two before.
+    const want = game === "blockfall" ? [2, rev] : game === "cross" ? [13, rev] : game === "rally" || game === "beat" ? [(rev ?? 0) - 2, (rev ?? 0) - 1, rev] : [(rev ?? 0) - 1, rev];
     check(pair.length === want.length && want.every((r, i) => pair[i] === r), `${game}: the accepted stamps are exactly ${want.join(" and ")} (${pair})`);
-    check(!demoRevAccepted(game, game === "blockfall" ? 3 : (rev ?? 0) - 2) && !demoRevAccepted(game, game === "blockfall" ? 1 : undefined) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+    check(!demoRevAccepted(game, game === "blockfall" ? 3 : game === "cross" ? 14 : game === "rally" || game === "beat" ? (rev ?? 0) - 3 : (rev ?? 0) - 2) && !demoRevAccepted(game, game === "blockfall" ? 1 : game === "cross" ? 12 : undefined) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   }
   const src = read("src/lib/duel/introDemo.functions.ts");
   for (const [game, field] of [["wavefront", "wavRev"], ["burst", "burstRev"], ["cross", "crossRev"], ["skyline", "skylineRev"], ["rally", "rallyRev"], ["beat", "beatRev"], ["blockfall", "blockfallRev"]] as const)
