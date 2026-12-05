@@ -4,6 +4,7 @@ import { batterySaverOn } from "@/lib/battery";
 import { breakdownRows, pointsWord, type BreakdownRow } from "@/lib/duel/revealBreakdown";
 import { prefersReducedMotion } from "@/lib/motion";
 import { SEQUENCE } from "@/lib/results/timings";
+import { playCueSlot } from "@/lib/sound";
 
 /**
  * The score breakdown as a short list (3 Nov 2026, Joe's audit; display only): one row a part, its name, what the run
@@ -41,8 +42,16 @@ export function RevealBreakdown({
     const el = list.current;
     if (!el || hidden || !play || filled.current) return;
     filled.current = true;
-    if (prefersReducedMotion() || batterySaverOn() || typeof Element === "undefined" || !Element.prototype.animate) return;
     const bars = [...el.querySelectorAll<HTMLElement>("[data-breakdown-fill]")];
+    // Overcharge's doubled points have their own gold row (lane D, N006): its sound as its bar starts to fill (at once where the bars
+    // are drawn full), never the score's own sting.
+    const doubled = bars.findIndex((bar) => bar.closest("[data-breakdown-kind='overcharge']"));
+    const still = prefersReducedMotion() || batterySaverOn() || typeof Element === "undefined" || !Element.prototype.animate;
+    const ocSound =
+      doubled >= 0
+        ? window.setTimeout(() => playCueSlot("moment.overcharge.breakdown"), still ? 0 : doubled * SEQUENCE.bars.staggerMs)
+        : undefined;
+    if (still) return () => window.clearTimeout(ocSound);
     const runs = bars.map((bar, i) =>
       bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
         duration: SEQUENCE.bars.fillMs,
@@ -51,7 +60,10 @@ export function RevealBreakdown({
         fill: "backwards",
       }),
     );
-    return () => runs.forEach((run) => run.finish());
+    return () => {
+      window.clearTimeout(ocSound);
+      runs.forEach((run) => run.finish());
+    };
   }, [hidden, play]);
   if (!rows.length && !extra.length) return null;
   return (

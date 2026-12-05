@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 919 | 962 |
+| game event | 43 | 0 | 928 | 971 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 160 | 0 | 96 | 256 |
+| success sting | 160 | 0 | 98 | 258 |
 | UI tap | 3 | 0 | 60 | 63 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1521 | 1737 |
+| **all** | 215 | 1 | 1532 | 1748 |
 
 ## Silent and placeholder cues
 
@@ -890,7 +890,7 @@ Grouped by game or screen.
 | `shared.celebrate.streakBig` | The 30-day streak banner. sfx_streak_flourish_big.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.streakBig` | 2000 | game event | `shared.celebrate.streakBig` |
 | `shared.celebrate.logoCharge` | The app header's logo charges in, only if sound is already unlocked (an iPhone blocks sound before the first tap: the app's first charge-in is silent); none under reduced motion. sfx_logo_charge.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.logoCharge` | 690 | game event | `shared.celebrate.logoCharge` |
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares sfx_streak_flourish.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroDance` | 1200 | game event | `shared.celebrate.heroDance` |
-| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with heroRun's whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares sfx_streak_flourish_big.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroGrand` | 2000 | game event | `shared.celebrate.heroGrand` |
+| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with heroRun's whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Its own file, shared.celebrate.heroGrand.mp3 (Joe's pick N013, 5 Dec 2026). [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.heroGrand` | 2300 | game event | `shared.celebrate.heroGrand` |
 | `shared.celebrate.firework` | Unused since 1 Dec 2026 (the 200 lap's fireworks dropped, Joe: no sparkles); was each firework as it burst. Shares sfx_meter_crackle_1.mp3, at 0.6. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.firework` | 450 | game event | `shared.celebrate.firework` |
 | `shared.lanes.land` | My dot lands on the race lanes, last of everyone's (1.15 s after the lanes open); a soft, short tick, never on reduced motion. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.lanes.land` | 400 | game event | `shared.lanes.land` |
 | `shared.ui.tap` | A tap on a button, link, tab, chip, segment or row that has no sound of its own. [ui-sounds.md] |  | 5–40 (per move) | recorded sound | `shared.ui.tap` | 60 | UI tap | `shared.ui.tap` |
@@ -917,7 +917,7 @@ Grouped by game or screen.
 | `warning_10` | TimerBar: 10 s left: the countdown bed (starts part-way in for late joiners) [core.md] |  | 1 | recorded sound | `warning_10` | 6000 | game event | `warning_10` |
 | `warning_tick` | TimerBar: Each second at 10–4 s left [core.md] |  | 7 | recorded sound | `warning_tick` | 120 | game event | `warning_tick` |
 | `warning_tick_final` | TimerBar: Each second at 3–1 s left [core.md] |  | 3 | recorded sound | `warning_tick_final` | 250 | game event | `warning_tick_final` |
-| `time_up` | TimerBar: The buzzer (fx.onTimeUp) [core.md] |  | 1 | recorded sound | `time_up` | 250 | fail sting | `time_up` |
+| `time_up` | TimerBar: The buzzer (fx.onTimeUp) [core.md] |  | 1 | recorded sound | `time_up` | 1125 | fail sting | `time_up` |
 | `reveal_score` | AnswerReveal: The stored score lands, 0.35 s after the verdict (fx.onRevealScore) [core.md] |  | 1 | recorded sound | `reveal_score` | 140 | game event | `reveal_score` |
 | `reaction` | room chat: An emoji reaction (fx.onReaction) [core.md] |  | 0–10 | recorded sound | `reaction` | 100 | UI tap | `reaction` |
 | `round10` | round title: Voice "Round ten" [core.md] |  | 1 per round | recorded sound | `round10` | 2847 | game event | `round10` |
@@ -2983,6 +2983,22 @@ Grouped by game or screen.
 | `crowd.big` | Layered over the murmur in a rated match, in the final round and once the room has finished. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.big` | 6000 | game event | `crowd.big` |
 | `crowd.swell` | The final round is announced (room.finalRound) and the podium's fanfare lands (podium_fanfare); at most once in 4 s, only while the bed is on and audible. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.swell` | 2200 | game event | `crowd.swell` |
 
+### moment
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `moment.overcharge.build` | N001: Overcharge's build-up, the 2.4 s before its 2× window opens (overchargeFrame, phase warn, live board only). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.build` | 2200 | game event | `moment.overcharge.build` |
+| `moment.overcharge.tick` | N002: the header line "Double points · Ns" showing a new second, while the window is on (not as it opens, not in its ending). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.tick` | 250 | game event | `moment.overcharge.tick` |
+| `moment.overcharge.ending` | N004: the window's last 2.4 s begin, the edge's three pulses (overchargeFrame, phase ending). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.ending` | 1500 | game event | `moment.overcharge.ending` |
+| `moment.overcharge.breakdown` | N006: the reveal breakdown's gold Overcharge row, as its bar starts to fill (RevealBreakdown; at once where bars are drawn full). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.breakdown` | 700 | game event | `moment.overcharge.breakdown` |
+| `moment.reveal.shimmer` | N014: the solved board's shimmer on a puzzle's answer reveal (useSolveFlourish). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.reveal.shimmer` | 900 | game event | `moment.reveal.shimmer` |
+| `moment.arcade.headline` | N016: the arcade reveal's "Full clear!" / "New best!" headline showing (CelebrationHeadline); not in practice when "New best!" shows, whose own moment has its chime. [moments-group1.md] |  | 1–5 | recorded sound | `moment.arcade.headline` | 1000 | game event | `moment.arcade.headline` |
+| `moment.practice.challengeDone` | N017: Practice's "Challenge done" card appearing (ChallengeMoments), once for each. [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.practice.challengeDone` | 1000 | game event | `moment.practice.challengeDone` |
+| `moment.room.finishedPing` | N019: another player's "finished ✓" ping showing in a room's live round (useFinishedPings), once for finishers who join together. [moments-group1.md] |  | 0–1 | recorded sound | `moment.room.finishedPing` | 400 | success sting | `moment.room.finishedPing` |
+| `moment.challenge.rivalPing` | N020: a friend challenge's rival's "finished ✓" ping (useRivalPings, the same hook). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.challenge.rivalPing` | 400 | game event | `moment.challenge.rivalPing` |
+| `moment.room.scoresAreIn` | N023: the final round's "Scores are in" screen opening (ScoresAreIn). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.room.scoresAreIn` | 1500 | game event | `moment.room.scoresAreIn` |
+| `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (PodiumCelebrations, only when someone equipped one). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.podium.celebration` | 1400 | success sting | `moment.podium.celebration` |
+
 ### show
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3030,7 +3046,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `warning_tick` | effects | `warning_tick` | 250 |
 | `warning_tick_final` | effects | `warning_tick_final` | 471 |
 | `warning_5` | effects | `warning_5` (registered, never played) | 1000 |
-| `time_up` | effects | `time_up` | 250 |
+| `time_up` | effects | `time_up` | 1125 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
@@ -3175,7 +3191,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.celebrate.streakBig` | effects | `shared.celebrate.streakBig` | 2455 |
 | `shared.celebrate.logoCharge` | effects | `shared.celebrate.logoCharge` | 1480 |
 | `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1122 |
-| `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 1993 |
+| `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 2251 |
 | `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 753 |
 | `shared.lanes.land` | effects | `shared.lanes.land` | 747 |
 | `show.daily.star` | effects | `show.daily.star` | 800 |
@@ -3214,11 +3230,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_winner` | music | `music.winner` | loop |
 | `shared.highlight.start` | effects | `shared.highlight.start` | 990 |
 | `shared.highlight.clip` | effects | `shared.highlight.clip` | 508 |
-| `shared.slowmo` | effects | `shared.slowmo` | 1360 |
+| `shared.slowmo` | effects | `shared.slowmo` | 1480 |
 | `shared.slowmo.end` | effects | `shared.slowmo.end` | 486 |
 | `shared.highlight.skip` | effects | `shared.highlight.skip` | 486 |
-| `shared.highlight.end` | effects | `shared.highlight.end` | 486 |
-| `shared.replay.open` | effects | `shared.replay.open` | 486 |
+| `shared.highlight.end` | effects | `shared.highlight.end` | 512 |
+| `shared.replay.open` | effects | `shared.replay.open` | 438 |
 | `shared.replay.speed` | effects | `shared.replay.speed` | 486 |
 | `shared.replay.seek` | effects | `shared.replay.seek` | 486 |
 | `shared.replay.close` | effects | `shared.replay.close` | 486 |
@@ -3226,176 +3242,176 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.timelapse.start` | effects | `shared.timelapse.start` | 606 |
 | `shared.timelapse.move` | effects | `shared.timelapse.move` | 40 |
 | `shared.timelapse.end` | effects | `shared.timelapse.end` | 486 |
-| `shared.playofthegame` | effects | `shared.playofthegame` | 1600 |
+| `shared.playofthegame` | effects | `shared.playofthegame` | 1463 |
 | `shared.playofthegame.skip` | effects | `shared.playofthegame.skip` | 486 |
 | `shared.playofthegame.end` | effects | `shared.playofthegame.end` | 486 |
-| `hover.zone` | effects | `hover.zone` | 486 |
-| `hover.gold-star` | effects | `hover.gold-star` | 486 |
-| `hover.two-gap` | effects | `hover.two-gap` | 486 |
-| `hover.slipped-through` | effects | `hover.slipped-through` | 486 |
-| `hover.all-barriers` | effects | `hover.all-barriers` | 486 |
-| `hover.tight-gate` | effects | `hover.tight-gate` | 486 |
-| `hover.star-chain` | effects | `hover.star-chain` | 486 |
-| `hover.shield` | effects | `hover.shield` | 486 |
-| `hover.centre-line` | effects | `hover.centre-line` | 486 |
-| `breaker.power-up` | effects | `breaker.power-up` | 486 |
-| `breaker.bricks` | effects | `breaker.bricks` | 486 |
-| `breaker.fireball` | effects | `breaker.fireball` | 486 |
-| `breaker.moving-target` | effects | `breaker.moving-target` | 486 |
-| `breaker.row-clear` | effects | `breaker.row-clear` | 486 |
-| `breaker.wall-cleared` | effects | `breaker.wall-cleared` | 486 |
-| `breaker.gold-brick` | effects | `breaker.gold-brick` | 486 |
-| `breaker.combo` | effects | `breaker.combo` | 486 |
-| `rally.long-rally` | effects | `rally.long-rally` | 486 |
-| `rally.gold` | effects | `rally.gold` | 486 |
-| `rally.target` | effects | `rally.target` | 486 |
-| `rally.bumper` | effects | `rally.bumper` | 486 |
-| `beat.combo` | effects | `beat.combo` | 486 |
-| `beat.swipe` | effects | `beat.swipe` | 486 |
-| `beat.full-combo` | effects | `beat.full-combo` | 486 |
-| `snake.stars` | effects | `snake.stars` | 486 |
-| `snake.dodged` | effects | `snake.dodged` | 486 |
-| `snake.shower` | effects | `snake.shower` | 486 |
-| `snake.shower-dodged` | effects | `snake.shower-dodged` | 486 |
-| `snake.all-eaten` | effects | `snake.all-eaten` | 486 |
-| `burst.wave-cleared` | effects | `burst.wave-cleared` | 486 |
-| `burst.freeze` | effects | `burst.freeze` | 486 |
-| `burst.flawless` | effects | `burst.flawless` | 486 |
-| `burst.last-life-wave` | effects | `burst.last-life-wave` | 486 |
-| `wavefront.saucer` | effects | `wavefront.saucer` | 486 |
-| `wavefront.wave-cleared` | effects | `wavefront.wave-cleared` | 486 |
-| `wavefront.diver-down` | effects | `wavefront.diver-down` | 486 |
-| `wavefront.boss-hits` | effects | `wavefront.boss-hits` | 486 |
-| `wavefront.boss-down` | effects | `wavefront.boss-down` | 486 |
-| `orbit.planets` | effects | `orbit.planets` | 486 |
-| `orbit.all-planets` | effects | `orbit.all-planets` | 486 |
-| `orbit.black-hole` | effects | `orbit.black-hole` | 486 |
-| `bastion.tank-destroyed` | effects | `bastion.tank-destroyed` | 486 |
-| `bastion.weak-spots` | effects | `bastion.weak-spots` | 486 |
-| `bastion.fast-reload` | effects | `bastion.fast-reload` | 486 |
-| `homerun.home-run` | effects | `homerun.home-run` | 486 |
-| `blockfall.line-clear` | effects | `blockfall.line-clear` | 486 |
-| `blockfall.three-or-four` | effects | `blockfall.three-or-four` | 486 |
-| `blockfall.full-lines` | effects | `blockfall.full-lines` | 486 |
-| `alleyroll.ring-points` | effects | `alleyroll.ring-points` | 486 |
-| `alleyroll.pocket-hit` | effects | `alleyroll.pocket-hit` | 486 |
-| `alleyroll.full-points` | effects | `alleyroll.full-points` | 486 |
-| `homerun.sign-hit` | effects | `homerun.sign-hit` | 486 |
-| `freekick.goal-scored` | effects | `freekick.goal-scored` | 486 |
-| `freekick.target-hit` | effects | `freekick.target-hit` | 486 |
-| `racing.clean-sector` | effects | `racing.clean-sector` | 486 |
-| `racing.lap-done` | effects | `racing.lap-done` | 486 |
-| `skyline.perfect-drop` | effects | `skyline.perfect-drop` | 486 |
-| `skyline.floors` | effects | `skyline.floors` | 486 |
-| `skyline.streak` | effects | `skyline.streak` | 486 |
-| `skyline.wind-perfect` | effects | `skyline.wind-perfect` | 486 |
-| `cross.crossing` | effects | `cross.crossing` | 486 |
-| `cross.bikes` | effects | `cross.bikes` | 486 |
-| `cross.cones` | effects | `cross.cones` | 486 |
-| `cross.coin` | effects | `cross.coin` | 486 |
-| `cross.checkpoint` | effects | `cross.checkpoint` | 486 |
-| `cross.streak` | effects | `cross.streak` | 486 |
-| `cross.close-call` | effects | `cross.close-call` | 486 |
-| `junction.ambulance` | effects | `junction.ambulance` | 486 |
-| `junction.cleared` | effects | `junction.cleared` | 486 |
-| `junction.bus` | effects | `junction.bus` | 486 |
-| `junction.new-roads` | effects | `junction.new-roads` | 486 |
-| `inkbridge.level` | effects | `inkbridge.level` | 486 |
-| `inkbridge.gold-star` | effects | `inkbridge.gold-star` | 486 |
-| `inkbridge.trick-shot` | effects | `inkbridge.trick-shot` | 486 |
-| `inkbridge.shamrock-moment` | effects | `inkbridge.shamrock-moment` | 486 |
-| `inkbridge.all-levels` | effects | `inkbridge.all-levels` | 486 |
-| `slice.combo` | effects | `slice.combo` | 486 |
-| `slice.frenzy` | effects | `slice.frenzy` | 486 |
-| `slice.simmer` | effects | `slice.simmer` | 486 |
-| `slice.sliced` | effects | `slice.sliced` | 486 |
-| `slice.mayo` | effects | `slice.mayo` | 486 |
-| `slice.many-in-one` | effects | `slice.many-in-one` | 486 |
-| `curling.on-the-button` | effects | `curling.on-the-button` | 486 |
-| `curling.takeout` | effects | `curling.takeout` | 486 |
-| `curling.shot-stone` | effects | `curling.shot-stone` | 486 |
-| `pool.pots-in-a-row` | effects | `pool.pots-in-a-row` | 486 |
-| `pool.spots-cleared` | effects | `pool.spots-cleared` | 486 |
-| `pool.cleared` | effects | `pool.cleared` | 486 |
-| `minigolf.hole-done` | effects | `minigolf.hole-done` | 486 |
-| `minigolf.under-par` | effects | `minigolf.under-par` | 486 |
-| `minigolf.all-holed` | effects | `minigolf.all-holed` | 486 |
-| `bintoss.in-a-row` | effects | `bintoss.in-a-row` | 486 |
-| `bintoss.hoop` | effects | `bintoss.hoop` | 486 |
-| `bintoss.spinner` | effects | `bintoss.spinner` | 486 |
-| `bintoss.ten-of-ten` | effects | `bintoss.ten-of-ten` | 486 |
-| `bullseye.bullseye` | effects | `bullseye.bullseye` | 486 |
-| `bullseye.inner-bull` | effects | `bullseye.inner-bull` | 486 |
-| `bullseye.balloon` | effects | `bullseye.balloon` | 486 |
-| `bullseye.bulls-in-a-row` | effects | `bullseye.bulls-in-a-row` | 486 |
-| `bullseye.all-on-target` | effects | `bullseye.all-on-target` | 486 |
-| `bubble.big-pop` | effects | `bubble.big-pop` | 486 |
-| `bubble.big-drop` | effects | `bubble.big-drop` | 486 |
-| `bubble.joker` | effects | `bubble.joker` | 486 |
-| `bubble.mine` | effects | `bubble.mine` | 486 |
-| `bubble.torpedo` | effects | `bubble.torpedo` | 486 |
-| `bubble.reef-cleared` | effects | `bubble.reef-cleared` | 486 |
-| `flip.seconds` | effects | `flip.seconds` | 486 |
-| `flip.survived` | effects | `flip.survived` | 486 |
-| `flip.star` | effects | `flip.star` | 486 |
-| `flip.all-stars` | effects | `flip.all-stars` | 486 |
-| `flip.just-in-time` | effects | `flip.just-in-time` | 486 |
-| `flip.trail-star` | effects | `flip.trail-star` | 486 |
-| `flip.star-trail` | effects | `flip.star-trail` | 486 |
-| `flip.double-flip` | effects | `flip.double-flip` | 486 |
-| `flip.checkpoint` | effects | `flip.checkpoint` | 486 |
-| `flip.saved` | effects | `flip.saved` | 486 |
-| `flip.speed-zone` | effects | `flip.speed-zone` | 486 |
-| `flip.sweet-spot` | effects | `flip.sweet-spot` | 486 |
-| `swing.distance` | effects | `swing.distance` | 486 |
-| `swing.star` | effects | `swing.star` | 486 |
-| `swing.dodged` | effects | `swing.dodged` | 486 |
-| `swing.over-lava` | effects | `swing.over-lava` | 486 |
-| `swing.finish` | effects | `swing.finish` | 486 |
-| `swing.gem` | effects | `swing.gem` | 486 |
-| `swing.speed-gate` | effects | `swing.speed-gate` | 486 |
-| `swing.ledge` | effects | `swing.ledge` | 486 |
-| `swing.combo` | effects | `swing.combo` | 486 |
-| `swing.section` | effects | `swing.section` | 486 |
-| `swing.par` | effects | `swing.par` | 486 |
-| `swing.gate14` | effects | `swing.gate14` | 486 |
-| `swing.gem14` | effects | `swing.gem14` | 486 |
-| `swing.star14` | effects | `swing.star14` | 486 |
-| `swing.clear14` | effects | `swing.clear14` | 486 |
-| `swing.course14` | effects | `swing.course14` | 486 |
-| `snip.leaf` | effects | `snip.leaf` | 486 |
-| `snip.level` | effects | `snip.level` | 486 |
-| `snip.all-apples` | effects | `snip.all-apples` | 486 |
-| `snip.spring` | effects | `snip.spring` | 486 |
-| `snip.golden` | effects | `snip.golden` | 486 |
-| `snip.ring` | effects | `snip.ring` | 486 |
-| `snip.quick` | effects | `snip.quick` | 486 |
-| `tilt.maze` | effects | `tilt.maze` | 486 |
-| `tilt.all-mazes` | effects | `tilt.all-mazes` | 486 |
-| `tilt.star` | effects | `tilt.star` | 486 |
-| `tilt.first-marble` | effects | `tilt.first-marble` | 486 |
-| `balltrack.home` | effects | `balltrack.home` | 486 |
-| `balltrack.all-home` | effects | `balltrack.all-home` | 486 |
-| `balltrack.turned-home` | effects | `balltrack.turned-home` | 486 |
-| `balltrack.switched-home` | effects | `balltrack.switched-home` | 486 |
-| `matchup.cascade` | effects | `matchup.cascade` | 486 |
-| `matchup.line-of-five` | effects | `matchup.line-of-five` | 486 |
-| `matchup.jackpot-gem` | effects | `matchup.jackpot-gem` | 486 |
-| `matchup.jackpot` | effects | `matchup.jackpot` | 486 |
-| `matchup.par-smashed` | effects | `matchup.par-smashed` | 486 |
-| `wordfall.word` | effects | `wordfall.word` | 486 |
-| `wordfall.long-word` | effects | `wordfall.long-word` | 486 |
-| `wordfall.par` | effects | `wordfall.par` | 486 |
-| `whack.bonks` | effects | `whack.bonks` | 486 |
-| `whack.clean-twenty` | effects | `whack.clean-twenty` | 486 |
-| `clayshoot.gold` | effects | `clayshoot.gold` | 486 |
-| `clayshoot.clays` | effects | `clayshoot.clays` | 486 |
-| `clayshoot.double` | effects | `clayshoot.double` | 486 |
-| `tendrop.ten` | effects | `tendrop.ten` | 486 |
-| `tendrop.all-cleared` | effects | `tendrop.all-cleared` | 486 |
-| `stroop.sorted` | effects | `stroop.sorted` | 486 |
-| `stroop.all-sorted` | effects | `stroop.all-sorted` | 486 |
-| `stroop.flawless` | effects | `stroop.flawless` | 486 |
+| `hover.zone` | effects | `hover.zone` | 409 |
+| `hover.gold-star` | effects | `hover.gold-star` | 409 |
+| `hover.two-gap` | effects | `hover.two-gap` | 409 |
+| `hover.slipped-through` | effects | `hover.slipped-through` | 409 |
+| `hover.all-barriers` | effects | `hover.all-barriers` | 409 |
+| `hover.tight-gate` | effects | `hover.tight-gate` | 409 |
+| `hover.star-chain` | effects | `hover.star-chain` | 409 |
+| `hover.shield` | effects | `hover.shield` | 409 |
+| `hover.centre-line` | effects | `hover.centre-line` | 409 |
+| `breaker.power-up` | effects | `breaker.power-up` | 409 |
+| `breaker.bricks` | effects | `breaker.bricks` | 409 |
+| `breaker.fireball` | effects | `breaker.fireball` | 409 |
+| `breaker.moving-target` | effects | `breaker.moving-target` | 409 |
+| `breaker.row-clear` | effects | `breaker.row-clear` | 409 |
+| `breaker.wall-cleared` | effects | `breaker.wall-cleared` | 409 |
+| `breaker.gold-brick` | effects | `breaker.gold-brick` | 409 |
+| `breaker.combo` | effects | `breaker.combo` | 409 |
+| `rally.long-rally` | effects | `rally.long-rally` | 409 |
+| `rally.gold` | effects | `rally.gold` | 409 |
+| `rally.target` | effects | `rally.target` | 409 |
+| `rally.bumper` | effects | `rally.bumper` | 409 |
+| `beat.combo` | effects | `beat.combo` | 409 |
+| `beat.swipe` | effects | `beat.swipe` | 409 |
+| `beat.full-combo` | effects | `beat.full-combo` | 409 |
+| `snake.stars` | effects | `snake.stars` | 409 |
+| `snake.dodged` | effects | `snake.dodged` | 409 |
+| `snake.shower` | effects | `snake.shower` | 409 |
+| `snake.shower-dodged` | effects | `snake.shower-dodged` | 409 |
+| `snake.all-eaten` | effects | `snake.all-eaten` | 409 |
+| `burst.wave-cleared` | effects | `burst.wave-cleared` | 409 |
+| `burst.freeze` | effects | `burst.freeze` | 409 |
+| `burst.flawless` | effects | `burst.flawless` | 409 |
+| `burst.last-life-wave` | effects | `burst.last-life-wave` | 409 |
+| `wavefront.saucer` | effects | `wavefront.saucer` | 409 |
+| `wavefront.wave-cleared` | effects | `wavefront.wave-cleared` | 409 |
+| `wavefront.diver-down` | effects | `wavefront.diver-down` | 409 |
+| `wavefront.boss-hits` | effects | `wavefront.boss-hits` | 409 |
+| `wavefront.boss-down` | effects | `wavefront.boss-down` | 409 |
+| `orbit.planets` | effects | `orbit.planets` | 409 |
+| `orbit.all-planets` | effects | `orbit.all-planets` | 409 |
+| `orbit.black-hole` | effects | `orbit.black-hole` | 409 |
+| `bastion.tank-destroyed` | effects | `bastion.tank-destroyed` | 409 |
+| `bastion.weak-spots` | effects | `bastion.weak-spots` | 409 |
+| `bastion.fast-reload` | effects | `bastion.fast-reload` | 409 |
+| `homerun.home-run` | effects | `homerun.home-run` | 409 |
+| `blockfall.line-clear` | effects | `blockfall.line-clear` | 409 |
+| `blockfall.three-or-four` | effects | `blockfall.three-or-four` | 409 |
+| `blockfall.full-lines` | effects | `blockfall.full-lines` | 409 |
+| `alleyroll.ring-points` | effects | `alleyroll.ring-points` | 409 |
+| `alleyroll.pocket-hit` | effects | `alleyroll.pocket-hit` | 409 |
+| `alleyroll.full-points` | effects | `alleyroll.full-points` | 409 |
+| `homerun.sign-hit` | effects | `homerun.sign-hit` | 409 |
+| `freekick.goal-scored` | effects | `freekick.goal-scored` | 409 |
+| `freekick.target-hit` | effects | `freekick.target-hit` | 409 |
+| `racing.clean-sector` | effects | `racing.clean-sector` | 409 |
+| `racing.lap-done` | effects | `racing.lap-done` | 409 |
+| `skyline.perfect-drop` | effects | `skyline.perfect-drop` | 409 |
+| `skyline.floors` | effects | `skyline.floors` | 409 |
+| `skyline.streak` | effects | `skyline.streak` | 409 |
+| `skyline.wind-perfect` | effects | `skyline.wind-perfect` | 409 |
+| `cross.crossing` | effects | `cross.crossing` | 409 |
+| `cross.bikes` | effects | `cross.bikes` | 409 |
+| `cross.cones` | effects | `cross.cones` | 409 |
+| `cross.coin` | effects | `cross.coin` | 409 |
+| `cross.checkpoint` | effects | `cross.checkpoint` | 409 |
+| `cross.streak` | effects | `cross.streak` | 409 |
+| `cross.close-call` | effects | `cross.close-call` | 409 |
+| `junction.ambulance` | effects | `junction.ambulance` | 409 |
+| `junction.cleared` | effects | `junction.cleared` | 409 |
+| `junction.bus` | effects | `junction.bus` | 409 |
+| `junction.new-roads` | effects | `junction.new-roads` | 409 |
+| `inkbridge.level` | effects | `inkbridge.level` | 409 |
+| `inkbridge.gold-star` | effects | `inkbridge.gold-star` | 409 |
+| `inkbridge.trick-shot` | effects | `inkbridge.trick-shot` | 409 |
+| `inkbridge.shamrock-moment` | effects | `inkbridge.shamrock-moment` | 409 |
+| `inkbridge.all-levels` | effects | `inkbridge.all-levels` | 409 |
+| `slice.combo` | effects | `slice.combo` | 409 |
+| `slice.frenzy` | effects | `slice.frenzy` | 409 |
+| `slice.simmer` | effects | `slice.simmer` | 409 |
+| `slice.sliced` | effects | `slice.sliced` | 409 |
+| `slice.mayo` | effects | `slice.mayo` | 409 |
+| `slice.many-in-one` | effects | `slice.many-in-one` | 409 |
+| `curling.on-the-button` | effects | `curling.on-the-button` | 409 |
+| `curling.takeout` | effects | `curling.takeout` | 409 |
+| `curling.shot-stone` | effects | `curling.shot-stone` | 409 |
+| `pool.pots-in-a-row` | effects | `pool.pots-in-a-row` | 409 |
+| `pool.spots-cleared` | effects | `pool.spots-cleared` | 409 |
+| `pool.cleared` | effects | `pool.cleared` | 409 |
+| `minigolf.hole-done` | effects | `minigolf.hole-done` | 409 |
+| `minigolf.under-par` | effects | `minigolf.under-par` | 409 |
+| `minigolf.all-holed` | effects | `minigolf.all-holed` | 409 |
+| `bintoss.in-a-row` | effects | `bintoss.in-a-row` | 409 |
+| `bintoss.hoop` | effects | `bintoss.hoop` | 409 |
+| `bintoss.spinner` | effects | `bintoss.spinner` | 409 |
+| `bintoss.ten-of-ten` | effects | `bintoss.ten-of-ten` | 409 |
+| `bullseye.bullseye` | effects | `bullseye.bullseye` | 409 |
+| `bullseye.inner-bull` | effects | `bullseye.inner-bull` | 409 |
+| `bullseye.balloon` | effects | `bullseye.balloon` | 409 |
+| `bullseye.bulls-in-a-row` | effects | `bullseye.bulls-in-a-row` | 409 |
+| `bullseye.all-on-target` | effects | `bullseye.all-on-target` | 409 |
+| `bubble.big-pop` | effects | `bubble.big-pop` | 409 |
+| `bubble.big-drop` | effects | `bubble.big-drop` | 409 |
+| `bubble.joker` | effects | `bubble.joker` | 409 |
+| `bubble.mine` | effects | `bubble.mine` | 409 |
+| `bubble.torpedo` | effects | `bubble.torpedo` | 409 |
+| `bubble.reef-cleared` | effects | `bubble.reef-cleared` | 409 |
+| `flip.seconds` | effects | `flip.seconds` | 409 |
+| `flip.survived` | effects | `flip.survived` | 409 |
+| `flip.star` | effects | `flip.star` | 409 |
+| `flip.all-stars` | effects | `flip.all-stars` | 409 |
+| `flip.just-in-time` | effects | `flip.just-in-time` | 409 |
+| `flip.trail-star` | effects | `flip.trail-star` | 409 |
+| `flip.star-trail` | effects | `flip.star-trail` | 409 |
+| `flip.double-flip` | effects | `flip.double-flip` | 409 |
+| `flip.checkpoint` | effects | `flip.checkpoint` | 409 |
+| `flip.saved` | effects | `flip.saved` | 409 |
+| `flip.speed-zone` | effects | `flip.speed-zone` | 409 |
+| `flip.sweet-spot` | effects | `flip.sweet-spot` | 409 |
+| `swing.distance` | effects | `swing.distance` | 409 |
+| `swing.star` | effects | `swing.star` | 409 |
+| `swing.dodged` | effects | `swing.dodged` | 409 |
+| `swing.over-lava` | effects | `swing.over-lava` | 409 |
+| `swing.finish` | effects | `swing.finish` | 409 |
+| `swing.gem` | effects | `swing.gem` | 409 |
+| `swing.speed-gate` | effects | `swing.speed-gate` | 409 |
+| `swing.ledge` | effects | `swing.ledge` | 409 |
+| `swing.combo` | effects | `swing.combo` | 409 |
+| `swing.section` | effects | `swing.section` | 409 |
+| `swing.par` | effects | `swing.par` | 409 |
+| `swing.gate14` | effects | `swing.gate14` | 409 |
+| `swing.gem14` | effects | `swing.gem14` | 409 |
+| `swing.star14` | effects | `swing.star14` | 409 |
+| `swing.clear14` | effects | `swing.clear14` | 409 |
+| `swing.course14` | effects | `swing.course14` | 409 |
+| `snip.leaf` | effects | `snip.leaf` | 409 |
+| `snip.level` | effects | `snip.level` | 409 |
+| `snip.all-apples` | effects | `snip.all-apples` | 409 |
+| `snip.spring` | effects | `snip.spring` | 409 |
+| `snip.golden` | effects | `snip.golden` | 409 |
+| `snip.ring` | effects | `snip.ring` | 409 |
+| `snip.quick` | effects | `snip.quick` | 409 |
+| `tilt.maze` | effects | `tilt.maze` | 409 |
+| `tilt.all-mazes` | effects | `tilt.all-mazes` | 409 |
+| `tilt.star` | effects | `tilt.star` | 409 |
+| `tilt.first-marble` | effects | `tilt.first-marble` | 409 |
+| `balltrack.home` | effects | `balltrack.home` | 409 |
+| `balltrack.all-home` | effects | `balltrack.all-home` | 409 |
+| `balltrack.turned-home` | effects | `balltrack.turned-home` | 409 |
+| `balltrack.switched-home` | effects | `balltrack.switched-home` | 409 |
+| `matchup.cascade` | effects | `matchup.cascade` | 409 |
+| `matchup.line-of-five` | effects | `matchup.line-of-five` | 409 |
+| `matchup.jackpot-gem` | effects | `matchup.jackpot-gem` | 409 |
+| `matchup.jackpot` | effects | `matchup.jackpot` | 409 |
+| `matchup.par-smashed` | effects | `matchup.par-smashed` | 409 |
+| `wordfall.word` | effects | `wordfall.word` | 409 |
+| `wordfall.long-word` | effects | `wordfall.long-word` | 409 |
+| `wordfall.par` | effects | `wordfall.par` | 409 |
+| `whack.bonks` | effects | `whack.bonks` | 409 |
+| `whack.clean-twenty` | effects | `whack.clean-twenty` | 409 |
+| `clayshoot.gold` | effects | `clayshoot.gold` | 409 |
+| `clayshoot.clays` | effects | `clayshoot.clays` | 409 |
+| `clayshoot.double` | effects | `clayshoot.double` | 409 |
+| `tendrop.ten` | effects | `tendrop.ten` | 409 |
+| `tendrop.all-cleared` | effects | `tendrop.all-cleared` | 409 |
+| `stroop.sorted` | effects | `stroop.sorted` | 409 |
+| `stroop.all-sorted` | effects | `stroop.all-sorted` | 409 |
+| `stroop.flawless` | effects | `stroop.flawless` | 409 |
 | `*.final-second` | effects | `*.final-second` | 486 |
 | `*.final` | effects | `*.final` | 486 |
 | `codeword.finish` | effects | `codeword.finish` | 1000 |
@@ -4477,3 +4493,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `voice.unbelievable` | voice | `voice.unbelievable` | 1228 |
 | `wavefront.charge` | effects | `wavefront.charge` | 1061 |
 | `wavefront.chargeRelease` | effects | `wavefront.chargeRelease` | 388 |
+| `moment.overcharge.build` | effects | `moment.overcharge.build` | 2222 |
+| `moment.overcharge.tick` | effects | `moment.overcharge.tick` | 250 |
+| `moment.overcharge.ending` | effects | `moment.overcharge.ending` | 1477 |
+| `moment.overcharge.breakdown` | effects | `moment.overcharge.breakdown` | 726 |
+| `moment.reveal.shimmer` | effects | `moment.reveal.shimmer` | 910 |
+| `moment.arcade.headline` | effects | `moment.arcade.headline` | 965 |
+| `moment.practice.challengeDone` | effects | `moment.practice.challengeDone` | 964 |
+| `moment.room.finishedPing` | effects | `moment.room.finishedPing` | 413 |
+| `moment.challenge.rivalPing` | effects | `moment.challenge.rivalPing` | 428 |
+| `moment.room.scoresAreIn` | effects | `moment.room.scoresAreIn` | 1480 |
+| `moment.podium.celebration` | effects | `moment.podium.celebration` | 1389 |

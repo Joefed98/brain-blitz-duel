@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ARCADE_WORLD_THEMES, type ArcadeWorld } from "@/lib/arcade/arcadeFx.renderer";
 import { prefersReducedMotion } from "@/lib/motion";
 import { canvasRatio } from "@/lib/battery";
+import { playCueSlot } from "@/lib/sound";
 
 export type CelebrationKind = "full" | "best" | "both";
 
@@ -113,11 +114,16 @@ export function ArcadeCelebration({ kind, world }: { kind: CelebrationKind; worl
 /**
  * The moment's headline (4 Nov 2026, Joe's review: it was drawn over the breakdown rows and a faded copy stayed behind
  * them): a pill in the score's row, beside the score, removed from the page once its animation ends. It reads the stored
- * outcome and score and never shows a number of its own.
+ * outcome and score and never shows a number of its own. Its sound (lane D, N016) plays as it shows, unless `quiet` (practice's
+ * "New best!" moment has its own cue on the same reveal).
  */
-export function CelebrationHeadline({ kind, world }: { kind: CelebrationKind; world: ArcadeWorld | null }) {
+export function CelebrationHeadline({ kind, world, quiet = false }: { kind: CelebrationKind; world: ArcadeWorld | null; quiet?: boolean }) {
   const theme = ARCADE_WORLD_THEMES[world ?? "gem"];
   const [shown, setShown] = useState(true);
+  useEffect(() => {
+    if (!quiet) playCueSlot("moment.arcade.headline");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   useEffect(() => {
     setShown(true);
     const id = window.setTimeout(() => setShown(false), CELEBRATION_HEADLINE_MS + 50);

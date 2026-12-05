@@ -27,7 +27,7 @@ replacement would need to be locked to the chart's ticks, which is more than a f
 | `warning_tick` | TimerBar | Each second at 10–4 s left | 7 | 120 ms |
 | `warning_tick_final` | TimerBar | Each second at 3–1 s left | 3 | 250 ms |
 | `warning_5` | none | Registered for `fx.onTimerWarning5`, but the 5 s mark is visual only (`src/lib/fx/index.ts`) | 0 | 130 ms |
-| `time_up` | TimerBar | The buzzer (`fx.onTimeUp`) | 1 | 250 ms |
+| `time_up` | TimerBar | The buzzer (`fx.onTimeUp`) | 1 | 1125 ms |
 | `reveal_score` | AnswerReveal | The stored score lands, 0.35 s after the verdict (`fx.onRevealScore`) | 1 | 140 ms |
 | `reaction` | room chat | An emoji reaction (`fx.onReaction`) | 0–10 | 100 ms |
 | `player_joined` | lobby | Another player joins the room | per player | 110 ms |
