@@ -14,7 +14,7 @@ import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
 import { STRIP_CSS, v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
 import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
-import { V3_CARD_ARTS, V3_NAME_COLOURS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
+import { V3_CARD_ARTS, V3_NAME_COLOURS, V3_NAME_CSS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
 import { liveSpec, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
@@ -268,5 +268,6 @@ export function buildCardPieces(): {
   for (const id of new Set([...Object.keys(NAME_GRADS), ...Object.keys(V3_NAME_COLOURS)]))
     names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(NAME_GRADS[id]!) };
   for (const id of Object.keys(V3_NAME_COLOURS)) images.add(v3NamePiece(id));
+  for (const [id, c] of Object.entries(V3_NAME_CSS)) css[id] = c;
   return { cardArts, frames, names, css, images: [...images].sort() };
 }

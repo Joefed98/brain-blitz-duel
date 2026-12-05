@@ -137,7 +137,9 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     denser shadow under the letters (a tight 0.6-unit dark edge twice, then today's), not by brightening the name:
     the light round the letters is at most 0.016 on every card art. Lowest 6.11:1, none under; at least 5.3:1 at any
     moment of the slide (`screenshots/stage12-a3-dec-2026/live-arts/prism-ratios.md`, `prism-before-after.png`,
-    the slide on Galaxy `prism-slide-galaxy.mp4`). Master only until Joe approves it.
+    the slide on Galaxy `prism-slide-galaxy.mp4`). Approved by Joe and wired, switch on (5 Dec 2026): its own class
+    (`rd-prism`) slides one full length every 3.5 s (today's pace), still under Reduce Motion and Battery saver;
+    measured again as wired, lowest 6.11:1.
   - **Neon Flux** (5 Dec 2026): today white letters with a cyan and magenta glow that flickers (`nc-flux`), every one
     of 128 names under 4.5 (lowest 1.95:1). Redrawn as a lit neon tube (`flux_bar`): the gas runs from cyan into
     magenta and back once a bar, a white-hot core facing the viewer, the key's highlight along the top, the bar twice
@@ -151,7 +153,8 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     under 4.5 (lowest 2.51:1). Redrawn as a cut sapphire lit from within (the gem rod of Amethyst and Emerald Glow,
     graded through sapphire stops, `NAME_GEMS`: #3E8CFF → #E8F3FF, most of the body held at the deepest blue 4.5:1
     allows); Prism's denser dark edge, a deep-blue drop (1.5 units down and right, today's depth) and a blue glow.
-    Lowest 5.40:1, none under (`sapphire-ratios.md`, `sapphire-before-after.png`). Master only until Joe approves it.
+    Lowest 5.40:1, none under (`sapphire-ratios.md`, `sapphire-before-after.png`). Approved by Joe and wired, switch
+    on (5 Dec 2026); measured again as wired, lowest 5.40:1.
 
 ## A4 carries, in addition to its plan row
 

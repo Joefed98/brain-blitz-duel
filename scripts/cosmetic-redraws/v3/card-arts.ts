@@ -83,6 +83,11 @@ const bar = (id: string) => ({
   color: "transparent",
 });
 
+// The dense dark edge (stage 12 A3, Prism onwards): three close dark drops that keep the art's light from showing
+// through the letters' edge, so a name's ring stays under 0.02 relative luminance on every card art.
+const DENSE_EDGE = `drop-shadow(0 0 ${u(0.6)} #06080F) drop-shadow(0 0 ${u(0.6)} #06080F) drop-shadow(0 0 ${u(1.2)} #06080F)`;
+const slidingBar = (id: string) => ({ ...bar(id), backgroundSize: "200% 100%", backgroundPosition: "0 0" });
+
 export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<string, string> }> = {
   ...Object.fromEntries(
     Object.entries(NEON).map(([id, light]) => [
@@ -142,5 +147,38 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       ...bar("name-colour.emerald-glow"),
       filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(31,209,122,0.55))`,
     },
+  },  // A cut sapphire (the gem rod in blue, pale blue inclusions), graded through sapphire stops (NAME_GEMS in
+  // card_arts.py) at the deepest blue 4.5:1 allows; the dense dark edge with a navy drop and a blue glow (Joe, 5 Dec 2026).
+  "name-colour.sapphire": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...bar("name-colour.sapphire"),
+      filter: `${DENSE_EDGE} drop-shadow(${u(1.5)} ${u(1.5)} 0 #0A1550) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(8)} rgba(60,130,255,0.5))`,
+    },
   },
+  // Dichroic glass (Joe's B, 5 Dec 2026): teal, blue, violet, rose and gold film on a faceted glass rod, the bar twice
+  // the name's width and sliding along it (V3_NAME_CSS); the dense dark edge keeps every name at 5.3:1 or more at any
+  // point in the slide.
+  "name-colour.prism": {
+    className: "rd-prism",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...slidingBar("name-colour.prism"),
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(170,150,255,0.4))`,
+    },
+  },
+};
+
+/** The slide for the name colours whose bar is twice the name's width (Prism, Neon Flux): one full length, then again;
+ * still under Reduce Motion and Battery saver. */
+export const V3_NAME_CSS: Record<string, string> = {
+  "name-colour.prism": [
+    ".pcard .rd-prism{animation:rd-ncSlide 3.5s linear infinite}",
+    "@keyframes rd-ncSlide{to{background-position:200% 0}}",
+    "@media (prefers-reduced-motion: reduce){.pcard .rd-prism{animation:none}}",
+    "html[data-battery-saver] .pcard .rd-prism{animation:none}",
+  ].join("\n"),
 };
