@@ -195,6 +195,8 @@ import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
+import { KnockoutStandings, KnockoutWatcher } from "@/components/duel/formats/KnockoutScreens";
+import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knockoutTitleLine, stillInPlayers } from "@/lib/duel/roomFormats/knockout";
 import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
 import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
@@ -508,14 +510,28 @@ function DuelScreen() {
     return mine > theirs ? ("win" as const) : mine < theirs ? ("loss" as const) : ("draw" as const);
   });
 
-  const activeCount = roomPlayers.filter((p) => p.status === "active").length || 1;
+  // A knockout room (stage 9 PR 4): players knocked out watch; the room never waits for them.
+  const knockout = knockoutStateOf(duel?.format_state);
+  const knockoutMap = knockoutOutMap(knockout);
+  const meOut = !!me && isKnockedOut(knockout, me.player_slot, round - 1);
+  // The round title's line (Joe's answer to question 9): how many go out this round, from the players still in.
+  const knockoutNote = knockout
+    ? knockoutTitleLine(
+        knockoutDropsFor(
+          roomPlayers.filter((p) => p.status !== "left" && !isKnockedOut(knockout, p.player_slot, round - 1)).length,
+          round,
+          duel?.round_count ?? round,
+        ),
+      )
+    : null;
+  const activeCount = roomPlayers.filter((p) => p.status === "active" && !isKnockedOut(knockout, p.player_slot)).length || 1;
   // Ready and Continue wait only for connected active players (roomFlow).
   const waitingOn = waitedOn(roomPlayers, now);
   const waitCount = waitingOn.length || 1;
   const introReadyCount = waitingOn.filter((p) => p.intro_ready_round >= round).length;
   // Only active players' answers count towards "everyone's in" (a player who answered and left keeps a row).
   const answeredThisRound = results.filter(
-    (r) => r.round_number === round && roomPlayers.some((p) => p.player_slot === r.player_slot && p.status === "active"),
+    (r) => r.round_number === round && roomPlayers.some((p) => p.player_slot === r.player_slot && p.status === "active" && !isKnockedOut(knockout, p.player_slot)),
   ).length;
   const roundDetails = new Map(
     (currentReveal ? currentReveal.players : []).map((detail) => [detail.playerSlot, detail]),
@@ -598,7 +614,7 @@ function DuelScreen() {
       : null;
   useRaceFeed(raceInput);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode).map((row) => {
+  const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
@@ -650,7 +666,7 @@ function DuelScreen() {
   // server still takes late answers then), so a slow phone never ends a round with no answer at all.
   // A send that failed on the way (the stage's or this one) goes again here, after its backoff.
   useEffect(() => {
-    if (!duel || !me || !puzzle || duel.status !== "in_progress" || myResult) return;
+    if (!duel || !me || !puzzle || duel.status !== "in_progress" || myResult || meOut) return;
     const key = `${duel.id}-${round}`;
     sender.tick(key, now, phase === "puzzle" || phase === "reveal");
     if (phase === "puzzle") {
@@ -684,7 +700,7 @@ function DuelScreen() {
     else if (phase === "starting") due = elapsed >= DUEL_START_MS;
     else if (phase === "round_title") due = elapsed >= ROUND_TITLE_MS;
     else if (phase === "intro")
-      due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(roomPlayers, round, now));
+      due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
     else if (phase === "puzzle")
       due = answeredThisRound >= activeCount || (closesAt !== null && now > closesAt);
     else if (phase === "reveal") due = elapsed >= puzzleRevealMs(puzzle);
@@ -1058,14 +1074,14 @@ function DuelScreen() {
     phase === "starting" ? phaseStart + DUEL_START_MS :
     phase === "round_title" ? phaseStart : null;
   if (duel.status === "in_progress" && roundType && titleStart !== null && now < titleStart + ROUND_TITLE_MS) {
-    return <RoundTitle key={`${stateKey}-${titleStart}`} startedAt={titleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} />;
+    return <RoundTitle key={`${stateKey}-${titleStart}`} startedAt={titleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
   }
   // Security C1a: the title stays on its last frame until the round's puzzle has arrived (a moment after the intro
   // begins), so the intro opens complete, never without its puzzle's own lines.
   const heldTitleStart =
     titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - ROUND_TITLE_MS : null);
   if (duel.status === "in_progress" && !puzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro")) {
-    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} />;
+    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
   }
 
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
@@ -1284,9 +1300,9 @@ function DuelScreen() {
           <PhoneShell skin="room" topAction={finalMenu}>
             <RoomChatSlot.Provider value={chatButton}>
             <Podium
-              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode)}
+              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)}
               looks={looks}
-              awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode)}
+              awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
               results={results}
               roundOrder={duel.round_order}
@@ -1297,7 +1313,7 @@ function DuelScreen() {
               playOfTheGame={forfeit ? null : <PlayOfTheGame roomId={duel.id} active />}
               share={<RoomShareButton duel={duel} players={players} results={results} me={me} />}
               challenge={forfeit ? null : <Suspense fallback={null}><RoomChallengeButton duelId={duel.id} total={totalScore(results, mySlot)} rounds={duel.round_count ?? TOTAL_ROUNDS} /></Suspense>}
-              celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode))} />}
+              celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap))} />}
             />
             </RoomChatSlot.Provider>
             <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
@@ -1325,7 +1341,7 @@ function DuelScreen() {
             opponentName={rivalName}
             myLook={looks.get(mySlot)}
             opponentLook={looks.get(opponentSlot)}
-            awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode)}
+            awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
             looks={looks}
             names={new Map(players.map((p) => [p.player_slot, p.display_name]))}
             mySlot={mySlot}
@@ -1343,13 +1359,37 @@ function DuelScreen() {
             joulesSinceMs={firstOwnResultMs(results, mySlot)}
             share={<RoomShareButton duel={duel} players={players} results={results} me={me} />}
             challenge={forfeit ? null : <Suspense fallback={null}><RoomChallengeButton duelId={duel.id} total={totalScore(results, mySlot)} rounds={duel.round_count ?? TOTAL_ROUNDS} /></Suspense>}
-            celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode)).filter((e) => e.place === 1).map((e) => ({ ...e, cosmetics: { ...e.cosmetics, entrance: null } }))} />}
+            celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)).filter((e) => e.place === 1).map((e) => ({ ...e, cosmetics: { ...e.cosmetics, entrance: null } }))} />}
           />
           </RoomChatSlot.Provider>
           <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
           <FinishedGameCounter gameKey={roomGameKey(duel)} from="room" />
         </PhoneShell>
       </div>
+    );
+  }
+
+  // A knocked-out player watches the rounds they no longer play (stage 9 PR 4): their place, fixed by the shared
+  // ranking when they went out, and who is still in. Results, standings and chat as everyone's.
+  if (meOut && me && (phase === "intro" || phase === "puzzle" || phase === "reveal")) {
+    const outRound = knockoutMap?.get(me.player_slot) ?? round - 1;
+    return withPanel(
+      <PhoneShell skin="room" backdrop={0.25} topAction={leaveAction}>
+        {dropout}
+        <RoomChatSlot.Provider value={chatButton}>
+          <KnockoutWatcher
+            round={round}
+            totalRounds={duel.round_count ?? TOTAL_ROUNDS}
+            outRound={outRound}
+            place={myStanding?.position ?? roomPlayers.length}
+            players={roomPlayers.length}
+            total={myTotal}
+            stillIn={stillInPlayers(roomPlayers, duel.format_state).map((p) => ({ slot: p.player_slot, name: p.display_name }))}
+            looks={looks}
+          />
+        </RoomChatSlot.Provider>
+        <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+      </PhoneShell>,
     );
   }
 
@@ -1572,7 +1612,35 @@ function DuelScreen() {
         {ratedHeader}
         {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
         <RoomChatSlot.Provider value={chatButton}>
-        {ratedBetween ?? (isMulti ? (
+        {ratedBetween ?? (knockout ? (
+          <KnockoutStandings
+            round={round}
+            totalRounds={duel.round_count ?? TOTAL_ROUNDS}
+            rows={roomPlayers
+              .filter((p) => !isKnockedOut(knockout, p.player_slot, round - 1))
+              .map((p) => {
+                const r = resultFor(results, p.player_slot, round);
+                const limit = puzzleTimeLimitMs(puzzle);
+                return {
+                  slot: p.player_slot,
+                  name: p.display_name,
+                  score: r?.score ?? 0,
+                  total: totalScore(results.filter((x) => x.round_number <= round), p.player_slot),
+                  timeMs: r ? Math.max(0, limit - r.ms_remaining) : limit,
+                };
+              })}
+            outThisRound={knockout.out.filter((o) => o.round === round).map((o) => o.slot)}
+            outEarlier={knockout.out
+              .filter((o) => o.round < round)
+              .sort((a, b) => b.round - a.round)
+              .map((o) => ({ slot: o.slot, round: o.round, name: roomPlayers.find((p) => p.player_slot === o.slot)?.display_name ?? "Player" }))}
+            looks={looks}
+            mySlot={mySlot}
+            autoSeconds={autoSeconds}
+            continueState={continueState}
+            next={extras.next}
+          />
+        ) : isMulti ? (
           <Standings
             round={round}
             totalRounds={duel.round_count ?? TOTAL_ROUNDS}
