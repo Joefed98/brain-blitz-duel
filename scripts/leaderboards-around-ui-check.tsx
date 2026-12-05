@@ -155,12 +155,14 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   const rows = $$("[data-board-around] li");
   check(rows.length === 11, `11 rows round you (${rows.length})`);
   const me = $("[data-board-around] li[data-me]");
-  check(!!me && rows.indexOf(me) === 5 && me.textContent?.includes(`${ME} (you)`) === true, "you in the middle, named");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  check(!!me && rows.indexOf(me) === 5 && me.textContent?.includes(ME) === true && !!me.querySelector("[data-you-tag]"), "you in the middle, named, with the band's You tag");
   check($("[data-board-gap]")?.textContent === "13 to pass 8th" && !!me?.querySelector("[data-board-gap]"), "the gap to the next place, in your row");
   check(rows.filter((r) => r.querySelector("[data-board-gap]")).length === 1, "only your row has a gap line");
   const hidden = rows[2]!;
   check(hidden.hasAttribute("data-hidden-player") && hidden.textContent?.includes("Hidden player") === true && !!hidden.querySelector("[data-hidden-disc]") && !hidden.querySelector("[data-open-card]") && hidden.textContent?.includes("1,301") === true && !hidden.querySelector("[data-row-tier]"), "a hidden player: Hidden player, a plain disc, the rating kept, no tier, nothing to open");
-  check(!!rows[0]?.querySelector('[data-row-chip="card"] [data-card-size="disc"] [data-card-avatar]') && rows[0]?.querySelector("[data-row-tier]")?.getAttribute("data-row-tier") === "volt", "a placed player's chip (stage 6's disc: the avatar ringed in its frame's metal) and tier emblem");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  check(!!rows[0]?.querySelector('[data-row-band] [data-card-size="band"] [data-card-avatar]') && rows[0]?.querySelector("[data-card-size='band'] [data-card-tier]")?.getAttribute("data-card-tier") === "volt", "a placed player's card band (stage 6's PlayerBand: art, frame, the avatar ringed in its metal) and tier emblem");
   check(!!hidden.querySelector('[data-card-size="disc"][data-tone="neutral"] .jzcard-hidden-disc') && !hidden.querySelector("[data-card-avatar]"), "a hidden player's chip is stage 6's plain neutral disc, no avatar");
   check(!!rows[7]?.querySelector("[data-shared]") && !!rows[8]?.querySelector("[data-shared]"), "a shared place is marked on both rows");
   check(rows.every((r) => !r.querySelector("[data-card-strip]")), "slim rows: no full nameplate strip");

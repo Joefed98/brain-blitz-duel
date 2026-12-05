@@ -82,6 +82,8 @@ interface RoomOpts {
   arcadeType?: string;
   /** A stored arcade run for this device (slot 1): the round's puzzle and the run's answer (the Retro reveals' summary). */
   arcadeRun?: { puzzle: PuzzleData; answer: string };
+  /** This device's stored reveal for the round (extra.reveal, as the server's grade stores it), in place of FOUR_PART_REVEAL (PR 4.2). */
+  reveal?: { lines: string[]; tiles: { label: string; value: string }[] } & Record<string, unknown>;
   /** The host's user id (default u1, this device: "u2" draws the lobby as a guest sees it). */
   host?: string;
   /** The room's stored settings (duels.selected_categories; default [], an older room's Standard mix). */
@@ -201,6 +203,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       ? players.flatMap((p) =>
           Array.from({ length: rounds }, (_, r) => {
             const row = { ...result(p.player_slot, r + 1), ...(opts.arcadeRun && p.player_slot === 1 ? { answer: opts.arcadeRun.answer } : opts.answer !== undefined && p.player_slot === 1 ? { answer: opts.answer } : {}) };
+            if (opts.reveal && p.player_slot === 1) return { ...row, extra: { reveal: opts.reveal } };
             return opts.revealParts && p.player_slot === 1 ? { ...row, extra: { reveal: FOUR_PART_REVEAL } } : row;
           }),
         )
@@ -723,9 +726,14 @@ export const ROOM_IDENTITY_SCREENS = (): ThemeScreen[] => {
     ...extra,
   });
   const cards = {
-    p1: { card: card(7, { cardArt: "card-art.grid", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
-    p2: { card: card(12, { frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
-    p3: { card: card(20, { cardArt: "card-art.bolt-stripes" }), playerNumber: 45, tier: "top500" },
+    p1: { card: card(7, { cardArt: "card-art.neon-skyline", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
+    // Bright card arts (Joe, 4 Dec 2026: the shots show what players will see, not dark defaults); slots 8–10 stay guests.
+    p2: { card: card(12, { cardArt: "card-art.neon-city", frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
+    p3: { card: card(20, { cardArt: "card-art.sunset", frame: "frame.bronze" }), playerNumber: 45, tier: "top500" },
+    p4: { card: card(3, { cardArt: "card-art.galaxy", frame: "frame.silver" }), playerNumber: 51, tier: "storm" },
+    p5: { card: card(25, { cardArt: "card-art.neon-pulse", frame: "frame.obsidian" }), playerNumber: 58, tier: "surge" },
+    p6: { card: card(15, { cardArt: "card-art.aurora", frame: "frame.diamond" }), playerNumber: 63, tier: "charge" },
+    p7: { card: card(9, { cardArt: "card-art.lava", frame: "frame.gold" }), playerNumber: 70, tier: "spark" },
   };
   const at = "2026-10-26T10:00:00.000Z";
   const messages = [1, 2, 3, 5].map((slot, i) => ({

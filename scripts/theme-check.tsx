@@ -414,7 +414,9 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
     // The round leaderboard's closed rows: each shows its verdict line under the name.
     rowLines: [...document.querySelectorAll("[data-skin] [aria-expanded='false'] [data-row-line]")].map((line) => ({
       shown: visible(line) && !!line.querySelector("[data-verdict]") && visible(line.querySelector("[data-verdict]")!),
-      oneLine: getComputedStyle(line).whiteSpace === "nowrap" && getComputedStyle(line).textOverflow === "ellipsis",
+      // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the "…" follow-up): the line wraps, never cut (was: one line
+      // with an ellipsis).
+      uncut: getComputedStyle(line).textOverflow !== "ellipsis" && getComputedStyle(line).whiteSpace !== "nowrap" && line.scrollWidth <= line.clientWidth + 1,
     })),
     used: [...used],
     loaded: [...document.fonts]
@@ -501,7 +503,8 @@ try {
         if (screen.name.includes("round leaderboard") && screen.name.includes("10 players")) {
           if (probe.rowLines.length < 10) problems.push(`only ${probe.rowLines.length} leaderboard rows show a time and verdict line`);
           if (probe.rowLines.some((l) => !l.shown)) problems.push("a closed leaderboard row hides its verdict line");
-          if (probe.rowLines.some((l) => !l.oneLine)) problems.push("a closed leaderboard row's verdict line is not one line with an ellipsis");
+          // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the "…" follow-up).
+          if (probe.rowLines.some((l) => !l.uncut)) problems.push("a closed leaderboard row's verdict line is cut (it must wrap, never end in an ellipsis)");
         }
         if (probe.cards === 0 && !screen.plain)
           // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
