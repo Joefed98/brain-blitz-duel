@@ -37,8 +37,7 @@ from studio import hexc  # noqa: E402
 MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
-# Neon Flux (5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.neon-flux"}
+UNPUBLISHED: set[str] = set()
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1288,6 +1287,14 @@ def prism_bar():
     studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 50, 24.0, "#E6ECFF", size_y=1.2)
 
 
+FLUX_CYAN = "#00C8F0"  # the cyan end's gas
+# Joe's note (5 Dec 2026): the cyan end read pale lilac at card size. Each gas is now held for most of its half and
+# crosses by hue (through blue and violet, never a lilac mix), and the white-hot core is a thin line, not a band.
+FLUX_HOLD = 0.35  # the share of each half held at pure cyan / magenta before the crossing
+FLUX_CORE = 0.1  # the white-hot core's mix towards white where the tube faces the viewer
+FLUX_HUE = True  # the crossing by hue
+
+
 def flux_bar():
     """Neon Flux (5 Dec 2026): a lit neon tube whose gas runs from cyan into magenta and back along its length, once a
     bar, a white-hot core facing the viewer, the colour deepening to the tube's edges, the key's highlight along its
@@ -1314,10 +1321,15 @@ def flux_bar():
     fr.operation = "PINGPONG"
     nt.links.new(along.outputs[0], fr.inputs[0])
     fr.inputs[1].default_value = 0.5
-    gas = nt.nodes.new("ShaderNodeValToRGB")
-    gas.color_ramp.elements[0].color = hexc("#00C8F0")
-    gas.color_ramp.elements[1].position = 0.5
+    gas = nt.nodes.new("ShaderNodeValToRGB")  # each gas held, crossing quickly (the blend reads lilac at card size)
+    gas.color_ramp.elements[0].color = hexc(FLUX_CYAN)
+    if FLUX_HUE:  # the crossing turns through blue and violet rather than mixing to lilac
+        gas.color_ramp.color_mode = "HSV"
+        gas.color_ramp.hue_interpolation = "NEAR"
+    gas.color_ramp.elements[1].position = 0.5  # (PINGPONG with 0.5 runs 0 to 0.5)
     gas.color_ramp.elements[1].color = hexc("#FF2FB8")
+    gas.color_ramp.elements.new(0.5 * FLUX_HOLD).color = hexc(FLUX_CYAN)
+    gas.color_ramp.elements.new(0.5 * (1 - FLUX_HOLD)).color = hexc("#FF2FB8")
     nt.links.new(fr.outputs[0], gas.inputs[0])
     nt.links.new(gas.outputs["Color"], p.inputs["Base Color"])
     core = nt.nodes.new("ShaderNodeMix")  # the hot core: pale where the tube faces the viewer
@@ -1326,7 +1338,7 @@ def flux_bar():
     ramp = nt.nodes.new("ShaderNodeMapRange")
     ramp.inputs["From Min"].default_value = 0.0
     ramp.inputs["From Max"].default_value = 0.05
-    ramp.inputs["To Min"].default_value = 0.55
+    ramp.inputs["To Min"].default_value = FLUX_CORE
     ramp.inputs["To Max"].default_value = 0.0
     nt.links.new(lw.outputs["Facing"], ramp.inputs["Value"])
     nt.links.new(ramp.outputs["Result"], core.inputs["Factor"])

@@ -169,6 +169,17 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       ...slidingBar("name-colour.prism"),
       filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(170,150,255,0.4))`,
     },
+  },  // A lit neon tube, its gas held cyan then magenta along the bar and crossing through blue and violet, a thin
+  // white-hot core (Joe, 5 Dec 2026: the cyan end clearly cyan at card size); sliding as Prism, humming in place of
+  // today's flicker (which animated the glow round the text and would paint over the fill). Today's two glows.
+  "name-colour.neon-flux": {
+    className: "rd-flux",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...slidingBar("name-colour.neon-flux"),
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(6)} rgba(34,228,255,0.45)) drop-shadow(0 0 ${u(12)} rgba(255,61,203,0.35))`,
+    },
   },
 };
 
@@ -180,5 +191,14 @@ export const V3_NAME_CSS: Record<string, string> = {
     "@keyframes rd-ncSlide{to{background-position:200% 0}}",
     "@media (prefers-reduced-motion: reduce){.pcard .rd-prism{animation:none}}",
     "html[data-battery-saver] .pcard .rd-prism{animation:none}",
+  ].join("\n"),
+  // The slide (5 s, today's pace) and a small hum: twice every 3 s the tube dips to 0.96 (opacity dims the dark edge
+  // too, so the dip stays small: at least 4.66:1 at its dimmest).
+  "name-colour.neon-flux": [
+    ".pcard .rd-flux{animation:rd-ncSlide 5s linear infinite,rd-fluxHum 3s linear infinite}",
+    "@keyframes rd-ncSlide{to{background-position:200% 0}}",
+    "@keyframes rd-fluxHum{0%,7%,11%,52%,57%,100%{opacity:1}8%{opacity:.96}10%{opacity:.98}54%{opacity:.97}}",
+    "@media (prefers-reduced-motion: reduce){.pcard .rd-flux{animation:none}}",
+    "html[data-battery-saver] .pcard .rd-flux{animation:none}",
   ].join("\n"),
 };

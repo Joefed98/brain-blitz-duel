@@ -147,8 +147,12 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     dark edge, then today's two glows (cyan close, magenta wider). Today's flicker animated the glow round the text,
     which would paint over a rendered fill, so the redraw hums instead: its own class (`rd-flux`) slides and dips to
     0.96 opacity twice every 3 s (opacity dims the dark edge too, so the dip is kept small), and both stop under
-    Reduce Motion. Lowest 5.56:1, none under; at least 4.7:1 at the hum's dimmest (`neon-flux-ratios.md`, `neon-flux-before-after.png`, `neon-flux-slide-galaxy.mp4`). Master only
-    until Joe approves it.
+    Reduce Motion. First sent with a pale cyan end (lowest 5.56:1). Joe's note (5 Dec 2026): the cyan end read pale
+    lilac at card size. Each gas is now held for most of its half, the crossing turns through blue and violet by hue
+    rather than mixing to lilac, and the white-hot core is a thin line (`FLUX_HOLD`, `FLUX_HUE`, `FLUX_CORE`;
+    `neon-flux-cyan-before-after.png`). Approved by Joe and wired, switch on, with the hum (5 Dec 2026); still under
+    Reduce Motion and Battery saver. Measured as wired at both ends of the slide: lowest 5.12:1, none under; at least
+    4.66:1 at the hum's dimmest (`neon-flux-ratios.md`, the slide on Galaxy `neon-flux-slide-galaxy.mp4`).
   - **Sapphire** (5 Dec 2026): today flat blue letters with a stepped deep-blue 3D shadow, every one of 128 names
     under 4.5 (lowest 2.51:1). Redrawn as a cut sapphire lit from within (the gem rod of Amethyst and Emerald Glow,
     graded through sapphire stops, `NAME_GEMS`: #3E8CFF → #E8F3FF, most of the body held at the deepest blue 4.5:1
