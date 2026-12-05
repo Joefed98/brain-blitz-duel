@@ -57,6 +57,7 @@ for (const m of moments) {
 for (const l of data.COMMENTARY_LINES) {
   check(l.id === `voice.cm.${l.moment}.${l.id.split(".").pop()}`, `${l.id}: named for its moment`);
   const e = manifest[l.id];
+  // Changed with Joe's approval, 5 Dec 2026 (commentator recordings set)
   check(!!e && e.channel === "voice" && e.url === `/sounds/${l.id}.mp3` && e.frequency === 0 && e.ms === l.ms, `${l.id}: a voice slot playing its recording, of the data's length`);
   check(l.text.length <= 48 && l.ms >= 1000 && l.ms <= 3500, `${l.id}: short enough to record (${l.text.length} characters, ${l.ms} ms)`);
   check(!/\d/.test(l.text), `${l.id}: says no number`);
@@ -178,6 +179,7 @@ C.resetCommentaryMemory();
 check(C.sayCommentary(null, "k") === null, "no moment: nothing");
 check(cues.length === 0, "no moment: no cue point");
 
+// Changed with Joe's approval, 5 Dec 2026 (commentator recordings set).
 // The recordings are set (5 Dec 2026): for the silent-slot rule the three lines of this moment have their file taken off, then put back.
 const tightUrls = [1, 2, 3].map((n) => manifest[`voice.cm.standingsTight.${n}`]!.url);
 for (const n of [1, 2, 3]) manifest[`voice.cm.standingsTight.${n}`]!.url = null;
