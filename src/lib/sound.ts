@@ -104,7 +104,7 @@ export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
   if (/^voice\./.test(id)) return "voice";
-  if (/^(room\.|crowd\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
+  if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
@@ -932,8 +932,8 @@ export function stopLoop(id: SoundId, fadeMs = 300): void {
 }
 
 /**
- * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: the crowd bed steps up for a final and
- * down under a live round (Lane D, src/lib/sound/crowd.ts). Does nothing for a loop that isn't playing.
+ * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: a loop's level steps up or
+ * down while it plays. Does nothing for a loop that isn't playing.
  */
 export function setLoopLevel(id: SoundId, volume: number, rampMs = 800): void {
   const loop = loops.get(id);
