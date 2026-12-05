@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
 import { playWrong } from "@/lib/sound";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -492,7 +493,7 @@ export function WordHuntPuzzle({
       </div>
 
       {message ? (
-        <p data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0 truncate text-center font-mono text-xs leading-6 text-warn">{message}</p>
+        <FitText as="p" data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>
       ) : (
         <div data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0">
           <HudPills testId="wordhunt" items={summary} />

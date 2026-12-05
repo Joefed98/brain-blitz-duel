@@ -1468,10 +1468,9 @@ export function minigolfSounds(): GameSounds<MinigolfState> {
           sfx("minigolf.holed", "arc_marble_clink");
           if (under) sfx("minigolf.birdie", "arc_fair_bell", 0.8);
           if (state.rev >= 3) feel("success");
-          // A beat after the cup: the flag lifted out, or on golfRev 3's birdie or better (where the renderer bursts
-          // its confetti as the flag lifts) the party popper in its place.
-          const popper = under && state.rev >= 3;
-          later(MINIGOLF_FLAG_AFTER_MS, () => effectCue(popper ? "minigolf.confetti" : "minigolf.flag"));
+          // A beat after the cup: the flag lifted out (on golfRev 3's birdie or better too, where the renderer bursts
+          // its confetti as the flag lifts; the party popper was removed on 4 Dec 2026, Joe, the arcade finishes audit).
+          later(MINIGOLF_FLAG_AFTER_MS, () => effectCue("minigolf.flag"));
         }
       }
       prev = state;

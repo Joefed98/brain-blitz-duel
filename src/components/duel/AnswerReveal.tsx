@@ -651,9 +651,9 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           </span>
         ))}
       </span>
-      <span className="reveal-meta min-w-0 flex-1 truncate">
+      <FitText className="reveal-meta min-w-0 flex-1">
         {finished} of {players.length} finished, results in {secondsLeft}s
-      </span>
+      </FitText>
     </div>
   );
 }
