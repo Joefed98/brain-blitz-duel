@@ -35,6 +35,11 @@ import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { TIERS } from "../src/lib/results/tiers";
 import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
 import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
+import { REEL_STOPS, REEL_TICK_SLOT, reelIndexFor, reelLandingFor, reelLandingMs, reelLevelFor, reelLongestWord, reelWordFor, settledWordFor } from "../src/lib/results/reel";
+import { TierReel } from "../src/components/results/TierReel";
+import { sequencePlan, valueAt } from "../src/lib/results/timings";
+import { BEAT, beatReelOpacityAt } from "../src/lib/results/openingBeat";
+import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 
 const failures: string[] = [];
 let passes = 0;
@@ -211,6 +216,74 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(/--arc-colour:var\(--jz-arc-5\)/.test(full) && /data-arc-step="5"/.test(full) && /arc-meter-edge/.test(full) && /<feDropShadow[^>]*stdDeviation="3\.5"/.test(full), "the full arc: the score's colour, the dark edge, the 7 px glow at gold");
   const room = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: BAND_ARC_SHORT, score: 130, colour: arcColourAt(130) }));
   check(/stdDeviation="2\.5"/.test(room) && !/data-arc-star/.test(room) && !/data-arc-mark="200"/.test(room) && /data-arc-mark="175"/.test(room), "below gold the 5 px glow; in a room no ★, plain marks to 190");
+}
+
+// The tier word's reel (Joe, 5 Dec 2026): the words in turn from the existing lists, each tick as the arc crosses its
+// mark on the one timeline, landing on the settled word with the count, a bigger landing the higher the tier.
+{
+  const words = REEL_STOPS.map((x) => x.word);
+  check(JSON.stringify(words) === JSON.stringify([...RESULT_LOW_WORDS, ...RESULT_TIER_WORDS]), "the reel's words are the low words then the tiers, from the word lists");
+  check(REEL_STOPS[1]!.at === NEARLY_THERE_FROM && REEL_STOPS.slice(2).every((x, i) => x.at === TIERS[i]!.at && x.tier === TIERS[i]), "each word's mark is the existing one (101, then 150, 175, 190, 200)");
+  let same = true;
+  for (let sc = 0; sc <= 200; sc++) if (reelWordFor(sc) !== settledWordFor(sc)) same = false;
+  check(same, "the reel lands on the settled headline for every score 0–200");
+  check(reelLongestWord() === "Supercharged" || reelLongestWord().length >= Math.max(...words.map((w) => w.length)), "the box is sized for the longest word");
+  // Every tick lands as the arc crosses its mark, on both surfaces' timelines; the last tick is the landing's word.
+  let inStep = true;
+  let lands = true;
+  for (const surface of ["arcade", "puzzle"] as const)
+    for (const sc of [0, 60, 101, 120, 149, 150, 176, 190, 196, 200]) {
+      const plan = sequencePlan(sc, surface);
+      let prev = 0;
+      for (let t = 0; t <= plan.land + 40; t += 2) {
+        const i = reelIndexFor(valueAt(plan, t));
+        if (i < prev) inStep = false;
+        if (i > prev && valueAt(plan, t) < REEL_STOPS[i]!.at) inStep = false;
+        prev = i;
+      }
+      if (REEL_STOPS[reelIndexFor(valueAt(plan, plan.land))]!.word !== reelWordFor(sc)) lands = false;
+      // A tier word ticks in no later than the tier's own arrival on the timeline (its hold keeps it there).
+      for (const a of plan.tiers) if (reelIndexFor(valueAt(plan, a.at + 1)) < REEL_STOPS.findIndex((x) => x.tier === a.tier)) inStep = false;
+    }
+  check(inStep, "the reel only rolls up, each word as the value reaches its mark (tiers at their arrival)");
+  check(lands, "the reel stops on the player's word as the count lands");
+  // The landing grows with the tier; Lightning the strongest, with the edge flash.
+  const ls = [60, 120, 150, 176, 190, 200].map((sc) => reelLandingFor(sc));
+  let grows = true;
+  for (let k = 3; k < ls.length; k++) if (!(ls[k]!.glowPx > ls[k - 1]!.glowPx && ls[k]!.pop > ls[k - 1]!.pop && ls[k]!.beats >= ls[k - 1]!.beats)) grows = false;
+  check(grows && ls[0]!.pop === 1 && ls[2]!.pop > 1, "the landing grows with the tier (glow, pop, beats)");
+  check(ls.filter((l) => l.edgeFlash).length === 1 && ls[5]!.edgeFlash, "only Lightning's landing takes the edge flash");
+  check(reelLandingMs(200) <= 3 * 480 && reelLandingMs(60) === 2 * 480, "the pulse is a few beats, then rests");
+  // The beat keeps its length: the reel shows from the first frame and fades as the tier word did before.
+  check(beatReelOpacityAt(0) === 1 && beatReelOpacityAt(BEAT.tierAtMs) === 1 && beatReelOpacityAt(BEAT.tierFadeFromMs + BEAT.tierFadeMs) === 0 && BEAT.endMs === 1050, "the puzzle beat's reel fades before the glide; the beat is no longer");
+  // Markup: landed, the word alone (its text the word); rolling, the landed word holds the box and the strip rolls.
+  const landed = renderToStaticMarkup(createElement(TierReel, { score: 196, rolling: false, pulse: true }));
+  check(/data-tier-reel="landed"/.test(landed) && /data-reel-pulse=""/.test(landed) && /class="feel-callout-host jz-reel-word" data-level="3"[^>]*><span class="feel-callout-word" data-text="Overload">Overload/.test(landed) && !/Warming up/.test(landed), "landed: Overload is the game's own callout word at level 3, alone");
+  const lowLanded = renderToStaticMarkup(createElement(TierReel, { score: 92, rolling: false, pulse: true }));
+  check(/<span class="jz-reel-word">Warming up<\/span><\/p>$/.test(lowLanded) && !/feel-callout/.test(lowLanded), "a low word has no in-game look: plain, pulsing in its arc colour");
+  // The in-game look is the game's own piece (Joe, 5 Dec 2026: never a second copy): the callout in game and the reveal's
+  // tier word both draw CalloutWord, nothing else draws the callout word's class, and every level rule in feel.css also
+  // matches the reveal's host, so they can never drift apart.
+  const game = read("src/components/fx/ComboCharge.tsx");
+  const reel = read("src/components/results/TierReel.tsx");
+  check(/<CalloutWord word=\{burst\?\.word/.test(game) && /<CalloutWord word=\{stop\.word\} level=\{level\}/.test(reel), "the game's callout and the reveal's tier word draw the same CalloutWord");
+  const drawers = ["src/components/fx/ComboCharge.tsx", "src/components/results/TierReel.tsx", "src/components/duel/AnswerReveal.tsx", "src/components/duel/ArcadeReveal.tsx", "src/components/results/OpeningBeat.tsx"].filter((f) => /className="feel-callout-word"/.test(read(f)));
+  check(drawers.length === 0 && /className="feel-callout-word"/.test(read("src/components/fx/CalloutWord.tsx")), "only CalloutWord draws the callout word (no lookalike)");
+  const feel = read("src/lib/feel/feel.css");
+  const gameSels = [...feel.matchAll(/\.feel-callout\[data-level="(\d)"\] \.feel-callout-word(::after)?/g)].map((m) => `${m[1]}${m[2] ?? ""}`);
+  const hostSels = [...feel.matchAll(/\.feel-callout-host\[data-level="(\d)"\] \.feel-callout-word(::after)?/g)].map((m) => `${m[1]}${m[2] ?? ""}`);
+  check(gameSels.length >= 9 && JSON.stringify(gameSels) === JSON.stringify(hostSels) && /\.feel-callout-host::before,\s*\.feel-callout::before \{/.test(feel), "every level rule (and the dark band) matches the reveal's host, the same rules as in game");
+  check(REEL_STOPS.slice(2).every((x, i) => reelLevelFor(x) === i + 1) && reelLevelFor(REEL_STOPS[0]!) === 0, "each tier wears its in-game level (Charged 1 … Lightning 4)");
+  const rmLanded = renderToStaticMarkup(createElement(TierReel, { score: 200, rolling: false }));
+  check(!/feel-callout-flash|feel-callout-crackle|feel-callout-flames/.test(rmLanded) && /data-level="4"/.test(rmLanded), "no reel (reduced motion, Battery saver, automation): the level's colours only, as in game");
+  const still = renderToStaticMarkup(createElement(TierReel, { score: 196, rolling: false }));
+  check(!/data-reel-pulse/.test(still), "no reel, no pulse (reduced motion, Battery saver, automation, reopened)");
+  const rolling = renderToStaticMarkup(createElement(TierReel, { score: 200, value: 160, rolling: true }));
+  check(/data-tier-reel="rolling"/.test(rolling) && /data-reel-index="2"/.test(rolling) && /jz-reel-hold[^>]*>Lightning</.test(rolling) && /sr-only">Lightning</.test(rolling), "rolling: at 160 the reel shows Charged; Lightning holds the box and is read out");
+  const css = readFileSync("src/components/results/results.css", "utf8");
+  check(/\.jz-reel \{[^}]*white-space: nowrap/.test(css) && !/\.jz-reel[^{]*\{[^}]*text-overflow/.test(css), "one line, never cut with …");
+  check(/function TierReel[\s\S]*REEL_MIN_PX = 10|REEL_MIN_PX = 10/.test(readFileSync("src/components/results/TierReel.tsx", "utf8")), "never under 10 px");
+  check(REEL_TICK_SLOT in SOUND_MANIFEST && (SOUND_MANIFEST as Record<string, { url: string | null }>)[REEL_TICK_SLOT]!.url === null, "the reel's tick is a silent slot until Joe records it");
 }
 
 if (failures.length) {

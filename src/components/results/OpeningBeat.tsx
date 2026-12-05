@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-import { LiveWord } from "@/design/components";
 import { ArcMeter } from "@/components/results/ArcMeter";
 import { arcBlend, arcStepFor, ARC_BLEND_MS, type ArcStep } from "@/lib/results/arcColour";
 import { bandArcGeometry, meterPoint } from "@/lib/results/meter";
-import { BEAT, BEAT_ARC_SIZE, beatGlide, beatGlideAt, beatTierOpacityAt, type Ring } from "@/lib/results/openingBeat";
+import { BEAT, BEAT_ARC_SIZE, beatGlide, beatGlideAt, beatReelOpacityAt, type Ring } from "@/lib/results/openingBeat";
 import { sequencePlan, valueAt } from "@/lib/results/timings";
 import { topTier } from "@/lib/results/tiers";
-import { tierHaptic } from "@/lib/results/tierGlow";
+import { reelLandingFor } from "@/lib/results/reel";
+import { fireTierGlow, tierHaptic } from "@/lib/results/tierGlow";
+import { TierReel } from "@/components/results/TierReel";
 
 import { checkOverride } from "@/lib/checkOverride";
 import { playCueSlot } from "@/lib/sound";
@@ -82,7 +83,10 @@ export function OpeningBeat({
         const top = topTier(score);
         if (top) {
           playCueSlot(`shared.tier.${top.word.toLowerCase()}`);
-          tierHaptic(top);
+          // Lightning's landing takes lane C's edge flash and the Surge, as the arcade reveal's top tier does (reel.ts);
+          // its glow runs on after the beat hands over (its own timers), so it is never stopped here.
+          if (reelLandingFor(score).edgeFlash) fireTierGlow(top);
+          else tierHaptic(top);
         }
       }
       if (now >= BEAT.glideFromMs && !glided.current) {
@@ -130,7 +134,7 @@ export function OpeningBeat({
   const step = arcStepFor(shown);
   if (step !== stepAt.current.step) stepAt.current = { from: stepAt.current.step, step, at: t };
   const colour = arcBlend(stepAt.current.from, step, (t - stepAt.current.at) / ARC_BLEND_MS);
-  const tierOpacity = tier ? beatTierOpacityAt(t) : 0;
+  const reelOpacity = beatReelOpacityAt(t);
 
   return createPortal(
     <div data-opening-beat="" data-beat-t={Math.round(t)} className="jz-opening-beat" onPointerDown={skip} aria-hidden="true">
@@ -161,9 +165,10 @@ export function OpeningBeat({
           </svg>
         ) : null}
       </div>
-      {tier && t >= BEAT.tierAtMs && tierOpacity > 0 ? (
-        <div className="jz-opening-beat-tier" style={{ top: from.ring.cy + size * 0.44, opacity: tierOpacity }}>
-          <LiveWord text={tier.word} strength={tier.strength} crackle={tier.crackle} seed={score} />
+      {/* The tier word's reel (Joe, 5 Dec 2026): rolling up a word as the count crosses each mark, landing with it. */}
+      {reelOpacity > 0 ? (
+        <div className="jz-opening-beat-tier" style={{ top: from.ring.cy + size * 0.44, left, right: "auto", width: size, opacity: reelOpacity }}>
+          <TierReel score={score} value={shown} rolling={t < BEAT.tierAtMs} className="jz-opening-beat-reel" />
         </div>
       ) : null}
     </div>,

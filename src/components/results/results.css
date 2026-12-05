@@ -417,3 +417,79 @@
 .arc-meter[data-band][data-slim] .arc-meter-edge {
   stroke-width: 10;
 }
+/* The tier word's reel (TierReel.tsx, src/lib/results/reel.ts; Joe, 5 Dec 2026): one line, sized for the longest word
+   from the first frame. While it rolls, the landed word holds the box unseen and a strip of the words slides up behind a
+   window one line tall; once landed the word stands alone. A tier word wears the game's own look (CalloutWord, feel.css);
+   a low word, after a reel, glows softly in its arc colour a few beats (each beat back to no glow, so it rests as it was;
+   under reduced motion the global rule takes it to that end). */
+.jz-reel {
+  position: relative;
+  display: block;
+  /* The box is the column's whole width (never its own word's), so it is the same for every word. */
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.jz-reel-hold {
+  visibility: hidden;
+}
+.jz-reel-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.jz-reel-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: var(--jz-ease);
+  will-change: transform;
+}
+.jz-reel-line {
+  display: block;
+  flex: none;
+  color: var(--jz-text);
+}
+.jz-reel-word {
+  display: inline-block;
+  transform-origin: left center;
+}
+/* A tier word wears the game's own look (CalloutWord), so it takes only the landing's pop here. */
+.jz-reel[data-reel-pulse] .jz-reel-word.feel-callout-host {
+  animation: jz-reel-pop 220ms var(--jz-ease) both;
+}
+.jz-reel[data-reel-pulse] .jz-reel-word:not(.feel-callout-host) {
+  animation:
+    jz-reel-pop 220ms var(--jz-ease) both,
+    jz-reel-pulse var(--reel-beat-ms, 480ms) ease-in-out 220ms var(--reel-beats, 2) both;
+}
+@keyframes jz-reel-pop {
+  0% {
+    transform: scale(var(--reel-pop, 1));
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes jz-reel-pulse {
+  0%,
+  100% {
+    text-shadow: none;
+  }
+  50% {
+    text-shadow:
+      0 0 var(--reel-glow-px, 6px) var(--reel-glow),
+      0 0 calc(var(--reel-glow-px, 6px) * 2) color-mix(in srgb, var(--reel-glow) 45%, transparent);
+  }
+}
+/* The reel under the opening beat's arc: centred under the arc, the box the arc's width. */
+.jz-opening-beat-reel {
+  width: 100%;
+  text-align: center;
+}

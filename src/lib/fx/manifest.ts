@@ -215,6 +215,8 @@ const ENTRIES = {
   "shared.tier.supercharged": { channel: "effects", frequency: 0, ms: 700, url: null },
   "shared.tier.overload": { channel: "effects", frequency: 0, ms: 900, url: null },
   "shared.tier.lightning": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The tier word's reel (Joe, 5 Dec 2026, TierReel.tsx): a soft tick per word as it rolls; silent until Joe's file is set.
+  "shared.tier.reel": { channel: "effects", frequency: 0, ms: 120, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
   "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
   // The Daily grid (stage 8 PR 11, DailyGrid.tsx): a star tile's bar reaching 175+; silent until Joe's file is set.
