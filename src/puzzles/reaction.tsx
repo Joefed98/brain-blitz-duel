@@ -47,6 +47,8 @@ import { roundMaxFor } from "@/lib/duel/roundMax";
 
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { FlashLevel } from "@/lib/levels/speedLevels";
 
 const DECOY_COLOURS = REACTION_PLAIN_DECOYS;
@@ -584,6 +586,17 @@ function storedFlashDepth(extra: Record<string, unknown> | null | undefined): { 
   return { steady: d["steady"] as number, spread: typeof d["spread"] === "number" ? (d["spread"] as number) : null };
 }
 
+/** Stage 12's shared finish: the flashes hit ("6 of 8 flashes"), the reveal's bars less its misses. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "reaction") return null;
+  const times = usesTapLog(puzzle)
+    ? answer.startsWith(TAP_LOG_PREFIX)
+      ? replayFlash(puzzle, decodeTapTimes(answer, REACTION_ROUND_MS).times, REACTION_ROUND_MS).times.map((v) => v ?? REACTION_MISS_MS)
+      : []
+    : parseAnswer(answer).times;
+  return count(times.filter((ms) => ms < REACTION_MISS_MS).length, puzzle.flashes.length, "flashes", { one: "flash" });
+}
+
 function Reveal({ puzzle, myAnswer, myReactionAvgMs, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "reaction") return null;
   let times: number[];
@@ -698,4 +711,5 @@ export const reactionPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

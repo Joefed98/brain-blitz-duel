@@ -31,6 +31,8 @@ import { useRevealViews } from "@/components/duel/revealContext";
 import { attnSound } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 /** Compass order, so "adjacent" directions are simply the neighbours here. */
@@ -351,6 +353,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
   );
 }
 
+/** Stage 12's shared finish: the grids got right ("2 of 3 grids"), the reveal's own per-grid result. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "symscan") return null;
+  const parts = splitStages(answer);
+  const perfect = puzzle.stages.filter((stage, s) => {
+    const targets = usesScanRev1(puzzle) ? matchesOf(stage) : (puzzle.targets?.[s] ?? matchesOf(stage));
+    return gridResult(puzzle, s, parseSelection(parts[s] ?? ""), targets).perfect;
+  }).length;
+  return count(perfect, puzzle.stages.length, "grids");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const revealRef = useRef<HTMLDivElement>(null);
   return puzzle.type === "symscan" ? <EagleReveal puzzle={puzzle} myAnswer={myAnswer} revealRef={revealRef} /> : null;
@@ -536,4 +549,5 @@ export const symbolScanPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

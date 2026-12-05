@@ -35,6 +35,8 @@ import { soundCue } from "./logicFx";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 interface PanelProps {
   wires: WireColour[];
@@ -528,6 +530,21 @@ export function bombRevealExploded(puzzle: PuzzleRevealProps["puzzle"], answer: 
   return checkBombPlan(required, decodeBombConstraints(puzzle.constraints ?? ""), decodeBombActions(answer ?? "")).exploded;
 }
 
+/**
+ * Stage 12's shared finish: the steps right in order ("Defused 3 of 6 steps"), the reveal's own line; on the public half
+ * (no required plan) the steps made of the counter's total ("3 of 6 steps").
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "bomb") return null;
+  const mine = decodeBombActions(answer);
+  const plan = puzzle.required ?? puzzle.sequence;
+  // The public half has no plan to check against: the steps made, said as such.
+  if (!plan) return count(mine.length, puzzle.stepCount, "steps made", { one: "step made" });
+  const required = decodeBombActions(plan);
+  const replay = checkBombPlan(required, decodeBombConstraints(puzzle.constraints ?? ""), mine);
+  return count(replay.correctPrefix, required.length, "steps", { verb: "Defused" });
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: PuzzleRevealProps) {
   if (puzzle.type !== "bomb") return null;
   const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");
@@ -548,8 +565,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
       <p className="flex items-center justify-center gap-2 font-display text-xl font-bold" data-bomb-outcome="">
         <BombLamp defused={myCorrect && replay.defused} />
         <span className={myCorrect ? "text-ok" : "text-warn"}>
+          {/* Stage 12 (Joe): what was achieved, never "Exploded at step 4". */}
           {replay.exploded
-            ? `Exploded at step ${replay.correctPrefix + 1}`
+            ? `Defused ${replay.correctPrefix} of ${required.length} step${required.length === 1 ? "" : "s"}`
             : replay.defused
               ? "Defused"
               : `${replay.correctPrefix} of ${required.length} steps right`}
@@ -612,4 +630,5 @@ export const bombDefusalPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
