@@ -157,16 +157,17 @@ export const MEASURE_CSS = `
 @keyframes mj-spark { 0% { opacity: 0; transform: scale(0) rotate(0deg); } 35% { opacity: 1; transform: scale(1.15) rotate(40deg); } 100% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
 [data-polish="measure"] .mj-glass[data-solved] .mj-line { border-top-width: 4px; }
 /* The solve, made to show (Joe, 5 Dec 2026; display only): the target line flashes solid gold on a dark edge, the water
-   lights gold and a gold ring bursts from the mark, all inside the game's own moment, before the beat. */
+   lights gold and a gold ring bursts from the mark, all inside the game's own moment: the water reaches the line
+   about 0.4 s after the tap, and the beat comes 1 s after it, so each lasts 0.6 s at most. */
 [data-polish="measure"] .mj-water::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none;
   background: linear-gradient(to bottom, color-mix(in oklab, var(--jz-gold) 55%, white), var(--jz-gold) 45%, color-mix(in oklab, var(--jz-gold) 70%, var(--jz-ink-gold))); }
-[data-polish="measure"] .mj-glass[data-solved] .mj-water::after { animation: mj-gold-water 950ms ease-out forwards; }
+[data-polish="measure"] .mj-glass[data-solved] .mj-water::after { animation: mj-gold-water 600ms ease-out forwards; }
 @keyframes mj-gold-water { 0% { opacity: 0; } 22% { opacity: 0.9; } 70% { opacity: 0.78; } 100% { opacity: 0; } }
-[data-polish="measure"] .mj-glass[data-solved] .mj-line-flash { box-shadow: 0 0 0 2px var(--jz-ink-gold); animation: mj-line-gold 900ms linear forwards; }
+[data-polish="measure"] .mj-glass[data-solved] .mj-line-flash { box-shadow: 0 0 0 2px var(--jz-ink-gold); animation: mj-line-gold 600ms linear forwards; }
 @keyframes mj-line-gold { 0%, 30%, 60% { opacity: 1; transform: scaleY(1.6); } 15%, 45% { opacity: 0.25; transform: scaleY(1); } 85% { opacity: 1; transform: scaleY(1.2); } 100% { opacity: 0; transform: scaleY(1); } }
 [data-polish="measure"] .mj-ring { position: absolute; left: 50%; width: 28px; height: 28px; margin: 0 0 -14px -14px; border-radius: 50%; opacity: 0;
   border: 4px solid var(--jz-gold); box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
-  animation: mj-ring 760ms cubic-bezier(0.2, 0.7, 0.3, 1) 80ms forwards; }
+  animation: mj-ring 520ms cubic-bezier(0.2, 0.7, 0.3, 1) 40ms forwards; }
 @keyframes mj-ring { 0% { opacity: 1; transform: scale(0.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(4.2); } }
 [data-polish="measure"] .mj-amount { font-family: var(--jz-font); font-size: 20px; font-weight: 800; color: var(--jz-text); font-variant-numeric: tabular-nums; }
 [data-polish="measure"] .mj-amount[data-hit] { color: var(--jz-gold); }
