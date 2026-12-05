@@ -76,6 +76,10 @@
  *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): "lobby3", "podium" and "standings"
  *    re-recorded with --record-off: my own row's "You" tag on the band (no "(you)" span beside a band) and the band
  *    across the row; "final2", "reveal150" and "home" byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (merging main into stage 6 PR 7 for #597's chip fix): main's copy taken,
+ *    then re-recorded with --record-off on the merged branch: "lobby3", "podium", "reveal150" and "standings" are this
+ *    branch's own recording again, byte for byte; "final2" is this branch's plus main's one change (the three Gemstone
+ *    round icons draw the v5 tile, data-tile="v5" and --gi-spot); "home" is main's, byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.

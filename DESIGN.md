@@ -28,6 +28,10 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
    No other text in app chrome may carry a gradient.
+   **The second named exception: the reveal arc's glow** (answer reveal redesign, 4 Dec 2026, Joe): the arc round
+   the score on the answer reveal may glow in its own colour (`--jz-arc-1`…`--jz-arc-5`, by the score reached; the
+   strongest on gold, which always means a star), over a thin dark edge (`--jz-arc-edge`). Only that arc; nothing else
+   on the reveal or in app chrome glows.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.
