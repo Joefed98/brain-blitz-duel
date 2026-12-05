@@ -101,8 +101,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   wordslide: { top: 14, bottom: 66, cut: 60 },
   wordhunt: { top: 0, bottom: 64, cut: 66 },
   wordsearch: { top: 0, bottom: 54, cut: 55 },
-  letterwheel: { top: -1, bottom: 74, cut: 76 },
-  strikeout: { top: 10, bottom: 82 },
+  letterwheel: { top: -1, bottom: 66, cut: 76 },
+  strikeout: { top: 13, bottom: 74 },
   codeword: { top: 4, bottom: 66, cut: 66 },
   swapword: { top: 0, bottom: 62, cut: 54 },
   // Number
@@ -177,8 +177,9 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   fivehands: { top: 0, bottom: 52, cut: 51 },
   pyramid: { top: 4, bottom: 60, cut: 60 },
   minigolf: { top: 4, zoom: 1 },
-  // Cue Ball: a slight angle and more drama (v5 note 4).
-  pool: { top: 4, zoom: 0.92, rotate: -5 },
+  // Cue Ball: a slight angle and more drama (v5 note 4); the window starts on the felt and turns 3°, so no wedge of table
+  // edge shows along the top (Joe's polish list, 4 Dec 2026).
+  pool: { top: 6, zoom: 1.06, cx: 56, rotate: -3 },
   curling: { top: 4, zoom: 1 },
   blockfall: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
