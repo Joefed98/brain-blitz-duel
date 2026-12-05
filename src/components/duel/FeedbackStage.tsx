@@ -10,6 +10,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleType } from "@/lib/duel/types";
 import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
+import { correctOr } from "@/lib/fx/moments/group4Play";
 
 /**
  * The scoring standard's draft timelines (standard/timeline.ts), one per round (stateKey), kept outside the
@@ -118,7 +119,8 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
       const result = await check(...args);
       // One verdict per player-triggered check; background validation stays silent.
       if (!latest.current.locked && !silent) {
-        if (result.valid) fx.onCorrect(undefined, theme);
+        // Joe's pick for a valid word (Lane D moments, group 4, N144): its own sound in place of the generic `correct` once decoded.
+        if (result.valid) correctOr("moment.word.valid", () => fx.onCorrect(undefined, theme), theme);
         else fx.onWrong(undefined, theme);
       }
       return result;

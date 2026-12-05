@@ -23,7 +23,7 @@ import { MAX_PLAYERS } from "@/lib/duel/types";
 import type { Standing } from "@/lib/duel/scoring";
 import { prefersReducedMotion } from "@/lib/motion";
 import { arcadeReducedEffects } from "./lowEnd";
-import { playCueSlot, soundUnlocked } from "@/lib/sound";
+import { cueHasFile, playCueSlot, soundUnlocked } from "@/lib/sound";
 import { checkOverride } from "@/lib/checkOverride";
 
 /** The most sparks alive at once, across every burst. */
@@ -416,10 +416,18 @@ export function countdownStrike(step: number): void {
   send({ kind: "countStrike", step });
 }
 
+/** GO's own sound slot (src/lib/fx/moments/group4.ts). */
+const GO_SOUND_SLOT = "moment.go.strike";
+
 /** GO: one lightning strike across the screen, its thunder and the zap (the sounds alone under reduced motion). */
 export function goStrike(): void {
   if (!celebrationsOn()) return;
-  celebrationSound("zap");
-  celebrationSound("thunder");
+  // Joe's pick for GO (Lane D moments, group 4, N137): one sound in place of the zap and the thunder once it has decoded;
+  // until then (and in a check with no audio) GO plays the zap and the thunder exactly as before.
+  if (cueHasFile(GO_SOUND_SLOT)) playCueSlot(GO_SOUND_SLOT);
+  else {
+    celebrationSound("zap");
+    celebrationSound("thunder");
+  }
   if (!celebrationCalm()) send({ kind: "strike" });
 }

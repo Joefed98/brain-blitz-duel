@@ -1597,19 +1597,6 @@
   }
  },
  {
-  "assetId": "9f6f8ee7-851a-4690-8516-018d7a1a0a5f",
-  "lovableUrl": "/__l5e/assets-v1/9f6f8ee7-851a-4690-8516-018d7a1a0a5f/time_up.mp3",
-  "assetJson": "src/assets/sounds/time_up.mp3.asset.json",
-  "size": 6624,
-  "sha256": "89845eb5660f2ebc81a7e25bca84572e67898d1c6dac8522cc6f716175207759",
-  "keptAs": "public/sounds/time_up.mp3",
-  "levelled": {
-   "size": 6896,
-   "sha256": "0d175b8d4b350f36d6e2f034a343bed7c56b61e3b18e5544f6004466451b3fcd",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
   "assetId": "930389c9-c7c4-41e1-840e-1dc154740351",
   "lovableUrl": "/__l5e/assets-v1/930389c9-c7c4-41e1-840e-1dc154740351/winnerIs.mp3",
   "assetJson": "src/assets/music/winnerIs.mp3.asset.json",
