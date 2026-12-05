@@ -437,6 +437,8 @@ export function FrameScore(props: {
   note?: ReactNode;
   /** Drawn over the block's corner (a room's unread-chat dot); takes no space. */
   extra?: ReactNode;
+  /** The round's stored score once this player's result is in (ScoreBug). */
+  stored?: number | null;
 }) {
   return <ScoreBug {...props} />;
 }

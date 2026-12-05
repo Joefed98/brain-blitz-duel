@@ -64,16 +64,27 @@ export function FitText({
     if (!el || typeof ResizeObserver === "undefined") return;
     // Refit on the next frame, never inside the observer's callback (that would resize what it watches: a
     // "ResizeObserver loop" error).
+    // Some environments (test DOMs) have no animation frames: refit on the next tick there instead.
+    const hasFrames =
+      typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function";
+    const later = (run: () => void) =>
+      hasFrames ? requestAnimationFrame(run) : (setTimeout(run, 0) as unknown as number);
+    const cancel = (id: number) => {
+      if (!id) return;
+      if (hasFrames) cancelAnimationFrame(id);
+      else clearTimeout(id);
+    };
     let frame = 0;
     const watch = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+      cancel(frame);
+      frame = later(() => {
+        frame = 0;
         if (el.clientWidth !== last.current.width) fit();
       });
     });
     watch.observe(el);
     return () => {
-      cancelAnimationFrame(frame);
+      cancel(frame);
       watch.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
