@@ -34,6 +34,7 @@ import { STAR_SCORE } from "../src/lib/practice/progressRules";
 import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { TIERS } from "../src/lib/results/tiers";
 import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
+import { SHORT_REVEAL_QUERY as SHORT_QUERY_LIB } from "../src/lib/results/shortReveal";
 import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
 
 const failures: string[] = [];
@@ -211,6 +212,20 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(/--arc-colour:var\(--jz-arc-5\)/.test(full) && /data-arc-step="5"/.test(full) && /arc-meter-edge/.test(full) && /<feDropShadow[^>]*stdDeviation="3\.5"/.test(full), "the full arc: the score's colour, the dark edge, the 7 px glow at gold");
   const room = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: BAND_ARC_SHORT, score: 130, colour: arcColourAt(130) }));
   check(/stdDeviation="2\.5"/.test(room) && !/data-arc-star/.test(room) && !/data-arc-mark="200"/.test(room) && /data-arc-mark="175"/.test(room), "below gold the 5 px glow; in a room no ★, plain marks to 190");
+}
+
+/* 7. The arcade reveal's score band (answer reveal PR 3, 4 Dec 2026): the band arc in the score's colour (blending as
+   the sequence charges), the headline and lines beside it, the Captain's lane out of its flow. */
+{
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  check(/<div data-reveal-band="arcade" className="reveal-band"/.test(arcade) && /<ArcMeter band colour=\{arcColour\} score=\{seq\.plan \? seq\.value : myScore\}/.test(arcade), "the arcade reveal draws its score in the band arc");
+  check(/useArcColour\(seq\.plan \? seq\.value : myScore, myScore, !!seq\.plan && !seq\.done, seq\.t\)/.test(arcade), "the arc's colour follows the charge, then rests on the stored score's");
+  check(/data-reveal-band-side=""[\s\S]*?data-reveal-tier=""[\s\S]*?data-reveal-word="tier"[\s\S]*?data-reveal-word="low"[\s\S]*?data-arc-line=""[\s\S]*?\{aboveScore\}[\s\S]*?data-reveal-best=""/.test(arcade), "the headline, the line, practice's stars and best sit in the band's column");
+  check(!/ARC_FULL_PRACTICE|ARC_FULL_ROOM/.test(arcade) && /const fullArc = shortPhone \? BAND_ARC_SHORT : BAND_ARC_TALL;/.test(arcade), "the full arc is the band's (150 / 164)");
+  check(SHORT_QUERY_LIB === /export const SHORT_REVEAL_QUERY = "([^"]+)";/.exec(read("src/components/duel/AnswerReveal.tsx"))?.[1], "the short-phone query is the same for both reveals");
+  const css = read("src/polish-layout/reveal-screen.css");
+  check(/\.reveal-band-hero \{\s*position: absolute;/.test(css), "the Captain's lane is out of the band's flow");
+  check(!/\.race-name \{[^}]*text-overflow: ellipsis/.test(read("src/components/results/raceLanes.css")) && !/truncate rounded-full px-1\.5/.test(read("src/components/duel/ArcadeScoreChart.tsx")), "no player name in the room view ends in an ellipsis");
 }
 
 if (failures.length) {

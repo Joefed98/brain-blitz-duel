@@ -78,9 +78,12 @@
   font-size: var(--jz-size-caption);
   font-weight: 600;
   line-height: 16px;
-  text-overflow: ellipsis;
   text-shadow: 0 1px 2px var(--lane-edge);
   white-space: nowrap;
+}
+/* A name too long for its column at 10 px takes two tight lines, never "…" (FitText). */
+.race-name[style*="white-space: normal"] {
+  line-height: 10px;
 }
 .race-lane[data-me] .race-name {
   color: var(--jz-gold);

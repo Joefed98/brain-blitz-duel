@@ -613,17 +613,8 @@
 }
 
 /* ------------------------------------------------------------------ the reveal's paint (P2, 22 Nov 2026) */
-/* Practice's score at 80 px (72 on a short phone; the plan's 72–96) and the step-up card after a star
-   (levels3-e-phone.webp). Paint only: the template's layout is unchanged. A room keeps 60 px, so a 16-player room's
-   folded reveal (the score, the views, the chart, the folded breakdown) still fits a 375 × 667 screen (room-16-check). */
-[data-answer-reveal]:has([data-practice-reveal-actions]) .reveal-big-score {
-  font-size: 80px;
-}
-@media (max-height: 720px) {
-  [data-answer-reveal]:has([data-practice-reveal-actions]) .reveal-big-score {
-    font-size: 72px;
-  }
-}
+/* The step-up card after a star (levels3-e-phone.webp). (Practice's arcade score was 80 px here until the score band,
+   4 Dec 2026: it now sits inside the band arc, sized with it.) */
 .reveal-step-up {
   display: flex;
   flex-direction: column;
@@ -677,6 +668,8 @@
 .reveal-band {
   position: relative;
   display: flex;
+  width: 100%;
+  align-self: stretch;
   align-items: center;
   gap: var(--jz-space-12);
   padding-inline: var(--jz-space-4);
@@ -693,14 +686,17 @@
   max-width: 100%;
 }
 .reveal-band-word {
+  overflow-wrap: normal;
   font-family: var(--jz-font);
   font-size: 22px;
   line-height: 26px;
   font-weight: 800;
   color: var(--jz-text);
 }
+/* The tier word in white (4 Dec 2026): gold text measured 4.1:1 on the lightest reveal gradients (Crazy Golf, Apex), under
+   the 4.5:1 rule; the arc carries the gold (from the star at 175), white text is 7:1 or more on every gradient. */
 .reveal-band-tier {
-  color: var(--jz-gold);
+  color: var(--jz-text);
 }
 .reveal-band-verdict {
   display: flex;
@@ -786,12 +782,45 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The Captain's lane (when the score earns his moment): along the band's foot, over it, never over the board below. */
-[data-hero-earned] .reveal-band-hero {
+/* The Captain's lane: along the band's foot, over it, never over the board below; out of the band's flow always (64 px
+   tall where the score earns his moment). */
+.reveal-band-hero {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   width: auto;
   height: 64px;
+}
+
+/* The arcade reveal's score band (answer reveal PR 3, 4 Dec 2026): the big number inside the band arc, sized with it
+   (46 px at the full arc), its label under it; the headline slot starts at the column's left, at the band's word size. */
+[data-reveal-band] .arc-meter[data-band] .reveal-big-score {
+  font-size: min(46px, max(16px, calc(var(--arc-size) * 0.28)));
+  font-weight: 900;
+}
+[data-reveal-band] .arc-meter[data-band][data-slim] .reveal-points-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reveal-band-side .reveal-tier-slot {
+  justify-content: flex-start;
+  min-height: 26px;
+  font-size: 22px;
+  line-height: 26px;
+}
+.reveal-band-side .arc-meter-line {
+  margin: 0;
+}
+/* The two-player chart's names (ArcadeScoreChart): 13 px on their pill, two tight lines when a name is too long at
+   10 px, never "…". */
+.chart-name-pill {
+  font-size: 13px;
+}
+.chart-name[style*="white-space: normal"] {
+  line-height: 10px;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { Icon } from "@/design/components";
+import { FitText } from "@/components/app/FitText";
 import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import {
@@ -157,7 +158,8 @@ export function RaceLanes({
       ))}
       {lanes.map((l) => (
         <div key={l.slot} data-lane={l.slot} data-me={l.isMe ? "" : undefined} className="race-lane" style={{ "--row": String(l.index), "--lane-colour": colourOf(looks.get(l.slot)) ?? "var(--jz-text-3)" } as CSSProperties}>
-          <span className="race-name">{l.isMe ? "You" : l.name}</span>
+          {/* A long name shrinks to 10 px, then takes two lines (answer reveal redesign, 4 Dec 2026: never "…"). */}
+          <FitText min={10} className="race-name">{l.isMe ? "You" : l.name}</FitText>
           <span className="race-track">
             <span className="race-line" />
             {l.isMe && best !== null ? <span data-lane-best className="race-best" style={{ "--at": String(laneX(best, max)) } as CSSProperties} /> : null}

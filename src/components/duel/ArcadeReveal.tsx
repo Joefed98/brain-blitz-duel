@@ -12,6 +12,11 @@ import { arcadeWorldOf } from "@/lib/arcade/arcadeFxGames.renderer";
 import { arcadeRoomBest, recordArcadeRoomBest, runKey } from "@/lib/fx/arcadeBest";
 import { meterLine } from "@/lib/results/meter";
 import { ArcMeter } from "@/components/results/ArcMeter";
+import { useArcColour } from "@/components/results/useArcColour";
+import { FitText } from "@/components/app/FitText";
+import { lowWordFor } from "@/lib/results/arcColour";
+import { BAND_ARC_SHORT, BAND_ARC_TALL } from "@/lib/results/meter";
+import { SHORT_REVEAL_QUERY } from "@/lib/results/shortReveal";
 import { useRevealSequence } from "@/components/results/useRevealSequence";
 import { topTier } from "@/lib/results/tiers";
 import { SEQUENCE } from "@/lib/results/timings";
@@ -21,8 +26,7 @@ import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import type { PuzzleData } from "@/lib/duel/types";
 
 /** The reveal meter's full sizes (practice, rooms) and the smallest a room's arc may fit down to (stage 4 PR 4.1). */
-const ARC_FULL_PRACTICE = 236;
-const ARC_FULL_ROOM = 208;
+/** The smallest the band arc gives way to in a room's folded reveal (a slim band arc from 111 px down). */
 const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
@@ -316,6 +320,20 @@ function useCelebration(puzzle: PuzzleData, myAnswer: string | null, myScore: nu
   return full && best ? "both" : full ? "full" : best ? "best" : null;
 }
 
+/** Short screens (the 375 × 667 class, SHORT_REVEAL_QUERY): the band arc's full size there is 150 px, else 164. */
+function useShortPhone(): boolean {
+  const [short, setShort] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(SHORT_REVEAL_QUERY).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(SHORT_REVEAL_QUERY);
+    const update = () => setShort(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return short;
+}
+
 export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
@@ -361,7 +379,9 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // scrolls (room-16-check, Joe 1 Nov 2026), so on a short phone with a big room the arc gives way, by just the overflow,
   // down to ARC_FIT_MIN; its number shrinks with it (--arc-size). Practice, the run view and an opened breakdown keep
   // the full arc (their column scrolls by design). A resize starts again from the full size.
-  const fullArc = practice ? ARC_FULL_PRACTICE : ARC_FULL_ROOM;
+  // The score band (answer reveal redesign, 4 Dec 2026): the band arc, 150 px on a short phone and 164 on a taller one.
+  const shortPhone = useShortPhone();
+  const fullArc = shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
   const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
@@ -405,16 +425,22 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       ) : null}
     </>
   );
-  // The score card (the template's second slot): the big number, the headline, practice's best and the near miss.
+  // The arc's colour by score (arcColour.ts), blending step to step while the sequence charges.
+  const arcColour = useArcColour(seq.plan ? seq.value : myScore, myScore, !!seq.plan && !seq.done, seq.t);
+  // The headline: the tier the sequence has landed (its slot kept from the first frame), or with no sequence the
+  // score's tier; under 150 "Warming up" / "Nearly there" (tiers.ts's words).
+  const settledTier = topTier(myScore);
+  const lowWord = myScore !== null && !settledTier ? lowWordFor(myScore) : null;
+  const arcLine = meterLine(practice ? "practice" : "room", myScore, meterBest);
+  // The score band (the template's second slot; answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the
+  // score's colour round the big number on the left; the headline, the celebration's line, the "off" chip, practice's
+  // stars and best and the near miss in one column on its right. The Captain's lane runs along its foot.
   const scoreCard = (
-        <div className="flex w-full flex-col items-center gap-1" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
-          {aboveScore}
-          {/* The hero's reserved spot (3 Nov 2026): the celebration hero lands here, beside the score, never over the
+        <div data-reveal-band="arcade" className="reveal-band" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
+          {/* The hero's reserved lane (3 Nov 2026): the celebration hero runs along the band's foot, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
-          <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot" />
-          {/* The reveal meter (stage 4 PR 4.1): the fine gold arc charged to the stored score, the score and its label in
-              its centre, the headline of a full clear or a new best under it. */}
-          <ArcMeter score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc} line={meterLine(practice ? "practice" : "room", myScore, meterBest)}>
+          <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />
+          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">
                 <WaitingLine label="Scoring…" />
@@ -432,22 +458,34 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
             )}
             <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
           </ArcMeter>
-          {seqTier ? (
-            <div data-reveal-tier="" className="reveal-tier-slot">
-              {seq.tier ? <LiveWord key={seq.tier.tier.word} text={seq.tier.tier.word} strength={seq.tier.tier.strength} crackle={seq.tier.tier.crackle} seed={myScore ?? 1} /> : null}
-            </div>
-          ) : null}
-          {myScore !== null && celebration ? (
-            <span className="flex justify-center">
-              <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />
-            </span>
-          ) : null}
-          {practice ? (
-            <p data-reveal-best="" className="reveal-meta">
-              {best === null ? "First go at this one" : <>Your best: <span className="tabular-nums text-foreground">{best}</span></>}
-            </p>
-          ) : null}
-          {myScore !== null && nearMissLine ? <FitLine text={nearMissLine} className="text-foreground" /> : null}
+          <div data-reveal-band-side="" className="reveal-band-side">
+            {seqTier ? (
+              <div data-reveal-tier="" className="reveal-tier-slot reveal-band-word reveal-band-tier">
+                {seq.tier ? <LiveWord key={seq.tier.tier.word} text={seq.tier.tier.word} strength={seq.tier.tier.strength} crackle={seq.tier.tier.crackle} seed={myScore ?? 1} /> : null}
+              </div>
+            ) : settledTier ? (
+              <FitText as="p" min={10} data-reveal-word="tier" className="reveal-band-word reveal-band-tier">
+                {settledTier.word}
+              </FitText>
+            ) : lowWord ? (
+              <FitText as="p" min={10} data-reveal-word="low" className="reveal-band-word">
+                {lowWord}
+              </FitText>
+            ) : null}
+            {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
+            {arcLine ? (
+              <p data-arc-line="" className="arc-meter-line">
+                {arcLine}
+              </p>
+            ) : null}
+            {aboveScore}
+            {practice ? (
+              <FitText as="p" min={10} data-reveal-best="" className="reveal-meta">
+                {best === null ? "First go at this one" : <>Your best: <span className="tabular-nums text-foreground">{best}</span></>}
+              </FitText>
+            ) : null}
+            {myScore !== null && nearMissLine ? <FitText as="p" min={10} data-reveal-near-miss="" className="reveal-band-near">{nearMissLine}</FitText> : null}
+          </div>
         </div>
   );
   const picture = (
