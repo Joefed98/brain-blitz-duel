@@ -65,6 +65,8 @@ export function playMazeTrace(board: Element, path: number[], cols: number, rows
     rect,
     ms: TRACE_MS,
     draw: ({ ctx, ms, reduced }) => {
+      // Only over its own board: once the board has gone (the reveal opens at once under reduced motion), nothing more.
+      if (!board.isConnected) return;
       const drawn = reduced ? 1 : easeOut(Math.min(1, ms / DRAW_MS));
       // The glow swells once the line is whole, then everything fades out before the beat.
       const swell = reduced || ms < DRAW_MS ? 0 : Math.sin(Math.min(1, (ms - DRAW_MS) / (TRACE_MS - DRAW_MS)) * Math.PI);
