@@ -6,7 +6,7 @@
  * race feed's readings, liveSeats.ts), since the harness opens no live channel. One contact sheet each to
  * screenshots/live-standings-dec-2026/ (or --out=<dir>).
  *
- *   bun scripts/shots/live-standings-shots.ts [--out=<dir>]
+ *   bun scripts/shots/live-standings-shots.ts [--out=<dir>] [--only=breaker,breaker-chat,box-six,breaker-reactions]
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ const MESSAGES = [
   { id: "m2", duel_id: "d0000000-0000-4000-8000-000000000001", sender_user_id: "u1", sender_name: "Me", text: "Sam’s catching up", created_at: iso(Date.now() - 6_000) },
 ];
 
-async function shot(browser: Browser, origin: string, type: string, w: number, h: number, theme: string, chat: boolean): Promise<Buffer> {
+async function shot(browser: Browser, origin: string, type: string, w: number, h: number, theme: string, chat: boolean, reactions = false): Promise<Buffer> {
   const puzzle = puzzleFor(type);
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await context.addInitScript(DEVICE_INIT);
@@ -86,6 +86,33 @@ async function shot(browser: Browser, origin: string, type: string, w: number, h
       store.setLiveSeats(mine);
     });
   if (chat) await page.waitForSelector("[data-chat-held-note]", { timeout: 20_000 });
+  // Stage 3 PR 6: two reactions caught mid-rise from Ali's and Sam's rows, and the line a player sees as they finish. The
+  // harness opens no Realtime channel and stubs the server, so they are drawn here with the components' own markup and
+  // classes (ReactionFloat.tsx, LiveStandings.tsx), each frozen part-way through its rise.
+  if (reactions)
+    await page.evaluate(() => {
+      const layer = document.querySelector("[data-reaction-floats]");
+      const title = document.querySelector(".live-standings-title");
+      if (title && !document.querySelector("[data-live-reactions-line]")) {
+        const line = document.createElement("p");
+        line.setAttribute("data-live-reactions-line", "");
+        line.className = "live-standings-note";
+        line.textContent = "3 reactions while you played";
+        title.before(line);
+      }
+      for (const [slot, emoji, name, at] of [["2", "🔥", "Ali", 300], ["1", "😂", "You", 230]] as const) {
+        const row = document.querySelector<HTMLElement>(`[data-live-slot="${slot}"]`);
+        const list = row?.parentElement;
+        if (!layer || !row || !list) continue;
+        const top = list.offsetTop + row.offsetTop - list.scrollTop + row.offsetHeight / 2;
+        const float = document.createElement("span");
+        float.className = "live-reaction-float";
+        float.setAttribute("data-reaction-float", emoji);
+        float.style.cssText = `top:${top}px;--live-reaction-rise:${top}px;animation-delay:-${at}ms;animation-play-state:paused`;
+        float.innerHTML = `<span class="live-reaction-emoji" style="font-size:21px">${emoji}</span><span class="live-reaction-name">${name}</span>`;
+        layer.append(float);
+      }
+    });
   await page.waitForTimeout(900);
   const png = await page.screenshot();
   await context.close();
@@ -118,9 +145,11 @@ mkdirSync(OUT, { recursive: true });
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-live-standings-shots", buildId: "live-standings-shots" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
 try {
-  for (const [name, type, chat] of [["breaker", "breaker", false], ["breaker-chat", "breaker", true], ["box-six", "sudoku", false]] as const) {
+  const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
+  for (const [name, type, chat, reactions] of [["breaker", "breaker", false, false], ["breaker-chat", "breaker", true, false], ["box-six", "sudoku", false, false], ["breaker-reactions", "breaker", false, true]] as const) {
+    if (only && !only.includes(name)) continue;
     const frames: { label: string; png: Buffer }[] = [];
-    for (const [w, h] of SIZES) for (const theme of THEMES) frames.push({ label: `${w}×${h} ${theme}`, png: await shot(browser, server.origin, type, w, h, theme, chat) });
+    for (const [w, h] of SIZES) for (const theme of THEMES) frames.push({ label: `${w}×${h} ${theme}`, png: await shot(browser, server.origin, type, w, h, theme, chat, reactions) });
     await sheet(frames, `${OUT}/${name}.jpg`);
     console.log(`  ${name}: ${frames.length} frames`);
   }
