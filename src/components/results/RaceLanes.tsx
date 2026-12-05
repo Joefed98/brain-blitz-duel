@@ -6,8 +6,6 @@ import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import {
   LANE_GUIDES,
-  LANE_MINE_MS,
-  LANE_RUN_MS,
   LANE_TOP,
   laneHeight,
   laneNameWidth,
@@ -15,6 +13,10 @@ import {
   laneX,
   lanesBlockHeight,
   LANE_MIN,
+  LANE_COUNT_MS,
+  LANE_COUNT_STEPS,
+  laneDotAt,
+  laneLandShare,
   LANE_FILL_MAX,
   LANE_NAME_SIZES,
   LANES_FILL_BLOCK,
@@ -37,8 +39,6 @@ export interface RacePlayer {
 /** The gap between the names and the lanes, and the lanes' right margin, px. */
 const GAP = 8;
 const RIGHT = 12;
-/** The run's ease (the app's --jz-ease). */
-const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 /**
  * A tall lane's name at the largest size that fits (#626 review, 5 Dec 2026, Joe: the names read ~11 px): from 17 px
@@ -86,8 +86,9 @@ const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.c
  * Race lanes (stage 4 PR 4.8; gallery v7 "Race lanes"): the reveal's "who's ahead" for rooms of 3 or more players. One
  * thin lane a player in place order (raceLanes.ts) in their player colour with their name at the start, mine in gold and
  * drawn last; lines through every lane at 150 and 190 (faint), the ★ at 175 and the flag at 200; my best as a cyan dashed
- * tick in my lane. Positions only: no score is drawn for anyone. With `animate` the dots run in together from 0 and settle
- * (no bounce), the leader's dot sparking as it lands and mine landing last with its own sound (`shared.lanes.land`);
+ * tick in my lane. Positions only: no score is drawn for anyone. With `animate` the dots ride one shared front from 0 over
+ * LANE_COUNT_MS, eased in and out, each stopping at its place, so the leader lands last and sparks; mine rings with its
+ * own sound (`shared.lanes.land`) as it lands;
  * reduced motion, or no `animate`, draws them in place. The block takes the height its parent gives it, within the lane sizes;
  * when every lane at the smallest size is still taller, it scrolls inside its own box, opening on my lane.
  */
@@ -153,24 +154,30 @@ export function RaceLanes({
     if (!root || !animate || ran.current || prefersReducedMotion() || typeof root.animate !== "function") return;
     ran.current = true;
     const anims: Animation[] = [];
-    root.querySelectorAll<HTMLElement>("[data-dot]").forEach((dot) => {
+    // The slow count (Joe, 5 Dec 2026): every dot on one shared front, eased in and out over LANE_COUNT_MS, each stopping
+    // at its own place, so the leader lands last; my ring and sound as mine lands, the leader's spark at the end.
+    const dots = [...root.querySelectorAll<HTMLElement>("[data-dot]")];
+    const leaderX = Math.max(0, ...dots.map((d) => Number(d.dataset["x"] ?? 0)));
+    let mineAt = LANE_COUNT_MS;
+    for (const dot of dots) {
       const me = dot.dataset["me"] !== undefined;
-      const runway = dot.parentElement;
-      const from = runway ? Number(dot.dataset["x"] ?? 0) * runway.clientWidth : 0;
-      anims.push(
-        dot.animate([{ transform: `translate(calc(-50% - ${from.toFixed(1)}px), -50%)` }, { transform: "translate(-50%, -50%)" }], {
-          duration: me ? LANE_MINE_MS : LANE_RUN_MS,
-          easing: EASE,
-          fill: "backwards",
-        }),
-      );
-    });
+      const x = Number(dot.dataset["x"] ?? 0);
+      const width = dot.parentElement?.clientWidth ?? 0;
+      if (me) mineAt = Math.round(laneLandShare(x, leaderX) * LANE_COUNT_MS);
+      const frames: Keyframe[] = [];
+      for (let k = 0; k <= LANE_COUNT_STEPS; k++) {
+        const u = k / LANE_COUNT_STEPS;
+        const back = (x - laneDotAt(x, leaderX, u)) * width;
+        frames.push({ offset: u, transform: `translate(calc(-50% - ${back.toFixed(1)}px), -50%)` });
+      }
+      anims.push(dot.animate(frames, { duration: LANE_COUNT_MS, easing: "linear", fill: "backwards" }));
+    }
     root.querySelectorAll<HTMLElement>("[data-lane-spark]").forEach((spark) => {
-      anims.push(spark.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(0.9)", offset: 0.25 }, { opacity: 0, transform: "scale(1.2)" }], { duration: 300, delay: LANE_RUN_MS, easing: "ease-out", fill: "both" }));
+      anims.push(spark.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(0.9)", offset: 0.25 }, { opacity: 0, transform: "scale(1.2)" }], { duration: 300, delay: LANE_COUNT_MS, easing: "ease-out", fill: "both" }));
     });
     const ring = root.querySelector<HTMLElement>("[data-lane-ring]");
-    if (ring) anims.push(ring.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.8)" }], { duration: 360, delay: LANE_MINE_MS, easing: "ease-out", fill: "both" }));
-    const sound = myLane && myLane.x !== null ? window.setTimeout(() => playCueSlot("shared.lanes.land"), LANE_MINE_MS) : 0;
+    if (ring) anims.push(ring.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.8)" }], { duration: 360, delay: mineAt, easing: "ease-out", fill: "both" }));
+    const sound = myLane && myLane.x !== null ? window.setTimeout(() => playCueSlot("shared.lanes.land"), mineAt) : 0;
     return () => {
       window.clearTimeout(sound);
       for (const a of anims) a.cancel();

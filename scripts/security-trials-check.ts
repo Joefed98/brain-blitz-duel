@@ -109,7 +109,7 @@ console.warn = () => {};
 /* ------------------------------------------------------------------ 3. the arcade wall clock, log only */
 {
   const w = await import("../src/lib/round/wallClock");
-  const { puzzleRunMs, usesArcadeClock, puzzleRevealMs } = await import("../src/lib/duel/catalogue");
+  const { puzzleRunMs, usesArcadeClock, roomRevealMs } = await import("../src/lib/duel/catalogue");
   const { roomPuzzleCloseMs } = await import("../src/lib/duel/roomClose");
   const breaker = { type: "breaker" } as never;
   const run = puzzleRunMs(breaker)!;
@@ -120,7 +120,8 @@ console.warn = () => {};
   const { ACTIVE_ARCADE_GAMES } = await import("../src/lib/arcade/arcadeFxGames.renderer");
   const insideRoom = ACTIVE_ARCADE_GAMES.filter((t) => usesArcadeClock(t as never)).every((t) => {
     const p = { type: t } as never;
-    return roomPuzzleCloseMs(p) + puzzleRevealMs(p) < Math.round(puzzleRunMs(p)! * 1.3 + 15_000);
+    // Changed with Joe's request, 5 Dec 2026 (#626, the longer room reveal): a room's reveal is roomRevealMs.
+    return roomPuzzleCloseMs(p) + roomRevealMs(p) < Math.round(puzzleRunMs(p)! * 1.3 + 15_000);
   });
   check(insideRoom, "a room's own window (close plus the reveal) ends before the line for every active arcade game");
   const ws = src("src/lib/round/wallClock.server.ts");

@@ -30,6 +30,40 @@ export const LANE_GUIDES: readonly { at: number; kind: "faint" | "star" | "flag"
 export const LANE_RUN_MS = 900;
 export const LANE_MINE_MS = 1150;
 
+/**
+ * The reveals' slow count (Joe, 5 Dec 2026: the order in doubt until late): every dot rides one shared front along its
+ * lane over LANE_COUNT_MS, starting slowly and slowing again near the end, and stops at its own place, so the lowest
+ * settle first and the leader lands last. The reveal's Room view leaves at least 1.5 s after it (roomRevealMs).
+ */
+export const LANE_COUNT_MS = 3500;
+/** Samples of the front for each dot's keyframes. */
+export const LANE_COUNT_STEPS = 24;
+
+/** The shared front at u (0–1 of LANE_COUNT_MS): ease in and out (cubic), 0 → 1. */
+export function laneFront(u: number): number {
+  const t = Math.max(0, Math.min(1, u));
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+/** When the front reaches `x` (0–1 of the lane), as a share of LANE_COUNT_MS, the leader at `leaderX` landing at 1. */
+export function laneLandShare(x: number, leaderX: number): number {
+  if (leaderX <= 0) return 1;
+  const goal = Math.max(0, Math.min(1, x / leaderX));
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (laneFront(mid) < goal) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/** A dot's place along its lane (0–1) at u of the count: the front, scaled to the leader, held at its own x. */
+export function laneDotAt(x: number, leaderX: number, u: number): number {
+  return Math.min(x, laneFront(u) * leaderX);
+}
+
 export interface LaneEntry {
   slot: number;
   name: string;

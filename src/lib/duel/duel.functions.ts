@@ -12,7 +12,7 @@ import { resultColumns } from "@/lib/round/result";
 import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ScoringMode } from "./scoringMode";
-import { puzzleRevealMs, typesInCategory } from "./catalogue";
+import { roomRevealMs, typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
@@ -964,7 +964,8 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "reveal") {
-      if (elapsed >= puzzleRevealMs(puzzle)) {
+      // The room's own reveal length (Joe, 5 Dec 2026: "Your run", then "Room", neither quick): roomRevealMs.
+      if (elapsed >= roomRevealMs(puzzle)) {
         await setPhase(client, room.id, round, "reveal", "result");
         await markInactivity(client, room.id, round);
       }

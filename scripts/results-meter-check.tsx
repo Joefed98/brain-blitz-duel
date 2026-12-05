@@ -37,7 +37,9 @@ import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit
 import { SHORT_REVEAL_QUERY as SHORT_QUERY_LIB } from "../src/lib/results/shortReveal";
 import { revealShown, revealSummary } from "../src/components/duel/ArcadeReveal";
 import { ROOM_SLIDE_AFTER_LAND_MS, ROOM_SLIDE_PX, slideInRoom } from "../src/components/results/useAutoRoomView";
+import { ROOM_REVEAL_ARCADE_MS, ROOM_REVEAL_PUZZLE_MS, roomRevealMs, puzzleRevealMs, typesInCategory } from "../src/lib/duel/catalogue";
 import { sequencePlan } from "../src/lib/results/timings";
+import { LANE_COUNT_MS, laneDotAt, laneFront, laneLandShare } from "../src/lib/duel/raceLanes";
 import { summaryText } from "../src/lib/duel/revealBreakdown";
 import { SCORE_JARGON } from "../src/lib/duel/scoreList";
 import { LANE_FILL_MAX, LANE_MAX, LANE_NAME_SIZES, LANES_FILL_BLOCK, LANE_TOP, laneFillNameWidth, laneHeight, laneNameWidth } from "../src/lib/duel/raceLanes";
@@ -297,6 +299,31 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const [full, calm] = played;
   check(!!full && JSON.stringify(full.frames[0]).includes(`translateX(${ROOM_SLIDE_PX}px)`) && full.frames[1]!.opacity === 1, "the room view slides in from the right as it fades up");
   check(!!calm && calm.frames.every((f) => !("transform" in f)) && calm.frames[0]!.opacity === 0 && calm.frames[1]!.opacity === 1, "reduced motion: a fade, no slide");
+}
+
+/* 10. The longer room reveal and the slow count (Joe, 5 Dec 2026: neither view should feel quick). "Your run" holds
+   3 s after the landing, then Room has at least 5 s; the lanes count over 3.5 s and end with at least 1.5 s left. */
+{
+  check(ROOM_REVEAL_ARCADE_MS === 10_500 && ROOM_REVEAL_PUZZLE_MS === 9_000, "room reveals: arcade 10.5 s, every other game 9 s");
+  const arcadeTypes = typesInCategory("arcade");
+  const puzzleTypes = (["word", "number", "speed", "attention", "pattern", "logic"] as const).flatMap((c) => typesInCategory(c));
+  check(arcadeTypes.every((t) => roomRevealMs({ type: t } as never) === ROOM_REVEAL_ARCADE_MS) && puzzleTypes.every((t) => roomRevealMs({ type: t } as never) === ROOM_REVEAL_PUZZLE_MS), "every active game takes its room reveal length");
+  // The latest landing on each surface (a 200), then 3 s of Your run, then Room.
+  const arcadeRoom = ROOM_REVEAL_ARCADE_MS - (sequencePlan(200, "arcade").land + ROOM_SLIDE_AFTER_LAND_MS);
+  const puzzleRoom = ROOM_REVEAL_PUZZLE_MS - (Math.max(...[0, 120, 160, 200].map((v) => sequencePlan(v, "puzzle").land)) + ROOM_SLIDE_AFTER_LAND_MS);
+  check(arcadeRoom >= 5_000 && puzzleRoom >= 5_000, `Room has at least 5 s after the slide (arcade ${arcadeRoom} ms, puzzle ${puzzleRoom} ms at the latest landing)`);
+  check(Math.min(arcadeRoom, puzzleRoom) - LANE_COUNT_MS >= 1_500, "the lanes' count ends with at least 1.5 s of Room left");
+  const server = read("src/lib/duel/duel.functions.ts");
+  const phone = read("src/routes/duel.$code.tsx");
+  check(/if \(room\.phase === "reveal"\) \{[\s\S]{0,200}elapsed >= roomRevealMs\(puzzle\)/.test(server) && /else if \(phase === "reveal"\) due = elapsed >= roomRevealMs\(puzzle\);/.test(phone) && /revealMs=\{roomRevealMs\(/.test(phone), "the server and the room's phone move on, and count down, on the same room reveal length");
+  check(/puzzleRevealMs\(step\.puzzle\)/.test(read("src/components/async/AsyncRun.tsx")) && /puzzleRevealMs\(puzzle\)/.test(read("src/lib/round/window.ts")) && puzzleRevealMs({ type: "sudoku" } as never) === 8_000 && puzzleRevealMs({ type: "chain" } as never) === 5_000, "the Daily, challenges and async rooms keep their reveal lengths");
+  check(/const revealLength = revealMs \?\? puzzleRevealMs\(puzzle\);/.test(read("src/components/duel/AnswerReveal.tsx")), "the reveal's countdown and its beat's time check read the length it is given");
+  // The slow count: one eased front; the leader lands last, everyone else on the way; the order in doubt until late.
+  check(laneFront(0) === 0 && laneFront(1) === 1 && laneFront(0.25) < 0.25 && laneFront(0.75) > 0.75, "the front starts slowly and slows again near the end");
+  check(laneLandShare(0.9, 0.9) > 0.999 && laneLandShare(0.6, 0.9) < laneLandShare(0.8, 0.9) && laneLandShare(0.8, 0.9) < 1, "lower dots land first, the leader last, at the end of the count");
+  check(laneDotAt(0.9, 0.9, 0.5) === laneDotAt(0.85, 0.9, 0.5) && laneDotAt(0.4, 0.9, 1) === 0.4, "half way the leading pack still rides together; each dot ends at its own place");
+  const lanes = read("src/components/results/RaceLanes.tsx");
+  check(/duration: LANE_COUNT_MS, easing: "linear", fill: "backwards"/.test(lanes) && /prefersReducedMotion\(\)/.test(lanes), "the dots count over LANE_COUNT_MS; under reduced motion they appear in place");
 }
 
 // The tier word's reel (Joe, 5 Dec 2026): the words in turn from the existing lists, each tick as the arc crosses its

@@ -78,6 +78,8 @@ import { batterySaverOn } from "@/lib/battery";
 
 interface AnswerRevealProps {
   round: number;
+  /** The reveal phase's length (a room's roomRevealMs); the game's own puzzleRevealMs when not given (the Daily, challenges). */
+  revealMs?: number;
   /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
   finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
@@ -857,12 +859,14 @@ function LiveAnswerReveal({
   heroRun: heroRunAllowed = true,
   startedAt,
   now,
+  revealMs,
   solutionLock = null,
   onPlayAgain,
   onBack,
   onPlayLevel,
 }: AnswerRevealProps) {
   const enter = useMomentEnter("fade");
+  const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
   // The step-up card: practice, a star earned on this run, and a level above this one (never rooms, rated or the Daily).
   const stepUp = practice && onPlayLevel && starLine ? levelAbove(puzzle.type, puzzleLevel(puzzle)) : null;
@@ -887,7 +891,7 @@ function LiveAnswerReveal({
   };
   const secondsLeft = Math.max(
     0,
-    Math.ceil((puzzleRevealMs(puzzle) - Math.max(0, now - startedAt)) / 1000),
+    Math.ceil((revealLength - Math.max(0, now - startedAt)) / 1000),
   );
   const def = puzzleDef(puzzle.type);
   const Reveal = GameReveal;
@@ -965,7 +969,7 @@ function LiveAnswerReveal({
   // with the beat's time and a second to spare left in the reveal; practice has no countdown.
   useIsoLayoutEffect(() => {
     if (myScore === null || beatFor.current === beatKey) return;
-    const leftMs = practice ? Infinity : puzzleRevealMs(puzzle) - Math.max(0, now - startedAt);
+    const leftMs = practice ? Infinity : revealLength - Math.max(0, now - startedAt);
     // A puzzle beat needs its whole length and a second; an arcade sequence its landing and a second (its word's pulses
     // may run on into the next phase).
     const needMs = (arcadeBranch ? sequencePlan(myScore, "arcade").land : BEAT.endMs) + 1000;

@@ -352,8 +352,10 @@ try {
     const fails: string[] = [];
     const { page, close, errors } = await open(browser, IPHONE11_APP, room("hover", hover, Number(n), "reveal", scores));
     try {
-      await page.waitForSelector("[data-race-lanes]", { timeout: 60_000 });
-      await page.waitForTimeout(1500);
+      // Changed with Joe's request, 5 Dec 2026 (#626, the room reveal flow and the slow count): the reveal slides to
+      // Room by itself, then the dots count over LANE_COUNT_MS (3.5 s); measure once they have landed.
+      await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-race-lanes]', { timeout: 60_000 });
+      await page.waitForTimeout(4200);
       const g = await page.evaluate(() => ({
         lanes: [...document.querySelectorAll<HTMLElement>("[data-race-lanes] [data-lane]")].map((el) => ({ slot: Number(el.dataset["lane"]), me: el.dataset["me"] !== undefined })),
         dots: [...document.querySelectorAll<HTMLElement>("[data-race-lanes] [data-dot]")].map((el) => {

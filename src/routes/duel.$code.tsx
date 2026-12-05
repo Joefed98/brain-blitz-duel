@@ -146,7 +146,7 @@ import {
   puzzleDef,
   puzzleName,
   puzzlePrepMs,
-  puzzleRevealMs,
+  roomRevealMs,
   puzzleShowsTimer,
   puzzleTimeLimitMs,
   puzzleRunMs,
@@ -670,7 +670,7 @@ function DuelScreen() {
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(roomPlayers, round, now));
     else if (phase === "puzzle")
       due = answeredThisRound >= activeCount || (closesAt !== null && now > closesAt);
-    else if (phase === "reveal") due = elapsed >= puzzleRevealMs(puzzle);
+    else if (phase === "reveal") due = elapsed >= roomRevealMs(puzzle);
     else if (phase === "result")
       due = elapsed >= NEXT_ROUND_AUTO_MS || allContinued(roomPlayers, round, phase, now);
     else if (phase === "standings")
@@ -1320,6 +1320,7 @@ function DuelScreen() {
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
         <AnswerReveal
           round={round}
+          revealMs={roomRevealMs(currentReveal?.puzzle ?? puzzle)}
           totalRounds={duel.round_count ?? TOTAL_ROUNDS}
           puzzle={currentReveal?.puzzle ?? puzzle}
           answersReady={!!currentReveal && !currentReveal.awaitingAnswer}
