@@ -24,8 +24,9 @@ import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
 import { PlayerCard } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
-import { loadSoundGroup, playCueSlot } from "@/lib/sound";
-import { goStrike } from "@/lib/fx/celebrations";
+import { cueHasFile, loadSoundGroup, playCueSlot } from "@/lib/sound";
+import { soundCue } from "@/lib/fx/soundCues";
+import { celebrationsOn, goStrike } from "@/lib/fx/celebrations";
 import type { RatedMatch, RatedPlayer, RatedResult, SearchProgress } from "@/lib/rated/backend";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import {
@@ -127,11 +128,12 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
     sent.current = true;
     recordRatedEvent({ event: "vs_shown", source: match.source.kind });
     loadSoundGroup("room");
-    // The slam lands at 750 ms (rated.css .rt-vs-mark); the room's flash sound on it, silent when not decoded yet, and
-    // the plate lands with the existing GO strike (P3, 22 Nov 2026; plan section 1.3; nothing under Reduce Motion).
+    // The slam lands at 750 ms (rated.css .rt-vs-mark); the plate lands with the GO strike (P3, 22 Nov 2026; plan section 1.3;
+    // nothing under Reduce Motion), its one sound Joe's pick for the slam (N094, 5 Dec 2026; it stood in the room's flash, the zap
+    // and the thunder), silent when not decoded yet.
     const t = window.setTimeout(() => {
-      playCueSlot("room.prepare.flash");
-      goStrike();
+      if (celebrationsOn()) goStrike("vs");
+      else playCueSlot("shared.celebrate.vs");
     }, 750);
     return () => window.clearTimeout(t);
   }, [match.source.kind]);
@@ -483,6 +485,10 @@ export function PlacementReveal({
   onTiers: () => void;
   share?: ReactNode;
 }) {
+  // Lane D, N099 (5 Dec 2026): placement complete, the tier reveal: one sound as the screen opens.
+  useEffect(() => {
+    soundCue("moment.rated.placement");
+  }, []);
   return (
     <div className="rt-screen rt-reveal" data-rated-screen="reveal" data-tier={reveal.rank.tier}>
       <div className="rt-reveal-rays" aria-hidden="true" />
@@ -563,7 +569,11 @@ function RatingCountUp({ to, change }: { to: number; change: number }) {
   useEffect(() => {
     const el = ghost.current;
     if (!counting || !el) return;
-    const stop = countUpText(el, Math.round(to - change), Math.round(to), { format: ratingText, ms: 900 });
+    // Lane D, N098 (5 Dec 2026): Joe's pick for the count-up plays once as it starts, in place of the kit's ticks and landing
+    // pop (silent), when its file is decoded; until then the kit's own sounds.
+    const own = cueHasFile("moment.rated.ratingCount");
+    if (own) playCueSlot("moment.rated.ratingCount");
+    const stop = countUpText(el, Math.round(to - change), Math.round(to), { format: ratingText, ms: 900, silent: own });
     const done = window.setTimeout(() => setCounting(false), 1100);
     return () => {
       stop();

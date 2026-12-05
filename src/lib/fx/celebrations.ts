@@ -279,7 +279,11 @@ export type CelebrationSound =
   | "logoCharge"
   | "heroDance"
   | "heroGrand"
-  | "firework";
+  | "firework"
+  | "meterFill"
+  | "go"
+  | "finalGo"
+  | "vs";
 
 /** Each sound's manifest slot (src/lib/fx/manifest.ts); the crackle rotates through its three. */
 export const CELEBRATION_SOUND_SLOTS: Record<Exclude<CelebrationSound, "crackle">, string> & { crackle: readonly string[] } = {
@@ -299,6 +303,11 @@ export const CELEBRATION_SOUND_SLOTS: Record<Exclude<CelebrationSound, "crackle"
   heroDance: "shared.celebrate.heroDance",
   heroGrand: "shared.celebrate.heroGrand",
   firework: "shared.celebrate.firework",
+  // Lane D's moments, group 2 (docs/sound-cues/moments-group2.md): Joe's picks for the lobby meter's fill, GO, the final round's GO and the rated VS slam.
+  meterFill: "shared.celebrate.meterFill",
+  go: "shared.celebrate.go",
+  finalGo: "shared.celebrate.finalGo",
+  vs: "shared.celebrate.vs",
 };
 
 let crackleTurn = 0;
@@ -416,10 +425,16 @@ export function countdownStrike(step: number): void {
   send({ kind: "countStrike", step });
 }
 
-/** GO: one lightning strike across the screen, its thunder and the zap (the sounds alone under reduced motion). */
-export function goStrike(): void {
+/** Which strike: GO of a round (the default), the room's final round, the rated VS slam. */
+export type GoStrikeKind = "go" | "final" | "vs";
+
+/**
+ * GO: one lightning strike across the screen and its one sound (Joe's pick for GO, 5 Dec 2026; the strike alone under reduced
+ * motion has the sound too). The room's final round and the rated VS slam have a pick of their own; each plays alone, never on
+ * top of the GO sound.
+ */
+export function goStrike(kind: GoStrikeKind = "go"): void {
   if (!celebrationsOn()) return;
-  celebrationSound("zap");
-  celebrationSound("thunder");
+  celebrationSound(kind === "final" ? "finalGo" : kind === "vs" ? "vs" : "go");
   if (!celebrationCalm()) send({ kind: "strike" });
 }
