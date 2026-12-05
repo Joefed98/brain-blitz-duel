@@ -1,0 +1,9 @@
+# Files in public/sounds that Joe's own picks replaced (Lane D, 5 Dec 2026). make.py never synthesises these: it only measures them
+# for src/lib/fx/newGameSounds.data.ts, as it does for a recorded sound batch. When a pick replaces another recipe's sound,
+# add its file name here. One name a line; blank lines and # comments are ignored.
+breaker.fireballLit.mp3
+breaker.laser.mp3
+breaker.multiball.mp3
+burst.hit.mp3
+burst.shot.mp3
+rally.hit.mp3
