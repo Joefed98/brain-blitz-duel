@@ -726,9 +726,14 @@ export const ROOM_IDENTITY_SCREENS = (): ThemeScreen[] => {
     ...extra,
   });
   const cards = {
-    p1: { card: card(7, { cardArt: "card-art.grid", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
-    p2: { card: card(12, { frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
-    p3: { card: card(20, { cardArt: "card-art.bolt-stripes" }), playerNumber: 45, tier: "top500" },
+    p1: { card: card(7, { cardArt: "card-art.neon-skyline", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
+    // Bright card arts (Joe, 4 Dec 2026: the shots show what players will see, not dark defaults); slots 8–10 stay guests.
+    p2: { card: card(12, { cardArt: "card-art.neon-city", frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
+    p3: { card: card(20, { cardArt: "card-art.sunset", frame: "frame.bronze" }), playerNumber: 45, tier: "top500" },
+    p4: { card: card(3, { cardArt: "card-art.galaxy", frame: "frame.silver" }), playerNumber: 51, tier: "storm" },
+    p5: { card: card(25, { cardArt: "card-art.neon-pulse", frame: "frame.obsidian" }), playerNumber: 58, tier: "surge" },
+    p6: { card: card(15, { cardArt: "card-art.aurora", frame: "frame.diamond" }), playerNumber: 63, tier: "charge" },
+    p7: { card: card(9, { cardArt: "card-art.lava", frame: "frame.gold" }), playerNumber: 70, tier: "spark" },
   };
   const at = "2026-10-26T10:00:00.000Z";
   const messages = [1, 2, 3, 5].map((slot, i) => ({

@@ -64,10 +64,9 @@
   height: 100%;
 }
 .jz-celebration-name {
+  /* Never cut (stage 6 PR 7): FitName shrinks the name, then gives it two lines. */
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
   font-size: 12px;
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text-2);

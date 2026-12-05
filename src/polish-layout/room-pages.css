@@ -9,9 +9,18 @@
   order: -1;
   grid-column: 1 / -1;
 }
+/* A player with a card gets a full-width row too (Joe, 4 Dec 2026), so their band keeps its name and avatar full size;
+   plain guest rows stay two across, filling the gaps between (dense). */
+.rs-grid {
+  grid-auto-flow: row dense;
+}
+.rs-grid > .rs-cell:has(.jzcard-band) {
+  grid-column: 1 / -1;
+}
 /* On a computer the lobby is four across (desktop-layout.css): my row is one of the four, still first. */
 @media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
-  [data-layout="desktop"] .rs-grid > .rs-cell[data-you] {
+  [data-layout="desktop"] .rs-grid > .rs-cell[data-you],
+  [data-layout="desktop"] .rs-grid > .rs-cell:has(.jzcard-band) {
     grid-column: auto;
   }
 }
