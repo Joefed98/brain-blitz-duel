@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = set()
+UNPUBLISHED: set[str] = {"name-colour.gold-leaf"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1099,7 +1099,7 @@ def name_bar(kind, colour, core=None):
     bar's height, clipped to the name's letters by the app (background-clip: text), so each letter takes the rod's
     light from top to bottom. A neon is a glass tube lit inside: its hot pale core facing the viewer, the colour
     deepening to its edges, the key's highlight along its top. Electric Orange is anodised aluminium, finely streaked
-    along its length."""
+    along its length. Gold Leaf is leaf laid over the rod in small beaten squares (Joe, 5 Dec 2026)."""
     studio.world(0.25 if kind == "gem" else 0.8)
     studio.ortho_box((0, 0, 512, 128), 1 / 128, origin=(256.0, 64.0), depth=6.0)
     gem = kind == "gem"
@@ -1153,6 +1153,55 @@ def name_bar(kind, colour, core=None):
         nt.links.new(lw.outputs["Facing"], ramp.inputs[0])
         nt.links.new(ramp.outputs[0], p.inputs["Emission Color"])
         p.inputs["Emission Strength"].default_value = 0.65
+    elif kind == "leaf":
+        # Gold leaf laid over a round rod: polished gold, the leaf in small beaten squares, each tilted a little its own
+        # way (a Voronoi cell's random value bends the normal and the roughness), a fine raised seam where leaves overlap,
+        # and a soft crinkle over all of it, so the light breaks into small gold facets along the name.
+        p.inputs["Base Color"].default_value = hexc(colour)
+        p.inputs["Metallic"].default_value = 1.0
+        tc = node(nt, "ShaderNodeTexCoord")
+        mp = node(nt, "ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (1.0, 1.0, 1.0)
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        cell = nt.nodes.new("ShaderNodeTexVoronoi")
+        cell.distance = "CHEBYCHEV"
+        cell.inputs["Scale"].default_value = 5.0
+        cell.inputs["Randomness"].default_value = 0.55
+        nt.links.new(mp.outputs["Vector"], cell.inputs["Vector"])
+        seam = nt.nodes.new("ShaderNodeTexVoronoi")
+        seam.feature = "DISTANCE_TO_EDGE"
+        seam.distance = "CHEBYCHEV"
+        seam.inputs["Scale"].default_value = 5.0
+        seam.inputs["Randomness"].default_value = 0.55
+        nt.links.new(mp.outputs["Vector"], seam.inputs["Vector"])
+        rough = nt.nodes.new("ShaderNodeMapRange")
+        rough.inputs["To Min"].default_value = 0.12
+        rough.inputs["To Max"].default_value = 0.3
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(cell.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs[0], rough.inputs["Value"])
+        nt.links.new(rough.outputs["Result"], p.inputs["Roughness"])
+        crinkle = node(nt, "ShaderNodeTexNoise", Scale=22.0, Detail=10.0, Roughness=0.66)
+        nt.links.new(mp.outputs["Vector"], crinkle.inputs["Vector"])
+        ridge = nt.nodes.new("ShaderNodeMapRange")
+        ridge.inputs["From Min"].default_value = 0.0
+        ridge.inputs["From Max"].default_value = 0.025
+        ridge.inputs["To Min"].default_value = 1.0
+        ridge.inputs["To Max"].default_value = 0.0
+        nt.links.new(seam.outputs["Distance"], ridge.inputs["Value"])
+        h = nt.nodes.new("ShaderNodeMath")
+        h.operation = "MULTIPLY_ADD"
+        nt.links.new(sep.outputs[1], h.inputs[0])
+        h.inputs[1].default_value = 0.6
+        nt.links.new(crinkle.outputs["Fac"], h.inputs[2])
+        h2 = nt.nodes.new("ShaderNodeMath")
+        h2.operation = "MULTIPLY_ADD"
+        nt.links.new(ridge.outputs["Result"], h2.inputs[0])
+        h2.inputs[1].default_value = 0.25
+        nt.links.new(h.outputs[0], h2.inputs[2])
+        bump_from(nt, p, h2.outputs[0], 0.35, 0.02)
+        p.inputs["Coat Weight"].default_value = 0.25
+        p.inputs["Coat Roughness"].default_value = 0.05
     else:
         p.inputs["Base Color"].default_value = hexc(colour)
         p.inputs["Metallic"].default_value = 1.0
@@ -1181,6 +1230,7 @@ NAME_BARS = {
     "name-colour.neon-red": lambda: name_bar("neon", "#FF2236", "#FF9C98"),
     "name-colour.electric-orange": lambda: name_bar("metal", "#FF6A12"),
     "name-colour.amethyst": lambda: name_bar("gem", "#8A3CFF", "#D8A8FF"),
+    "name-colour.gold-leaf": lambda: name_bar("leaf", "#F2B23A"),
 }
 
 
@@ -1258,6 +1308,8 @@ NAME_FLOOR = 0.5  # a name's letters never go dark: the bar's darkest value rais
 # bands of light and the darkest point of the letters is still a bright amethyst (relative luminance 0.26 or more).
 NAME_GEMS = {
     "name-colour.amethyst": [(0.0, "#A46CFF"), (0.4, "#B886FF"), (0.7, "#CEA6FF"), (0.9, "#ECD8FF"), (1.0, "#FFF6FF")],
+    # Gold leaf: deep warm gold in the leaves turned from the light, rich gold, then the leaf's shine to a pale gold.
+    "name-colour.gold-leaf": [(0.0, "#E3A73A"), (0.35, "#EFBC4E"), (0.65, "#F7CC62"), (0.88, "#FFE59E"), (1.0, "#FFF8DC")],
 }
 
 
