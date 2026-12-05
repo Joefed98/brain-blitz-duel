@@ -1,5 +1,7 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { FinishStamp, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
@@ -320,6 +322,11 @@ function Stage({
   // bomb off at once and sends the steps made (the server grades the same list). No Reset.
   const instant = isBomb && !!puzzle.bombInstant;
   const [blown, setBlown] = useState(false);
+  // Stage 12 F2: a visible defuse once the server says so (the timer freezes green, the panel lights in turn, the
+  // casing's screws spin out), with Clean cut stamped when no Reset was needed.
+  const resets = useRef(0);
+  const defused = useLandedVerdict("bomb") === true && submitted.current && !blown;
+  const finale = useFamilyFinish(defused, "bomb", SOLVE_FINISH_MS, false);
   const live = useMoveSync(checkMoves, "bomb", (view) => {
     if (view.live || submitted.current) return;
     submitted.current = true;
@@ -385,7 +392,10 @@ function Stage({
     } else if (button) act(pressAction(button.label));
     else if (key === "Enter") {
       if (!(locked || !actions.length)) defuse();
-    } else if (!instant && !(locked || !actions.length || submitted.current)) setActions([]);
+    } else if (!instant && !(locked || !actions.length || submitted.current)) {
+      resets.current += 1;
+      setActions([]);
+    }
     return true;
   });
 
@@ -400,7 +410,7 @@ function Stage({
   const last = actions.at(-1);
 
   return (
-    <div data-stage-column="2" data-logic-stage="bomb" data-bomb-blown={blown ? "" : undefined} data-bomb-instant={instant ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-stage-column="2" data-logic-stage="bomb" data-bomb-blown={blown ? "" : undefined} data-bomb-instant={instant ? "" : undefined} data-bomb-defused={finale ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
       <div data-game-arena="logic">
         {/* The Attention overhaul: a clean matte card, each clue numbered on its own pip, names as coloured chips. */}
         <ol className="logic-bomb-rules bomb-clues w-full shrink-0 rounded-xl p-2" data-bomb-clues="">
@@ -431,6 +441,7 @@ function Stage({
           />
         </div>
       </div>
+      {finale ? <FinishStamp text={resets.current === 0 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${actions.length} steps`} /> : null}
 
       <div data-game-controls="actions" className="flex shrink-0 items-center justify-between">
         {inFrame ? null : (
@@ -453,6 +464,7 @@ function Stage({
           type="button"
           disabled={locked || !actions.length || submitted.current}
           onClick={() => {
+            resets.current += 1;
             setActions([]);
           }}
           data-attn-action="secondary"

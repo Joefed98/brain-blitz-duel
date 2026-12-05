@@ -11,7 +11,7 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
-import { latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { announceFinishVerdict, latestFinishFigure, playFinishMoment } from "./finishMoment";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -31,6 +31,8 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     fired.current = key;
     const tier = signatureTierForVerdict(verdict);
     const solvedAt = recentSignatureSubmit(verdict.type);
+    // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
+    if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
     // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
     // its finish instead, on every run; at the buzzer it has usually played already (one a round).
     if (!tier && !verdict.arcade && solvedAt !== null) {

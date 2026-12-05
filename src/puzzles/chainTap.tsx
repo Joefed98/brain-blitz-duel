@@ -54,6 +54,8 @@ import { soundCue } from "@/lib/fx/soundCues";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { FinishTally, RUN_FINISH_MS, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 
 const NODE = 34;
 
@@ -394,6 +396,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     return () => cancelAnimationFrame(frame);
   }, [replay?.lastT, replay?.links, ended, locked, phaseStartedAt, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Stage 12 F2: the chain's own finish on every run that made a link (the tally of links, Unbroken on a full chain).
+  const runOver = Boolean(ended) || locked;
+  const fullChain = ended === "complete";
+  const finale = useFamilyFinish(runOver && (replay?.links ?? 0) > 0, "chain", fullChain ? SOLVE_FINISH_MS : RUN_FINISH_MS, !fullChain);
+
   if (!data || !replay) return null;
   const links = replay.links;
   const rules = chainRules(data);
@@ -588,6 +595,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
           </div>
         )}
       </div>
+      {finale ? (
+        <FinishTally
+          tone="speed"
+          marks={Array.from({ length: rules.length }, (_, i) => (i < links ? "gold" : i === links && broken ? "break" : "empty"))}
+          head={`${links} ${links === 1 ? "link" : "links"}`}
+          sub={fullChain ? undefined : `of ${rules.length}`}
+          moment={fullChain ? perfectMomentName("chain") : null}
+        />
+      ) : null}
       {need && !over && (
         <span className="sr-only">
           Next: {need.colour.toLowerCase()} {need.shape}

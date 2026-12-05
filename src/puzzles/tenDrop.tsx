@@ -57,6 +57,8 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
@@ -232,6 +234,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof tenDropCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
+  const [runOver, setRunOver] = useState(false);
   useGameKeys((kind, key) => { const tap = tenDropKeyTap(key, state.current.tiles); if (tap && kind === "down" && !locked && !submitted.current && !tenDropGame.isOver(state.current)) pending.current.push(tap); return tap !== null || ["1", "2", "3", "4"].includes(key); });
   const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold" });
   const [dev, setDev] = useState<string | null>(null);
@@ -386,6 +389,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (tenDropGame.isOver(s) && !submitted.current) {
         submitted.current = true;
         submitRef.current(encode());
+        setRunOver(true);
       }
       frameTiming.end();
     };
@@ -396,11 +400,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const targetCount = levelStages?.length ?? TD_TARGETS;
   const solveFx = useSolveFx(hud.cleared >= targetCount, "tendrop.solve");
+  // Stage 12 F2: the round's end on every run: the targets in a row, each one made lit gold, Clean ten on a full clear.
+  const tally = useFamilyFinish(runOver || locked, "tendrop", RUN_FINISH_MS);
 
   if (!data) return null;
 
   return (
-    <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
+    <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="relative flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
       <PolishStyle id="tendrop" css={TD_CSS} />
       <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} />
       {/* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */}
@@ -427,6 +433,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
       </ArcadeArenaSlot>
+      {tally ? (
+        <FinishTally
+          tone="speed"
+          picture={
+            <div data-finish-targets="">
+              {state.current.plan.targets.slice(0, targetCount).map((t, i) => (
+                <span key={i} data-made={i < hud.cleared ? "" : undefined} style={{ ["--fm-i" as string]: i }}>
+                  {t}
+                </span>
+              ))}
+            </div>
+          }
+          head={`${hud.cleared} ${hud.cleared === 1 ? "target" : "targets"}`}
+          sub={hud.cleared >= targetCount ? undefined : `of ${targetCount}`}
+          moment={hud.cleared >= targetCount ? perfectMomentName("tendrop") : null}
+        />
+      ) : null}
       {dev ? <p className="truncate font-mono text-[10px] text-muted-foreground">{dev}</p> : null}
     </div>
   );

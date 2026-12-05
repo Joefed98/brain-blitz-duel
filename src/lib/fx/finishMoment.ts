@@ -77,6 +77,22 @@ export function claimFinishMoment(type: string, ms: number): boolean {
 }
 
 /** Checks only: forget the last finish, as if the page had just loaded. */
+/**
+ * Stage 12 F2: a puzzle whose own finish waits for the server's verdict (Bomb Defusal's visible defuse) hears it here:
+ * useSignatureVerdict announces each round's verdict once as it lands, while the board is still up. Display only.
+ */
+export const FINISH_VERDICT_EVENT = "duelz-finish-verdict";
+
+export interface FinishVerdictDetail {
+  type: string;
+  isCorrect: boolean;
+}
+
+export function announceFinishVerdict(detail: FinishVerdictDetail): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<FinishVerdictDetail>(FINISH_VERDICT_EVENT, { detail }));
+}
+
 export function resetFinishMoment(): void {
   shown = null;
   timeoutRound = null;

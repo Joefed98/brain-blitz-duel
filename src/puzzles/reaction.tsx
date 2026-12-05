@@ -50,6 +50,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { FlashLevel } from "@/lib/levels/speedLevels";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 
 const DECOY_COLOURS = REACTION_PLAIN_DECOYS;
 
@@ -291,6 +293,7 @@ function LegacyStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
       runKey={key}
       fxScore={done ? localFlashScore(times, falseStarts, flashes.length) : null}
       summary={flashes.length ? flashSummary(times) : ""}
+      times={times}
     />
   );
 }
@@ -361,6 +364,7 @@ function ReactionArena({
   fxScore = null,
   summary = "",
   steady = null,
+  times = [],
 }: {
   surface: string;
   falseStarts: number;
@@ -380,6 +384,8 @@ function ReactionArena({
   summary?: string;
   /** Depth (tapRev 5): the steady hand still on, within the tight or the loose spread. */
   steady?: "tight" | "loose" | null;
+  /** Each flash's reaction (ms), a miss at REACTION_MISS_MS: the finish's spark line (stage 12 F2). */
+  times?: readonly (number | null)[];
 }) {
   const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
   const arenaRef = useRef<HTMLButtonElement | null>(null);
@@ -392,9 +398,13 @@ function ReactionArena({
   }, [fxScore, runKey]);
   useEffect(() => registerFxPreview("reaction", () => fireFlashGoldPulse(arenaRef.current)), []);
   const cue = live ? "gold" : decoy ? "decoy" : "idle";
+  // Stage 12 F2: the run's spark line once every flash is settled, the best stamped, Lightning under 200 ms.
+  const finale = useFamilyFinish(done && times.length > 0, "reaction", RUN_FINISH_MS);
+  const hits = times.filter((v): v is number => v !== null && v < REACTION_MISS_MS);
+  const best = hits.length ? Math.min(...hits) : null;
   const overlay = !live && decoyKind && decoyKind !== "amber" && (REACTION_GOLD_LIKE_DECOYS as readonly string[]).includes(decoyKind) ? decoyKind : null;
   return (
-    <div data-polish="reaction" data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-polish="reaction" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex items-center justify-between gap-2 font-mono text-sm uppercase tracking-widest text-muted-foreground">
         <span data-flash-summary="" data-flash-steady={steady ?? undefined} className="flash-summary truncate">{summary}</span>
         {falseStarts > 0 && <span className="shrink-0 text-warn">{falseStarts} false</span>}
@@ -439,7 +449,41 @@ function ReactionArena({
           <span className="flash-wait relative px-3 text-center font-display text-3xl font-bold uppercase tracking-widest text-muted-foreground">Wait for gold…</span>
         )}
       </button>
+      {finale ? (
+        <FinishTally
+          tone="speed"
+          picture={<SparkLine times={times} best={best} />}
+          head={best === null ? "No hits" : `Best ${best} ms`}
+          sub={`${hits.length} of ${times.length} flashes`}
+          moment={best !== null && best < 200 ? perfectMomentName("reaction") : null}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** Flash's finish picture: each flash's reaction as a point (faster higher), the best one gold, misses as hollow rings. */
+function SparkLine({ times, best }: { times: readonly (number | null)[]; best: number | null }) {
+  const w = 280;
+  const h = 120;
+  const pad = 14;
+  const n = times.length;
+  const x = (i: number) => (n <= 1 ? w / 2 : pad + ((w - 2 * pad) * i) / (n - 1));
+  const y = (ms: number) => pad + ((h - 2 * pad) * Math.min(REACTION_MISS_MS, Math.max(100, ms) - 100)) / (REACTION_MISS_MS - 100);
+  const pts = times.map((v, i) => ({ i, ms: v ?? REACTION_MISS_MS, miss: v === null || v >= REACTION_MISS_MS }));
+  const bestAt = best === null ? -1 : pts.findIndex((p) => !p.miss && p.ms === best);
+  const line = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.ms).toFixed(1)}`).join(" ");
+  return (
+    <svg data-finish-spark="" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <polyline points={line} data-spark-line="" pathLength={1000} />
+      {pts.map((p) =>
+        p.miss ? (
+          <circle key={p.i} cx={x(p.i)} cy={y(p.ms)} r={6} data-spark-miss="" style={{ ["--fm-i" as string]: p.i }} />
+        ) : (
+          <circle key={p.i} cx={x(p.i)} cy={y(p.ms)} r={p.i === bestAt ? 9 : 6} data-spark-dot="" data-best={p.i === bestAt ? "" : undefined} style={{ ["--fm-i" as string]: p.i }} />
+        ),
+      )}
+    </svg>
   );
 }
 
@@ -562,6 +606,7 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
       // The live replay shows each reaction as tapped; the end-of-run score uses the credited ones (tapRev 4's decoy cut).
       summary={steadyLine ? steadyLine.text : flashes.length ? flashSummary(replay.times) : ""}
       steady={steadyLine?.steady ?? null}
+      times={replay.times}
       fxScore={replay.done ? localFlashScore(replayFlash({ flashes, decoys, tapRev: puzzle.type === "reaction" ? (puzzle.tapRev ?? 0) : 0 }, taps.current, Math.max(t, lastTap)).times, replay.falseStarts, flashes.length, tapRevOf(puzzle), flashCurveOf(puzzle), flashFreeOf(puzzle)) : null}
     />
   );

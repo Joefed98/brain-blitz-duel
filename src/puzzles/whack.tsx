@@ -51,6 +51,8 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
@@ -112,6 +114,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
   const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0 });
+  // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
+  const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
 
   /** End-of-run finale over the board (presentation only; never delays the submit). */
@@ -313,6 +317,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (whackGame.isOver(state.current) && !submitted.current) {
         submitted.current = true;
         submitRef.current(encode());
+        setRunOver(true);
         if (whackGame.score(state.current) >= END_OF_RUN_FX_SCORE) fireFinale();
       }
       frameTiming.end();
@@ -322,11 +327,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, data]);
 
+  const tally = useFamilyFinish(runOver || locked, "whack", RUN_FINISH_MS);
+
   if (!data) return null;
   const total = state.current.schedule.total;
 
   return (
-    <div ref={wrap} data-stage-column="2" data-polish="whack" className="flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
+    <div ref={wrap} data-stage-column="2" data-polish="whack" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
       <Banner red={hud.red} flash={hud.flash} />
       {(data.whackRev ?? 0) >= 3 ? (
         // whackRev 3: the same one line, with the gold combo's multiplier and the diamonds taken.
@@ -372,6 +379,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </div>
       </div>
       </ArcadeArenaSlot>
+      {tally ? (
+        <FinishTally
+          tone="speed"
+          marks={[
+            ...Array.from({ length: Math.min(40, hud.hits) }, () => "gold" as const),
+            ...Array.from({ length: Math.min(8, hud.diamonds) }, () => "diamond" as const),
+          ]}
+          head={`${hud.hits} ${hud.hits === 1 ? "hit" : "hits"}`}
+          sub={hud.diamonds > 0 ? `${hud.diamonds} ${hud.diamonds === 1 ? "diamond" : "diamonds"}` : `of ${total}`}
+          moment={hud.diamonds > 0 ? perfectMomentName("whack") : null}
+        />
+      ) : null}
     </div>
   );
 }
