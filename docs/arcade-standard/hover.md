@@ -1,5 +1,26 @@
 # Hover under the arcade scoring standard: hoverRev 10
 
+## hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`hoverRev 13`** (`HOVER_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per
+game, older rounds replay exactly, no score-band tuning). It is hoverRev 12's game exactly at every level (the same proved seeds, gaps, shields and fitted lines),
+on exactly the seed hoverRev 12 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every barrier passed inside the window counts twice towards Barriers (`ocExtra`; the core's straight line takes barriers + those, still capped at 120, and the total at 200). Star chains, gold stars, tight gates and the centre line are hoverRev 12's. A crash before the window ends the run as before, so the window can go unused. The reveal's line reads "30 / 42 barriers (6 in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts): the game before it, plus the window on the
+  state and the units won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `hoverPreOvercharge` deals hoverRev 12 as before.
+- **Intro demo:** a demo recorded on hoverRev 11, 12 or 13 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o1-check proves it.
+
 ## hoverRev 12 (D5, 23 Nov 2026): Normal's fitted lines and the gap ladder
 
 Rooms, practice, the Daily and every level deal **`hoverRev 12`** (`HOVER_REV_FIT`; `hoverFitGame`, `hoverFitFor(level)`).

@@ -177,7 +177,8 @@ tasks.push({
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): breakerPreOvercharge, 85.
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): matchupPreOvercharge, 86.
     // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): skylinePreOvercharge, 87.
-    ok(names.size === 87, `87 era switches (${names.size})`);
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakePreOvercharge, blockfallPreOvercharge, hoverPreOvercharge, burstPreOvercharge, wavPreOvercharge, 92.
+    ok(names.size === 92, `92 era switches (${names.size})`);
   },
 });
 

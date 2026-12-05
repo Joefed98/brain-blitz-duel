@@ -32,6 +32,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdFinal, stdLine } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -219,6 +220,12 @@ export interface SnakeState extends BandFields {
    * field: retroLevels.ts SnakeLv16). Absent on every earlier round.
    */
   ladder?: number;
+  /**
+   * snakeRev 17 only (Overcharge, stage 12 O1, 3 Dec 2026): the run's seeded 8 s window and the core stars gained inside it
+   * (each counts twice towards the core). Absent on every earlier round.
+   */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 /** Grid rows a state plays on: Tuning E's taller grid, or the original 20. */
@@ -644,6 +651,8 @@ export function snakeCheckpoint(state: SnakeState): SnakeCheckpoint {
   if (state.grace !== undefined) extra.push(state.grace, state.graceUsed ?? 0, state.stunTo ?? 0);
   // snakeRev 16 (D5's ladder): its marker after that, so every snakeRev 15 checksum is unchanged.
   if (state.ladder) extra.push(state.ladder);
+  // snakeRev 17 (Overcharge): the window's start and the core stars counted twice, last.
+  if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -762,6 +771,8 @@ export const snakeRev3Game: ArcadeGame<SnakeState, ArcadeInputEvent | null> = { 
 
 /** The game for a stored round: its snakeRev picks the rules (absent = original). */
 export function snakeGameFor(rev?: number | null, level?: Level | null): ArcadeGame<SnakeState, ArcadeInputEvent | null> {
+  // snakeRev 17 (Overcharge, stage 12 O1): snakeRev 16's play at every level with one seeded 8 s window of double stars.
+  if (rev === SNAKE_REV_OVERCHARGE) return snakeOverchargeFor(level);
   if (rev === SNAKE_REV_LADDER) return snakeV16For(level);
   if (rev === SNAKE_REV_GRACE) return snakeV15For(level);
   if (rev === SNAKE_REV_SIZES) return snakeV14Game;
@@ -818,7 +829,7 @@ export const snakeTallGame: ArcadeGame<SnakeState, ArcadeInputEvent | null> = { 
 
 /** The world height (px) a stored round's snakeRev plays in. */
 export function snakeWorldHForRev(rev?: number | null): number {
-  if (rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER) return SNAKE_V9_H;
+  if (rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE) return SNAKE_V9_H;
   return rev === SNAKE_REV_TALL || rev === SNAKE_REV_ROCKS || rev === SNAKE_REV_TARGET || rev === SNAKE_REV_STRICT ? SNAKE_TALL_H : SNAKE_WORLD_H;
 }
 
@@ -925,7 +936,7 @@ export function snakeWorldWOf(state: { cols?: number }): number {
 }
 /** The world width (px) a stored round's snakeRev plays in. */
 export function snakeWorldWForRev(rev?: number | null): number {
-  return rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER ? SNAKE_V9_WORLD_W : SNAKE_WORLD_W;
+  return rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE ? SNAKE_V9_WORLD_W : SNAKE_WORLD_W;
 }
 
 /** The other mouth of a wormhole, or the square itself when it is not a mouth. */
@@ -1377,7 +1388,8 @@ function snakeStdBandParts(state: SnakeState): BandParts {
   // snakeRev 12: the core's units are its stars, a gold star counting 2.
   const units = state.gold2 ? snakeCoreStars(state) : Math.max(0, state.eaten);
   const golds = state.gold2 ? state.goldsEaten ?? 0 : 0;
-  const counted = golds > 0 ? `${Math.max(0, state.eaten)} stars + ${golds} gold ×${SNAKE_V12_GOLD_CORE}` : `${units} stars`;
+  const twice = ocExtraOf(state);
+  const counted = (golds > 0 ? `${Math.max(0, state.eaten)} stars + ${golds} gold ×${SNAKE_V12_GOLD_CORE}` : `${units} stars`) + (twice ? ` (${twice} in Overcharge)` : "");
   if (p.core + bonus === 0) return { units, points: 0, bonus: SNAKE_STD_PLAYED_MIN, penalty: 0, finished: false, text: `${units} stars`, bonusText: "Run played" };
   const C = SNAKE_STD_CAPS;
   return {
@@ -1680,7 +1692,8 @@ export function snakeV16GoldFull(state: SnakeState): number {
 export function snakeV16Parts(state: SnakeState): SnakeStdParts {
   const l = snakeV16LinesOf(state);
   return {
-    core: snakeV13Core(snakeCoreStars(state), l.fullAt),
+    // snakeRev 17 (Overcharge): a core star gained in the window counts twice on the same line (capped at its maximum).
+    core: snakeV13Core(snakeCoreStars(state) + ocExtraOf(state), l.fullAt),
     gold: stdLine(SNAKE_STD_CAPS.gold, state.goldLeft ?? 0, snakeV16GoldFull(state)),
     combo: stdLine(SNAKE_STD_CAPS.combo, state.comboPts ?? 0, l.comboFull),
     lane: stdLine(SNAKE_STD_CAPS.lane, state.laneRides ?? 0, l.laneFull),
@@ -1763,6 +1776,30 @@ function snakeV16For(level?: Level | null): ArcadeGame<SnakeState, ArcadeInputEv
   if (!game) {
     game = { ...snakeV16Game, init: (seed: number) => initV16(seed, lv) };
     snakeV16ByLevel.set(level!, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (snakeRev 17, stage 12 O1, 3 Dec 2026) ================= */
+
+/**
+ * snakeRev 17 (Overcharge; docs/arcade-standard/snake.md "snakeRev 17"): snakeRev 16's game exactly at every level (the
+ * same proved deals, stars, rocks, lanes, wormholes, gold stars and lines), plus one 8-second window a run from the room
+ * seed's own Overcharge stream (overcharge.ts `ocWindow`), the same for every player. Every core star gained inside it
+ * (a gold star's two included) counts once more towards the core (`ocExtra`, still capped at its 120 and the 200 total);
+ * gold stars, combos, lane rides and warp stars are snakeRev 16's. States add `oc` and `ocExtra`, folded into the
+ * checkpoint checksum last, so snakeRev 16's checksums are unchanged. No tuning.
+ */
+export const SNAKE_REV_OVERCHARGE = 17;
+
+const snakeOverchargeByLevel = new Map<string, ArcadeGame<SnakeState, ArcadeInputEvent | null>>();
+/** snakeRev 17 at a level (Normal when none): snakeRev 16's game for that level with Overcharge. */
+export function snakeOverchargeFor(level?: Level | null): ArcadeGame<SnakeState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = snakeOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(snakeV16For(level), snakeCoreStars);
+    snakeOverchargeByLevel.set(key, game);
   }
   return game;
 }
