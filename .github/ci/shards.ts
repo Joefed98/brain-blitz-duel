@@ -459,6 +459,9 @@ export const SHARDS: Record<string, string[]> = {
     // security-rooms-check (13 Nov 2026, ~40 s): private room channels, server-sent reactions, chat for players still
     // in the room, removals, Finish now (an Arena duel played to its end) and the rated cooldown on a local PostgreSQL.
     "security-rooms-check.ts",
+    // live-reactions-check (4 Dec 2026, ~15 s): stage 3 PR 6's reactions while others play, the watch topic and its count
+    // through sendReactionFn on a local PostgreSQL, beside security-rooms-check.
+    "live-reactions-check.tsx",
     // security-trials-check (13 Nov 2026, ~10 s): the report-only content security policy and its /csp-report table,
     // the arcade wall-clock log, Tally's keyed reference and the runbook worker, beside the other SQL checks.
     "security-trials-check.ts",

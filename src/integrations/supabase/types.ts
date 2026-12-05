@@ -2990,6 +2990,8 @@ export type Database = {
       can_read_room_chat: { Args: { _duel_id: string }; Returns: boolean }
       mm_recent_aborts: { Args: { p_user: string; p_since: string }; Returns: string[] }
       room_send_reaction: { Args: { p_duel_id: string; p_payload: Json }; Returns: undefined }
+      room_watch_reaction: { Args: { p_duel_id: string; p_slot: number; p_payload: Json }; Returns: string }
+      room_watch_reactions_sent: { Args: { p_duel_id: string; p_round: number }; Returns: number }
       room_topic_allowed: { Args: { p_topic: string; p_write: boolean }; Returns: boolean }
       claim_room_deal: {
         Args: { p_now: string; p_room_id: string; p_stale_ms: number }
