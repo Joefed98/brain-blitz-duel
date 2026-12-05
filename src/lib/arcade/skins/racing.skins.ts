@@ -25,6 +25,18 @@ export function racingCarPaint(look: GameLook): CarPaint | null {
   return null;
 }
 
+/** The catalogue item each paint belongs to. */
+const PAINT_ITEMS: Readonly<Record<CarPaint, string>> = {
+  stripes: "game-skin.apex.racing-stripes",
+  gold: "game-skin.apex.molten-gold",
+  neon: "game-skin.apex.neon-paint",
+};
+
+/** Whether a paint draws its studio render on the rendered car (stage 12 A4; its item's switch). */
+export function carPaintRedrawn(paint: CarPaint): boolean {
+  return skinRedrawn(PAINT_ITEMS[paint]);
+}
+
 /** The Neon Night's surface colours (the same keys as the renderer's day palette). */
 export const NEON_NIGHT_COL = {
   grassA: "#0B0818",

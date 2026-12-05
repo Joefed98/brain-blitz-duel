@@ -173,5 +173,28 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   Before/after stills, and clips for anything that moves.
 - **A light pass on the earlier renders** (Joe, 5 Dec 2026): Clutch, Captain's Calls and Neon Signs (emotes) and Circuit
   Trace (tile style), on the studio's light and materials so they match the rest.
+
+### A4 progress (5 Dec 2026, draft stacked on #598; nothing switched on without Joe)
+
+- **The seven game looks, rendered** (each behind a new switch, set off: `src/config/cosmeticRedraws.ts`):
+  - Top Bins' footballs (`game_looks.py football`): Comet and Neon Football on a real football's 32 panels (12
+    pentagons, 20 hexagons, sunk seams): navy with gold-foil pentagons; dark lacquer with cyan-lit pentagon seams and
+    pink hexagon seams. Retro Leather a laced hide ball in curved panels. Each is lit evenly from the camera so it turns
+    with the ball's spin; the key light is the pool balls' `pool.gloss`, laid over it unturned (`ballArt.ts`
+    `TURNED_SPRITES`). Inside the ball's draw radius, as every skin.
+  - Apex's paints (`render_sports.py paints`): each paint a real material on the rendered car at its seven yaws, cropped
+    onto the published paint mask (coverage matched at IoU 0.998–0.999): candy blue over silver flake with two pearl
+    stripes; satin gold; deep violet lacquer with a lit cyan stripe and fine pink light along its edges.
+    `drawRacingCarSprite` draws the paint's own layer in place of the tinted mask (`carPaintRedrawn`). Molten Gold's
+    animated shine and sparkles are unchanged (the painted car's, as today).
+  - Cue Ball's Neon Table (`render_pool_table.py --theme=neon`): built from the sim's own rails and pockets, as the
+    default table: black lacquer rails, a cyan tube in the rail's channel, night cloth with its printed grid, gunmetal
+    castings and sights, pink-lit pocket rings; the baulk line and the jaws drawn over it.
+  - Before/after stills: `screenshots/stage12-a4-dec-2026/game-looks-before-after.png` (one per look in `game-looks/`).
+- **The light pass, rendered** (`identity_cosmetics.py lightpass`, masters in `docs/art/blender/light-pass/`, not in
+  public/ and not wired): Clutch's plaque in true polished gold with an engraved line; Captain's Calls' glazed ceramic
+  with a highlight along the top; Neon Signs' tubes in their own colour (glass round a lit core, never white) in a
+  gunmetal box; Circuit Trace a denser board with pads, vias and chips with legs, lit evenly.
+  `screenshots/stage12-a4-dec-2026/light-pass-before-after.png` (each emote with its word, as the app draws it).
 - **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
   500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.
