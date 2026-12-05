@@ -1,7 +1,7 @@
 # Sound cues: brand sounds
 
 Lane D, stage 11 (29 Nov 2026). The Joulz sonic logo and its small version, from `src/lib/sound/brand.ts`. The files are
-**synthesised placeholders** (`bun scripts/sound-lane-d/make-brand.ts`: sine waves and a little noise, no samples, no
+**synthesised placeholders** (`scripts/sound-lane-d/make-brand.ts (deleted 5 Dec 2026, when Joe's picks replaced its files)`: sine waves and a little noise, no samples, no
 third-party audio); Joe makes the real ones after the current waves and they go into the same slots (the brief is
 [joe-sound-list.md](joe-sound-list.md)). They sit in the `core` group, so the first tap fetches them (about 13 KB in all).
 

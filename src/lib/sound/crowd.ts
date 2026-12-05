@@ -1,6 +1,6 @@
 /**
  * The crowd beds (Lane D, stage 11, 29 Nov 2026; docs/sound-cues/crowd.md): a low crowd ambience under a room, and a busier
- * layer for the big moments. Placeholders (scripts/sound-lane-d/make-crowd.ts); Joe's real ones go into the same slots
+ * layer for the big moments. Placeholders (scripts/sound-lane-d/make-crowd.ts (deleted 5 Dec 2026, when Joe's picks replaced its files)); Joe's real ones go into the same slots
  * (docs/sound-cues/joe-sound-list.md).
  *
  *   crowd.murmur  a low murmur loop, under the whole room (lobby to podium)

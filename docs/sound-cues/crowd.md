@@ -2,7 +2,7 @@
 
 Lane D, stage 11 (29 Nov 2026). A low crowd ambience under a room, a busier layer for the big moments and a one-shot cheer,
 from `src/lib/sound/crowd.ts` (mounted by the room route with `useCrowdBed`). The files are **synthesised placeholders**
-(`bun scripts/sound-lane-d/make-crowd.ts`: filtered noise, no samples, no third-party audio) and sound like soft air with a
+(`scripts/sound-lane-d/make-crowd.ts (deleted 5 Dec 2026, when Joe's picks replaced its files)`: filtered noise, no samples, no third-party audio) and sound like soft air with a
 babble in it; Joe makes or licenses real ones later and they go into the same slots (the brief is
 [joe-sound-list.md](joe-sound-list.md)). The slots belong to the `room` group, so a room loads them (about 150 KB in all)
 when it opens, never on the first tap.
