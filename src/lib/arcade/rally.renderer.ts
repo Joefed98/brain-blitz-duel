@@ -1,5 +1,5 @@
 import { reducedMotion } from "./art.renderer";
-import { fxFlash, fxRing, fxSparks, retroFx } from "./retroFx.renderer";
+import { fxFlash, fxRing, fxSparks, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { rallyEdgeSave } from "./retroMoments";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
@@ -34,7 +34,7 @@ import {
   rallyBonusNow,
   rallyWorldW,
   RALLY_V11_EXP,
-  type RallyState, rallyBumperFromTick, rallyPaddleWOf } from "./rally";
+  type RallyState, rallyBumperFromTick, rallyPaddleWOf, RALLY_RUN_TICKS } from "./rally";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import type { BandFields } from "./scoreBands";
 import {
@@ -416,6 +416,25 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: RallyState, key: Canvas
   if (state.dead && crashIndicator) {
     ctx.fillStyle = "rgba(255,59,92,0.2)";
     ctx.fillRect(0, 0, RALLY_WORLD_W, RALLY_WORLD_H);
+  }
+  // Stage 12 F4: every run ends on the Retro marquee, the court dimmed and the gold hits, pads (and, from rallyRev 10,
+  // the gold targets) counting up; on the live stage only (the reveal's still draws none). Display only.
+  if (crashIndicator) {
+    retroRunBanked(
+      ctx,
+      key,
+      "rally",
+      state.dead || state.tick >= RALLY_RUN_TICKS,
+      state.tick,
+      rallyWorldW(state),
+      rallyWorldH(state),
+      [
+        { label: "GOLD", value: state.goldHits },
+        { label: "PADS", value: state.targetHits ?? 0 },
+        ...(deep ? [{ label: "TARGETS", value: rallyBonusCount(state), suffix: `/${RALLY_V10_BONUS_COUNT}` }] : []),
+      ],
+      { accent: GOLD, delayMs: state.dead ? 200 : 0 },
+    );
   }
 }
 
