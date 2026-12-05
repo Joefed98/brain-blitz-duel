@@ -113,17 +113,28 @@ export function UnderdogPick({
 
   if (!isChooser)
     return (
-      <div data-underdog-wait className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
+      <div
+        data-underdog-wait
+        className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in"
+      >
         <Head title={`${chooserName} is choosing`} sub={sub} />
         <Bar left={left} label="Time left to choose" />
-        <p className="vt-lede">Last place picks the final round from three games. You’ll see it when the wheel stops.</p>
-        <div className="xf-backs" role="list" aria-label="The three games, face down">
-          {state.backs.map((cat, i) => (
-            <div role="listitem" key={i} className="xf-back" data-cat={cat}>
-              <span className="xf-back-mark" aria-hidden="true">?</span>
-              <span className="xf-back-cat">{CATEGORY_NAMES[cat as PuzzleCategory] ?? "Game"}</span>
-            </div>
-          ))}
+        <div className="xf-lead jz-card">
+          <p className="xf-lead-body">
+            Last place picks the final round from three games. You’ll see it when the wheel stops.
+          </p>
+          <div className="xf-backs" role="list" aria-label="The three games, face down">
+            {state.backs.map((cat, i) => (
+              <div role="listitem" key={i} className="xf-back" data-cat={cat}>
+                <span className="xf-back-mark" aria-hidden="true">
+                  ?
+                </span>
+                <span className="xf-back-cat">
+                  {CATEGORY_NAMES[cat as PuzzleCategory] ?? "Game"}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="min-h-0 flex-1" />
         <RoomFooter />
@@ -131,13 +142,18 @@ export function UnderdogPick({
     );
 
   return (
-    <div data-underdog-pick className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
+    <div
+      data-underdog-pick
+      className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in"
+    >
       <Head title="Your pick" sub={sub} />
       <Bar left={left} label="Time left to choose" />
       <div className="xf-lead jz-card">
         <p className="xf-lead-kicker">You’re in last place</p>
         <p className="xf-lead-title">Choose the final round</p>
-        <p className="xf-lead-body">Pick the game that suits you. Nobody sees your choice until the wheel stops.</p>
+        <p className="xf-lead-body">
+          Pick the game that suits you. Nobody sees your choice until the wheel stops.
+        </p>
       </div>
       <div className="xf-options" role="radiogroup" aria-label="The final round">
         {(options ?? []).map((type) => (
@@ -164,7 +180,14 @@ export function UnderdogPick({
       {note ? <p className="vt-note">{note}</p> : null}
       <div className="min-h-0 flex-1" />
       <RoomFooter>
-        <Button data-underdog-choose variant={sent ? "secondary" : "gold"} size={52} block disabled={!picked || !open || busy} onClick={choose}>
+        <Button
+          data-underdog-choose
+          variant={sent ? "secondary" : "gold"}
+          size={52}
+          block
+          disabled={!picked || !open || busy}
+          onClick={choose}
+        >
           {sent ? "Chosen" : picked ? `Choose ${puzzleName(picked)}` : "Choose a game"}
         </Button>
       </RoomFooter>
@@ -197,7 +220,10 @@ function WheelReveal({
   const elapsed = useWheelElapsed(phaseStart, now);
   const stopped = elapsed >= WHEEL_SPIN_MS;
   return (
-    <div data-format-reveal={data} className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
+    <div
+      data-format-reveal={data}
+      className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in"
+    >
       <Head title={title} sub={sub} />
       <div className="vt-wheel jz-card xf-wheel">
         <FormatWheel
