@@ -3,6 +3,7 @@
  * only; mirrors the sim's private geometry (FP, centre, wall test, pit square
  * half-size cs/4) and reads state without writing it.
  */
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { strategyArtVersion, strategyImage } from "./strategyArt";
 import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
@@ -1100,6 +1101,32 @@ function edgeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, W: numbe
 
 function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
   arcadeFx(ctx, TILT_X_FX, state, () => drawWorldX(ctx, state, size), size);
+  if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
+}
+
+/** Stage 12 F5 (5 Dec 2026): a finished tiltRev 11+ run (par times recorded) ends on the Strategy family's plaque. */
+export const tiltShowsFinish = (state: TiltState): boolean => state.ended !== 0 && !!state.parClean;
+
+/**
+ * The finish (the arcade finishes audit: "the maze just stops"): the plaque over the table, the mazes cleared counting
+ * up, each finished maze's time landing in turn under it (display only; the stage holds FINISH_PLAQUE_MS).
+ */
+function drawTiltFinish(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
+  const times = state.mazeTicks ?? [];
+  const total = state.list.length;
+  const done = Math.min(times.length, total);
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.endedTick, "tilt"),
+    {
+      count: { value: done, after: ` / ${total} MAZES` },
+      line: "CLEARED",
+      chips: times.slice(0, 4).map((t, i) => ({ label: `Maze ${i + 1}`, value: `${(t / 60).toFixed(1)} s` })),
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {

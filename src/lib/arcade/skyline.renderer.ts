@@ -1,4 +1,5 @@
 import { drawActionHud } from "./actionHud.renderer";
+import { drawFinishPlaque, finishPlaqueAge, FINISH_PLAQUE_MS } from "./finishPlaque.renderer";
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
@@ -863,7 +864,7 @@ function drawSkylineArtWorld(ctx: CanvasRenderingContext2D, state: SkylineState,
     ctx.fillRect(0, 0, SKYLINE_WORLD_W, SKYLINE_WORLD_H);
   }
   // Stage 2: the run's end, the floor count counting up while the camera pulls back.
-  if (ended) drawEndCount(ctx, state, realNow() - mem.endAt, still);
+  if (ended) drawEndCount(ctx, state, finishPlaqueAge(ctx, state.endedTick ?? state.tick, "skyline"), still);
   ctx.restore();
 }
 
@@ -1058,7 +1059,7 @@ const END_ZOOM_MIN = 0.1;
 const END_EASE = 0.06;
 export const SKYLINE_END_COUNT_MS = 900;
 /** How long the stage holds its submit after the run ends, so the pull-back and the count are seen. */
-export const SKYLINE_END_HOLD_MS = 1300;
+export const SKYLINE_END_HOLD_MS = FINISH_PLAQUE_MS;
 
 /** Where the next perfect drop's join is on screen (the top block's top edge; the success layer's burst goes there). */
 let skylineJoin: { x: number; y: number } | null = null;
@@ -1126,24 +1127,24 @@ function drawTrimCrumbs(ctx: CanvasRenderingContext2D, top: { x: number; w: numb
   ctx.restore();
 }
 
-/** The run's end: a big floor count counting up over SKYLINE_END_COUNT_MS while the camera pulls back. */
+/** The run's end: the floors counting up over SKYLINE_END_COUNT_MS while the camera pulls back. Stage 12 F5 (5 Dec
+ *  2026): on the Action family's plaque (finishPlaque.renderer.ts), the world dimmed lightly so the whole tower shows,
+ *  the perfect drops under it. */
 function drawEndCount(ctx: CanvasRenderingContext2D, state: SkylineState, ms: number, still: boolean): void {
-  const shown = still ? state.placed : skylineEndCountAt(state.placed, ms);
-  const fade = still ? 1 : Math.min(1, ms / 180);
-  const cx = SKYLINE_WORLD_W / 2;
-  const cy = Math.round(skylineWorldH(state) * 0.14);
-  ctx.save();
-  ctx.globalAlpha = fade;
-  hudPill(ctx, cx - 96, cy - 44, 192, 88);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `800 48px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillStyle = REAL_GOLD;
-  ctx.fillText(String(shown), cx, cy - 8);
-  ctx.font = `700 15px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillStyle = "#FFF1C8";
-  ctx.fillText(state.placed === 1 ? "FLOOR" : "FLOORS", cx, cy + 27);
-  ctx.restore();
+  const H = skylineWorldH(state);
+  drawFinishPlaque(
+    ctx,
+    SKYLINE_WORLD_W,
+    H,
+    ms,
+    {
+      count: { value: state.placed, after: state.placed === 1 ? " FLOOR" : " FLOORS", shown: still ? state.placed : skylineEndCountAt(state.placed, ms) },
+      line: "BUILT",
+      chips: [{ label: state.perfects === 1 ? "Perfect drop" : "Perfect drops", value: state.perfects }],
+      accent: REAL_GOLD,
+    },
+    { still, cy: Math.round(H * 0.17), dim: 0.3 },
+  );
 }
 
 /** Checks only: the end count's number at a moment after the end. */
