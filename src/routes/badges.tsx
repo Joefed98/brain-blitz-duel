@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -66,9 +67,9 @@ function BadgesScreen() {
                     ) : (
                       <span className="pf-oncard-empty" aria-hidden="true" />
                     )}
-                    <span className="pf-oncard-name" data-ellipsis>
+                    <FitText className="pf-oncard-name">
                       {slug ? BADGE_BY_SLUG.get(slug)!.name : "Empty"}
-                    </span>
+                    </FitText>
                   </li>
                 ))}
               </ul>

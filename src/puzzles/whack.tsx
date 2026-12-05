@@ -1,3 +1,4 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -198,6 +199,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, whackGame.inputRanges);
+          // The dev audit's played log (auditInput.ts; scripts/shots capture drivers; never in a production build).
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, whackGame.inputRanges); }
           state.current = whackGame.step(
             state.current,
             inputAt(events.current, state.current.tick + 1),
