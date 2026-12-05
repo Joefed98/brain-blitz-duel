@@ -160,6 +160,13 @@
     font-size: var(--jz-size-label);
     font-weight: 700;
   }
+  /* The chip's name (5 Dec 2026): shrinks to 10 px, then two lines (FitText), never "…". */
+  .live-follow-chip-name {
+    display: block;
+    min-width: 0;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
   .live-follow-chip[aria-pressed="true"] {
     border-color: var(--jz-gold);
   }

@@ -318,7 +318,9 @@ const { LiveStandings } = await import("../src/components/live/LiveStandings");
   check(/Waiting for Sam’s screen/.test(host.querySelector("[data-follow-waiting]")?.textContent ?? ""), "waiting before the first chunk");
   check(!!host.querySelector("[data-follow-stage].live-follow-in canvas"), "the screen is a canvas that fades in");
   const chips = [...host.querySelectorAll("[data-follow-chip]")];
-  check(chips.map((c) => c.textContent).join() === "Sam,Kit,Jo" && chips[0]!.getAttribute("aria-pressed") === "true", "the switch row lists everyone still playing, the followed one pressed");
+  // Changed with Joe's approval, 5 Dec 2026 (#600's disc writes the player's initial, so a chip's text starts with it; the name is its own span)
+  check(chips.map((c) => c.querySelector("[data-follow-chip-name]")?.textContent).join() === "Sam,Kit,Jo" && chips[0]!.getAttribute("aria-pressed") === "true", "the switch row lists everyone still playing, the followed one pressed");
+  check(/<FitText min=\{10\} className="live-follow-chip-name" data-follow-chip-name="">/.test(readFileSync("src/components/live/FollowView.tsx", "utf8")) && !/className="truncate"/.test(readFileSync("src/components/live/FollowView.tsx", "utf8")), "a chip's name shrinks to 10 px, then takes two lines; never cut with \"…\"");
   await act(async () => (chips[1] as unknown as HTMLElement).click());
   check(switched === 4, "a chip switches to that player");
   await act(async () => (host.querySelector("[data-follow-back]") as unknown as HTMLElement).click());
