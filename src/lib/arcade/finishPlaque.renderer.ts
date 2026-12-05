@@ -39,6 +39,8 @@ export interface FinishPlaqueSpec {
   /** One line under the headline (e.g. "OF THE COURSE"). */
   line?: string;
   chips?: readonly FinishChip[];
+  /** Stage 12 F6: a row of pips under the line, one per item (a kick, a ball, a hole), lit ones lighting in turn. */
+  pips?: readonly boolean[];
   /** The frame's colour (gold by default; a game's own accent). */
   accent?: string;
 }
@@ -57,7 +59,7 @@ const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
 
 /** The plate's height for a spec (the stage and checks read it to keep the plate clear of controls). */
 export function finishPlaqueHeight(spec: FinishPlaqueSpec): number {
-  return 26 + 46 + (spec.line ? 26 : 0) + ((spec.chips?.length ?? 0) > 0 ? 46 : 0) + 10;
+  return 26 + 46 + (spec.line ? 26 : 0) + ((spec.pips?.length ?? 0) > 0 ? 24 : 0) + ((spec.chips?.length ?? 0) > 0 ? 46 : 0) + 10;
 }
 
 /** Draws the plaque `ms` after the run ended (nothing before 0). */
@@ -139,6 +141,36 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     y += 26;
   }
 
+  // The pips: one per item, the lit ones lighting in turn (60 ms apart, from 200 ms).
+  const pips = spec.pips ?? [];
+  if (pips.length > 0) {
+    const r = pips.length > 8 ? 6 : 7;
+    const step = Math.min(r * 2 + 8, (pw - 40) / pips.length);
+    pips.forEach((lit, i) => {
+      const x = W / 2 + (i - (pips.length - 1) / 2) * step;
+      const on = lit && (opts.still || t > 200 + i * 60);
+      const pop = on && !opts.still ? 1 + 0.35 * (1 - ease((t - 200 - i * 60) / 180)) : 1;
+      ctx.beginPath();
+      ctx.arc(x, y + 10, r * pop, 0, Math.PI * 2);
+      if (on) {
+        if (!lite) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 10;
+        }
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.fillStyle = "rgba(243,241,236,0.12)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(243,241,236,0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    });
+    y += 24;
+  }
+
   // The chips, each counting up in turn.
   const chips = spec.chips ?? [];
   if (chips.length > 0) {
@@ -216,6 +248,20 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   }
   ctx.restore();
 }
+
+/** Whether the frame being drawn is a live stage's (stage 12 F6): renderers that reveals and replays share draw their
+ *  plaque only inside `drawingLive`, so a reveal's final picture never carries it. Display only. */
+let live = false;
+export function drawingLive<T>(draw: () => T): T {
+  const was = live;
+  live = true;
+  try {
+    return draw();
+  } finally {
+    live = was;
+  }
+}
+export const finishPlaqueLive = (): boolean => live;
 
 /** Per canvas: the end it is drawing (`key`) and when its plaque starts. */
 const endSeen = new WeakMap<object, { key: number; start: number }>();
