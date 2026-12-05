@@ -584,7 +584,7 @@ export const startRoomFn = createServerFn({ method: "POST" })
     let puzzles: PuzzleData[];
     // The room's level as the host set it (analytics' room_started; each round carries the level it was dealt at).
     let roomLevel: Level = NORMAL;
-    let vetoStart: import("./roomFormats/veto.server").VetoStart | null = null;
+    let formatStart: import("./roomFormats/veto.server").FormatStart | null = null;
     try {
       const { buildRoomPuzzles } = await import("./generate.server");
       const { drawUnblockRow } = await import("./unblock.server");
@@ -606,12 +606,13 @@ export const startRoomFn = createServerFn({ method: "POST" })
       if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
       const { newRoomSeed } = await import("./selection");
       const roomSeed = newRoomSeed();
-      // A veto room (stage 9 PR 2; formats are switched off, so none today) builds its 8 shown games and opens on the
-      // veto; every other room deals exactly as before.
-      const { vetoStartFor } = await import("./roomFormats/veto.server");
-      vetoStart = stored.legacy ? null : vetoStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
-      const dealt = vetoStart
-        ? vetoStart.shown
+      // A format room (stage 9 PRs 2–3; formats are switched off, so none today) builds its held rounds (or the veto's 8
+      // shown games) and the underdog's three options, and may open on the veto; every other room deals exactly as
+      // before.
+      const { formatStartFor } = await import("./roomFormats/veto.server");
+      formatStart = stored.legacy ? null : formatStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
+      const dealt = formatStart
+        ? formatStart.build
         : stored.legacy
           ? undefined
           : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
@@ -636,6 +637,19 @@ export const startRoomFn = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Couldn’t deal the rounds. Give it another go." };
     }
 
+    // The underdog's options (stage 9 PR 3) stay out of the held rounds: their halves wait in format_private.
+    const heldCount = formatStart ? formatStart.held : puzzles.length;
+    const finals = puzzles.slice(heldCount).map(splitPuzzle);
+    puzzles = puzzles.slice(0, heldCount);
+    roundOrder = roundOrder.slice(0, heldCount);
+    const formatPrivate = formatStart
+      ? {
+          seed: formatStart.seed,
+          ...(finals.length
+            ? { final: { types: finals.map((f) => f.pub.type), pub: finals.map((f) => f.pub), priv: finals.map((f) => f.priv) } }
+            : {}),
+        }
+      : null;
     const split = puzzles.map(splitPuzzle);
     const startedAt = nowIso();
     // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
@@ -648,11 +662,9 @@ export const startRoomFn = createServerFn({ method: "POST" })
       puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
       startedAt,
       minPlayers: MIN_PLAYERS,
-      phase: vetoStart ? "veto" : "starting",
+      phase: formatStart ? formatStart.phase : "starting",
       selectedCategories: claim.selected_categories,
-      ...(vetoStart
-        ? { formatState: asJson(vetoStart.formatState), formatPrivate: asJson(vetoStart.formatPrivate) }
-        : {}),
+      ...(formatStart ? { formatState: asJson(formatStart.formatState), formatPrivate: asJson(formatPrivate) } : {}),
     });
     if (startError) {
       await releaseRoomDeal(client, room.id, claim.claimed_at);
@@ -667,7 +679,7 @@ export const startRoomFn = createServerFn({ method: "POST" })
     }
     const dealt = outcome === "started";
 
-    if (dealt && !vetoStart) {
+    if (dealt && formatStart?.phase !== "veto") {
       // Beta recording (G1 archive): each round's effective limit and stamps, best-effort. A veto room records its
       // rounds when the veto closes (advancePhaseFn), once they are known.
       const { puzzleTimeLimitMs } = await import("./catalogue");
@@ -690,10 +702,15 @@ export const startRoomFn = createServerFn({ method: "POST" })
         playerId: context.userId,
         mode: "room",
         roomId: room.id,
-        props: { players: players.length, rounds: roundOrder.length, game_index: gameIndexOf(room), level: roomLevel },
+        props: {
+          players: players.length,
+          rounds: roundOrder.length + (formatStart?.formatState.underdog ? 1 : 0),
+          game_index: gameIndexOf(room),
+          level: roomLevel,
+        },
       });
     }
-    if (dealt && vetoStart) {
+    if (dealt && formatStart?.phase === "veto") {
       await recordRoomEvent(client, {
         duel_id: room.id,
         game_index: gameIndexOf(room),
@@ -708,7 +725,7 @@ export const startRoomFn = createServerFn({ method: "POST" })
         roomId: room.id,
         props: {
           players: players.length,
-          rounds: roundOrder.length - (vetoStart.formatState.veto?.drops ?? 0),
+          rounds: roundOrder.length - (formatStart.formatState.veto?.drops ?? 0) + (formatStart.formatState.underdog ? 1 : 0),
           game_index: gameIndexOf(room),
           level: roomLevel,
           veto: true,
