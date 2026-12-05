@@ -340,16 +340,17 @@ const ACCOUNT = {
   calls.length = 0;
   const list = await mount(() => React.createElement(screens.FriendsList, { onBack: () => {}, onOpen: () => {}, onAdd: () => {} }));
   await settle(60);
-  const priya = $(`[data-friend='${uid(1)}'] [data-mini-card]`);
+  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
+  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='disc']`);
   check(
-    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7" && priya.getAttribute("data-card-art") === "card-art.bolt-stripes",
-    "a friend's row draws their mini card: frame, card art, avatar and colour",
+    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",
+    "a friend's row draws their ringed avatar: frame metal, avatar and colour",
   );
-  check(!!priya?.querySelector(".pcard-mini-av svg") && !!priya.querySelector(".pcard-svg svg"), "the mini card draws the avatar over the card's ends");
-  check($(`[data-friend-request] [data-mini-card]`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's mini card");
-  check(!$(`[data-friend='${uid(4)}'] [data-mini-card]`) && !!$(`[data-friend='${uid(4)}'] .fr-badge`), "a friend whose card couldn't be read keeps their colour and initial");
+  check(!!priya?.querySelector("[data-card-avatar] .jzcard-av svg"), "the disc draws the avatar inside the frame's ring");
+  check($(`[data-friend-request] [data-card-size='disc']`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's ringed avatar");
+  check(!$(`[data-friend='${uid(4)}'] [data-card-size]`) && !!$(`[data-friend='${uid(4)}'] .fr-badge`), "a friend whose card couldn't be read keeps their colour and initial");
   check(calls.filter((c) => c.fn === "overview").length === 1 && !calls.some((c) => c.fn === "profile"), "the list asks once (the cards come with it), never once a friend");
-  check(!$("[data-friends-section='blocked'] [data-mini-card]") && !$("[data-friends-section='blocked'] [data-player-card]"), "blocked players show no card");
+  check(!$("[data-friends-section='blocked'] [data-card-size]"), "blocked players show no card");
   const settingRow = $("[data-friends-show-online]");
   check(settingRow?.classList.contains("fr-setting-row") === true && settingRow.textContent?.includes("which room you’re in.") === true, "Show when I'm online: the wrapping row, the whole description");
   list.root.unmount();
@@ -357,25 +358,25 @@ const ACCOUNT = {
   currentProfile = { ...profile("friends", null), card: { ...card(2, "Sam"), look: lookOf("frame.gold", "apex", 12, ["friendly"]) } } as never;
   const prof = await mount(() => React.createElement(screens.FriendProfileView, { playerId: uid(2), onBack: () => {} }));
   await settle(80);
-  const pc = $("[data-player-card]");
+  const pc = $("[data-card-open] [data-card-size='full']");
   check(
     pc?.getAttribute("data-frame") === "frame.gold" && pc.getAttribute("data-card-art") === "card-art.bolt-stripes" && pc.getAttribute("data-avatar") === "apex",
-    "a friend's profile draws their full card (frame, card art, avatar)",
+    "a friend's profile opens their full card (frame, card art, avatar)",
   );
-  check(pc?.querySelector("[data-card-title]")?.textContent === "Rookie" && pc.querySelector("[data-card-badge='friendly']") !== null, "with their title and badges");
+  check(pc?.querySelector("[data-card-title]")?.textContent === "Rookie" && pc.querySelector("[data-card-pin='friendly']") !== null, "with their title and badges");
   check(pc?.querySelector("[data-card-pill]")?.textContent === "#0002", "and their player number");
   prof.root.unmount();
 
   currentProfile = { ...profile("blocked", null), status: null, headToHead: null } as never;
   const blocked = await mount(() => React.createElement(screens.FriendProfileView, { playerId: uid(2), onBack: () => {} }));
   await settle(80);
-  check(!$("[data-player-card]") && !$("[data-mini-card]"), "a blocked player's profile shows no card");
+  check(!$("[data-card-size]"), "a blocked player's profile shows no card");
   blocked.root.unmount();
 
   const owner = await mount(() =>
     React.createElement(screens.InviteLanding, { owner: { ...card(5, "Kai"), look: lookOf("frame.bronze", "hover", 5) } as never, onSignUp: () => {}, onSignIn: () => {} }),
   );
-  check($("[data-player-card]")?.getAttribute("data-frame") === "frame.bronze", "an invite link shows its owner's card");
+  check($("[data-card-open] [data-card-size='full']")?.getAttribute("data-frame") === "frame.bronze", "an invite link shows its owner's card");
   owner.root.unmount();
 
   // getPublicCard's answer (A1's flat shape) read into a loadout: why the profile drew the default card before.

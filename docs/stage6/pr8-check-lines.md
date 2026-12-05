@@ -2,7 +2,7 @@
 
 PR 8 moves tournaments' rows, the Friends screens, the rated discs, the avatar button and the sign-up welcome onto
 stage 6's card pieces. Three checks read the old markup (`data-nameplate`, `data-mini-card`, `data-player-card`,
-`.pcard-*`) and fail on this branch until their lines change. **None of these changes is committed.** Each was applied
+`.pcard-*`) and fail on this branch until their lines change. **Approved by Joe on 5 Dec 2026 exactly as below and committed** (the marker carries the date). Each was applied
 on a copy of the branch, run, and passed, then reverted:
 
 | Check | On this branch, unchanged | With the lines below |
@@ -28,7 +28,7 @@ What the new lines assert, in words:
   account is the ringed avatar (frame, tone, avatar and colour); the hidden and guest podium lists add
   `[data-card-size]` to what they must not hold.
 
-Each changed block carries the marker `Changed with Joe's approval, <date> (stage 6 PR 8: …)`; the date goes in when
+Each changed block carries the marker `Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: …)`; the date goes in when
 approved.
 
 ## The exact lines (before → after)
@@ -42,7 +42,7 @@ index b5c1e9817..7226afcbc 100644
    const list = await mount(() => React.createElement(screens.FriendsList, { onBack: () => {}, onOpen: () => {}, onAdd: () => {} }));
    await settle(60);
 -  const priya = $(`[data-friend='${uid(1)}'] [data-mini-card]`);
-+  // Changed with Joe's approval, <date> (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
++  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
 +  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='disc']`);
    check(
 -    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7" && priya.getAttribute("data-card-art") === "card-art.bolt-stripes",
@@ -98,7 +98,7 @@ index 850b95cba..11d15f6c3 100644
  
 -/** Every node matching `sel` in `row` sits outside the shared strip. */
 -const outside = (row: HTMLElement, sel: string) => $$(row, sel).length > 0 && $$(row, sel).every((n) => !n.closest("[data-nameplate]"));
-+// Changed with Joe's approval, <date> (stage 6 PR 8: rows draw the card band for an account and the chip for a guest or hidden player).
++// Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: rows draw the card band for an account and the chip for a guest or hidden player).
 +/** A row's name area: stage 6's band (an account) or chip (a guest, a hidden player). */
 +const PLATE = "[data-card-kind]";
 +/** Every node matching `sel` in `row` sits outside the name area. */
@@ -168,7 +168,7 @@ index 27ec8cfb8..edd927eb5 100644
  const { createRoot } = await import("react-dom/client");
  const { PlateRow } = await import("../src/components/tournaments/TournamentEvent");
 -const { NameplateSheet, useNameplateSheet } = await import("../src/design/identity");
-+// Changed with Joe's approval, <date> (stage 6 PR 8: the rows draw PlayerPlate, the podium the ringed avatar, the tap PlayerCardSheet).
++// Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: the rows draw PlayerPlate, the podium the ringed avatar, the tap PlayerCardSheet).
 +const { useNameplateSheet } = await import("../src/design/identity");
 +const { cardPlayerFromNameplate, PlayerCardSheet } = await import("../src/design/identity/card");
  type PlateView = import("../src/lib/identity/plates").PlateView;
