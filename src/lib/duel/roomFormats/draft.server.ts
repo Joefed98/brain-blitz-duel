@@ -1,0 +1,96 @@
+/**
+ * The 1v1 draft, server half (stage 9 PR 5): each step (a player's ban or pick, or the room's seeded fill for a missed
+ * turn), the close after the fourth, and the best of three's early stop. Called from castDraftFn and advancePhaseFn
+ * (duel.functions.ts); every write goes through the data layer (src/lib/data/roomChoices.server.ts). Nothing here runs
+ * for a room without a draft.
+ */
+import type { Db } from "@/lib/data/db.server";
+import { asJson } from "@/lib/data/db.server";
+import { readRoomResults } from "@/lib/data/results.server";
+import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
+import type { DuelRow } from "../types";
+import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
+import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
+
+async function draftSeed(client: Db, roomId: string): Promise<number> {
+  const { data, error } = await readFormatPrivate(client, roomId);
+  if (error) throw new Error(`draft seed: ${error.message}`);
+  return typeof data?.["seed"] === "number" ? (data["seed"] as number) : 0;
+}
+
+/**
+ * Takes the turn now: the player's open game, or (`choice` null or not open: the 15 s ran out) the room's seeded one.
+ * Written once (a second writer for the same turn does nothing); the fourth step closes the draft. True when this call
+ * closed it.
+ */
+export async function takeDraftStep(
+  client: Db,
+  input: { room: Pick<DuelRow, "id" | "round_order">; state: DraftRoomState; choice: unknown; at: string },
+): Promise<boolean> {
+  const { room, state } = input;
+  const seed = await draftSeed(client, room.id);
+  const steps = draftSteps(state);
+  let done = state;
+  if (steps < DRAFT_STEPS.length) {
+    const next = draftApply(state, input.choice, seed);
+    const taken = [...next.banned, ...next.picked].find((g) => !state.banned.includes(g) && !state.picked.includes(g));
+    const filled = taken !== input.choice;
+    done = { ...state, banned: next.banned, picked: next.picked, filled: [...state.filled, filled] };
+    const { data: wrote, error } = await roomDraftStep(client, { roomId: room.id, steps, draft: asJson(done), at: input.at });
+    if (error) throw new Error(`draft step: ${error.message}`);
+    if (wrote !== true) return false;
+  }
+  if (draftSteps(done) < DRAFT_STEPS.length) return false;
+  return closeDraft(client, room, done, seed, input.at);
+}
+
+/** Closes the draft: the two picks and the decider (the seed's, from the two left) become the match's three rounds. */
+async function closeDraft(
+  client: Db,
+  room: Pick<DuelRow, "id" | "round_order">,
+  state: DraftRoomState,
+  seed: number,
+  at: string,
+): Promise<boolean> {
+  const games = draftGames(state, seed);
+  if (!games) return false;
+  const order = (room.round_order ?? []) as unknown as string[];
+  const keep = games.map((g) => order.indexOf(g));
+  if (keep.some((k) => k < 0)) throw new Error("draft close: a kept game is not in the pool");
+  const { data, error } = await closeRoomDraft(client, {
+    roomId: room.id,
+    keep,
+    result: asJson({ decider: games[2], wheel: draftOpen(state) }),
+    at,
+  });
+  if (error) throw new Error(`draft close: ${error.message}`);
+  return data === true;
+}
+
+/**
+ * Whether a draft room's best of three is won once game `round` has its result: one player has won two (a level game
+ * counts for nobody, so a drawn game can take it to the decider). False for every other room, and on any read failure
+ * (play simply goes on).
+ */
+export async function draftMatchClinched(
+  client: Db,
+  room: Pick<DuelRow, "id" | "round_count" | "format_state">,
+  round: number,
+): Promise<boolean> {
+  const state = draftStateOf(room.format_state);
+  if (!state || round >= (room.round_count ?? 3)) return false;
+  try {
+    const { data } = await readRoomResults(client, room.id);
+    const rows = data ?? [];
+    const wins = new Map<number, number>();
+    for (let r = 1; r <= round; r++) {
+      const [a, b] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r)?.score ?? 0);
+      if (a === b) continue;
+      const winner = a! > b! ? state.seats[0] : state.seats[1];
+      wins.set(winner, (wins.get(winner) ?? 0) + 1);
+    }
+    return [...wins.values()].some((w) => w >= 2);
+  } catch {
+    return false;
+  }
+}

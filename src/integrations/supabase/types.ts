@@ -3057,6 +3057,14 @@ export type Database = {
         Args: { p_at: string; p_index: number; p_result: Json; p_room_id: string }
         Returns: boolean
       }
+      room_draft_step: {
+        Args: { p_at: string; p_draft: Json; p_room_id: string; p_steps: number }
+        Returns: boolean
+      }
+      close_room_draft: {
+        Args: { p_at: string; p_keep: number[]; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
       room_knockout_drop: {
         Args: { p_out: Json; p_room_id: string; p_round: number }
         Returns: boolean

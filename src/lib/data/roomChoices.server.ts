@@ -116,3 +116,38 @@ export async function roomKnockoutDrop(
   });
   return { data: (data as boolean | null) ?? null, error };
 }
+
+/**
+ * One step of a 1v1 draft (room_draft_step, stage 9 PR 5): writes the draft's new state once, guarded on the draft
+ * phase and the number of steps taken (`steps`, before this one), and starts the next turn's clock. True when this call
+ * wrote it (a second writer for the same turn gets false).
+ */
+export async function roomDraftStep(
+  client: Db,
+  input: { roomId: string; steps: number; draft: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("room_draft_step", {
+    p_room_id: input.roomId,
+    p_steps: input.steps,
+    p_draft: input.draft,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}
+
+/**
+ * The draft's close in one transaction (close_room_draft): the pool's games at `keep` (the two picks, then the decider)
+ * become the three rounds, the result joins format_state.draft and the reveal begins. False when it had already closed.
+ */
+export async function closeRoomDraft(
+  client: Db,
+  input: { roomId: string; keep: number[]; result: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("close_room_draft", {
+    p_room_id: input.roomId,
+    p_keep: input.keep,
+    p_result: input.result,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}
