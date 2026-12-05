@@ -19,7 +19,7 @@ import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
-import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvView } from "./tv";
+import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
 
 const msOf = (iso: string | null | undefined): number | null => {
   const ms = iso ? Date.parse(iso) : Number.NaN;
@@ -120,4 +120,34 @@ export function buildTvView(room: DuelRow, players: readonly DuelPlayerRow[], re
       : null,
     finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
   };
+}
+
+/**
+ * The cards of the room a code opens (the look pass, 5 Dec 2026), keyed by seat slot: the room's own card read
+ * (roomCardsFor, one batched read, read as a player still seated there, the code's maker first), so the TV shows each
+ * player as their room-mates see them. Seats the room keeps hidden outside it (an under-18 by default, an adult who opted
+ * out, an account waiting for deletion) get no card here: the TV is a screen anyone in the room can see, so they are
+ * drawn on their colour and initial. Never an account or public id. Empty for a refused code or a failed read.
+ */
+export async function tvCardsFor(client: Db, code: string, nowMs: number): Promise<TvCards> {
+  const { data: row } = await readTvCode(client, code);
+  if (!row) return {};
+  const made = msOf(row.created_at);
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return {};
+  const { data: room } = await readRoom(client, row.duel_id);
+  if (!room || !live(room)) return {};
+  const { data: playerRows } = await readPlayers(client, room.id);
+  const seated = (playerRows ?? []).filter((p) => p.status !== "left" && p.user_id);
+  const reader = seated.find((p) => p.user_id === row.created_by) ?? seated[0];
+  if (!reader?.user_id) return {};
+  const { roomCardsFor } = await import("@/lib/identity/roomCards.server");
+  const answer = await roomCardsFor(client, room.id, reader.user_id, nowMs).catch(() => null);
+  if (!answer) return {};
+  const hidden = new Set(answer.hiddenOutside);
+  const out: TvCards = {};
+  for (const p of seated) {
+    const card = answer.cards[p.id];
+    if (card && !hidden.has(p.id)) out[String(p.player_slot)] = card;
+  }
+  return out;
 }

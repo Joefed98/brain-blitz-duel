@@ -11,6 +11,9 @@
  *     can't read the codes table.
  *  3. The real TvScreen and TvSheet in happy-dom: each moment's markup, no score where the room keeps it back.
  *  4. The wiring: the lobby menu's "Show on a TV", the /tv route, the rate limits.
+ *  5. The look pass (5 Dec 2026): the stage's layout rules (16 players fit, band names at 28 px or more at 1920 × 1080,
+ *     nothing on the TV under 28 px), the players as stage 6's bands and chips, the backdrop's modes, the podium in
+ *     stage 8's show kit, no "…" anywhere, and the cards' server read (an under-18 drawn on colour and initial).
  *
  *   bun scripts/tv-check.tsx
  */
@@ -93,6 +96,22 @@ await withRoomHarness(t, "tv-check", [ALI, BO, OUT], async (h) => {
     const { data } = await h.device(ALI).from("room_tv_codes").select("code");
     check(!!error || (data ?? []).length === 0, "phones can't read the codes table");
   });
+  await section("the players' cards", async () => {
+    const born = (years: number) => new Date(Date.UTC(new Date().getUTCFullYear() - years, 0, 15)).toISOString().slice(0, 10);
+    q(`SET session_replication_role = replica; INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number) VALUES
+      ('${ALI}', 'Ali_Gold', 'ali_gold', 7, DATE '${born(30)}', 52), ('${BO}', 'Bo_Kid', 'bo_kid', 12, DATE '${born(15)}', 53)`);
+    for (const [item, slot] of [["card-art.grid", "card-art"], ["frame.gold", "frame"]] as const) {
+      q(`SELECT public.economy_grant_item('${ALI}', '${item}', 'grant')`);
+      q(`SELECT public.economy_equip('${ALI}', '${slot}', '${item}')`);
+    }
+    const cards = (await call(fns.tvCardsFn, { code }, token(OUT))) as Record<string, { card?: { cardArt?: string; frame?: string } }>;
+    const aliSlot = q(`SELECT player_slot FROM public.duel_players WHERE duel_id = '${roomId}' AND user_id = '${ALI}'`);
+    check(Object.keys(cards).join() === aliSlot && cards[aliSlot]?.card?.cardArt === "card-art.grid" && cards[aliSlot]?.card?.frame === "frame.gold", `the adult's card, keyed by seat slot, with their art and frame (${JSON.stringify(cards).slice(0, 160)})`);
+    check(!Object.keys(cards).includes(q(`SELECT player_slot FROM public.duel_players WHERE duel_id = '${roomId}' AND user_id = '${BO}'`)), "an under-18 has no card on the TV (drawn on colour and initial, the room's rule for anything outside it)");
+    check(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(JSON.stringify(cards)), "the cards carry no account or public id");
+    check(JSON.stringify(await call(fns.tvCardsFn, { code: code === "ABCDEF" ? "ABCDEG" : "ABCDEF" }, token(OUT))) === "{}", "a wrong code reads no cards");
+    check(JSON.stringify(await call(fns.tvCardsFn, { code: "!!" }, token(OUT))) === "{}", "junk reads no cards");
+  });
   await section("the TV's view", async () => {
     const v = (await call(fns.tvViewFn, { code: code.toLowerCase() }, token(OUT))) as { ok: boolean; roomCode?: string; status?: string; players?: unknown[] };
     check(v.ok && v.status === "waiting" && (v.players ?? []).length === 2, `a TV (any device) reads the lobby with the code (${JSON.stringify(v).slice(0, 120)})`);
@@ -152,6 +171,76 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   const podium = draw({ current_round: 3, phase: "winner_reveal" });
   check(/data-tv-moment="podium"/.test(podium) && (podium.match(/data-tv-podium=/g) ?? []).length === 3, "the winner reveal: the podium");
   check(/class="game-screen tv-screen"/.test(live), "a game screen: dark in the light theme");
+}
+
+/* ------------------------------------------------------------ 5. the look pass (5 Dec 2026) */
+{
+  const L = await import("../src/lib/tv/tvLayout");
+  let worst = Infinity;
+  for (const kind of ["lobby", "live", "scores", "standings"] as const)
+    for (let n = 1; n <= 16; n++) {
+      const b = L.tvBoardLayout(n, kind);
+      const w = b.cols * b.colW + (b.cols - 1) * L.TV_COL_GAP;
+      if (b.rows * b.cols < n || b.height > L.TV_BOARD_H + 0.5 || w > L.TV_BOARD_W + 0.5) check(false, `${kind}, ${n} players: the board leaves the stage (${w}×${b.height})`);
+      worst = Math.min(worst, L.tvNamePx(b));
+      // The band keeps at least its narrowest width beside the row's place, status and score.
+      if (b.nativeColW < L.TV_BAND_MIN_W + L.TV_ROW_EXTRAS[kind] - 0.5) check(false, `${kind}, ${n} players: the band is squeezed (${b.nativeColW})`);
+    }
+  check(true, "every board, 1 to 16 players, fits the stage under the header with no scroll, its band never squeezed");
+  check(worst >= 28, `band names at ${worst.toFixed(1)} px or more at 1920 × 1080 (16 players included)`);
+  check(L.tvBoardLayout(16, "standings").cols === 2 && L.tvBoardLayout(8, "standings").cols === 1, "one tall column up to 8 players, two for 9 to 16");
+  check(L.TV_PODIUM_NATIVE_W * L.TV_PODIUM_SCALE <= L.TV_BOARD_W + 0.5 && L.TV_PODIUM_NATIVE_H * L.TV_PODIUM_SCALE <= L.TV_BOARD_H + 0.5, "the podium fits the stage");
+  check(L.tvStageScale(1920, 1080) === 1 && Math.abs(L.tvStageScale(1280, 720) - 2 / 3) < 1e-9 && L.tvStageScale(1280, 1024) === 1280 / 1920, "the stage scales whole to the window, the same picture at any size");
+
+  // Every font size on the TV, times the scale it's drawn at, is 28 px or more at 1920 × 1080.
+  const css = readFileSync("src/components/tv/tv.css", "utf8");
+  const minBoard = Math.min(...(["lobby", "live", "scores", "standings"] as const).flatMap((k) => Array.from({ length: 16 }, (_, i) => L.tvBoardLayout(i + 1, k).scale)));
+  const onBoard = [".tv-place", ".tv-score", ".tv-tick", ".jzcard-name", ".jzcard-chip-name"];
+  const onPodium = [".tv-podium-total"];
+  const entry = /\.tv-entry|\.tv-sheet/;
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1]!.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    const px = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(m[2]!)?.[1];
+    if (!px || entry.test(selector)) continue;
+    const scale = onBoard.some((c) => selector.includes(c)) ? minBoard : onPodium.some((c) => selector.includes(c)) ? L.TV_PODIUM_SCALE : 1;
+    if (Number(px) * scale < 27.9) check(false, `${selector}: ${px} px × ${scale.toFixed(2)} is under 28 px`);
+  }
+  check(true, `every type size on the stage is 28 px or more at 1920 × 1080 (boards drawn at ${minBoard.toFixed(2)}× or more)`);
+  check(!/text-overflow:\s*ellipsis/.test(css), "the TV's styles never cut a name with an ellipsis");
+  const outside = css.slice(css.lastIndexOf("}\n\n/* Stage 6") + 1);
+  check(/\.jzcard-guest-tag, \.jzcard-mini-title, \.jzcard-mini-sig, \.jzcard-mini \.jzcard-pill, \.jzcard-mini-pins\) \{\s*display: none;/.test(outside) && /font-size: 16px/.test(outside), "the cards' small lines are left to the phones, outside the layer (as card.css is, so the rule wins)");
+  check(/\.jz-code\s*\{[^}]*repeat\(6/.test(css) && /zoom: 2;/.test(css), "the code entry: six wells, drawn twice as large on a TV-sized screen");
+
+  // The screens with cards: bands for accounts, colour and initial for the rest, the backdrop, the show kit, no "…".
+  const React = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { TvScreen } = await import("../src/components/tv/TvScreen");
+  const card = { avatarId: "captain-joulz", colour: 7, gem: null, cardArt: "card-art.grid", frame: "frame.gold", nameColour: null, badges: [], title: "rookie" };
+  const CARDS = { "2": { card, playerNumber: 52, tier: "volt" } };
+  const draw = (o: Partial<DuelRow>, players = PLAYERS) => renderToStaticMarkup(React.createElement(TvScreen, { view: buildTvView(room(o), players, RESULTS, 1_030_000), nowMs: 1_030_000, cards: CARDS }));
+  const shots: [string, string][] = [
+    ["lobby", draw({ status: "waiting", current_round: 0, phase: "starting" })],
+    ["live", draw({ current_round: 2, phase: "puzzle" })],
+    ["round", draw({ current_round: 2, phase: "result" })],
+    ["standings", draw({ current_round: 2, phase: "standings" })],
+    ["held", draw({ current_round: 3, phase: "result" })],
+    ["podium", draw({ current_round: 3, phase: "winner_reveal" })],
+  ];
+  for (const [name, html] of shots) {
+    check(!html.includes("…"), `${name}: no "…" anywhere`);
+    if (name !== "podium") check((html.match(/data-card-size="band"/g) ?? []).length === 1 && (html.match(/data-card-size="chip"/g) ?? []).length === 2, `${name}: the account drawn as its card band, the two guests on colour and initial`);
+  }
+  const html = Object.fromEntries(shots);
+  check(/data-tv-moment="standings"/.test(html["standings"]!) && (html["standings"]!.match(/data-tv-standing=/g) ?? []).length === 3, "the standings screen: every player's row");
+  check(/data-jz="stage-backdrop" data-mode="spotlight"/.test(html["live"]!) && /data-jz="stage-backdrop" data-mode="versus"/.test(html["round"]!) && /data-jz="stage-backdrop" data-mode="versus"/.test(html["standings"]!) && /data-jz="stage-backdrop" data-mode="spotlight"/.test(html["podium"]!), "the stage backdrop: a spotlight in rounds and at the podium, the leaders' colours at the results");
+  check((html["podium"]!.match(/data-jz="card-slot"/g) ?? []).length === 3 && /data-jz="gold-rule"/.test(html["podium"]!), "the podium: stage 8's card slots and gold rule");
+  check((html["podium"]!.match(/data-blank=""/g) ?? []).length === 3 && !/data-landed/.test(html["podium"]!), "the winner reveal opens on three blank cards; the names land last");
+  check(L.TV_PODIUM_LAND_MS[3] < L.TV_PODIUM_LAND_MS[2] && L.TV_PODIUM_LAND_MS[2] < L.TV_PODIUM_LAND_MS[1], "the names land 3rd, 2nd, then 1st");
+  const done = draw({ status: "finished", current_round: 3, phase: "result" });
+  check((done.match(/data-landed=""/g) ?? []).length === 3 && !/data-blank=""/.test(done), "a finished room's TV shows the podium landed");
+  const many = Array.from({ length: 16 }, (_, i) => player(i + 1, i === 7 ? "Bartholomew_Smit" : `P${i + 1}`, 2));
+  const big = renderToStaticMarkup(React.createElement(TvScreen, { view: buildTvView(room({ current_round: 2, phase: "standings" }), many, RESULTS, 1_030_000), nowMs: 1_030_000 }));
+  check((big.match(/data-tv-standing=/g) ?? []).length === 16 && /data-tv-board="standings"/.test(big) && !big.includes("…"), "16 players: every row on the one board, no \"…\"");
 }
 
 /* ------------------------------------------------------------ 4. the wiring */

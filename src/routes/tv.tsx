@@ -5,7 +5,7 @@ import { TvScreen } from "@/components/tv/TvScreen";
 import { Button, CodeInput } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { ensureSession } from "@/lib/duel/session";
-import { normaliseTvCode, tvRefusalLine, TV_CODE_LENGTH, TV_POLL_MS, type TvAnswer, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_POLL_MS, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 
 import "@/components/tv/tv.css";
 
@@ -71,6 +71,22 @@ function TvPage() {
     };
   }, [code, navigate]);
 
+  // The players' cards (the look pass, 5 Dec 2026): asked for once, and again only when the seats change, never on
+  // every poll. A failure leaves everyone on their colour and initial.
+  const seats = view ? tvSeatKey(view) : "";
+  const [cards, setCards] = useState<TvCards>({});
+  useEffect(() => {
+    if (!code || !seats) return;
+    let live = true;
+    void import("@/lib/tv/tv.functions")
+      .then(({ tvCardsFn }) => tvCardsFn({ data: { code } }))
+      .then((answer) => live && setCards(answer && typeof answer === "object" ? answer : {}))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [code, seats]);
+
   // The round's clock: once a second, only while a round's clock runs.
   const ticking = view?.phase === "puzzle" && view.timeLimitMs !== null;
   useEffect(() => {
@@ -79,7 +95,7 @@ function TvPage() {
     return () => clearInterval(t);
   }, [ticking]);
 
-  if (code && view) return <TvScreen view={view} nowMs={now + offset} />;
+  if (code && view) return <TvScreen view={view} nowMs={now + offset} cards={cards} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {

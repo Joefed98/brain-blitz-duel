@@ -471,7 +471,9 @@ function useBandWidth(fallback: number): [(el: HTMLSpanElement | null) => void, 
     const win = el?.ownerDocument.defaultView;
     if (!el || !win) return;
     const read = () => {
-      const raw = el.getBoundingClientRect().width;
+      // The layout width (offsetWidth), not the drawn one: a scaled parent (the room TV's boards, 5 Dec 2026) must not
+      // crop the art for a wider band than the band's own px. Without a layout engine, the drawn width as before.
+      const raw = el.offsetWidth || el.getBoundingClientRect().width;
       // Not laid out (hidden, or no layout engine): keep the last width rather than read the band as narrow.
       if (raw < 1) return;
       const w = Math.max(40, Math.round(raw / 4) * 4);
