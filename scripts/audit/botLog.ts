@@ -34,8 +34,14 @@ export async function auditBotLog(type: string, level: SkillLevel = "near"): Pro
   const rev = field && typeof puzzle[field] === "number" ? (puzzle[field] as number) : null;
   // Ball Tracker's dealt puzzle carries its course (seed = bank index + 1); the bands tool's seed → course map would pick the
   // next course, so the audit plays the course the stage deals (5 Nov 2026).
+  // Orbit (stage 12 O3, 4 Dec 2026): the dealt puzzle's own ladder-bank course and level, as the stage plays it (the bands
+  // tool's seed → course map knows only the older banks, so orbitRev 17 and 18 had no game here).
   const game: ReturnType<typeof spec.gameFor> =
-    type === "balltrack" && puzzle.course ? (makeBallTrackGame(puzzle.course as BtCourse, rev) as unknown as ReturnType<typeof spec.gameFor>) : spec.gameFor(rev, seed);
+    type === "balltrack" && puzzle.course
+      ? (makeBallTrackGame(puzzle.course as BtCourse, rev) as unknown as ReturnType<typeof spec.gameFor>)
+      : type === "orbit" && puzzle.planets && "gameForPuzzle" in spec && spec.gameForPuzzle
+        ? ((spec.gameForPuzzle as (p: unknown) => unknown)(puzzle) as ReturnType<typeof spec.gameFor>)
+        : spec.gameFor(rev, seed);
   const out = bot({ game, seed, rev, human: new Human(type, seed, level), fixes: true });
   let state = game.init(seed);
   const byTick = new Map((out.events ?? []).map((e) => [e.t, e]));

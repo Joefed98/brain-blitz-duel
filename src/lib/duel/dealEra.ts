@@ -184,6 +184,16 @@ export const DEAL_PINS = {
   beatPreOvercharge: { texts: false },
   /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
   crossPreOvercharge: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 5 at every level, before ricoRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */
+  ricoPreOvercharge: { texts: false },
+  /** arcade.server.ts: Iron Wall bastionRev 5 at every level, before bastionRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */
+  bastionPreOvercharge: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 17 at every level, before orbitRev 18's Overcharge (stage 12 O3, 4 Dec 2026). */
+  orbitPreOvercharge: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
+  bubblePreOvercharge: { texts: false },
+  /** arcade.server.ts: Ball Tracker btRev 9 at every level, before btRev 10's Overcharge (stage 12 O3, 4 Dec 2026). */
+  balltrackPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

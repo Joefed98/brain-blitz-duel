@@ -1,5 +1,26 @@
 # Coral Pop (`bubbleRev 12`, 15 Nov 2026: the fast shot and a clearable reef)
 
+## bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`bubbleRev 13`** (`BUB_REV_OC`), Joe's rule for Overcharge (a new stamp
+per game, older rounds replay exactly, no score-band tuning). It is bubbleRev 12's game exactly at every level (the same reefs, queue, fast shot, mine and descents), on exactly the seed bubbleRev 12 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every bubble popped or dropped inside the window counts once more towards Bubbles cleared (`ocExtra`; the core's straight line takes the bubbles cleared + those, still full at the reef or the level's `coreFull` and capped at 120, and the total at 200). The window counts popped + dropped, which never falls (the reef's net shrink can, when a shot lands without popping). Reef cleared, speed, chests, bank shots and combos are as before. The reveal's line reads "61 of 86 bubbles (11 more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (`src/lib/arcade/overcharge.ts`, O1's): bubbleRev 12's game at the level, plus the window on the state and the bubbles popped or dropped inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `bubblePreOvercharge` deals bubbleRev 12 as before.
+- **Intro demo:** a demo recorded on bubbleRev 12 or 13 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o3-check proves it.
+
+## bubbleRev 12 (15 Nov 2026: the fast shot and a clearable reef)
+
 Rooms deal `bubbleRev 12` (`BUB_REV_FAST`, `bubbleFastGame` in `src/lib/arcade/bubble.ts`), the Strategy overhaul's
 stamp (phase 2 step 4, `docs/design/game-reviews/strategy.md`). bubbleRev 11's game and parts (below) with two changes,
 both from the seed or the input log only, so every phone and the server play them identically:

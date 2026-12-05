@@ -3137,6 +3137,14 @@ outside the repo.
   `withOvercharge` (`src/lib/arcade/overcharge.ts`) and its feel layer for every game with a window. Pins
   `pinballPreOvercharge`, `rallyPreOvercharge`, `beatPreOvercharge`, `crossPreOvercharge` deal the stamps before. No
   score-band tuning. overcharge-o2-check.
+- **Overcharge, O3** (stage 12, 4 Dec 2026; each game's `docs/arcade-standard/<game>.md` top section): Moon Climb
+  `ricoRev 6`, Iron Wall `bastionRev 6`, Orbit `orbitRev 18`, Coral Pop `bubbleRev 13` and Ball Tracker `btRev 10` are the
+  stamp before's game exactly at every level, on the same deals and courses, with one seeded 8 s window a run in which the
+  core's units count twice under the core's own cap (metres, hit points, planets reached in sixteenths, bubbles popped or
+  dropped, marbles home), on O1's `withOvercharge` (Orbit's window rides its start, `orbitStartForPuzzle`, from the
+  puzzle's seed, and its shared step counts the extra). Pins `ricoPreOvercharge`, `bastionPreOvercharge`,
+  `orbitPreOvercharge`, `bubblePreOvercharge`, `balltrackPreOvercharge` deal the stamps before. No score-band tuning.
+  overcharge-o3-check.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

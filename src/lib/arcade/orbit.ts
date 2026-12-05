@@ -96,13 +96,20 @@ export const ORBIT_REV_BIG = 16;
  * path (SET CHECKPOINT's respawn, else grace's hold), instead of burning the rest of the tank in empty space.
  */
 export const ORBIT_REV_LOST = 17;
+/**
+ * orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 18"): orbitRev 17's play
+ * exactly at every level, on the same ladder banks, with one seeded 8 s window (overcharge.ts) in which every planet
+ * reached counts twice towards Planets (its line and cap unchanged). Its start is orbitRev 17's plus the window
+ * (orbitStartForPuzzle, from the puzzle's seed); the shared step adds the extra (orbitRev3.ts).
+ */
+export const ORBIT_REV_OC = 18;
 /** orbitRev 16's body size, % of orbitRev 15's (the sun's too). */
 export const ORBIT_BIG_PCT = 140;
 /** orbitRev 16: the space kept between a body and its own orbit path: the rocket's radius (10 px) and 3 px. */
 export const ORBIT_BIG_AIR = 13 * FP;
 /** The expansion's features and view: orbitRev 12, its score-only successor 13, the fuel revision 14, grace 15, the bigger planets 16 and the lost flight 17 (display, layout). */
 export function orbitXpRev(rev: number | null | undefined): boolean {
-  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST;
+  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC;
 }
 const FLIGHT_MAX = 150;
 export const ORBIT_FLIGHT_MAX = FLIGHT_MAX;
@@ -818,6 +825,9 @@ export function orbitCheckpoint(state: OrbitState): OrbitCheckpoint {
   // Levels (Easy, Hard, Expert on orbitRev 16): the tank and the checkpoint rule, last (Normal states never carry them).
   const lv = state as { tank?: number; cpAuto?: number; cpNone?: number; cpUsed?: number };
   if (lv.tank !== undefined) values.push(lv.tank, lv.cpAuto ?? 0, lv.cpNone ?? 0, lv.cpUsed ?? 0);
+  // orbitRev 18 (Overcharge, stage 12 O3): the window and its extra, last (earlier states never carry `oc`).
+  const oc = state as { oc?: { from: number }; ocExtra?: number };
+  if (oc.oc) values.push(oc.oc.from, oc.ocExtra ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
