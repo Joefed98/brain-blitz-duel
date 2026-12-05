@@ -35,6 +35,11 @@ const NAMES: Record<string, string> = {
   "card-art.neon-city": "Neon City",
   "card-art.static": "Static",
   "card-art.frost": "Frost",
+  "card-art.diamond-plate": "Diamond Plate",
+  "card-art.royal": "Royal",
+  "card-art.joulz-navy": "Joulz Navy",
+  "card-art.circuit": "Circuit",
+  "card-art.tier.top-500": "Top 500",
 };
 const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const items = ids.length ? ids : ["card-art.neon-circuit", "card-art.gold-circuit", "card-art.aurora"];

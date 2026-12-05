@@ -63,6 +63,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     and a bright band rolls down), Frost (ice ferns grown in from the edges of a sapphire night window, a cold moon
     behind the frost that breathes, a glint running across the ferns). Per-layer motions (`motion: { layer: … }`,
     including a beacon `blink`) and a vertical current (`run.axis: "y"`).
+  - Batch 3: Diamond Plate (black-chrome tread plate under show lights, amber raking in from the top right and cyan
+    from the bottom right; each breathes and a glint crosses the lozenges), Royal (a jewelled gold crown with a red
+    velvet cap on royal-blue velvet folds; a warm spotlight and the gold's own softbox, the sapphires, rubies and
+    emeralds lit from within and breathing, a glint crossing the gold), Joulz Navy (a sunburst watch dial in electric
+    navy, polished gold indices, chapter ring and bolt; a band of light turns round the dial in three cross-faded
+    phases), Circuit (a populated emerald board, tinned etching, vias and parts; live traces carry a green current that
+    lights the mask, and status LEDs blink beside the chip), Top 500 (a black-platinum sunburst round the gold laurel
+    and medallion; a gold burst and cyan and violet light run out along the rays and breathe, a glint crossing them).
+    Diamond Plate, Royal, Joulz Navy and Top 500 stay switched off until A4; Circuit is on.
 
 ## A4 carries, in addition to its plan row
 

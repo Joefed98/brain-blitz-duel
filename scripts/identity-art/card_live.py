@@ -15,6 +15,9 @@ Batch 1, the neon and synthwave four:
   - Grid Runner: a neon grid to a striped synthwave sun between neon-edged mountains under stars; the grid breathes
     and a light-cycle's ribbon streaks towards the sun.
 
+Batch 3 (Diamond Plate, Royal, Joulz Navy, Circuit, Top 500): real show lights on metal, velvet and gold, each light
+its own layer; the polished faces seen straight on (Joulz Navy, Top 500) take their light as a strip mirrored in them.
+
 Bright things keep out of the text column (x 66..178, y 18..84 card units) or sit under the card's shade there.
 """
 import math
@@ -953,6 +956,438 @@ def frost(layer=None):
     C.rig(key=0.12, rim=0.5, fill=0.1)
 
 
+# ================================================================================================= batch 3 helpers
+
+
+def point(name, card_xyz, energy, colour, radius=0.05):
+    """A small round lamp at a card point (x, y, height)."""
+    ld = bpy.data.lights.new(name, "POINT")
+    ld.energy = energy
+    ld.shadow_soft_size = radius
+    ld.color = hexc(colour)[:3]
+    ob = bpy.data.objects.new(name, ld)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = P(*card_xyz)
+    return ob
+
+
+def lozenge_mesh(mat):
+    """One tread-plate lozenge: a long rounded bar with a flat crown, 11 x 3 card units, 1.3 high."""
+    n, L, Wd, Hh = 24, 5.5, 1.5, 1.3
+    U = C.U
+    verts, faces, ring = [], [], []
+    for k in range(n):
+        t = k / n * math.tau
+        ring.append((L * math.copysign(abs(math.cos(t)) ** 0.5, math.cos(t)), Wd * math.copysign(abs(math.sin(t)) ** 0.8, math.sin(t))))
+    levels = [(0.0, 1.0), (0.55, 0.92), (0.85, 0.74), (1.0, 0.45)]
+    for z, sc in levels:
+        for x, y in ring:
+            verts.append(C.Vector((x * sc * U, -z * Hh * U, y * sc * U)))
+    for li in range(len(levels) - 1):
+        for k in range(n):
+            a, b = li * n + k, li * n + (k + 1) % n
+            faces.append((a, b, b + n, a + n))
+    top = len(levels) - 1
+    verts.append(C.Vector((0, -Hh * U, 0)))
+    c = len(verts) - 1
+    for k in range(n):
+        faces.append((top * n + k, top * n + (k + 1) % n, c))
+    me = bpy.data.meshes.new("loz")
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.shade_smooth()
+    me.materials.append(mat)
+    return me
+
+
+# ================================================================================================= Diamond Plate
+
+
+def diamond_plate(layer=None):
+    """Diamond Plate (Epic): black-chrome tread plate under show lights. Mirror-polished lozenges on a dark gunmetal
+    plate, an amber light raking in from the top right and a cyan one from the bottom right, so every lozenge carries
+    a warm edge and a cold one. layer None: the plate under a faint softbox; "amber" / "cyan": that light on."""
+    studio.world(0.08)
+    C.camera_flat()
+    studio.area("softbox", (1.6, -16.0, 0.9), (1.6, 0.0, 0.0), 6, 7.0, "#E8ECF4", size_y=3.4)
+    m, nt, p = C.principled("tread.plate")
+    p.inputs["Base Color"].default_value = hexc("#2C3038")
+    p.inputs["Metallic"].default_value = 1.0
+    p.inputs["Roughness"].default_value = 0.4
+    C.plate(m)
+    loz = studio.metal("steel", "polished", name="tread.loz", rough=0.16)
+    me = lozenge_mesh(loz)
+    pitch = 13.0
+    for j in range(-1, 15):
+        for i in range(-1, 25):
+            x = i * pitch + (pitch / 2 if j % 2 else 0) + 4
+            y = j * pitch * 0.62 + 3
+            ob = C.link(bpy.data.objects.new(f"loz{i}.{j}", me))
+            ob.location = P(x, y, 0)
+            ob.rotation_euler = (0, math.radians(42 if (i + j) % 2 == 0 else -42), 0)
+    if layer == "amber":
+        studio.area("rake.amber", P(W + 60, -70, 30), P(170, 40, 0), 3400, 6.0, "#FF8418", size_y=1.2)
+        point("pool.amber", (250, 14, 30), 30, "#FF9A30", 0.6)
+    if layer == "cyan":
+        studio.area("rake.cyan", P(W + 60, H + 70, 30), P(170, 72, 0), 3400, 6.0, "#14C4FF", size_y=1.2)
+        point("pool.cyan", (250, 98, 30), 30, "#38D4FF", 0.6)
+    C.rig(key=0.05, rim=0.25, fill=0.05)
+
+
+# ================================================================================================= Royal
+
+
+def royal_coronet(loc, scale, lit):
+    """The coronet of card_arts.coronet, its jewels lit from within when `lit`."""
+    g = studio.gold("polished")
+    x, y, z = loc
+    import bmesh
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=1.0 * scale, depth=0.5 * scale, location=(x, y, z + 0.25 * scale))
+    band = bpy.context.object
+    bm = bmesh.new()
+    bm.from_mesh(band.data)
+    for f in [f for f in bm.faces if abs(f.normal.z) > 0.9]:
+        bm.faces.remove(f)
+    bm.to_mesh(band.data)
+    bm.free()
+    band.modifiers.new("solid", "SOLIDIFY").thickness = 0.06 * scale
+    band.data.materials.append(g)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    pearl = studio.enamel("#F2E8D6", 0.18, "pearl")
+    if lit:
+        sapphire = studio.emissive("#2E5BFF", 5.0, glass_colour="#2A4BFF", name="sapphire.lit", glow=0.9)
+        ruby = studio.emissive("#FF1838", 5.0, glass_colour="#E0102A", name="ruby.lit", glow=0.9)
+        emerald = studio.emissive("#18E07A", 4.0, glass_colour="#10B060", name="emerald.lit", glow=0.8)
+    else:
+        sapphire = studio.glass("#2A4BFF", 0.0, "sapphire")
+        ruby = studio.glass("#E0102A", 0.0, "ruby")
+        emerald = studio.glass("#10B060", 0.0, "emerald")
+    for rz in (0.0, 0.5):
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.0 * scale, minor_radius=0.05 * scale, location=(x, y, z + rz * scale))
+        bpy.context.object.data.materials.append(g)
+        bpy.ops.object.shade_smooth()
+    for k in range(8):
+        a = k * math.tau / 8 + math.pi / 8
+        cx, cy = x + math.cos(a) * 0.98 * scale, y + math.sin(a) * 0.98 * scale
+        h = (0.75 if k % 2 == 0 else 0.48) * scale
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.2 * scale, radius2=0.03 * scale, depth=h, location=(cx, cy, z + 0.5 * scale + h / 2))
+        bpy.context.object.data.materials.append(g)
+        # Smooth round the cone, sharp at its caps: smoothing across the caps bends the sides' normals up and down,
+        # and they mirror only sky and velvet.
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.065 * scale, location=(cx, cy, z + 0.5 * scale + h + 0.04 * scale))
+        bpy.context.object.data.materials.append(pearl)
+        bpy.ops.object.shade_smooth()
+        b = a + math.tau / 16
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.14 * scale, location=(x + math.cos(b) * 1.04 * scale, y + math.sin(b) * 1.04 * scale, z + 0.25 * scale))
+        bpy.context.object.data.materials.append((sapphire, ruby, sapphire, emerald)[k % 4])
+    # The cap: deep red velvet rising inside the band, under an orb and cross on the top.
+    cap, _nt, cp = C.principled("cap.velvet")
+    cp.inputs["Base Color"].default_value = hexc("#240210")
+    cp.inputs["Roughness"].default_value = 0.85
+    cp.inputs["Specular IOR Level"].default_value = 0.2
+    cp.inputs["Sheen Weight"].default_value = 0.45
+    cp.inputs["Sheen Roughness"].default_value = 0.3
+    cp.inputs["Sheen Tint"].default_value = hexc("#C0203E")
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.92 * scale, location=(x, y, z + 0.35 * scale))
+    ob = bpy.context.object
+    ob.scale = (1.0, 1.0, 0.62)
+    ob.data.materials.append(cap)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13 * scale, location=(x, y, z + 1.04 * scale))
+    bpy.context.object.data.materials.append(g)
+    bpy.ops.object.shade_smooth()
+    for dx, dz, sx, sz in ((0, 0.2, 0.035, 0.14), (0, 0.22, 0.1, 0.035)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + 1.04 * scale + dz * scale))
+        o = bpy.context.object
+        o.scale = (sx * scale * 2, 0.035 * scale * 2, sz * scale * 2)
+        o.data.materials.append(g)
+
+
+def royal(layer=None):
+    """Royal (Epic): a jewelled gold crown on deep royal velvet in rich folds, gold cord along the folds. layer None:
+    the velvet and crown in a dim hall; "spot": a warm spotlight from above on the crown and its pool on the velvet;
+    "gems": the sapphires, rubies and emeralds lit from within."""
+    studio.world(0.12)
+    studio.scene_camera((0.0, -30.0, 9.0), (0.0, 0.0, 0.32), lens=170.0)
+    m, nt, p = C.principled("velvet")
+    p.inputs["Base Color"].default_value = hexc("#0A0E5A")
+    p.inputs["Roughness"].default_value = 0.85
+    p.inputs["Specular IOR Level"].default_value = 0.2
+    p.inputs["Sheen Weight"].default_value = 1.0
+    p.inputs["Sheen Roughness"].default_value = 0.3
+    p.inputs["Sheen Tint"].default_value = hexc("#5A6CFF")
+    xs = np.linspace(-6, 6, 200)
+    ys = np.linspace(-5, 9, 150)
+    X, Y = np.meshgrid(xs, ys)
+    Z = 0.28 * C.fbm(X * 0.7, Y * 1.1, 4) + 0.08 * np.sin(X * 2.2 + Y * 0.6)
+    verts = [C.Vector((float(x), float(y), float(z))) for x, y, z in zip(X.ravel(), Y.ravel(), Z.ravel())]
+    nx = len(xs)
+    faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ys) - 1) for i in range(nx - 1)]
+    C.mesh("velvet", verts, faces, m, smooth=True)
+    before = set(bpy.data.objects)
+    royal_coronet((1.85, -0.6, 0.02), 0.86, layer == "gems")
+    crown = bpy.data.collections.new("crown.gold")
+    for ob in set(bpy.data.objects) - before:
+        if ob.active_material and ob.active_material.name.startswith("gold"):
+            crown.objects.link(ob)
+    if layer == "spot":
+        studio.area("spot", (2.2, -4.0, 6.0), (1.85, -0.6, 0.4), 1400, 0.7, "#FFE2BC")
+        studio.area("pool", (1.0, -2.0, 4.0), (1.2, 0.4, 0.0), 220, 2.0, "#FFC080")
+        # The gold's own softbox, behind and above the camera: the crown alone sees it.
+        # The spikes mirror what lies a little above the camera's line (about 9° over the crown): a wide, low strip.
+        sb = studio.area("crown.softbox", (1.0, -14.0, 2.6), (1.85, -0.6, 0.5), 3000, 12.0, "#FFF0D8", size_y=3.0)
+        sb.visible_camera = False
+        sb.light_linking.receiver_collection = crown
+    if layer == "gems":
+        for k, col in enumerate(("#3A60FF", "#FF2840", "#3A60FF", "#20E080")):
+            a = k * math.tau / 4 + math.pi / 8 + math.tau / 16
+            point(f"gem.spill.{k}", (0, 0, 0), 0, col)
+            ob = bpy.data.objects[f"gem.spill.{k}"]
+            ob.location = (1.85 + math.cos(a) * 1.35 * 0.86, -0.6 + math.sin(a) * 1.35 * 0.86, 0.2)
+            ob.data.energy = 2.0
+            ob.data.shadow_soft_size = 0.2
+    studio.area("rim", (5.0, 6.0, 3.0), (2.0, -0.4, 0.4), 260, 3.0, "#7A8CFF")
+    studio.area("sheen", (-4.0, 8.0, 2.0), (-1.0, 0.0, 0.0), 500, 6.0, "#5068FF")
+    studio.area("fill", (-6.0, -12.0, 4.0), (0.0, 0.0, 0.0), 90, 6.0, "#4050C0")
+
+
+# ================================================================================================= Joulz Navy
+
+NAVY_C = (236.0, 56.0)
+
+
+def joulz_navy(layer=None):
+    """Joulz Navy: a watch dial in electric navy, guilloché rings round the card's right under a glass-clear coat,
+    polished gold applied indices on a chapter ring, and a polished gold Joulz bolt at the centre. A raking light
+    walks round the dial in three phases ("a", "b", "c"), each catching a different arc of the turning and the gold;
+    layer None: the dial in the dark."""
+    studio.world(0.05)
+    C.camera_flat()
+    m, nt, p = C.principled("dial")
+    p.inputs["Base Color"].default_value = hexc("#B8C4E0")
+    p.inputs["Metallic"].default_value = 1.0
+    p.inputs["Roughness"].default_value = 0.1
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.03
+    p.inputs["Coat Tint"].default_value = hexc("#1438C8")
+    p.inputs["Coat IOR"].default_value = 1.6
+    tc = C.node(nt, "ShaderNodeTexCoord")
+    mp = C.node(nt, "ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (-((NAVY_C[0] - 150) * C.U), 0.0, 0.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(mp.outputs["Vector"], ln.inputs[0])
+    sep = C.node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(mp.outputs["Vector"], sep.inputs[0])
+    at = nt.nodes.new("ShaderNodeMath")
+    at.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Z"], at.inputs[0])
+    nt.links.new(sep.outputs["X"], at.inputs[1])
+    s1 = nt.nodes.new("ShaderNodeMath")
+    s1.operation = "MULTIPLY"
+    s1.inputs[1].default_value = 36.0
+    nt.links.new(at.outputs[0], s1.inputs[0])
+    sn = nt.nodes.new("ShaderNodeMath")
+    sn.operation = "SINE"
+    nt.links.new(s1.outputs[0], sn.inputs[0])
+    wob = nt.nodes.new("ShaderNodeMath")
+    wob.operation = "MULTIPLY_ADD"
+    wob.inputs[1].default_value = 0.025
+    nt.links.new(sn.outputs[0], wob.inputs[0])
+    nt.links.new(ln.outputs["Value"], wob.inputs[2])
+    rings = nt.nodes.new("ShaderNodeMath")
+    rings.operation = "MULTIPLY"
+    rings.inputs[1].default_value = 2 * math.pi / 0.034
+    nt.links.new(wob.outputs[0], rings.inputs[0])
+    sr = nt.nodes.new("ShaderNodeMath")
+    sr.operation = "SINE"
+    nt.links.new(rings.outputs[0], sr.inputs[0])
+    C.bump_from(nt, p, sr.outputs[0], 0.3, 0.01)
+    C.plate(m)
+    g = studio.gold("polished")
+    gold_from = set(bpy.data.objects)
+    cx, cy = NAVY_C
+    # The chapter ring: a fine polished ring, and applied indices (batons, the 12 doubled) round it.
+    R = 46.0
+    ringpts = [(cx + R * math.cos(t), cy + R * math.sin(t), 0.8) for t in np.linspace(0, math.tau, 161)]
+    C.tube(ringpts, 0.45, g, "chapter")
+    for k in range(12):
+        t = k * math.tau / 12 - math.pi / 2
+        r0, r1 = 34.0, 42.0
+        for off in ((-1.6, 1.6) if k == 0 else (0.0,)):
+            nx, ny = -math.sin(t), math.cos(t)
+            a = (cx + r0 * math.cos(t) + off * nx, cy + r0 * math.sin(t) + off * ny)
+            b = (cx + r1 * math.cos(t) + off * nx, cy + r1 * math.sin(t) + off * ny)
+            C.tube([(a[0], a[1], 1.2), (b[0], b[1], 1.2)], 1.1 if k % 3 == 0 else 0.75, g, "index")
+    # Minute track: fine dots inside the ring.
+    for k in range(60):
+        if k % 5 == 0:
+            continue
+        t = k * math.tau / 60
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5 * C.U, location=P(cx + 44 * math.cos(t), cy + 44 * math.sin(t), 0.6))
+        bpy.context.object.data.materials.append(g)
+    C.bolt((cx, cy), 0.5, g, depth=3.6)
+    S.metal_softbox(set(bpy.data.objects) - gold_from, strength=3.2)
+    studio.area("glow", P(150, 56, 200), P(150, 56, 0), 420, 420 * C.U, "#3A5CFF", size_y=170 * C.U)
+    C.rig(key=0.05, rim=0.15, fill=0.05)
+    if layer in ("a", "b", "c"):
+        ang = {"a": 160, "b": 90, "c": 20}[layer]
+        t = math.radians(ang)
+        # A long strip of light straight over the dial, turned to this phase's angle: the coat mirrors it as a band
+        # through the dial's centre, and the turning breaks it into the rings' sheen.
+        ob = studio.area(f"band.{layer}", P(cx, cy, 200), P(cx, cy, 0), 320, 420 * C.U, "#7EA4FF", size_y=7 * C.U)
+        ob.rotation_euler.rotate_axis("Z", t)
+
+
+# ================================================================================================= Circuit
+
+CI_CHIP = (230.0, 34.0, 274.0, 78.0)
+
+
+def circuit(layer=None):
+    """Circuit (everyday): a populated green board, glossy emerald solder mask with fine tinned etching, vias and
+    components, tinned traces running in from the card's right into a chip, and status LEDs beside it. layer None:
+    the board in the dark; "lit": the live traces carry current, a pale green light in the tin that lights the mask
+    round it; "leds": the LEDs on."""
+    studio.world(0.3)
+    C.camera_flat()
+    board = studio.enamel("#0B5A30", 0.07, "mask.emerald")
+    rx = S._receivers(C.plate(board))
+    tin = studio.metal("silver", "polished", name="tin", rough=0.18)
+    live = studio.emissive("#38FF9A", 3.0, glass_colour="#A8FFD2", name="trace.live", glow=1.2) if layer == "lit" else tin
+    rng = np.random.default_rng(11)
+    x0, y0, x1, y1 = CI_CHIP
+    pins = [y0 + 5 + i * 5.6 for i in range(7)]
+    routes = []
+    outs = [8.0, 20.0, 32.0, 56.0, 80.0, 92.0, 104.0]
+    for i, py in enumerate(pins):
+        jog = abs(outs[i] - py)
+        routes.append((i in (1, 3, 5), [(x1 + 5, py), (x1 + 8, py), (x1 + 8 + jog, outs[i]), (308, outs[i])]))
+    for i, py in enumerate(pins):
+        lx = 196 - (i % 3) * 8
+        yy = [14.0, 24.0, 40.0, 56.0, 72.0, 88.0, 98.0][i]
+        jog = abs(yy - py)
+        routes.append((i in (0, 3, 6), [(lx, yy), (x0 - 8 - jog, yy), (x0 - 8, py), (x0 - 5, py)]))
+    for lit, pts in routes:
+        pp = C.rounded([(x, y, 0.5) for x, y in pts], 3)
+        C.tube(pp, 1.0, live if lit else tin, "trace")
+        x, y = pts[0] if -2 < pts[0][0] < 300 else pts[-1]
+        if -2 < x < 300:
+            C.studio_pad(x, y, 2.3, tin)
+        if lit and layer == "lit":
+            for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+                L = math.hypot(xb - xa, yb - ya)
+                if L < 10:
+                    continue
+                cxm, cym = (xa + xb) / 2, (ya + yb) / 2
+                ob = studio.area("spill.green", P(cxm, cym, 6), P(cxm, cym, 0), 0.5 * L, L * C.U, "#30FF8C", size_y=3 * C.U)
+                ob.rotation_euler.rotate_axis("Z", -math.atan2(yb - ya, xb - xa))
+                ob.visible_glossy = False
+                ob.light_linking.receiver_collection = rx
+    C.slab(x0, y0, x1, y1, 0.0, 3.2, studio.lacquer(), bevel=0.7, name="chip")
+    for py in pins:
+        C.slab(x0 - 5, py - 1.0, x0, py + 1.0, 0.0, 0.9, tin, bevel=0.2, name="leg")
+        C.slab(x1, py - 1.0, x1 + 5, py + 1.0, 0.0, 0.9, tin, bevel=0.2, name="leg")
+    # The chip's marking: a pin-1 dot and a faint etched Joulz bolt.
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.4 * C.U, depth=0.3 * C.U, location=P(x0 + 5, y0 + 5, 3.25), rotation=(math.pi / 2, 0, 0))
+    bpy.context.object.data.materials.append(studio.enamel("#1A1C20", 0.4, "dot"))
+    C.bolt(((x0 + x1) / 2, (y0 + y1) / 2), 0.3, studio.metal("silver", "matte", name="etch.bolt", rough=0.5), depth=3.4)
+    # Status LEDs: small SMD packages in a column beside the chip and a pair near the left.
+    leds = [(210, 30, "#3CFF8A"), (210, 40, "#FFB020"), (210, 50, "#3CFF8A"), (210, 60, "#FF3040"), (210, 70, "#2EE8FF"), (210, 80, "#3CFF8A")]
+    for x, y, col in leds:
+        C.slab(x - 2.6, y - 1.6, x + 2.6, y + 1.6, 0.0, 1.2, studio.metal("silver", "polished"), bevel=0.2, name="led.body")
+        lens = studio.emissive(col, 8.0, glass_colour=col, name=f"led.{col}", glow=1.8) if layer == "leds" else studio.glass(col, 0.05, f"led.off.{col}")
+        C.slab(x - 1.6, y - 1.2, x + 1.6, y + 1.2, 1.2, 1.9, lens, bevel=0.3, name="led.lens")
+        if layer == "leds":
+            o = point(f"led.spill.{col}.{y}", (x, y, 5), 1.2, col, 0.1)
+            o.light_linking.receiver_collection = rx
+    before = set(bpy.data.objects)
+    S.board_detail([pts for _, pts in routes], [(x0 - 10, y0 - 6, x1 + 10, y1 + 6), (204, 24, 216, 86)], studio.metal("silver", "polished", rough=0.28),
+                   studio.metal("silver", "polished", rough=0.2), studio.lacquer(), studio.metal("silver", "polished"), seed=21, traces=70, parts=20, clear=3.0)
+    for ob in set(bpy.data.objects) - before:
+        rx.objects.link(ob)
+    C.rig(key=0.6, rim=0.8, fill=0.3)
+
+
+# ================================================================================================= Top 500
+
+
+def top_500(layer=None):
+    """Top 500 (Prestige): a black-platinum plate engine-turned in rays from a point on the card's right, a polished
+    gold laurel round it and a gold medallion with a platinum bolt. layer None: the plate in the dark under a faint
+    softbox; "burst": a warm light at the medallion that runs out along every ray and lights the laurel; "prism": cyan
+    and violet light raking the plate from the left, the old Top 500's colours, in real light."""
+    studio.world(0.06)
+    C.camera_flat()
+    studio.area("softbox", (2.0, -16.0, 0.4), (2.0, 0.0, 0.0), 5, 6.0, "#FFFFFF", size_y=3.0)
+    m, nt, p = C.principled("platinum.rays")
+    p.inputs["Base Color"].default_value = hexc("#6E7480")
+    p.inputs["Metallic"].default_value = 1.0
+    p.inputs["Roughness"].default_value = 0.24
+    tc = C.node(nt, "ShaderNodeTexCoord")
+    mp = C.node(nt, "ShaderNodeMapping")
+    mp.inputs["Location"].default_value = (-((236 - 150) * C.U), 0.0, 0.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    sep = C.node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(mp.outputs["Vector"], sep.inputs[0])
+    at = nt.nodes.new("ShaderNodeMath")
+    at.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["Z"], at.inputs[0])
+    nt.links.new(sep.outputs["X"], at.inputs[1])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 90.0
+    nt.links.new(at.outputs[0], mul.inputs[0])
+    sn = nt.nodes.new("ShaderNodeMath")
+    sn.operation = "SINE"
+    nt.links.new(mul.outputs[0], sn.inputs[0])
+    C.bump_from(nt, p, sn.outputs[0], 0.3, 0.02)
+    C.plate(m)
+    g = studio.gold("polished")
+    cx, cy, R = 236, 56, 36
+    for side in (-1, 1):
+        stem = []
+        for k in range(30):
+            t = math.radians(-70 + 140 * k / 29)
+            stem.append((cx + side * R * math.cos(t), cy + R * math.sin(t), 1.6))
+        C.tube(stem, 0.9, g, "stem")
+        for k in range(2, 28, 2):
+            t = math.radians(-70 + 140 * k / 29)
+            x, y = cx + side * R * math.cos(t), cy + R * math.sin(t)
+            for out in (1, -1):
+                C.leaf(x, y, t, side, out, g)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=16 * C.U, depth=2.4 * C.U, location=P(cx, cy, 1.2), rotation=(math.pi / 2, 0, 0))
+    disc = bpy.context.object
+    disc.data.materials.append(g)
+    bv = disc.modifiers.new("b", "BEVEL")
+    bv.width = 1.0 * C.U
+    bv.segments = 4
+    C.bolt((cx, cy), 0.28, studio.metal("platinum", "polished", name="boss"), depth=4.2)
+    C.rig(key=0.12, rim=0.3, fill=0.1)
+    plate_rx = bpy.data.collections.new("rays.plate")
+    plate_rx.objects.link(bpy.data.objects["plate"])
+    if layer == "burst":
+        # A warm strip of light over the dial through the medallion: the polished rays mirror it as a burst of gold
+        # running out from the centre; the laurel takes its own warm softbox.
+        for ang, w in ((math.radians(28), 12), (math.radians(-34), 12)):
+            o = studio.area(f"burst.{ang:.2f}", P(cx, cy, 200), P(cx, cy, 0), 100, 250 * C.U, "#FFAA2A", size_y=w * C.U)
+            o.rotation_euler.rotate_axis("Z", ang)
+            o.light_linking.receiver_collection = plate_rx
+        lc = bpy.data.collections.new("burst.laurel")
+        for ob in bpy.data.objects:
+            if ob.type in ("MESH", "CURVE") and ob.name.startswith(("leaf", "stem")):
+                lc.objects.link(ob)
+        sb = studio.area("laurel.softbox", P(cx - 20, cy - 20, 140), P(cx, cy, 0), 900, 3.0, "#FFE2A8", size_y=3.0)
+        sb.light_linking.receiver_collection = lc
+    if layer == "prism":
+        # Cyan and violet bands at their own angles: the old Top 500's colours, as light in the rays.
+        for nm, ang, col in (("cyan", math.radians(80), "#00C4FF"), ("violet", math.radians(-78), "#8030FF")):
+            o = studio.area(f"prism.{nm}", P(cx, cy, 200), P(cx, cy, 0), 110, 250 * C.U, col, size_y=12 * C.U)
+            o.rotation_euler.rotate_axis("Z", ang)
+            o.light_linking.receiver_collection = plate_rx
+
 LIVE_ARTS = {
     "card-art.neon-wave": (neon_wave, ["cyan", "vio", "mag"]),
     "card-art.neon-pulse": (neon_pulse, ["beat"]),
@@ -962,4 +1397,9 @@ LIVE_ARTS = {
     "card-art.neon-city": (neon_city, ["signs", "traffic"]),
     "card-art.static": (static, ["a", "b", "c"]),
     "card-art.frost": (frost, ["light"]),
+    "card-art.diamond-plate": (diamond_plate, ["amber", "cyan"]),
+    "card-art.royal": (royal, ["spot", "gems"]),
+    "card-art.joulz-navy": (joulz_navy, ["a", "b", "c"]),
+    "card-art.circuit": (circuit, ["lit", "leds"]),
+    "card-art.tier.top-500": (top_500, ["burst", "prism"]),
 }

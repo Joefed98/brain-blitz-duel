@@ -83,6 +83,11 @@ export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-city": { key: "ct", layers: ["signs", "traffic"], motion: { signs: "flicker", traffic: "steady" }, run: { layers: ["traffic"], colour: "#FFFFFF", period: 2.6, width: 70, linear: true } },
   "card-art.static": { key: "st", layers: ["a", "b", "c"], motion: "cycle", period: 0.9, run: { layers: ["a"], colour: "#E8F8FF", period: 4.5, width: 22, linear: true, axis: "y" } },
   "card-art.frost": { key: "fr", layers: ["light"], motion: { light: "breathe" }, period: 6, run: { layers: ["light"], colour: "#F4FBFF", period: 6, width: 60 } },
+  "card-art.diamond-plate": { key: "dp", layers: ["amber", "cyan"], motion: { amber: "breathe", cyan: "breathe" }, period: 5.6, run: { layers: ["amber", "cyan"], colour: "#FFFFFF", period: 5, width: 44 } },
+  "card-art.royal": { key: "ry", layers: ["spot", "gems"], motion: { spot: "steady", gems: "breathe" }, period: 3.6, run: { layers: ["spot"], colour: "#FFF4DC", period: 6, width: 50 } },
+  "card-art.joulz-navy": { key: "jn", layers: ["a", "b", "c"], motion: "cycle", period: 10 },
+  "card-art.circuit": { key: "ci", layers: ["lit", "leds"], motion: { lit: "breathe", leds: "blink" }, period: 5.2, run: { layers: ["lit"], colour: "#E8FFF4", period: 2.8, width: 50, linear: true } },
+  "card-art.tier.top-500": { key: "t5", layers: ["burst", "prism"], motion: { burst: "breathe", prism: "breathe" }, period: 5, run: { layers: ["burst"], colour: "#FFF6E0", period: 5.5, width: 50 } },
 };
 
 /** A showpiece or a live art (both drawn and animated here). */
