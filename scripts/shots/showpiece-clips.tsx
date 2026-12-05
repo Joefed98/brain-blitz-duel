@@ -6,8 +6,12 @@
  * Reduce Motion.
  *
  *   bun scripts/shots/showpiece-clips.tsx [--out=screenshots/stage12-a3-dec-2026/showpieces] [--seconds=12] [ids…]
+ *       [--name=<name-colour id> [--style=<json file with {className, style}>] [--tag=<file name suffix>]]
+ *
+ * --name draws the cards' names in that name colour (a moving one, such as Prism's slide, moves in the clip);
+ * --style stands in a candidate style for it, as scripts/shots/name-colour-measure.tsx takes.
  */
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactElement } from "react";
 
@@ -15,7 +19,7 @@ import { chromium } from "playwright";
 
 import { MiniPlayerCard, type CardPlayer } from "../../src/design/identity/card";
 import { PlayerCard } from "../../src/design/identity/PlayerCard";
-import { CARD_ARTS } from "../../src/design/identity/liveArt";
+import { CARD_ARTS, NAME_COLOURS } from "../../src/design/identity/liveArt";
 import * as R from "../../src/design/identity/redrawnArt.data";
 import { CHROMIUM, harnessPage, startHarnessServer, TEST_PLAYERS } from "../player-card-lib";
 
@@ -57,6 +61,11 @@ const NAMES: Record<string, string> = {
   "card-art.tier.lightning": "Lightning",
 };
 const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const opt = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const nameColour = opt("name") ?? null;
+const styleFile = opt("style");
+if (nameColour && styleFile) (NAME_COLOURS as Record<string, unknown>)[nameColour] = JSON.parse(readFileSync(styleFile, "utf8"));
+const tag = opt("tag") ? `-${opt("tag")}` : "";
 const items = ids.length ? ids : ["card-art.neon-circuit", "card-art.gold-circuit", "card-art.aurora"];
 mkdirSync(out, { recursive: true });
 
@@ -67,7 +76,7 @@ const extraCss = items.map((id) => R.REDRAWN_CARD_CSS[id] ?? "").join("\n");
 
 const base = TEST_PLAYERS.long;
 const lookOf = (cardArt: string) =>
-  base.kind === "card" ? { ...base.look, cardArt, frame: "frame.plain", nameColour: null } : { cardArt, frame: "frame.plain", nameColour: null, avatar: null };
+  base.kind === "card" ? { ...base.look, cardArt, frame: "frame.plain", nameColour } : { cardArt, frame: "frame.plain", nameColour, avatar: null };
 const player = (cardArt: string): CardPlayer => (base.kind === "card" ? { ...base, name: "Valkyrie", look: lookOf(cardArt) } : base);
 const CSS = `body{padding:16px}h2{font:800 15px/1.3 var(--jz-font);margin:0 0 10px}`;
 
@@ -89,7 +98,7 @@ if (import.meta.main) {
   const size = { width: 390, height: 310 };
   // (ffmpeg: the system one; Playwright's own video recorder needs a download.)
   for (const id of items) {
-    const slug = id.replace(/^card-art\./, "");
+    const slug = id.replace(/^card-art\./, "") + tag;
     server.setPage(harnessPage(page(id), { theme: "dark", extraCss: `${CSS}\n${extraCss}` }));
     // Warm the images first, so the clip opens on the card, not on its loading.
     const warm = await browser.newPage({ viewport: size });

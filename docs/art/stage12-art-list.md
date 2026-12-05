@@ -127,13 +127,17 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     redraw's lowest is 5.69:1 (`screenshots/stage12-a3-dec-2026/live-arts/emerald-glow-ratios.md`). Joe approved
     the solid emerald (5 Dec 2026): published as `nc4.emerald-glow.webp`, wired with its switch on,
     measured as wired at 5.69:1 lowest (none under).
-  - **Prism** (5 Dec 2026, a direction for Joe to choose): today a flat rainbow gradient sliding along the name
-    (`nc-prism`), every one of 128 names under 4.5 (lowest 1.21:1). The redraw keeps the slide (a bar twice the
-    name's width that repeats along its length, `prism_bar` and `prism_tile` in `card_arts.py`). Two directions on
-    `screenshots/stage12-a3-dec-2026/live-arts/prism-directions.png`: A, a cut crystal of clear glass with real
-    dispersion, spectral fire where glints cross the facets (lowest 4.6:1, none under; reads as silver, near Chrome);
-    B, dichroic glass whose colour turns with each facet and drifts along the rod (lowest 4.23:1, 3 under, all on
-    Diamond Plate, to be tuned). The 4.5:1 floor keeps blues and violets pastel, which is why B leans warm.
+  - **Prism** (5 Dec 2026): today a flat rainbow gradient sliding along the name (`nc-prism`), every one of 128 names
+    under 4.5 (lowest 1.21:1). Joe chose direction B of `prism-directions.png`, dichroic glass: a ten-sided cut rod
+    whose facets each take a colour from a run of sea teal, blue, violet, rose and gold, neighbouring facets a good
+    step apart, the run drifting once along the bar so every hue comes round as it slides (`prism_bar`). The bar is
+    twice the name's width and repeats along its length (`prism_tile`), so today's slide keeps moving it and stops
+    under Reduce Motion as before. Colour restored after the film look (`PRISM_SATURATION` 2.3), the darkest paint
+    held at relative luminance 0.30 (`PRISM_FLOOR`). The three Diamond Plate names that fell short are fixed by a
+    denser shadow under the letters (a tight 0.6-unit dark edge twice, then today's), not by brightening the name:
+    the light round the letters is at most 0.016 on every card art. Lowest 6.11:1, none under; at least 5.3:1 at any
+    moment of the slide (`screenshots/stage12-a3-dec-2026/live-arts/prism-ratios.md`, `prism-before-after.png`,
+    the slide on Galaxy `prism-slide-galaxy.mp4`). Master only until Joe approves it.
 
 ## A4 carries, in addition to its plan row
 

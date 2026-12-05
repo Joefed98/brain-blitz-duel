@@ -1231,8 +1231,8 @@ PRISM_W = 1024  # the bar is drawn 200% of the name's width and slides one full 
 def prism_bar():
     """Prism (Joe, 5 Dec 2026: real light, no flat rainbow): a ten-sided cut rod of dichroic glass on the studio, the
     jewellery glass whose colour turns with the angle it is seen at. Each facet shows its own colour from a short
-    spectral run (sea teal, blue, violet, rose, gold), lit from within, the hue drifting slowly along the rod (noise
-    along x), under a glassy coat that takes the strip light's shine. The bar is rendered one period wider and the
+    spectral run (sea teal, blue, violet, rose, gold), lit from within, the run drifting steadily along the rod (once a
+    bar, with a little noise), under a glassy coat that takes the strip light's shine. The bar is rendered one period wider and the
     extra period blended into its start (`prism_tile`), so it repeats and slides along the name with today's flow."""
     studio.world(0.25)
     w = PRISM_W + PRISM_PERIOD
@@ -1252,11 +1252,24 @@ def prism_bar():
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
     lw = node(nt, "ShaderNodeLayerWeight", Blend=0.5)
     # The angle each facet is seen at, plus the slow drift along the rod, picks its place on the run.
+    # A steady drift along the rod runs the whole colour run once a bar (8 units, PRISM_W px), so every hue is on
+    # screen wherever the slide is; a little noise keeps it from looking ruled.
+    sx = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sx.inputs["Vector"])
+    along = nt.nodes.new("ShaderNodeMath")  # the rod's length is its local z (it was a cylinder along z)
+    along.operation = "MULTIPLY_ADD"
+    nt.links.new(sx.outputs["Z"], along.inputs[0])
+    along.inputs[1].default_value = 1 / 8
+    wob = nt.nodes.new("ShaderNodeMath")
+    wob.operation = "MULTIPLY"
+    nt.links.new(nz.outputs["Fac"], wob.inputs[0])
+    wob.inputs[1].default_value = 0.25
+    nt.links.new(wob.outputs[0], along.inputs[2])
     t = nt.nodes.new("ShaderNodeMath")
     t.operation = "MULTIPLY_ADD"
     nt.links.new(lw.outputs["Facing"], t.inputs[0])
-    t.inputs[1].default_value = 1.4
-    nt.links.new(nz.outputs["Fac"], t.inputs[2])
+    t.inputs[1].default_value = 1.7  # neighbouring facets a good step apart in colour, as dichroic glass turns
+    nt.links.new(along.outputs[0], t.inputs[2])
     fr = nt.nodes.new("ShaderNodeMath")
     fr.operation = "FRACT"
     nt.links.new(t.outputs[0], fr.inputs[0])
@@ -1275,8 +1288,8 @@ def prism_bar():
     studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 50, 24.0, "#E6ECFF", size_y=1.2)
 
 
-PRISM_SATURATION = 1.8  # the glass's colour restored after the film look
-PRISM_FLOOR = 0.42  # the letters' darkest relative luminance: dark glass is mixed towards white until it reaches this
+PRISM_SATURATION = 2.3  # the glass's colour restored after the film look (teal, violet, rose and gold each clear)
+PRISM_FLOOR = 0.30  # the letters' darkest relative luminance: dark glass is mixed towards white until it reaches this
 
 
 def prism_tile(img):
