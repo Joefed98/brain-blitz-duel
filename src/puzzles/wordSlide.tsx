@@ -327,7 +327,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   }, [replay?.moves, goodNow]);
 
   // Stage 12's family finish (F1): a solve within par gets ON PAR slammed onto the board, after the rows turn gold.
-  const onPar = useFamilyFinish(finished && parOn && withinPar, "wordslide", 1800, false);
+  // Joe's rule (5 Dec 2026): the rows' gold flip (the last lands at 1.2 s) plays in full before ON PAR is stamped.
+  const onPar = useFamilyFinish(finished && parOn && withinPar, "wordslide", 900, false, 1200);
 
   // All five rows are words: the padlocks click shut down the rows in a cascade (display only).
   useWordFinish(finished, () => {

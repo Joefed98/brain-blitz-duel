@@ -1,4 +1,5 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { OWN_MOMENT_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useContext, useEffect, useRef, useState } from "react";
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { tallySprite } from "@/components/puzzles/attention/attentionArt";
@@ -317,6 +318,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "countup" }
     setMarks((m) => (m.includes(index) ? m.filter((i) => i !== index) : [...m, index]));
   };
 
+  // Joe's rule (5 Dec 2026): the counters ticking and locking in turn is Tally's own end moment on every run; it holds
+  // the round's finish, so the shared Final tally never plays over it on a run that isn't exact.
+  const [lockedIn, setLockedIn] = useState(false);
+  useFamilyFinish(lockedIn, "countup", OWN_MOMENT_MS);
+
   // Polish batch S: on a live round the goal line shows "Stage n of N", so the question drops its count.
   const framed = useContext(GoalLineContext) !== null;
   const current = data?.stages[Math.min(stage, trays - 1)];
@@ -337,6 +343,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "countup" }
       done.current = true;
       // Finish effect fires synchronously, then the answers are submitted exactly as before.
       fireTallyFinish(spaceRef.current?.querySelector(".tally-tray") ?? null, next.map((a) => parseCount(a)));
+      setLockedIn(true);
       onSubmit(joinStages(next, trays));
     } else {
       setStage(stage + 1);

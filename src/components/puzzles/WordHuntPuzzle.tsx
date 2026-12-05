@@ -261,7 +261,8 @@ export function WordHuntPuzzle({
   }, [found, misses, onDraftAnswer]);
 
   // A run worth 120+ on this phone's count: a ripple runs out across the letter grid (display only).
-  useWordFinish(runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev)) >= WORD_FINISH_SCORE, () => {
+  const ownFinish = runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev)) >= WORD_FINISH_SCORE;
+  useWordFinish(ownFinish, () => {
     wordCue("wordhunt.finish");
     const mid = (N - 1) / 2;
     const steps: FinishStep[] = [...(gridRef.current?.children ?? [])].map((el, cell) => ({
@@ -276,7 +277,8 @@ export function WordHuntPuzzle({
   // Stage 12's family finish (F1): every run that found a word ends on its longest trace, drawn gold over the grid with
   // the word and the count beneath (display only). The 120+ ripple stays as its top note.
   const longestTrace = found.reduce<Found | null>((best, entry) => (!best || entry.word.length > best.word.length ? entry : best), null);
-  const trace = useFamilyFinish(runEnded && found.length > 0, "wordhunt", WORDHUNT_TRACE_MS);
+  // Joe's rule (5 Dec 2026): a 120+ run keeps its own finish (and the beat) untouched; the trace fills the rest.
+  const trace = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordhunt", WORDHUNT_TRACE_MS);
 
   // The round runs the full minute; the traced words go in just before it ends.
   useEffect(() => {

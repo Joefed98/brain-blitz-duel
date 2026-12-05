@@ -54,8 +54,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
-import { FinishTally, RUN_FINISH_MS, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
-import { perfectMomentName } from "@/lib/words/moments";
+import { AFTER_FINISH_MS, FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 
 const NODE = 34;
 
@@ -396,10 +395,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     return () => cancelAnimationFrame(frame);
   }, [replay?.lastT, replay?.links, ended, locked, phaseStartedAt, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Stage 12 F2: the chain's own finish on every run that made a link (the tally of links, Unbroken on a full chain).
+  // Stage 12 F2: the tally of links on a run that made some and didn't finish. Joe's rule (5 Dec 2026): a full chain
+  // keeps its own shine, untouched; a break plays its own moment (the strip, the shake, the tone) first, the tally after.
   const runOver = Boolean(ended) || locked;
   const fullChain = ended === "complete";
-  const finale = useFamilyFinish(runOver && (replay?.links ?? 0) > 0, "chain", fullChain ? SOLVE_FINISH_MS : RUN_FINISH_MS, !fullChain);
+  const brokeOff = ended === "wrong" || ended === "momentum";
+  const finale = useFamilyFinish(runOver && !fullChain && (replay?.links ?? 0) > 0, "chain", brokeOff ? AFTER_FINISH_MS : RUN_FINISH_MS, true, brokeOff ? BREAK_HOLD_MS : 0);
 
   if (!data || !replay) return null;
   const links = replay.links;
@@ -600,8 +601,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
           tone="speed"
           marks={Array.from({ length: rules.length }, (_, i) => (i < links ? "gold" : i === links && broken ? "break" : "empty"))}
           head={`${links} ${links === 1 ? "link" : "links"}`}
-          sub={fullChain ? undefined : `of ${rules.length}`}
-          moment={fullChain ? perfectMomentName("chain") : null}
+          sub={`of ${rules.length}`}
         />
       ) : null}
       {need && !over && (

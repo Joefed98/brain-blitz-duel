@@ -1,6 +1,6 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { FinishStamp, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
+import { FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
@@ -327,6 +327,9 @@ function Stage({
   const resets = useRef(0);
   const defused = useLandedVerdict("bomb") === true && submitted.current && !blown;
   const finale = useFamilyFinish(defused, "bomb", SOLVE_FINISH_MS, false);
+  // Joe's rule (5 Dec 2026): Expert's instant blow-up is the round's own moment: it holds the round's finish, so the
+  // shared Final tally never plays over the explosion.
+  useFamilyFinish(blown, "bomb", OWN_MOMENT_MS);
   const live = useMoveSync(checkMoves, "bomb", (view) => {
     if (view.live || submitted.current) return;
     submitted.current = true;

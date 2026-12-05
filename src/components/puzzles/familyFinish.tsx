@@ -12,23 +12,31 @@ import "@/polish-word/family-finish.css";
  * waits for this one) and answers true for `ms`, then false. Display only: nothing here touches the answer, the
  * submission, the clock or a score. Intro demos (hushed) play nothing.
  */
-export function useFamilyFinish(active: boolean, type: string, ms: number, claim = true): boolean {
+export function useFamilyFinish(active: boolean, type: string, ms: number, claim = true, afterMs = 0): boolean {
   const [shown, setShown] = useState(false);
   const played = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     if (!active || played.current || demoHushed()) return;
     played.current = true;
     // A solve already has the signature beat (its own hold and finish slot): a solve-only finish shows without claiming.
-    if (claim && !claimFinishMoment(type, ms)) return;
-    setShown(true);
-    timer.current = setTimeout(() => setShown(false), ms);
-  }, [active, type, ms, claim]);
+    // Joe's rule (5 Dec 2026): a game's own moment plays first and in full, so a finish that follows one (`afterMs`)
+    // claims the round for both at once (the shared overlay stays away and the reveal waits) and shows after it.
+    if (claim && !claimFinishMoment(type, afterMs + ms)) return;
+    timers.current.push(
+      setTimeout(() => setShown(true), afterMs),
+      setTimeout(() => setShown(false), afterMs + ms),
+    );
+  }, [active, type, ms, claim, afterMs]);
   useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
+    for (const t of timers.current) clearTimeout(t);
   }, []);
   return shown;
 }
+
+/** How long a game's own end moment runs (Eagle Eye's take-off, Labyrinth's trace, Brimful's jugs, Flash's Done…):
+ *  a family finish that follows one waits this long (Joe's rule, 5 Dec 2026). */
+export const OWN_MOMENT_MS = 1100;
 
 /** One word on the wall. */
 export interface WallWord {
@@ -139,6 +147,9 @@ export type FinishMark = "gold" | "hit" | "diamond" | "miss" | "break" | "empty"
 
 /** How long an every-run family finish shows (and holds the reveal): inside FINISH_HOLD_MAX_MS. */
 export const RUN_FINISH_MS = 1800;
+
+/** An every-run finish that follows the game's own moment: the two together stay inside FINISH_HOLD_MAX_MS (2.6 s). */
+export const AFTER_FINISH_MS = 1400;
 
 /**
  * The Speed and Attention families' finish (F2): over the board, an optional picture (a spark line, a sky of shots),

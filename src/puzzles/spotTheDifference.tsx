@@ -34,7 +34,7 @@ import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScen
 import { reefLabel } from "./doubleTakeReef";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { FinishTally, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { FinishTally, OWN_MOMENT_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 
@@ -410,7 +410,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
   const [wrong, setWrong] = useState<number | null>(null);
   // Stage 12 F2: the solve's finish: the last picture's rings redrawn gold in turn, counted, Spotted on a full find.
   const [solved, setSolved] = useState(false);
-  const finale = useFamilyFinish(solved, "spotdiff", SOLVE_FINISH_MS, false);
+  // Joe's rule (5 Dec 2026): the differences' own glow plays first, in full; the gold rings and count follow.
+  const finale = useFamilyFinish(solved, "spotdiff", 900, false, OWN_MOMENT_MS);
   const submitted = useRef("");
   // Two finds within 2 s step the tone up (the Attention overhaul's stage 2).
   const combo = useRef(0);

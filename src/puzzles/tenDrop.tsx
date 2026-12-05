@@ -58,7 +58,6 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
-import { perfectMomentName } from "@/lib/words/moments";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
@@ -401,7 +400,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const targetCount = levelStages?.length ?? TD_TARGETS;
   const solveFx = useSolveFx(hud.cleared >= targetCount, "tendrop.solve");
   // Stage 12 F2: the round's end on every run: the targets in a row, each one made lit gold, Clean ten on a full clear.
-  const tally = useFamilyFinish(runOver || locked, "tendrop", RUN_FINISH_MS);
+  // Joe's rule (5 Dec 2026): a full clear keeps its own gold finish untouched; the targets fill the other runs.
+  const tally = useFamilyFinish((runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS);
 
   if (!data) return null;
 
@@ -446,8 +446,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             </div>
           }
           head={`${hud.cleared} ${hud.cleared === 1 ? "target" : "targets"}`}
-          sub={hud.cleared >= targetCount ? undefined : `of ${targetCount}`}
-          moment={hud.cleared >= targetCount ? perfectMomentName("tendrop") : null}
+          sub={`of ${targetCount}`}
         />
       ) : null}
       {dev ? <p className="truncate font-mono text-[10px] text-muted-foreground">{dev}</p> : null}

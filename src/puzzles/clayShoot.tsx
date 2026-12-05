@@ -393,7 +393,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   useEffect(() => registerFxPreview("clayshoot", () => fireClayFinale(board.current)), []);
   // Stage 12 F2: every run ends on its sky of shots: a gold shard where each clay was hit, a hollow ring where one got
   // away, counted, with Double stamped when a double was shot.
-  const tally = useFamilyFinish(runOver || locked, "clayshoot", RUN_FINISH_MS);
+  // Joe's rule (5 Dec 2026): a run strong enough for Pull!'s own final burst (120+) keeps it untouched.
+  const tally = useFamilyFinish((runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS);
 
   if (!data) return null;
 

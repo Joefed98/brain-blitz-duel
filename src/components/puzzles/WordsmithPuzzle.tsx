@@ -110,7 +110,8 @@ export function WordsmithPuzzle({
   }, [found, onDraftAnswer]);
 
   // A run worth 120+ on this phone's count: the atom spins up, outer tiles orbiting the centre (display only).
-  useWordFinish(runEnded && scoreWordsmith(points, puzzle.wordsmithRev, found.some((entry) => entry.word.length >= puzzle.letters.length), wordsmithFullAt(puzzle)) >= WORD_FINISH_SCORE, () => {
+  const ownFinish = runEnded && scoreWordsmith(points, puzzle.wordsmithRev, found.some((entry) => entry.word.length >= puzzle.letters.length), wordsmithFullAt(puzzle)) >= WORD_FINISH_SCORE;
+  useWordFinish(ownFinish, () => {
     wordCue("wordsmith.finish");
     const ring = ringRef.current?.querySelector(".wordsmith-ring");
     const spin = "cubic-bezier(.5,0,.2,1)";
@@ -131,7 +132,8 @@ export function WordsmithPuzzle({
 
   // Stage 12's family finish (F1): every run that found a word ends on the word wall over the ring, the count big, the
   // words dropping in longest first, the best on gold, a word using every tile stamped EVERY TILE (display only).
-  const wall = useFamilyFinish(runEnded && found.length > 0, "wordsmith", WORDSMITH_WALL_MS);
+  // Joe's rule (5 Dec 2026): a 120+ run keeps its own spin (and the beat) untouched; the wall fills the rest.
+  const wall = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordsmith", WORDSMITH_WALL_MS);
 
   // The round always runs the full clock; the found words go in just before
   // the clock stops so nothing is lost to the timeout.

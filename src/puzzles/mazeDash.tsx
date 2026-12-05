@@ -48,7 +48,7 @@ import { mazeStandard } from "@/lib/duel/standard/attention";
 import { playMazeTrace } from "./labyrinthArt";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { FinishStamp, OWN_MOMENT_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 
@@ -521,7 +521,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
   };
 
   // Stage 12 F2: after the route traces gold, ON PAR is stamped on the board when the solve is within par.
-  const onPar = useFamilyFinish(solved && par !== null && walked <= par, "maze", SOLVE_FINISH_MS, false);
+  // Joe's rule (5 Dec 2026): the route's own gold trace plays first, in full.
+  const onPar = useFamilyFinish(solved && par !== null && walked <= par, "maze", 900, false, OWN_MOMENT_MS);
 
   if (!isMaze) return null;
 

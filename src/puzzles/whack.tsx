@@ -327,7 +327,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, data]);
 
-  const tally = useFamilyFinish(runOver || locked, "whack", RUN_FINISH_MS);
+  // Joe's rule (5 Dec 2026): a run strong enough for Bonk's own finale (120+) keeps it untouched; the tally fills the rest.
+  const tally = useFamilyFinish((runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS);
 
   if (!data) return null;
   const total = state.current.schedule.total;
