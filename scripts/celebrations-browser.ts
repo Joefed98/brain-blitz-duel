@@ -66,6 +66,9 @@
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
  *    4 Dec 2026 (answer reveal PR 2, the score band; the layout Joe approved, this re-record flagged for him in the PR):
  *    only "reveal150" re-recorded with --record-off: the verdict card and its inline dial give way to the score band
  *    (the band arc in the score's colour round the stored score, the words beside it); every other entry byte-identical.
