@@ -24,7 +24,7 @@ import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
@@ -971,6 +971,7 @@ function PracticeScreen() {
             <TimerBar
               msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !holding}
             />
           ) : undefined

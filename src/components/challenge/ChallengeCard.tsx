@@ -1,4 +1,5 @@
 
+import { FitText } from "@/components/app/FitText";
 import { ChallengeTile } from "@/components/app/TabIcons";
 import { Icon } from "@/design/components";
 
@@ -15,9 +16,9 @@ export function ChallengeCard({ available, onOpen }: { available: boolean; onOpe
         <ChallengeTile />
         <span className="jz-row-text">
           <span className="jz-row-title">Challenge a friend</span>
-          <span data-ellipsis className="jz-row-sub">
+          <FitText className="jz-row-sub">
             Play a set, then dare them to beat it
-          </span>
+          </FitText>
         </span>
         <Icon name="chevron-right" size={20} className="jz-chevron" />
       </button>

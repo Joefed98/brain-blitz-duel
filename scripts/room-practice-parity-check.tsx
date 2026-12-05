@@ -16,11 +16,18 @@ import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { ACTIVE_ARCADE_GAMES, ARCADE_FX_SPECS, ARCADE_PLAY_VIEWS } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { orbitXpRev } from "../src/lib/arcade/orbit";
+import { roundFinishedWatching } from "../src/lib/live/liveStandings";
 
 // Happy DOM parses DOM only. Budgets below are CSS arithmetic, NOT pixel measurements.
 const room = readFileSync("src/routes/duel.$code.tsx", "utf8").split("const frameScore")[1] ?? "";
 const practice = readFileSync("src/routes/practice.tsx", "utf8").split("const StageComponent")[1] ?? "";
-for (const source of [room, practice]) {
+// Changed with Joe's approval, 4 Dec 2026 (stage 3 PR 5: room chat in the live round only once this player has finished).
+// The one RoomChat allowed is the block guarded by finishedWatching, which needs this player's stored result for the round;
+// with that block cut out, any other RoomChat (one a playing player would see included) still fails below.
+const FINISHED_CHAT = /\{finishedWatching \? \(\s*<RoomChat[\s\S]*?\/>\s*\) : null\}/g;
+assert.ok((room.match(FINISHED_CHAT)?.length ?? 0) <= 1, "room: at most one RoomChat, guarded by finishedWatching");
+assert.equal(roundFinishedWatching("in_progress", "puzzle", false, "active"), false, "no finished chat while still playing");
+for (const source of [room.replace(FINISHED_CHAT, ""), practice]) {
   assert.match(source, /<GameLayout/);
   assert.doesNotMatch(source, /<RoomChat|pb-|bottom-|100vh/);
 }
