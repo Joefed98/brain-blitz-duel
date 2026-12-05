@@ -1,6 +1,6 @@
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { brkWorldH, brkWorldW } from "@/lib/arcade/breaker";
 import { auditEventAt } from "@/lib/arcade/auditInput";
@@ -164,6 +164,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -247,9 +249,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
+          endHold = retroFinishHoldMs("breaker");
           if (!submitted.current) draftRef.current?.(encode());
         }
-        if (time - endedAt >= (state.current.cleared ? RETRO_PAYOFF_MS : 0)) finish();
+        // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).
+        if (time - endedAt >= endHold) finish();
       }
       frameTiming.end();
     };
