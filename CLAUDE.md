@@ -2175,9 +2175,10 @@ outside the repo.
   "…"** (Joe, 4 Dec 2026): board names shrink to fit (10 px floor), then take two lines (`useFitName`, `FitName` and
   the `fitName` prop on `NameplateStrip` / `PlayerCard` in `@/design/identity`; `docs/leaderboards.md` "Names never
   cut"); names-fit-check (Chromium, sixths on play22–play25) proves every Stage 7 screen at 375 and 390 px. Every board row of
-  a visible account shows their card band (stage 6's `PlayerBand` through `RowBand` in `BoardList.tsx`: 36 px slim, 44 px
-  full; places, scores and the gap outside it; no-card and hidden rows keep the disc; `docs/leaderboards.md` "The card
-  band on every row").
+  a visible account shows their 60 px card band (stage 6's `PlayerBand` through `RowBand` in `BoardList.tsx`): place |
+  band | score, no row box; no-card and hidden rows keep the disc; names shrink to 10 px, then break once at a natural
+  point (`breaks="natural"`, `nameBreakParts` in `card/FitName.tsx`), never mid-word; badges only on the opened card
+  (`docs/leaderboards.md` "The card band on every row").
 - **Boards open on you** (Stage 7 PR 1, 1 Dec 2026, `docs/leaderboards.md` "Opening on you"; no gameplay, scoring,
   stamp, rating or deal change): rating boards open on your row with 5 above and 5 below and the gap ("13 to pass
   8th"), a small top 3 above, slim 46 px rows (stage 6's `PlayerDisc` in `RowChip`; today's background until stage 4's
