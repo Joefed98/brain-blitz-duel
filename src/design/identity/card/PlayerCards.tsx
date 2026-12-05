@@ -261,7 +261,7 @@ export function FullCard({ player, width = 300, blank = false, className }: { pl
           <Ring html={avatarHtml} size="calc(118 * var(--jzcard-u))" />
         )}
       </span>
-      {/* The line is the room the name is fitted to (stage 6 PR 9: a name measuring its own shrink-to-fit box never fitted
+      {/* The line is the room the name is fitted to (stage 6 PR 7 fix-up: a name measuring its own shrink-to-fit box never fitted
           and always drew at 12 px). */}
       <span className="jzcard-line jzcard-full-name" data-fit-room="">
         {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} roomOf="marked" className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} roomOf="marked" />}
