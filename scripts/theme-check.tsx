@@ -226,7 +226,19 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
   ];
   const problems: string[] = [];
   const used = new Set<string>();
-  const texts: { text: string; color: string; points: [number, number][]; where: string }[] = [];
+  // A player card's name painted through its background (background-clip: text: Gold Leaf, Chrome, Prism, Electric
+  // Orange; Joe, 5 Dec 2026: the whole card everywhere) has no colour of its own (`color` is transparent): `painted`
+  // holds the box it is drawn in, and it is judged by the pixels drawn for it (shown against hidden), not by `color`.
+  // Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
+  const texts: { text: string; color: string; points: [number, number][]; painted?: number[]; where: string }[] = [];
+  const paintedName = (el: Element, cs: CSSStyleDeclaration) => {
+    if (!el.closest(".pcard")) return false;
+    // One value a background layer ("text, text" for Amethyst's two layers).
+    const clip = [cs.getPropertyValue("background-clip"), cs.getPropertyValue("-webkit-background-clip")].some((v) => v.split(",")[0]!.trim() === "text");
+    if (!clip || cs.backgroundImage === "none") return false;
+    el.setAttribute("data-theme-clip", "");
+    return true;
+  };
   const seen = new Set<Node>();
   for (const root of skins) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -288,7 +300,7 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
           if (top && (top === el || el.contains(top) || top.contains(el))) points.push([x, y]);
         }
       if (points.length)
-        texts.push({ text: text.slice(0, 40), color: rgba(cs.color), points, where: describe(el) });
+        texts.push({ text: text.slice(0, 40), color: rgba(cs.color), points, painted: paintedName(el, cs) ? [r.left, r.top, r.right, r.bottom] : undefined, where: describe(el) });
     }
     const skin = getComputedStyle(root);
     // The room look (Polish batch R): the tab pages' palette, --primary neutral (gold only on play actions).
@@ -434,8 +446,17 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
 const HIDE_TEXT = `[data-skin] *, [data-skin] { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; }
 [data-skin] .feel-callout-word::after { visibility: hidden !important; }
 [data-skin] svg, [data-skin] canvas, [data-skin] img, [data-player-badge], .game-icon { visibility: hidden !important; }
-.ap-wordmark-last { background: none !important; }
+.ap-wordmark-last, [data-theme-clip] { background: none !important; } /* Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background). */
 * { transition: none !important; animation-play-state: paused !important; }`;
+
+/** A screenshot's pixels (RGBA, row by row). Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background). */
+async function pixelsOf(png: Buffer) {
+  const img = await loadImage(png);
+  const canvas = createCanvas(img.width, img.height);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, img.width, img.height);
+}
 
 const lum = (c: number[]) => {
   const ch = c.slice(0, 3).map((v) => {
@@ -522,6 +543,9 @@ try {
             `${SHOTS}/theme-${screen.name.replace(/\W+/g, "-")}.png`,
             await page.screenshot(),
           );
+        // A card name painted through its background is judged by its drawn pixels: the screen as shown, then hidden.
+        // Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
+        const shown = probe.texts.some((t) => t.painted) ? await pixelsOf(await page.screenshot()) : null;
         await page.addStyleTag({ content: HIDE_TEXT });
         await page.waitForTimeout(120);
         const png = await page.screenshot();
@@ -533,6 +557,26 @@ try {
         const { data, width, height } = ctx.getImageData(0, 0, img.width, img.height);
         const k = img.width / viewport.w;
         for (const t of probe.texts) {
+          if (t.painted && shown) {
+            // The name's own pixels: every device pixel in its box that the name changes (glyph, anti-aliased edge,
+            // shadow or glow), its colour there against the background under it. The glyphs' body is the upper
+            // quarter of those (edges and shadow sit below it). Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
+            const [left, top, right, bottom] = t.painted.map((v) => v * k);
+            const drawn: number[] = [];
+            for (let y = Math.max(0, Math.floor(top!)); y < Math.min(height, Math.ceil(bottom!)); y++)
+              for (let x = Math.max(0, Math.floor(left!)); x < Math.min(width, Math.ceil(right!)); x++) {
+                const i = (y * width + x) * 4;
+                const bg = [data[i]!, data[i + 1]!, data[i + 2]!];
+                const fg = [shown.data[i]!, shown.data[i + 1]!, shown.data[i + 2]!];
+                if (Math.max(...fg.map((v, j) => Math.abs(v - bg[j]!))) > 24) drawn.push(ratio(fg, bg));
+              }
+            if (!drawn.length) { problems.push(`painted name "${t.text}" ${t.where} draws no visible pixels`); continue; } // Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
+            measured++;
+            drawn.sort((p, q) => p - q);
+            const body = drawn[Math.floor(drawn.length * 0.75)]!;
+            if (body < 4.5) problems.push(`contrast ${body.toFixed(2)}:1 under 4.5 for "${t.text}" ${t.where} (painted through its background)`);
+            continue;
+          }
           const [r, g, b, a] = parseColor(t.color);
           const ratios: number[] = [];
           for (const [px, py] of t.points) {
