@@ -26,9 +26,6 @@
   text-align: center;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .acct-steps {
@@ -178,9 +175,6 @@
 .acct-card-name {
   font: var(--jz-type-heading);
   color: var(--jz-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .acct-card-sub {
   color: var(--jz-gold-ink);
@@ -320,9 +314,6 @@
 .acct-row-value {
   color: var(--jz-text);
   font-weight: var(--jz-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .acct-danger {
   color: var(--jz-loss-text);

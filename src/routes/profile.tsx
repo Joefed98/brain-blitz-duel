@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -240,9 +241,9 @@ function ProfileScreen() {
               {quickRows.map((row) => (
                 <button key={row.key} type="button" className="pf-quick-tile press" onClick={row.open} data-profile-row={row.key}>
                   <NavArt name={row.art} size={36} />
-                  <span className="pf-quick-label" data-one-line>
+                  <FitText className="pf-quick-label" data-one-line="">
                     {row.label}
-                  </span>
+                  </FitText>
                   {row.count ? (
                     <span className="pf-count pf-quick-count" data-friends-waiting={row.count} aria-label={`${row.count} waiting`}>
                       {row.count > 99 ? "99+" : row.count}
@@ -280,13 +281,13 @@ function ProfileScreen() {
                         <PlaceDisc place={r.place} label={`${ordinal(r.place)} place`} />
                       )}
                       <span className="jz-row-text">
-                        <span data-ellipsis className="jz-row-title">
+                        <FitText className="jz-row-title">
                           Room {r.code}
-                        </span>
-                        <span data-ellipsis className="jz-row-sub">
+                        </FitText>
+                        <FitText className="jz-row-sub">
                           {ukDay(r.at, Date.now())}, {r.players} {r.players === 1 ? "player" : "players"}
                           {r.place === null ? ", left" : ""}
-                        </span>
+                        </FitText>
                       </span>
                       <span className="pf-row-figure">{r.points.toLocaleString("en-GB")}</span>
                     </li>
@@ -321,9 +322,9 @@ function ProfileScreen() {
                       </span>
                       <span className="jz-row-text">
                         <span className="jz-row-title">{step.title}</span>
-                        <span data-wrap-ok className="jz-row-sub pf-step-sub">
+                        <FitText className="jz-row-sub pf-step-sub">
                           {step.sub}
-                        </span>
+                        </FitText>
                       </span>
                       <Icon name="chevron-right" size={20} className="jz-chevron" />
                     </button>

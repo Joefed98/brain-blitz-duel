@@ -7,7 +7,7 @@
  *  - The streak meter: an arc of eight segments under the HUD's STREAK, one lit per clean grab of the block of eight;
  *    the eighth bursts (gold sparks round the arc, STREAK_BURST_TICKS) as the block pays.
  *  - The pterodactyl's shadow sweeping across the canopy as it starts the chase, before its screech (PTERO_SHADOW_TICKS).
- *  - The end: "COURSE CLEARED!" (or "TIME") with the stretches cleared tallying up (swingEndTally; the stage holds its
+ *  - The end: "COURSE CLEARED!" (or, at the buzzer, "n / N STRETCHES SWUNG") with the stretches cleared tallying up (swingEndTally; the stage holds its
  *    submit SWING_END_HOLD_MS so it is seen).
  * The out-of-reach tint is drawn by drawJungleGrabPoints from swingPress.ts.
  */
@@ -167,7 +167,7 @@ export function swingEndTally(s: SwingState, ms: number, still: boolean): number
   return Math.round(cleared * (1 - (1 - p) * (1 - p)));
 }
 
-/** The end banner over the world (W wide): "COURSE CLEARED!" or "TIME", and the stretches counting up. */
+/** The end banner over the world (W wide): "COURSE CLEARED!" or the stretches swung, counting up. */
 export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: number, H: number, still: boolean): void {
   const at = swingEndAt(s);
   if (at < 0 || !s.sections) return;
@@ -185,11 +185,22 @@ export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: nu
   ctx.fill();
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
-  ctx.fillStyle = cleared ? "#F2C75C" : "#F5F5F7";
-  ctx.font = `900 34px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillText(cleared ? "COURSE CLEARED!" : "TIME", W / 2, cy - 4);
-  ctx.fillStyle = "#F5F5F7";
-  ctx.font = `800 22px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillText(`${n} / ${c.sectionTotal} stretches`, W / 2, cy + 34);
+  if (cleared) {
+    ctx.fillStyle = "#F2C75C";
+    ctx.font = `900 34px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.fillText("COURSE CLEARED!", W / 2, cy - 4);
+    ctx.fillStyle = "#F5F5F7";
+    ctx.font = `800 22px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.fillText(`${n} / ${c.sectionTotal} stretches`, W / 2, cy + 34);
+  } else {
+    // At the buzzer (4 Dec 2026, the arcade finishes audit: no "TIME" plaque over a good run): the stretches swung,
+    // counting up, are the headline.
+    ctx.fillStyle = "#F2C75C";
+    ctx.font = `900 40px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.fillText(`${n} / ${c.sectionTotal}`, W / 2, cy - 2);
+    ctx.fillStyle = "#F5F5F7";
+    ctx.font = `800 20px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.fillText("STRETCHES SWUNG", W / 2, cy + 34);
+  }
   ctx.restore();
 }

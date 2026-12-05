@@ -14,7 +14,7 @@ import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { useCrashContext } from "@/lib/useCrashContext";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import { asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
   asyncAttempt,
@@ -603,6 +603,7 @@ export function AsyncRun({
             <TimerBar
               msRemaining={sent ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !sent}
             />
           ) : undefined

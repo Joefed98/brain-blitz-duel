@@ -42,6 +42,7 @@ export function RoomPanel({
   chat,
   chatAvailable,
   myUserId,
+  chatHeldNote = null,
 }: {
   roomCode: string;
   /** The current round (0 in the lobby). */
@@ -59,6 +60,8 @@ export function RoomPanel({
   chat: RoomChatState;
   chatAvailable: boolean;
   myUserId: string | null;
+  /** Stage 3 PR 5: while you have finished and others still play, the line under the chat that they see it when they finish. */
+  chatHeldNote?: string | null;
 }) {
   const finished = new Set(finishedThisRound(players, round, mySlot).map((p) => p.slot));
   if (myAnswered) finished.add(mySlot);
@@ -173,7 +176,14 @@ export function RoomPanel({
       >
         <h2 className="dk-rp-title">Chat</h2>
         {chatAvailable ? (
-          <PanelChat chat={chat} myUserId={myUserId} />
+          <>
+            <PanelChat chat={chat} myUserId={myUserId} />
+            {chatHeldNote ? (
+              <p data-chat-held-note className="dk-rp-quiet">
+                {chatHeldNote}
+              </p>
+            ) : null}
+          </>
         ) : (
           <p className="dk-rp-quiet">
             <Icon name="chat" size={18} className="-m-px" /> Chat opens between rounds
