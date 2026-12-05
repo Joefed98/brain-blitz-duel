@@ -50,6 +50,8 @@ import { gridCellAt } from "@/components/puzzles/GridDrag";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
@@ -374,6 +376,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
+/** Stage 12's shared finish: the right targets bonked ("42 of 64 hits"), from the reveal's own replay. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "whack") return null;
+  const result = replayWhackRun(puzzle.seed, answer, puzzle.whackRev, puzzle.bonkLevel);
+  return count(result.hits, result.totalTargets, "hits");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "whack") return null;
   const result = replayWhackRun(puzzle.seed, myAnswer ?? "", puzzle.whackRev, puzzle.bonkLevel);
@@ -429,4 +438,5 @@ export const whackPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

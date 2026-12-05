@@ -13,7 +13,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -26,6 +26,8 @@ import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
 
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
+import { useGameDef } from "@/lib/duel/gameLoader";
+import { achievedShare, achievedText, safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import { TOTAL_ROUNDS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
@@ -585,15 +587,19 @@ export const SPEED_VISUAL_REVEAL_TYPES: ReadonlySet<string> = new Set(["tendrop"
  */
 const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
 
-/** The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", "Partly solved", "Not solved". */
-function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string): string {
+/**
+ * The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", or on a miss what was achieved ("3 of 15
+ * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
+ * figure fail (puzzle-finish-check proves every puzzle has one).
+ */
+function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
     return msRemaining === undefined || used <= 0 ? "Solved" : `Solved in ${(used / 1000).toFixed(1)} s`;
   }
-  return score !== null && score > 0 ? "Partly solved" : "Not solved";
+  return achieved ? achievedText(achieved) : "Round played";
 }
 
 /** An engine game's stored breakdown on the puzzle reveal: open in practice, behind "See breakdown" in a room. */
@@ -741,34 +747,50 @@ function bandRank(mode: BandMode): number {
   return mode === "full" ? 0 : mode === "compact" ? 1 : 2;
 }
 
-function Verdict({ correct, score, small = false }: { correct: boolean; score: number | null; small?: boolean }) {
+function Verdict({ correct, score, share = null, small = false }: { correct: boolean; score: number | null; share?: number | null; small?: boolean }) {
   // The score band's mark (answer reveal redesign) is 24 px beside the verdict line; elsewhere 44.
   const box = small ? "h-6 w-6" : "h-11 w-11";
   const glyph = small ? "h-4 w-4" : "h-7 w-7";
   if (!correct && score === null) {
     return <div data-verdict="pending" className={`${box} shrink-0 rounded-full border-2 border-border`} aria-hidden="true" />;
   }
-  if (!correct && score !== null && score > 0) {
+  if (!correct) {
+    // Stage 12's shared finish (4 Dec 2026, Joe: never a red cross): an outline ring in the game's colour, the arc
+    // filled to the share achieved where the game has one. The headline beside it says what was achieved.
+    const r = 8;
+    const c = 2 * Math.PI * r;
+    const filled = share === null ? 0 : Math.max(0, Math.min(1, share));
     return (
-      <div data-verdict="partial" role="img" aria-label="Partly solved" className="flex shrink-0 flex-col items-center gap-1 animate-pop-in">
-        <div className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-timer-orange text-timer-orange`}>
-          <svg viewBox="0 0 24 24" className={glyph} aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+      <div data-verdict="miss" role="img" aria-label="Round over" className="flex shrink-0 flex-col items-center gap-1 animate-pop-in">
+        <div className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-category-accent text-category-accent`}>
+          <svg viewBox="0 0 24 24" className={`${glyph} -rotate-90`} aria-hidden="true">
+            <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="3" />
+            {filled > 0 ? (
+              <circle
+                cx="12"
+                cy="12"
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={c * (1 - filled)}
+                className="animate-draw-stroke"
+                style={{ ["--draw-length" as string]: c }}
+              />
+            ) : null}
           </svg>
         </div>
-
       </div>
     );
   }
   return (
     <div
-      data-verdict={correct ? "correct" : "wrong"}
+      data-verdict="correct"
       role="img"
-      aria-label={correct ? "Solved" : "Not solved"}
-      className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 animate-pop-in ${
-        correct ? "border-category-accent text-category-accent" : "border-warn text-warn"
-      }`}
+      aria-label="Solved"
+      className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 animate-pop-in border-category-accent text-category-accent`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -779,30 +801,11 @@ function Verdict({ correct, score, small = false }: { correct: boolean; score: n
         strokeLinecap="round"
         aria-hidden="true"
       >
-        {correct ? (
-          <path
-            d="m5 13 4.5 4.5L19 7"
-            className="animate-draw-stroke"
-            style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
-          />
-        ) : (
-          <>
-            <path
-              d="M6 6l12 12"
-              className="animate-draw-stroke"
-              style={{ strokeDasharray: 24, ["--draw-length" as string]: 24 }}
-            />
-            <path
-              d="M18 6 6 18"
-              className="animate-draw-stroke"
-              style={{
-                strokeDasharray: 24,
-                ["--draw-length" as string]: 24,
-                animationDelay: "120ms",
-              }}
-            />
-          </>
-        )}
+        <path
+          d="m5 13 4.5 4.5L19 7"
+          className="animate-draw-stroke"
+          style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
+        />
       </svg>
     </div>
   );
@@ -876,6 +879,14 @@ function LiveAnswerReveal({
   );
   const def = puzzleDef(puzzle.type);
   const Reveal = GameReveal;
+  // Stage 12's shared finish: on a miss the headline says what was achieved ("3 of 15 pairs"), from the game's figure
+  // for the stored answer on the full puzzle (the loaded game module, which the board above needs anyway).
+  const gameDef = useGameDef(puzzle.type);
+  const achieved = useMemo(
+    () => (myCorrect || myScore === null ? null : safeAchieved(gameDef?.achieved, puzzle, myAnswer ?? "")),
+    [gameDef, puzzle, myAnswer, myCorrect, myScore],
+  );
+  const missShare = achieved ? achievedShare(achieved) : null;
   // Puzzle polish (3 Nov 2026): Don't Break the Chain takes the shared verdict row like every other puzzle (it hid the
   // mark and heading before); no puzzle owns the layout now.
   const puzzleOwnsRevealLayout = false as boolean;
@@ -1158,9 +1169,9 @@ function LiveAnswerReveal({
             </FitText>
           ) : null}
           <div data-verdict-row="" className="reveal-band-verdict">
-            {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} small /> : null}
+            {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} small /> : null}
             <FitText min={10} className="reveal-verdict">
-              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type)}
+              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
             </FitText>
           </div>
           {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}

@@ -52,6 +52,8 @@ import { playCueSlot, playTick, playTone } from "@/lib/sound";
 import { soundCue } from "@/lib/fx/soundCues";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const NODE = 34;
 
@@ -600,6 +602,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
  * the mark and the stored score, as every puzzle), then the chain itself, the links made, how it ended and the
  * milestones, laid out as the other puzzle reveals (board first, plain lines under it).
  */
+/** Stage 12's shared finish: the links made ("20 of 40 links"), the reveal's own count. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "chain") return null;
+  return count(replayChain(puzzle, decodeChainAnswer(answer)).links, chainRules(puzzle).length, "links");
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "chain") return null;
   const answer = decodeChainAnswer(myAnswer ?? "");
@@ -697,4 +705,5 @@ export const chainTapPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

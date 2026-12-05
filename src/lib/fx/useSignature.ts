@@ -1,7 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import {
+  finishHoldUntil,
   perfectBurst,
+  perfectMomentLabel,
   recentSignatureSubmit,
   scheduleSignature,
   signatureHoldUntil,
@@ -9,8 +11,12 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
+import { latestFinishFigure, playFinishMoment } from "./finishMoment";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
+
+/** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
+const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
 
 /**
  * Rooms and practice: once per round (`key`), when this player's verdict lands,
@@ -25,8 +31,19 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     fired.current = key;
     const tier = signatureTierForVerdict(verdict);
     const solvedAt = recentSignatureSubmit(verdict.type);
+    // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
+    // its finish instead, on every run; at the buzzer it has usually played already (one a round).
+    if (!tier && !verdict.arcade && solvedAt !== null) {
+      playFinishMoment({
+        type: verdict.type,
+        achieved: latestFinishFigure(verdict.type),
+        // A stage that sends its own draft as the clock runs out arrives a beat early: still the buzzer.
+        kind: verdict.msRemaining < 1000 && !RUN_ENDS_ITSELF.has(verdict.type) ? "timeout" : "run",
+      });
+      return;
+    }
     if (tier && solvedAt !== null) {
-      scheduleSignature(tier, solvedAt);
+      scheduleSignature(tier, solvedAt, verdict.arcade ? undefined : { type: verdict.type, perfect: verdict.score >= roundMaxFor(verdict.type) });
       // Haptics (lib/haptics.ts): a puzzle's completion, as its verdict lands while the board is still
       // up (arcade runs feel their own moments and the buzzer instead).
       if (!verdict.arcade) haptic("success", { inGame: true });
@@ -42,7 +59,7 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
 export function useSignatureHold(key: string | null, verdict: SignatureVerdict | null): number | null {
   const hold = useRef<{ key: string; until: number | null } | null>(null);
   if (!key || !verdict) return null;
-  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) };
+  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) };
   return hold.current.until;
 }
 
@@ -53,5 +70,6 @@ export function usePerfectBurst(ref: RefObject<HTMLElement | null>, score: numbe
     if (score !== roundMaxFor(type) || burst.current || !ref.current) return;
     burst.current = true;
     perfectBurst(ref.current, score);
+    perfectMomentLabel(ref.current, type);
   }, [ref, score, type]);
 }

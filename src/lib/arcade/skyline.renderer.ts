@@ -1154,11 +1154,13 @@ export function skylineEndCountAt(placed: number, ms: number): number {
 
 /** How long "−1 LIFE" shows after a life is lost, in sim ticks. */
 const LIFE_POP_TICKS = 60;
-/** skylineRev 11: "−1 LIFE" in red over the tower top for a second after a life is lost (display only). */
+/** skylineRev 11: "−1 LIFE" in red over the tower top for a second after a life is lost, never the last (display only). */
 function drawLifeLost(ctx: CanvasRenderingContext2D, state: SkylineState, topY: number): void {
   const at = state.lostTick ?? 0;
   const age = state.tick - at;
-  if (!at || age < 0 || age >= LIFE_POP_TICKS || skylineLivesLeft(state) === null) return;
+  // The run's last life (4 Dec 2026, the arcade finishes audit): no red word over the end; a 200 tower ended on "LAST
+  // LIFE LOST". The floor count (drawEndCount) is the finish.
+  if (!at || age < 0 || age >= LIFE_POP_TICKS || skylineLivesLeft(state) === null || state.missed) return;
   const p = age / LIFE_POP_TICKS;
   const still = reducedMotion();
   ctx.save();
@@ -1169,7 +1171,7 @@ function drawLifeLost(ctx: CanvasRenderingContext2D, state: SkylineState, topY: 
   ctx.lineJoin = "round";
   ctx.lineWidth = 5;
   const y = Math.max(110, topY - 70 - (still ? 0 : p * 16));
-  const word = state.missed ? "LAST LIFE LOST" : "−1 LIFE";
+  const word = "−1 LIFE";
   ctx.strokeStyle = "rgba(20,8,12,0.85)";
   ctx.strokeText(word, SKYLINE_WORLD_W / 2, y);
   ctx.fillStyle = "#FF6B74";

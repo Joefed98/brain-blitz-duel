@@ -51,6 +51,8 @@ import { useGameKeys } from "@/lib/desktop";
 import { tenDropKeyTap } from "@/lib/gameFrame/stageKeys";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
@@ -430,6 +432,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
+/** Stage 12's shared finish: the targets made ("7 of 10 targets"), from the reveal's own replay. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tendrop") return null;
+  const result = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, puzzle.tenLevel?.stages);
+  return count(result.cleared, tdTargetsOf(result.state), "targets");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "tendrop") return null;
   const result = replayTenDropRun(puzzle.seed, myAnswer ?? "", puzzle.tenRev, puzzle.tenLevel?.stages);
@@ -478,4 +487,5 @@ export const tenDropPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
