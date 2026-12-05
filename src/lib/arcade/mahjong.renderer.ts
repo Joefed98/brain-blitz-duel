@@ -14,12 +14,14 @@ import { drawRealTile, mahjongTableImage, realArtReady } from "./cards/realArt.r
 import { drawOutline, drawSparks, easeInOut, FxTimeline, shakeX } from "./cards/cardsFx.renderer";
 import { drawHudPillRow } from "./hudPill.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { MAHJONG_FX } from "./arcadeFxGames.renderer";
 import { reducedMotion } from "./art.renderer";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import {
   mahjongBlockers,
   mahjongCleared,
+  MAHJONG_RUN_TICKS,
   mahjongFree,
   mahjongGameAt,
   mahjongGameFor,
@@ -430,6 +432,30 @@ function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
 export function drawMahjong(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize, view?: MahjongView): void {
   LAY = mahjongLayoutOf(s.face);
   arcadeFx(ctx, MAHJONG_FX, s, () => drawMahjongWorld(ctx, s, view), size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && mahjongShowsFinish(s)) drawMahjongFinish(ctx, s, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer ends with tiles left ends on the family plaque (a clear keeps its shower). */
+export const mahjongShowsFinish = (s: MahjongState): boolean => !mahjongCleared(s) && s.tick >= (s.endAt ?? MAHJONG_RUN_TICKS);
+
+/** The plaque: pairs matched counting up out of the deal's, the tiles cleared and shuffles under it (display only). */
+function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize): void {
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, s.tick, "mahjong"),
+    {
+      count: { value: s.pairs, after: ` / ${s.face.length / 2}` },
+      line: "PAIRS MATCHED",
+      chips: [
+        { label: "Tiles cleared", value: s.pairs * 2 },
+        { label: "Shuffles", value: s.shuffles },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 /** Starts stage 2's effects from what changed since the last frame. */

@@ -9,6 +9,7 @@ import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { encodeTripeaksRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { TRIPEAKS_TIME_MS, type TripeaksPuzzleData } from "@/lib/duel/types";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { tripeaksSounds } from "@/lib/fx/cardSounds";
@@ -101,7 +102,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={TP_WORLD_W}
       worldH={TP_WORLD_H}
       game={game}
-      endHoldMs={(state: TpState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : 0)}
+      endHoldMs={(state: TpState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 || state.ended === 3 ? finishPlaqueHoldMs("tripeaks") : 0)}
       sounds={tripeaksSounds}
       checkpoint={tpCheckpoint}
       interval={TP_CHECKPOINT_INTERVAL}
