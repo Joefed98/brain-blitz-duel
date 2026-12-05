@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -186,12 +187,12 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
                   <PlaceDisc place={r.place} label={`${ordinal(r.place)} place`} />
                 )}
                 <span className="jz-row-text">
-                  <span data-ellipsis className="jz-row-title">
+                  <FitText className="jz-row-title">
                     {title}
-                  </span>
-                  <span data-ellipsis className="jz-row-sub">
+                  </FitText>
+                  <FitText className="jz-row-sub">
                     {ukDay(r.at, now)}, {place}
-                  </span>
+                  </FitText>
                 </span>
                 <span className="jz-points">{r.points.toLocaleString("en-GB")}</span>
               </li>

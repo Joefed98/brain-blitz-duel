@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
  * The season reward notice (wave 4, session W4d; docs/seasons/README.md): after a season's end, "Season 1 is over"
@@ -61,7 +62,7 @@ export function SeasonNotice() {
       <SeasonEmblem tier={shown.tier} mark={shown.mark} size={36} />
       <span className="bd-moment-text">
         <span className="bd-moment-kicker">{lines.kicker}</span>
-        <span className="bd-moment-name">{lines.body}</span>
+        <FitText className="bd-moment-name">{lines.body}</FitText>
       </span>
     </Toast>
   );

@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 
@@ -202,7 +203,7 @@ function RailMore() {
           }}
         >
           {r.art ? <NavArt name={r.art} size={24} /> : <Icon name={r.icon ?? "more"} size={22} className="jz-rail-more-icon" />}
-          <span data-ellipsis>{r.label}</span>
+          <FitText>{r.label}</FitText>
           {count ? (
             <span className="jz-rail-count" aria-hidden="true" data-rail-count>
               {count}
