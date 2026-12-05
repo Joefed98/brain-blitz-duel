@@ -100,6 +100,8 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
     if (live) {
       if (phase === "warn") {
         feelCharge();
+        // Joe's pick for the 2.4 s build-up (Lane D moments, group 4, N185); silent until its file has decoded.
+        playCueSlot("moment.overcharge.build");
         edgeHold("gold", "build");
       } else if (phase === "on") {
         edgeHold("gold", "on");
