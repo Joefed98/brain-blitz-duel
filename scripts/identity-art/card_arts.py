@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.prism", "name-colour.neon-flux"}
+UNPUBLISHED: set[str] = {"name-colour.prism", "name-colour.neon-flux", "name-colour.sapphire"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1377,6 +1377,7 @@ NAME_BARS = {
     "name-colour.amethyst": lambda: name_bar("gem", "#8A3CFF", "#D8A8FF"),
     "name-colour.gold-leaf": lambda: name_bar("leaf", "#F2B23A"),
     "name-colour.emerald-glow": lambda: name_bar("gem", "#0FB86A", "#9DFFC8", "#C8FFE4"),
+    "name-colour.sapphire": lambda: name_bar("gem", "#1F5FE0", "#9CC8FF", "#CFE4FF"),
     "name-colour.prism": prism_bar,
     "name-colour.neon-flux": flux_bar,
 }
@@ -1460,6 +1461,9 @@ NAME_FLOOR = 0.5  # a name's letters never go dark: the bar's darkest value rais
 NAME_GEMS = {
     "name-colour.amethyst": [(0.0, "#A46CFF"), (0.4, "#B886FF"), (0.7, "#CEA6FF"), (0.9, "#ECD8FF"), (1.0, "#FFF6FF")],
     # Gold leaf: deep warm gold in the leaves turned from the light, rich gold, then the leaf's shine to a pale gold.
+    # Sapphire: a cut sapphire lit from within, a deep bright blue in the facets turned away (as deep as 4.5:1 allows
+    # under the denser dark edge), cornflower, then the table's ice-blue shine.
+    "name-colour.sapphire": [(0.0, "#3E8CFF"), (0.5, "#4290FF"), (0.8, "#5AA2FF"), (0.93, "#A8D2FF"), (1.0, "#E8F3FF")],
     # Emerald Glow: a cut emerald lit from within, deep bright green in the facets turned away, mint where they face.
     "name-colour.emerald-glow": [(0.0, "#14C068"), (0.45, "#1FD277"), (0.75, "#44E592"), (0.92, "#A2FFCC"), (1.0, "#EAFFF4")],
     "name-colour.gold-leaf": [(0.0, "#E3A73A"), (0.35, "#EFBC4E"), (0.65, "#F7CC62"), (0.88, "#FFE59E"), (1.0, "#FFF8DC")],

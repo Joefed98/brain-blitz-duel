@@ -147,6 +147,11 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     0.96 opacity twice every 3 s (opacity dims the dark edge too, so the dip is kept small), and both stop under
     Reduce Motion. Lowest 5.56:1, none under; at least 4.7:1 at the hum's dimmest (`neon-flux-ratios.md`, `neon-flux-before-after.png`, `neon-flux-slide-galaxy.mp4`). Master only
     until Joe approves it.
+  - **Sapphire** (5 Dec 2026): today flat blue letters with a stepped deep-blue 3D shadow, every one of 128 names
+    under 4.5 (lowest 2.51:1). Redrawn as a cut sapphire lit from within (the gem rod of Amethyst and Emerald Glow,
+    graded through sapphire stops, `NAME_GEMS`: #3E8CFF → #E8F3FF, most of the body held at the deepest blue 4.5:1
+    allows); Prism's denser dark edge, a deep-blue drop (1.5 units down and right, today's depth) and a blue glow.
+    Lowest 5.40:1, none under (`sapphire-ratios.md`, `sapphire-before-after.png`). Master only until Joe approves it.
 
 ## A4 carries, in addition to its plan row
 
