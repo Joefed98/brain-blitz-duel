@@ -365,7 +365,7 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(JSON.stringify(d.draftTurn(base)) === JSON.stringify({ step: 0, slot: 3, action: "ban" }), "draft: the first player bans first");
   const two = { ...base, banned: [pool[0]!, pool[1]!] as PuzzleType[], filled: [false, true] };
   check(JSON.stringify(d.draftTurn(two)) === JSON.stringify({ step: 2, slot: 3, action: "pick" }), "draft: then the first player picks");
-  const done = { ...two, picked: [pool[2]!, pool[3]!] as PuzzleType[], filled: [false, true, false, false], decider: pool[5]!, wheel: [pool[4]!, pool[5]!] as PuzzleType[] };
+  const done = { ...two, picked: [pool[2]!, pool[3]!] as PuzzleType[], filled: [false, true, false, false], left: [pool[4]!, pool[5]!] as PuzzleType[] };
   check(d.draftTurn(done) === null, "draft: no turn once four steps are taken");
   check(["Ban 1", "Ban 2", "Pick 1", "Pick 2"].every((l, i) => d.draftStepLabel(i) === l) && d.draftStepLabel(4) === "", "draft: the step row's labels");
   const hist = d.draftHistory(two);
@@ -373,7 +373,8 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(JSON.stringify(d.draftMark(done, pool[1]!)) === JSON.stringify({ action: "ban", slot: 1, filled: true }) && d.draftMark(done, pool[4]!) === null, "draft: a game's mark");
   check(d.draftLeft(done).join(",") === "fences,kakuro", "draft: the games left");
   const match = d.draftMatch(done);
-  check(match?.map((m) => `${m.label}:${m.game}:${m.by}`).join(" ") === "Game 1:pinball:3 Game 2:blockfall:1 Decider:kakuro:wheel", "draft: the match, pick, pick, decider");
+  check(match?.map((m) => `${m.label}:${m.game}:${m.by}`).join(" ") === "Game 1:pinball:3 Game 2:blockfall:1", "draft: the match's two picks, whose each is");
+  check(d.draftStateOf({ draft: done })?.left?.join(",") === "fences,kakuro", "draft: the two left read back");
   check(d.draftMatch(two) === null, "draft: no match before the close");
   check(!d.draftFillDue(d.DRAFT_TURN_MS) && d.draftFillDue(d.DRAFT_FILL_MS), "draft: a missed turn is filled only after the grace");
   const { roomScoringMode } = await import("../src/lib/duel/scoringMode");

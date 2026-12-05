@@ -44,7 +44,10 @@ export async function takeDraftStep(
   return closeDraft(client, room, done, seed, input.at);
 }
 
-/** Closes the draft: the two picks and the decider (the seed's, from the two left) become the match's three rounds. */
+/**
+ * Closes the draft: the two picks and the decider (the seed's, from the two left) become the match's three rounds; the
+ * decider is round 3's masked Mystery round, revealed by its wheel only if the match needs it.
+ */
 async function closeDraft(
   client: Db,
   room: Pick<DuelRow, "id" | "round_order">,
@@ -57,10 +60,13 @@ async function closeDraft(
   const order = (room.round_order ?? []) as unknown as string[];
   const keep = games.map((g) => order.indexOf(g));
   if (keep.some((k) => k < 0)) throw new Error("draft close: a kept game is not in the pool");
+  // The decider stays the server's until its wheel (only if game 2 leaves the match open): the phones get the two left.
+  const left = draftOpen(state);
   const { data, error } = await closeRoomDraft(client, {
     roomId: room.id,
     keep,
-    result: asJson({ decider: games[2], wheel: draftOpen(state) }),
+    result: asJson({ left }),
+    mystery: asJson({ round: 3, wheel: left, decider: true }),
     at,
   });
   if (error) throw new Error(`draft close: ${error.message}`);

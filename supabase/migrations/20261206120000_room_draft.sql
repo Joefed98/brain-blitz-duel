@@ -7,8 +7,10 @@
 -- (duels.format_state.draft: the pool, who goes first, the bans and picks so far and when the current turn began; all
 -- public, both players see every step). Each step is written once by room_draft_step (guarded on the step count, so a
 -- tap and the turn's seeded fill can't both land). After the fourth, close_room_draft keeps the two picks and the
--- decider (the wheel's game from the two left, chosen by the server) in that order and starts 'draft_reveal'; then
--- Prepare to Duel and a best of three that stops once one player has won two.
+-- decider (one of the two left, chosen by the server) in that order and starts 'draft_reveal'; then Prepare to Duel and
+-- a best of three that stops once one player has won two. The decider is the match's Mystery round
+-- (format_state.mystery, round 3): masked in round_order by room_mystery_mask until its wheel, which spins only if the
+-- match is still open after game 2, so neither phone knows it before then.
 
 -- 1. No round is released during the draft or its reveal; a room ending during them releases nothing.
 CREATE OR REPLACE FUNCTION public.release_round_puzzles()
@@ -152,12 +154,14 @@ REVOKE ALL ON FUNCTION public.room_draft_step(uuid, integer, jsonb, timestamptz)
 GRANT EXECUTE ON FUNCTION public.room_draft_step(uuid, integer, jsonb, timestamptz) TO service_role;
 
 -- 4. The draft's close, in one transaction: the round order and the held halves keep the pool's games at p_keep (the
---    two picks, then the decider) in that order, the match is three rounds, the decider joins format_state, and the
---    reveal begins. Guarded on the draft phase (false for a second close).
+--    two picks, then the decider) in that order, the match is three rounds, the draft's result (the two games left)
+--    joins format_state and the decider becomes its masked Mystery round (p_mystery), and the reveal begins. Guarded on
+--    the draft phase (false for a second close).
 CREATE OR REPLACE FUNCTION public.close_room_draft(
   p_room_id uuid,
   p_keep integer[],
   p_result jsonb,
+  p_mystery jsonb,
   p_at timestamptz
 )
 RETURNS boolean LANGUAGE plpgsql SET search_path = public AS $$
@@ -187,7 +191,8 @@ BEGIN
   UPDATE public.duels
      SET round_order = v_order,
          round_count = 3,
-         format_state = jsonb_set(format_state, '{draft}', (format_state -> 'draft') || p_result),
+         format_state = jsonb_set(format_state, '{draft}', (format_state -> 'draft') || p_result)
+                        || jsonb_build_object('mystery', p_mystery),
          phase = 'draft_reveal',
          phase_started_at = p_at,
          round_started_at = p_at
@@ -195,5 +200,5 @@ BEGIN
   RETURN true;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.close_room_draft(uuid, integer[], jsonb, timestamptz) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.close_room_draft(uuid, integer[], jsonb, timestamptz) TO service_role;
+REVOKE ALL ON FUNCTION public.close_room_draft(uuid, integer[], jsonb, jsonb, timestamptz) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.close_room_draft(uuid, integer[], jsonb, jsonb, timestamptz) TO service_role;

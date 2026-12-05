@@ -418,6 +418,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
   // ── 10. The 1v1 draft (stage 9 PR 5): ban, ban, pick, pick, the seeded fill, the close, the best of three.
   {
     const draft = await import("../src/lib/duel/roomFormats/draft");
+    const extras2 = await import("../src/lib/duel/roomFormats/extras");
     const { standings } = await import("../src/lib/duel/scoring");
     const { roomScoringMode } = await import("../src/lib/duel/scoringMode");
     const { NEXT_ROUND_AUTO_MS } = await import("../src/lib/duel/types");
@@ -481,9 +482,18 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     const s4 = dOf(d)!;
     const left = s2.pool.filter((g) => !s4.banned.includes(g) && !s4.picked.includes(g));
     check(JSON.stringify(s4.picked) === JSON.stringify([open2[2], open2[0]]), "draft: the picks in turn");
-    check(!!s4.decider && left.includes(s4.decider) && JSON.stringify(s4.wheel) === JSON.stringify(left), `draft: the decider from the two left, on a wheel of the two (${s4.decider} of ${left})`);
-    const match = [open2[2], open2[0], s4.decider].join(",");
-    check(order(d) === match && held(d) === match && heldPrivate(d) === 3, `draft: the match is pick, pick, decider, with their held halves (${order(d)})`);
+    check(JSON.stringify(s4.left) === JSON.stringify(left), `draft: the two games left, for both phones (${s4.left})`);
+    const mysteryOf = (id: string) => JSON.parse(q(`SELECT format_state::text FROM public.duels WHERE id = '${id}'`))?.mystery;
+    check(JSON.stringify(mysteryOf(d)) === JSON.stringify({ round: 3, wheel: left, decider: true }), `draft: the decider is round 3's masked Mystery round, its wheel the two left (${JSON.stringify(mysteryOf(d))})`);
+    const decider = held(d).split(",")[2]!;
+    check(left.includes(decider) && held(d) === [open2[2], open2[0], decider].join(",") && heldPrivate(d) === 3, `draft: the held halves are pick, pick, decider (${held(d)})`);
+    check(order(d) === [open2[2], open2[0], "mystery"].join(","), `draft: phones see the two picks and a masked decider (${order(d)})`);
+    const phoneOrder = await device(tok.bo).from("duels").select("round_order, format_state").eq("id", d).single();
+    const phoneFs = phoneOrder.data?.format_state as { mystery?: { game?: unknown }; draft?: Record<string, unknown> } | null;
+    check(
+      (phoneOrder.data?.round_order as string[])[2] === "mystery" && phoneFs?.mystery?.game === undefined && !("decider" in (phoneFs?.draft ?? {})),
+      "draft: no phone read says which of the two left is the decider",
+    );
     check(q(`SELECT round_count FROM public.duels WHERE id = '${d}'`) === "3", "draft: three rounds");
     check(released(d) === 0, "draft: nothing released during the reveal");
     const after = await call(duel.castDraftFn, { roomId: d, game: left[0]! }, tokOf(d, first));
@@ -514,7 +524,16 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     result(second, 2, 90);
     toResult(2);
     await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
-    check(phaseOf(d) === "in_progress:2:standings", `draft: a level game counts for nobody, so 1–0 goes to the decider (${phaseOf(d)})`);
+    check(phaseOf(d) === "in_progress:2:standings", `draft: a level game counts for nobody, so 1–0 goes on (${phaseOf(d)})`);
+    elapse(d, STANDINGS_MS + 1_000);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:3:mystery_reveal", `draft: the decider's wheel (${phaseOf(d)})`);
+    const shown = mysteryOf(d);
+    check(shown?.game === decider && shown.revealed === true && JSON.stringify(shown.wheel) === JSON.stringify(left), `draft: the wheel over the two left lands on the decider (${JSON.stringify(shown)})`);
+    check(order(d).split(",")[2] === decider, "draft: the round order shows the decider once revealed");
+    elapse(d, extras2.WHEEL_REVEAL_MS);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:3:round_title", `draft: then the decider's title (${phaseOf(d)})`);
     result(first, 3, 60);
     result(second, 3, 180);
     toResult(3);
@@ -550,6 +569,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     toResultE(2);
     await call(duel.advancePhaseFn, { roomId: e }, tok.ali);
     check(phaseOf(e) === "in_progress:2:winner_reveal", `straight: 2–0 stops the best of three after game 2 (${phaseOf(e)})`);
+    check(order(e).split(",")[2] === "mystery" && !mysteryOf(e)?.revealed, "straight: the decider is never shown");
   }
 
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);

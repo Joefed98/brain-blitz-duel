@@ -137,16 +137,18 @@ export async function roomDraftStep(
 
 /**
  * The draft's close in one transaction (close_room_draft): the pool's games at `keep` (the two picks, then the decider)
- * become the three rounds, the result joins format_state.draft and the reveal begins. False when it had already closed.
+ * become the three rounds, the result joins format_state.draft, `mystery` (the decider as round 3, masked until its
+ * wheel) joins format_state, and the reveal begins. False when it had already closed.
  */
 export async function closeRoomDraft(
   client: Db,
-  input: { roomId: string; keep: number[]; result: Json; at: string },
+  input: { roomId: string; keep: number[]; result: Json; mystery: Json; at: string },
 ): Promise<Result<boolean | null>> {
   const { data, error } = await client.rpc("close_room_draft", {
     p_room_id: input.roomId,
     p_keep: input.keep,
     p_result: input.result,
+    p_mystery: input.mystery,
     p_at: input.at,
   });
   return { data: (data as boolean | null) ?? null, error };

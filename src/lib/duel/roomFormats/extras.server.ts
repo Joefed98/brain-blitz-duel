@@ -63,7 +63,8 @@ export async function formatStepFromStandings(client: Db, roomId: string, round:
     const { seed } = await formatPrivate(client, roomId);
     const picks = readRoomSettings(room.selected_categories).settings.picks;
     const picksTypes = [...new Set(picks.flatMap((p) => pickTypes(p, picks)))];
-    const wheel = mysteryWheel(game, picksTypes, held.map((p) => String(p.type)), seed);
+    // A draft's decider spins on the two games the draft left; any other Mystery round on the game and two decoys.
+    const wheel = mystery.decider && mystery.wheel?.includes(game) ? mystery.wheel : mysteryWheel(game, picksTypes, held.map((p) => String(p.type)), seed);
     await roomFormatStep(client, {
       roomId,
       round,

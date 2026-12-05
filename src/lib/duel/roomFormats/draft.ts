@@ -10,7 +10,6 @@
  * Everything in the draft is public: both players see every ban and pick as it lands.
  */
 import type { PuzzleType } from "../types";
-import { WHEEL_HOLD_MS, WHEEL_SPIN_MS } from "./extras";
 import { DRAFT_STEPS, draftOpen, type DraftAction, type DraftState } from "./rules";
 
 export interface DraftRoomState extends DraftState {
@@ -18,9 +17,12 @@ export interface DraftRoomState extends DraftState {
   seats: [number, number];
   /** For each step taken: true when the room's seed filled a missed turn. */
   filled: boolean[];
-  /** Once closed: the decider, and the wheel's two games in wheel order. */
-  decider?: PuzzleType;
-  wheel?: PuzzleType[];
+  /**
+   * Once closed: the two games left, one of which is the decider. Which one stays the server's (round 3 is the room's
+   * masked Mystery round, `format_state.mystery` with `decider: true`) until its wheel, which spins only if the match is
+   * still open after game 2.
+   */
+  left?: PuzzleType[];
 }
 
 /** 15 s a turn. */
@@ -30,9 +32,10 @@ export const DRAFT_GRACE_MS = 500;
 /** The server fills a missed turn only after the grace has passed. */
 export const DRAFT_FILL_MS = DRAFT_TURN_MS + DRAFT_GRACE_MS + 300;
 
-/** The reveal: the bans and picks settle, then the wheel over the two left, then the match's three games. */
-export const DRAFT_LINEUP_MS = 1_400;
-export const DRAFT_REVEAL_MS = DRAFT_LINEUP_MS + WHEEL_SPIN_MS + WHEEL_HOLD_MS;
+/** The reveal: the match's lineup lands card by card (Game 1, Game 2, the decider face down), then holds. */
+export const DRAFT_CARD_STEP_MS = 420;
+export const DRAFT_REVEAL_HOLD_MS = 3_400;
+export const DRAFT_REVEAL_MS = 3 * DRAFT_CARD_STEP_MS + DRAFT_REVEAL_HOLD_MS;
 
 /** A room's draft, or null (read defensively: format_state is jsonb). */
 export function draftStateOf(formatState: unknown): DraftRoomState | null {
@@ -44,8 +47,7 @@ export function draftStateOf(formatState: unknown): DraftRoomState | null {
     picked: Array.isArray(d.picked) ? (d.picked as PuzzleType[]) : [],
     seats: [Number(d.seats[0]), Number(d.seats[1])],
     filled: Array.isArray(d.filled) ? d.filled.map(Boolean) : [],
-    ...(typeof d.decider === "string" ? { decider: d.decider as PuzzleType } : {}),
-    ...(Array.isArray(d.wheel) ? { wheel: d.wheel as PuzzleType[] } : {}),
+    ...(Array.isArray(d.left) ? { left: d.left as PuzzleType[] } : {}),
   };
 }
 
@@ -96,12 +98,11 @@ export function draftStepLabel(step: number): string {
   return `${s.action === "ban" ? "Ban" : "Pick"} ${nth}`;
 }
 
-/** The match's three games and who brought each (the reveal and the round titles): pick, pick, decider. */
-export function draftMatch(state: DraftRoomState): { game: PuzzleType; by: number | "wheel"; label: string }[] | null {
-  if (state.picked.length < 2 || !state.decider) return null;
+/** The match's two picked games and who picked each (the reveal): Game 1, then Game 2. The decider follows, unknown. */
+export function draftMatch(state: DraftRoomState): { game: PuzzleType; by: number; label: string }[] | null {
+  if (state.picked.length < 2) return null;
   return [
     { game: state.picked[0]!, by: state.seats[0], label: "Game 1" },
     { game: state.picked[1]!, by: state.seats[1], label: "Game 2" },
-    { game: state.decider, by: "wheel", label: "Decider" },
   ];
 }

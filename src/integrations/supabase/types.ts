@@ -3062,7 +3062,7 @@ export type Database = {
         Returns: boolean
       }
       close_room_draft: {
-        Args: { p_at: string; p_keep: number[]; p_result: Json; p_room_id: string }
+        Args: { p_at: string; p_keep: number[]; p_mystery: Json; p_result: Json; p_room_id: string }
         Returns: boolean
       }
       room_knockout_drop: {
