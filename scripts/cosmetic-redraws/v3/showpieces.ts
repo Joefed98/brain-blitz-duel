@@ -53,7 +53,7 @@ export interface Showpiece {
 
 /** flicker: on in a stutter, then a hum; breathe: a slow swell; beat: a heartbeat; cycle: phases cross-faded in turn;
  *  blink: a warning lamp, on briefly; steady: always on. */
-export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady";
+export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady" | "twinkle" | "glint";
 
 export const V3_SHOWPIECES: Record<string, Showpiece> = {
   "card-art.neon-circuit": { key: "nc", layers: ["cyan", "mag"], shine: true },
@@ -73,6 +73,13 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  *  - Neon City: the blade signs and billboard flicker on and hum; the sky traffic's light trails run.
  *  - Static: the snow boils (three frames cross-faded); a brighter band rolls down the tube.
  *  - Frost: the moonlight behind the frost breathes; a glint runs across the ferns.
+ * Batch 3:
+ *  - Diamond Plate: two sets of sparkle trade places ("twinkle"), a band travels across the stones, and one stone
+ *    flares now and then ("glint").
+ *  - Royal: the jewels breathe; a warm glint crosses the gold.
+ *  - Joulz Navy: a band of light turns round the dial (three phases cross-faded).
+ *  - Circuit: the live traces' current breathes and runs; the status LEDs blink.
+ *  - Top 500: the gold burst and the prism light breathe; a warm glint runs through the burst.
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
@@ -83,7 +90,7 @@ export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-city": { key: "ct", layers: ["signs", "traffic"], motion: { signs: "flicker", traffic: "steady" }, run: { layers: ["traffic"], colour: "#FFFFFF", period: 2.6, width: 70, linear: true } },
   "card-art.static": { key: "st", layers: ["a", "b", "c"], motion: "cycle", period: 0.9, run: { layers: ["a"], colour: "#E8F8FF", period: 4.5, width: 22, linear: true, axis: "y" } },
   "card-art.frost": { key: "fr", layers: ["light"], motion: { light: "breathe" }, period: 6, run: { layers: ["light"], colour: "#F4FBFF", period: 6, width: 60 } },
-  "card-art.diamond-plate": { key: "dp", layers: ["amber", "cyan"], motion: { amber: "breathe", cyan: "breathe" }, period: 5.6, run: { layers: ["amber", "cyan"], colour: "#FFFFFF", period: 5, width: 44 } },
+  "card-art.diamond-plate": { key: "dp", veil: 0.76, layers: ["a", "b", "glint"], motion: { a: "twinkle", b: "twinkle", glint: "glint" }, period: 3.2, run: { layers: ["a", "b"], colour: "#FFFFFF", period: 7, width: 54 } },
   "card-art.royal": { key: "ry", layers: ["spot", "gems"], motion: { spot: "steady", gems: "breathe" }, period: 3.6, run: { layers: ["spot"], colour: "#FFF4DC", period: 6, width: 50 } },
   "card-art.joulz-navy": { key: "jn", layers: ["a", "b", "c"], motion: "cycle", period: 10 },
   "card-art.circuit": { key: "ci", layers: ["lit", "leds"], motion: { lit: "breathe", leds: "blink" }, period: 5.2, run: { layers: ["lit"], colour: "#E8FFF4", period: 2.8, width: 50, linear: true } },
@@ -250,6 +257,14 @@ export function v3ShowpieceCss(id: string): string {
       if (motion[l] === "breathe") css.push(`@keyframes pc-sp-${k}-breathe{0%,100%{opacity:.7}50%{opacity:1}}`, `${sel(l)}{animation:pc-sp-${k}-breathe ${period}s ease-in-out ${(i * 0.9).toFixed(1)}s infinite}`);
       // A warning lamp: on for a moment, a soft fall, then dark until the next.
       if (motion[l] === "blink") css.push(`@keyframes pc-sp-${k}-blink{0%{opacity:.08}4%,12%{opacity:1}24%,100%{opacity:.08}}`, `${sel(l)}{animation:pc-sp-${k}-blink 2.2s linear infinite}`);
+      // Sparkle: the twinkling layers trade places, half a period apart, so the fire moves from facet to facet.
+      if (motion[l] === "twinkle") {
+        const tw = layers.filter((x) => motion[x] === "twinkle");
+        const j = tw.indexOf(l);
+        css.push(`@keyframes pc-sp-${k}-tw{0%,100%{opacity:1}50%{opacity:.12}}`, `${sel(l)}{animation:pc-sp-${k}-tw ${period}s ease-in-out ${(-(j * period) / tw.length).toFixed(2)}s infinite}`);
+      }
+      // One bright glint now and then: dark, a quick flare, a soft fall.
+      if (motion[l] === "glint") css.push(`@keyframes pc-sp-${k}-gl{0%,82%{opacity:0}86%{opacity:1}92%{opacity:.35}97%,100%{opacity:0}}`, `${sel(l)}{animation:pc-sp-${k}-gl 6.5s ease-out 1.4s infinite both}`);
     });
   }
   if (run) {

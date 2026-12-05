@@ -72,6 +72,12 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     lights the mask, and status LEDs blink beside the chip), Top 500 (a black-platinum sunburst round the gold laurel
     and medallion; a gold burst and cyan and violet light run out along the rays and breathe, a glint crossing them).
     Diamond Plate, Royal, Joulz Navy and Top 500 stay switched off until A4; Circuit is on.
+    Joe approved Joulz Navy, Circuit and Top 500 (5 Dec 2026) and asked for two more passes, now in: Diamond Plate is
+    marquise diamonds (refractive index 2.42, with dispersion for their fire) in black-platinum collets on a deep
+    black-platinum plate under a soft cool spotlight; two sets of tiny lamps trade places so the sparkle moves (motion
+    `twinkle`), a slow band of light travels across the stones, and one stone flares now and then (motion `glint`).
+    Royal's crown is mostly bright polished gold (the gold's own softboxes, light-linked), its red cap small and dark
+    behind the band, the jewels small bright accents.
 
 ## A4 carries, in addition to its plan row
 

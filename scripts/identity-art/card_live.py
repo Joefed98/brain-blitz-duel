@@ -971,66 +971,149 @@ def point(name, card_xyz, energy, colour, radius=0.05):
     return ob
 
 
-def lozenge_mesh(mat):
-    """One tread-plate lozenge: a long rounded bar with a flat crown, 11 x 3 card units, 1.3 high."""
-    n, L, Wd, Hh = 24, 5.5, 1.5, 1.3
+def marquise_mesh(mat, L=10.0, Wd=4.1, crown=2.0, pav=4.0, gz=4.4):
+    """One diamond cut as a marquise brilliant, in card units, its long axis along x: a pointed girdle, a crown of
+    facets up to an eight-sided table, and a pavilion down to a short keel. Built as the convex hull of its facet
+    corners, shaded flat, so every facet is a mirror of its own."""
+    import bmesh
+
     U = C.U
-    verts, faces, ring = [], [], []
-    for k in range(n):
-        t = k / n * math.tau
-        ring.append((L * math.copysign(abs(math.cos(t)) ** 0.5, math.cos(t)), Wd * math.copysign(abs(math.sin(t)) ** 0.8, math.sin(t))))
-    levels = [(0.0, 1.0), (0.55, 0.92), (0.85, 0.74), (1.0, 0.45)]
-    for z, sc in levels:
-        for x, y in ring:
-            verts.append(C.Vector((x * sc * U, -z * Hh * U, y * sc * U)))
-    for li in range(len(levels) - 1):
-        for k in range(n):
-            a, b = li * n + k, li * n + (k + 1) % n
-            faces.append((a, b, b + n, a + n))
-    top = len(levels) - 1
-    verts.append(C.Vector((0, -Hh * U, 0)))
-    c = len(verts) - 1
-    for k in range(n):
-        faces.append((top * n + k, top * n + (k + 1) % n, c))
-    me = bpy.data.meshes.new("loz")
-    me.from_pydata([tuple(v) for v in verts], [], faces)
-    me.shade_smooth()
+
+    def girdle(k, n, sc=1.0, z=0.0, off=0.0):
+        t = (k + off) / n * math.tau
+        c, s_ = math.cos(t), math.sin(t)
+        x = L * sc * math.copysign(abs(c) ** 0.85, c)
+        y = Wd * sc * math.copysign(abs(s_) ** 1.0, s_) * (1 - abs(c) ** 6 * 0.15)
+        return (x, y, z)
+
+    pts = [girdle(k, 32, 1.0, gz) for k in range(32)]
+    pts += [girdle(k, 16, 0.8, gz + crown * 0.42, 0.5) for k in range(16)]
+    pts += [girdle(k, 16, 0.5, gz + crown, 0.0) for k in range(16)]
+    pts += [girdle(k, 16, 0.6, gz - pav * 0.5, 0.5) for k in range(16)]
+    pts += [(-L * 0.3, 0.0, gz - pav), (L * 0.3, 0.0, gz - pav)]
+    bm = bmesh.new()
+    for x, y, z in pts:
+        bm.verts.new((x * U, -z * U, y * U))
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    me = bpy.data.meshes.new("marquise")
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = False
     me.materials.append(mat)
     return me
 
 
-# ================================================================================================= Diamond Plate
+def diamond(name="diamond"):
+    """Diamond: colourless, refractive index 2.42, with dispersion pushed a little past nature's so its fire reads at a
+    card's size (an Abbe number of 18 where a real stone's is 55)."""
+    m, nt, p = C.principled(name)
+    p.inputs["Base Color"].default_value = hexc("#FFFFFF")
+    p.inputs["Roughness"].default_value = 0.0
+    p.inputs["Transmission Weight"].default_value = 1.0
+    p.inputs["IOR"].default_value = 2.42
+    p.inputs["Transmission Dispersion Scale"].default_value = 1.0
+    p.inputs["Transmission Dispersion Abbe Number"].default_value = 18.0
+    return m
+
+
+DP_GLINT = (230.0, 72.0)  # the diamond that flashes now and then: right of the name, below the mini card's badges
 
 
 def diamond_plate(layer=None):
-    """Diamond Plate (Epic): black-chrome tread plate under show lights. Mirror-polished lozenges on a dark gunmetal
-    plate, an amber light raking in from the top right and a cyan one from the bottom right, so every lozenge carries
-    a warm edge and a cold one. layer None: the plate under a faint softbox; "amber" / "cyan": that light on."""
-    studio.world(0.08)
+    """Diamond Plate (Epic): the tread plate's lozenges made precious. Rows of marquise diamonds in the plate's
+    herringbone, each set in a polished platinum collet, over a deep black-platinum plate under a soft cool spotlight.
+    layer None: the plate and stones under that spotlight; "a" / "b": two sets of small bright lights that each light
+    different facets (white fire with prism flashes; the app trades them, so the sparkle moves); "glint": one stone
+    caught full by a light of its own."""
+    studio.world(0.04)
     C.camera_flat()
-    studio.area("softbox", (1.6, -16.0, 0.9), (1.6, 0.0, 0.0), 6, 7.0, "#E8ECF4", size_y=3.4)
-    m, nt, p = C.principled("tread.plate")
-    p.inputs["Base Color"].default_value = hexc("#2C3038")
+    bpy.context.scene.cycles.transmission_bounces = 12
+    bpy.context.scene.cycles.glossy_bounces = 8
+    bpy.context.scene.cycles.max_bounces = 16
+    m, nt, p = C.principled("plate.black-platinum")
+    p.inputs["Base Color"].default_value = hexc("#30333A")
     p.inputs["Metallic"].default_value = 1.0
-    p.inputs["Roughness"].default_value = 0.4
+    p.inputs["Roughness"].default_value = 0.2
     C.plate(m)
-    loz = studio.metal("steel", "polished", name="tread.loz", rough=0.16)
-    me = lozenge_mesh(loz)
-    pitch = 13.0
-    for j in range(-1, 15):
-        for i in range(-1, 25):
-            x = i * pitch + (pitch / 2 if j % 2 else 0) + 4
-            y = j * pitch * 0.62 + 3
-            ob = C.link(bpy.data.objects.new(f"loz{i}.{j}", me))
-            ob.location = P(x, y, 0)
-            ob.rotation_euler = (0, math.radians(42 if (i + j) % 2 == 0 else -42), 0)
-    if layer == "amber":
-        studio.area("rake.amber", P(W + 60, -70, 30), P(170, 40, 0), 3400, 6.0, "#FF8418", size_y=1.2)
-        point("pool.amber", (250, 14, 30), 30, "#FF9A30", 0.6)
-    if layer == "cyan":
-        studio.area("rake.cyan", P(W + 60, H + 70, 30), P(170, 72, 0), 3400, 6.0, "#14C4FF", size_y=1.2)
-        point("pool.cyan", (250, 98, 30), 30, "#38D4FF", 0.6)
-    C.rig(key=0.05, rim=0.25, fill=0.05)
+    stone = diamond()
+    plat, _n, pp = C.principled("collet.black-platinum")
+    pp.inputs["Base Color"].default_value = hexc("#6A6E78")
+    pp.inputs["Metallic"].default_value = 1.0
+    pp.inputs["Roughness"].default_value = 0.22
+    me = marquise_mesh(stone)
+    # The collet: a polished platinum rim round each stone's girdle (the lozenge's outline, kept from the tread plate).
+    rim = []
+    for k in range(41):
+        t = k / 40 * math.tau
+        c, s_ = math.cos(t), math.sin(t)
+        rim.append((10.35 * math.copysign(abs(c) ** 0.85, c), 4.35 * s_ * (1 - abs(c) ** 6 * 0.15)))
+    cu = bpy.data.curves.new("collet", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = 0.4 * C.U
+    cu.bevel_resolution = 3
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(rim) - 1)
+    for pt, (x, y) in zip(sp.points, rim):
+        pt.co = (x * C.U, -4.1 * C.U, y * C.U, 1.0)
+    sp.use_cyclic_u = True
+    cu.materials.append(plat)
+    glint = None
+    pitch = 23.0
+    for j in range(-1, 9):
+        for i in range(-1, 15):
+            x = i * pitch + (pitch / 2 if j % 2 else 0) + 6
+            y = j * pitch * 0.62 + 5
+            rot = (0, math.radians(42 if (i + j) % 2 == 0 else -42), 0)
+            is_glint = abs(x - DP_GLINT[0]) < 11.5 and abs(y - DP_GLINT[1]) < 7.1
+            ob = C.link(bpy.data.objects.new(f"stone{i}.{j}", me.copy() if is_glint else me))
+            ob.location, ob.rotation_euler = P(x, y, 0), rot
+            ob["card_x"] = x
+            if is_glint:
+                glint = ob
+            r = C.link(bpy.data.objects.new(f"collet{i}.{j}", cu))
+            r.location, r.rotation_euler = P(x, y, 0), rot
+    # Light linking keeps the plate black: the stones and their collets see their own lights, the plate only its pool.
+    gems = bpy.data.collections.new("dp.gems")
+    for ob in bpy.data.objects:
+        if ob.name.startswith(("stone", "collet")):
+            gems.objects.link(ob)
+    plate_rx = bpy.data.collections.new("dp.plate")
+    plate_rx.objects.link(bpy.data.objects["plate"])
+
+    def lamp(name, az, el, d, size, energy, rx, centre=(238.0, 56.0), colour="#FFFFFF"):
+        a, e = math.radians(az), math.radians(el)
+        cx, cy = centre
+        o = studio.area(name, P(cx + d * math.cos(e) * math.cos(a), cy - d * math.cos(e) * math.sin(a), d * math.sin(e)), P(cx, cy, 0), energy, size * C.U, colour)
+        o.light_linking.receiver_collection = rx
+        return o
+
+    # The soft cool spotlight: overhead on the card's right, its pool mirrored in the plate.
+    lamp("spot.cool", 0, 90, 220, 60, 50, plate_rx, colour="#BFD4FF")
+    # The stones' studio: big soft boxes round the right of the card, so the stones shine white with black facet lines,
+    # brightest on the right and quieter under the name.
+    for k, az in enumerate((20, 90, 160, 230, 300)):
+        lamp(f"box.{k}", az, 58, 95, 30, 60, gems, centre=(262.0, 56.0), colour="#EEF4FF")
+    sets = {"a": ((10, 50), (130, 64), (250, 58)), "b": ((70, 60), (190, 52), (310, 66))}
+    if layer in sets:
+        # Tiny bright lamps: only the facets that mirror one flash, white split into colour by the stone. They reach
+        # only the stones right of the name (never the rims), so the fire never runs behind the letters.
+        right = bpy.data.collections.new("dp.right")
+        for ob in bpy.data.objects:
+            if ob.name.startswith("stone") and ob.get("card_x", 0) > 172:
+                right.objects.link(ob)
+        for k, (az, el) in enumerate(sets[layer]):
+            lamp(f"spark.{layer}.{k}", az, el, 170, 2.5, 900, right, centre=(240.0, 56.0))
+    if layer == "glint" and glint is not None:
+        rx = bpy.data.collections.new("glint.stone")
+        rx.objects.link(glint)
+        lamp("glint.top", 0, 90, 200, 60, 6000, rx, centre=DP_GLINT)
+        for k, az in enumerate((40, 100, 160, 220, 280, 340)):
+            lamp(f"glint.{k}", az, 55, 200, 50, 8000, rx, centre=DP_GLINT)
+        # The flare: the stone's light spilling into the lens as a soft glow (the studio's glow pass), this layer only.
+        gm = diamond("diamond.glint")
+        studio._glow(gm, "#F4F8FF", 0.55)
+        glint.data.materials[0] = gm
 
 
 # ================================================================================================= Royal
@@ -1055,9 +1138,9 @@ def royal_coronet(loc, scale, lit):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
     pearl = studio.enamel("#F2E8D6", 0.18, "pearl")
     if lit:
-        sapphire = studio.emissive("#2E5BFF", 5.0, glass_colour="#2A4BFF", name="sapphire.lit", glow=0.9)
-        ruby = studio.emissive("#FF1838", 5.0, glass_colour="#E0102A", name="ruby.lit", glow=0.9)
-        emerald = studio.emissive("#18E07A", 4.0, glass_colour="#10B060", name="emerald.lit", glow=0.8)
+        sapphire = studio.emissive("#3A66FF", 7.0, glass_colour="#2A4BFF", name="sapphire.lit", glow=0.5)
+        ruby = studio.emissive("#FF2040", 7.0, glass_colour="#E0102A", name="ruby.lit", glow=0.5)
+        emerald = studio.emissive("#20F088", 6.0, glass_colour="#10B060", name="emerald.lit", glow=0.45)
     else:
         sapphire = studio.glass("#2A4BFF", 0.0, "sapphire")
         ruby = studio.glass("#E0102A", 0.0, "ruby")
@@ -1079,26 +1162,26 @@ def royal_coronet(loc, scale, lit):
         bpy.context.object.data.materials.append(pearl)
         bpy.ops.object.shade_smooth()
         b = a + math.tau / 16
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.14 * scale, location=(x + math.cos(b) * 1.04 * scale, y + math.sin(b) * 1.04 * scale, z + 0.25 * scale))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.11 * scale, location=(x + math.cos(b) * 1.04 * scale, y + math.sin(b) * 1.04 * scale, z + 0.25 * scale))
         bpy.context.object.data.materials.append((sapphire, ruby, sapphire, emerald)[k % 4])
     # The cap: deep red velvet rising inside the band, under an orb and cross on the top.
     cap, _nt, cp = C.principled("cap.velvet")
-    cp.inputs["Base Color"].default_value = hexc("#240210")
+    cp.inputs["Base Color"].default_value = hexc("#120108")
     cp.inputs["Roughness"].default_value = 0.85
     cp.inputs["Specular IOR Level"].default_value = 0.2
-    cp.inputs["Sheen Weight"].default_value = 0.45
+    cp.inputs["Sheen Weight"].default_value = 0.2
     cp.inputs["Sheen Roughness"].default_value = 0.3
     cp.inputs["Sheen Tint"].default_value = hexc("#C0203E")
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.92 * scale, location=(x, y, z + 0.35 * scale))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.8 * scale, location=(x, y, z + 0.25 * scale))
     ob = bpy.context.object
-    ob.scale = (1.0, 1.0, 0.62)
+    ob.scale = (1.0, 1.0, 0.5)
     ob.data.materials.append(cap)
     bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13 * scale, location=(x, y, z + 1.04 * scale))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.13 * scale, location=(x, y, z + 0.78 * scale))
     bpy.context.object.data.materials.append(g)
     bpy.ops.object.shade_smooth()
     for dx, dz, sx, sz in ((0, 0.2, 0.035, 0.14), (0, 0.22, 0.1, 0.035)):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + 1.04 * scale + dz * scale))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + 0.78 * scale + dz * scale))
         o = bpy.context.object
         o.scale = (sx * scale * 2, 0.035 * scale * 2, sz * scale * 2)
         o.data.materials.append(g)
@@ -1131,12 +1214,17 @@ def royal(layer=None):
     for ob in set(bpy.data.objects) - before:
         if ob.active_material and ob.active_material.name.startswith("gold"):
             crown.objects.link(ob)
+    # The gold's own softboxes, which only the crown sees: a wide low strip just over the camera's line (the points
+    # mirror about 9° above the crown) and a high one for the band's top edge.
+    for nm, loc, e, sx, sy in (("crown.low", (0.6, -14.0, 2.6), 2600, 12.0, 3.0), ("crown.high", (1.2, -6.0, 9.0), 1400, 8.0, 4.0)):
+        sb = studio.area(nm, loc, (1.85, -0.6, 0.5), e, sx, "#FFF2DC", size_y=sy)
+        sb.visible_camera = False
+        sb.light_linking.receiver_collection = crown
     if layer == "spot":
         studio.area("spot", (2.2, -4.0, 6.0), (1.85, -0.6, 0.4), 1400, 0.7, "#FFE2BC")
         studio.area("pool", (1.0, -2.0, 4.0), (1.2, 0.4, 0.0), 220, 2.0, "#FFC080")
-        # The gold's own softbox, behind and above the camera: the crown alone sees it.
-        # The spikes mirror what lies a little above the camera's line (about 9° over the crown): a wide, low strip.
-        sb = studio.area("crown.softbox", (1.0, -14.0, 2.6), (1.85, -0.6, 0.5), 3000, 12.0, "#FFF0D8", size_y=3.0)
+        # The spotlight's own catch in the gold: a warm strip that the crown alone sees.
+        sb = studio.area("crown.warm", (2.6, -12.0, 4.0), (1.85, -0.6, 0.5), 2400, 6.0, "#FFD898", size_y=2.0)
         sb.visible_camera = False
         sb.light_linking.receiver_collection = crown
     if layer == "gems":
@@ -1388,6 +1476,532 @@ def top_500(layer=None):
             o.rotation_euler.rotate_axis("Z", ang)
             o.light_linking.receiver_collection = plate_rx
 
+# ================================================================================================= batch 4 helpers
+
+
+def heightfield(name, xs, ys, Z, mat, smooth=True):
+    """A mesh over world x, y with heights Z (rows of ys, columns of xs)."""
+    X, Y = np.meshgrid(xs, ys)
+    verts = [C.Vector((float(x), float(y), float(z))) for x, y, z in zip(X.ravel(), Y.ravel(), Z.ravel())]
+    nx = len(xs)
+    faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ys) - 1) for i in range(nx - 1)]
+    return C.mesh(name, verts, faces, mat, smooth=smooth)
+
+
+def ramp_node(nt, stops):
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    el = r.color_ramp.elements
+    el[0].position, el[0].color = stops[0][0], hexc(stops[0][1])
+    el[1].position, el[1].color = stops[-1][0], hexc(stops[-1][1])
+    for pos, col in stops[1:-1]:
+        e = el.new(pos)
+        e.color = hexc(col)
+    return r
+
+
+def math_node(nt, op, a=None, b=None):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def object_sep(nt, coord="Object"):
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs[coord], sep.inputs[0])
+    return tc, sep
+
+
+def world_sep(nt):
+    """World position (a scaled plane's own coordinates run only -0.5..0.5)."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    return geo.outputs["Position"], sep
+
+
+def screen_fade(nt, lo=0.42, hi=0.72):
+    """0 on the card's left (the name's side) rising to 1 on its right, by where a point lands on screen."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Window"], sep.inputs[0])
+    mr = C.node(nt, "ShaderNodeMapRange", **{"From Min": lo, "From Max": hi})
+    mr.interpolation_type = "SMOOTHSTEP"
+    nt.links.new(sep.outputs["X"], mr.inputs["Value"])
+    return mr.outputs["Result"]
+
+
+def lights_unseen():
+    """A scene's lamps light it but are never seen by the camera (an area light is, by default)."""
+    for ob in bpy.data.objects:
+        if ob.type == "LIGHT":
+            ob.visible_camera = False
+
+
+def spot(name, loc, target, energy, colour, size_deg=14.0, blend=0.5, radius=0.1):
+    ld = bpy.data.lights.new(name, "SPOT")
+    ld.energy = energy
+    ld.spot_size = math.radians(size_deg)
+    ld.spot_blend = blend
+    ld.shadow_soft_size = radius
+    ld.color = hexc(colour)[:3]
+    ob = bpy.data.objects.new(name, ld)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = loc
+    studio._aim(ob, target)
+    return ob
+
+
+def mesh_at(name, base_mesh, loc, mat=None, rot=(0, 0, 0), scale=None):
+    ob = C.link(bpy.data.objects.new(name, base_mesh))
+    ob.location, ob.rotation_euler = loc, rot
+    if scale:
+        ob.scale = scale
+    if mat is not None:
+        ob.material_slots[0].link = "OBJECT"
+        ob.material_slots[0].material = mat
+    return ob
+
+
+# ================================================================================================= Bolt Stripes
+
+BS_GROUPS = [-70.0, 0.0, 70.0, 140.0, 210.0, 280.0]
+
+
+def bolt_stripes(layer=None):
+    """Bolt Stripes (everyday): deep navy piano lacquer inlaid with diagonal stripes of polished gold, three to a band,
+    an electric-blue neon line set between the band's last two, and a big gold Joulz bolt inlaid on the right.
+    layer None: the lacquer and the gold under a soft box; "gold": the gold's own softbox up (the inlay blazes);
+    "charge": the neon lines lit, with their light on the lacquer (right of the name only)."""
+    studio.world(0.05)
+    C.camera_flat()
+    lac = studio.enamel("#0C1A4E", 0.03, "lacquer.navy")
+    rx = S._receivers(C.plate(lac))
+    g = studio.gold("polished")
+    gold_from = set(bpy.data.objects)
+    on = layer == "charge"
+    neon = studio.emissive("#2EC8FF", 5.0, glass_colour="#BEEFFF", name="neon.blue", glow=1.4) if on else studio.emissive("#2EC8FF", 0.15, glass_colour="#123048", name="neon.blue.off")
+    slope = 0.6  # x run per unit of y
+    for gi, x0 in enumerate(BS_GROUPS):
+        for k, dx in enumerate((0.0, 5.0, 10.0)):
+            a, b = (x0 + dx, -12.0), (x0 + dx + slope * 136, 124.0)
+            C.tube([(a[0], a[1], 0.5), (b[0], b[1], 0.5)], 1.0 if k == 0 else 0.6, g, "stripe")
+        if x0 + 10 > 170:
+            a, b = (x0 + 13.5, -12.0), (x0 + 13.5 + slope * 136, 124.0)
+            C.tube([(a[0], a[1], 0.45), (b[0], b[1], 0.45)], 0.55, neon, "neon")
+            if on:
+                cx, cy = (a[0] + b[0]) / 2, 56.0
+                L = math.hypot(b[0] - a[0], b[1] - a[1])
+                o = studio.area("spill.blue", P(cx, cy, 6), P(cx, cy, 0), 0.35 * L, L * C.U, "#2EC8FF", size_y=3 * C.U)
+                o.rotation_euler.rotate_axis("Z", -math.atan2(b[1] - a[1], b[0] - a[0]))
+                o.visible_glossy = False
+                o.light_linking.receiver_collection = rx
+    C.bolt((250, 56), 0.95, g, depth=3.0)
+    gold = set(bpy.data.objects) - gold_from
+    gold = {o for o in gold if not o.name.startswith("neon")}
+    S.metal_softbox(gold, strength=3.4 if layer == "gold" else 1.2)
+    C.rig(key=0.3, rim=0.5, fill=0.2)
+
+
+# ================================================================================================= Grid
+
+
+def grid(layer=None):
+    """Grid (everyday): a floor of black glass tiles running to the horizon, their seams a neon grid that glows magenta
+    through violet to cyan across the card, brightest on the right; a cool spotlight pool on the glass. layer None: the
+    tiles under the spot, the seams dark; "seams": the grid lit."""
+    w = C.sky_world([(-5.0, "#020208"), (0.0, "#3A1460"), (1.2, "#1A0A36"), (4.0, "#08061A"), (12.0, "#020208")])
+    C.scene_cam(lens=60.0, height=4.0, tilt=-1.0)
+    m, nt, p = C.principled("tiles")
+    p.inputs["Base Color"].default_value = hexc("#05060C")
+    p.inputs["Roughness"].default_value = 0.06
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.02
+    pos, sep = world_sep(nt)
+    size = 1.6
+    edges = []
+    for ax in ("X", "Y"):
+        fr = math_node(nt, "FRACT", math_node(nt, "DIVIDE", sep.outputs[ax], size))
+        d = math_node(nt, "MINIMUM", fr, math_node(nt, "SUBTRACT", 1.0, fr))
+        edges.append(d)
+    dmin = math_node(nt, "MINIMUM", *edges)
+    seam = math_node(nt, "LESS_THAN", dmin, 0.035)
+    C.bump_from(nt, p, math_node(nt, "SUBTRACT", 1.0, seam), 0.4, 0.02)
+    if layer == "seams":
+        # Across the card: magenta on the left (dimmed under the name), violet, then cyan on the right.
+        xr = C.node(nt, "ShaderNodeMapRange", **{"From Min": -14.0, "From Max": 14.0})
+        nt.links.new(sep.outputs["X"], xr.inputs["Value"])
+        rp = ramp_node(nt, [(0.0, "#200418"), (0.3, "#6A1060"), (0.55, "#A030FF"), (0.8, "#2ED8FF"), (1.0, "#7AF4FF")])
+        nt.links.new(xr.outputs["Result"], rp.inputs[0])
+        fade = C.node(nt, "ShaderNodeMapRange", **{"From Min": 70.0, "From Max": 0.0, "To Min": 0.0, "To Max": 1.0})
+        nt.links.new(sep.outputs["Y"], fade.inputs["Value"])
+        side = math_node(nt, "ADD", 0.025, math_node(nt, "MULTIPLY", 0.975, math_node(nt, "POWER", screen_fade(nt, 0.4, 0.8), 1.5)))
+        k = math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", seam, side), math_node(nt, "MULTIPLY", fade.outputs["Result"], 9.0))
+        nt.links.new(rp.outputs[0], p.inputs["Emission Color"])
+        nt.links.new(k, p.inputs["Emission Strength"])
+        studio._glow(m, "#8A40FF", 0.25)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.0, 30.0, -1.0))
+    ob = bpy.context.object
+    ob.scale = (140.0, 90.0, 1.0)
+    ob.data.materials.append(m)
+    studio.area("spot.cool", (4.0, 2.0, 9.0), (4.0, 4.0, -1.0), 500, 3.0, "#C8D8FF")
+    lights_unseen()
+
+
+# ================================================================================================= Waves
+
+
+def waves(layer=None):
+    """Waves (everyday): deep indigo satin rolling in long waves to the far edge. A strip of teal light grazes the
+    crests from behind, in three phases further along each time ("a", "b", "c"; the app cross-fades them, so the light
+    rolls along the waves); a faint magenta rim from the left holds the shapes in the dark."""
+    studio.world(0.04)
+    C.scene_cam(lens=70.0, height=5.0, tilt=-0.6)
+    m, nt, p = C.principled("satin.waves")
+    p.inputs["Base Color"].default_value = hexc("#141A6E")
+    p.inputs["Roughness"].default_value = 0.3
+    p.inputs["Specular IOR Level"].default_value = 0.7
+    p.inputs["Sheen Weight"].default_value = 0.6
+    p.inputs["Sheen Roughness"].default_value = 0.35
+    p.inputs["Sheen Tint"].default_value = hexc("#4A7CFF")
+    p.inputs["Anisotropic"].default_value = 0.4
+    xs = np.linspace(-16, 16, 260)
+    ys = np.linspace(-14, 30, 200)
+    X, Y = np.meshgrid(xs, ys)
+    Z = 0.55 * np.sin(0.55 * X + 0.42 * Y + 0.4 * np.sin(0.2 * Y)) + 0.22 * np.sin(1.3 * X - 0.3 * Y) + 0.12 * C.fbm(X * 0.4, Y * 0.4, 3) - 1.0
+    heightfield("waves", xs, ys, Z, m)
+    studio.area("rim.mag", (-6.0, 40.0, 1.0), (-2.0, 4.0, -1.0), 900, 10.0, "#B03AFF", size_y=0.6)
+    studio.area("front", (2.0, -20.0, 10.0), (2.0, 4.0, -1.0), 1400, 14.0, "#3A50C0")
+    if layer in ("a", "b", "c"):
+        x = {"a": 2.0, "b": 6.0, "c": 10.0}[layer]
+        studio.area(f"crest.{layer}", (x, 26.0, 1.5), (x - 1.0, 0.0, -1.0), 1000, 12.0, "#1ED0FF", size_y=0.8)
+        studio.area(f"crest.hi.{layer}", (x + 2.0, 18.0, 4.0), (x, 2.0, -1.0), 140, 3.0, "#BFF4FF")
+    lights_unseen()
+
+
+# ================================================================================================= Hexes
+
+
+def hexes(layer=None):
+    """Hexes (everyday): a honeycomb of domed amber-glass cells set in polished black metal, lit from within towards
+    the card's right. layer None: the cells dark glass under a softbox; "cells": the cells' light, warm amber rising
+    to gold (stronger to the right, none under the name); "hot": a few cells white-hot."""
+    studio.world(0.05)
+    C.camera_flat()
+    frame_m = studio.metal("steel", "polished", name="black.metal", rough=0.18)
+    frame_m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hexc("#2A2C32")
+    C.plate(frame_m)
+    r = 7.6
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r * C.U, depth=1.8 * C.U, location=(0, 0, 0), rotation=(math.pi / 2, 0, math.pi / 6))
+    cell = bpy.context.object
+    bpy.ops.object.transform_apply(rotation=True)
+    me = cell.data
+    bpy.data.objects.remove(cell)
+    me.materials.append(studio.glass("#3A2206", 0.12, "amber.dark"))
+    tiers = [0.0, 0.6, 1.4, 2.6, 4.2, 6.0]
+    mats = {}
+    hot_cells = {(13, 3), (16, 5), (15, 2), (18, 6), (17, 1)}
+    dx, dy = 2 * r * math.cos(math.pi / 6) + 1.4, 1.5 * r + 1.2
+    for j in range(-1, 9):
+        for i in range(-1, 20):
+            x = i * dx + (dx / 2 if j % 2 else 0)
+            y = j * dy
+            t = min(1.0, max(0.0, (x - 150) / 140))
+            hot = (i, j) in hot_cells
+            mat = None
+            if layer == "cells" and t > 0 and not hot:
+                lv = tiers[min(5, int(t * 5.99))]
+                col = "#FF9A1E" if t < 0.6 else "#FFC040"
+                key = (lv, col)
+                if key not in mats:
+                    mats[key] = studio.emissive(col, lv, glass_colour="#6A3A08", name=f"cell.{lv}.{col}", glow=0.35 if lv > 2 else 0.0)
+                mat = mats[key]
+            if layer == "hot" and hot:
+                mat = studio.emissive("#FFE9B0", 14.0, glass_colour="#FFD27A", name="cell.hot", glow=1.2)
+            ob = mesh_at(f"cell{i}.{j}", me, P(x, y, 1.0), mat)
+            bv = ob.modifiers.new("b", "BEVEL")
+            bv.width = 0.8 * C.U
+            bv.segments = 3
+    S.metal_softbox({o for o in bpy.data.objects if o.name.startswith("cell")}, strength=1.4)
+    C.rig(key=0.25, rim=0.4, fill=0.15)
+
+
+# ================================================================================================= Dots
+
+DOT_PHASES = {"a": 0.0, "b": 1 / 3, "c": 2 / 3}
+
+
+def dots(layer=None):
+    """Dots (everyday): an LED dot-matrix panel, glass domes in a black anodised face. A wave of light runs across the
+    right of the card, magenta at the top through violet to cyan below; each of "a", "b", "c" is the wave a third of a
+    wavelength further on (the app cross-fades them, so the wave travels). layer None: every LED dark glass."""
+    studio.world(0.05)
+    C.camera_flat()
+    face = studio.metal("steel", "matte", name="anodised.black", rough=0.45)
+    face.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hexc("#16171C")
+    C.plate(face)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.9 * C.U, location=(0, 0, 0))
+    led = bpy.context.object
+    me = led.data
+    bpy.data.objects.remove(led)
+    me.materials.append(studio.glass("#202030", 0.1, "led.off"))
+    for poly in me.polygons:
+        poly.use_smooth = True
+    mats = {}
+    hues = ["#FF2EC4", "#C83AFF", "#7A50FF", "#3AA0FF", "#2EE8FF"]
+    pitch = 5.6
+    ph = DOT_PHASES.get(layer)
+    for j in range(0, 21):
+        for i in range(0, 55):
+            x, y = 2.8 + i * pitch, 0.4 + j * pitch
+            mat = None
+            if ph is not None:
+                t = min(1.0, max(0.0, (x - 168) / 110))
+                b = 0.5 + 0.5 * math.sin(math.tau * (x / 62.0 - ph) + y / 30.0)
+                lv = int(round(t * b ** 1.6 * 6))
+                if lv > 0:
+                    hue = hues[min(4, int(y / 112 * 5))]
+                    key = (lv, hue)
+                    if key not in mats:
+                        mats[key] = studio.emissive(hue, 1.2 * lv, glass_colour=hue, name=f"led.{lv}.{hue}", glow=0.12 * lv)
+                    mat = mats[key]
+            mesh_at(f"led{i}.{j}", me, P(x, y, 0.2), mat, scale=(1.0, 0.6, 1.0))
+    S.metal_softbox({o for o in bpy.data.objects if o.name.startswith("led")}, strength=1.0)
+    C.rig(key=0.2, rim=0.3, fill=0.1)
+
+
+# ================================================================================================= Sunburst
+
+
+def sunburst(layer=None):
+    """Sunburst (Epic): above a sea of clouds at sunset, the sky deep violet overhead through magenta to gold at the
+    horizon, the sun on the horizon right of the name. layer None: the clouds under the sky's light; "sun": the sun
+    and its low gold light raking the cloud tops (it breathes, and a glint runs across the tops)."""
+    w = C.sky_world([(-6.0, "#3A1446"), (0.0, "#FF8A3A"), (1.2, "#FF5A6A"), (3.0, "#C0307A"), (6.5, "#5A1A7A"), (14.0, "#120A30")])
+    C.scene_cam(lens=120.0, height=2.6, tilt=1.9)
+    m, nt, p = C.principled("cloud")
+    p.inputs["Base Color"].default_value = hexc("#F4E6F0")
+    p.inputs["Roughness"].default_value = 0.95
+    p.inputs["Subsurface Weight"].default_value = 0.4
+    p.inputs["Subsurface Radius"].default_value = (0.4, 0.3, 0.3)
+    xs = np.linspace(-40, 40, 320)
+    ys = np.linspace(-34, 220, 280)
+    X, Y = np.meshgrid(xs, ys)
+    Z = 1.6 * np.abs(C.fbm(X * 0.1, Y * 0.13, 7)) + 0.6 * np.abs(C.fbm(X * 0.35, Y * 0.45, 8)) + 0.2 * C.fbm(X * 1.2, Y * 1.4, 9) - 0.8
+    heightfield("clouds", xs, ys, Z, m)
+    d = 900.0
+    sx, sz = d * math.tan(math.radians(4.6)), 2.6 + d * math.tan(math.radians(0.3))
+    lit = layer == "sun"
+    sun = studio.pure_light("#FFA838", 3.0 if lit else 0.9, name="sun", glow=2.2 if lit else 0.4)
+    C.disc((sx, d, sz), d * math.tan(math.radians(0.75)), sun)
+    if lit:
+        # The sun's light, low over the clouds from behind them: the tops lit gold, the backs in shadow.
+        studio.area("sun.light", (sx * 0.12, d * 0.12, 3.2), (2.0, 20.0, -0.8), 2.4e5, 12.0, "#FF9A38")
+    # The sky's own light on the clouds: rose from above, violet from the front.
+    studio.area("sky.top", (0.0, 30.0, 60.0), (0.0, 30.0, -1.0), 6000, 80.0, "#FF7AA0")
+    studio.area("sky.front", (0.0, -30.0, 20.0), (0.0, 40.0, -1.0), 2500, 40.0, "#7A48C8")
+    lights_unseen()
+
+
+# ================================================================================================= Crimson
+
+
+def crimson(layer=None):
+    """Crimson (Epic): a theatre's crimson velvet curtain in deep folds, its gold fringe along the hem and a gold rope
+    tieback on the right, over a black stage. layer None: the curtain in the house's dim glow; "spot": a warm follow
+    spot on the curtain right of the name; "foot": the footlights along the stage's edge, warm from below."""
+    studio.world(0.04)
+    C.scene_cam(lens=90.0, height=0.2, tilt=0.1)
+    m, nt, p = C.principled("velvet.crimson")
+    p.inputs["Base Color"].default_value = hexc("#8A0818")
+    p.inputs["Roughness"].default_value = 0.8
+    p.inputs["Specular IOR Level"].default_value = 0.25
+    p.inputs["Sheen Weight"].default_value = 1.0
+    p.inputs["Sheen Roughness"].default_value = 0.3
+    p.inputs["Sheen Tint"].default_value = hexc("#FF3A50")
+    xs = np.linspace(-8, 8, 400)
+    zs = np.linspace(-2.0, 4.0, 60)
+    verts, faces = [], []
+    for z in zs:
+        for x in xs:
+            gather = 1.0 + 0.6 * max(0.0, (x - 2.6)) / 5.4 * max(0.0, (1.2 - z)) / 3.2  # gathered towards the tieback
+            yy = 0.22 * math.sin(x * 4.2 * gather) + 0.08 * math.sin(x * 9.0 + 1.3)
+            verts.append(C.Vector((float(x), 1.0 + yy, float(z))))
+    nx = len(xs)
+    faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(zs) - 1) for i in range(nx - 1)]
+    C.mesh("curtain", verts, faces, m, smooth=True)
+    g = studio.gold("polished", rough=0.22)
+    # The fringe: a gold braid along the hem and short tassels hanging from it.
+    hem = -1.02
+    C._line([(x, 0.75, hem) for x in np.linspace(-8, 8, 80)], 0.035, g)
+    for x in np.arange(-8, 8, 0.09):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.012, depth=0.22, location=(float(x), 0.74, hem - 0.12))
+        bpy.context.object.data.materials.append(g)
+    # The tieback: a gold rope swag across the gathered folds on the right, and its tassel.
+    rope = [(2.6 + 2.6 * t, 0.62 - 0.1 * math.sin(math.pi * t), 0.3 - 0.45 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 40)]
+    C._line(rope, 0.06, g)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.16, radius2=0.03, depth=0.5, location=(3.9, 0.55, -0.45))
+    bpy.context.object.data.materials.append(g)
+    stage = water("#050304", 0.12)
+    C.ground(stage, z_world=-1.25, depth=40)
+    if layer == "spot":
+        spot("follow", (3.4, -14.0, 7.0), (2.8, 1.0, 0.9), 40000, "#FFE2B8", size_deg=13.0, blend=0.45)
+    if layer == "foot":
+        # The footlights sit in their trough below the stage's lip: only their warm light shows, up the curtain.
+        for x in np.arange(-1.0, 8.0, 0.9):
+            o = point(f"foot.{x:.1f}", (0, 0, 0), 0, "#FFB050")
+            o.location = (float(x), -0.1, -1.2)
+            o.visible_glossy = False  # never mirrored in the stage: the trough hides the lamps
+            o.data.energy = 24.0
+            o.data.shadow_soft_size = 0.1
+    studio.area("house", (0.0, -20.0, 3.0), (0.0, 1.0, 1.0), 2600, 10.0, "#9A2838")
+    lights_unseen()
+
+
+# ================================================================================================= Emerald
+
+
+def emerald(layer=None):
+    """Emerald (Epic): a cluster of emerald crystals on black basalt in a dark cave. layer None: the crystals and rock
+    under a faint cold fill; "glow": a green light inside the cluster that lights the crystals from within and spills
+    on the rock; "rim": a cool rim light behind, edging every crystal (a glint runs along it)."""
+    studio.world(0.03)
+    C.scene_cam(lens=110.0, height=1.0, tilt=-0.1)
+    rock_m, nt, p = C.principled("basalt")
+    p.inputs["Base Color"].default_value = hexc("#0C0E10")
+    p.inputs["Roughness"].default_value = 0.55
+    xs = np.linspace(-6, 6, 220)
+    ys = np.linspace(-30, 12, 260)
+    X, Y = np.meshgrid(xs, ys)
+    Z = 0.35 * C.fbm(X * 0.9, Y * 0.9, 11) + 0.12 * C.fbm(X * 3.0, Y * 3.0, 12) - 1.0
+    heightfield("rock", xs, ys, Z, rock_m, smooth=False)
+    em, nt2, q = C.principled("emerald")
+    q.inputs["Base Color"].default_value = hexc("#18D070")
+    q.inputs["Roughness"].default_value = 0.06
+    q.inputs["Transmission Weight"].default_value = 1.0
+    q.inputs["IOR"].default_value = 1.58
+    rng = np.random.default_rng(14)
+    crystals = []
+    if layer == "glow":
+        q.inputs["Emission Color"].default_value = hexc("#08C048")
+        q.inputs["Emission Strength"].default_value = 0.45
+        studio._glow(em, "#10C050", 0.3)
+    for k in range(13):
+        h = float(rng.uniform(1.2, 3.0)) * (1.0 if k < 7 else 0.55)
+        r = float(rng.uniform(0.28, 0.45)) * (1.0 if k < 7 else 0.7)
+        x = 2.5 + float(rng.normal(0, 0.55 if k < 7 else 1.1))
+        y = 1.0 + float(rng.normal(0, 0.35))
+        tilt = (float(rng.normal(0, 0.28)), float(rng.normal(0, 0.28)))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r, depth=h, location=(0, 0, h / 2))
+        body = bpy.context.object
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0.0, depth=r * 1.6, location=(0, 0, h + r * 0.8))
+        tip = bpy.context.object
+        for o in (body, tip):
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.join()
+        body.location = (x, y, -1.0 - 0.1)
+        body.rotation_euler = (tilt[0], tilt[1], float(rng.uniform(0, 1)))
+        body.data.materials.append(em)
+        crystals.append(body)
+
+        bpy.ops.object.select_all(action="DESELECT")
+    if layer == "glow":
+        # The crystals' light on the rock round them.
+        for k, (dx, dy) in enumerate(((-0.8, 0.2), (0.6, -0.3), (0.0, 0.8))):
+            o = point(f"spill.{k}", (0, 0, 0), 0, "#30FF90")
+            o.location = (2.5 + dx, 1.0 + dy, -0.6)
+            o.data.energy = 90.0
+            o.data.shadow_soft_size = 0.4
+    if layer == "rim":
+        studio.area("rim", (5.0, 9.0, 2.4), (2.5, 1.0, 0.2), 700, 2.0, "#9AFFE0", size_y=5.0)
+    # The stones' facets: a soft box that only they see.
+    gem_rx = bpy.data.collections.new("emerald.stones")
+    for c in crystals:
+        gem_rx.objects.link(c)
+    sb = studio.area("stones.box", (0.0, -18.0, 6.0), (2.5, 1.0, 0.2), 5000, 6.0, "#DFFFF0", size_y=3.0)
+    sb.light_linking.receiver_collection = gem_rx
+    studio.area("fill", (-6.0, -12.0, 3.0), (1.0, 1.0, -0.6), 220, 6.0, "#3A6A6A")
+    lights_unseen()
+
+
+# ================================================================================================= Lava
+
+
+def lava(layer=None):
+    """Lava (Epic): a field of black crust broken into plates, molten rock glowing in every crack and a molten channel
+    winding through the right of the field towards the viewer. layer None: the crust in its own dull red glow; "heat":
+    the cracks at full heat; "flow": the channel's bright molten rock (the app runs a pulse down it)."""
+    studio.world(0.02)
+    C.scene_cam(lens=70.0, height=4.0, tilt=-1.0)
+    m, nt, p = C.principled("crust")
+    p.inputs["Base Color"].default_value = hexc("#0E0C0C")
+    p.inputs["Roughness"].default_value = 0.8
+    pos, sep = world_sep(nt)
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = 0.32
+    warp = C.node(nt, "ShaderNodeTexNoise", Scale=0.35, Detail=3.0)
+    nt.links.new(pos, warp.inputs["Vector"])
+    wv = nt.nodes.new("ShaderNodeVectorMath")
+    wv.operation = "MULTIPLY_ADD"
+    nt.links.new(warp.outputs["Color"], wv.inputs[0])
+    wv.inputs[1].default_value = (2.2, 2.2, 0.0)
+    nt.links.new(pos, wv.inputs[2])
+    nt.links.new(wv.outputs[0], vo.inputs["Vector"])
+    wobble = C.node(nt, "ShaderNodeTexNoise", Scale=3.0, Detail=4.0)
+    nt.links.new(pos, wobble.inputs["Vector"])
+    edge = math_node(nt, "ADD", vo.outputs["Distance"], math_node(nt, "MULTIPLY", wobble.outputs["Fac"], 0.05))
+    crack = C.node(nt, "ShaderNodeMapRange", **{"From Min": 0.09, "From Max": 0.0})
+    nt.links.new(edge, crack.inputs["Value"])
+    C.bump_from(nt, p, edge, 0.6, 0.1)
+    heat = layer == "heat"
+    xr = C.node(nt, "ShaderNodeMapRange", **{"From Min": -6.0, "From Max": 14.0, "To Min": 0.15, "To Max": 1.0})
+    nt.links.new(sep.outputs["X"], xr.inputs["Value"])
+    far = C.node(nt, "ShaderNodeMapRange", **{"From Min": 60.0, "From Max": 8.0, "To Min": 0.15, "To Max": 1.0})
+    nt.links.new(sep.outputs["Y"], far.inputs["Value"])
+    side = math_node(nt, "ADD", 0.06, math_node(nt, "MULTIPLY", 0.94, screen_fade(nt, 0.38, 0.75)))
+    k = math_node(nt, "MULTIPLY", math_node(nt, "POWER", crack.outputs["Result"], 2.2), math_node(nt, "MULTIPLY", math_node(nt, "MULTIPLY", side, far.outputs["Result"]), 9.0 if heat else 0.35))
+    rp = ramp_node(nt, [(0.0, "#6A0800"), (0.5, "#FF3A08"), (1.0, "#FFB030")])
+    nt.links.new(crack.outputs["Result"], rp.inputs[0])
+    nt.links.new(rp.outputs[0], p.inputs["Emission Color"])
+    nt.links.new(k, p.inputs["Emission Strength"])
+    if heat:
+        studio._glow(m, "#FF5A10", 0.25)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.0, 40.0, -1.0))
+    ob = bpy.context.object
+    ob.scale = (140.0, 110.0, 1.0)
+    ob.data.materials.append(m)
+    # The channel: a winding ribbon of molten rock from the far right towards the viewer.
+    on = layer == "flow"
+    molten = studio.emissive("#FF4200", 1.6, glass_colour="#C82A00", name="molten", glow=1.0) if on else studio.emissive("#FF4A10", 0.3, glass_colour="#3A0A04", name="molten.dull")
+    pts = [(9.0 - 4.0 * t + 1.4 * math.sin(t * 5.0), 70.0 - 66.0 * t, -0.98) for t in np.linspace(0, 1, 120)]
+    verts, faces = [], []
+    for i, (x, y, z) in enumerate(pts):
+        wdt = 0.12 + 0.3 * (1 - pts[i][1] / 70.0)
+        verts += [C.Vector((x - wdt, y, z)), C.Vector((x + wdt, y, z))]
+        if i:
+            a = 2 * (i - 1)
+            faces.append((a, a + 1, a + 3, a + 2))
+    C.mesh("channel", verts, faces, molten)
+    if on:
+        for t in np.linspace(0.1, 0.95, 8):
+            x, y, z = pts[int(t * 119)]
+            o = point(f"channel.{t:.2f}", (0, 0, 0), 0, "#FF6A18")
+            o.location = (x, y, -0.2)
+            o.visible_glossy = False
+            o.data.energy = 16.0 * (1.2 - t) + 6
+            o.data.shadow_soft_size = 0.5
+    lights_unseen()
+
+
 LIVE_ARTS = {
     "card-art.neon-wave": (neon_wave, ["cyan", "vio", "mag"]),
     "card-art.neon-pulse": (neon_pulse, ["beat"]),
@@ -1397,9 +2011,18 @@ LIVE_ARTS = {
     "card-art.neon-city": (neon_city, ["signs", "traffic"]),
     "card-art.static": (static, ["a", "b", "c"]),
     "card-art.frost": (frost, ["light"]),
-    "card-art.diamond-plate": (diamond_plate, ["amber", "cyan"]),
+    "card-art.diamond-plate": (diamond_plate, ["a", "b", "glint"]),
     "card-art.royal": (royal, ["spot", "gems"]),
     "card-art.joulz-navy": (joulz_navy, ["a", "b", "c"]),
     "card-art.circuit": (circuit, ["lit", "leds"]),
     "card-art.tier.top-500": (top_500, ["burst", "prism"]),
+    "card-art.bolt-stripes": (bolt_stripes, ["gold", "charge"]),
+    "card-art.grid": (grid, ["seams"]),
+    "card-art.waves": (waves, ["a", "b", "c"]),
+    "card-art.hexes": (hexes, ["cells", "hot"]),
+    "card-art.dots": (dots, ["a", "b", "c"]),
+    "card-art.sunburst": (sunburst, ["sun"]),
+    "card-art.crimson": (crimson, ["spot", "foot"]),
+    "card-art.emerald": (emerald, ["glow", "rim"]),
+    "card-art.lava": (lava, ["heat", "flow"]),
 }
