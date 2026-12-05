@@ -79,6 +79,7 @@ const WHAT: Record<string, string> = {
   "name-colour.electric-orange": "Keeps its idea: the pixel face (Silkscreen) filled with rendered anodised orange, a dark edge, a soft glow.",
   "name-colour.amethyst": "Redrawn brighter (Joe, 5 Dec 2026): a cut amethyst rod graded through the stone's own stops, a close dark edge and a violet glow; at least 4.86:1 on every card art.",
   "name-colour.gold-leaf": "Redrawn (Joe, 5 Dec 2026): gold leaf over a round rod in small beaten squares, graded through gold stops, a close dark edge and a soft warm glow.",
+  "name-colour.emerald-glow": "Redrawn (Joe, 5 Dec 2026): a cut emerald lit from within, solid bold emerald with a mint shine, a close dark edge and a green glow.",
   "avatar-finish.chrome": "Rendered chrome on the avatar's shapes, a matching rim round the circle.",
   "avatar-finish.carbon": "Woven carbon under a clear coat, a carbon rim.",
   "avatar-finish.holographic": "Iridescent foil, a foil rim.",

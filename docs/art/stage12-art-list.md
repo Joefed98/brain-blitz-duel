@@ -124,8 +124,16 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     emerald lit from within on the studio (Amethyst's gem rod in emerald green, mint inclusions), graded through
     emerald stops (`NAME_GEMS`: #14C068 → #EAFFF4), so the letters are solid bold emerald with a mint shine along the
     table facet; Amethyst's close dark edge and a green glow (0.55). Today's already clears 4.5 (lowest 5.28:1); the
-    redraw's lowest is 5.69:1 (`screenshots/stage12-a3-dec-2026/live-arts/emerald-glow-ratios.md`). Master only until
-    Joe approves it.
+    redraw's lowest is 5.69:1 (`screenshots/stage12-a3-dec-2026/live-arts/emerald-glow-ratios.md`). Joe approved
+    the solid emerald (5 Dec 2026): published as `nc4.emerald-glow.webp`, wired with its switch on,
+    measured as wired at 5.69:1 lowest (none under).
+  - **Prism** (5 Dec 2026, a direction for Joe to choose): today a flat rainbow gradient sliding along the name
+    (`nc-prism`), every one of 128 names under 4.5 (lowest 1.21:1). The redraw keeps the slide (a bar twice the
+    name's width that repeats along its length, `prism_bar` and `prism_tile` in `card_arts.py`). Two directions on
+    `screenshots/stage12-a3-dec-2026/live-arts/prism-directions.png`: A, a cut crystal of clear glass with real
+    dispersion, spectral fire where glints cross the facets (lowest 4.6:1, none under; reads as silver, near Chrome);
+    B, dichroic glass whose colour turns with each facet and drifts along the rod (lowest 4.23:1, 3 under, all on
+    Diamond Plate, to be tuned). The 4.5:1 floor keeps blues and violets pastel, which is why B leans warm.
 
 ## A4 carries, in addition to its plan row
 

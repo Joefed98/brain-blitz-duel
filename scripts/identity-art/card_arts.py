@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.emerald-glow"}
+UNPUBLISHED: set[str] = {"name-colour.prism"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1224,6 +1224,82 @@ def name_bar(kind, colour, core=None, glint="#F2C8FF"):
         studio.area("front", (0.0, -6.0, 0.0), (0.0, 0.0, 0.0), 90, 14.0, "#FFFFFF", size_y=2.0)
 
 
+PRISM_PERIOD = 128  # px: the studio strips behind the prism repeat every 128 px, so the bar repeats along its length
+PRISM_W = 1024  # the bar is drawn 200% of the name's width and slides one full length (today's `nc-prism` flow)
+
+
+def prism_bar():
+    """Prism (Joe, 5 Dec 2026: real light, no flat rainbow): a ten-sided cut rod of dichroic glass on the studio, the
+    jewellery glass whose colour turns with the angle it is seen at. Each facet shows its own colour from a short
+    spectral run (sea teal, blue, violet, rose, gold), lit from within, the hue drifting slowly along the rod (noise
+    along x), under a glassy coat that takes the strip light's shine. The bar is rendered one period wider and the
+    extra period blended into its start (`prism_tile`), so it repeats and slides along the name with today's flow."""
+    studio.world(0.25)
+    w = PRISM_W + PRISM_PERIOD
+    studio.ortho_box((0, 0, w, 128), 1 / 128, origin=(w / 2, 64.0), depth=6.0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.5, depth=24.0, location=(0, 0.0, 0), rotation=(0, math.pi / 2, 0))
+    rod = bpy.context.object
+    # Spun about its own axis first (a facet square to the viewer), then laid along x, so the rod stays level in depth.
+    rod.rotation_mode = "ZYX"
+    rod.rotation_euler = (0.0, math.pi / 2, math.pi / 10)
+    m, nt, p = principled("bar.prism")
+    p.inputs["Base Color"].default_value = hexc("#202430")
+    p.inputs["Roughness"].default_value = 0.08
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.03
+    tc = node(nt, "ShaderNodeTexCoord")
+    nz = node(nt, "ShaderNodeTexNoise", Scale=0.45, Detail=1.0)
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    lw = node(nt, "ShaderNodeLayerWeight", Blend=0.5)
+    # The angle each facet is seen at, plus the slow drift along the rod, picks its place on the run.
+    t = nt.nodes.new("ShaderNodeMath")
+    t.operation = "MULTIPLY_ADD"
+    nt.links.new(lw.outputs["Facing"], t.inputs[0])
+    t.inputs[1].default_value = 1.4
+    nt.links.new(nz.outputs["Fac"], t.inputs[2])
+    fr = nt.nodes.new("ShaderNodeMath")
+    fr.operation = "FRACT"
+    nt.links.new(t.outputs[0], fr.inputs[0])
+    run = nt.nodes.new("ShaderNodeValToRGB")
+    stops = [(0.0, "#22E0C8"), (0.2, "#3AA8FF"), (0.4, "#9D7CFF"), (0.6, "#FF6FC0"), (0.8, "#FFB84A"), (1.0, "#22E0C8")]
+    run.color_ramp.elements[0].color = hexc(stops[0][1])
+    run.color_ramp.elements[1].position = stops[-1][0]
+    run.color_ramp.elements[1].color = hexc(stops[-1][1])
+    for pos, c in stops[1:-1]:
+        run.color_ramp.elements.new(pos).color = hexc(c)
+    nt.links.new(fr.outputs[0], run.inputs[0])
+    nt.links.new(run.outputs["Color"], p.inputs["Emission Color"])
+    p.inputs["Emission Strength"].default_value = 1.1
+    rod.data.materials.append(m)
+    studio.area("strip", (0.0, -3.0, 3.0), (0.0, 0.0, 0.0), 260, 24.0, "#FFFFFF", size_y=0.7)
+    studio.area("under", (0.0, -3.0, -3.0), (0.0, 0.0, 0.0), 50, 24.0, "#E6ECFF", size_y=1.2)
+
+
+PRISM_SATURATION = 1.8  # the glass's colour restored after the film look
+PRISM_FLOOR = 0.42  # the letters' darkest relative luminance: dark glass is mixed towards white until it reaches this
+
+
+def prism_tile(img):
+    """The extra period blended into the bar's start, so its last pixel runs into its first; the colour restored
+    (PRISM_SATURATION); then every pixel's hue kept but mixed towards white until its relative luminance reaches
+    PRISM_FLOOR (bright glass, never dark)."""
+    from PIL import Image
+
+    a = np.asarray(img).astype(np.float32) / 255
+    t = np.linspace(0, 1, PRISM_PERIOD, dtype=np.float32)[None, :, None]
+    b = a[:, :PRISM_W].copy()
+    b[:, :PRISM_PERIOD] = a[:, PRISM_W:] * (1 - t) + a[:, :PRISM_PERIOD] * t
+    lin = np.where(b <= 0.04045, b / 12.92, ((b + 0.055) / 1.055) ** 2.4)
+    # The film look desaturates bright colour; give the glass its colour back around each pixel's own luminance.
+    y = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+    lin = np.clip(y + (lin - y) * PRISM_SATURATION, 0, 1)
+    y = lin @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    k = np.clip((PRISM_FLOOR - y) / np.maximum(1 - y, 1e-6), 0, 1)[..., None]
+    lin = lin + (1 - lin) * k
+    out = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055)
+    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+
+
 NAME_BARS = {
     "name-colour.neon-cyan": lambda: name_bar("neon", "#00B4E6", "#8CEBFF"),
     "name-colour.neon-pink": lambda: name_bar("neon", "#FF2FB8", "#FF9EDD"),
@@ -1232,6 +1308,7 @@ NAME_BARS = {
     "name-colour.amethyst": lambda: name_bar("gem", "#8A3CFF", "#D8A8FF"),
     "name-colour.gold-leaf": lambda: name_bar("leaf", "#F2B23A"),
     "name-colour.emerald-glow": lambda: name_bar("gem", "#0FB86A", "#9DFFC8", "#C8FFE4"),
+    "name-colour.prism": prism_bar,
 }
 
 
@@ -1284,12 +1361,15 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
             return Image.open(png).convert("RGB").copy()
 
     if item in NAME_BARS:
-        studio.reset(round(512 * scale), round(128 * scale), samples=samples, transparent=False)
+        prism = item == "name-colour.prism"
+        studio.reset(round((PRISM_W + PRISM_PERIOD if prism else 512) * scale), round(128 * scale), samples=samples, transparent=False)
         NAME_BARS[item]()
         with tempfile.TemporaryDirectory() as tmp:
             png = Path(tmp) / "bar.png"
             studio.render(png)
             img = Image.open(png).convert("RGB")
+            if prism:
+                return prism_tile(img)
             return gem_grade(img, NAME_GEMS[item]) if item in NAME_GEMS else lift(img, NAME_FLOOR)
     else:
         studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)

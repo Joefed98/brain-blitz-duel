@@ -132,4 +132,15 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(255,180,50,0.45))`,
     },
   },
+  // A cut emerald lit from within (Amethyst's gem rod in green, mint inclusions), graded through emerald stops
+  // (NAME_GEMS in card_arts.py): solid bold emerald with a mint shine; the close dark edge and a green glow (Joe, 5 Dec 2026).
+  "name-colour.emerald-glow": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...bar("name-colour.emerald-glow"),
+      filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(31,209,122,0.55))`,
+    },
+  },
 };
