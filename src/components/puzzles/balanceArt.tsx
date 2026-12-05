@@ -248,10 +248,10 @@ export const BALANCE_CSS = `
 [data-polish="balance"] .bal-solving .bal-beam-rect { filter: none; }
 /* The solve, made to show (Joe, 5 Dec 2026; display only, all inside the game's own moment, before the beat): the post
    and the "28 | 28" reading flash solid gold on a dark edge, and the hung weights pulse gold one after another. */
-[data-polish="balance"] .bal-post-flash { opacity: 0; animation: bal-gold-flash 900ms linear forwards; }
-[data-polish="balance"] .bal-solving .bal-torque { animation: bal-torque-gold 900ms linear forwards; }
+[data-polish="balance"] .bal-post-flash { opacity: 0; animation: bal-gold-flash 750ms linear forwards; }
+[data-polish="balance"] .bal-solving .bal-torque { animation: bal-torque-gold 750ms linear forwards; }
 [data-polish="balance"] .bal-solving [style*="--bal-turn"] .bal-bell {
-  animation: bal-bell-gold 320ms ease-out calc(140ms + min(var(--bal-turn, 0), 6) * 70ms) both; }
+  animation: bal-bell-gold 280ms ease-out calc(100ms + min(var(--bal-turn, 0), 6) * 60ms) both; }
 @keyframes bal-gold-flash { 0%, 30%, 62% { opacity: 0.95; } 15%, 46% { opacity: 0.3; } 85% { opacity: 0.95; } 100% { opacity: 0; } }
 @keyframes bal-torque-gold {
   0%, 30%, 62%, 85% { background: var(--jz-gold); color: var(--jz-ink-gold); border-color: var(--jz-ink-gold); transform: scale(1.12); }
