@@ -66,6 +66,9 @@
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
