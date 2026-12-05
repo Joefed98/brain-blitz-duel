@@ -109,9 +109,16 @@ export const REDRAWN_ART_ON: Readonly<Record<string, boolean>> = {
   "game-skin.full-house.midnight-felt": true,
   "game-skin.full-house.crimson-velvet": true,
   "game-skin.full-house.neon-felt": true,
+  "game-skin.top-bins.comet": false,
+  "game-skin.top-bins.retro-leather": false,
+  "game-skin.top-bins.neon-football": false,
+  "game-skin.apex.racing-stripes": false,
+  "game-skin.apex.molten-gold": false,
+  "game-skin.apex.neon-paint": false,
   "world-theme.apex.neon-night": true,
   "world-theme.crazy-golf.neon-course": true,
   "world-theme.curl-champ.neon-rink": true,
+  "world-theme.cue-ball.neon-table": false,
 };
 
 /** Whether this item draws its redrawn art (false for anything not listed). */

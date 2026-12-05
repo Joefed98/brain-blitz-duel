@@ -9,6 +9,9 @@ painted table until then).
       CR:P.POOL_CR,CT:P.POOL_CT,CB:P.POOL_CB,RAIL:P.POOL_RAIL,MID:P.POOL_MID_Y,BAULK:P.POOL_BAULK_Y,pockets:P.POOL_POCKETS
       .map(p=>({x:p.x/256,y:p.y/256,r:p.r/256,corner:!!p.corner}))}))' > geom.json
     python render_pool_table.py geom.json [--samples=96] [--scale=3]   → public/sports/pool/table.webp
+    python render_pool_table.py geom.json --theme=neon --out=public/cosmetics/redrawn/pool.neon-table.webp
+        the Neon Table world theme (stage 12 A4): black lacquer rails with a cyan neon tube in the channel, night cloth
+        with a faint printed cyan grid, gunmetal castings and sights, pink neon rings round the pockets, a cool light
 """
 import json
 import math
@@ -30,6 +33,7 @@ SAMPLES = int(OPT.get("samples", 96))
 SCALE = float(OPT.get("scale", 3))
 OUT = OPT.get("out", os.path.join(REPO, "public/sports/pool/table.webp"))
 TMP = os.environ.get("RENDER_TMP", "/tmp")
+NEON = OPT.get("theme") == "neon"
 
 W, H = G["W"], G["H"]
 CL, CR, CT, CB, RAIL = G["CL"], G["CR"], G["CT"], G["CB"], G["RAIL"]
@@ -187,15 +191,80 @@ def felt():
     return m
 
 
+def lacquer():
+    """The Neon Table's rails: black lacquer, deep and glossy, a faint violet in its reflections."""
+    m = lib.material("lacquer", base=(0.006, 0.005, 0.012), roughness=0.22, coat=1.0)
+    m.node_tree.nodes["Principled BSDF"].inputs["Coat Roughness"].default_value = 0.05
+    return m
+
+
+def night_cloth():
+    """Night cloth: a deep blue-teal baize with its nap, a faint cyan grid printed every 24 px and the baulk line."""
+    m, nt, b = node_mat("nightcloth")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 0.9
+    n.inputs["Detail"].default_value = 12.0
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = 0.35, (0.0016, 0.014, 0.02, 1)
+    el[1].position, el[1].color = 0.65, (0.003, 0.026, 0.036, 1)
+    nt.links.new(n.outputs["Fac"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    bump.inputs["Distance"].default_value = 0.3
+    nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs[0], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.95
+    b.inputs["Sheen Weight"].default_value = 0.6
+    b.inputs["Sheen Tint"].default_value = (0.3, 0.8, 0.9, 1)
+    # The printed grid (world px: x right, Blender y = -px y), lit faintly: a thin line every 24 px from the cushions.
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    lines = []
+    for axis, origin in (("X", CL), ("Y", -CT)):
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        nt.links.new(sep.outputs[axis], sub.inputs[0])
+        sub.inputs[1].default_value = origin
+        wrap = nt.nodes.new("ShaderNodeMath")
+        wrap.operation = "PINGPONG"
+        wrap.inputs[1].default_value = 12.0
+        nt.links.new(sub.outputs[0], wrap.inputs[0])
+        near = nt.nodes.new("ShaderNodeMapRange")
+        near.inputs["From Min"].default_value = 0.35
+        near.inputs["From Max"].default_value = 0.0
+        nt.links.new(wrap.outputs[0], near.inputs["Value"])
+        lines.append(near)
+    grid = nt.nodes.new("ShaderNodeMath")
+    grid.operation = "MAXIMUM"
+    nt.links.new(lines[0].outputs["Result"], grid.inputs[0])
+    nt.links.new(lines[1].outputs["Result"], grid.inputs[1])
+    g = nt.nodes.new("ShaderNodeMath")
+    g.operation = "MULTIPLY"
+    g.inputs[1].default_value = 0.16
+    nt.links.new(grid.outputs[0], g.inputs[0])
+    b.inputs["Emission Color"].default_value = (0.08, 0.75, 1.0, 1)
+    nt.links.new(g.outputs[0], b.inputs["Emission Strength"])
+    return m
+
+
+def tube(name, colour, strength=6.0):
+    return lib.emission_material(name, colour, strength)
+
+
 def build():
     lib.reset(int(W * SCALE), int(H * SCALE), samples=SAMPLES, transparent=True)
     s = bpy.context.scene
     s.view_settings.look = "AgX - Base Contrast"
     lib.world((0.02, 0.018, 0.016), 0.5)
-    m_wood = walnut()
-    m_felt = felt()
-    m_cush = lib.material("cushion", base=(0.008, 0.06, 0.028), roughness=0.85)
-    m_brass = lib.material("brass", base=(0.78, 0.45, 0.12), metallic=1.0, roughness=0.28)
+    m_wood = lacquer() if NEON else walnut()
+    m_felt = night_cloth() if NEON else felt()
+    m_cush = lib.material("cushion", base=(0.004, 0.02, 0.028) if NEON else (0.008, 0.06, 0.028), roughness=0.85)
+    m_brass = lib.material("gunmetal", base=(0.32, 0.34, 0.4), metallic=1.0, roughness=0.22) if NEON else lib.material("brass", base=(0.78, 0.45, 0.12), metallic=1.0, roughness=0.28)
     m_leather = lib.material("leather", base=(0.025, 0.011, 0.005), roughness=0.6)
     m_hole = lib.material("hole", base=(0.0, 0.0, 0.0), roughness=1.0)
     # The rails: a rounded walnut slab with its lacquered edge, the cloth's well cut out of it.
@@ -214,6 +283,14 @@ def build():
     cut(rails, groove_o)
     hide(groove_o)
     hide(groove_i)
+    neon_tube = None
+    if NEON:
+        # The cyan tube laid in the carved channel round the rails.
+        t_o = box("tube_o", CL - RAIL + 9.4, CT - RAIL + 9.4, CR + RAIL - 9.4, CB + RAIL - 9.4, 13.0, 14.4, tube("cyan", (0.08, 0.8, 1.0), 4.0), bevel=0.6)
+        t_i = box("tube_i", CL - RAIL + 10.6, CT - RAIL + 10.6, CR + RAIL - 10.6, CB + RAIL - 10.6, 5, 25, None)
+        cut(t_o, t_i)
+        hide(t_i)
+        neon_tube = t_o
     # The cushions: a dark green rubber band round the cloth, its nose a touch lower than the rail.
     cush = box("cushion", CL - 6, CT - 6, CR + 6, CB + 6, 0, 10, m_cush, bevel=0)
     bed_cut = box("bedcut", CL, CT, CR, CB, -5, 30, None)
@@ -230,8 +307,18 @@ def build():
             inner = box(f"half{i}", x if sx < 0 else x - r - 2, y - r - 2, x + r + 2 if sx < 0 else x, y + r + 2, -30, 50, None)
             cut(c, inner)
             hide(inner)
-        for o in (rails, cush, bed):
+        for o in (rails, cush, bed) + ((neon_tube,) if neon_tube else ()):
             cut(o, c)
+        if NEON:
+            # A pink neon ring just inside each pocket's lip.
+            bpy.ops.mesh.primitive_torus_add(major_radius=r - 0.9, minor_radius=0.85, location=P(x, y, 3.4), major_segments=96, minor_segments=12)
+            ring = bpy.context.object
+            ring.data.materials.append(tube("pink", (1.0, 0.14, 0.7), 8.0))
+            if not p["corner"]:
+                sx = -1 if x < W / 2 else 1
+                keep = box(f"rk{i}", x if sx > 0 else x - r - 3, y - r - 3, x + r + 3 if sx > 0 else x, y + r + 3, -30, 50, None)
+                cut(ring, keep)
+                hide(keep)
         # The leather cup below each hole, black at the bottom.
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r + 1, location=P(x, y, -2), segments=48, ring_count=24)
         cup = bpy.context.object
@@ -285,17 +372,22 @@ def build():
     # The lamp over the table: a soft spot whose pool fades towards the cushions (off the camera's axis, so the
     # lacquer never mirrors it as a sheet of glare).
     sp = bpy.data.lights.new("lamp", "SPOT")
-    sp.energy = 2.2e7
+    sp.energy = 1.1e7 if NEON else 2.2e7
     sp.spot_size = math.radians(70)
     sp.spot_blend = 1.0
     sp.shadow_soft_size = 120
-    sp.color = (1.0, 0.9, 0.72)
+    sp.color = (0.75, 0.88, 1.0) if NEON else (1.0, 0.9, 0.72)
     so = bpy.data.objects.new("lamp", sp)
     bpy.context.scene.collection.objects.link(so)
     so.location = P(W / 2 - 40, H * 0.42, 700)
     lib.look_at(so, P(W / 2, H * 0.46, 0))
-    lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 5.5e6, 600, (1.0, 0.8, 0.56))
-    lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 1.0e6, 800, (0.6, 0.72, 1.0))
+    if NEON:
+        # A cool night key and a faint pink fill, so the lacquer's edges catch light without a sheet of glare.
+        lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 1.2e6, 600, (0.6, 0.75, 1.0))
+        lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 0.8e6, 800, (1.0, 0.45, 0.85))
+    else:
+        lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 5.5e6, 600, (1.0, 0.8, 0.56))
+        lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 1.0e6, 800, (0.6, 0.72, 1.0))
     # Straight down, orthographic, exactly the world's box.
     cam = lib.camera(P(W / 2, H / 2, 2000), P(W / 2, H / 2, 0), ortho_scale=max(W, H))
     cam.rotation_euler = (0, 0, 0)
@@ -308,4 +400,4 @@ png = os.path.join(TMP, "pool-table.png")
 lib.render(png)
 img = Image.open(png).convert("RGBA")
 img.save(OUT, "WEBP", quality=int(OPT.get("quality", 82)), method=6)
-print(f"pool/table: {img.size[0]}x{img.size[1]}, {os.path.getsize(OUT) / 1024:.1f} KB")
+print(f"{os.path.basename(OUT)}: {img.size[0]}x{img.size[1]}, {os.path.getsize(OUT) / 1024:.1f} KB")
