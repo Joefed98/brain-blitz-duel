@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.amethyst"}
+UNPUBLISHED: set[str] = set()
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0

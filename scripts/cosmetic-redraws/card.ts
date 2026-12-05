@@ -264,7 +264,9 @@ export function buildCardPieces(): {
     cardArts[id] = v2ArtMarkup(id, d, piece);
     css[id] = v3ArtCss(d);
   }
-  for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };
+  // A name colour with a v3 bar needs no gradient (Amethyst, 5 Dec 2026, has only its bar).
+  for (const id of new Set([...Object.keys(NAME_GRADS), ...Object.keys(V3_NAME_COLOURS)]))
+    names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(NAME_GRADS[id]!) };
   for (const id of Object.keys(V3_NAME_COLOURS)) images.add(v3NamePiece(id));
   return { cardArts, frames, names, css, images: [...images].sort() };
 }

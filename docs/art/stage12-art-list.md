@@ -99,8 +99,9 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     is still a bright amethyst, with a close dark edge and a violet glow outside it. Measured by
     `scripts/shots/name-colour-measure.tsx` (the letters' darkest paint against what is drawn right round them) on
     every card art, PlayerCard and the mini card, dark and light: today's lowest 1.12:1 (all 128 under 4.5), the
-    redraw's lowest 4.77:1 (none under). Master only (`docs/art/blender/name-colours/`) until Joe approves it; wiring it
-    in changes cosmetic-redraws-check's example of a name colour with no redraw (amethyst → sapphire), proposed to Joe.
+    redraw's lowest 4.77:1 (none under). Joe approved it (5 Dec 2026): published as `nc4.amethyst.webp`, wired in
+    `v3/card-arts.ts` with its switch on, measured as wired at 4.86:1 lowest (none under, with Crimson and Emerald on).
+    cosmetic-redraws-check's two examples of an item with no redraw now use made-up ids (Joe's approval, 5 Dec 2026).
   - Batch 5 (5 Dec 2026): the tier arts, each redone on the studio to Galaxy's standard with its own light. **Spark**
     (a forge: an anvil before a brick hearth, two showers of sparks trading places off it), **Charge** (three glass
     energy cells, their cores glowing and arcs jumping between them), **Volt** (a high-voltage arc between two chrome

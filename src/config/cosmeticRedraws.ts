@@ -66,6 +66,7 @@ export const REDRAWN_ART_ON: Readonly<Record<string, boolean>> = {
   "name-colour.neon-cyan": false,
   "name-colour.neon-red": false,
   "name-colour.electric-orange": false,
+  "name-colour.amethyst": true,
   "avatar-finish.carbon": true,
   "avatar-finish.chrome": true,
   "avatar-finish.holographic": true,

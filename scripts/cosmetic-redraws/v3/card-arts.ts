@@ -109,4 +109,16 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       filter: `drop-shadow(${u(1.5)} ${u(1.5)} 0 #C24E00) drop-shadow(${u(1)} ${u(1)} 0 #06080F)`,
     },
   },
+  // A cut amethyst rod, graded through the stone's own stops (NAME_GEMS in card_arts.py) so its darkest paint stays
+  // bright; a close dark edge and a violet glow outside it. At least 4.86:1 on every card art, dark and light
+  // (scripts/shots/name-colour-measure.tsx).
+  "name-colour.amethyst": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...bar("name-colour.amethyst"),
+      filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,80,255,0.75))`,
+    },
+  },
 };
