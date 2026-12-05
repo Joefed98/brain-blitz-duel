@@ -2044,9 +2044,10 @@ function drawFlowRunnerFx(ctx: CanvasRenderingContext2D, state: FlipState, y: nu
         const text = `${got} PERFECT ${got === 1 ? "LANDING" : "LANDINGS"}`;
         ctx.font = `800 17px ${ARCADE_FX_DISPLAY_FONT}`;
         ctx.lineWidth = 4;
-        ctx.strokeText(text, FLIP_WORLD_W / 2, midY + 78 + lift);
-        ctx.fillStyle = "#FF8A3D";
-        ctx.fillText(text, FLIP_WORLD_W / 2, midY + 78 + lift);
+        // Below the shared finish beat's logo, which lands over the count (Joe's rule: neither covers the other).
+        ctx.strokeText(text, FLIP_WORLD_W / 2, midY + 118 + lift);
+        ctx.fillStyle = GOLD_LIGHT;
+        ctx.fillText(text, FLIP_WORLD_W / 2, midY + 118 + lift);
         ctx.globalAlpha = 1;
       }
     }

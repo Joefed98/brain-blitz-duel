@@ -226,13 +226,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                 switchIn,
                 left: total - s.next,
               });
+            }
+          });
           // Stage 12 F5: the finish plaque over the board, in the canvas's own pixels.
           if (game.isOver(s) && btShowsFinish(s, rev)) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             drawBallTrackFinish(ctx, s, total, w, h);
           }
-            }
-          });
         }
       }
       if (!submitted.current && time - draftAt >= 500) {
