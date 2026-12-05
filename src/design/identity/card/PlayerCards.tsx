@@ -538,7 +538,7 @@ export function PlayerBand({
   compact?: boolean;
   className?: string | undefined;
 }) {
-  const { prefix, known, avatarHtml, tone } = useCardBits(player, "pb");
+  const { prefix, known, avatar, avatarHtml, tone } = useCardBits(player, "pb");
   // Never shorter than 56 px: below that the art above the strip goes and the bands read as shadows (Joe, 4 Dec 2026).
   height = Math.max(56, Math.min(64, height));
   const [ref, width] = useBandWidth(260);
@@ -569,6 +569,8 @@ export function PlayerBand({
       data-card-kind="card"
       data-frame={known.frame}
       data-card-art={known.cardArt}
+      data-avatar={avatar.id}
+      data-avatar-colour={avatar.colour}
       role="img"
       aria-label={accessibleName({ ...player, name })}
       data-skin-off=""

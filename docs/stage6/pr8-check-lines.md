@@ -287,3 +287,31 @@ index 27ec8cfb8..edd927eb5 100644
    check(!existsSync("src/components/tournaments/TournamentPlate.tsx") && !/TournamentPlate|tn-plate/.test(screen + readFileSync("src/polish-layout/tournaments.css", "utf8")), "TournamentPlate and its styles are gone (one strip in the app)");
    check(!/tournamentsBackend\(\)\.then\(\(b\) => b\?\.(publicCard|cardBadges)|getPublicCard|cardBadgesFn/.test(screen), "the rows fetch nothing: their plates come with the board (one call per page)");
 ```
+
+## Pending: the Friends rows on the card band (Joe, 5 Dec 2026)
+
+Joe asked for the Friends rows to draw the card band, not the ringed disc. That changes three of the lines approved above. **These three replacements are not committed** (friends-ui-check fails 3 on the branch until they are). Applied, run and reverted: 60 passed, 0 failed. The band now also carries `data-avatar` and `data-avatar-colour`, as the disc and full card do, so the row line can still check the avatar, and it now checks the card art too.
+
+```diff
+diff --git a/scripts/friends-ui-check.tsx b/scripts/friends-ui-check.tsx
+index fa51e24b5..45c35feff 100644
+--- a/scripts/friends-ui-check.tsx
++++ b/scripts/friends-ui-check.tsx
+@@ -342,10 +342,10 @@ const ACCOUNT = {
+   await settle(60);
+-  // Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: friends draw the ringed avatar in rows and the opened full card).
+-  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='disc']`);
++  // Changed with Joe's approval, <date> (stage 6 PR 8: friends' rows draw the card art band, Joe's rule of 5 Dec 2026).
++  const priya = $(`[data-friend='${uid(1)}'] [data-card-size='band']`);
+   check(
+-    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",
+-    "a friend's row draws their ringed avatar: frame metal, avatar and colour",
++    priya?.getAttribute("data-frame") === "frame.gold" && priya.getAttribute("data-tone") === "gold" && priya.getAttribute("data-card-art") === "card-art.bolt-stripes" && priya.getAttribute("data-avatar") === "pinball" && priya.getAttribute("data-avatar-colour") === "7",
++    "a friend's row draws their card band: frame metal, card art, avatar and colour",
+   );
+-  check(!!priya?.querySelector("[data-card-avatar] .jzcard-av svg"), "the disc draws the avatar inside the frame's ring");
+-  check($(`[data-friend-request] [data-card-size='disc']`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's ringed avatar");
++  check(!!priya?.querySelector("[data-card-window] .jzcard-art") && !!priya.querySelector("[data-card-avatar] .jzcard-av svg") && priya.querySelector("[data-card-name]")?.textContent === "Priya", "the band draws the card art edge to edge, the avatar in the frame's ring and the name along the bottom");
++  check($(`[data-friend-request] [data-card-size='band']`)?.getAttribute("data-frame") === "frame.silver", "a request's row draws the sender's card band");
+   check(!$(`[data-friend='${uid(4)}'] [data-card-size]`) && !!$(`[data-friend='${uid(4)}'] .fr-badge`), "a friend whose card couldn't be read keeps their colour and initial");
+```
