@@ -113,7 +113,17 @@
   white-space: normal;
 }
 
-/* ------------------------------------------------------------------ the brain profile (PR 10.6) */
+/* ------------------------------------------------------------------ the brain and game profiles (PR 10.6) */
+/* A phone or tablet: one profile at a time under the Puzzles | Arcade switch. A computer: both side by side. */
+.yu-profile-switch {
+  margin-bottom: var(--jz-space-12);
+}
+.yu-profiles[data-profiles="both"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--jz-space-16);
+}
 /* Each family in its own colour (Joe's change 6): the motif colour, the family colour on dark and a deeper ink on the
    light page (game-motifs-check holds 3 : 1 on the light page), so a bar, dot or diamond is never faint on white. */
 .yu-brain [data-cat="word"] { --yu-c: var(--jz-motif-word); }
@@ -158,6 +168,10 @@
   fill: none;
   stroke: var(--jz-line);
   stroke-width: 1;
+}
+/* A family not yet scored: its spoke and label faint, no point (the shape runs through the scored ones only). */
+.yu-radar [data-off] {
+  opacity: 0.4;
 }
 .yu-radar-median {
   fill: none;

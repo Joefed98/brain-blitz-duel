@@ -4,9 +4,12 @@
  *   1. Rules (src/lib/you/brainProfile.ts): every live game in exactly one family, the families the Games page's home
  *      shelves; a family's score the rounded mean of its Normal bests, from two games; medians shown only from 20
  *      players; the bars' order; what a screen reader hears.
- *   2. Markup (BrainProfileView, static): nothing with no family scored; the radar's points, dots, dashed median (a
- *      closed line with every median, marks on the spokes otherwise, none without); the bars sorted, each in its
- *      family, "Play 2 to show", the median a tick.
+ *   2. Markup (BrainProfileView, static): the Brain profile's six puzzle categories and the Game profile's five arcade
+ *      groups, never one radar; a phone or tablet one at a time under the Puzzles | Arcade switch (the remembered
+ *      side, else the scored one), a computer both; nothing with no family scored; the shape through the scored
+ *      families only, the others' spokes and labels faint (Joe, 5 Dec 2026); the dashed median (a closed line with
+ *      every median, marks on the spokes otherwise, none without); the bars sorted, "Play 2 to show", the median a
+ *      tick; the choice kept on the device.
  *   3. Wiring: You draws it between the badges and stars by game; the Worker's Cron Trigger and pg_cron's job on one
  *      schedule, within Cloudflare's five; the harness's stand-in.
  *   4. The migration on a local PostgreSQL with every migration applied: who counts towards a median (a counted
@@ -21,7 +24,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BrainProfileView } from "../src/components/you/BrainProfile";
-import { homeShelves } from "../src/components/games/gameMeta";
+import { homeShelves, shelfSide } from "../src/components/games/gameMeta";
+import { PROFILE_SIDE_KEY, rememberedProfileSide, rememberProfileSide } from "../src/lib/you/profileSide";
 import { isPlayable, RETIRED_TYPES } from "../src/lib/duel/catalogue";
 import type { PracticeProgressView } from "../src/lib/practice/progress";
 import {
@@ -32,6 +36,8 @@ import {
   brainRows,
   brainRowText,
   familyScore,
+  firstProfileSide,
+  PROFILE_SIDES,
   hasBrainProfile,
   shownMedians,
   sortForBars,
@@ -114,28 +120,89 @@ await section("rules", () => {
 
 /* ------------------------------------------------------------------ 2. markup */
 await section("markup", () => {
-  const html = (p: PracticeProgressView, medians: Record<string, number>) => renderToStaticMarkup(<BrainProfileView progress={p} medians={medians} />);
-  check(html(view({ sudoku: { classic: best(180) } }), BRAIN_MEDIANS.medians) === "", "nothing with no family scored");
-  const all = html(progress, BRAIN_MEDIANS.medians);
-  const families = homeShelves().length;
-  check((all.match(/data-brain-row="/g) ?? []).length === families, "a bar a family");
-  check((all.match(/data-brain-dot="/g) ?? []).length === families - 2, "a dot a scored family (Strategy and Sports at the centre, no dot)");
-  check(all.includes("data-brain-median-line") && !all.includes("data-brain-median-mark"), "every median: one dashed closed line");
-  check((all.match(/class="yu-brain-tick"/g) ?? []).length === families - 2, "a tick on every scored bar");
-  check((all.match(/Play 2 to show/g) ?? []).length === 2, "Play 2 to show, twice");
-  check(all.includes("You and the UK median") && all.includes("Shape: you. Dashed: the UK median."), "the caption and the key");
-  const order = [...all.matchAll(/data-brain-row="([a-z]+)"/g)].map((m) => m[1]);
-  check(order[0] === "logic" && order[1] === "pattern" && order.at(-1) === "strategy", "bars in the profile's order (Logic first, Strategy last)");
-  check(/data-brain-row="logic"[^>]*data-brain-score="168"[^>]*data-brain-median="131"/.test(all), "Logic's bar holds 168 and 131");
-  check(/aria-label="Logic 168, UK median 131"/.test(all), "Logic's bar reads as one line");
-  check(/role="img" aria-label="Brain profile: your score in each family against the UK median"/.test(all), "the radar is one labelled picture");
+  type Opts = { layout?: "phone" | "tablet" | "desktop"; chosen?: "puzzles" | "arcade" | null };
+  const html = (p: PracticeProgressView, medians: Record<string, number>, o: Opts = {}) =>
+    renderToStaticMarkup(<BrainProfileView progress={p} medians={medians} layout={o.layout ?? "phone"} chosen={o.chosen ?? null} onChoose={() => {}} />);
+  const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
+  const puzzleIds = homeShelves().filter((s) => shelfSide(s.id) === "puzzles").map((s) => s.id);
+  const arcadeIds = homeShelves().filter((s) => shelfSide(s.id) === "arcade").map((s) => s.id);
+  check(puzzleIds.join() === "word,number,speed,attention,pattern,logic", `the Brain profile: the six puzzle categories (${puzzleIds.join()})`);
+  check([...arcadeIds].sort().join() === "action,cards,retro,sports,strategy", `the Game profile: the five arcade groups (${arcadeIds.join()})`);
+  check(PROFILE_SIDES.puzzles.title === "Brain profile" && PROFILE_SIDES.arcade.title === "Game profile", "Brain profile and Game profile");
 
-  const some = html(progress, BRAIN_MEDIANS_SOME.medians);
-  check(!some.includes("data-brain-median-line") && (some.match(/data-brain-median-mark="/g) ?? []).length === Object.keys(BRAIN_MEDIANS_SOME.medians).length, "some medians: a dashed mark on each spoke that has one");
+  check(html(view({ sudoku: { classic: best(180) }, breaker: { classic: best(150) } }), BRAIN_MEDIANS.medians) === "", "nothing with no family scored on either side");
+
+  // A phone: one profile under the switch, Puzzles first unless remembered.
+  const phone = html(progress, BRAIN_MEDIANS.medians);
+  check(phone.includes('data-profiles="switch"') && count(phone, /data-brain-profile="/g) === 1 && phone.includes('data-brain-profile="puzzles"'), "a phone: one profile, Puzzles first");
+  check(count(phone, /data-profile-option="/g) === 2 && /role="radiogroup" aria-label="Profile"/.test(phone), "a phone: the Puzzles | Arcade switch");
+  check(/aria-checked="true"[^>]*data-profile-option="puzzles"/.test(phone), "…on Puzzles");
+  const remembered = html(progress, BRAIN_MEDIANS.medians, { chosen: "arcade" });
+  check(remembered.includes('data-brain-profile="arcade"') && !remembered.includes('data-brain-profile="puzzles"'), "the remembered side shows");
+  check(html(progress, BRAIN_MEDIANS.medians, { layout: "tablet" }).includes('data-profiles="switch"'), "a tablet: the switch too");
+  const arcadeOnly = html(view({ hover: { classic: best(140) }, breaker: { classic: best(120) } }), {});
+  check(arcadeOnly.includes('data-brain-profile="arcade"'), "nothing scored on Puzzles, something on Arcade: Arcade first");
+  check(firstProfileSide(null, { puzzles: [], arcade: [] }) === "puzzles", "nothing anywhere: Puzzles");
+
+  // A computer: both side by side, no switch, never one combined radar.
+  const desk = html(progress, BRAIN_MEDIANS.medians, { layout: "desktop" });
+  check(desk.includes('data-profiles="both"') && desk.includes('data-brain-profile="puzzles"') && desk.includes('data-brain-profile="arcade"'), "a computer: both profiles");
+  check(!desk.includes("data-profile-option"), "a computer: no switch");
+  check(count(desk, /data-brain-radar/g) === 2, "two radars, never one combined");
+  const radarLabels = (h: string, side: string) => {
+    const part = h.slice(h.indexOf(`data-brain-profile="${side}"`));
+    const svg = part.slice(part.indexOf("<svg"), part.indexOf("</svg>"));
+    return [...svg.matchAll(/data-brain-label="([a-z]+)"/g)].map((m) => m[1]);
+  };
+  check(radarLabels(desk, "puzzles").join() === puzzleIds.join(), "the Brain profile's radar: the six puzzle categories");
+  check(radarLabels(desk, "arcade").join() === arcadeIds.join(), "the Game profile's radar: the five arcade groups");
+
+  // The puzzle side (every category scored, every median).
+  check(count(phone, /data-brain-row="/g) === 6 && count(phone, /data-brain-dot="/g) === 6, "Brain profile: six bars, six points");
+  check(/data-brain-shape="6"/.test(phone), "…the shape through all six");
+  check(phone.includes("data-brain-median-line") && !phone.includes("data-brain-median-mark"), "every median: one dashed closed line");
+  check(count(phone, /class="yu-brain-tick"/g) === 6, "a tick on every bar");
+  check(phone.includes("You and the UK median") && phone.includes("Shape: you. Dashed: the UK median."), "the caption and the key");
+  const order = [...phone.matchAll(/data-brain-row="([a-z]+)"/g)].map((m) => m[1]);
+  check(order.join() === "logic,pattern,word,attention,number,speed", `bars best first (${order.join()})`);
+  check(/data-brain-row="logic"[^>]*data-brain-score="168"[^>]*data-brain-median="131"/.test(phone), "Logic's bar holds 168 and 131");
+  check(/aria-label="Logic 168, UK median 131"/.test(phone), "Logic's bar reads as one line");
+  check(/role="img" aria-label="Brain profile: your score in each family against the UK median"/.test(phone), "the radar is one labelled picture");
+
+  // The arcade side: Retro, Cards & Board and Action scored, Strategy (one game) and Sports (none) still to show.
+  const game = html(progress, BRAIN_MEDIANS.medians, { chosen: "arcade" });
+  check(count(game, /data-brain-row="/g) === 5 && count(game, /data-brain-dot="/g) === 3, "Game profile: five bars, three points");
+  check(/data-brain-shape="3"/.test(game), "…the shape through the three scored families only");
+  const shape = /class="yu-radar-you" points="([^"]+)"/.exec(game)?.[1] ?? "";
+  check(shape.split(" ").length === 3 && !shape.split(" ").includes("150.0,150.0"), "no point pulled to the centre (Joe, 5 Dec 2026)");
+  check(count(game, /<text[^>]*data-off=""[^>]*data-brain-label=/g) === 2, "the two unscored labels faint");
+  check(count(game, /<line class="yu-radar-grid" data-off=""/g) === 2, "…and their spokes");
+  check(count(game, /Play 2 to show/g) === 2, "Play 2 to show, twice");
+  check([...game.matchAll(/data-brain-row="([a-z]+)"/g)].map((m) => m[1]).slice(-2).join() === "sports,strategy", "families still to show last, in the shelves' order");
+  check(/role="img" aria-label="Game profile: your score/.test(game), "the Game profile's own label");
+  const two = html(view({ hover: { classic: best(140) }, breaker: { classic: best(120) }, skyline: { classic: best(100) }, ricochet: { classic: best(90) } }), {}, { chosen: "arcade" });
+  check(/data-brain-shape="2"/.test(two) && count(two, /data-brain-dot="/g) === 2, "two families scored: a line between them");
+  const one = html(view({ hover: { classic: best(140) }, breaker: { classic: best(120) } }), {}, { chosen: "arcade" });
+  check(!one.includes("yu-radar-you") && count(one, /data-brain-dot="/g) === 1, "one family scored: its point alone");
+  const none0 = html(view({ hover: { classic: best(140) }, breaker: { classic: best(120) } }), {}, { chosen: "puzzles" });
+  check(!none0.includes("data-brain-dot") && none0.includes("Play 2 games in a family to start your brain profile."), "a side with nothing scored: faint axes and a line saying how to start");
+
+  const some = html(progress, BRAIN_MEDIANS_SOME.medians, { chosen: "arcade" });
+  check(!some.includes("data-brain-median-line") && count(some, /data-brain-median-mark="/g) === 3, "some medians: a dashed mark on each spoke that has one");
   const none = html(progress, {});
   check(!none.includes("data-brain-median") && !none.includes("yu-brain-tick") && !none.includes("You and the UK median"), "no medians: no line, marks, ticks or caption");
   check(none.includes(`once ${BRAIN_MEDIAN_MIN_PLAYERS} players have played a family`), "no medians: the key says when they come");
-  check(!/[#]([0-9a-f]{3}){1,2}\b/i.test(all.replace(/&#x27;|&#39;/g, "")), "no colour in the markup (the family colours are tokens in you.css)");
+  check(!/[#]([0-9a-f]{3}){1,2}\b/i.test(desk.replace(/&#x27;|&#39;/g, "")), "no colour in the markup (the family colours are tokens in you.css)");
+
+  // The device remembers the choice.
+  const store = new Map<string, string>();
+  (globalThis as { window?: unknown }).window = { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) } };
+  check(rememberedProfileSide() === null, "nothing remembered at first");
+  rememberProfileSide("arcade");
+  check(store.get(PROFILE_SIDE_KEY) === "arcade" && rememberedProfileSide() === "arcade", `the choice kept as ${PROFILE_SIDE_KEY}`);
+  store.set(PROFILE_SIDE_KEY, "nonsense");
+  check(rememberedProfileSide() === null, "anything else read as nothing");
+  delete (globalThis as { window?: unknown }).window;
 });
 
 /* ------------------------------------------------------------------ 3. wiring */

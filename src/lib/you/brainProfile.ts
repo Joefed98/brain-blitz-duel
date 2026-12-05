@@ -1,7 +1,9 @@
 /**
- * You's brain profile (stage 10 PR 10.6, 5 Dec 2026; docs/stage10-tab-pages/README.md): how the player does in each
- * family (a puzzle category or an arcade group, the Games page's home shelves) against the UK median. Shared by the
- * phone and the server; presentation only, never imported by grading, scoring or replay code.
+ * You's brain profile and game profile (stage 10 PR 10.6, 5 Dec 2026; docs/stage10-tab-pages/README.md): how the
+ * player does in each family (a puzzle category or an arcade group, the Games page's home shelves) against the UK
+ * median. Joe split it in two: the Brain profile for the six puzzle categories and the Game profile for the five
+ * arcade groups, each its own radar and bars (PROFILE_SIDES), never one combined radar. Shared by the phone and the
+ * server; presentation only, never imported by grading, scoring or replay code.
  *
  * - A family's score is the mean of the player's best Normal (classic) scores over the family's games they have
  *   played, shown once they have played BRAIN_MIN_GAMES of them; worked out on the phone from the practice progress
@@ -99,6 +101,24 @@ export function sortForBars(rows: readonly BrainRow[]): BrainRow[] {
     .map((row, index) => ({ row, index }))
     .sort((a, b) => (b.row.score ?? -1) - (a.row.score ?? -1) || a.index - b.index)
     .map(({ row }) => row);
+}
+
+/** The two profiles: the puzzle categories' Brain profile and the arcade groups' Game profile. */
+export type ProfileSide = "puzzles" | "arcade";
+export const PROFILE_SIDES: Record<ProfileSide, { title: string; switchLabel: string; families: string }> = {
+  puzzles: { title: "Brain profile", switchLabel: "Puzzles", families: "puzzle categories" },
+  arcade: { title: "Game profile", switchLabel: "Arcade", families: "arcade groups" },
+};
+export const PROFILE_SIDE_ORDER: readonly ProfileSide[] = ["puzzles", "arcade"];
+
+/**
+ * The side shown first on a phone: the one remembered on the device, else Puzzles when a puzzle category has a score,
+ * else Arcade when an arcade group has one, else Puzzles.
+ */
+export function firstProfileSide(remembered: ProfileSide | null, bySide: Record<ProfileSide, readonly BrainRow[]>): ProfileSide {
+  if (remembered) return remembered;
+  if (hasBrainProfile(bySide.puzzles)) return "puzzles";
+  return hasBrainProfile(bySide.arcade) ? "arcade" : "puzzles";
 }
 
 /** Whether the profile has anything to draw: one family with a score. */

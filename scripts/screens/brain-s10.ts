@@ -1,8 +1,10 @@
 /**
- * Stage 10 PR 10.6 (5 Dec 2026, docs/stage10-tab-pages/README.md): You's brain profile, the radar and the compare bars,
- * for theme-check and no-wrap-check after the core list (scripts/area-screens.ts finds this file). The gallery's figures
- * (scripts/screens/brain-fixture.ts) with every median, some medians still to come and none yet; dark and light. Every
- * size.
+ * Stage 10 PR 10.6 (5 Dec 2026, docs/stage10-tab-pages/README.md): You's Brain profile (the puzzle categories) and Game
+ * profile (the arcade groups), each a radar and compare bars, for theme-check and no-wrap-check after the core list
+ * (scripts/area-screens.ts finds this file). The gallery's figures (scripts/screens/brain-fixture.ts): every puzzle
+ * category scored; Retro, Action and Cards & Board scored on the arcade side, Strategy and Sports still to show (faint);
+ * with every median, some still to come and none yet; dark and light. A phone or tablet shows one profile under the
+ * Puzzles | Arcade switch, a computer both. Every size.
  */
 import type { Page } from "playwright";
 
@@ -13,6 +15,13 @@ import { YOU_BADGES, YOU_LOOK } from "./you-fixture";
 const to = (selector: string) => async (page: Page) => {
   await page.locator(selector).first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
+};
+/** The Arcade side (a computer shows it already, beside Puzzles). */
+const arcade = (selector: string) => async (page: Page) => {
+  const option = page.locator("[data-profile-option='arcade']");
+  if (await option.count()) await option.click();
+  await page.locator("[data-brain-profile='arcade']").waitFor({ timeout: 10_000 });
+  await to(selector)(page);
 };
 
 export default (): ThemeScreen[] => {
@@ -27,12 +36,14 @@ export default (): ThemeScreen[] => {
   const light = { __harnessTheme: "light" };
   return (
     [
-      { name: "brain s10: the radar, every UK median", mode: "profile", globals: all, waitMs: 1200, go: to("[data-brain-radar]") },
-      { name: "brain s10: the compare bars", mode: "profile", globals: all, waitMs: 1200, go: to(".yu-brain-bars") },
-      { name: "brain s10: two medians still to come", mode: "profile", globals: some, waitMs: 1200, go: to("[data-brain-radar]") },
+      { name: "brain s10: the brain profile's radar, every UK median", mode: "profile", globals: all, waitMs: 1200, go: to("[data-brain-radar]") },
+      { name: "brain s10: the brain profile's bars", mode: "profile", globals: all, waitMs: 1200, go: to(".yu-brain-bars") },
+      { name: "brain s10: the game profile's radar, two families still to show", mode: "profile", globals: all, waitMs: 1200, go: arcade("[data-brain-profile='arcade'] [data-brain-radar]") },
+      { name: "brain s10: the game profile's bars", mode: "profile", globals: all, waitMs: 1200, go: arcade("[data-brain-profile='arcade'] .yu-brain-bars") },
+      { name: "brain s10: the game profile, two medians still to come", mode: "profile", globals: some, waitMs: 1200, go: arcade("[data-brain-profile='arcade'] [data-brain-radar]") },
       { name: "brain s10: no UK median yet", mode: "profile", globals: account, waitMs: 1200, go: to(".yu-brain-bars") },
-      { name: "brain s10 light: the radar, every UK median", mode: "profile", globals: { ...all, ...light }, waitMs: 1200, go: to("[data-brain-radar]") },
-      { name: "brain s10 light: the compare bars", mode: "profile", globals: { ...all, ...light }, waitMs: 1200, go: to(".yu-brain-bars") },
+      { name: "brain s10 light: the brain profile's radar, every UK median", mode: "profile", globals: { ...all, ...light }, waitMs: 1200, go: to("[data-brain-radar]") },
+      { name: "brain s10 light: the game profile's bars", mode: "profile", globals: { ...all, ...light }, waitMs: 1200, go: arcade("[data-brain-profile='arcade'] .yu-brain-bars") },
     ] as ThemeScreen[]
   ).map((s) => ({ ...s, sizes: ALL_SIZES }));
 };

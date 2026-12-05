@@ -1,7 +1,8 @@
 /**
- * Review frames for stage 10 PR 10.6 (5 Dec 2026): You's brain profile as scripts/screens/brain-s10.ts draws it (every
- * UK median, two still to come, none yet), the section itself at each phone size, dark and light; the whole You page
- * once; and a computer view with the profile in sight.
+ * Review frames for stage 10 PR 10.6 (5 Dec 2026): You's Brain profile (puzzles) and Game profile (arcade) as
+ * scripts/screens/brain-s10.ts draws them (each side with every UK median, the Game profile with two still to come, none
+ * yet), the switch and the profile at each phone size, dark and light; the whole You page once; and a computer view
+ * with both side by side.
  *
  *   bun scripts/shots/brain-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2]
  *
@@ -36,9 +37,10 @@ const themed = (s: ThemeScreen, theme: "dark" | "light"): ThemeScreen => {
   return { ...s, globals: theme === "light" ? { ...globals, __harnessTheme: "light" } : globals };
 };
 const base: [string, ThemeScreen][] = [
-  ["1-medians", byName("brain s10: the radar, every UK median")],
-  ["2-some-medians", byName("brain s10: two medians still to come")],
-  ["3-no-median", byName("brain s10: no UK median yet")],
+  ["1-brain-profile", byName("brain s10: the brain profile's radar, every UK median")],
+  ["2-game-profile", byName("brain s10: the game profile's radar, two families still to show")],
+  ["3-game-some-medians", byName("brain s10: the game profile, two medians still to come")],
+  ["4-no-median", byName("brain s10: no UK median yet")],
 ];
 const frames: [string, ThemeScreen][] = base.flatMap(([file, s]) => (["dark", "light"] as const).map((t): [string, ThemeScreen] => [`${file}-${t}`, themed(s, t)]));
 
@@ -65,7 +67,7 @@ try {
       const { context, page } = await openThemeScreen(browser, server.origin, { ...screen, sizes: [] }, viewport);
       const path = join(out, `${file}-${viewport.name}.png`);
       const r = await page.evaluate(report);
-      const section = page.locator("[data-brain-profile]");
+      const section = page.locator(".yu-profiles");
       await section.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
       const box = (await section.boundingBox())!;
@@ -76,8 +78,8 @@ try {
   // The whole You page once, with the window as tall as the page (the tab bar at its foot).
   for (const theme of ["dark", "light"] as const) {
     const viewport = sizes[0]!;
-    const { context, page } = await openThemeScreen(browser, server.origin, { ...themed(byName("brain s10: the radar, every UK median"), theme), sizes: [] }, viewport);
-    const path = join(out, `4-page-${theme}-${viewport.name}.png`);
+    const { context, page } = await openThemeScreen(browser, server.origin, { ...themed(byName("brain s10: the brain profile's radar, every UK median"), theme), sizes: [] }, viewport);
+    const path = join(out, `5-page-${theme}-${viewport.name}.png`);
     const r = await page.evaluate(report);
     await page.evaluate(() => window.scrollTo(0, 0));
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -87,13 +89,13 @@ try {
     line(path, r);
     await context.close();
   }
-  // A computer: the radar beside the bars, the profile scrolled into view.
+  // A computer: both profiles side by side, scrolled into view.
   for (const theme of ["dark", "light"] as const) {
     const viewport: ThemeViewport = { name: "desktop 1366x768", w: 1366, h: 768, desktop: true, scale: 1 };
-    const { context, page } = await openThemeScreen(browser, server.origin, { ...themed(byName("brain s10: the radar, every UK median"), theme), sizes: [] }, viewport);
-    const path = join(out, `5-computer-${theme}-1366x768.png`);
+    const { context, page } = await openThemeScreen(browser, server.origin, { ...themed(byName("brain s10: the brain profile's radar, every UK median"), theme), sizes: [] }, viewport);
+    const path = join(out, `6-computer-${theme}-1366x768.png`);
     const r = await page.evaluate(report);
-    await page.locator("[data-brain-profile]").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.locator(".yu-profiles").evaluate((el) => el.scrollIntoView({ block: "center" }));
     await page.waitForTimeout(400);
     await page.screenshot({ path });
     line(path, r);
