@@ -1,5 +1,7 @@
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import { useEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Drawer } from "vaul";
+
+import { effectNow, effectStartedSince, playCueSlot } from "@/lib/sound";
 
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -27,6 +29,7 @@ export function Sheet({
   repositionInputs,
   onKeyDown,
   ownLayers,
+  quiet,
 }: {
   open?: boolean;
   onClose: () => void;
@@ -52,7 +55,18 @@ export function Sheet({
    * tap inside it doesn't close the sheet.
    */
   ownLayers?: string;
+  /** No open / close sound: a sheet whose moment has a sound of its own (the room settings, the save-progress prompt). */
+  quiet?: boolean;
 }) {
+  // N106 (Lane D, group 3): one sound as a sheet opens and one as it closes (any way: ✕, Cancel, the scrim, a drag, Escape,
+  // or the caller unmounting it). A close that another effect just sounded for (a purchase, a save) stays quiet.
+  useEffect(() => {
+    if (quiet || !open) return;
+    playCueSlot("moment.ui.sheet");
+    return () => {
+      if (!effectStartedSince(effectNow() - 350)) playCueSlot("moment.ui.sheet", 0.7);
+    };
+  }, [quiet, open]);
   const keepOpen = (event: { target: EventTarget | null; preventDefault: () => void }) => {
     if (ownLayers && event.target instanceof Element && event.target.closest(ownLayers)) event.preventDefault();
   };

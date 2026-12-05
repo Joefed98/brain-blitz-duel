@@ -40,6 +40,8 @@ import {
 } from "./AccountParts";
 import { checkOverride } from "@/lib/checkOverride";
 import { playBrandChime, playBrandLogo } from "@/lib/sound/brand";
+import { useCueWhen } from "@/lib/sound/momentCue";
+import { playCueSlot } from "@/lib/sound";
 
 export type FlowStep =
   | "signin"
@@ -152,6 +154,13 @@ export function SignUpFlow({
     if (welcomeBack) playBrandChime();
     else playBrandLogo();
   }, [welcomed, welcomeBack]);
+  // N108 (Lane D, group 3): an inline error line appearing (a wrong code, a refused name, a failed send), once each.
+  useCueWhen(error, "moment.ui.error");
+  // N111: the code is on its way: the inbox screen appearing. (A code accepted has the brand sound of "You’re in" /
+  // "Signed in" above; a wrong code is the error line's sound.)
+  useEffect(() => {
+    if (step === "inbox") playCueSlot("moment.account.codeSent");
+  }, [step]);
 
   const go = (next: FlowStep) => {
     setError(null);
