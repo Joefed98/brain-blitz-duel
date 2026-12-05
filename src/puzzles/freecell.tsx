@@ -10,6 +10,7 @@ import {
 import { cardsFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { encodeFreecellRun, replayFreecellRun } from "@/lib/duel/cards";
 import { FREECELL_TIME_MS, type FreecellPuzzleData } from "@/lib/duel/types";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { freecellPick, freecellSounds } from "@/lib/fx/cardSounds";
@@ -125,7 +126,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={FC_WORLD_W}
       worldH={FC_WORLD_H}
       game={game}
-      endHoldMs={(state: FcState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : 0)}
+      endHoldMs={(state: FcState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 ? finishPlaqueHoldMs("freecell") : 0)}
       sounds={freecellSounds}
       checkpoint={fcCheckpoint}
       interval={FC_CHECKPOINT_INTERVAL}
