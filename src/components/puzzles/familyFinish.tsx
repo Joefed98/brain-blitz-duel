@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { claimFinishMoment, holdForFamilyFinish } from "@/lib/fx/finishMoment";
+import { claimFinishMoment, FINISH_VERDICT_EVENT, holdForFamilyFinish, type FinishVerdictDetail } from "@/lib/fx/finishMoment";
 import { SIGNATURE_DELAY_MS, SIGNATURE_MOMENT_MS } from "@/lib/fx/signature";
 import { demoHushed } from "@/lib/sound";
 
@@ -22,9 +22,9 @@ export function useFamilyFinish(active: boolean, type: string, ms: number, claim
     played.current = true;
     // Joe's rule (5 Dec 2026): the game's own moment (and on a solve the signature beat) plays first and in full; the
     // finish shows `afterMs` later. A run's finish claims the round for both (the shared overlay stays away and the
-    // reveal waits); a solve's finish notes its end, so the beat's hold stretches to it.
+    // reveal waits); every finish notes its end, so a beat's hold (a solve, or a strong run) stretches to it too.
     if (claim && !claimFinishMoment(type, afterMs + ms)) return;
-    if (!claim) holdForFamilyFinish(type, Date.now() + afterMs + ms);
+    holdForFamilyFinish(type, Date.now() + afterMs + ms);
     timers.current.push(
       setTimeout(() => setShown(true), afterMs),
       setTimeout(() => setShown(false), afterMs + ms),
@@ -144,4 +144,81 @@ export function FinishSteps({ kind, count, labels, line }: { kind: FinishStepKin
       <div data-finish-steps-line="">{line}</div>
     </div>
   );
+}
+
+/** One mark in a tally's row: a link, a hit, a shot, a reaction. */
+export type FinishMark = "gold" | "hit" | "diamond" | "miss" | "break" | "empty";
+
+/** How long an every-run family finish shows (and holds the reveal): inside FINISH_HOLD_MAX_MS. */
+export const RUN_FINISH_MS = 1800;
+
+/** An every-run finish that waits for the beat (a strong run's, or a solve's): ends inside FAMILY_HOLD_MAX_MS (2.8 s). */
+export const AFTER_BEAT_FINISH_MS = 850;
+
+/** An every-run finish that follows the game's own moment: the two together stay inside FINISH_HOLD_MAX_MS (2.6 s). */
+export const AFTER_FINISH_MS = 1400;
+
+/**
+ * The Speed and Attention families' finish (F2): over the board, an optional picture (a spark line, a sky of shots),
+ * a row of marks landing in turn, the round's count in big type ("31 links") and, when it was earned, the perfect
+ * moment's name stamped on gold. Drawn in the category's colour (`tone`). Every element ends visible; reduced motion
+ * fades it in still (family-finish.css).
+ */
+export function FinishTally({
+  tone,
+  head,
+  sub,
+  marks,
+  picture,
+  moment,
+  place = "over",
+}: {
+  tone: "speed" | "attention";
+  /** "over": the whole board under a dark wash; "band": a strip along the board's bottom, the board left in view. */
+  place?: "over" | "band";
+  head: ReactNode;
+  sub?: ReactNode;
+  marks?: readonly FinishMark[];
+  picture?: ReactNode;
+  moment?: string | null | undefined;
+}) {
+  const n = marks?.length ?? 0;
+  const step = n > 0 ? Math.max(12, Math.min(70, Math.round(640 / n))) : 0;
+  return (
+    <div
+      data-finish-tally={tone}
+      data-place={place}
+      aria-hidden="true"
+      style={{ ["--ff-accent" as string]: `var(--category-${tone})`, ["--fm-step" as string]: `${step}ms` }}
+    >
+      {picture}
+      {marks && n > 0 ? (
+        <div data-finish-marks="" data-dense={n > 24 ? "" : undefined}>
+          {marks.map((m, i) => (
+            <i key={i} data-mark={m} style={{ ["--fm-i" as string]: i }} />
+          ))}
+        </div>
+      ) : null}
+      <div data-finish-tally-head="">{head}</div>
+      {sub ? <div data-finish-tally-sub="">{sub}</div> : null}
+      {moment ? <div data-finish-tally-moment="">{moment}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * The server's verdict on this round, for a stage whose finish waits for it (Bomb Defusal: the solution is server-only, so
+ * the phone can't tell a defuse from an explosion at the press): null until it lands. Display only.
+ */
+export function useLandedVerdict(type: string): boolean | null {
+  const [correct, setCorrect] = useState<boolean | null>(null);
+  useEffect(() => {
+    const on = (event: Event) => {
+      const detail = (event as CustomEvent<FinishVerdictDetail>).detail;
+      if (detail?.type === type) setCorrect(detail.isCorrect);
+    };
+    window.addEventListener(FINISH_VERDICT_EVENT, on);
+    return () => window.removeEventListener(FINISH_VERDICT_EVENT, on);
+  }, [type]);
+  return correct;
 }

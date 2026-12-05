@@ -32,6 +32,8 @@ import { attnSound } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishTally, RUN_FINISH_MS, SOLVE_FINISH_MS, useFamilyFinish, type FinishMark } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
@@ -188,6 +190,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
   const gridRef = useRef<HTMLDivElement>(null);
   const [gridSide, setGridSide] = useState(280);
   const [flown, setFlown] = useState(false);
+  // Stage 12 F2: every round end rings the eagles found across the grids and counts them (Eagle eye: all, none wrong).
+  const [ended, setEnded] = useState(false);
+  // Joe's rule (5 Dec 2026): the eagles' take-off (1.1 s) and, on a solve, the signature beat play first, in full; the
+  // count follows once both are over (1.95 s). A time-out has neither.
+  const finale = useFamilyFinish(ended || locked, "symscan", ended ? SOLVE_FINISH_MS : RUN_FINISH_MS, true, ended ? BEAT_CLEAR_MS : 0);
   const goalLine = useContext(GoalLineContext);
   const takeoff = useRef<() => void>(() => undefined);
   useEffect(() => registerFxPreview("symscan", () => takeoff.current()), []);
@@ -284,6 +291,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
     if (stage < STAGE_COUNT - 1) gridCleared(all[stage] ?? []);
     if (stage >= STAGE_COUNT - 1) {
       done.current = true;
+      setEnded(true);
       takeoff.current();
       onSubmit(encode(all, corrections));
       return;
@@ -303,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
   };
 
   return (
-    <div ref={stageRef} data-stage-column="0" data-polish="symscan" className="flex min-h-0 flex-1 flex-col items-center">
+    <div ref={stageRef} data-stage-column="0" data-polish="symscan" className="relative flex min-h-0 flex-1 flex-col items-center">
       <div ref={topRef} className="flex w-full shrink-0 flex-col items-center gap-2">
         <StageProgress stage={stage} />
         <div className="flex items-center gap-3">
@@ -349,7 +357,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
       >
         Submit
       </Button>
+      {finale ? <EagleTally stages={data.stages} selections={selections} reached={ended ? STAGE_COUNT : stage + 1} /> : null}
     </div>
+  );
+}
+
+/** Eagle Eye's finish: each grid's eagles found (gold) and missed (hollow), counted over the grids reached. */
+function EagleTally({ stages, selections, reached }: { stages: readonly SymbolScanStage[]; selections: readonly (readonly number[])[]; reached: number }) {
+  const marks: FinishMark[] = [];
+  let found = 0;
+  let targets = 0;
+  let clean = true;
+  stages.slice(0, reached).forEach((st, s) => {
+    const matches = matchesOf(st);
+    const sel = selections[s] ?? [];
+    for (const i of matches) marks.push(sel.includes(i) ? "gold" : "miss");
+    found += matches.filter((i) => sel.includes(i)).length;
+    targets += matches.length;
+    if (sel.some((i) => !matches.includes(i)) || matches.some((i) => !sel.includes(i))) clean = false;
+  });
+  const all = clean && reached >= stages.length;
+  return (
+    <FinishTally
+      tone="attention"
+      marks={marks}
+      head={`${found} ${found === 1 ? "eagle" : "eagles"}`}
+      sub={all ? undefined : `of ${targets}`}
+      moment={all ? perfectMomentName("symscan") : null}
+    />
   );
 }
 
