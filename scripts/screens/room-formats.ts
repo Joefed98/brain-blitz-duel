@@ -1,5 +1,5 @@
 /**
- * Stage 9 PR 1's screens (docs/stage9-rooms-tournaments/README.md) for theme-check and no-wrap-check: the room
+ * Stage 9 PRs 1–3's screens (docs/stage9-rooms-tournaments/README.md) for theme-check and no-wrap-check: the room
  * settings sheet's Format and Extras (drawn only while room formats are on, stood in here by
  * `__DUELZ_ROOM_FORMATS__`; off for real players, so their sheet is unchanged) and a format room's lobby summary.
  * Every size. Drawn after the core list (scripts/area-screens.ts finds this file).
@@ -8,6 +8,7 @@ import type { Page } from "playwright";
 
 import { vetoOutcome } from "../../src/lib/duel/roomFormats/rules";
 import { VETO_WHEEL_SPIN_MS, vetoWheelAt, type VetoState } from "../../src/lib/duel/roomFormats/veto";
+import { WHEEL_SPIN_MS, type MysteryState, type UnderdogState } from "../../src/lib/duel/roomFormats/extras";
 import type { PuzzleType } from "../../src/lib/duel/types";
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
@@ -61,6 +62,37 @@ function quietVeto(): VetoState {
 }
 
 const VETO_OPEN: VetoState = { shown: SHOWN, drops: DROPS, locked: 5 };
+
+/** PR 3: the underdog's options (Sam, slot 3, last; or me, slot 1) and the Mystery round's game. */
+const FINALS = ["kakuro", "racing", "strikeout"] as PuzzleType[];
+const ROUNDS_BEFORE = ["matchup", "sudoku", "fences", "reaction"] as PuzzleType[];
+const X_SETTINGS = ["word", "pattern", "logic", "retro", "action", "rounds:5", "groups:2", "extra:underdog", "extra:mystery"];
+
+/** A room between rounds on one of PR 3's screens, begun `offsetMs` from now, everyone here. */
+const extraRoom = (
+  phase: "underdog" | "underdog_reveal" | "mystery_reveal",
+  state: { underdog?: UnderdogState; mystery?: MysteryState },
+  round: number,
+  offsetMs: number,
+) => () => {
+  const r = room("in_progress", phase, { players: 7, settings: X_SETTINGS })();
+  const at = new Date(Date.now() + offsetMs).toISOString();
+  for (const p of r.players) Object.assign(p, { status: "active", last_seen_at: new Date(Date.now() + 60_000).toISOString() });
+  const order = state.underdog?.chosen ? [...ROUNDS_BEFORE, state.underdog.chosen] : ROUNDS_BEFORE;
+  Object.assign(r.duel, {
+    format_state: state,
+    current_round: round,
+    round_order: order,
+    round_count: 5,
+    puzzles_public: [],
+    phase_started_at: at,
+    round_started_at: at,
+  });
+  return r;
+};
+const BACKS = FINALS.map((t) => (t === "racing" ? "arcade" : t === "kakuro" ? "number" : "word"));
+/** The reveals held just after the wheel stops (the check-only clock). */
+const STOPPED = { __DUELZ_VETO_AT__: WHEEL_SPIN_MS + 400 };
 
 export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
   {
@@ -144,6 +176,65 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.getByText("No vetoes, so the room picked.", { exact: false }).waitFor({ timeout: 10_000 });
+    },
+  },  {
+    name: "room formats: settings sheet, underdog and mystery",
+    mode: "room",
+    room: room("waiting", "starting", { players: 3 }),
+    globals: FORMATS_ON,
+    sizes: ALL_SIZES,
+    go: openFormat(async (page) => {
+      await page.locator("[data-room-extra='underdog']").click();
+      await page.locator("[data-room-extra='mystery']").click();
+    }),
+  },
+  {
+    name: "room formats: lobby, underdog and mystery",
+    mode: "room",
+    room: room("waiting", "starting", { host: "u2", players: 3, settings: X_SETTINGS }),
+    globals: FORMATS_ON,
+    sizes: ALL_SIZES,
+  },
+  {
+    name: "room formats: underdog's pick, choosing",
+    mode: "room",
+    room: extraRoom("underdog", { underdog: { backs: BACKS, chooser: 1 } }, 5, 12_000),
+    globals: { __harnessUnderdogOptions: FINALS },
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-underdog-game='racing']").click();
+      await page.locator("[data-underdog-choose]").getByText("Choose Apex").waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    name: "room formats: underdog's pick, waiting",
+    mode: "room",
+    room: extraRoom("underdog", { underdog: { backs: BACKS, chooser: 3 } }, 5, 12_000),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-underdog-wait]").waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    name: "room formats: underdog's pick, the wheel",
+    mode: "room",
+    room: extraRoom("underdog_reveal", { underdog: { backs: BACKS, chooser: 3, chosen: "racing", by: "player", wheel: FINALS } }, 5, 0),
+    globals: STOPPED,
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
+      await page.getByText("chosen by Sam", { exact: false }).waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    name: "room formats: mystery round, the wheel",
+    mode: "room",
+    room: extraRoom("mystery_reveal", { mystery: { round: 3, revealed: true, game: "fences", wheel: ["kakuro", "fences", "blockfall"] as PuzzleType[] } }, 3, 0),
+    globals: STOPPED,
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
+      await page.locator("[data-format-reveal='mystery'] [data-wheel-result]").getByText("Loopline").waitFor({ timeout: 10_000 });
     },
   },
 ];

@@ -34,6 +34,7 @@ import {
   knockoutPlan,
   knockoutRounds,
   mysteryRound,
+  mysteryWheel,
   readFormat,
   underdogChoice,
   underdogFallback,
@@ -269,6 +270,22 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
       else passes++;
     }
   check(mysteryRound(2, 1) === null, "a 2-round room has a mystery round");
+  // The Mystery wheel (PR 3): its game and two decoys, unplayed picks first, the same for the same seed.
+  {
+    const picks = ["sudoku", "kakuro", "fences", "racing", "reaction", "strikeout"] as PuzzleType[];
+    const rounds = ["sudoku", "fences", "reaction"];
+    for (let seed = 0; seed < 200; seed++) {
+      const w = mysteryWheel("fences" as PuzzleType, picks, rounds, seed);
+      if (!(w.length === 3 && w.includes("fences" as PuzzleType) && new Set(w).size === 3)) { check(false, `mystery wheel: three games, the game among them (seed ${seed}: ${w})`); break; }
+      if (w.some((t) => t !== "fences" && rounds.includes(t))) { check(false, `mystery wheel: decoys are unplayed picks when there are two (seed ${seed}: ${w})`); break; }
+      if (!same(w, mysteryWheel("fences" as PuzzleType, picks, rounds, seed))) { check(false, `mystery wheel: the same for the same seed (${seed})`); break; }
+    }
+    check(true, "mystery wheel: 200 seeds");
+    const positions = new Set(Array.from({ length: 60 }, (_, seed) => mysteryWheel("fences" as PuzzleType, picks, rounds, seed).indexOf("fences" as PuzzleType)));
+    check(positions.size === 3, "mystery wheel: the game isn't always in the same place");
+    const few = mysteryWheel("fences" as PuzzleType, ["fences", "sudoku", "kakuro"] as PuzzleType[], ["fences", "sudoku", "kakuro"], 7);
+    check(few.length === 3 && few.includes("fences" as PuzzleType), "mystery wheel: with no unplayed picks, any other picks are decoys");
+  }
   const seg = wheelSegments(["a", "b", "c"]);
   check(seg.length === 6 && seg[3] === "a", `wheel segments ${seg}`);
   check(wheelSegments(["a", "b"]).length === 6 && wheelSegments([]).length === 0, "wheel segments of two or none");
