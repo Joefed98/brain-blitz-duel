@@ -1,6 +1,6 @@
 /**
  * The brand sounds (Lane D, stage 11, 29 Nov 2026; docs/sound-cues/brand.md): the Joulz sonic logo (`brand.logo`, about
- * 1.1 s) and its small version (`brand.chime`, about 0.4 s). Placeholders, synthesised (scripts/sound-lane-d/make-brand.ts);
+ * 1.1 s) and its small version (`brand.chime`, about 0.4 s). Placeholders, synthesised (scripts/sound-lane-d/make-brand.ts (deleted 5 Dec 2026, when Joe's picks replaced its files));
  * Joe's real ones go into the same slots (docs/sound-cues/joe-sound-list.md).
  *
  * Where they play:

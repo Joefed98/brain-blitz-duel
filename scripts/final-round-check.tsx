@@ -2,7 +2,8 @@
  * final-round-check (Lane D, 30 Nov 2026; docs/sound-cues/final-round.md): the final round's sound, in happy-dom with a stand-in
  * audio context.
  *
- *  1. The file: music_final_round is a music-channel slot with a mono 44.1 kHz gapless-tagged MP3 under 400 KB, 12.6 s, that
+ *  1. The file: music_final_round is a music-channel slot with a stereo 44.1 kHz gapless-tagged MP3 under 1.5 MB, 58 s (Joe's
+ *     bed, 5 Dec 2026), that
  *     repeats with no audible join (decoded with ffmpeg); it is faster and busier than the library's beds (more onsets a
  *     second than every other round bed); the gallery's figures match; docs/sound-cues/final-round.md and the running
  *     brief (joe-sound-list.md) name it.
@@ -145,10 +146,10 @@ if (entry && existsSync(file)) {
   let at = 0;
   while (at < bytes.length - 4 && !(bytes[at] === 0xff && (bytes[at + 1]! & 0xe0) === 0xe0)) at++;
   check(!!tag && tag.sampleRate === 44100, "a tagged 44.1 kHz MP3");
-  check(bytes[at + 3]! >> 6 === 3, "mono");
-  check(statSync(file).size <= 400_000, `${statSync(file).size} B, over 400 KB`);
+  check(bytes[at + 3]! >> 6 !== 3, "stereo (Joe's bed, as the other music beds)");
+  check(statSync(file).size <= 1_500_000, `${statSync(file).size} B, over 1.5 MB`);
   const exactMs = tag ? ((tag.frames * tag.frameSamples - tag.delay - tag.padding) / tag.sampleRate) * 1000 : 0;
-  check(Math.abs(exactMs - 12632) <= 30, `the loop is ${Math.round(exactMs)} ms, not about 12.6 s`);
+  check(Math.abs(exactMs - 58000) <= 30, `the loop is ${Math.round(exactMs)} ms, not about 58 s`);
   const gallery = LANE_D_SOUNDS.find((s) => s.slot === SLOT);
   check(!!gallery && gallery.group === "Final round" && gallery.file === `${SLOT}.mp3` && gallery.bytes === statSync(file).size && Math.abs(gallery.ms - exactMs) <= 30, "the gallery's figures match the file");
 
@@ -165,11 +166,8 @@ if (entry && existsSync(file)) {
   };
   const edge = Math.round(0.5 * 44100);
   check(rms(0, edge) >= 0.6 * rms(0, x.length) && rms(x.length - edge, x.length) >= 0.6 * rms(0, x.length), "the loop's two ends are as loud as its middle (no fade at the join)");
-  // Faster than the library's beds: 32 beats at the generator's tempo fill the loop exactly, and that tempo is 140 BPM or more.
-  const maker = readFileSync("scripts/sound-lane-d/make-final.ts", "utf8");
-  const bpm = Number(/const BPM = (\d+);/.exec(maker)?.[1] ?? 0);
-  const beats = Number(/const BEATS = (\d+);/.exec(maker)?.[1] ?? 0);
-  check(bpm >= 140 && beats > 0 && Math.abs((beats * 60000) / bpm - exactMs) <= 40, `the loop is ${beats} beats at ${bpm} BPM, a fast bed filling ${Math.round(exactMs)} ms exactly`);
+  // (Until 5 Dec 2026 a check here proved the synthesised bed's 32 beats at 152 BPM from scripts/sound-lane-d/make-final.ts;
+  // the file is now Joe's recording, so there is no generator to read its tempo from.)
 }
 const doc = readFileSync("docs/sound-cues/final-round.md", "utf8");
 const joeList = readFileSync("docs/sound-cues/joe-sound-list.md", "utf8");

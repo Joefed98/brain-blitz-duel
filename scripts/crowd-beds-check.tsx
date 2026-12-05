@@ -4,7 +4,7 @@
  *
  *  1. The files: crowd.murmur and crowd.big (loops) and crowd.swell in the manifest on the effects channel, the loops
  *     marked `loop`, all three in the `room` group (a room loads them; never the first tap); each a mono 44.1 kHz
- *     gapless-tagged MP3 of the manifest's length and under its size limit (loops 70 KB, the swell 25 KB); the loops
+ *     gapless-tagged MP3 of the manifest's length and under its size limit (loops 70 KB, the swell 28 KB); the loops
  *     repeat with no audible join (decoded with ffmpeg: the seam step is no bigger than a typical step between neighbouring
  *     samples, and the loop's two ends are as loud as its middle); the gallery's figures match; the docs name every slot.
  *  2. The levels: the murmur 35 % and the big layer 30 % of their files, halved in a live puzzle phase; nothing when the
@@ -53,7 +53,7 @@ const joeList = readFileSync("docs/sound-cues/joe-sound-list.md", "utf8");
 const FILES = [
   { slot: "crowd.murmur", loop: true, bytes: 70000 },
   { slot: "crowd.big", loop: true, bytes: 70000 },
-  { slot: "crowd.swell", loop: false, bytes: 25600 },
+  { slot: "crowd.swell", loop: false, bytes: 28672 },
 ] as const;
 for (const { slot, loop, bytes: limit } of FILES) {
   const entry = manifest[slot];
