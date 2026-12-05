@@ -35,6 +35,7 @@ import {
 import { encodeRacingRun, replayRacingRun } from "@/lib/duel/racing";
 import { publishRaceGhost, useRaceGhosts } from "@/lib/duel/raceGhosts";
 import { RACING_TIME_MS, type RacingPuzzleData } from "@/lib/duel/types";
+import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { racingSounds } from "@/lib/fx/racingSounds";
 import { preloadSportsSprites, sportsSprite, sportsSpritesVersion } from "@/lib/arcade/sportsSprites";
@@ -113,7 +114,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [look, lookRef] = useGameLookRef("racing");
   const scene = useMemo(() => racingSceneFor(look), [look]);
   const game = useMemo(
-    () => ({ ...racingGameFor(data?.racingRev, racingLevelOf(data?.racingLevel)), draw: (ctx: CanvasRenderingContext2D, s: RacingState, size: CanvasSize) => drawRacingPlay(ctx, s, size, lookRef.current) }),
+    () => ({ ...racingGameFor(data?.racingRev, racingLevelOf(data?.racingLevel)), draw: (ctx: CanvasRenderingContext2D, s: RacingState, size: CanvasSize) => drawingLive(() => drawRacingPlay(ctx, s, size, lookRef.current)) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data?.racingRev, data?.racingLevel],
   );

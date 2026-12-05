@@ -99,7 +99,30 @@ export function usePuzzleSurfaces(ref: RefObject<HTMLDivElement | null>, type: s
     const root = ref.current;
     if (!root || !enabled || !type) return;
     let scheduled = 0;
-    const decorate = () => { scheduled = 0; applyPuzzleSurfaces(root, type); };
+    let waiting: Animation[] = [];
+    let disposed = false;
+    // A cell's corner radius is taken from its drawn size, so a scale animation running over the board when it is
+    // measured (the answer reveal's "win" scale-in, 0.9 to 1) would leave every radius a tenth small for good: no
+    // observer sees a transform. Measure once more when the finite animations over or inside the board have ended.
+    const afterAnimations = () => {
+      if (typeof document.getAnimations !== "function") return;
+      const running = document.getAnimations().filter((a) => {
+        if (a.playState !== "running") return false;
+        if (waiting.includes(a)) return false;
+        const effect = a.effect as KeyframeEffect | null;
+        const target = effect?.target;
+        if (!(target instanceof Element) || !(target.contains(root) || root.contains(target))) return false;
+        return Number.isFinite(effect!.getComputedTiming().endTime as number);
+      });
+      if (!running.length) return;
+      waiting = waiting.concat(running);
+      for (const a of running)
+        a.finished.catch(() => undefined).then(() => {
+          waiting = waiting.filter((w) => w !== a);
+          if (!disposed) queue();
+        });
+    };
+    const decorate = () => { scheduled = 0; applyPuzzleSurfaces(root, type); afterAnimations(); };
     const queue = () => { if (!scheduled) scheduled = requestAnimationFrame(decorate); };
     decorate();
     // Observe React changes only, not the adapter's attributes or style variables, and never the frame's timer
@@ -112,6 +135,6 @@ export function usePuzzleSurfaces(ref: RefObject<HTMLDivElement | null>, type: s
     observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "stroke"] });
     const resize = new ResizeObserver(queue);
     resize.observe(root);
-    return () => { observer.disconnect(); resize.disconnect(); if (scheduled) cancelAnimationFrame(scheduled); };
+    return () => { disposed = true; observer.disconnect(); resize.disconnect(); if (scheduled) cancelAnimationFrame(scheduled); };
   }, [ref, type, enabled]);
 }
