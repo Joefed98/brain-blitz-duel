@@ -19,7 +19,8 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { JoulesLine as RatedJoulesLine, MatchChips, RankEmblem } from "@/components/rated/RatedParts";
 import { RatedCard } from "@/components/rated/RatedMatchScreens";
 import { Button, Icon, Medal, Panel } from "@/design/components";
-import { MiniCard, type CardLook } from "@/design/identity";
+import type { CardLook } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import type { RatedPlayer } from "@/lib/rated/backend";
 import { forfeitLine, namesText } from "@/lib/rated/rules";
@@ -50,7 +51,7 @@ export interface SeatView {
 }
 
 function SeatDisc({ seat, size }: { seat: SeatView; size: number }) {
-  if (seat.card) return <MiniCard look={seat.card} size={size} />;
+  if (seat.card) return <PlayerDisc player={{ kind: "card", name: seat.name, look: seat.card }} size={size} />;
   return <PlayerBadge look={seat.look ?? { colour: 0, icon: null }} name={seat.name} size={size} />;
 }
 

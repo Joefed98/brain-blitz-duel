@@ -307,6 +307,14 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
     Stage 8's `CardSlot` moves the slot; this decides what stands in it.
   - `paintCard(ctx, player, box)`: the same card on a canvas (the share image at 1080), laid out at the DOM card's
     size and scaled, from the same crop, windows and layers; card-art-fit-check holds it to the DOM card's boxes.
+  - **Outside rooms** (stage 6 PR 8): `PlayerPlate` is a list row's name area (the band for an account, the chip for a
+    guest, a hidden player or `compact`; "(you)" after a chip's name); `PlayerCardSheet` opens the full card in a
+    sheet with the row's line under it, and draws nothing for a guest or hidden player; `OpenedCard` is the full card
+    as it opens (a sheet, a friend's profile, an invite, the sign-up welcome): it rises 10 px from 97 % over 320 ms
+    with no overshoot, and a Legendary or Founding frame (`LIGHT_PASS_FRAMES`) gets one light pass across its metal
+    900 ms later, never looping; reduced motion and Battery saver show it still. Its sounds are `card.open` and
+    `card.close` (silent until recorded). App chrome's own avatar, friends' rows and the rated header and score bug
+    draw `PlayerDisc`.
 - **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
   never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
 - **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
