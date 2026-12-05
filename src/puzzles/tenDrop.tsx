@@ -95,6 +95,30 @@ const TD_CSS = `
 `;
 
 /**
+ * A hit's "TEN!" (the Speed overhaul, 15 Nov 2026; display only). Since 5 Dec 2026 (Joe: it sat over the HUD's gold
+ * Target chip and barely showed) it bursts in the middle of the board on a dark backing.
+ */
+function TenBurst({ cleared }: { cleared: number }) {
+  const [burst, setBurst] = useState(0);
+  const seenCleared = useRef(cleared);
+  useEffect(() => {
+    if (cleared > seenCleared.current) {
+      setBurst(cleared);
+      const id = window.setTimeout(() => setBurst(0), 700);
+      seenCleared.current = cleared;
+      return () => window.clearTimeout(id);
+    }
+    seenCleared.current = cleared;
+    return undefined;
+  }, [cleared]);
+  return burst ? (
+    <span key={burst} data-td-ten="" aria-hidden="true" className="td-ten-burst">
+      TEN!
+    </span>
+  ) : null;
+}
+
+/**
  * Puzzle polish (3 Nov 2026, Joe's audit; display only): the HUD is three label-and-value pills, "Total 8",
  * "Target 25" and the cleared pegs, instead of the plank's "TOTAL 8" beside an unlabelled "25" plaque. The plank
  * keeps its fixed 56 px band above the board (arcade-play-check's ABOVE_PX.tendrop), the pills on one row inside it.
@@ -118,25 +142,8 @@ function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: 
     if (near && !wasNear.current) soundCue("tendrop.near");
     wasNear.current = near;
   }, [near]);
-  const [burst, setBurst] = useState(0);
-  const seenCleared = useRef(cleared);
-  useEffect(() => {
-    if (cleared > seenCleared.current) {
-      setBurst(cleared);
-      const id = window.setTimeout(() => setBurst(0), 700);
-      seenCleared.current = cleared;
-      return () => window.clearTimeout(id);
-    }
-    seenCleared.current = cleared;
-    return undefined;
-  }, [cleared]);
   return (
     <div className="td-hud td-hud-v3" data-near={near ? "" : undefined}>
-      {burst ? (
-        <span key={burst} data-td-ten="" aria-hidden="true" className="td-ten-burst">
-          TEN!
-        </span>
-      ) : null}
       <HudPills
         testId="tendrop"
         className="td-pills"
@@ -432,6 +439,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }}
       >
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <TenBurst cleared={hud.cleared} />
       </div>
       </ArcadeArenaSlot>
       {tally ? (
