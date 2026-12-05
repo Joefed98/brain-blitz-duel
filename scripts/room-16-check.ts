@@ -514,7 +514,9 @@ if (BROWSER) {
             check(folded.summary === "closed", `${where}: the breakdown isn't one folded line (${folded.summary})`);
             // 3 Nov 2026 (Joe's audit): the folded line is the fixture's first line in plain words ("12 / 40" reads "12 of 40"),
             // with a clear "See breakdown" under it.
-            check(folded.summaryText.startsWith("Core 112 of 150") && folded.summaryText.endsWith("See breakdown"), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line, then "See breakdown")`);
+            // Changed with Joe's request, 5 Dec 2026 (#626 review: "Core" is SCORE_JARGON): the fixture's "Core" line reads with
+            // the game's own first part name (Gemstone: "Gems cleared"), and no jargon word anywhere on the bar.
+            check(folded.summaryText.startsWith("Gems cleared 112 of 150") && folded.summaryText.endsWith("See breakdown") && !/\bcore\b/i.test(folded.summaryText), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line under the game's part name, then "See breakdown")`);
             check(folded.summaryH >= 44, `${where}: the breakdown's tap target is ${folded.summaryH}px tall`);
             check(!folded.tilesShown, `${where}: the parts card shows before the breakdown is opened`);
             check(!folded.scrolls, `${where}: the folded reveal scrolls (${folded.heights})`);

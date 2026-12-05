@@ -180,8 +180,18 @@ function tileInLines(tile: ArcadeRevealData["tiles"][number], lines: string[]): 
  * value a stored line already states. Display only: it filters the stored strings and
  * never recomputes a number.
  */
-export function revealShown(reveal: ArcadeRevealData, score: number | null): { lines: string[]; tiles: ArcadeRevealData["tiles"] } {
-  const lines = reveal.lines.filter((line) => score === null || line !== `Total → ${score}`);
+/** A stored line led by the internal word "Core" ("Core 112 / 150", "Core: …"): SCORE_JARGON's word, never shown. */
+const CORE_LABEL = /^core(?=\s*[:\d])/i;
+
+/**
+ * The stored lines and tiles the reveal shows. `firstPart` is the game's own plain name for its first part
+ * (standardPartLabels): a line led by "Core" reads with that name instead ("Holes 112 of 150", answer reveal PR 3, the
+ * no-jargon rule), or "Score" where the game has none. Display only: the stored strings are never changed.
+ */
+export function revealShown(reveal: ArcadeRevealData, score: number | null, firstPart?: string): { lines: string[]; tiles: ArcadeRevealData["tiles"] } {
+  const lines = reveal.lines
+    .filter((line) => score === null || line !== `Total → ${score}`)
+    .map((line) => (CORE_LABEL.test(line) ? line.replace(CORE_LABEL, firstPart || "Score") : line));
   return { lines, tiles: reveal.tiles.filter((tile) => !tileInLines(tile, reveal.lines)) };
 }
 
@@ -352,11 +362,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const meterBest = practice ? best : roomBest !== null && myScore !== null && roomBest > myScore ? roomBest : null;
   const scoreRef = useRef<HTMLParagraphElement>(null);
   usePerfectBurst(scoreRef, myScore, puzzle.type);
-  const shown = myReveal ? revealShown(myReveal, myScore) : null;
-  // Rooms: one line (the summary) and "See breakdown"; practice: the list open (3 Nov 2026).
-  const summary = shown ? revealSummary(shown.lines, myScore) : null;
   // The stats card keeps only what the breakdown doesn't already say (4 Nov 2026): no part repeated as "n / max".
   const partLabels = standardPartLabels(puzzle as unknown as { type: string } & Record<string, unknown>);
+  const shown = myReveal ? revealShown(myReveal, myScore, partLabels[0]) : null;
+  // Rooms: one line (the summary) and "See breakdown"; practice: the list open (3 Nov 2026).
+  const summary = shown ? revealSummary(shown.lines, myScore) : null;
   // Moon Climb's hits read as a line of the breakdown, not a stat (the Action overhaul, 15 Nov 2026; moonRevealHits.ts).
   const hitsLine = myReveal ? moonHitsLine(puzzle as unknown as { type: string; ricoRev?: unknown }, myReveal.tiles) : null;
   // A game that draws its own run picture (RunPicture, stage 2) shows its key numbers there, in place of the tiles.
@@ -414,6 +424,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
               players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
               type={puzzle.type}
               best={roomBest}
+              fill
             />
           ) : (
           <ArcadeScoreChart

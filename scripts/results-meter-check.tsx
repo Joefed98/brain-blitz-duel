@@ -35,6 +35,10 @@ import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { TIERS } from "../src/lib/results/tiers";
 import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
 import { SHORT_REVEAL_QUERY as SHORT_QUERY_LIB } from "../src/lib/results/shortReveal";
+import { revealShown, revealSummary } from "../src/components/duel/ArcadeReveal";
+import { summaryText } from "../src/lib/duel/revealBreakdown";
+import { SCORE_JARGON } from "../src/lib/duel/scoreList";
+import { LANE_FILL_MAX, LANE_MAX, LANES_FILL_BLOCK, LANE_TOP, laneHeight } from "../src/lib/duel/raceLanes";
 import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
 
 const failures: string[] = [];
@@ -226,6 +230,37 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const css = read("src/polish-layout/reveal-screen.css");
   check(/\.reveal-band-hero \{\s*position: absolute;/.test(css), "the Captain's lane is out of the band's flow");
   check(!/\.race-name \{[^}]*text-overflow: ellipsis/.test(read("src/components/results/raceLanes.css")) && !/truncate rounded-full px-1\.5/.test(read("src/components/duel/ArcadeScoreChart.tsx")), "no player name in the room view ends in an ellipsis");
+}
+
+/* 8. #626 review (5 Dec 2026, Joe): the tier word in gold (the palest gold token that reads at 4.5:1 on every reveal
+   gradient), no "Core" on the folded bar (the game's own part name), and the room chart taking the spare height. */
+{
+  const css = read("src/polish-layout/reveal-screen.css");
+  check(/\.reveal-band-tier \{\s*color: var\(--jz-metal-gold-4\);/.test(css), "the tier word is --jz-metal-gold-4");
+  const tokens = read("src/design/tokens.css");
+  const gold4 = /--jz-metal-gold-4: (#[0-9A-Fa-f]{6});/.exec(tokens)?.[1] ?? "";
+  const lum = (h: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  const palette = read("src/lib/duel/revealPalette.data.ts");
+  const stops = [...palette.matchAll(/"(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1]!);
+  const worst = Math.min(...stops.map((st) => (lum(gold4) + 0.05) / (lum(st) + 0.05)));
+  check(stops.length > 100 && worst >= 4.5, `the gold tier word reads at 4.5:1 or more on every reveal stop (worst ${worst.toFixed(2)})`);
+  // Measured on the pixels behind the word with the spotlight (46 arcade games at 390x844 and 1920x1080): the lightest
+  // was luminance 0.0917, which this gold clears at 5.2:1.
+  check((lum(gold4) + 0.05) / (0.0917 + 0.05) >= 4.5, "the gold tier word clears the lightest measured background");
+  const fixture = { axis: { value: 112, max: 150, label: "Core" }, lines: ["Core 112 / 150", "Ice 8 / 10"], tiles: [] } as never;
+  const lines = revealShown(fixture, 176, "Holes").lines;
+  check(lines[0] === "Holes 112 / 150" && lines[1] === "Ice 8 / 10", "a stored line led by Core reads with the game's first part name");
+  check(revealShown(fixture, 176).lines[0] === "Score 112 / 150", "with no part name, Score");
+  const shownSummary = summaryText(revealSummary(lines, 176)!.summary);
+  check(SCORE_JARGON.every((re) => !re.test(shownSummary)), `the folded bar has no jargon ("${shownSummary}")`);
+  const std = revealShown({ lines: ["Core: 27 stars → 110 of 140", "Bonus: 3 → 30 of 60", "Total → 140"], tiles: [] } as never, 140, "Stars").lines;
+  const stdSummary = summaryText(revealSummary(std, 140)!.summary);
+  check(SCORE_JARGON.every((re) => !re.test(stdSummary)) && /stars 110/.test(stdSummary), `a standard line led by Core folds to its part name ("${stdSummary}")`);
+  check(laneHeight(4, LANES_FILL_BLOCK, LANE_FILL_MAX) === LANE_FILL_MAX && laneHeight(6, LANES_FILL_BLOCK, LANE_FILL_MAX) === Math.floor((LANES_FILL_BLOCK - LANE_TOP) / 6) && laneHeight(4, 500) === LANE_MAX, "the reveal's lanes fill up to 360 px; elsewhere they keep LANE_MAX");
+  check(/best=\{roomBest\}\s*fill\s*\/>/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal's race lanes take the spare height");
 }
 
 if (failures.length) {

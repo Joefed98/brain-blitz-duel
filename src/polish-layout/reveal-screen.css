@@ -693,10 +693,11 @@
   font-weight: 800;
   color: var(--jz-text);
 }
-/* The tier word in white (4 Dec 2026): gold text measured 4.1:1 on the lightest reveal gradients (Crazy Golf, Apex), under
-   the 4.5:1 rule; the arc carries the gold (from the star at 175), white text is 7:1 or more on every gradient. */
+/* The tier word in gold (Joe, 5 Dec 2026: gold to match the arc), the palest gold token: --jz-metal-gold-4 (#EED79C)
+   measured 5.2:1 on the lightest pixel behind the word on every arcade reveal gradient (46 games at 390x844 and
+   1920x1080, the spotlight included); --jz-gold (#E2C07A) reached only 4.1-4.3:1 on Crazy Golf's and the card games'. */
 .reveal-band-tier {
-  color: var(--jz-text);
+  color: var(--jz-metal-gold-4);
 }
 .reveal-band-verdict {
   display: flex;

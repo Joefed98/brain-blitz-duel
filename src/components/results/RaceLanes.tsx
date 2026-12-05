@@ -15,6 +15,8 @@ import {
   laneX,
   lanesBlockHeight,
   LANE_MIN,
+  LANE_FILL_MAX,
+  LANES_FILL_BLOCK,
 } from "@/lib/duel/raceLanes";
 import { prefersReducedMotion } from "@/lib/motion";
 import { playCueSlot } from "@/lib/sound";
@@ -52,12 +54,15 @@ export function RaceLanes({
   type,
   best = null,
   animate = true,
+  fill = false,
 }: {
   players: readonly RacePlayer[];
   type: string;
   /** My best on this game (the room's or practice's), as a cyan dashed tick in my lane. */
   best?: number | null;
   animate?: boolean;
+  /** The arcade reveal's room chart: lanes up to LANE_FILL_MAX, the block up to LANES_FILL_BLOCK (the spare height). */
+  fill?: boolean;
 }) {
   const max = roundMaxFor(type);
   const lanes = useMemo(() => laneOrder(players, max), [players, max]);
@@ -76,7 +81,9 @@ export function RaceLanes({
     ro.observe(node);
     return () => ro.disconnect();
   }, []);
-  const lh = laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, LANE_MIN));
+  const lh = fill
+    ? laneHeight(n, avail > 0 ? Math.min(avail, LANES_FILL_BLOCK) : lanesBlockHeight(n, LANE_MIN), LANE_FILL_MAX)
+    : laneHeight(n, avail > 0 ? avail : lanesBlockHeight(n, LANE_MIN));
   // When every lane at LANE_MIN is taller than the box, the box scrolls (never the reveal, never smaller lanes) and
   // opens with my lane in view, a lane above it where there is one.
   const scrolls = avail > 0 && lanesBlockHeight(n, lh) > avail + 0.5;
@@ -138,7 +145,7 @@ export function RaceLanes({
   // Others first, mine drawn last (on top).
   const drawOrder = [...lanes.filter((l) => !l.isMe), ...lanes.filter((l) => l.isMe)];
   return (
-    <div ref={box} data-race-lanes={n} data-lanes-scroll={scrolls ? (atEnd ? "end" : "") : undefined} onScroll={scrolls ? onScroll : undefined} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
+    <div ref={box} data-race-lanes={n} data-lanes-fill={fill ? "" : undefined} data-lanes-scroll={scrolls ? (atEnd ? "end" : "") : undefined} onScroll={scrolls ? onScroll : undefined} className="race-lanes" style={style} role="img" aria-label={raceLabel(lanes)}>
       <div className="race-lanes-block" style={{ height: `${lanesBlockHeight(n, lh)}px` }}>
       {LANE_GUIDES.map((g) => (
         <span key={g.at} data-lane-guide={g.kind} className="race-guide" style={{ "--at": String(g.at / 200) } as CSSProperties}>

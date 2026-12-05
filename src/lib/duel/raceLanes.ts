@@ -11,6 +11,12 @@ export const RACE_LANES_FROM = 3;
 /** A lane's height, px: at least LANE_MIN (16 at 375 × 667), at most LANE_MAX. */
 export const LANE_MIN = 18;
 export const LANE_MAX = 40;
+/**
+ * The arcade reveal's room chart (answer reveal PR 3, 5 Dec 2026, Joe: the lanes take the spare height, as the snake
+ * did): lanes up to LANE_FILL_MAX px, the whole block at most LANES_FILL_BLOCK px (the snake's 360).
+ */
+export const LANE_FILL_MAX = 72;
+export const LANES_FILL_BLOCK = 360;
 /** The guide labels' row above the lanes (the ★ and the flag), px. */
 export const LANE_TOP = 20;
 /** The marks drawn through every lane (the arc's system): faint 150 and 190, the ★ at 175, the flag at 200. */
@@ -65,10 +71,10 @@ export function laneOrder(entries: readonly LaneEntry[], max: number = SCORE_CEI
   }));
 }
 
-/** A lane's height for `n` lanes in `available` px (the block's own height less the guide row), within LANE_MIN–LANE_MAX. */
-export function laneHeight(n: number, available: number): number {
-  if (n <= 0) return LANE_MAX;
-  return Math.max(LANE_MIN, Math.min(LANE_MAX, Math.floor((available - LANE_TOP) / n)));
+/** A lane's height for `n` lanes in `available` px (the block's own height less the guide row), within LANE_MIN–LANE_MAX (or `maxLane`). */
+export function laneHeight(n: number, available: number, maxLane: number = LANE_MAX): number {
+  if (n <= 0) return maxLane;
+  return Math.max(LANE_MIN, Math.min(maxLane, Math.floor((available - LANE_TOP) / n)));
 }
 
 /** The names column, px: narrower from 9 players so the lanes keep their length. */

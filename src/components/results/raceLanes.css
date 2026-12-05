@@ -177,3 +177,25 @@
 [data-race-hidden] {
   visibility: hidden;
 }
+
+/* The arcade reveal's room chart takes the spare height (answer reveal PR 3, 5 Dec 2026): in its taller lanes the
+   dots and lines grow a little, so the lanes read as one chart rather than threads. */
+.race-lanes[data-lanes-fill] .race-dot {
+  width: min(16px, calc(var(--lane-h) - 6px));
+  height: min(16px, calc(var(--lane-h) - 6px));
+}
+.race-lanes[data-lanes-fill] .race-line {
+  height: 3px;
+  margin-top: -1.5px;
+}
+.race-lanes[data-lanes-fill] .race-lane[data-me] .race-line {
+  height: 4px;
+  margin-top: -2px;
+}
+.race-lanes[data-lanes-fill] .race-name {
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+}
+.race-lanes[data-lanes-fill] .race-name[style*="white-space: normal"] {
+  line-height: 1.1;
+}
