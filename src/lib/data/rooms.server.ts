@@ -235,7 +235,7 @@ export async function startDealtRoom(
     startedAt: string;
     minPlayers: number;
     /** The phase the room starts in: Prepare to Duel, or a veto room's veto (stage 9 PR 2). */
-    phase: "starting" | "veto";
+    phase: "starting" | "veto" | "draft";
     dealOrigin?: string | null;
     /** The settings the deal read at its claim: a room whose settings changed since gives its claim back ("lost"). */
     selectedCategories?: Json;

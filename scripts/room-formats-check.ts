@@ -356,6 +356,31 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(stillInPlayers([{ player_slot: 1 }, { player_slot: 3 }], { knockout: { out: [{ slot: 3, round: 1 }] } }).length === 1 && stillInPlayers([{ player_slot: 3 }], null).length === 1, "knockout: who a round waits for");
 }
 
+// ── The 1v1 draft's shared half (stage 9 PR 5): turns, history, marks, the step row's labels, the match.
+{
+  const d = await import("../src/lib/duel/roomFormats/draft");
+  const pool = ["strikeout", "codeword", "pinball", "blockfall", "fences", "kakuro"] as PuzzleType[];
+  const base = { pool, banned: [], picked: [], seats: [3, 1] as [number, number], filled: [] };
+  check(d.draftStateOf({ draft: base })?.seats.join(",") === "3,1" && d.draftStateOf(null) === null && d.draftStateOf({ draft: { pool } }) === null, "draft: the state read defensively");
+  check(JSON.stringify(d.draftTurn(base)) === JSON.stringify({ step: 0, slot: 3, action: "ban" }), "draft: the first player bans first");
+  const two = { ...base, banned: [pool[0]!, pool[1]!] as PuzzleType[], filled: [false, true] };
+  check(JSON.stringify(d.draftTurn(two)) === JSON.stringify({ step: 2, slot: 3, action: "pick" }), "draft: then the first player picks");
+  const done = { ...two, picked: [pool[2]!, pool[3]!] as PuzzleType[], filled: [false, true, false, false], left: [pool[4]!, pool[5]!] as PuzzleType[] };
+  check(d.draftTurn(done) === null, "draft: no turn once four steps are taken");
+  check(["Ban 1", "Ban 2", "Pick 1", "Pick 2"].every((l, i) => d.draftStepLabel(i) === l) && d.draftStepLabel(4) === "", "draft: the step row's labels");
+  const hist = d.draftHistory(two);
+  check(hist.map((h) => `${h.action}:${h.slot}:${h.game ?? "-"}:${h.filled}`).join(" ") === `ban:3:strikeout:false ban:1:codeword:true pick:3:-:false pick:1:-:false`, `draft: the history (${hist.map((h) => h.game)})`);
+  check(JSON.stringify(d.draftMark(done, pool[1]!)) === JSON.stringify({ action: "ban", slot: 1, filled: true }) && d.draftMark(done, pool[4]!) === null, "draft: a game's mark");
+  check(d.draftLeft(done).join(",") === "fences,kakuro", "draft: the games left");
+  const match = d.draftMatch(done);
+  check(match?.map((m) => `${m.label}:${m.game}:${m.by}`).join(" ") === "Game 1:pinball:3 Game 2:blockfall:1", "draft: the match's two picks, whose each is");
+  check(d.draftStateOf({ draft: done })?.left?.join(",") === "fences,kakuro", "draft: the two left read back");
+  check(d.draftMatch(two) === null, "draft: no match before the close");
+  check(!d.draftFillDue(d.DRAFT_TURN_MS) && d.draftFillDue(d.DRAFT_FILL_MS), "draft: a missed turn is filled only after the grace");
+  const { roomScoringMode } = await import("../src/lib/duel/scoringMode");
+  check(roomScoringMode({ scoring_mode: "total", format_state: { draft: base } }) === "placings" && roomScoringMode({ scoring_mode: "total", format_state: { veto: {} } }) === "total" && roomScoringMode({ scoring_mode: "placings" }) === "placings", "draft: the match ranks as games won; every other room keeps its mode");
+}
+
 if (failures.length) {
   console.log(`room-formats-check: FAIL (${failures.length} failed, ${passes} passed)`);
   for (const f of failures) console.log(`  FAIL ${f}`);

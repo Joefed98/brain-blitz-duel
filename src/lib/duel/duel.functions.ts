@@ -615,7 +615,12 @@ export const startRoomFn = createServerFn({ method: "POST" })
       // shown games) and the underdog's three options, and may open on the veto; every other room deals exactly as
       // before.
       const { formatStartFor } = await import("./roomFormats/veto.server");
-      formatStart = stored.legacy ? null : formatStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
+      formatStart = stored.legacy ? null : formatStartFor(stored.settings, {
+            seed: roomSeed,
+            players: players.length,
+            slots: players.map((p) => p.player_slot),
+            recent,
+          });
       const dealt = formatStart
         ? formatStart.build
         : stored.legacy
@@ -684,9 +689,10 @@ export const startRoomFn = createServerFn({ method: "POST" })
     }
     const dealt = outcome === "started";
 
-    if (dealt && formatStart?.phase !== "veto") {
-      // Beta recording (G1 archive): each round's effective limit and stamps, best-effort. A veto room records its
-      // rounds when the veto closes (advancePhaseFn), once they are known.
+    const choosesFirst = formatStart?.phase === "veto" || formatStart?.phase === "draft";
+    if (dealt && !choosesFirst) {
+      // Beta recording (G1 archive): each round's effective limit and stamps, best-effort. A veto or draft room records
+      // its rounds when the veto or draft closes (advancePhaseFn), once they are known.
       const { puzzleTimeLimitMs } = await import("./catalogue");
       await recordRoundRecords(
         client,
@@ -715,7 +721,7 @@ export const startRoomFn = createServerFn({ method: "POST" })
         },
       });
     }
-    if (dealt && formatStart?.phase === "veto") {
+    if (dealt && choosesFirst && formatStart) {
       await recordRoomEvent(client, {
         duel_id: room.id,
         game_index: gameIndexOf(room),
@@ -730,10 +736,12 @@ export const startRoomFn = createServerFn({ method: "POST" })
         roomId: room.id,
         props: {
           players: players.length,
-          rounds: roundOrder.length - (formatStart.formatState.veto?.drops ?? 0) + (formatStart.formatState.underdog ? 1 : 0),
+          rounds: formatStart.formatState.draft
+            ? 3
+            : roundOrder.length - (formatStart.formatState.veto?.drops ?? 0) + (formatStart.formatState.underdog ? 1 : 0),
           game_index: gameIndexOf(room),
           level: roomLevel,
-          veto: true,
+          ...(formatStart.formatState.draft ? { draft: true } : { veto: true }),
         },
       });
     }
@@ -996,6 +1004,27 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       return { ok: true };
     }
 
+    // A draft room (stage 9 PR 5): a turn not taken in its 15 s is filled from the open games by the room's seed; the
+    // fourth step closes the draft (fillDraftTurn). The reveal then runs its fixed length before Prepare to Duel.
+    if (room.phase === "draft") {
+      const { draftFillDue, draftStateOf } = await import("./roomFormats/draft");
+      const state = draftStateOf(room.format_state);
+      if (!state || !draftFillDue(elapsed)) return { ok: true };
+      const { takeDraftStep } = await import("./roomFormats/draft.server");
+      const closed = await takeDraftStep(client, { room, state, choice: null, at: nowIso() });
+      if (closed) await recordDraftRounds(client, room.id);
+      return { ok: true };
+    }
+
+    if (room.phase === "draft_reveal") {
+      const { DRAFT_REVEAL_MS } = await import("./roomFormats/draft");
+      if (elapsed < DRAFT_REVEAL_MS) return { ok: true };
+      const startAt = new Date(phaseStart + DRAFT_REVEAL_MS).toISOString();
+      const { error } = await moveTimedPhase(client, room.id, round, "draft_reveal", stamp, "starting", startAt);
+      if (error) throw dbError(error, "duel");
+      return { ok: true };
+    }
+
     // The underdog's pick and the Mystery reveal (stage 9 PR 3): the 10 s pick closes on the wheel's fallback; each
     // wheel's reveal runs its fixed length, then the round's title as usual.
     if (room.phase === "underdog") {
@@ -1108,6 +1137,12 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     if (room.phase === "result") {
       const { ratedMatchClinched } = await import("@/lib/rated/rated.server");
       if (await ratedMatchClinched(client, room, round)) {
+        await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
+        return { ok: true };
+      }
+      // A 1v1 draft's best of three (stage 9 PR 5) stops the same way once one player has won two.
+      const { draftMatchClinched } = await import("./roomFormats/draft.server");
+      if (await draftMatchClinched(client, room, round)) {
         await leaveBetweenRoundScreen(client, { ...room, round_count: round }, round);
         return { ok: true };
       }
@@ -1335,6 +1370,50 @@ export const pickUnderdogFn = createServerFn({ method: "POST" })
     await closeUnderdog(client, room.id, data.game, nowIso());
     return { ok: true as const };
   });
+
+/**
+ * A 1v1 draft's ban or pick (stage 9 PR 5): only the player whose turn it is, only during the turn's 15 s (and the
+ * grace), only a game still open. The step lands at once (both phones see it); the fourth closes the draft.
+ */
+export const castDraftFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; game: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId"), game: text(b["game"], SHORT_MAX, "game") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { ok: false as const, message: "You’ve left this room." };
+    const room = await getRoom(client, data.roomId);
+    const { DRAFT_GRACE_MS, DRAFT_TURN_MS, draftLeft, draftStateOf, draftTurn } = await import("./roomFormats/draft");
+    const state = draftStateOf(room.format_state);
+    const turn = state ? draftTurn(state) : null;
+    const stamp = room.phase_started_at ?? room.round_started_at;
+    const elapsed = stamp ? Date.now() - Date.parse(stamp) : 0;
+    if (room.phase !== "draft" || !state || !turn || elapsed > DRAFT_TURN_MS + DRAFT_GRACE_MS)
+      return { ok: false as const, message: "That turn has closed." };
+    if (turn.slot !== player.player_slot) return { ok: false as const, message: "It’s not your turn." };
+    if (!draftLeft(state).includes(data.game as PuzzleType))
+      return { ok: false as const, message: "That game isn’t open in the draft." };
+    const { takeDraftStep } = await import("./roomFormats/draft.server");
+    const closed = await takeDraftStep(client, { room, state, choice: data.game, at: nowIso() });
+    if (closed) await recordDraftRounds(client, room.id);
+    return { ok: true as const };
+  });
+
+/** Beta recording (G1 archive) once a draft closes: the three rounds it kept, as startRoomFn records any other room's. */
+async function recordDraftRounds(client: Db, roomId: string): Promise<void> {
+  const kept = await getRoom(client, roomId);
+  const { puzzleTimeLimitMs } = await import("./catalogue");
+  await recordRoundRecords(
+    client,
+    roomId,
+    roundRecords(kept.puzzles_public as unknown as (Record<string, unknown> & { type: string })[], (p) =>
+      puzzleTimeLimitMs(p as unknown as PuzzleData),
+    ),
+  );
+}
 
 /** The underdog's three options, for last place's phone only (stage 9 PR 3); null for anyone else. */
 export const underdogOptionsFn = createServerFn({ method: "POST" })

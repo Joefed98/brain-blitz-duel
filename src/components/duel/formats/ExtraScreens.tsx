@@ -316,7 +316,7 @@ export function UnderdogReveal({
   );
 }
 
-/** The Mystery round's reveal: the wheel lands on the game dealt with the room. */
+/** The Mystery round's reveal (or a 1v1 draft's decider): the wheel lands on the game dealt with the room. */
 export function MysteryReveal({
   state,
   round,
@@ -331,17 +331,18 @@ export function MysteryReveal({
   now: number;
 }) {
   const game = state.game as PuzzleType;
+  // A 1v1 draft's decider (stage 9 PR 5) is the same wheel over the two games the draft left.
   return (
     <WheelReveal
-      data="mystery"
-      title="Mystery round"
-      sub={`Round ${round} of ${rounds}`}
+      data={state.decider ? "decider" : "mystery"}
+      title={state.decider ? "The decider" : "Mystery round"}
+      sub={state.decider ? `Game ${round} of ${rounds}` : `Round ${round} of ${rounds}`}
       games={(state.wheel ?? [game]) as PuzzleType[]}
       lands={game}
       phaseStart={phaseStart}
       now={now}
-      kicker="This round is"
-      credit={categoryOf(game)}
+      kicker={state.decider ? "The decider is" : "This round is"}
+      credit={state.decider ? `${categoryOf(game)}, from the two left in the draft` : categoryOf(game)}
     />
   );
 }
