@@ -21,6 +21,8 @@ export const SALT = {
   draftFill: 0x3c6e_f372,
   draftDecider: 0x1f83_d9ab,
   mystery: 0x5be0_cd19,
+  mysteryDecoys: 0x6a09_e667,
+  mysteryWheel: 0x243f_6a88,
 } as const;
 
 /** A seeded shuffle of a copy (Fisher–Yates on its own stream). */
@@ -235,6 +237,23 @@ export function mysteryRound(rounds: number, seed: number): number | null {
   if (rounds < 3) return null;
   const middle = Array.from({ length: rounds - 2 }, (_, i) => i + 2);
   return seededOrder(middle, seed, SALT.mystery)[0]!;
+}
+
+/**
+ * The Mystery round's wheel: its game and two decoys (games of the room's picks that no round of the room plays, when
+ * there are two such; else any other of the picks), in a seeded order. Display only: the round's game was dealt with
+ * the room; the wheel only reveals it.
+ */
+export function mysteryWheel(
+  game: PuzzleType,
+  picksTypes: readonly PuzzleType[],
+  roundTypes: readonly string[],
+  seed: number,
+): PuzzleType[] {
+  const unplayed = picksTypes.filter((t) => t !== game && !roundTypes.includes(t));
+  const pool = unplayed.length >= 2 ? unplayed : picksTypes.filter((t) => t !== game);
+  const decoys = seededOrder([...new Set(pool)], seed, SALT.mysteryDecoys).slice(0, 2);
+  return seededOrder([game, ...decoys], seed, SALT.mysteryWheel);
 }
 
 /* ──────────────────────────── Wheel ───────────────────────────── */
