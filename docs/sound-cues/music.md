@@ -17,7 +17,7 @@ ramp). A game's own slot, once it has a file, takes over from the shared bed it 
 | `music.home` | Home / join (`/`), and since 1 Nov 2026 the app-wide home bed: Play, Practice's list, Tournaments, Profile and the settings sheet | `music_home` (`music_menu.mp3`) | `music_home` | 60 s loop |
 | `music.practice` | Practice game list (`/practice`) | `music_home` (the home bed carries on; the slot is not started since 1 Nov 2026) | `music_practice` | 60 s loop |
 | `music.lobby` | Room lobby | `lobby_loop` (crossfades the home bed out over 400 ms; leaving the lobby for a tab page crossfades it out and the home bed resumes where it was) | `lobby_loop` | loop |
-| `music.prepare` | Prepare to Duel | none (stopped for the voice line) | `music_prepare` | 6 s (screen) |
+| `music.prepare` | Prepare to Duel | none (stopped for the voice line); never ducked by an effect or voice (`UNDUCKED_TRACKS`, 5 Dec 2026) | `music_prepare` | 6 s (screen) |
 | `music.roundTitle` | Round title | none (stopped for the voice line) | `music_round_title` | 3 s (screen) |
 | `music.intro` | Round intro (rooms and practice) | `intro_loop` | `intro_loop` | loop |
 | `music.round` | Live round | per game, see below | | |
