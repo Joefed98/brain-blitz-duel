@@ -25,7 +25,18 @@ export interface DriverCtx {
   wait: (ms: number) => Promise<void>;
 }
 
+/** A played input log, handed to the page before it loads (window.__DUELZ_AUDIT_INPUT__, src/lib/arcade/auditInput.ts). */
+export interface AuditInput {
+  events?: { t: number; k: number; a: number; b: number; c: number; d?: number }[];
+  taps?: number[];
+}
+
 export interface Driver {
+  /**
+   * A played input log for a game whose stage reads the dev audit hook (the arcade stages, Bonk, Pull!): "mid" for
+   * the mid-play and half-played time-out runs, "solve" for the solve run (with `solveFromStart`).
+   */
+  audit?: (puzzle: FullPuzzle, part: "mid" | "solve") => AuditInput | null;
   /** The drawn board, for the board-gap measurement (the nearest thing above it and the first control below). */
   board?: string;
   /** Stage-state values for the mid-play frame, written before Ready. */
@@ -103,4 +114,14 @@ export async function press(page: Page, selector: string, nth = 0, settle = 140)
 export async function click(page: Page, selector: string, nth = 0, settle = 140) {
   await page.locator(selector).nth(nth).click();
   await page.waitForTimeout(settle);
+}
+
+/** Whether a request is practice's grade call (server function ids are base64 of the function's name). */
+export function isPracticeGrade(url: string): boolean {
+  const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
+  try {
+    return /practiceGrade/.test(Buffer.from(decodeURIComponent(id), "base64").toString("utf8"));
+  } catch {
+    return false;
+  }
 }

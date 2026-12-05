@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
@@ -646,9 +647,9 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           </span>
         ))}
       </span>
-      <span className="reveal-meta min-w-0 flex-1 truncate">
+      <FitText className="reveal-meta min-w-0 flex-1">
         {finished} of {players.length} finished, results in {secondsLeft}s
-      </span>
+      </FitText>
     </div>
   );
 }
@@ -1028,7 +1029,7 @@ function LiveAnswerReveal({
       {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
       <span className="flex min-w-0 items-center gap-1.5">
         <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
-        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+        <FitText className="reveal-title">{def.name}</FitText>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <MetaChips
@@ -1114,14 +1115,14 @@ function LiveAnswerReveal({
         <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
           {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="reveal-verdict truncate">
+            <FitText className="reveal-verdict">
               {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type)}
-            </span>
+            </FitText>
             {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
             {!puzzleOwnsRevealLayout && !solutionLock ? (
-              <span data-reveal-heading className="reveal-meta truncate">
+              <FitText data-reveal-heading="" className="reveal-meta">
                 {revealHeading(puzzle, myCorrect, switchState)}
-              </span>
+              </FitText>
             ) : null}
           </span>
           <ArcMeter inline score={myScore} best={practice ? best : null}>
