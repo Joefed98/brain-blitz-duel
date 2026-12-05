@@ -32,7 +32,7 @@ import { attnSound } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { AFTER_FINISH_MS, FinishTally, OWN_MOMENT_MS, RUN_FINISH_MS, useFamilyFinish, type FinishMark } from "@/components/puzzles/familyFinish";
+import { BEAT_CLEAR_MS, FinishTally, RUN_FINISH_MS, SOLVE_FINISH_MS, useFamilyFinish, type FinishMark } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
@@ -192,8 +192,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "symscan" }
   const [flown, setFlown] = useState(false);
   // Stage 12 F2: every round end rings the eagles found across the grids and counts them (Eagle eye: all, none wrong).
   const [ended, setEnded] = useState(false);
-  // Joe's rule (5 Dec 2026): the eagles' take-off plays first, in full; the count follows (a time-out has no take-off).
-  const finale = useFamilyFinish(ended || locked, "symscan", ended ? AFTER_FINISH_MS : RUN_FINISH_MS, true, ended ? OWN_MOMENT_MS : 0);
+  // Joe's rule (5 Dec 2026): the eagles' take-off (1.1 s) and, on a solve, the signature beat play first, in full; the
+  // count follows once both are over (1.95 s). A time-out has neither.
+  const finale = useFamilyFinish(ended || locked, "symscan", ended ? SOLVE_FINISH_MS : RUN_FINISH_MS, true, ended ? BEAT_CLEAR_MS : 0);
   const goalLine = useContext(GoalLineContext);
   const takeoff = useRef<() => void>(() => undefined);
   useEffect(() => registerFxPreview("symscan", () => takeoff.current()), []);

@@ -277,7 +277,7 @@ export function WordHuntPuzzle({
   // Stage 12's family finish (F1): every run that found a word ends on its longest trace, drawn gold over the grid with
   // the word and the count beneath (display only). The 120+ ripple stays as its top note.
   const longestTrace = found.reduce<Found | null>((best, entry) => (!best || entry.word.length > best.word.length ? entry : best), null);
-  // Joe's rule (5 Dec 2026): a 120+ run keeps its own finish (and the beat) untouched; the trace fills the rest.
+  // Joe's rule (5 Dec 2026): a 120+ run keeps its own finish and the beat, untouched; the trace fills the other runs.
   const trace = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordhunt", WORDHUNT_TRACE_MS);
 
   // The round runs the full minute; the traced words go in just before it ends.

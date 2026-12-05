@@ -34,7 +34,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { demoHushed, playVoice } from "@/lib/sound";
 import { ANNOUNCER_MIN_SCORE } from "./announcer";
-import { eachEased, FINISH_MS, finishCueFor, finishMomentUntil, finishRecentlyPlayed } from "./finishMoment";
+import { eachEased, FAMILY_HOLD_MAX_MS, familyHoldUntil, FINISH_MS, finishCueFor, finishMomentUntil, finishPlan, finishRecentlyPlayed } from "./finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
 import { SOUND_MANIFEST } from "./manifest";
 import { puzzleInfo } from "@/lib/duel/catalogue";
@@ -64,7 +64,7 @@ export const SIGNATURE_LATE_MS = 4000;
 /** The longest the shared frame holds the board for the beat, from the solve or run's end (ms). */
 export const SIGNATURE_HOLD_MAX_MS = 2000;
 /** The longest the shared finish holds it, from the buzzer or the run's end (ms): FINISH_MS after a slow grade. */
-export const FINISH_HOLD_MAX_MS = 2600;
+export const FINISH_HOLD_MAX_MS = 3100;
 
 export const SIGNATURE_CUES: Record<SignatureTier, string> = {
   solve: "shared.signature.solve",
@@ -196,7 +196,10 @@ export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()):
   }
   if (startsAt === null) return null;
   const perfect = !verdict.arcade && verdict.score >= roundMaxFor(verdict.type);
-  const until = Math.min(startsAt + (perfect ? SIGNATURE_MOMENT_MS : SIGNATURE_MS), solvedAt + SIGNATURE_HOLD_MAX_MS);
+  const beatUntil = Math.min(startsAt + (perfect ? SIGNATURE_MOMENT_MS : SIGNATURE_MS), solvedAt + SIGNATURE_HOLD_MAX_MS);
+  // Joe's rule (5 Dec 2026): a family finish that follows the beat (noted at the solve) holds the board until it ends.
+  const family = verdict.arcade ? null : familyHoldUntil(verdict.type, now);
+  const until = family !== null ? Math.min(Math.max(beatUntil, family), solvedAt + FAMILY_HOLD_MAX_MS) : beatUntil;
   return until > now ? until : null;
 }
 
@@ -209,7 +212,8 @@ export function finishHoldUntil(verdict: SignatureVerdict, now = Date.now()): nu
   if (verdict.arcade || signatureTierForVerdict(verdict) !== null) return null;
   const solvedAt = recentSignatureSubmit(verdict.type);
   if (solvedAt === null) return null;
-  const until = finishMomentUntil(verdict.type, now) ?? (finishRecentlyPlayed(verdict.type, now) ? null : now + FINISH_MS);
+  // Joe's rule (5 Dec 2026): the finish starts once the game's own end moment is over, and the hold covers the wait.
+  const until = finishMomentUntil(verdict.type, now) ?? (finishRecentlyPlayed(verdict.type, now) ? null : finishPlan(verdict.type, verdict.msRemaining, solvedAt, now).startAt + FINISH_MS);
   return until !== null && until > now ? Math.min(until, solvedAt + FINISH_HOLD_MAX_MS) : null;
 }
 

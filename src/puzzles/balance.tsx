@@ -40,6 +40,7 @@ import { playLock } from "@/lib/sound";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishSteps, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -346,6 +347,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   // Set by the move that balances the last scale (never on a restore), to start the completion effect.
   const [solvedHere, setSolvedHere] = useState(false);
   const solveFx = useSolveFx(solvedHere, "balance.solve", 1100);
+  // Stage 12 F1, Joe's rule (5 Dec 2026): the scales' own level effect and the signature beat play first and in full;
+  // the row of level scales lands after them (the reveal holds for it).
+  const levelRow = useFamilyFinish(solvedHere, "balance", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
   const lastTap = useRef<{ tray: number; time: number } | null>(null);
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);
@@ -574,7 +578,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
               <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />
             </div>
             <StageStatus holding={holding} />
-            {solveFx && <ScalesLevelFx reduced={reduced} count={total} line={`${total} of ${total} scales level`} />}
+            {solveFx && <ScalesLevelFx reduced={reduced} count={total} />}
+            {levelRow ? <FinishSteps kind="scale" count={total} line={`${total} of ${total} scales level`} /> : null}
             {/* The Number overhaul's stage moment: a balanced scale lifts and slides away (balance.stageClear); out of
                 hangs it greys and slides away; the next scale slides in. */}
             <NumberStage type="balance" index={current} exit={exit === "clear" ? "clear" : null}

@@ -84,6 +84,22 @@ export function claimFinishMoment(type: string, ms: number): boolean {
 
 /** Checks only: forget the last finish, as if the page had just loaded. */
 /**
+ * Joe's rule (5 Dec 2026): a family finish (F1–F3) on a solve waits until the game's own moment and the signature beat
+ * are over, and the reveal holds until it ends. The stage notes here, at the solve, until when its finish runs; the
+ * beat's hold (signatureHoldUntil) stretches to it, never past FAMILY_HOLD_MAX_MS from the submit.
+ */
+export const FAMILY_HOLD_MAX_MS = 2800;
+let familyHold: { type: string; until: number } | null = null;
+
+export function holdForFamilyFinish(type: string, until: number): void {
+  familyHold = { type, until };
+}
+
+export function familyHoldUntil(type: string, now = Date.now()): number | null {
+  return familyHold && familyHold.type === type && familyHold.until > now ? familyHold.until : null;
+}
+
+/**
  * Stage 12 F2: a puzzle whose own finish waits for the server's verdict (Bomb Defusal's visible defuse) hears it here:
  * useSignatureVerdict announces each round's verdict once as it lands, while the board is still up. Display only.
  */
@@ -105,6 +121,7 @@ export function announceFinishVerdict(detail: FinishVerdictDetail): void {
 }
 
 export function resetFinishMoment(): void {
+  familyHold = null;
   shown = null;
   timeoutRound = null;
 }
@@ -175,19 +192,71 @@ export interface FinishMomentOptions {
   type: string;
   achieved: Achieved | null;
   kind: FinishKind;
+  /** Joe's rule (5 Dec 2026): wait this long first, so the game's own end moment plays in full (ownEndMs). */
+  delayMs?: number;
+}
+
+/** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
+export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
+
+/**
+ * Joe's rule (5 Dec 2026): a game's own moment always plays first and in full; the shared finish never overlaps it.
+ * The games whose own moment plays at the end of every run, whatever its score, and how long it runs from the submit:
+ * the run's end burst (Bonk, Tenfall, Pull!), Flash's Done, Eagle Eye's take-off, Tally's counters locking in. A
+ * time-out ("At the buzzer") ends no run of theirs on its own, so it waits for nothing.
+ */
+export const OWN_END_MS: Readonly<Record<string, number>> = {
+  whack: 900,
+  tendrop: 900,
+  clayshoot: 900,
+  // Flash's last result ("148 ms" or "Missed") stays 1 s after the run's end, then DONE pops in (320 ms) and is read.
+  reaction: 1900,
+  symscan: 1100,
+  countup: 1100,
+};
+
+export function ownEndMs(type: string, kind: FinishKind): number {
+  return kind === "run" ? (OWN_END_MS[type] ?? 0) : 0;
+}
+
+/** Which shared finish a round has, and when it starts: never before the game's own end moment is over. */
+export function finishPlan(type: string, msRemaining: number, submittedAt: number, now = Date.now()): { kind: FinishKind; startAt: number } {
+  // A stage that sends its own draft as the clock runs out arrives a beat early: still the buzzer.
+  const kind: FinishKind = msRemaining < 1000 && !RUN_ENDS_ITSELF.has(type) ? "timeout" : "run";
+  return { kind, startAt: Math.max(now, submittedAt + ownEndMs(type, kind)) };
 }
 
 /**
  * Plays the finish now, over the game region. Returns false when it isn't played: a demo, no live stage, or this game
  * had its finish moments ago (FINISH_DEDUPE_MS).
  */
-export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions): boolean {
+export function playFinishMoment({ type, achieved, kind, delayMs = 0 }: FinishMomentOptions): boolean {
   if (typeof document === "undefined" || !document.body || demoHushed() || !liveGameOnScreen()) return false;
   if (finishRecentlyPlayed(type)) return false;
+  if (delayMs > 0) {
+    // Reserved now (one a round, and the reveal's hold covers the wait), drawn once the game's own moment is over.
+    const at = Date.now();
+    shown = { type, at, until: at + delayMs + FINISH_MS };
+    setTimeout(() => {
+      if (typeof document === "undefined" || !document.body || !liveGameOnScreen()) return;
+      drawFinishMoment(type, achieved, kind);
+    }, delayMs);
+    return true;
+  }
+  drawFinishMoment(type, achieved, kind);
+  return true;
+}
+
+function drawFinishMoment(type: string, achieved: Achieved | null, kind: FinishKind): void {
   const at = Date.now();
   shown = { type, at, until: at + FINISH_MS };
   const cue = finishCueFor(type);
-  if (cue) soundCue(cue);
+  // Display and sound only: a cue that can't be dispatched never stops the finish being drawn.
+  try {
+    if (cue) soundCue(cue);
+  } catch {
+    /* the finish still shows */
+  }
 
   const reduced = prefersReducedMotion();
   const colour = finishColour(type);
@@ -370,7 +439,6 @@ export function playFinishMoment({ type, achieved, kind }: FinishMomentOptions):
     }
   }
   setTimeout(() => layer.remove(), FINISH_MS + 60);
-  return true;
 }
 
 /* --------------------------------------------------------------- the figure on screen */

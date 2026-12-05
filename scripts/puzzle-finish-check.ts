@@ -23,6 +23,8 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { ACHIEVED_MAX_CHARS, achievedText, count, isCount, safeAchieved, type Achieved } from "../src/lib/finish/achieved";
 import { KITS } from "./puzzle-fairness/kits";
 import { TIMELINE_MARK } from "../src/lib/duel/standard/timeline";
+import { FAMILY_HOLD_MAX_MS, FINISH_MS, finishPlan, holdForFamilyFinish, OWN_END_MS, resetFinishMoment } from "../src/lib/fx/finishMoment";
+import { FINISH_HOLD_MAX_MS, noteSignatureSubmit, SIGNATURE_HOLD_MAX_MS, signatureHoldUntil } from "../src/lib/fx/signature";
 import { makeRng, SKILLS } from "./puzzle-fairness/kit";
 
 let failures = 0;
@@ -109,6 +111,43 @@ for (const type of puzzleTypes) {
       }
     }
   }
+}
+
+// Joe's rule (5 Dec 2026): the shared finish never overlaps a game's own end moment. finishPlan starts it once that
+// moment is over (OWN_END_MS from the submit), never earlier; a time-out and a game with no own end moment start at once.
+{
+  const t0 = 1_000_000;
+  for (const [type, own] of Object.entries(OWN_END_MS)) {
+    const plan = finishPlan(type, 30_000, t0, t0 + 200);
+    ok(plan.kind === "run" && plan.startAt === t0 + own, `${type}: the shared finish starts ${own} ms after the submit (${plan.startAt - t0})`);
+    ok(own + FINISH_MS <= FINISH_HOLD_MAX_MS, `${type}: its own moment and the finish fit the hold (${own + FINISH_MS} ms)`);
+  }
+  const plain = finishPlan("sudoku", 30_000, t0, t0 + 200);
+  ok(plain.startAt === t0 + 200, "a game with no own end moment starts its finish as the verdict lands");
+  const buzzer = finishPlan("symscan", 0, t0, t0 + 200);
+  ok(buzzer.kind === "timeout" && buzzer.startAt === t0 + 200, "a time-out waits for no own moment");
+  const late = finishPlan("whack", 30_000, t0, t0 + 5_000);
+  ok(late.startAt === t0 + 5_000, "a verdict landing after the own moment starts the finish at once");
+}
+
+// The family hold: a finish noted at the solve stretches the beat's hold to its end, never past FAMILY_HOLD_MAX_MS.
+{
+  resetFinishMoment();
+  const verdict = { type: "balance" as PuzzleType, arcade: false, correct: true, score: 150, msRemaining: 30_000, timeLimitMs: 60_000 };
+  noteSignatureSubmit("balance");
+  const t = Date.now();
+  const plain = signatureHoldUntil(verdict, t) ?? 0;
+  ok(plain - t <= SIGNATURE_HOLD_MAX_MS + 50, `without a family finish the beat's hold is unchanged (${plain - t} ms)`);
+  holdForFamilyFinish("balance", t + 2_700);
+  const held = signatureHoldUntil(verdict, t) ?? 0;
+  ok(Math.abs(held - (t + 2_700)) <= 50, `a family finish to 2.7 s holds the board to its end (${held - t} ms)`);
+  holdForFamilyFinish("balance", t + 9_000);
+  const capped = signatureHoldUntil(verdict, t) ?? 0;
+  ok(capped - t <= FAMILY_HOLD_MAX_MS + 50, `never past FAMILY_HOLD_MAX_MS (${capped - t} ms)`);
+  holdForFamilyFinish("measure", t + 2_700);
+  const other = signatureHoldUntil(verdict, t) ?? 0;
+  ok(other - t <= SIGNATURE_HOLD_MAX_MS + 50, "another game's family finish holds nothing here");
+  resetFinishMoment();
 }
 
 console.log(`${failures ? "FAIL" : "PASS"} puzzle-finish-check: ${puzzleTypes.length} games, ${rows} answers, ${failures} failure(s)`);

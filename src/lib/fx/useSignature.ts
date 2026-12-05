@@ -11,12 +11,10 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
-import { announceFinishVerdict, latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { announceFinishVerdict, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
 
-/** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
-const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline"]);
 
 /**
  * Rooms and practice: once per round (`key`), when this player's verdict lands,
@@ -36,11 +34,13 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
     // its finish instead, on every run; at the buzzer it has usually played already (one a round).
     if (!tier && !verdict.arcade && solvedAt !== null) {
+      // Joe's rule (5 Dec 2026): the game's own end moment plays first, in full; the finish waits for it.
+      const plan = finishPlan(verdict.type, verdict.msRemaining, solvedAt);
       playFinishMoment({
         type: verdict.type,
         achieved: latestFinishFigure(verdict.type),
-        // A stage that sends its own draft as the clock runs out arrives a beat early: still the buzzer.
-        kind: verdict.msRemaining < 1000 && !RUN_ENDS_ITSELF.has(verdict.type) ? "timeout" : "run",
+        kind: plan.kind,
+        delayMs: plan.startAt - Date.now(),
       });
       return;
     }

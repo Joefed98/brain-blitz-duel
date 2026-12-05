@@ -132,7 +132,7 @@ export function WordsmithPuzzle({
 
   // Stage 12's family finish (F1): every run that found a word ends on the word wall over the ring, the count big, the
   // words dropping in longest first, the best on gold, a word using every tile stamped EVERY TILE (display only).
-  // Joe's rule (5 Dec 2026): a 120+ run keeps its own spin (and the beat) untouched; the wall fills the rest.
+  // Joe's rule (5 Dec 2026): a 120+ run keeps its own spin and the beat, untouched; the wall fills the other runs.
   const wall = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordsmith", WORDSMITH_WALL_MS);
 
   // The round always runs the full clock; the found words go in just before

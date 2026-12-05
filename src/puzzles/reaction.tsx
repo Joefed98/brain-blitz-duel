@@ -50,7 +50,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { FlashLevel } from "@/lib/levels/speedLevels";
-import { AFTER_FINISH_MS, FinishTally, OWN_MOMENT_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { AFTER_BEAT_FINISH_MS, BEAT_CLEAR_MS, FinishTally, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 
 const DECOY_COLOURS = REACTION_PLAIN_DECOYS;
@@ -399,8 +399,9 @@ function ReactionArena({
   useEffect(() => registerFxPreview("reaction", () => fireFlashGoldPulse(arenaRef.current)), []);
   const cue = live ? "gold" : decoy ? "decoy" : "idle";
   // Stage 12 F2: the run's spark line once every flash is settled, the best stamped, Lightning under 200 ms.
-  // Joe's rule (5 Dec 2026): the Done moment (and a strong run's gold pulse) plays first, in full; the line follows.
-  const finale = useFamilyFinish(done && times.length > 0, "reaction", AFTER_FINISH_MS, true, OWN_MOMENT_MS);
+  // Joe's rule (5 Dec 2026): the last result, the Done moment (1.9 s, OWN_END_MS) and a strong run's beat play first, in
+  // full; the line follows once they are over (1.95 s).
+  const finale = useFamilyFinish(done && times.length > 0, "reaction", AFTER_BEAT_FINISH_MS, true, BEAT_CLEAR_MS);
   const hits = times.filter((v): v is number => v !== null && v < REACTION_MISS_MS);
   const best = hits.length ? Math.min(...hits) : null;
   const overlay = !live && decoyKind && decoyKind !== "amber" && (REACTION_GOLD_LIKE_DECOYS as readonly string[]).includes(decoyKind) ? decoyKind : null;

@@ -46,6 +46,7 @@ import {
 } from "@/lib/arcade/clayShoot";
 import { CLAY_WAITING, CLAY_EMPTY_SHOTS_PER_POINT, CLAY_FREE_EMPTY_SHOTS, CLAY_REV, clayWorldH } from "@/lib/arcade/clayShoot";
 import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
 import { clayDepthDetail, encodeClayRun, replayClayRun } from "@/lib/duel/clayShoot";
 import { CLAYSHOOT_TIME_MS, type ClayShootPuzzleData } from "@/lib/duel/types";
@@ -394,7 +395,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Stage 12 F2: every run ends on its sky of shots: a gold shard where each clay was hit, a hollow ring where one got
   // away, counted, with Double stamped when a double was shot.
   // Joe's rule (5 Dec 2026): a run strong enough for Pull!'s own final burst (120+) keeps it untouched.
-  const tally = useFamilyFinish((runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS);
+  const tally = useFamilyFinish((runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS, true, OWN_END_MS["clayshoot"] ?? 0);
 
   if (!data) return null;
 

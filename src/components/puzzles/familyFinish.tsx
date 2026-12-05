@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { claimFinishMoment, FINISH_VERDICT_EVENT, type FinishVerdictDetail } from "@/lib/fx/finishMoment";
+import { claimFinishMoment, FINISH_VERDICT_EVENT, holdForFamilyFinish, type FinishVerdictDetail } from "@/lib/fx/finishMoment";
+import { SIGNATURE_DELAY_MS, SIGNATURE_MOMENT_MS } from "@/lib/fx/signature";
 import { demoHushed } from "@/lib/sound";
 
 import "@/polish-word/family-finish.css";
@@ -19,10 +20,11 @@ export function useFamilyFinish(active: boolean, type: string, ms: number, claim
   useEffect(() => {
     if (!active || played.current || demoHushed()) return;
     played.current = true;
-    // A solve already has the signature beat (its own hold and finish slot): a solve-only finish shows without claiming.
-    // Joe's rule (5 Dec 2026): a game's own moment plays first and in full, so a finish that follows one (`afterMs`)
-    // claims the round for both at once (the shared overlay stays away and the reveal waits) and shows after it.
+    // Joe's rule (5 Dec 2026): the game's own moment (and on a solve the signature beat) plays first and in full; the
+    // finish shows `afterMs` later. A run's finish claims the round for both (the shared overlay stays away and the
+    // reveal waits); every finish notes its end, so a beat's hold (a solve, or a strong run) stretches to it too.
     if (claim && !claimFinishMoment(type, afterMs + ms)) return;
+    holdForFamilyFinish(type, Date.now() + afterMs + ms);
     timers.current.push(
       setTimeout(() => setShown(true), afterMs),
       setTimeout(() => setShown(false), afterMs + ms),
@@ -34,9 +36,11 @@ export function useFamilyFinish(active: boolean, type: string, ms: number, claim
   return shown;
 }
 
-/** How long a game's own end moment runs (Eagle Eye's take-off, Labyrinth's trace, Brimful's jugs, Flash's Done…):
- *  a family finish that follows one waits this long (Joe's rule, 5 Dec 2026). */
+/** How long a game's own end moment runs (Eagle Eye's take-off, Labyrinth's trace, Brimful's jugs, Flash's Done…). */
 export const OWN_MOMENT_MS = 1100;
+
+/** A solve's family finish starts once the signature beat (and a perfect run's moment name) is over: 1.95 s. */
+export const BEAT_CLEAR_MS = SIGNATURE_DELAY_MS + SIGNATURE_MOMENT_MS;
 
 /** One word on the wall. */
 export interface WallWord {
@@ -87,8 +91,8 @@ export function FinishStamp({ text, sub }: { text: string; sub?: string }) {
   );
 }
 
-/** How long a solve's family finish runs: it ends as the signature beat (1.0 s after the solve) takes over. */
-export const SOLVE_FINISH_MS = 1150;
+/** How long a solve's family finish shows, after the beat: with BEAT_CLEAR_MS inside FAMILY_HOLD_MAX_MS (2.8 s). */
+export const SOLVE_FINISH_MS = 800;
 
 /** One step of a Number finish: a scale, a jug or an equation's result. */
 export type FinishStepKind = "scale" | "jug" | "result";
@@ -147,6 +151,9 @@ export type FinishMark = "gold" | "hit" | "diamond" | "miss" | "break" | "empty"
 
 /** How long an every-run family finish shows (and holds the reveal): inside FINISH_HOLD_MAX_MS. */
 export const RUN_FINISH_MS = 1800;
+
+/** An every-run finish that waits for the beat (a strong run's, or a solve's): ends inside FAMILY_HOLD_MAX_MS (2.8 s). */
+export const AFTER_BEAT_FINISH_MS = 850;
 
 /** An every-run finish that follows the game's own moment: the two together stay inside FINISH_HOLD_MAX_MS (2.6 s). */
 export const AFTER_FINISH_MS = 1400;

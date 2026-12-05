@@ -58,6 +58,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
@@ -401,7 +402,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const solveFx = useSolveFx(hud.cleared >= targetCount, "tendrop.solve");
   // Stage 12 F2: the round's end on every run: the targets in a row, each one made lit gold, Clean ten on a full clear.
   // Joe's rule (5 Dec 2026): a full clear keeps its own gold finish untouched; the targets fill the other runs.
-  const tally = useFamilyFinish((runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS);
+  const tally = useFamilyFinish((runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS, true, OWN_END_MS["tendrop"] ?? 0);
 
   if (!data) return null;
 

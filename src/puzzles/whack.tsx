@@ -52,6 +52,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -328,7 +329,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   }, [seed, data]);
 
   // Joe's rule (5 Dec 2026): a run strong enough for Bonk's own finale (120+) keeps it untouched; the tally fills the rest.
-  const tally = useFamilyFinish((runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS);
+  const tally = useFamilyFinish((runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS, true, OWN_END_MS["whack"] ?? 0);
 
   if (!data) return null;
   const total = state.current.schedule.total;
