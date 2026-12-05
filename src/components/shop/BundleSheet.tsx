@@ -3,28 +3,36 @@ import { useState } from "react";
 import { Button, Icon, Sheet } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
 import { formatCoins } from "@/lib/shop/packs";
-import type { ShopBundleView, ShopCard } from "@/lib/shop/types";
+import type { ShopBundleView, ShopCard, ShopSetView } from "@/lib/shop/types";
 
-import { RARITY_NAMES, ShopArt } from "./ShopArt";
+import { ShopArt } from "./ShopArt";
 import { ShopConfirmBody } from "./ShopConfirm";
+import { RarityDiamond } from "./ShopShelf";
+import { TryOnCard } from "./TryOn";
 
 /**
- * The bundle's confirm sheet: its items (each can also be bought on its own this week, at full price, through its own
- * confirmation), then the bundle's price and the £ value once (ShopConfirmBody) with Buy bundle. Too few coins: Get
- * coins in Buy's place. Every item owned: says so, nothing to buy.
+ * A set's sheet (stage 10 PR 10.8, 5 Dec 2026: "Try the set on"): the player's own card wearing the set's card items,
+ * then every item (each can be bought on its own any day, at full price, through try-on and its own confirmation), then
+ * the set's price and the £ value once (ShopConfirmBody) with Buy set. Too few coins: Get coins in Buy's place. Every
+ * item owned: says so, nothing to buy. A themed set from another week (`themed`) shows the same, with no set purchase:
+ * it is sold as a set only in its own week.
  */
 export function BundleSheet({
   bundle,
+  themed,
   balance,
   onBuyBundle,
   onBuyItem,
   onGetCoins,
   onClose,
 }: {
-  bundle: ShopBundleView;
+  bundle: ShopBundleView | ShopSetView;
+  /** A themed set from another week: its items, no set purchase. */
+  themed?: boolean;
   balance: number;
   /** Resolves to an error message, or null when bought (the sheet closes). */
   onBuyBundle: () => Promise<string | null>;
+  /** Opens the item's try-on. */
   onBuyItem: (item: ShopCard) => void;
   onGetCoins: () => void;
   onClose: () => void;
@@ -47,9 +55,13 @@ export function BundleSheet({
       closeLabel="Close bundle"
       onClose={onClose}
       className="shop-sheet"
-      data={{ "data-shop-bundle-sheet": bundle.id }}
+      data={{ "data-shop-bundle-sheet": bundle.id, ...(themed ? { "data-shop-set-sheet": bundle.id } : {}) }}
       footer={
-        bundle.price === null ? (
+        themed ? (
+          <p className="shop-note shop-set-note" data-shop-set-note>
+            Sold as a set in its own week. Every item is on sale on its own any day.
+          </p>
+        ) : bundle.price === null ? (
           <p className="shop-owned" data-shop-owned>
             You own every item in this bundle.
           </p>
@@ -64,24 +76,23 @@ export function BundleSheet({
               </Button>
             ) : (
               <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-buy-bundle>
-                {busy ? "Buying…" : "Buy bundle"}
+                {busy ? "Buying" : "Buy set"}
               </Button>
             )}
           </div>
         )
       }
     >
-      <ul className="shop-bundle-list">
+      <TryOnCard items={bundle.items} />
+      <ul className="shop-bundle-list" data-shop-contents={bundle.id}>
         {bundle.items.map((item) => (
           <li key={item.id} className="shop-bundle-row" data-shop-bundle-item={item.id}>
             <ShopArt id={item.id} className="shop-bundle-thumb" />
             <span className="shop-bundle-row-text">
               <span className="shop-bundle-row-name">{item.name}</span>
               <span className="shop-bundle-row-kind">
-                <span className="shop-rarity-word" data-rarity={item.rarity}>
-                  {RARITY_NAMES[item.rarity]}
-                </span>{" "}
-                · {item.label}
+                <RarityDiamond rarity={item.rarity} />
+                {item.label}
               </span>
             </span>
             {item.owned ? (
@@ -90,7 +101,13 @@ export function BundleSheet({
                 Owned
               </span>
             ) : (
-              <Button variant="secondary" size={44} onClick={() => onBuyItem(item)} aria-label={`Buy ${item.name} on its own for ${formatCoins(item.price)} coins`}>
+              <Button
+                variant="secondary"
+                size={44}
+                onClick={() => onBuyItem(item)}
+                aria-label={`${item.name} on its own, ${formatCoins(item.price)} coins`}
+                data-shop-set-row-buy={item.id}
+              >
                 <Coin size={16} />
                 {formatCoins(item.price)}
               </Button>
@@ -98,7 +115,7 @@ export function BundleSheet({
           </li>
         ))}
       </ul>
-      {bundle.price !== null ? <ShopConfirmBody coins={bundle.price} what={`${unowned} ${unowned === 1 ? "item" : "items"}, together`} /> : null}
+      {!themed && bundle.price !== null ? <ShopConfirmBody coins={bundle.price} what={`${unowned} ${unowned === 1 ? "item" : "items"}, together`} /> : null}
       {error ? (
         <p className="shop-confirm-error" role="alert" data-shop-error>
           {error}

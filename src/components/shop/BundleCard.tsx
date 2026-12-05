@@ -6,6 +6,8 @@ import type { ShopBundleView } from "@/lib/shop/types";
 import { ShopArt } from "./ShopArt";
 
 /**
+ * Kept for shop-check's render line (stage 10 PR 10.8: the Shop's front now draws SetCard, every item shown).
+ *
  * This week's bundle as the Shop's hero card (the style guide's Shop mockup; angled cuts, Joulz's key-element shape;
  * P3, 22 Nov 2026, mockup shop-e-phone: an obsidian hero with a gold edge light and its item stills large): the kicker,
  * the name, how many items and what they'd cost one by one (a factual price, never a pressure label), the gold price button, and up to three of its items' approved stills. No "best value" or any

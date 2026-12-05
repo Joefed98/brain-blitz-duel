@@ -34,6 +34,7 @@ import { BUNDLES, bundleForDay, bundlePriceFor, splitBundlePrice, type BundleDef
 import { pickShopDays, sellable, viewForPlayer, type ShopDay, type ShopPoolItem, type ShopRarity } from "./dailyShop";
 import { addDays, isShopDate, mondayOf, shopToday } from "./days";
 import { packAllowed, packById, PACK_PLATFORM } from "./packs";
+import { legendaryOf, shelvesOf, themedSets } from "./shelves";
 import {
   BUY_MESSAGES,
   itemLabel,
@@ -42,6 +43,7 @@ import {
   type ShopBundleView,
   type ShopCard,
   type ShopClosed,
+  type ShopSetView,
   type ShopStatus,
   type ShopView,
 } from "./types";
@@ -79,6 +81,14 @@ export async function shopAccess(client: Db, userId: string, enabled: boolean = 
 
 export async function shopItems(client: Db): Promise<CatalogueItem[]> {
   return (await catalogue(client)).filter(sellable);
+}
+
+/**
+ * Stage 10 PR 10.8 (question 21, Joe, 3 Dec 2026): what is on sale any day, the shelves: every sellable shop item
+ * (not withdrawn, or restored since) that isn't for a retired game.
+ */
+export async function shelfItems(client: Db): Promise<CatalogueItem[]> {
+  return (await shopItems(client)).filter((i) => !forRetiredGame(i));
 }
 
 export function poolOf(items: readonly CatalogueItem[]): ShopPoolItem[] {
@@ -189,6 +199,7 @@ function card(item: CatalogueItem, owned: ReadonlySet<string>, wished: ReadonlyS
     id: item.id,
     name: item.name,
     label: itemLabel(item),
+    kind: item.kind,
     rarity: item.rarity as ShopRarity,
     price: item.priceCoins ?? 0,
     animated: item.animated,
@@ -262,6 +273,19 @@ export async function shopViewFor(client: Db, userId: string, nowMs: number, sec
       full: price?.full ?? offer.week.week.full_price,
     };
   }
+  // Stage 10 PR 10.8: every item on sale any day, on its shelf; the Legendaries; the themed sets from other weeks.
+  const onShelf = items.filter((i) => !forRetiredGame(i)).map((i) => card(i, owned, wished));
+  const onSaleIds = new Set(onShelf.map((c) => c.id));
+  const byCard = new Map(onShelf.map((c) => [c.id, c]));
+  const shelves = shelvesOf(onShelf.map((c) => ({ ...c, kind: c.kind ?? "" })));
+  const sets: ShopSetView[] = themedSets(BUNDLES, onSaleIds, bundle?.id ?? null).map((b) => ({
+    id: b.id,
+    name: b.name,
+    blurb: b.blurb,
+    items: b.items.map((id) => byCard.get(id)!),
+    price: b.price,
+    full: b.items.reduce((sum, id) => sum + (byCard.get(id)?.price ?? 0), 0),
+  }));
   if (section === "featured" || section === "daily" || section === "coins")
     recordEvents({ event: "shop_viewed", playerId: userId, props: { section } });
   return {
@@ -273,6 +297,9 @@ export async function shopViewFor(client: Db, userId: string, nowMs: number, sec
     today,
     bundle,
     wishlist: [...wished],
+    shelves,
+    legendary: legendaryOf(onShelf.map((c) => ({ ...c, kind: c.kind ?? "" }))),
+    sets,
   };
 }
 
@@ -307,18 +334,20 @@ async function canBuy(client: Db, userId: string): Promise<BuyRefusal | null> {
   return null;
 }
 
-/** Buys one item on sale today (the player's four or the week's bundle items), once per request id. */
+/**
+ * Buys one item on sale, once per request id. Stage 10 PR 10.8 (question 21, Joe, 3 Dec 2026): every shelf item any
+ * day (shelfItems: sellable, not for a retired game); before, only the player's four and the week's bundle items.
+ */
 export async function buyItem(client: Db, userId: string, itemId: unknown, requestId: unknown, nowMs: number): Promise<BuyResult> {
   if (typeof itemId !== "string" || typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return refuse("bad_request");
   const blocked = await canBuy(client, userId);
   if (blocked) return refuse(blocked);
-  const { all: owned, skip } = await ownership(client, userId, nowMs);
+  const { all: owned } = await ownership(client, userId, nowMs);
   const key = `shop:${itemId}:${requestId}`;
-  await withRetiredSkipped(client, skip);
-  const offer = await offerFor(client, skip, nowMs);
-  // A retired game's item is never sold alone (it may still sit in a bundle, the Cosmetics session's to change).
-  const onSale = (offer.todayIds.includes(itemId) && !skip.has(itemId)) || (offer.week?.def.items ?? []).includes(itemId);
-  if (!onSale && !owned.has(itemId)) return refuse("not_today");
+  // A retired game's item is never sold alone (it may still sit in a bundle, the Cosmetics session's to change); a
+  // withdrawn, pass, earned or free item is never on a shelf.
+  const onSale = (await shelfItems(client)).some((i) => i.id === itemId);
+  if (!onSale && !owned.has(itemId)) return refuse("not_for_sale");
   const out = await purchaseItem(client, { userId, itemId, key });
   switch (out.status) {
     case "purchased": {
@@ -337,7 +366,7 @@ export async function buyItem(client: Db, userId: string, itemId: unknown, reque
     case "insufficient":
       return refuse("insufficient", out.balance ?? null);
     case "not_for_sale":
-      return refuse("not_today");
+      return refuse("not_for_sale");
     case "no_account":
       return refuse("guest");
     default:

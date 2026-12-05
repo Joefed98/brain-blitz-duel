@@ -1,0 +1,296 @@
+/*
+ * The Shop bulked out (stage 10 PR 10.8, 5 Dec 2026; docs/stage10-tab-pages/README.md item 5 and the gallery's Shop).
+ * Tokens only. This week's set with every item shown and its struck-through total, Today's four, the Legendary shelf,
+ * one sideways shelf per kind, the themed sets, and the try-on sheet with the player's own card. Every card: the item's
+ * real picture, its name (FitText: never cut, never "…"), a rarity diamond with its kind, and the price.
+ */
+
+/* ------------------------------------------------------------------ the rarity diamond */
+.shop-diamond {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--jz-rarity-epic);
+  transform: rotate(45deg);
+}
+.shop-diamond[data-rarity="elite"] {
+  background: var(--jz-rarity-elite);
+}
+.shop-diamond[data-rarity="legendary"] {
+  background: var(--jz-rarity-legendary);
+}
+
+/* ------------------------------------------------------------------ this week's set */
+.shop-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-16);
+  background: linear-gradient(120deg, var(--jz-surface-2), var(--jz-surface) 70%);
+}
+.shop-set-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jz-space-4);
+}
+.shop-set-kicker {
+  padding: var(--jz-space-4) var(--jz-space-8);
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-surface-3);
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+  white-space: nowrap;
+}
+.shop-set-title {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: var(--jz-weight-bold);
+}
+.shop-set-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-set-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.shop-set-thumb,
+.shop-shelf-art,
+.shop-tryon-art {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-bg);
+  aspect-ratio: 4 / 3;
+}
+.shop-set-thumb .shop-art,
+.shop-shelf-art .shop-art,
+.shop-tryon-art .shop-art,
+.shop-set-tile-art .shop-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.shop-set-item-name,
+.shop-shelf-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  margin-top: var(--jz-space-4);
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+}
+.shop-set-item-kind,
+.shop-shelf-kind {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--jz-space-4);
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+}
+.shop-shelf-kind-text {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.shop-set-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--jz-space-12);
+  padding-top: var(--jz-space-12);
+  border-top: 1px solid var(--jz-line);
+}
+.shop-set-prices {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.shop-set-full {
+  color: var(--jz-text-3);
+  text-decoration-thickness: 1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.shop-set-price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-text);
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.shop-set-foot .jz-btn {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ shelves */
+.shop-shelf-row {
+  display: flex;
+  gap: var(--jz-space-8);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.shop-shelf-row::-webkit-scrollbar {
+  display: none;
+}
+.shop-shelf-card,
+.shop-set-tile {
+  display: flex;
+  width: 132px;
+  min-width: 0;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: var(--jz-space-8);
+  border: 0;
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.shop-shelf-card[data-size="l"] {
+  width: 156px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-rarity-legendary) 40%, transparent);
+}
+.shop-shelf-card[data-size="l"] .shop-shelf-art {
+  aspect-ratio: 1;
+}
+.shop-shelf-price,
+.shop-shelf-price-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.shop-shelf-price {
+  margin-top: var(--jz-space-4);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+}
+.shop-shelf-card[data-owned] .shop-shelf-price {
+  color: var(--jz-text-2);
+  font-weight: var(--jz-weight-medium);
+}
+.shop-set-tile {
+  width: 176px;
+}
+.shop-set-tile-art {
+  display: grid;
+  height: 92px;
+  margin-bottom: var(--jz-space-4);
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--jz-space-4);
+}
+.shop-set-tile-art .shop-art {
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-bg);
+}
+.shop-set-tile-art .shop-art:first-child {
+  grid-row: span 2;
+}
+.shop-promise {
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ Today's four: names fitted, the diamond */
+.shop-tile-name-text {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+.shop-front .shop-tile-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-4);
+}
+.shop-front .shop-tile-meta .shop-tile-kind {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+.shop-bundle-row-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+}
+
+/* ------------------------------------------------------------------ try-on */
+.shop-tryon-what {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-medium);
+}
+.shop-tryon-mode {
+  margin: var(--jz-space-8) 0 0;
+}
+.shop-tryon-card {
+  display: flex;
+  justify-content: center;
+}
+.shop-tryon-card > * {
+  width: min(100%, 340px);
+}
+.shop-tryon-art {
+  width: min(100%, 340px);
+  margin: 0 auto;
+}
+.shop-tryon-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.shop-tryon-balance,
+.shop-set-note {
+  margin: 0;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ wider pages */
+@container shop (min-width: 600px) {
+  .shop-set-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .shop-shelf-card {
+    width: 148px;
+  }
+  .shop-shelf-card[data-size="l"] {
+    width: 176px;
+  }
+}
