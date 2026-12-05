@@ -137,13 +137,13 @@ function nameStyleOnCard(id: string): CSSProperties {
 }
 
 /** The name, never cut: FitName shrinks it and, where `twoLines`, gives it two lines. */
-function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLines, roomOf, marker }: { name: string; colour: string | null; twoLines?: boolean; min?: number | undefined; twoLineMin?: number | undefined; maxHeight?: number | undefined; onLines?: ((n: 1 | 2 | 3) => void) | undefined; roomOf?: "self" | "marked" | undefined; marker?: string | undefined }) {
+function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLines, roomOf, marker, breaks }: { name: string; colour: string | null; twoLines?: boolean; min?: number | undefined; twoLineMin?: number | undefined; maxHeight?: number | undefined; onLines?: ((n: 1 | 2 | 3) => void) | undefined; roomOf?: "self" | "marked" | undefined; marker?: string | undefined; breaks?: "anywhere" | "natural" | undefined }) {
   const style = colour ? NAME_COLOURS[colour] : undefined;
   const more = marker ? ` ${marker}` : "";
   return style && colour ? (
-    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} className={`jzcard-name ${style.className}${more}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour} />
+    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} breaks={breaks} className={`jzcard-name ${style.className}${more}`} style={nameStyleOnCard(colour)} data-card-name="" data-name-colour={colour} />
   ) : (
-    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} className={`jzcard-name${more}`} data-card-name="" data-plain="" />
+    <FitName text={name} twoLines={twoLines} min={min} twoLineMin={twoLineMin} maxHeight={maxHeight} onLines={onLines} roomOf={roomOf} breaks={breaks} className={`jzcard-name${more}`} data-card-name="" data-plain="" />
   );
 }
 
@@ -499,6 +499,7 @@ export function PlayerBand({
   height = BAND_H,
   compact = false,
   you = false,
+  breaks = "anywhere",
   className,
 }: {
   player: CardPlayer;
@@ -510,6 +511,8 @@ export function PlayerBand({
   height?: number;
   /** Rooms of 11 and more: the chip. */
   compact?: boolean;
+  /** Where a two-line name may break (FitName `breaks`): the boards ask for natural breaks only (Joe, 5 Dec 2026). */
+  breaks?: "anywhere" | "natural" | undefined;
   className?: string | undefined;
 }) {
   const { prefix, known, avatarHtml, tone } = useCardBits(player, "pb");
@@ -552,7 +555,7 @@ export function PlayerBand({
         {tightFor === fitKey ? null : <Ring html={avatarHtml} size={`${BAND_STRIP + 4}px`} />}
         <span className="jzcard-band-plate" data-fit-room="">
           <span className="jzcard-band-shade">
-            <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={BAND_STRIP - 2} roomOf="marked" onLines={onLines} marker="jz-name" />
+            <Name name={name} colour={known.nameColour} min={10} twoLineMin={10} maxHeight={BAND_STRIP - 2} roomOf="marked" onLines={onLines} marker="jz-name" breaks={breaks} />
           </span>
         </span>
         {you ? (

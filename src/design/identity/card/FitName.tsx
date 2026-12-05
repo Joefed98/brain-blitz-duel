@@ -5,7 +5,7 @@
  * size two lines hold, never under `twoLineMin`. `onLines` tells the card how many lines the name took, so a mini
  * card can drop a line under it to make room.
  */
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -19,6 +19,7 @@ export function FitName({
   style,
   onLines,
   roomOf = "self",
+  breaks = "anywhere",
   ...rest
 }: {
   text: string;
@@ -37,7 +38,15 @@ export function FitName({
   /** Where the room is measured: the name's own box, or the nearest ancestor marked `data-fit-room` (a name sized to
    *  its own text, as on the card band). */
   roomOf?: "self" | "marked" | undefined;
+  /** Where two lines may break: anywhere (a username has no spaces), or only at a natural point (`nameBreakParts`:
+   *  after "_", at a lower-to-upper case change, between letters and digits); with no such point the name keeps one
+   *  line and reports 3, so the band makes room (it drops its avatar) instead of breaking a word (Joe, 5 Dec 2026). */
+  breaks?: "anywhere" | "natural" | undefined;
 } & Record<`data-${string}`, string | undefined>) {
+  const shown = useMemo<ReactNode>(
+    () => (breaks === "natural" ? nameBreakParts(text).map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>) : text),
+    [text, breaks],
+  );
   const ref = useRef<HTMLSpanElement | null>(null);
   const linesRef = useRef<1 | 2 | 3>(1);
   const report = useRef(onLines);
@@ -130,8 +139,31 @@ export function FitName({
     };
   }, [text, min, twoLines, twoLineMin, maxHeight, roomOf]);
   return (
-    <span ref={ref} className={`jzcard-fit${className ? ` ${className}` : ""}`} style={style} {...rest}>
-      {text}
+    <span ref={ref} className={`jzcard-fit${className ? ` ${className}` : ""}`} data-breaks={breaks === "natural" ? "natural" : undefined} style={style} {...rest}>
+      {shown}
     </span>
   );
+}
+
+/**
+ * A username cut into the pieces a second line may start at (Joe, 5 Dec 2026: no mid-word breaks): after "_", where a
+ * lower-case letter meets a capital ("War|Machine|MMXXVI"), and where letters meet digits ("Electromagnetic|9").
+ */
+export function nameBreakParts(text: string): string[] {
+  const parts: string[] = [];
+  let cur = "";
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i]!;
+    const prev = i > 0 ? chars[i - 1]! : "";
+    const lowerToUpper = /\p{Ll}/u.test(prev) && /\p{Lu}/u.test(c);
+    const letterDigit = (/\p{L}/u.test(prev) && /\p{N}/u.test(c)) || (/\p{N}/u.test(prev) && /\p{L}/u.test(c));
+    if (cur && (prev === "_" || lowerToUpper || letterDigit)) {
+      parts.push(cur);
+      cur = "";
+    }
+    cur += c;
+  }
+  if (cur) parts.push(cur);
+  return parts;
 }

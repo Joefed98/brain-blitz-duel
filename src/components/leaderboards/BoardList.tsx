@@ -73,15 +73,16 @@ export function canOpenCard(row: BoardRow): boolean {
 /**
  * A row's player as their card band (Joe, 4 Dec 2026: every board row shows the art people choose): stage 6's
  * PlayerBand (#600), the card art cut to the band, the frame's metal as its edge, the avatar ringed in it, the name in
- * its name colour on a dark plate (4.5:1), never cut (it shrinks to 10 px, then takes two lines), the tier emblem at
- * the far end; places, scores and times stay outside it. Only a visible account with a card: a row with no card (its
+ * its name colour on a soft shade under the name only (4.5:1), never cut (it shrinks to 10 px, then takes two lines),
+ * the tier emblem at the far end. 60 px (stage 6's BAND_H; Joe, 4 Dec 2026: lower and the art reads as a dark shadow),
+ * the art clear above the strip that holds the avatar and name. Places, scores and times stay outside it. Only a visible account with a card: a row with no card (its
  * card read failed) or a hidden or deleted player keeps the plain disc and name (`null` here). Your own row carries the
  * band's "You" tag where the board marks you.
  */
-export function RowBand({ row, height, you = false }: { row: BoardRow; height: number; you?: boolean }) {
+export function RowBand({ row, you = false }: { row: BoardRow; you?: boolean }) {
   const player = rowNameplate(row);
   if (player.kind !== "card") return null;
-  return <PlayerBand player={cardPlayerFromNameplate(player)} label={player.name} height={height} you={you} />;
+  return <PlayerBand player={cardPlayerFromNameplate(player)} label={player.name} you={you} breaks="natural" />;
 }
 
 /**
@@ -120,7 +121,7 @@ export function BoardRowView({
       <span className="lb-who">
         {rowNameplate(row).kind === "card" ? (
           <span className="lb-band" data-row-band="">
-            <RowBand row={row} height={44} you={row.isMe} />
+            <RowBand row={row} you={row.isMe} />
           </span>
         ) : (
           <NameplateStrip player={rowNameplate(row)} label={name} fitName />
@@ -149,6 +150,7 @@ export function BoardRowView({
       data-pinned={pinned ? "" : undefined}
       data-hidden-player={row.hidden ? "" : undefined}
       data-has-card={row.card ? "" : undefined}
+      data-banded={rowNameplate(row).kind === "card" ? "" : undefined}
     >
       {open ? (
         <button
@@ -438,7 +440,7 @@ export function SlimRow({
       <span className="lb-slim-who" data-row-band={band ? "" : undefined}>
         {band ? (
           <span className="lb-band">
-            <RowBand row={row} height={36} you={row.isMe && markYou} />
+            <RowBand row={row} you={row.isMe && markYou} />
           </span>
         ) : (
           <span className="lb-slim-name">
@@ -464,6 +466,7 @@ export function SlimRow({
       data-me={row.isMe ? "" : undefined}
       data-hidden-player={row.hidden ? "" : undefined}
       data-has-card={row.card ? "" : undefined}
+      data-banded={band ? "" : undefined}
     >
       {open ? (
         <button type="button" className="lb-slim-in press" onClick={open} aria-label={`${label}. Open card`} data-open-card>

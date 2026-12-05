@@ -149,6 +149,8 @@
 .jzcard-band-shade > .jzcard-fit { flex: 0 1 auto; }
 .jzcard-band .jzcard-name { font-size: 15px; line-height: 1.15; }
 .jzcard-band .jzcard-fit[data-name-lines="2"] { line-height: 1; }
+/* Natural breaks only (FitName `breaks="natural"`): a second line starts only where nameBreakParts allows (a <wbr>). */
+.jzcard-fit[data-breaks="natural"][data-name-lines="2"] { overflow-wrap: normal; word-break: normal; }
 /* My own row's tag, on its own dark pill in the frame's metal (4.5:1 on any art). */
 .jzcard-band-you { position: absolute; top: 5px; right: 7px; flex: none; padding: 0 8px; border: 1px solid var(--jzcard-acc); border-radius: 999px; background: color-mix(in srgb, var(--jz-card-scrim) 92%, transparent); color: var(--jz-card-ink); font-size: 12px; font-weight: 800; line-height: 18px; white-space: nowrap; }
 .jzcard-band .jzcard-emblem { position: relative; width: 22px; height: 28px; }
