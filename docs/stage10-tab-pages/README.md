@@ -46,7 +46,14 @@
   from main 42eba4ca8 with a76405cab merged in.
   - The only CI change is the routine no-wrap-check 63 → 72 parts, the same lines as #603.
   - Four decisions are for Joe in the PR.
-- **Next:** Joe reviews 10.5. 10.6 onwards one at a time, each after Joe's review.
+- **5 Dec 2026:** Joe approved #621's four decisions; its frames now show a real card (Galaxy art, gold frame);
+  main f0f9765f9 merged; out of draft for the quick side (head 1b043e196). #603 went to the captain.
+- **Also done (5 Dec 2026):** PR 10.6 (You: the brain profile, radar and bars, hourly median snapshot), draft
+  https://github.com/Joefed98/brain-blitz-duel/pull/628, branch claude/stage10-brain, built on #621.
+  - New: migration `20261205120000_brain_profile.sql`, `brainMediansFn`, the Worker task `you:brain-profile` on rated
+    play's hourly trigger, and brain-profile-check on shard `e` (as the plan placed it).
+  - Four decisions are for Joe in the PR. It needs the full suite after approval.
+- **Next:** Joe reviews 10.6. 10.7 onwards one at a time, each after Joe's review.
 - **Head:** see `git log -1` on `claude/great-davinci-3ua1s7` (plan-only branch; no PR to main).
 
 ## Joe's seven changes (3 Dec 2026)
