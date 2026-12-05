@@ -8,22 +8,25 @@
  * - The reveals: the wheel (FormatWheel, upright tile icons, no text) lands on the game the server already decided,
  *   then one line names it. No room code on any of them (Joe's review of #612).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
-import { Button } from "@/design/components";
+import { GoldRule } from "@/components/moments/show";
+import { Button, LiveWord } from "@/design/components";
 import { checkOverride } from "@/lib/checkOverride";
-import { puzzleDef, puzzleName } from "@/lib/duel/catalogue";
+import { puzzleName } from "@/lib/duel/catalogue";
+import { serverNow } from "@/lib/duel/clock";
 import {
   UNDERDOG_MS,
+  familyLabel,
+  familyOf,
   WHEEL_SPIN_MS,
   type MysteryState,
   type UnderdogState,
 } from "@/lib/duel/roomFormats/extras";
-import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
+import type { PuzzleType } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 
-import { CATEGORY_NAMES } from "../GameFrame";
 import { RoomFooter } from "../RoomFooter";
 import { FormatWheel } from "./FormatWheel";
 
@@ -51,13 +54,33 @@ function Bar({ left, label }: { left: number; label: string }) {
   );
 }
 
-const categoryOf = (type: PuzzleType) => CATEGORY_NAMES[puzzleDef(type).category];
+/** The game's family on these screens: its arcade group, else its category ("Sports", "Logic"). */
+const categoryOf = (type: PuzzleType) => familyLabel(familyOf(type));
 
-/** Check-only: a reveal held at a moment (theme-check's wheel screens); a production build never reads it. */
+/**
+ * The wheel's time since its spin began. Check-only: a reveal held at a moment (theme-check's wheel screens); a
+ * production build never reads it. While the wheel spins it reads the shared clock every animation frame (the room's
+ * own tick is 100 ms, too coarse for a show moment), and stops asking once it has landed.
+ */
 function useWheelElapsed(phaseStart: number, now: number): number {
   const reduced = useReducedMotion();
   const held = checkOverride<number>("__DUELZ_VETO_AT__");
-  return reduced ? Number.POSITIVE_INFINITY : typeof held === "number" ? held : now - phaseStart;
+  const [frameNow, setFrameNow] = useState(now);
+  const spinning = !reduced && typeof held !== "number" && now - phaseStart < WHEEL_SPIN_MS + 200;
+  useEffect(() => {
+    if (!spinning) return;
+    let frame = 0;
+    const step = () => {
+      const t = serverNow();
+      setFrameNow(t);
+      if (t - phaseStart < WHEEL_SPIN_MS + 200) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [spinning, phaseStart]);
+  if (reduced) return Number.POSITIVE_INFINITY;
+  if (typeof held === "number") return held;
+  return Math.max(now, frameNow) - phaseStart;
 }
 
 /** The underdog's pick: the chooser's three options, or everyone else's wait. */
@@ -130,7 +153,7 @@ export function UnderdogPick({
                   ?
                 </span>
                 <span className="xf-back-cat">
-                  {CATEGORY_NAMES[cat as PuzzleCategory] ?? "Game"}
+                  {familyLabel(cat)}
                 </span>
               </div>
             ))}
@@ -218,32 +241,40 @@ function WheelReveal({
   credit: string;
 }) {
   const elapsed = useWheelElapsed(phaseStart, now);
+  const reduced = useReducedMotion();
   const stopped = elapsed >= WHEEL_SPIN_MS;
+  const name = puzzleName(lands);
+  // A show moment (Joe, 5 Dec 2026): the wheel fills the screen; the result lands big under the show kit's gold rule.
+  // Reduced motion: no spin, the result fades in (the wheel is drawn stopped).
   return (
-    <div
-      data-format-reveal={data}
-      className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in"
-    >
-      <Head title={title} sub={sub} />
-      <div className="vt-wheel jz-card xf-wheel">
+    <div data-format-reveal={data} className="xf-show flex min-h-0 flex-1 flex-col pt-1 text-center">
+      <p className="xf-show-sub">
+        {title} · {sub}
+      </p>
+      <div className="xf-show-wheel" data-landed={stopped ? "" : undefined}>
         <FormatWheel
           games={games}
           lands={lands}
           elapsedMs={Math.max(0, elapsed)}
           spinMs={WHEEL_SPIN_MS}
-          size={168}
-          label={stopped ? `The wheel stopped on ${puzzleName(lands)}` : "The wheel is spinning"}
+          label={stopped ? `The wheel stopped on ${name}` : "The wheel is spinning"}
+          show
         />
       </div>
-      <div className="vt-outcome jz-card xf-result" data-wheel-result aria-live="polite">
+      <div className="xf-show-result" data-wheel-result aria-live="polite">
         {stopped ? (
           <>
-            <p className="xf-kicker">{kicker}</p>
-            <p className="xf-game">{puzzleName(lands)}</p>
-            <p className="xf-credit">{credit}</p>
+            <p className="xf-show-kicker jz-show-line">{kicker}</p>
+            <GoldRule className="xf-show-rule" play={!reduced} />
+            <h2 className="xf-show-title" style={{ "--len": [...name].length } as CSSProperties}>
+              <LiveWord text={name} strength={3} play={!reduced} />
+            </h2>
+            <p className="xf-show-credit jz-show-line" style={{ "--show-delay": "320ms" } as CSSProperties}>
+              {credit}
+            </p>
           </>
         ) : (
-          <p className="xf-kicker">{games.map(puzzleName).join(" · ")}</p>
+          <p className="xf-show-kicker">{games.map(puzzleName).join(" · ")}</p>
         )}
       </div>
       <div className="min-h-0 flex-1" />

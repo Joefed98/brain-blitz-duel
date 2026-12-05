@@ -13,7 +13,9 @@
  * them, underdogOptionsFn); the others see three face-down cards with their categories. A Mystery round's game is masked
  * in `duels.round_order` ("mystery") by the database until its reveal.
  */
-import type { PuzzleType } from "../types";
+import { ARCADE_GROUPS, arcadeGroupOf } from "../arcadeGroups";
+import { puzzleDef } from "../catalogue";
+import type { PuzzleCategory, PuzzleType } from "../types";
 
 /** The round_order entry a Mystery round shows until its reveal (supabase/migrations/20261205120000_…sql). */
 export const MYSTERY_TOKEN = "mystery";
@@ -70,3 +72,28 @@ export function underdogDue(elapsedMs: number): boolean {
 
 /** True for the masked Mystery round entry of a room's round order. */
 export const isMysteryToken = (value: unknown): boolean => value === MYSTERY_TOKEN;
+
+/**
+ * What a face-down card shows for a game: its arcade group for an arcade game (Sports, Retro, Cards & Board, Action,
+ * Strategy; Joe, 5 Dec 2026), else its category. Stored in `UnderdogState.backs` by the server.
+ */
+export function familyOf(type: PuzzleType): string {
+  return arcadeGroupOf(type) ?? puzzleDef(type).category;
+}
+
+/** A family's name on screen ("Sports", "Cards & Board", "Logic"). */
+export function familyLabel(family: string): string {
+  const group = ARCADE_GROUPS.find((g) => g.id === family);
+  if (group) return group.label;
+  return CATEGORY_LABELS[family as PuzzleCategory] ?? "Game";
+}
+
+const CATEGORY_LABELS: Record<PuzzleCategory, string> = {
+  word: "Word",
+  number: "Number",
+  speed: "Speed",
+  attention: "Attention",
+  pattern: "Pattern",
+  logic: "Logic",
+  arcade: "Arcade",
+};

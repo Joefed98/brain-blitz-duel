@@ -7,13 +7,12 @@
 import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { closeRoomVeto, readFormatPrivate, readRoomVetoes } from "@/lib/data/roomChoices.server";
-import { puzzleDef } from "../catalogue";
 import { roomFormatOf, type RoomSettings } from "../roomSettings";
 import type { RecentRounds } from "../selection";
 import type { PuzzleType } from "../types";
 import { dealFormat } from "./deal";
 import { UNDERDOG_OPTIONS, formatAtStart, roomFormatsOn } from "./format";
-import type { MysteryState, UnderdogState } from "./extras";
+import { familyOf, type MysteryState, type UnderdogState } from "./extras";
 import { vetoOutcome } from "./rules";
 import type { FormatState, VetoState } from "./veto";
 
@@ -53,7 +52,7 @@ export function formatStartFor(
   const held = veto ? veto.shown : (deal.roundsBefore ?? shown?.slice(0, before) ?? []);
   const formatState: FormatState = {
     ...(veto ? { veto } : {}),
-    ...(finals ? { underdog: { backs: finals.map((t) => puzzleDef(t).category) } satisfies UnderdogState } : {}),
+    ...(finals ? { underdog: { backs: finals.map(familyOf) } satisfies UnderdogState } : {}),
     ...(deal.mystery ? { mystery: { round: deal.mystery } satisfies MysteryState } : {}),
   };
   if (!Object.keys(formatState).length) return null;

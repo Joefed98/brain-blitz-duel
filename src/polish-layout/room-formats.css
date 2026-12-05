@@ -331,3 +331,117 @@
   font-size: var(--jz-size-caption);
   color: var(--jz-text-2);
 }
+
+/*
+ * The wheel reveals as a show moment (Joe, 5 Dec 2026): the wheel fills the screen's width (and most of its height on
+ * a wide screen or the TV view), its icons large; glow and light while it spins, the pointer kicking at each slice it
+ * passes, the chosen slice flaring on the landing; the result title big in the show kit's LiveWord under its GoldRule.
+ * The room's StageBackdrop (PhoneShell `backdrop`) warms on the landing. Reduced motion: no spin, a fade to the result.
+ */
+.xf-show {
+  gap: var(--jz-space-12);
+  align-items: stretch;
+}
+.xf-show-sub {
+  margin: 0;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.xf-show-wheel {
+  flex: none;
+  align-self: center;
+  width: min(100%, 58dvh, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.xf-show-wheel > .fw-wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fw-wheel[data-show] .fw-icon-ring {
+  stroke-width: 2;
+}
+.fw-wheel[data-show][data-spinning] .fw-icon-ring {
+  stroke: var(--jz-cyan);
+  filter: drop-shadow(0 0 5px var(--jz-cyan));
+}
+.fw-wheel[data-show][data-spinning] {
+  filter: drop-shadow(0 0 18px var(--jz-glow));
+}
+.fw-wheel[data-show] .fw-pointer[data-tick] {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: fw-tick 110ms var(--jz-ease) both;
+}
+@keyframes fw-tick {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+.fw-wheel[data-show] .fw-seg[data-won] {
+  fill: var(--jz-surface-3);
+  stroke: var(--jz-gold);
+  stroke-width: 3;
+  animation: fw-flare 900ms var(--jz-ease) both;
+}
+.fw-wheel[data-show] .fw-icon-ring[data-won] {
+  stroke: var(--jz-gold);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 10px var(--jz-gold));
+}
+@keyframes fw-flare {
+  0% {
+    fill: var(--jz-gold);
+  }
+  100% {
+    fill: var(--jz-surface-3);
+  }
+}
+.xf-show-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  width: 100%;
+  min-height: 132px;
+  container-type: inline-size;
+}
+.xf-show-kicker {
+  margin: 0;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jz-text-2);
+}
+.xf-show-rule {
+  width: 60%;
+}
+.xf-show-title {
+  margin: 0;
+  max-width: 100%;
+  /* Big, and always one line: shrinks for a long name (Archivo black is about 0.66 em a letter). */
+  font-size: min(var(--jz-size-moment), calc(100cqw / (var(--len, 8) * 0.66)));
+  font-weight: var(--jz-weight-black);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.xf-show-credit {
+  margin: 0;
+  font-size: var(--jz-size-body);
+  color: var(--jz-text-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-wheel[data-show] .fw-pointer[data-tick],
+  .fw-wheel[data-show] .fw-seg[data-won] {
+    animation: none;
+  }
+}

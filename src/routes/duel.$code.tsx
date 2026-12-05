@@ -195,7 +195,7 @@ import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
-import { WHEEL_REVEAL_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
+import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
 import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
@@ -1164,8 +1164,11 @@ function DuelScreen() {
   if (duel.status === "in_progress" && (underdogState || mysteryState) && phaseStart !== null) {
     const rounds = duel.round_count ?? TOTAL_ROUNDS;
     const chooserName = players.find((p) => p.player_slot === underdogState?.chooser)?.display_name ?? "Last place";
+    // The wheels are show moments: the room's StageBackdrop warms as the wheel lands (Joe, 5 Dec 2026).
+    const wheelUp = phase === "underdog_reveal" || phase === "mystery_reveal";
+    const landed = wheelUp && now - phaseStart >= WHEEL_SPIN_MS;
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction}>
+      <PhoneShell skin="room" topAction={leaveAction} backdrop={wheelUp ? (landed ? 0.9 : 0.45) : 0.25}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {mysteryState?.game ? (

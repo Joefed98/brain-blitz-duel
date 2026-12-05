@@ -280,6 +280,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     check(q(`SELECT round_count FROM public.duels WHERE id = '${x}'`) === "5" && order(x).split(",").length === 4, "extras: 5 rounds, the underdog's final not yet in the order");
     check(finals(x).length === 3 && Array.isArray(fs0["underdog"]?.backs) && fs0["underdog"].backs.length === 3, "extras: three options held server-side, phones see only their categories");
     check(!fs0["underdog"]?.chooser && !fs0["underdog"]?.chosen, "extras: nobody chooses until the final round");
+    check(JSON.stringify(fs0["underdog"]?.backs) === JSON.stringify(finals(x).map((t) => extras.familyOf(t as never))), "extras: each back shows its game's arcade group, else its category");
     check(heldPrivate(x) === 4 && held(x).split(",").length === 4, "extras: four rounds held; the options' halves stay apart");
     check(Number.isInteger(m) && m >= 2 && m <= 4, `mystery: a middle round (${m})`);
     const real = held(x).split(",")[m - 1]!;

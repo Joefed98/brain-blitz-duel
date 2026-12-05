@@ -8,7 +8,7 @@ import type { Page } from "playwright";
 
 import { vetoOutcome } from "../../src/lib/duel/roomFormats/rules";
 import { VETO_WHEEL_SPIN_MS, vetoWheelAt, type VetoState } from "../../src/lib/duel/roomFormats/veto";
-import { WHEEL_SPIN_MS, type MysteryState, type UnderdogState } from "../../src/lib/duel/roomFormats/extras";
+import { WHEEL_SPIN_MS, familyOf, type MysteryState, type UnderdogState } from "../../src/lib/duel/roomFormats/extras";
 import type { PuzzleType } from "../../src/lib/duel/types";
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
@@ -90,7 +90,7 @@ const extraRoom = (
   });
   return r;
 };
-const BACKS = FINALS.map((t) => (t === "racing" ? "arcade" : t === "kakuro" ? "number" : "word"));
+const BACKS = FINALS.map(familyOf);
 /** The reveals held just after the wheel stops (the check-only clock). */
 const STOPPED = { __DUELZ_VETO_AT__: WHEEL_SPIN_MS + 400 };
 
@@ -217,6 +217,8 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
   },
   {
     name: "room formats: underdog's pick, the wheel",
+    // A show moment: the wheel stands on the stage backdrop, not in a card.
+    plain: true,
     mode: "room",
     room: extraRoom("underdog_reveal", { underdog: { backs: BACKS, chooser: 3, chosen: "racing", by: "player", wheel: FINALS } }, 5, 0),
     globals: STOPPED,
@@ -228,13 +230,15 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
   },
   {
     name: "room formats: mystery round, the wheel",
+    // A show moment: the wheel stands on the stage backdrop, not in a card.
+    plain: true,
     mode: "room",
     room: extraRoom("mystery_reveal", { mystery: { round: 3, revealed: true, game: "fences", wheel: ["kakuro", "fences", "blockfall"] as PuzzleType[] } }, 3, 0),
     globals: STOPPED,
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
-      await page.locator("[data-format-reveal='mystery'] [data-wheel-result]").getByText("Loopline").waitFor({ timeout: 10_000 });
+      await page.locator("[data-format-reveal='mystery'] [data-wheel-result] .xf-show-title").waitFor({ timeout: 10_000 });
     },
   },
 ];
