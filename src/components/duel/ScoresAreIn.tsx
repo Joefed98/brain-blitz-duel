@@ -1,4 +1,7 @@
+import { useEffect } from "react";
+
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { soundCue } from "@/lib/fx/soundCues";
 import { MetaChips } from "@/components/app/MetaChips";
 import { NameplateStrip } from "@/design/identity";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
@@ -33,6 +36,10 @@ export function ScoresAreIn({
 }) {
   const enter = useMomentEnter("rise");
   const plateOf = useRoomNameplate();
+  // Lane D, N104 (5 Dec 2026): the screen has one sound as it opens (it showed silent before; no score, place or winner in it).
+  useEffect(() => {
+    soundCue("room.scoresAreIn");
+  }, []);
   const mine = rows.filter((row) => row.slot === mySlot);
   const others = rows.filter((row) => row.slot !== mySlot).sort((a, b) => a.slot - b.slot);
   const ordered = [...mine, ...others];

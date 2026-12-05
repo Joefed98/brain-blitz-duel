@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Slider } from "@/components/ui/slider";
 import {
@@ -25,6 +25,7 @@ import { LevelSwitch } from "@/components/levels/LevelSwitch";
 import { NORMAL, type Level } from "@/lib/levels/levels";
 import { SCORING_MODES, scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Chip, LevelMark, Segmented, Sheet } from "@/design/components";
+import { soundCue } from "@/lib/fx/soundCues";
 
 /**
  * The host's room settings (31 Oct 2026; rules in src/lib/duel/roomSettings.ts): three presets over a grid of
@@ -46,6 +47,11 @@ export function RoomSettingsSheet({
   onSave: (settings: RoomSettings, scoring?: ScoringMode) => Promise<void>;
   onClose: () => void;
 }) {
+  // Lane D, N051 (5 Dec 2026): opening the sheet has its sound (the one pick for opening and using Room settings; the chips and
+  // switches inside keep the UI taps).
+  useEffect(() => {
+    soundCue("room.settings.open");
+  }, []);
   const [scoring, setScoring] = useState<ScoringMode | undefined>(initialScoring);
   const [picks, setPicks] = useState<RoomPick[]>(() => orderPicks(initial.picks));
   const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks));
