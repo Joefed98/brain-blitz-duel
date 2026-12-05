@@ -38,7 +38,7 @@ MASTERS = ROOT / "docs/art/blender/card-arts"
 NAME_MASTERS = ROOT / "docs/art/blender/name-colours"
 # Rendered, not published (none since 4 Dec 2026: Circuit is placed now that every card art has a redraw).
 # Amethyst's redraw (Joe, 5 Dec 2026): a master only until its wiring is approved.
-UNPUBLISHED: set[str] = {"name-colour.gold-leaf"}
+UNPUBLISHED: set[str] = {"name-colour.emerald-glow"}
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 160
 W, H = 300.0, 112.0
@@ -1094,7 +1094,7 @@ def coronet(loc, scale):
 # ================================================================================================= name colours
 
 
-def name_bar(kind, colour, core=None):
+def name_bar(kind, colour, core=None, glint="#F2C8FF"):
     """A name colour as a material bar (Chrome's method, 512 x 128): a horizontal rod seen straight on that fills the
     bar's height, clipped to the name's letters by the app (background-clip: text), so each letter takes the rod's
     light from top to bottom. A neon is a glass tube lit inside: its hot pale core facing the viewer, the colour
@@ -1136,7 +1136,7 @@ def name_bar(kind, colour, core=None):
         fac.inputs[1].default_value = 0.22
         nt.links.new(fac.outputs[0], mix.inputs["Factor"])
         nt.links.new(ramp.outputs[0], mix.inputs["A"])
-        mix.inputs["B"].default_value = hexc("#F2C8FF")
+        mix.inputs["B"].default_value = hexc(glint)
         nt.links.new(mix.outputs["Result"], p.inputs["Emission Color"])
         p.inputs["Emission Strength"].default_value = 0.55
     elif kind == "neon":
@@ -1231,6 +1231,7 @@ NAME_BARS = {
     "name-colour.electric-orange": lambda: name_bar("metal", "#FF6A12"),
     "name-colour.amethyst": lambda: name_bar("gem", "#8A3CFF", "#D8A8FF"),
     "name-colour.gold-leaf": lambda: name_bar("leaf", "#F2B23A"),
+    "name-colour.emerald-glow": lambda: name_bar("gem", "#0FB86A", "#9DFFC8", "#C8FFE4"),
 }
 
 
@@ -1309,6 +1310,8 @@ NAME_FLOOR = 0.5  # a name's letters never go dark: the bar's darkest value rais
 NAME_GEMS = {
     "name-colour.amethyst": [(0.0, "#A46CFF"), (0.4, "#B886FF"), (0.7, "#CEA6FF"), (0.9, "#ECD8FF"), (1.0, "#FFF6FF")],
     # Gold leaf: deep warm gold in the leaves turned from the light, rich gold, then the leaf's shine to a pale gold.
+    # Emerald Glow: a cut emerald lit from within, deep bright green in the facets turned away, mint where they face.
+    "name-colour.emerald-glow": [(0.0, "#14C068"), (0.45, "#1FD277"), (0.75, "#44E592"), (0.92, "#A2FFCC"), (1.0, "#EAFFF4")],
     "name-colour.gold-leaf": [(0.0, "#E3A73A"), (0.35, "#EFBC4E"), (0.65, "#F7CC62"), (0.88, "#FFE59E"), (1.0, "#FFF8DC")],
 }
 

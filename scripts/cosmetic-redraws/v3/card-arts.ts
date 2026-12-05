@@ -121,4 +121,15 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,80,255,0.75))`,
     },
   },
+  // Gold leaf laid over a round rod in small beaten squares, graded through gold stops (NAME_GEMS in card_arts.py) so
+  // its darkest paint is still a rich gold; Amethyst's close dark edge and a soft warm glow (Joe, 5 Dec 2026).
+  "name-colour.gold-leaf": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...bar("name-colour.gold-leaf"),
+      filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(255,180,50,0.45))`,
+    },
+  },
 };

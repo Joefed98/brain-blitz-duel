@@ -118,7 +118,8 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     along the name; graded through gold stops (`NAME_GEMS`), deep warm gold to a pale gold shine, so the darkest paint
     is still a rich gold; the same close dark edge as Amethyst and a soft warm glow (0.45). Measured on every card art,
     full and mini, dark and light: today's lowest 1.44:1 (34 of 128 under 4.5), the redraw's 4.56:1 (none under;
-    `screenshots/stage12-a3-dec-2026/live-arts/gold-leaf-ratios.md`). Master only until Joe approves it.
+    `screenshots/stage12-a3-dec-2026/live-arts/gold-leaf-ratios.md`). Joe approved it (5 Dec 2026): published as
+    `nc4.gold-leaf.webp`, wired with its switch on, measured as wired at 4.56:1 lowest (none under).
 
 ## A4 carries, in addition to its plan row
 
