@@ -1,0 +1,251 @@
+/*
+ * The room TV (stage 3, 4 Dec 2026; TvScreen.tsx): a 16:9 screen read from across a room, so type is large and every
+ * value is a token. Three columns under a header: join, the moment, standings. A game screen (dark in the light theme).
+ */
+@layer components {
+  .tv-screen {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-columns: minmax(16rem, 22%) minmax(0, 1fr) minmax(18rem, 26%);
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--jz-bg);
+    color: var(--jz-text);
+    font-size: clamp(16px, 1.25vw, 28px);
+    text-align: left;
+  }
+  .tv-head {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 1.25em;
+    padding: 1.1em 2em;
+    border-bottom: 1px solid var(--jz-line);
+  }
+  .tv-wordmark {
+    display: inline-flex;
+    font-size: 2.2em;
+  }
+  .tv-context {
+    overflow: hidden;
+    font-size: 1.4em;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tv-head [data-jz="live-tag"] {
+    margin-left: auto;
+    zoom: 1.8;
+  }
+  .tv-join,
+  .tv-standings {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.75em;
+    padding: 1.6em 1.8em;
+  }
+  .tv-join {
+    border-right: 1px solid var(--jz-line);
+  }
+  .tv-standings {
+    border-left: 1px solid var(--jz-line);
+    background: var(--jz-bg-raised);
+  }
+  .tv-label,
+  .tv-side-title {
+    font-size: 1.05em;
+    font-weight: 750;
+    color: var(--jz-text-2);
+  }
+  .tv-code {
+    font-size: 3.6em;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-hint,
+  .tv-sub {
+    font-size: 0.95em;
+    color: var(--jz-text-2);
+  }
+  .tv-main {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    padding: 1.6em 2.2em;
+  }
+  .tv-moment {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1em;
+  }
+  .tv-title {
+    font-size: 2.4em;
+    font-weight: 850;
+    line-height: 1.1;
+  }
+  .tv-clock {
+    font-size: 3.2em;
+    font-weight: 850;
+    color: var(--jz-gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+    gap: 0.75em;
+  }
+  .tv-player {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.7em 0.9em;
+    border: 1px solid var(--jz-line);
+    background: var(--jz-bg-raised);
+  }
+  .tv-player[data-finished] {
+    border-color: var(--timer-green);
+  }
+  .tv-tick {
+    margin-left: auto;
+    font-size: 0.9em;
+    font-weight: 700;
+    color: var(--jz-text-2);
+    white-space: nowrap;
+  }
+  .tv-player[data-finished] .tv-tick {
+    color: var(--timer-green);
+  }
+  .tv-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .tv-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.6em 0;
+    border-bottom: 1px solid var(--jz-line);
+  }
+  .tv-rows-big .tv-row {
+    font-size: 1.3em;
+  }
+  /* 11 to 16 players: tighter rows and tiles, so every one fits a 16:9 screen without scrolling. */
+  .tv-screen[data-tv-many] .tv-standings {
+    gap: 0.5em;
+    font-size: 0.9em;
+  }
+  .tv-screen[data-tv-many] .tv-row {
+    padding: 0.28em 0;
+  }
+  .tv-screen[data-tv-many] .tv-rows-big .tv-row {
+    font-size: 1.05em;
+  }
+  .tv-screen[data-tv-many] .tv-player {
+    padding: 0.45em 0.8em;
+  }
+  .tv-place {
+    min-width: 1.6em;
+    font-weight: 800;
+    color: var(--jz-text-2);
+  }
+  .tv-name {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tv-score {
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-podium {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9em;
+  }
+  .tv-podium-row {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    padding: 0.8em 1.1em;
+    border: 1px solid var(--jz-line);
+    background: var(--jz-bg-raised);
+  }
+  .tv-podium-row[data-tv-podium="1"] {
+    border-color: var(--jz-gold);
+  }
+  .tv-big {
+    font-size: 1.7em;
+  }
+  /* The code entry (before a room is shown). */
+  .tv-entry {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jz-space-16);
+    padding: var(--jz-space-24);
+    background: var(--jz-bg);
+    color: var(--jz-text);
+    text-align: center;
+  }
+  .tv-entry-title {
+    font-size: var(--jz-size-title);
+    font-weight: 850;
+  }
+  .tv-entry-note {
+    max-width: 28rem;
+    font-size: var(--jz-size-body);
+    color: var(--jz-text-2);
+  }
+  /* A TV is read from across the room: the entry grows with the screen. */
+  @media (min-width: 1280px) {
+    .tv-entry {
+      min-height: calc(100dvh / 1.8);
+      zoom: 1.8;
+    }
+  }
+  @media (min-width: 2400px) {
+    .tv-entry {
+      min-height: calc(100dvh / 2.8);
+      zoom: 2.8;
+    }
+  }
+  /* The TV code has six wells (the room code's CodeInput draws four a row). */
+  .tv-entry .jz-code {
+    width: min(100%, 24rem);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tv-entry-error {
+    font-size: var(--jz-size-body);
+    font-weight: 700;
+    color: var(--jz-text);
+  }
+  /* The phone's sheet. */
+  .tv-sheet-code {
+    font-size: var(--jz-size-display);
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .tv-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jz-space-16);
+    padding: 0 var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-16));
+  }
+  .tv-sheet-note {
+    font-size: var(--jz-size-body);
+    color: var(--jz-text-2);
+  }
+}
