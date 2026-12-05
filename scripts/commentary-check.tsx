@@ -3,13 +3,13 @@
  * one is chosen, in happy-dom with no audio.
  *
  *  1. The data: 11 moments with 2–3 lines each, ids `voice.cm.<moment>.<n>`, each a voice slot in the manifest with no
- *     file (silent) and the data's length; text that never names a player, never holds a digit and fits a short
+ *     recording (set 5 Dec 2026) and the data's length; text that never names a player, never holds a digit and fits a short
  *     recording; commentary.md is the generated one; the lines are in the cue sheet and joe-sound-list.md.
  *  2. The moments: Standings, Podium and the two-player final each pick the right moment from what the screen shows, in
  *     the right order of priority, and none for a screen that has nothing to say.
  *  3. Saying a line: nothing for no moment or with the Announcer voice off; one line from the moment's own lines; never
  *     the line this device played last; once per screen (a claimed key); at most one line every 20 s; the cue point
- *     `commentary.<moment>` announced; silent today (nothing queued while the slot has no file), and queued through the
+ *     `commentary.<moment>` announced; a slot with no file queues nothing, and queued through the
  *     voice queue once a file is set.
  *  4. The wiring: Standings, Podium and FinalResult call it as the last `else` after their existing voice lines.
  *
@@ -57,7 +57,7 @@ for (const m of moments) {
 for (const l of data.COMMENTARY_LINES) {
   check(l.id === `voice.cm.${l.moment}.${l.id.split(".").pop()}`, `${l.id}: named for its moment`);
   const e = manifest[l.id];
-  check(!!e && e.channel === "voice" && e.url === null && e.frequency === 0 && e.ms === l.ms, `${l.id}: a silent voice slot of the data's length`);
+  check(!!e && e.channel === "voice" && e.url === `/sounds/${l.id}.mp3` && e.frequency === 0 && e.ms === l.ms, `${l.id}: a voice slot playing its recording, of the data's length`);
   check(l.text.length <= 48 && l.ms >= 1000 && l.ms <= 3500, `${l.id}: short enough to record (${l.text.length} characters, ${l.ms} ms)`);
   check(!/\d/.test(l.text), `${l.id}: says no number`);
   check(!/\b(you've|you|your)\b/i.test(l.text) || /^standings(Climb|Slip)/.test(l.moment), `${l.id}: speaks to "you" only on the player's own climb and slip`);
@@ -178,10 +178,14 @@ C.resetCommentaryMemory();
 check(C.sayCommentary(null, "k") === null, "no moment: nothing");
 check(cues.length === 0, "no moment: no cue point");
 
+// The recordings are set (5 Dec 2026): for the silent-slot rule the three lines of this moment have their file taken off, then put back.
+const tightUrls = [1, 2, 3].map((n) => manifest[`voice.cm.standingsTight.${n}`]!.url);
+for (const n of [1, 2, 3]) manifest[`voice.cm.standingsTight.${n}`]!.url = null;
 const first = C.sayCommentary("standingsTight", "k1", 600, () => 0);
 check(!!first && C.linesOf("standingsTight").includes(first), "a moment's line comes from the moment's own lines");
 check(cues.join(",") === "commentary.standingsTight", "the cue point commentary.<moment> is announced");
-check(timers === 0, "silent today: nothing is queued while the slot has no file");
+check(timers === 0, "a slot with no file queues nothing");
+[1, 2, 3].forEach((n, i) => (manifest[`voice.cm.standingsTight.${n}`]!.url = tightUrls[i]!));
 check(C.sayCommentary("standingsTight", "k1", 600, () => 0) === null, "the same screen again: no second line");
 advance(21_000);
 check(C.sayCommentary("standingsTight", "k1", 600, () => 0) === null, "the same screen again later (a reload): still no second line");
@@ -209,10 +213,11 @@ check(C.sayCommentary("duelDominant", "c", 600, () => 0) !== null, "Announcer vo
 // With a recording set on the slot the line goes through the voice queue.
 C.resetCommentaryMemory();
 const slot = manifest["voice.cm.podiumDominant.1"]!;
+const slotUrl = slot.url;
 slot.url = "/sounds/voice.cm.podiumDominant.1.mp3";
 timers = 0;
 const said = C.sayCommentary("podiumDominant", "d", 1400, () => 0);
-slot.url = null;
+slot.url = slotUrl;
 check(said === "voice.cm.podiumDominant.1" && timers >= 1, "with a file on the slot the line is queued behind any voice line");
 
 /* ------------------------------------------------------------------ 4. the wiring */

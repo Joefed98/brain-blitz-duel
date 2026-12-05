@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 912 | 960 |
+| game event | 29 | 0 | 931 | 960 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 106 | 116 |
-| success sting | 160 | 0 | 96 | 256 |
+| success sting | 154 | 0 | 102 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
 | fail sting | 1 | 0 | 76 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 223 | 1 | 1511 | 1735 |
+| **all** | 198 | 1 | 1536 | 1735 |
 
 ## Silent and placeholder cues
 
@@ -721,36 +721,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. [shared.md] |  | 5–40 (per move) | silent | none | 500 | game event | `show.daily.star` |
-
-### voice
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsTight.1` |
-| `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.2` |
-| `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.3` |
-| `voice.cm.standingsPull.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPull.1` |
-| `voice.cm.standingsPull.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsPull.2` |
-| `voice.cm.standingsPull.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPull.3` |
-| `voice.cm.standingsFinal.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | game event | `voice.cm.standingsFinal.1` |
-| `voice.cm.standingsFinal.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2800 | game event | `voice.cm.standingsFinal.2` |
-| `voice.cm.standingsFinal.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsFinal.3` |
-| `voice.cm.standingsClimb.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsClimb.1` |
-| `voice.cm.standingsClimb.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.standingsClimb.2` |
-| `voice.cm.standingsSlip.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.standingsSlip.1` |
-| `voice.cm.standingsSlip.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsSlip.2` |
-| `voice.cm.podiumComeback.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3200 | success sting | `voice.cm.podiumComeback.1` |
-| `voice.cm.podiumComeback.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumComeback.2` |
-| `voice.cm.podiumLastRound.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | success sting | `voice.cm.podiumLastRound.1` |
-| `voice.cm.podiumLastRound.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | success sting | `voice.cm.podiumLastRound.2` |
-| `voice.cm.podiumDominant.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | success sting | `voice.cm.podiumDominant.1` |
-| `voice.cm.podiumDominant.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 3000 | success sting | `voice.cm.podiumDominant.2` |
-| `voice.cm.duelLastRound.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelLastRound.1` |
-| `voice.cm.duelLastRound.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2600 | game event | `voice.cm.duelLastRound.2` |
-| `voice.cm.duelClose.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelClose.1` |
-| `voice.cm.duelClose.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.duelClose.2` |
-| `voice.cm.duelDominant.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1800 | game event | `voice.cm.duelDominant.1` |
-| `voice.cm.duelDominant.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.duelDominant.2` |
 
 ## Music by screen and game
 
@@ -2986,6 +2956,31 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.1` | 2000 | game event | `voice.cm.standingsTight.1` |
+| `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.2` | 2600 | game event | `voice.cm.standingsTight.2` |
+| `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.3` | 2200 | game event | `voice.cm.standingsTight.3` |
+| `voice.cm.standingsPull.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPull.1` | 2200 | game event | `voice.cm.standingsPull.1` |
+| `voice.cm.standingsPull.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPull.2` | 1700 | game event | `voice.cm.standingsPull.2` |
+| `voice.cm.standingsPull.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPull.3` | 2000 | game event | `voice.cm.standingsPull.3` |
+| `voice.cm.standingsFinal.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsFinal.1` | 3100 | game event | `voice.cm.standingsFinal.1` |
+| `voice.cm.standingsFinal.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsFinal.2` | 2800 | game event | `voice.cm.standingsFinal.2` |
+| `voice.cm.standingsFinal.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsFinal.3` | 2700 | game event | `voice.cm.standingsFinal.3` |
+| `voice.cm.standingsClimb.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsClimb.1` | 1600 | game event | `voice.cm.standingsClimb.1` |
+| `voice.cm.standingsClimb.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsClimb.2` | 1800 | game event | `voice.cm.standingsClimb.2` |
+| `voice.cm.standingsSlip.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsSlip.1` | 2900 | game event | `voice.cm.standingsSlip.1` |
+| `voice.cm.standingsSlip.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsSlip.2` | 2700 | game event | `voice.cm.standingsSlip.2` |
+| `voice.cm.podiumComeback.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumComeback.1` | 3400 | success sting | `voice.cm.podiumComeback.1` |
+| `voice.cm.podiumComeback.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumComeback.2` | 2500 | success sting | `voice.cm.podiumComeback.2` |
+| `voice.cm.podiumLastRound.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumLastRound.1` | 2400 | success sting | `voice.cm.podiumLastRound.1` |
+| `voice.cm.podiumLastRound.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumLastRound.2` | 2100 | success sting | `voice.cm.podiumLastRound.2` |
+| `voice.cm.podiumDominant.1` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumDominant.1` | 1800 | success sting | `voice.cm.podiumDominant.1` |
+| `voice.cm.podiumDominant.2` | Podium (Podium.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.podiumDominant.2` | 3200 | success sting | `voice.cm.podiumDominant.2` |
+| `voice.cm.duelLastRound.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelLastRound.1` | 2200 | game event | `voice.cm.duelLastRound.1` |
+| `voice.cm.duelLastRound.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelLastRound.2` | 2500 | game event | `voice.cm.duelLastRound.2` |
+| `voice.cm.duelClose.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelClose.1` | 1500 | game event | `voice.cm.duelClose.1` |
+| `voice.cm.duelClose.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelClose.2` | 1800 | game event | `voice.cm.duelClose.2` |
+| `voice.cm.duelDominant.1` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelDominant.1` | 1500 | game event | `voice.cm.duelDominant.1` |
+| `voice.cm.duelDominant.2` | Two-player final (FinalResult.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.duelDominant.2` | 1900 | game event | `voice.cm.duelDominant.2` |
 | `voice.great` | A round result of 175–184 (one of three, at random) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.great` | 900 | room moment | `voice.great` |
 | `voice.brilliant` | A round result of 175–184 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.brilliant` | 1000 | room moment | `voice.brilliant` |
 | `voice.superb` | A round result of 175–184 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.superb` | 1240 | room moment | `voice.superb` |
@@ -3078,11 +3073,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pz_bomb_explode` | effects | `pz_bomb_explode` | 1770 |
 | `pz_clay_hit` | effects | `pz_clay_hit` | 780 |
 | `pz_gravity_pull` | effects | `pz_gravity_pull` | 1100 |
-| `prepareToDuel` | voice | `prepareToDuel` | 2837 |
-| `finalRound` | voice | `finalRound` | 2110 |
-| `gg` | voice | `gg` | 1312 |
-| `roundTaken` | voice | `roundTaken` | 1801 |
-| `roundLost` | voice | `roundLost` | 1801 |
+| `prepareToDuel` | voice | `prepareToDuel` | 3998 |
+| `finalRound` | voice | `finalRound` | 2870 |
+| `gg` | voice | `gg` | 1265 |
+| `roundTaken` | voice | `roundTaken` | 1412 |
+| `roundLost` | voice | `roundLost` | 1635 |
 | `arc_shape_pop` | effects | `arc_shape_pop` | 150 |
 | `arc_rainbow_pot` | effects | `inkbridge.pot`, `arc_rainbow_pot` | 1000 |
 | `arc_rainbow_bump` | effects | `inkbridge.bump`, `arc_rainbow_bump` | 200 |
@@ -3091,18 +3086,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pz_clash_lane` | effects | `stroop.lane` | 100 |
 | `pz_clash_right` | effects | `stroop.right` | 301 |
 | `pz_clash_wrong` | effects | `stroop.wrong` | 250 |
-| `round1` | voice | `round1` | 1298 |
-| `round2` | voice | `round2` | 1532 |
-| `round3` | voice | `round3` | 1399 |
-| `round4` | voice | `round4` | 1351 |
-| `round5` | voice | `round5` | 1569 |
-| `round6` | voice | `round6` | 1553 |
-| `round7` | voice | `round7` | 1716 |
-| `round8` | voice | `round8` | 2788 |
-| `round9` | voice | `round9` | 2988 |
-| `round10` | voice | `round10` | 2847 |
-| `round11` | voice | `round11` | 3101 |
-| `winnerIs` | voice | `winnerIs` | 1883 |
+| `round1` | voice | `round1` | 2553 |
+| `round2` | voice | `round2` | 2513 |
+| `round3` | voice | `round3` | 2584 |
+| `round4` | voice | `round4` | 2727 |
+| `round5` | voice | `round5` | 2577 |
+| `round6` | voice | `round6` | 2483 |
+| `round7` | voice | `round7` | 2470 |
+| `round8` | voice | `round8` | 2607 |
+| `round9` | voice | `round9` | 2616 |
+| `round10` | voice | `round10` | 2587 |
+| `round11` | voice | `round11` | 2661 |
+| `winnerIs` | voice | `winnerIs` | 1871 |
 | `winner_drumroll` | effects | `winner_drumroll` | 4000 |
 | `winner_crash` | effects | `winner_crash` | 2480 |
 | `lobby_loop` | music | `music.lobby` | loop |
@@ -3177,6 +3172,31 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.ui.error` | effects | `shared.ui.error` | 130 |
 | `brand.logo` | effects | `brand.logo` | 1100 |
 | `brand.chime` | effects | `brand.chime` | 400 |
+| `voice.cm.standingsTight.1` | voice | `voice.cm.standingsTight.1` | 1973 |
+| `voice.cm.standingsTight.2` | voice | `voice.cm.standingsTight.2` | 2594 |
+| `voice.cm.standingsTight.3` | voice | `voice.cm.standingsTight.3` | 2153 |
+| `voice.cm.standingsPull.1` | voice | `voice.cm.standingsPull.1` | 2238 |
+| `voice.cm.standingsPull.2` | voice | `voice.cm.standingsPull.2` | 1739 |
+| `voice.cm.standingsPull.3` | voice | `voice.cm.standingsPull.3` | 1999 |
+| `voice.cm.standingsFinal.1` | voice | `voice.cm.standingsFinal.1` | 3132 |
+| `voice.cm.standingsFinal.2` | voice | `voice.cm.standingsFinal.2` | 2750 |
+| `voice.cm.standingsFinal.3` | voice | `voice.cm.standingsFinal.3` | 2653 |
+| `voice.cm.standingsClimb.1` | voice | `voice.cm.standingsClimb.1` | 1603 |
+| `voice.cm.standingsClimb.2` | voice | `voice.cm.standingsClimb.2` | 1751 |
+| `voice.cm.standingsSlip.1` | voice | `voice.cm.standingsSlip.1` | 2906 |
+| `voice.cm.standingsSlip.2` | voice | `voice.cm.standingsSlip.2` | 2682 |
+| `voice.cm.podiumComeback.1` | voice | `voice.cm.podiumComeback.1` | 3408 |
+| `voice.cm.podiumComeback.2` | voice | `voice.cm.podiumComeback.2` | 2535 |
+| `voice.cm.podiumLastRound.1` | voice | `voice.cm.podiumLastRound.1` | 2383 |
+| `voice.cm.podiumLastRound.2` | voice | `voice.cm.podiumLastRound.2` | 2145 |
+| `voice.cm.podiumDominant.1` | voice | `voice.cm.podiumDominant.1` | 1834 |
+| `voice.cm.podiumDominant.2` | voice | `voice.cm.podiumDominant.2` | 3198 |
+| `voice.cm.duelLastRound.1` | voice | `voice.cm.duelLastRound.1` | 2158 |
+| `voice.cm.duelLastRound.2` | voice | `voice.cm.duelLastRound.2` | 2527 |
+| `voice.cm.duelClose.1` | voice | `voice.cm.duelClose.1` | 1528 |
+| `voice.cm.duelClose.2` | voice | `voice.cm.duelClose.2` | 1841 |
+| `voice.cm.duelDominant.1` | voice | `voice.cm.duelDominant.1` | 1491 |
+| `voice.cm.duelDominant.2` | voice | `voice.cm.duelDominant.2` | 1944 |
 | `crowd.murmur` | effects | `crowd.murmur` | 8000 |
 | `crowd.big` | effects | `crowd.big` | 8000 |
 | `crowd.swell` | effects | `crowd.swell` | 2200 |
@@ -4093,16 +4113,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `stroop.ruleFlash` | effects | `stroop.ruleFlash` | 528 |
 | `stroop.lanesGrow` | effects | `stroop.lanesGrow` | 528 |
 | `stroop.drop` | effects | `stroop.drop` | 528 |
-| `voice.timesUp` | voice | `voice.timesUp` | 2752 |
-| `voice.perfect` | voice | `voice.perfect` | 909 |
-| `voice.tie` | voice | `voice.tie` | 2886 |
-| `voice.youWin` | voice | `voice.youWin` | 2823 |
-| `voice.rematch` | voice | `voice.rematch` | 2594 |
-| `voice.newBest` | voice | `voice.newBest` | 3275 |
-| `voice.photoFinish` | voice | `voice.photoFinish` | 3155 |
-| `voice.newLeader` | voice | `voice.newLeader` | 2838 |
-| `voice.cleanSweep` | voice | `voice.cleanSweep` | 3110 |
-| `voice.draw` | voice | `voice.draw` | 2802 |
+| `voice.timesUp` | voice | `voice.timesUp` | 887 |
+| `voice.perfect` | voice | `voice.perfect` | 1060 |
+| `voice.tie` | voice | `voice.tie` | 775 |
+| `voice.youWin` | voice | `voice.youWin` | 1167 |
+| `voice.rematch` | voice | `voice.rematch` | 1085 |
+| `voice.newBest` | voice | `voice.newBest` | 1274 |
+| `voice.photoFinish` | voice | `voice.photoFinish` | 1758 |
+| `voice.newLeader` | voice | `voice.newLeader` | 1231 |
+| `voice.cleanSweep` | voice | `voice.cleanSweep` | 1373 |
+| `voice.draw` | voice | `voice.draw` | 925 |
 | `wavefront.march` | effects | `wavefront.march` | 528 |
 | `wavefront.rowDrop` | effects | `wavefront.rowDrop` | 528 |
 | `snake.rockFalling` | effects | `snake.rockFalling` | 840 |
@@ -4437,16 +4457,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tubes.glint` | effects | `tubes.glint` | 288 |
 | `tubes.reset` | effects | `tubes.reset` | 474 |
 | `tubes.wrong` | effects | `tubes.wrong` | 338 |
-| `voice.amazing` | voice | `voice.amazing` | 1072 |
-| `voice.brilliant` | voice | `voice.brilliant` | 995 |
-| `voice.flawless` | voice | `voice.flawless` | 1228 |
-| `voice.great` | voice | `voice.great` | 881 |
-| `voice.incredible` | voice | `voice.incredible` | 1228 |
-| `voice.legendary` | voice | `voice.legendary` | 1228 |
-| `voice.outstanding` | voice | `voice.outstanding` | 1228 |
-| `voice.phenomenal` | voice | `voice.phenomenal` | 1228 |
-| `voice.sensational` | voice | `voice.sensational` | 1228 |
-| `voice.superb` | voice | `voice.superb` | 1228 |
-| `voice.unbelievable` | voice | `voice.unbelievable` | 1228 |
+| `voice.amazing` | voice | `voice.amazing` | 1396 |
+| `voice.brilliant` | voice | `voice.brilliant` | 1131 |
+| `voice.flawless` | voice | `voice.flawless` | 1240 |
+| `voice.great` | voice | `voice.great` | 845 |
+| `voice.incredible` | voice | `voice.incredible` | 1439 |
+| `voice.legendary` | voice | `voice.legendary` | 1561 |
+| `voice.outstanding` | voice | `voice.outstanding` | 1466 |
+| `voice.phenomenal` | voice | `voice.phenomenal` | 1379 |
+| `voice.sensational` | voice | `voice.sensational` | 1618 |
+| `voice.superb` | voice | `voice.superb` | 1301 |
+| `voice.unbelievable` | voice | `voice.unbelievable` | 1775 |
 | `wavefront.charge` | effects | `wavefront.charge` | 1061 |
 | `wavefront.chargeRelease` | effects | `wavefront.chargeRelease` | 388 |
