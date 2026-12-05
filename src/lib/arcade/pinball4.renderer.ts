@@ -13,7 +13,7 @@
  * reduced motion holds every blink and pulse still.
  */
 import type { Level } from "@/lib/levels/levels";
-import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { arcadeFx, arcadeFxNoteMoment, arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { PINBALL_BULBS } from "./arcadeFxGames.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { fillAbove, fillBelow, pinball4Fill } from "./arenaFills.renderer";
@@ -105,7 +105,7 @@ import {
 } from "./pinball4";
 import { retroBloom, retroClock, retroHud, retroScreen, retroText, retroTextFloor, retroTrail, type RetroHudItem } from "./retro.renderer";
 import { reducedMotion } from "./art.renderer";
-import { fxRing, fxSparks, retroEndAge, retroFx } from "./retroFx.renderer";
+import { fxRing, fxSparks, retroEndAge, retroFinishWait, retroFx } from "./retroFx.renderer";
 import { flipperPath } from "./pinball.renderer";
 import { PIN_FLIP_LEN, PIN_FLIP_PIVOTS, PIN_FLIP_R, pinFlipAngle } from "./pinball";
 import { arcadeReducedEffects } from "../fx/lowEnd";
@@ -803,8 +803,10 @@ function drawWorld(ctx: Ctx, s: Pin4State, key: Ctx): void {
   // Stage 3 of the Retro overhaul: at the run's end the table's points roll up like a mechanical counter (the round-end
   // payoff, on the presentation clock while the stage holds the submit; display only).
   const over = s.tick >= pinRunTicksOf(s) || s.lost >= pinBallsOf(s);
-  const rollAge = retroEndAge(key, "pinball-roll", over, s.tick);
-  if (rollAge !== null) {
+  const endAge = retroEndAge(key, "pinball-roll", over, s.tick);
+  // Joe's rule (5 Dec 2026): the counter waits for the table's own last moment (a banner, J-O-U-L-Z's gold flashes).
+  const rollAge = endAge === null ? null : endAge - retroFinishWait("pinball", endAge);
+  if (rollAge !== null && rollAge >= 0) {
     drawCounterRoll(ctx, s.points, rollAge);
     // Over the dimmed table (the same line drawn above it, under the counter).
     if (s.lost >= pinBallsOf(s) && s.tick < pinRunTicksOf(s)) retroText(ctx, "RUN BANKED", P4_WORLD_W / 2 - 12, 420 + S, 16, "#FFD24A", "center", 6);
@@ -941,7 +943,11 @@ function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
     m = { sets, tick: s.tick, at: -Infinity };
     joulzMemory.set(key, m);
   }
-  if (sets > m.sets && s.tick > m.tick) m.at = joulzNow();
+  if (sets > m.sets && s.tick > m.tick) {
+    m.at = joulzNow();
+    // The gold flashes are the table's own moment: a finish waits for them (arcadeFxMomentUntil).
+    arcadeFxNoteMoment("pinball", arcadeFxNow() + PIN_JOULZ_FLASH_MS * 2 * PIN_JOULZ_FLASHES);
+  }
   m.sets = sets;
   m.tick = s.tick;
   const age = joulzNow() - m.at;

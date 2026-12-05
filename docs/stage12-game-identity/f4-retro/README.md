@@ -13,6 +13,21 @@ ink with neon edges (a glow, or on Meteor a halo drawn without blur) and chasing
 draft first, as Breaker's and Hover's payoffs already did). Reduced motion: the finished marquee, still. Never "game
 over".
 
+## The game's own moment first (Joe, 5 Dec 2026)
+
+A game's own big moment always plays first and in full, never dimmed, covered or cut short by a new finish. The
+shared success layer notes how long each game's own moment lasts (`arcadeFxNoteMoment` / `arcadeFxMomentUntil` in
+`arcadeFx.renderer.ts`): every banner but the small "+n" pop, its border bulbs, and a miss's red pulse and puff (a crash,
+a hit, a life lost). Pinball's J-O-U-L-Z gold flashes are noted too. RUN BANKED and Pinball's counter
+(`retroFinishWait`) start no earlier than the game's own `delayMs` and never before that moment has ended, and every
+Retro stage's hold grows by the same wait (`retroFinishHoldMs`, measured once as the run ends). Reduced motion draws the
+payoff finished at once, as before.
+
+Confirmed on three late-banner runs, each a bot's run ended 0.2 s after the game's own banner, drawn by the real
+renderer on a fixed clock: `clips/late-banner-hover.mp4` (ZONE 3, then a crash), `clips/late-banner-snake.mp4`
+(10 STARS), `clips/late-banner-cross.mp4` (NO STOP ×2). In each the banner and the crash's red flash play out in full,
+then RUN BANKED comes in.
+
 ## Game by game
 
 | Game | Audit | Strong run | Poor run |
