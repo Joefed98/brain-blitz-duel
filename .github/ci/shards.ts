@@ -56,7 +56,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train's combined screens (1,760 draws: about 33 a part and 196 a job, near main's 188).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 54 → 63 parts on A2's merge with main
   // (2,169 draws took every part to 40–41; 63 parts give about 34 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 63, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 10 PR 10.4's merge
+  // with main (4 Dec 2026: 2,527 draws took parts 1–7 to 41; 72 parts give about 35 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 72, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -559,6 +561,9 @@ export const SHARDS: Record<string, string[]> = {
     // happy-dom) the screen.
     "leaderboards-around-check.ts",
     "leaderboards-around-ui-check.tsx",
+    // brain-profile-check (stage 10 PR 10.6, 5 Dec 2026, ~10 s): You's brain profile, its rules, radar and bars, and the
+    // hourly median snapshot on a local PostgreSQL through the server-function harness (as the plan placed it).
+    "brain-profile-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.
