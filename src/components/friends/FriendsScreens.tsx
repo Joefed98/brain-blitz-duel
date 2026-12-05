@@ -31,7 +31,7 @@ import {
   SwitchKnob,
   Toast,
 } from "@/design/components";
-import { MiniCard, PlayerCard } from "@/design/identity";
+import { OpenedCard, PlayerDisc, type CardPlayer } from "@/design/identity/card";
 import { isLiveType, puzzleName } from "@/lib/duel/catalogue";
 import {
   FRIENDS_MESSAGES,
@@ -67,12 +67,17 @@ function cardLookOf(look: FriendLook): CardLook {
   return { cardArt: look.cardArt, frame: look.frame, nameColour: look.nameColour, avatar: look.avatar };
 }
 
+/** A friend's full card as stage 6's card pieces take it (the look, number, title and showcase the server sent). */
+function friendCardPlayer(name: string, look: CardLook, playerNumber: number | null | undefined, title: string | null, pins: readonly string[] | undefined): CardPlayer {
+  return { kind: "card", name, look, playerNumber: playerNumber ?? null, title, signature: null, rank: null, pins: pins ?? [] };
+}
+
 /**
- * A listed player: their mini card (card art, frame, avatar in its colour) whenever the server sent their look; the
+ * A listed player: their ringed avatar (card art, frame, avatar in its colour) whenever the server sent their look; the
  * colour and initial only when it couldn't be read.
  */
 export function FriendBadge({ card, size = 44 }: { card: Pick<FriendCard, "username" | "colour" | "look">; size?: number }) {
-  if (card.look) return <MiniCard look={cardLookOf(card.look)} size={size} />;
+  if (card.look) return <PlayerDisc player={{ kind: "card", name: card.username, look: cardLookOf(card.look) }} size={size} />;
   return <PlayerBadge look={{ colour: card.colour, icon: null }} name={card.username} size={size} className="fr-badge" />;
 }
 
@@ -657,13 +662,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
       />
       <Notice text={notice} tone={tone} />
       {relation === "blocked" ? null : (
-        <PlayerCard
-          look={cardLook}
-          name={name}
-          playerNumber={card.playerNumber}
-          title={card.look ? titleName(card.look.title) : null}
-          badges={card.look?.badges}
-        />
+        <OpenedCard player={friendCardPlayer(name, cardLook, card.playerNumber, card.look ? titleName(card.look.title) : null, card.look?.badges)} />
       )}
       {status && statusText(status, Date.now()) ? (
         <p className="fr-status" data-tone={status.kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined} data-friend-profile-status={status.kind}>
@@ -877,13 +876,7 @@ export function InviteLanding({
   return (
     <div className="fr-page" data-friends-screen="invite">
       {owner?.look ? (
-        <PlayerCard
-          look={cardLookOf(owner.look)}
-          name={owner.username}
-          playerNumber={owner.playerNumber}
-          title={titleName(owner.look.title)}
-          badges={owner.look.badges}
-        />
+        <OpenedCard player={friendCardPlayer(owner.username, cardLookOf(owner.look), owner.playerNumber, titleName(owner.look.title), owner.look.badges)} />
       ) : null}
       {owner ? (
         <EmptyState
