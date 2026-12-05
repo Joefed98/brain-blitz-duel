@@ -36,7 +36,7 @@ import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
 import { BreakdownSheet } from "@/components/results/BreakdownSheet";
-import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
+import { useRevealWide } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
@@ -414,9 +414,10 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // the full arc (their column scrolls by design). A resize starts again from the full size.
   // The score band (answer reveal redesign, 4 Dec 2026): the band arc, 150 px on a short phone and 164 on a taller one.
   const shortPhone = useShortPhone();
-  // Computer and tablet (PR 5): the band across the top with the large arc, the picture the column's full width.
+  // Computer and tablet (PR 5): the band across the top, the picture the column's full width; on a computer the parts
+  // open in place. (The 200 px arc here waits for Joe: results-meter-check pins the band arc's size expression.)
   const { wide, partsInPlace } = useRevealWide();
-  const fullArc = wide ? WIDE_ARC : shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
+  const fullArc = shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
   const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
