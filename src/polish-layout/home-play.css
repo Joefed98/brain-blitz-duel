@@ -755,3 +755,51 @@
   letter-spacing: normal;
   text-transform: none;
 }
+
+/* ------------------------------------------------------------------ the rival line (stage 10 PR 10.7) */
+/* One 52 px row under the hero: the rival's ringed avatar, two lines (the gap and name, then which board), a chevron. */
+/* The slot is a one-column grid: its item may shrink below the line's own width, so the line fits rather than spills. */
+[data-play-slot="rival"] > div {
+  min-width: 0;
+}
+.hp-rival {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 12px 10px;
+  border-radius: var(--jz-radius-md);
+  color: var(--jz-text-2);
+  text-align: left;
+}
+.hp-rival-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.hp-rival-title {
+  color: var(--jz-text);
+  font: var(--jz-type-body);
+  font-weight: 600;
+}
+.hp-rival-title b {
+  font-weight: 800;
+}
+.hp-rival-sub {
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.hp-rival-chev {
+  flex: none;
+  color: var(--jz-text-3);
+}
+.hp-rival:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 3px;
+}
+.hp-rival-skel {
+  border-radius: var(--jz-radius-md);
+}
