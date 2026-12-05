@@ -14,7 +14,9 @@
  *   the choices are deleted (who vetoed what is never kept), and nothing is released until round 1's intro;
  * - the reveal runs its fixed length, then Prepare to Duel, the round title and round 1's intro release the kept
  *   game's puzzle;
- * - Play again's return to waiting clears the format state.
+ * - Play again's return to waiting clears the format state;
+ * - the underdog's pick (PR 3): last place chooses from three held options in 10 s (else the wheel's seeded fallback),
+ *   the choice becomes the final round; the Mystery round's game is masked in the round order until its reveal.
  *
  * Needs the PostgreSQL 16 binaries (fails on CI without them, a NOTE locally). No browser.
  */
@@ -90,6 +92,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
   const duel = await import("../src/lib/duel/duel.functions");
   const veto = await import("../src/lib/duel/roomFormats/veto");
   const { DUEL_START_MS, ROUND_TITLE_MS } = await import("../src/lib/duel/startPresentation");
+  const { STANDINGS_MS } = await import("../src/lib/duel/types");
   const { createClient } = await import("@supabase/supabase-js");
   const tok = { ali: userToken(ALI), bo: userToken(BO), cy: userToken(CY) };
   const call = callServerFn;
@@ -248,6 +251,103 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     check(veto.vetoNoVotes(s) && veto.vetoSpins(s) === 0, "no vetoes: no wheel");
     check(veto.vetoRevealMs(s) === veto.vetoWheelAt(s) + veto.VETO_REVEAL_HOLD_MS, "no vetoes: the reveal is the tiles and the hold only");
   }
+  // ── 8. The underdog's pick and the Mystery round (stage 9 PR 3).
+  {
+    const extras = await import("../src/lib/duel/roomFormats/extras");
+    const XSETTINGS = { picks: ["word", "pattern", "logic", "retro", "action"], rounds: 5, mode: "classic", extras: ["underdog", "mystery"] };
+    const fsOf = (id: string) => JSON.parse(q(`SELECT coalesce(format_state::text, 'null') FROM public.duels WHERE id = '${id}'`)) as Record<string, any> | null;
+    const finals = (id: string) => (JSON.parse(q(`SELECT coalesce(format_private -> 'final' -> 'types', '[]')::text FROM public.duel_secrets WHERE duel_id = '${id}'`)) as string[]);
+    const slotOf = (id: string, user: string) => Number(q(`SELECT player_slot FROM public.duel_players WHERE duel_id = '${id}' AND user_id = '${user}'`));
+    /** Jumps a room to a round's standings, its timer run out, with Ali ahead of Bo ahead of Cy. */
+    const toStandings = (id: string, round: number) => {
+      for (let r = 1; r <= round; r++)
+        for (const [user, score] of [[ALI, 120], [BO, 90], [CY, 20]] as const)
+          q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct) VALUES ('${id}', ${slotOf(id, user)}, ${r}, ${score}, true) ON CONFLICT DO NOTHING`);
+      q(`UPDATE public.duels SET current_round = ${round}, phase = 'standings', phase_started_at = now() - interval '${STANDINGS_MS + 1_000} milliseconds' WHERE id = '${id}'`);
+    };
+    const xRoom = async () => {
+      const id = await vetoRoom();
+      const set = await call(duel.setRoomSettingsFn, { roomId: id, ...XSETTINGS }, tok.ali);
+      check(set.ok === true, `extras: the underdog and the Mystery round are stored (${JSON.stringify(set)})`);
+      check((await call(duel.startRoomFn, { roomId: id }, tok.ali)).ok === true, "extras: start ok");
+      return id;
+    };
+
+    const x = await xRoom();
+    const fs0 = fsOf(x)!;
+    const m = fs0["mystery"]?.round as number;
+    check(phaseOf(x) === "in_progress:1:starting", `extras: no veto, so the room opens on Prepare to Duel (${phaseOf(x)})`);
+    check(q(`SELECT round_count FROM public.duels WHERE id = '${x}'`) === "5" && order(x).split(",").length === 4, "extras: 5 rounds, the underdog's final not yet in the order");
+    check(finals(x).length === 3 && Array.isArray(fs0["underdog"]?.backs) && fs0["underdog"].backs.length === 3, "extras: three options held server-side, phones see only their categories");
+    check(!fs0["underdog"]?.chooser && !fs0["underdog"]?.chosen, "extras: nobody chooses until the final round");
+    check(heldPrivate(x) === 4 && held(x).split(",").length === 4, "extras: four rounds held; the options' halves stay apart");
+    check(Number.isInteger(m) && m >= 2 && m <= 4, `mystery: a middle round (${m})`);
+    const real = held(x).split(",")[m - 1]!;
+    check(order(x).split(",")[m - 1] === extras.MYSTERY_TOKEN, `mystery: the round order hides its game (${order(x)})`);
+    const phone = await device(tok.bo).from("duels").select("round_order").eq("id", x).maybeSingle();
+    check(((phone.data as { round_order?: string[] } | null)?.round_order ?? [])[m - 1] === extras.MYSTERY_TOKEN, "mystery: phones read the masked order");
+    check(!JSON.stringify(fs0).includes(`"game"`), "mystery: format_state names no game before the reveal");
+
+    // The Mystery reveal from the round before's standings.
+    toStandings(x, m - 1);
+    await call(duel.advancePhaseFn, { roomId: x }, tok.bo);
+    check(phaseOf(x) === `in_progress:${m}:mystery_reveal`, `mystery: standings lead to the Mystery reveal (${phaseOf(x)})`);
+    const mys = fsOf(x)!["mystery"];
+    check(mys?.revealed === true && mys.game === real, `mystery: the reveal names the dealt game (${mys?.game} vs ${real})`);
+    check(Array.isArray(mys?.wheel) && mys.wheel.length === 3 && mys.wheel.includes(real) && new Set(mys.wheel).size === 3, `mystery: a wheel of three, the game among them (${mys?.wheel})`);
+    check(order(x).split(",")[m - 1] === real, "mystery: the round order shows the game once revealed");
+    check(q(`SELECT count(*) FROM public.duel_round_puzzles WHERE duel_id = '${x}' AND round_number = ${m}`) === "0", "mystery: its round isn't released during the reveal");
+    await call(duel.advancePhaseFn, { roomId: x }, tok.bo);
+    check(phaseOf(x) === `in_progress:${m}:mystery_reveal`, "mystery: the reveal holds for its length");
+    elapse(x, extras.WHEEL_REVEAL_MS);
+    await call(duel.advancePhaseFn, { roomId: x }, tok.bo);
+    check(phaseOf(x) === `in_progress:${m}:round_title`, `mystery: then the round's title (${phaseOf(x)})`);
+
+    // The underdog's pick from round 4's standings.
+    toStandings(x, 4);
+    await call(duel.advancePhaseFn, { roomId: x }, tok.bo);
+    check(phaseOf(x) === "in_progress:5:underdog", `underdog: the last standings lead to the pick (${phaseOf(x)})`);
+    const ud = fsOf(x)!["underdog"];
+    check(ud?.chooser === slotOf(x, CY), `underdog: last place chooses (${ud?.chooser})`);
+    const options = finals(x);
+    const mine = await call(duel.underdogOptionsFn, { roomId: x }, tok.cy);
+    check(JSON.stringify(mine.options) === JSON.stringify(options), "underdog: the chooser's phone gets the three options");
+    const theirs = await call(duel.underdogOptionsFn, { roomId: x }, tok.bo);
+    check(theirs.options === null, "underdog: nobody else gets them");
+    const notMe = await call(duel.pickUnderdogFn, { roomId: x, game: options[0]! }, tok.bo);
+    check(notMe.ok === false && /last place/.test(notMe.message), "underdog: only last place may pick");
+    const bad = await call(duel.pickUnderdogFn, { roomId: x, game: "nope" }, tok.cy);
+    check(bad.ok === false, "underdog: a game outside the three is refused");
+    check(q(`SELECT count(*) FROM public.duel_round_puzzles WHERE duel_id = '${x}' AND round_number = 5`) === "0", "underdog: the final round isn't released during the pick");
+    const picked = await call(duel.pickUnderdogFn, { roomId: x, game: options[1]! }, tok.cy);
+    check(picked.ok === true, `underdog: the chooser picks (${JSON.stringify(picked)})`);
+    check(phaseOf(x) === "in_progress:5:underdog_reveal", `underdog: the pick closes at once (${phaseOf(x)})`);
+    const done = fsOf(x)!["underdog"];
+    check(done?.chosen === options[1] && done.by === "player" && JSON.stringify(done.wheel) === JSON.stringify(options), "underdog: the choice, by the player, on a wheel of the three");
+    check(order(x).split(",").length === 5 && order(x).split(",")[4] === options[1], "underdog: the chosen game becomes round 5");
+    check(held(x).split(",")[4] === options[1] && heldPrivate(x) === 5, "underdog: its halves join the held rounds");
+    const twice = await call(duel.pickUnderdogFn, { roomId: x, game: options[0]! }, tok.cy);
+    check(twice.ok === false, "underdog: a second pick is refused");
+    elapse(x, extras.WHEEL_REVEAL_MS);
+    await call(duel.advancePhaseFn, { roomId: x }, tok.bo);
+    check(phaseOf(x) === "in_progress:5:round_title", `underdog: then the final round's title (${phaseOf(x)})`);
+
+    // The 10 s run out: the wheel's seeded fallback.
+    const y = await xRoom();
+    toStandings(y, 4);
+    await call(duel.advancePhaseFn, { roomId: y }, tok.bo);
+    check(phaseOf(y) === "in_progress:5:underdog", "fallback: the pick opens");
+    await call(duel.advancePhaseFn, { roomId: y }, tok.bo);
+    check(phaseOf(y) === "in_progress:5:underdog", "fallback: the pick waits its 10 s");
+    elapse(y, extras.UNDERDOG_CLOSE_MS);
+    const late = await call(duel.pickUnderdogFn, { roomId: y, game: finals(y)[0]! }, tok.cy);
+    check(late.ok === false, "fallback: a pick after the window is refused");
+    await call(duel.advancePhaseFn, { roomId: y }, tok.bo);
+    const fb = fsOf(y)!["underdog"];
+    check(phaseOf(y) === "in_progress:5:underdog_reveal" && fb?.by === "wheel" && finals(y).includes(fb.chosen), `fallback: the wheel chooses one of the three (${JSON.stringify(fb)})`);
+    check(order(y).split(",")[4] === fb?.chosen, "fallback: the wheel's game becomes round 5");
+  }
+
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);
 }
 
