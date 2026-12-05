@@ -533,6 +533,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   tvViewFn: async () => (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" },
   // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
   tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
+  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.
+  tvReplayFn: async () => (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null,
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,
