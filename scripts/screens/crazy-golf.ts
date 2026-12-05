@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "playwright";
 
-import { openYourRun } from "./reveals";
+import { awaitRoomView, openYourRun } from "./reveals";
 import { minigolfGameFor, MINIGOLF_REV_COURSE } from "../../src/lib/arcade/minigolf";
 import { encodeSportsRun } from "../../src/lib/arcade/sportsKit";
 import { MINIGOLF_HOLES_BANK } from "../../src/lib/duel/minigolfHolesBank.server";
@@ -50,6 +50,8 @@ export default function crazyGolfScreens(): ThemeScreen[] {
     // the Room view it opens on, so a Sports room reveal's chart view is still drawn.
     { name: "crazy golf: reveal after a played run", mode: "room", room: golfRoom(true), plain: true, waitMs: 1200, sizes: ALL_SIZES, go: openYourRun },
     { name: "crazy golf: reveal, hole 3 chosen", mode: "room", room: golfRoom(true), plain: true, waitMs: 1200, sizes: ALL_SIZES, go: pickHole3 },
-    { name: "crazy golf: reveal after an empty run", mode: "room", room: golfRoom(false), plain: true, waitMs: 1200, sizes: ALL_SIZES },
+    // Changed with Joe's approval, 5 Dec 2026 (#626): the reveal opens on "Your run" and slides to Room by itself, so the
+    // screen waits for the slide to finish (a shot taken mid-slide measured "Par" against a half-faded scorecard).
+    { name: "crazy golf: reveal after an empty run", mode: "room", room: golfRoom(false), plain: true, waitMs: 1200, sizes: ALL_SIZES, go: awaitRoomView },
   ];
 }
