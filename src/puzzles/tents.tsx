@@ -23,6 +23,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Clean flat trees; pine or round is picked from the cell position (cosmetic only). */
 export function TreeIcon({ cell }: { cell: number }) {
@@ -353,6 +355,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tents") return null;
+  // Tents right (the reveal's tally); the public half (no solution) counts the tents pitched.
+  const height = tentsHeightOf(puzzle);
+  const decoded = decodeTents(answer, puzzle.size, height);
+  const treeSet = new Set(puzzle.trees);
+  const mine = decoded.filter((cell) => !treeSet.has(cell));
+  const trees = puzzle.trees.length;
+  if (puzzle.solution?.length) {
+    const of = puzzle.solution.length;
+    // Right less wrong: a tent round every tree never reads as the answer.
+    const t = tallySets(mine, puzzle.solution, "tents");
+    return count(tentsLayoutValid(puzzle, decoded) ? of : t.right - t.wrong, of, "tents right", { one: "tent right" });
+  }
+  return count(new Set(mine).size, trees, "tents pitched", { one: "tent pitched" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "tents") return null;
   const height = tentsHeightOf(puzzle);
@@ -422,4 +442,5 @@ export const tentsPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

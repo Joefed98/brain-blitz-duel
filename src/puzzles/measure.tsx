@@ -37,6 +37,8 @@ import { MEASURE_FILL_GAP_MS, measureFillPlays, measureLinesReached, measureNear
 import { playWrong } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -975,6 +977,13 @@ function LinePictures({ board, raw, kind, solved }: { board: MeasureBoardData; r
   );
 }
 
+/** Stage 12's shared finish: puzzles solved ("2 of 3 puzzles"), the reveal's own count; the jugs need no solution. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "measure") return null;
+  const boards = measureRevealBoards(puzzle, answer);
+  return count(boards.filter((b) => b.solved).length, boards.length, "puzzles");
+}
+
 /**
  * The reveal (the Number overhaul, 15 Nov 2026): one puzzle at a time with numbered tabs (each marked solved, not
  * solved or not reached), opening on the first not solved; the puzzle's goal and jugs; your moves against the fewest,
@@ -1050,4 +1059,5 @@ export const measurePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
