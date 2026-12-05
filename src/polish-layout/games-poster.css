@@ -1,0 +1,290 @@
+/*
+ * A game's page as a poster (stage 10 PR 10.9, 5 Dec 2026; docs/stage10-tab-pages/README.md item 3 and the gallery's
+ * game page). Tokens only. The art edge to edge at the top (300 px on a phone, 232 px on a short one), Back and "?"
+ * over it, the motif, family and seconds and the name over the fade; under the art a light wash of the game's family
+ * colour (`--gm-wash`, its motif colour, set on the page); the poster itself a dark photograph in either theme (tokens.css
+ * gives `[data-skin-off]`, a game's own art, the dark tokens in the light theme); Best and Stars, the four pips, the level line, two small
+ * buttons; one gold Play pinned at the bottom of the screen.
+ */
+.gm-poster-page {
+  position: relative;
+  gap: 0;
+  padding-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ the poster */
+/* The column's top padding (pad-safe: the notch, or 1.5rem); the poster runs up under it to the screen's edge. */
+.gm-poster-page {
+  --gm-top: max(1.5rem, env(safe-area-inset-top, 0px));
+}
+.gm-poster {
+  position: relative;
+  display: block;
+  height: calc(300px + var(--gm-top));
+  margin: calc(-1 * var(--gm-top)) calc(-1 * var(--jz-page-pad)) 0;
+  overflow: hidden;
+  background: var(--jz-bg);
+  color: var(--jz-white);
+}
+@media (max-height: 700px) {
+  .gm-poster {
+    height: calc(232px + var(--gm-top));
+  }
+}
+.gm-poster-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--gm-wash) 22%, var(--jz-bg));
+}
+.gm-poster-art[data-poster="render"] > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+/* No poster yet: the tile's art at the tile's own size on its family's field, never stretched. */
+.gm-poster-art[data-poster="tile"] > img {
+  width: 208px;
+  height: 208px;
+  border-radius: var(--jz-radius-lg);
+}
+.gm-poster-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--jz-bg) 55%, transparent) 0,
+    transparent 22%,
+    transparent 42%,
+    color-mix(in srgb, var(--jz-bg) 72%, transparent) 66%,
+    var(--jz-bg) 100%
+  );
+  pointer-events: none;
+}
+/* Over the art, from the page (the column's top padding above it is the poster's run-up, --gm-top). */
+.gm-poster-bar {
+  position: absolute;
+  z-index: 2;
+  top: calc(max(var(--jz-space-8), env(safe-area-inset-top, 0px)) + var(--jz-space-4) - var(--gm-top));
+  right: calc(var(--jz-space-8) - var(--jz-page-pad));
+  left: calc(var(--jz-space-8) - var(--jz-page-pad));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.gm-poster-bar > * {
+  pointer-events: auto;
+}
+.gm-poster-button.gm-poster-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
+  color: var(--jz-white);
+  font: var(--jz-type-heading);
+}
+.gm-poster-copy {
+  position: absolute;
+  right: var(--jz-page-pad);
+  bottom: var(--jz-space-12);
+  left: var(--jz-page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gm-poster-fam {
+  display: block;
+  width: 100%;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+}
+/* Beats the skin's heading rules (and data-skin-off's); the name large and wide over the fade. */
+.gm-poster .gm-poster-name.gm-poster-name {
+  display: block;
+  width: 100%;
+  margin: 0;
+  color: var(--jz-white);
+  font-family: var(--jz-font);
+  font-size: 38px;
+  line-height: 42px;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------------ under the art: the family wash */
+.gm-poster-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-16);
+  margin: 0 calc(-1 * var(--jz-page-pad));
+  padding: var(--jz-space-12) var(--jz-page-pad) 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--gm-wash) 16%, transparent) 0,
+    color-mix(in srgb, var(--gm-wash) 5%, transparent) 260px,
+    transparent 420px
+  );
+}
+:root[data-theme="light"] .gm-poster-body {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gm-wash) 14%, transparent) 0, transparent 380px);
+}
+.gm-poster-body .gm-page-goal {
+  margin: 0;
+}
+.gm-poster-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-line);
+}
+.gm-poster-stats > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: var(--jz-space-8) var(--jz-space-12);
+  background: var(--jz-surface);
+}
+.gm-poster-stat-label {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+}
+.gm-poster-stat-value {
+  color: var(--jz-text);
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: 800;
+  font-stretch: 120%;
+  font-variant-numeric: tabular-nums;
+}
+/* No best yet: a quiet "–". */
+.gm-poster-stats [data-none] .gm-poster-stat-value {
+  color: var(--jz-text-2);
+}
+.gm-poster-stars {
+  margin: var(--jz-space-4) 0 2px;
+}
+
+/* The four levels as pips: the level's colour bar, its name, its star (Expert's crown). */
+.gm-poster-pips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+}
+.gm-poster-pip {
+  display: flex;
+  min-width: 0;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-4);
+  padding: var(--jz-space-8) 2px var(--jz-space-4);
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+  cursor: pointer;
+}
+.gm-poster-pip-bar {
+  display: block;
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--jz-level-normal);
+  opacity: 0.35;
+}
+.gm-poster-pip[data-level-option="easy"] .gm-poster-pip-bar {
+  background: var(--jz-level-easy);
+}
+.gm-poster-pip[data-level-option="hard"] .gm-poster-pip-bar {
+  background: var(--jz-level-hard);
+}
+.gm-poster-pip[data-level-option="expert"] .gm-poster-pip-bar {
+  background: var(--jz-level-expert);
+}
+.gm-poster-pip[aria-checked="true"] {
+  background: var(--jz-surface-3);
+  color: var(--jz-text);
+  box-shadow: inset 0 0 0 1.5px var(--jz-level-normal);
+}
+.gm-poster-pip[aria-checked="true"][data-level-option="easy"] {
+  box-shadow: inset 0 0 0 1.5px var(--jz-level-easy);
+}
+.gm-poster-pip[aria-checked="true"][data-level-option="hard"] {
+  box-shadow: inset 0 0 0 1.5px var(--jz-level-hard);
+}
+.gm-poster-pip[aria-checked="true"][data-level-option="expert"] {
+  box-shadow: inset 0 0 0 1.5px var(--jz-level-expert);
+}
+.gm-poster-pip[aria-checked="true"] .gm-poster-pip-bar {
+  opacity: 1;
+}
+.gm-poster-pip-name {
+  white-space: nowrap;
+}
+.gm-poster-pip-result {
+  display: flex;
+  height: 16px;
+  align-items: center;
+}
+.gm-poster-pip:focus-visible {
+  outline: 2px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The level's line: its small picture, its mark and what it changes. */
+.gm-poster-level {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+}
+.gm-poster-level-picture {
+  width: 96px;
+  flex: none;
+}
+.gm-poster-level-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.gm-poster-level-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--jz-space-4);
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+}
+.gm-poster-level .gm-page-lever {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ one gold Play, pinned */
+/* Sticky, not fixed: pinned to the screen's bottom while the page scrolls, and after the last part at the end (a fixed
+   bar would follow a transformed ancestor, the page's entrance, and cover the last buttons). */
+.gm-poster-play {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: var(--jz-space-8) calc(-1 * var(--jz-page-pad)) 0;
+  padding: var(--jz-space-16) var(--jz-page-pad) calc(var(--jz-space-12) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, transparent, var(--jz-bg) 36%);
+}
