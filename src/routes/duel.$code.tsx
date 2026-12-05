@@ -60,6 +60,8 @@ import { RoomLobby } from "@/components/duel/RoomLobby";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
+// Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
+const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
 const RoomChallengeButton = lazy(() =>
   import("@/components/challenge/ChallengeShare").then((m) => ({ default: m.RoomChallengeButton })),
 );
@@ -168,10 +170,12 @@ import { nearMiss } from "@/lib/duel/nearMiss";
 import { lookColumnsPresent, PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ghostQuietFrom, setRaceGhostQuietFrom, setRaceGhostSkins, startRaceGhosts } from "@/lib/duel/raceGhosts";
 import { liveDark } from "@/lib/live/finalRound";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
+import { useFollowStream } from "@/lib/live/follow/useFollowStream";
 import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
 import { LiveStandings } from "@/components/live/LiveStandings";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
@@ -589,6 +593,34 @@ function DuelScreen() {
         }
       : null;
   useRaceFeed(raceInput);
+  // Follow (stage 3 PR 8, src/lib/live/follow/): a round with the race feed, outside the final round, can be followed. While
+  // this phone plays such a round its input log streams to whoever follows it (only while someone does); a finished player
+  // taps a player still playing in the live standings to watch their screen.
+  const followable = raceInput !== null && !liveDark(round, raceInput.roundCount);
+  useFollowStream(
+    followable && raceInput && !myResult
+      ? { roomId: raceInput.roomId, round, roundCount: raceInput.roundCount, seat: mySlot, quietFromMs: raceInput.quietFromMs }
+      : null,
+  );
+  const [following, setFollowingSeat] = useState<{ round: number; seat: number } | null>(null);
+  const followSeat = followable && following?.round === round ? following.seat : null;
+  const [followLooks, setFollowLooks] = useState<{ key: string; looks: Record<string, GameLook> } | null>(null);
+  const followLooksKey = followSeat !== null && duel && puzzle ? `${duel.id}:${round}` : null;
+  // The followed players' equipped looks (their skins), read once a round on the first follow; a failure draws the default.
+  useEffect(() => {
+    if (!followLooksKey || followLooks?.key === followLooksKey || !duel || !puzzle) return;
+    let live = true;
+    void import("@/lib/identity/roomLooks.functions")
+      .then(({ fetchRoomGameLooks }) => fetchRoomGameLooks(duel.id, puzzle.type))
+      .then((looks) => {
+        if (live) setFollowLooks({ key: followLooksKey, looks: looks && typeof looks === "object" ? looks : {} });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
   const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
@@ -1616,7 +1648,31 @@ function DuelScreen() {
                   msLeft={msRemaining}
                   looks={looks}
                   chatButton={chatButton}
+                  onFollow={followable ? (seat) => setFollowingSeat({ round, seat }) : undefined}
+                  covered={followSeat !== null}
                 />
+                {followSeat !== null && puzzle && duel ? (
+                  // Follow (stage 3 PR 8) over the standings, which stay mounted under it (covered: hidden from touch and
+                  // screen readers) so Back returns to them as they were.
+                  <div className="absolute inset-0">
+                    <Suspense fallback={null}>
+                      <FollowView
+                        roomId={duel.id}
+                        round={round}
+                        roundCount={duel.round_count ?? TOTAL_ROUNDS}
+                        puzzle={puzzle}
+                        players={players}
+                        mySlot={mySlot}
+                        seat={followSeat}
+                        looks={looks}
+                        gameLookOf={(seat) => (followLooks?.key === `${duel.id}:${round}` ? followLooks.looks?.[String(seat)] : undefined)}
+                        context={`${puzzleName(puzzle.type)} · Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+                        onSwitch={(seat) => setFollowingSeat({ round, seat })}
+                        onBack={() => setFollowingSeat(null)}
+                      />
+                    </Suspense>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">

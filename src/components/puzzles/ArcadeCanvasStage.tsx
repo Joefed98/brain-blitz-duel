@@ -31,6 +31,7 @@ import { arenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { useLiveScore } from "@/components/puzzles/useLiveScore";
 import { liveScoreWanted, publishLiveScore } from "@/lib/rated/liveScore";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
@@ -185,6 +186,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<S>(game.init(seed));
   const events = useRef<ArcadeInputEvent[]>([]);
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const checkpoints = useRef<C[]>([]);
   const wanted = useRef<PointerPayload | null>(null);
   const queue = useRef<PointerPayload[]>([]);

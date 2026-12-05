@@ -50,4 +50,134 @@
     display: flex;
     margin-top: auto;
   }
+
+  /* Follow (stage 3 PR 8): another player's screen, a bar on top, a switch row below. A game screen: dark in both themes. */
+  .live-follow {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    background: var(--jz-bg);
+    color: var(--jz-text);
+    text-align: left;
+  }
+  .live-follow-bar {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--jz-space-8);
+    padding: var(--jz-space-8) var(--jz-space-12);
+    border-bottom: 1px solid var(--jz-line);
+  }
+  .live-follow-back {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--jz-text-2);
+  }
+  .live-follow-name {
+    overflow: hidden;
+    font-size: var(--jz-size-body);
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-follow-sub {
+    overflow: hidden;
+    font-size: var(--jz-size-caption);
+    color: var(--jz-text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-follow-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .live-follow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* A switch cross-fades the two screens (about 320 ms); it ends fully visible. */
+  .live-follow-in {
+    animation: live-follow-in 320ms var(--jz-ease-out) both;
+  }
+  @keyframes live-follow-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .live-follow-msg {
+    position: absolute;
+    inset: auto 0 45% 0;
+    padding: 0 var(--jz-space-16);
+    font-size: var(--jz-size-heading);
+    font-weight: 750;
+    text-align: center;
+  }
+  .live-follow-wait {
+    font-size: var(--jz-size-body);
+    color: var(--jz-text-2);
+  }
+  /* The hidden finish: the last frame holds, dimmed, with its two lines. */
+  .live-follow-hold {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jz-space-8);
+    background: color-mix(in oklab, var(--jz-bg) 70%, transparent);
+  }
+  .live-follow-hold .live-follow-msg {
+    position: static;
+  }
+  .live-follow-switch {
+    display: flex;
+    gap: var(--jz-space-8);
+    padding: var(--jz-space-8) var(--jz-space-12) var(--jz-space-12);
+    border-top: 1px solid var(--jz-line);
+    background: var(--jz-bg-raised);
+  }
+  .live-follow-chip {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 44px;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jz-space-8);
+    border: 1px solid var(--jz-line);
+    font-size: var(--jz-size-label);
+    font-weight: 700;
+  }
+  /* The chip's name (5 Dec 2026): shrinks to 10 px, then two lines (FitText), never "…". */
+  .live-follow-chip-name {
+    display: block;
+    min-width: 0;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .live-follow-chip[aria-pressed="true"] {
+    border-color: var(--jz-gold);
+  }
+  /* A still-playing row opens Follow. */
+  .live-standings-follow {
+    display: flex;
+    width: 100%;
+    /* A 44px target even in a compact room's 36px rows (11 players or more). */
+    min-height: 44px;
+    min-width: 0;
+    align-items: center;
+    text-align: left;
+  }
 }
