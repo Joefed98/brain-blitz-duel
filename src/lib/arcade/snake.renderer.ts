@@ -482,7 +482,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
       { label: "STARS", value: snakeCoreStars(state) },
       { label: "LENGTH", value: state.body.length },
     ],
-    { accent: "#3DFFE0", y: SNAKE_WORLD_H * 0.45, delayMs: state.dead ? 200 : 0 },
+    { accent: "#3DFFE0", y: SNAKE_WORLD_H * 0.45, delayMs: state.dead ? 200 : 0, noBlur: true },
   );
 }
 

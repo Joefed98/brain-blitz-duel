@@ -297,7 +297,7 @@ function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size
   ctx.scale(size.width / W, size.height / H);
   // (From 30 ms, so a still picture of the ended run, drawn once, shows no sweep.)
   const sweep = (age - 30) / 450;
-  if (!reducedMotion() && sweep > 0 && sweep < 1) {
+  if (!reducedMotion() && sweep > 0 && sweep < 1 && typeof ctx.createLinearGradient === "function") {
     const y = L.by + L.bh * sweep;
     const g = ctx.createLinearGradient(0, y - 40, 0, y + 6);
     g.addColorStop(0, "rgba(160,236,248,0)");

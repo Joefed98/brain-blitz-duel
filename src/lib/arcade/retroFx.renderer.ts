@@ -353,6 +353,8 @@ export interface RetroMarqueeLook {
   y?: number;
   /** Dim the world behind it (0…1, default 0.55). */
   dim?: number;
+  /** No canvas blur (Meteor draws none: snake-renderer-check); the neon edges are drawn doubled instead. */
+  noBlur?: boolean;
 }
 
 const MARQUEE_INK = "#0B0618";
@@ -378,6 +380,7 @@ export function retroMarquee(
   const t = still ? RETRO_PAYOFF_MS : Math.max(0, age);
   const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
   const floor = retroTextFloor();
+  const blurOn = !look.noBlur && !arcadeReducedEffects();
   const titlePx = Math.max(floor + 4, Math.min(30, Math.floor((width - 40) / (title.length * 1.05))));
   const statPx = floor + 3;
   const rows = stats.length;
@@ -399,21 +402,33 @@ export function retroMarquee(
     ctx.fillStyle = MARQUEE_INK;
     ctx.globalAlpha = 0.92;
     ctx.fillRect(left, top, w, bandH);
-    const wash = ctx.createLinearGradient(0, top, 0, top + bandH);
-    wash.addColorStop(0, "rgba(0,0,0,0)");
-    wash.addColorStop(1, look.accent);
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = wash;
-    ctx.fillRect(left, top, w, bandH);
+    // (Gradients are optional: a test canvas may have none.)
+    const wash = typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, top, 0, top + bandH) : null;
+    if (wash) {
+      wash.addColorStop(0, "rgba(0,0,0,0)");
+      wash.addColorStop(1, look.accent);
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = wash;
+      ctx.fillRect(left, top, w, bandH);
+    }
 
     // Neon edges with a glow.
     ctx.globalAlpha = 1;
-    ctx.shadowColor = look.accent;
-    ctx.shadowBlur = arcadeReducedEffects() ? 0 : 14;
+    if (blurOn) {
+      ctx.shadowColor = look.accent;
+      ctx.shadowBlur = 14;
+    } else {
+      // A soft halo without blur: the edges drawn twice, wider and faint, then sharp.
+      ctx.fillStyle = look.accent;
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(left, top - 2, w, 7);
+      ctx.fillRect(left, top + bandH - 5, w, 7);
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = look.accent;
     ctx.fillRect(left, top, w, 3);
     ctx.fillRect(left, top + bandH - 3, w, 3);
-    ctx.shadowBlur = 0;
+    if (blurOn) ctx.shadowBlur = 0;
 
     // Chasing marquee bulbs along both edges (every third lit, stepping; still under reduced motion).
     const step = still ? 0 : Math.floor(t / BULB_STEP_MS);
@@ -437,11 +452,11 @@ export function retroMarquee(
     ctx.translate(width / 2, ty);
     ctx.scale(pop, pop);
     for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]] as const) retroText(ctx, title, dx, dy - titlePx / 2, titlePx, MARQUEE_INK, "center");
-    retroText(ctx, title, 0, -titlePx / 2, titlePx, look.accent, "center", arcadeReducedEffects() ? 0 : 8);
+    retroText(ctx, title, 0, -titlePx / 2, titlePx, look.accent, "center", blurOn ? 8 : 0);
     ctx.restore();
     // A light sweep across the title once.
     const sweep = (titleAge - 200) / 500;
-    if (!still && sweep > 0 && sweep < 1) {
+    if (!still && sweep > 0 && sweep < 1 && typeof ctx.createLinearGradient === "function") {
       const sx = left + w * sweep;
       const g = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
       g.addColorStop(0, "rgba(255,255,255,0)");
@@ -463,7 +478,7 @@ export function retroMarquee(
     const value = `${v}${s.suffix ?? ""}`;
     ctx.globalAlpha = Math.min(1, sAge / 120);
     retroText(ctx, s.label, width / 2 - 8, y, statPx, "#C9C2E6", "right");
-    retroText(ctx, value, width / 2 + 8, y, statPx, "#FFFFFF", "left", arcadeReducedEffects() ? 0 : 4);
+    retroText(ctx, value, width / 2 + 8, y, statPx, "#FFFFFF", "left", blurOn ? 4 : 0);
   });
   ctx.restore();
 }
