@@ -208,6 +208,17 @@ await withRoomHarness(t, "tv-check", [ALI, BO, OUT, ELSE], async (h) => {
     check(!canRead(OUT, live1), "a TV that stopped asking (over 10 s) reads nothing");
     await call(fns.tvViewFn, { code, sound: true }, token(ELSE));
     check(q(`SELECT watcher_user_id FROM public.room_tv_codes WHERE duel_id = '${roomId}'`) === ELSE && canRead(ELSE, live1) && !canRead(OUT, live1), "the watcher is the device that polls: a new one takes over, the old one is out");
+    // The rule itself keeps a rated or tournament room's live scores off the TV (not only the server's view).
+    q(`INSERT INTO public.mm_matches (id, format, choice, kind, duel_id) VALUES ('${uid(90)}', 'bo3', 'mixed', 'live', '${roomId}')`);
+    check(!canRead(ELSE, live1) && canRead(ALI, live1), "a rated room: the TV is refused the live-score feed by the rule itself (its players keep theirs)");
+    q(`DELETE FROM public.mm_matches WHERE id = '${uid(90)}'`);
+    q(`SET session_replication_role = replica; INSERT INTO public.tournament_arena_duels (id, event_id, a_user, b_user, duel_id) VALUES ('${uid(91)}', 'arena:test', '${ALI}', '${BO}', '${roomId}')`);
+    check(!canRead(ELSE, live1), "a tournament room (an Arena duel): refused too");
+    q(`DELETE FROM public.tournament_arena_duels WHERE id = '${uid(91)}'`);
+    q(`SET session_replication_role = replica; INSERT INTO public.tournament_matches (id, event_id, stage, round, slot, duel_id) VALUES ('${uid(92)}', 'cup:test', 'swiss', 1, 1, '${roomId}')`);
+    check(!canRead(ELSE, live1), "a Category Cup or Championship match: refused too");
+    q(`DELETE FROM public.tournament_matches WHERE id = '${uid(92)}'`);
+    check(canRead(ELSE, live1), "an ordinary room again: the TV reads it");
     q(`UPDATE public.duels SET current_round = ${rounds} WHERE id = '${roomId}'`);
     const last = (await call(fns.tvViewFn, { code, sound: true }, token(ELSE))) as { live?: unknown };
     check(last.live === null, "the final round: no live topic in the view");
@@ -472,6 +483,20 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   check(/data-tv-winner-name="">Ali</.test(podium) && !/data-tv-winner-name/.test(winner), "the winner's name in the room's size on the plinth, only once it has landed");
   check(L.TV_WINNER_CARD_H * L.TV_PODIUM_SCALE >= 500 && L.TV_PODIUM_SIDE_H * L.TV_PODIUM_SCALE >= 150, `the winner's card ${Math.round(L.TV_WINNER_CARD_H * L.TV_PODIUM_SCALE)} px tall, the others ${Math.round(L.TV_PODIUM_SIDE_H * L.TV_PODIUM_SCALE)} px, at 1920 × 1080`);
 
+  check(L.TV_PODIUM_SCALE === 1 && L.TV_WINNER_CARD_W >= 440 && L.TV_PODIUM_NATIVE_H <= L.TV_BOARD_H, `the winner's whole card drawn at the TV's scale, ${L.TV_WINNER_CARD_W} × ${L.TV_WINNER_CARD_H} px (its name line ${Math.round((25 * L.TV_WINNER_CARD_W) / 320)} px), the podium unscaled on the stage`);
+  check(/\.tv-podium \.jzcard-full :is\(\.jzcard-full-title, \.jzcard-full-sig, \.jzcard-full-plate \.jzcard-pill, \.jzcard-full-con\) \{\s*font-size: max\(28px,/.test(css) && /\.tv-podium \.jzcard-full \.jzcard-number \{\s*font-size: max\(28px,/.test(css), "inside it, the title, mastery line, tier pill, contents and player number at 28 px or more");
+  const cardCss = readFileSync("src/design/identity/card/PlayerCards.tsx", "utf8");
+  check(/<span className="jzcard-line jzcard-full-name" data-fit-room="">/.test(cardCss) && /roomOf="marked" \/>\}/.test(cardCss), "the full card's name fits its own line (#625's change), so it draws at the card's size, not 12 px");
+  const replayRules: [string, RegExp][] = [
+    ["the heading", /\.tv-replay-panel \[data-replay-panel\] > header > span,\s*\.tv-replay-panel :is\(\[data-replay-skip\], \[data-replay-watch\]\) \{\s*font-size: (\d+)px/],
+    ["the caption", /\.tv-replay-panel \[data-replay-caption\] \{\s*font-size: (\d+)px/],
+    ["the REPLAY strip", /\.tv-replay-panel \.replay-broadcast-row \{[^}]*font-size: (\d+)px/],
+    ["the REPLAY tag", /\.tv-replay-panel \.replay-broadcast-row \.jz-live \{[^}]*font-size: (\d+)px/],
+    ["the final card", /\.tv-replay-panel \.replay-final \{\s*font-size: (\d+)px/],
+  ];
+  for (const [what, re] of replayRules) if (!(Number(re.exec(css)?.[1] ?? 0) >= 28)) check(false, `the replay panel: ${what} under 28 px`);
+  check(true, "the replay panel's heading, Skip, caption, REPLAY strip and tag and final card at 28 px or more");
+
   // 2. The QR code: read back from what's drawn.
   const lobbyHtml = draw({ status: "waiting", current_round: 0, phase: "starting" });
   const link = /data-tv-qr="([^"]+)"/.exec(lobbyHtml)?.[1] ?? "";
@@ -580,7 +605,8 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   const before = readFileSync("supabase/migrations/20261130120000_live_channels.sql", "utf8");
   const body = (sql: string) => sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION"));
   const added = body(mig).split("\n").filter((l) => !body(before).split("\n").includes(l));
-  check(added.every((l) => /TV|watcher|room_tv_codes|last_seen_at|created_at|disbanded_at|RETURN m\[1\] = 'live'|IF my_slot IS NULL THEN|IF r < 1 OR r > last_round THEN|^\s*\);$|^\s*END IF;$|asked within|Never a write/.test(l)), `the topic rule is the 30 Nov 2026 function plus the TV's branch alone (${added.length} lines added)`);
+  check(added.every((l) => /TV|watcher|room_tv_codes|last_seen_at|created_at|disbanded_at|NOT EXISTS \(SELECT 1 FROM public\.(mm_matches|tournament_arena_duels|tournament_matches) |tournament room|RETURN m\[1\] = 'live'|IF my_slot IS NULL THEN|IF r < 1 OR r > last_round THEN|^\s*\);$|^\s*END IF;$|asked within|Never a write/.test(l)), `the topic rule is the 30 Nov 2026 function plus the TV's branch alone (${added.length} lines added)`);
+  check(/NOT EXISTS \(SELECT 1 FROM public\.mm_matches mm WHERE mm\.duel_id = d\.id\)/.test(mig) && /public\.tournament_arena_duels/.test(mig) && /public\.tournament_matches/.test(mig), "the TV's branch refuses rated and tournament rooms in the rule itself");
 }
 
 /* ------------------------------------------------------------ 4. the wiring */

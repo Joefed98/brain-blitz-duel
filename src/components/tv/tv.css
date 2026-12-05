@@ -232,10 +232,22 @@
     opacity: 1;
   }
   .tv-podium-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
     font-size: 48px;
     font-weight: 850;
     line-height: 1.05;
     color: var(--jz-gold);
+  }
+  .tv-podium-line {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .tv-podium-block[data-place="1"] {
+    gap: 0;
+    padding: 6px 12px 8px;
   }
   .tv-podium-rule {
     position: absolute;
@@ -627,4 +639,65 @@
 }
 .jz-show-screen[data-tv] .jz-show-lineup {
   gap: 28px;
+}
+
+/* The winner's full card on the TV (Joe, 5 Dec 2026: everything inside it read from a sofa): the card is drawn at the
+   stage's scale (TV_WINNER_CARD_W), and its small lines (title, mastery, player number, the tier pill and the contents
+   line) are held at 28 px or more, the TV's own floor. Outside the layer, as card.css is. */
+.tv-podium .jzcard-full :is(.jzcard-full-title, .jzcard-full-sig, .jzcard-full-plate .jzcard-pill, .jzcard-full-con) {
+  font-size: max(28px, calc(13 * var(--jzcard-u)));
+  line-height: 1.12;
+}
+.tv-podium .jzcard-full .jzcard-number {
+  font-size: max(28px, calc(10 * var(--jzcard-u)));
+  line-height: 1.3;
+}
+
+/* The round winner's replay on the TV: its heading, Skip, caption, REPLAY strip and final card at a TV's size (the
+   phone's own sizes inside a TV-sized world before). Outside the layer: they override the panel's utility classes. */
+.tv-replay-panel [data-replay-panel] > header {
+  gap: 16px;
+  padding: 6px 10px 2px;
+}
+.tv-replay-panel [data-replay-panel] > header > span,
+.tv-replay-panel :is([data-replay-skip], [data-replay-watch]) {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+.tv-replay-panel :is([data-replay-skip], [data-replay-watch]) {
+  padding: 4px 14px;
+}
+.tv-replay-panel [data-replay-caption] {
+  font-size: 30px;
+  line-height: 1.2;
+  padding: 4px 10px 6px;
+}
+.tv-replay-panel .replay-broadcast {
+  gap: 8px;
+  padding: 4px 10px;
+}
+.tv-replay-panel .replay-broadcast-row {
+  gap: 14px;
+  font-size: 28px;
+  line-height: 36px;
+}
+.tv-replay-panel .replay-broadcast-row .jz-live {
+  height: 36px;
+  font-size: 28px;
+  line-height: 36px;
+  padding: 0 12px;
+}
+.tv-replay-panel .replay-broadcast-slow {
+  padding: 0 10px;
+  border-radius: 6px;
+}
+.tv-replay-panel .replay-broadcast-bar {
+  height: 8px;
+  border-radius: 4px;
+}
+.tv-replay-panel .replay-final {
+  font-size: 48px;
+  line-height: 60px;
+  padding: 8px 24px;
 }

@@ -7,7 +7,9 @@
 --     the TV's last_seen_at, at most every 5 seconds a TV; only the service role reaches the table, unchanged);
 --   - public.room_topic_allowed: the 30 Nov 2026 function exactly, plus one branch for a caller with no seat: read-only
 --     room-live-<room>:<round> for the room's watcher while it asked within 10 seconds, its code under 12 hours old, the
---     room not disbanded, and the round not the room's last. Watch and Follow topics stay players-only.
+--     room not disbanded, the round not the room's last, and the room no rated match (mm_matches) and no tournament
+--     match (tournament_arena_duels, tournament_matches): those rooms keep their rivals' live scores off the TV in the
+--     rule itself, not only in the server's view. Watch and Follow topics stay players-only.
 ALTER TABLE public.room_tv_codes ADD COLUMN IF NOT EXISTS watcher_user_id uuid;
 
 CREATE OR REPLACE FUNCTION public.room_topic_allowed(p_topic text, p_write boolean)
@@ -57,13 +59,17 @@ BEGIN
     LIMIT 1;
   IF my_slot IS NULL THEN
     -- The room's TV (5 Dec 2026): reads the live topic only, in every round but the last, while it is the room's watcher
-    -- and asked within the last 10 seconds (its code still good: 12 hours from its making). Never a write, watch or Follow.
+    -- and asked within the last 10 seconds (its code still good: 12 hours from its making), never in a rated or
+    -- tournament room. Never a write, watch or Follow.
     RETURN m[1] = 'live' AND m[4] IS NULL AND NOT p_write AND r >= 1 AND EXISTS (
       SELECT 1 FROM public.room_tv_codes t JOIN public.duels d ON d.id = t.duel_id
       WHERE t.duel_id = m[2]::uuid AND t.watcher_user_id = me
         AND t.last_seen_at > now() - interval '10 seconds'
         AND t.created_at > now() - interval '12 hours'
         AND d.disbanded_at IS NULL AND r < d.round_count
+        AND NOT EXISTS (SELECT 1 FROM public.mm_matches mm WHERE mm.duel_id = d.id)
+        AND NOT EXISTS (SELECT 1 FROM public.tournament_arena_duels ta WHERE ta.duel_id = d.id)
+        AND NOT EXISTS (SELECT 1 FROM public.tournament_matches tm WHERE tm.duel_id = d.id)
     );
   END IF;
   IF r < 1 OR r > last_round THEN

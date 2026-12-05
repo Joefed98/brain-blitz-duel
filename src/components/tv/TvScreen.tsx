@@ -634,14 +634,23 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
                   label={`${["First", "Second", "Third"][place - 1]} place, name to come`}
                 />
                 <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place] }}>
-                  <Medal place={s!.position} size="l" />
-                  {/* The winner's name in the room's size (the full card's own name line is a phone's), once it lands. */}
+                  {/* The winner's name in 48 px gold over the medal and total, once it lands. */}
                   {winner && shown ? (
                     <span className="tv-podium-name" data-tv-winner-name="">
                       {s!.name}
                     </span>
                   ) : null}
-                  <span className="tv-podium-total">{s!.total}</span>
+                  {winner ? (
+                    <span className="tv-podium-line">
+                      <Medal place={s!.position} size="l" />
+                      <span className="tv-podium-total">{s!.total}</span>
+                    </span>
+                  ) : (
+                    <>
+                      <Medal place={s!.position} size="l" />
+                      <span className="tv-podium-total">{s!.total}</span>
+                    </>
+                  )}
                 </div>
               </li>
             );
