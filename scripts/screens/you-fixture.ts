@@ -4,6 +4,7 @@
  * the screen harness (window.__harnessProfile), drawn by scripts/screens/you-s10.ts and scripts/shots/you-shots.ts.
  */
 import { PROFILE_RATED } from "./profile-fixture";
+import { ACCOUNT_FIXTURE } from "../theme-screens";
 
 const at = (day: number, hour = 12) => `2026-11-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const badge = (slug: string, day: number, hour = 12) => ({ slug, earnedAt: at(day, hour), number: slug === "founding-player" ? 42 : null, seen: true });
@@ -68,3 +69,13 @@ export const YOU_PROGRESS_NEW = {
 };
 
 export const YOU_RATED = PROFILE_RATED;
+
+/**
+ * The card each account has equipped (Joe, 5 Dec 2026: the card at the top shows what players will actually see), served
+ * as A1's loadout through the harness's Customise stand-in: the long-standing account in Galaxy with the gold frame, the
+ * newer account in a free card art and the plain frame. No name colour: the metal ones are gradient text, which
+ * theme-check reads as transparent.
+ */
+const look = (slots: Record<string, string>) => ({ account: ACCOUNT_FIXTURE, catalogue: [], owned: Object.values(slots), slots });
+export const YOU_LOOK = look({ "card-art": "card-art.galaxy", frame: "frame.gold" });
+export const YOU_LOOK_NEW = look({ "card-art": "card-art.circuit", frame: "frame.plain" });
