@@ -30,16 +30,23 @@
     font-weight: 750;
     color: var(--jz-text-2);
   }
-  /* A fixed minimum width, right-aligned, so every row's band is the same width ("Finished", "LIVE 104" and a lone score). */
+  /* The end column (Joe, 5 Dec 2026: the band fills the whole middle): one fixed width on every row, so every band is the
+     same width and runs up to it; its contents stacked and right-aligned (the LIVE tag over the score). */
   .live-standings-end {
     display: inline-flex;
-    min-width: 5.75rem;
+    width: 4rem;
     flex-shrink: 0;
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--jz-space-8);
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
     margin-left: auto;
-    white-space: nowrap;
+    text-align: right;
+    line-height: 1.15;
+  }
+  /* "Hidden till the end" takes two lines in the column rather than pushing the band. */
+  .live-standings-end.rs-meta {
+    white-space: normal;
   }
   /* The left cell (the finished tick), the same width on every row so the bands line up. */
   .live-standings-start {
