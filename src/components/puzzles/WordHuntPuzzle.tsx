@@ -28,7 +28,7 @@ import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
 import "@/polish-word/forage.css";
 import { wordHuntFreeMissesOf } from "@/lib/duel/scoring";
-import { goldPulse, playFinish, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE, type FinishStep } from "./wordFinish";
+import { goldWave, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE } from "./wordFinish";
 import { useFamilyFinish } from "./familyFinish";
 
 /** How long Forage's gold trace stays over the grid (inside the beat's 2.6 s finish hold). */
@@ -266,13 +266,8 @@ export function WordHuntPuzzle({
   useWordFinish(ownFinish, () => {
     wordCue("wordhunt.finish");
     const mid = (N - 1) / 2;
-    const steps: FinishStep[] = [...(gridRef.current?.children ?? [])].map((el, cell) => ({
-      el,
-      keyframes: goldPulse(1.1),
-      delay: rippleDelay(cell, N, mid, mid, 150),
-      duration: 460,
-    }));
-    return playFinish(steps);
+    // A gold wave out from the centre (Joe, 5 Dec 2026): each tile solid gold with a dark edge for 0.3 s as it passes.
+    return goldWave([...(gridRef.current?.children ?? [])].map((el, cell) => ({ el, delay: rippleDelay(cell, N, mid, mid, 130) })));
   });
 
   // Stage 12's family finish (F1): every run that found a word ends on its longest trace, drawn gold over the grid with
