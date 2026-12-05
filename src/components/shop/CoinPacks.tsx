@@ -74,7 +74,7 @@ export function CoinPacks({
                 Cancel
               </Button>
               <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-test-buy>
-                {busy ? "Adding…" : "Test purchase"}
+                {busy ? "Adding" : "Test purchase"}
               </Button>
             </div>
           }

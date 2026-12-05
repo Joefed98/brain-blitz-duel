@@ -667,11 +667,15 @@ if (mode === "shop") {
     standInShop(g.__harnessShop.view);
     // The header's coin counter: the same balance, through A1's interface.
     const coins = g.__harnessShop.view.balance;
+    // Stage 10 PR 10.8: an optional equipped look (scripts/screens/shop-s10-fixture.ts), so try-on draws the player's own card.
+    const slots = (g.__harnessShop as { slots?: Record<string, string> }).slots;
+    const colour = Number((g.__harnessShop.account as { colour?: number }).colour ?? 0);
     setIdentityBackend({
       getCatalogue: async () => [],
       getMyWallet: async () => ({ coins }),
       getMyInventory: async () => [],
-      getMyLoadout: async () => null,
+      getMyLoadout: async () =>
+        slots ? { avatarId: "captain-joulz", colour, gem: null, avatar: { accent: null, feature: null, accessory: null, background: null }, slots, equipped: {}, unlockedGems: [] } : null,
       getAvatarOptions: async () => ({}),
     } as never);
   }
