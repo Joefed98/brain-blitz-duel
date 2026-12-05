@@ -36,6 +36,16 @@ export const V3_CARD_ARTS: Record<string, V2Art> = {
   "card-art.neon-pulse": { shade: 0.5 },
   "card-art.neon-circuit": { shade: 0.5 },
   "card-art.circuit": { shade: 0.55 },
+  // Step 2 batch 4: the second pass's arts redone as live arts (scripts/identity-art/card_live.py).
+  "card-art.bolt-stripes": { shade: 0.55 },
+  "card-art.grid": { shade: 0.6 },
+  "card-art.waves": { shade: 0.55 },
+  "card-art.hexes": { shade: 0.55 },
+  "card-art.dots": { shade: 0.5 },
+  "card-art.sunburst": { shade: 0.6 },
+  "card-art.crimson": { shade: 0.6 },
+  "card-art.emerald": { shade: 0.55 },
+  "card-art.lava": { shade: 0.7, shadeTo: 0.66 },
 };
 
 export const v3ArtPiece = (id: string) => `card-art4.${id.replace(/^card-art\./, "")}`;

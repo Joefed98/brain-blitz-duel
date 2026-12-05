@@ -78,6 +78,15 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     `twinkle`), a slow band of light travels across the stones, and one stone flares now and then (motion `glint`).
     Royal's crown is mostly bright polished gold (the gold's own softboxes, light-linked), its red cap small and dark
     behind the band, the jewels small bright accents.
+  - Batch 4 (5 Dec 2026), each redone on the studio to Galaxy's standard with its own light: Bolt Stripes (polished
+    gold bolt stripes on black lacquer; on the right a cyan charge runs along the stripes), Grid (a night floor of
+    glass tiles running to a violet horizon; light runs up the seams), Waves (black-glass swells lit cyan on the crests
+    and magenta from behind; three phases cross-fade so the sea rolls), Hexes (a honeycomb of dark machined cells; a
+    few glow amber and a heat band crosses them), Dots (an LED matrix in deep blue; waves of light pass through it in
+    three phases), Sunburst (a low sun over a sea of billowed clouds; the sun breathes), Crimson (red stage velvet
+    under a follow spot, footlight warmth at the hem; the spot and footlights breathe), Emerald (emerald crystals
+    lit from within on dark rock, a green rim; the glow breathes), Lava (black basalt cracked by molten channels; heat
+    breathes and the flow runs down the channels). The switches stay as they were (Crimson and Emerald off).
 
 ## A4 carries, in addition to its plan row
 

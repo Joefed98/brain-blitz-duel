@@ -80,6 +80,16 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  *  - Joulz Navy: a band of light turns round the dial (three phases cross-faded).
  *  - Circuit: the live traces' current breathes and runs; the status LEDs blink.
  *  - Top 500: the gold burst and the prism light breathe; a warm glint runs through the burst.
+ * Batch 4:
+ *  - Bolt Stripes: the gold inlay breathes under its softbox, a glint runs along it; the neon lines flicker on.
+ *  - Grid: the neon seams breathe; a band of light rolls down the floor towards the viewer.
+ *  - Waves: a teal light rolls along the satin waves (three phases cross-faded).
+ *  - Hexes: the lit cells breathe, a warm glint crosses them; a few white-hot cells pulse.
+ *  - Dots: a wave of light travels across the LEDs (three phases cross-faded).
+ *  - Sunburst: the sun and its light on the cloud tops breathe; a warm glint crosses the tops.
+ *  - Crimson: the follow spot breathes, a glint crosses its pool; the footlights flicker on.
+ *  - Emerald: the crystals' inner light breathes; a glint runs along the rim light.
+ *  - Lava: the cracks' heat breathes; a pulse of light runs down the molten channel.
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
@@ -95,6 +105,15 @@ export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.joulz-navy": { key: "jn", layers: ["a", "b", "c"], motion: "cycle", period: 10 },
   "card-art.circuit": { key: "ci", layers: ["lit", "leds"], motion: { lit: "breathe", leds: "blink" }, period: 5.2, run: { layers: ["lit"], colour: "#E8FFF4", period: 2.8, width: 50, linear: true } },
   "card-art.tier.top-500": { key: "t5", layers: ["burst", "prism"], motion: { burst: "breathe", prism: "breathe" }, period: 5, run: { layers: ["burst"], colour: "#FFF6E0", period: 5.5, width: 50 } },
+  "card-art.bolt-stripes": { key: "bs", layers: ["gold", "charge"], motion: { gold: "breathe", charge: "flicker" }, period: 5, run: { layers: ["gold"], colour: "#FFF4DC", period: 5, width: 50 } },
+  "card-art.grid": { key: "gd", layers: ["seams"], motion: { seams: "breathe" }, period: 4, run: { layers: ["seams"], colour: "#FFFFFF", period: 3.2, width: 36, linear: true, axis: "y" } },
+  "card-art.waves": { key: "wv", layers: ["a", "b", "c"], motion: "cycle", period: 7 },
+  "card-art.hexes": { key: "hx", layers: ["cells", "hot"], motion: { cells: "breathe", hot: "blink" }, period: 4.6, run: { layers: ["cells"], colour: "#FFF2D0", period: 5, width: 50 } },
+  "card-art.dots": { key: "dt", layers: ["a", "b", "c"], motion: "cycle", period: 1.5 },
+  "card-art.sunburst": { key: "sb", layers: ["sun"], motion: { sun: "breathe" }, period: 6, run: { layers: ["sun"], colour: "#FFF0D0", period: 7, width: 60 } },
+  "card-art.crimson": { key: "cr", layers: ["spot", "foot"], motion: { spot: "breathe", foot: "flicker" }, period: 5, run: { layers: ["spot"], colour: "#FFF0E0", period: 6.5, width: 50 } },
+  "card-art.emerald": { key: "em", layers: ["glow", "rim"], motion: { glow: "breathe", rim: "steady" }, period: 4.5, run: { layers: ["rim"], colour: "#E0FFF4", period: 5.5, width: 44 } },
+  "card-art.lava": { key: "lv", layers: ["heat", "flow"], motion: { heat: "breathe", flow: "steady" }, period: 3.8, run: { layers: ["flow"], colour: "#FFD8A0", period: 2.2, width: 30, linear: true, axis: "y" } },
 };
 
 /** A showpiece or a live art (both drawn and animated here). */
