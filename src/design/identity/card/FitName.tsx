@@ -146,24 +146,23 @@ export function FitName({
 }
 
 /**
- * A username cut into the pieces a second line may start at (Joe, 5 Dec 2026: no mid-word breaks): after "_", where a
- * lower-case letter meets a capital ("War|Machine|MMXXVI"), and where letters meet digits ("Electromagnetic|9").
+ * A username cut where a second line may start (Joe, 5 Dec 2026: no mid-word breaks, at most two lines): of the natural
+ * points (after "_", where a lower-case letter meets a capital, where letters meet digits), the one nearest the middle,
+ * so "WarMachineMMXXVI" is "WarMachine|MMXXVI" and "MegaVoltage_2026" is "MegaVoltage_|2026". A name with no such point
+ * is one piece (it shrinks, and the band makes room rather than break it).
  */
 export function nameBreakParts(text: string): string[] {
-  const parts: string[] = [];
-  let cur = "";
   const chars = Array.from(text);
-  for (let i = 0; i < chars.length; i++) {
+  let best = -1;
+  for (let i = 1; i < chars.length; i++) {
     const c = chars[i]!;
-    const prev = i > 0 ? chars[i - 1]! : "";
-    const lowerToUpper = /\p{Ll}/u.test(prev) && /\p{Lu}/u.test(c);
-    const letterDigit = (/\p{L}/u.test(prev) && /\p{N}/u.test(c)) || (/\p{N}/u.test(prev) && /\p{L}/u.test(c));
-    if (cur && (prev === "_" || lowerToUpper || letterDigit)) {
-      parts.push(cur);
-      cur = "";
-    }
-    cur += c;
+    const prev = chars[i - 1]!;
+    const natural =
+      prev === "_" ||
+      (/\p{Ll}/u.test(prev) && /\p{Lu}/u.test(c)) ||
+      (/\p{L}/u.test(prev) && /\p{N}/u.test(c)) ||
+      (/\p{N}/u.test(prev) && /\p{L}/u.test(c));
+    if (natural && (best < 0 || Math.abs(chars.length / 2 - i) <= Math.abs(chars.length / 2 - best))) best = i;
   }
-  if (cur) parts.push(cur);
-  return parts;
+  return best < 0 ? [text] : [chars.slice(0, best).join(""), chars.slice(best).join("")];
 }
