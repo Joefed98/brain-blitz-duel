@@ -1,0 +1,70 @@
+# Emerald Glow name colour: measured contrast on every card art
+
+scripts/shots/name-colour-measure.tsx: the letters' darkest paint (5th percentile) against the brightest of what is drawn 1–3 device px round them (95th percentile), PlayerCard (full, 358 px) and the mini card (112 px), under Reduce Motion. Today lowest 5.28:1 (0 of 128 under 4.5); redrawn lowest 5.69:1 (0 under).
+
+| Card art | Card | Today (dark / light) | Redrawn (dark / light) |
+| --- | --- | --- | --- |
+| aurora | full | 7.89 / 7.89 | 10.33 / 10.33 |
+| aurora | mini | 7.91 / 7.91 | 10.13 / 10.13 |
+| bolt-stripes | full | 7.54 / 7.54 | 9.7 / 9.7 |
+| bolt-stripes | mini | 7.9 / 7.9 | 10.03 / 10.03 |
+| circuit | full | 5.99 / 5.99 | 7 / 7 |
+| circuit | mini | 7.69 / 7.69 | 9.75 / 9.75 |
+| crimson | full | 7.89 / 7.89 | 10.18 / 10.18 |
+| crimson | mini | 8 / 8 | 10.12 / 10.12 |
+| diamond-plate | full | 5.34 / 5.34 | 5.74 / 5.74 |
+| diamond-plate | mini | 7.56 / 7.56 | 9.48 / 9.48 |
+| dots | full | 7.82 / 7.82 | 10.29 / 10.29 |
+| dots | mini | 7.9 / 7.9 | 10.13 / 10.13 |
+| emerald | full | 6.37 / 6.37 | 6.68 / 6.68 |
+| emerald | mini | 7.8 / 7.8 | 9.95 / 9.95 |
+| frost | full | 6.63 / 6.63 | 8.38 / 8.38 |
+| frost | mini | 7.65 / 7.65 | 9.62 / 9.62 |
+| galaxy | full | 7.26 / 7.26 | 9.29 / 9.29 |
+| galaxy | mini | 7.89 / 7.89 | 10.04 / 10.04 |
+| gold-circuit | full | 7.25 / 7.25 | 8.97 / 8.97 |
+| gold-circuit | mini | 7.8 / 7.8 | 9.79 / 9.79 |
+| grid | full | 7.69 / 7.69 | 9.67 / 9.67 |
+| grid | mini | 7.97 / 7.97 | 10.04 / 10.04 |
+| grid-runner | full | 7.09 / 7.09 | 9.02 / 9.02 |
+| grid-runner | mini | 7.86 / 7.86 | 10.01 / 10.01 |
+| hexes | full | 7.59 / 7.59 | 9.15 / 9.15 |
+| hexes | mini | 7.89 / 7.89 | 10.02 / 10.02 |
+| joulz-navy | full | 7.32 / 7.32 | 9.38 / 9.38 |
+| joulz-navy | mini | 7.78 / 7.78 | 9.91 / 9.91 |
+| lava | full | 7.91 / 7.91 | 10.27 / 10.27 |
+| lava | mini | 7.91 / 7.91 | 10.14 / 10.14 |
+| neon-circuit | full | 6.72 / 6.72 | 7.14 / 7.14 |
+| neon-circuit | mini | 7.8 / 7.8 | 9.92 / 9.92 |
+| neon-city | full | 7.44 / 7.44 | 9.58 / 9.58 |
+| neon-city | mini | 7.9 / 7.9 | 10.03 / 10.03 |
+| neon-pulse | full | 7.04 / 7.04 | 8.51 / 8.51 |
+| neon-pulse | mini | 7.8 / 7.8 | 9.93 / 9.93 |
+| neon-skyline | full | 6.81 / 6.81 | 8.07 / 8.07 |
+| neon-skyline | mini | 7.78 / 7.78 | 9.93 / 9.93 |
+| neon-wave | full | 6.69 / 6.69 | 7.76 / 7.76 |
+| neon-wave | mini | 7.79 / 7.79 | 9.73 / 9.73 |
+| royal | full | 6.11 / 6.11 | 7.2 / 7.2 |
+| royal | mini | 7.41 / 7.41 | 9.23 / 9.23 |
+| static | full | 7.23 / 7.23 | 9.25 / 9.25 |
+| static | mini | 7.78 / 7.78 | 9.9 / 9.9 |
+| sunburst | full | 5.88 / 5.88 | 6.14 / 6.14 |
+| sunburst | mini | 7.67 / 7.67 | 9.65 / 9.65 |
+| sunset | full | 7.31 / 7.31 | 8.08 / 8.08 |
+| sunset | mini | 7.79 / 7.79 | 10.01 / 10.01 |
+| tier.charge | full | 7.91 / 7.91 | 10.36 / 10.36 |
+| tier.charge | mini | 7.91 / 7.91 | 10.14 / 10.14 |
+| tier.lightning | full | 6.61 / 6.61 | 6.89 / 6.89 |
+| tier.lightning | mini | 7.58 / 7.58 | 9.83 / 9.83 |
+| tier.spark | full | 7.9 / 7.9 | 10.21 / 10.21 |
+| tier.spark | mini | 8 / 8 | 10.13 / 10.13 |
+| tier.storm | full | 6.68 / 6.68 | 6.6 / 6.6 |
+| tier.storm | mini | 7.76 / 7.76 | 9.94 / 9.94 |
+| tier.surge | full | 7.67 / 7.67 | 10.03 / 10.03 |
+| tier.surge | mini | 7.91 / 7.91 | 10.13 / 10.13 |
+| tier.top-500 | full | 5.45 / 5.28 | 6.01 / 5.69 |
+| tier.top-500 | mini | 7.56 / 7.56 | 9.55 / 9.55 |
+| tier.volt | full | 7.7 / 7.7 | 9.7 / 9.7 |
+| tier.volt | mini | 7.9 / 7.9 | 10.04 / 10.04 |
+| waves | full | 7.25 / 7.25 | 6.1 / 6.1 |
+| waves | mini | 7.76 / 7.76 | 9.83 / 9.83 |
