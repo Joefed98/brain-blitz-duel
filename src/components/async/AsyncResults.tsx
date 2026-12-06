@@ -187,7 +187,8 @@ export function AsyncResults({
         <header className="flex flex-col items-center gap-1 text-center">
           <p className="jz-kicker">{title}, results</p>
           <p className="jz-score jz-text-moment tabular-nums text-foreground">
-            <FxCountUp value={view.total} />
+            {/* Joe's decisions of 6 Dec 2026: the Daily's results (the grid) play N116, a challenge's and the archive's N043, once, in place of the ticks. */}
+            <FxCountUp value={view.total} cue={grid ? "moment.daily.results" : "moment.results.countUp"} />
           </p>
           <p
             className="whitespace-nowrap jz-text-label font-semibold text-foreground"

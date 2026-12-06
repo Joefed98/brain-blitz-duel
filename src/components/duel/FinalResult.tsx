@@ -8,7 +8,8 @@ import type { Outcome } from "@/lib/duel/scoring";
 import { PLAYER_COLOURS, type PlayerLook, type PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
 import { haptic } from "@/lib/haptics";
-import { playVoice, queueVoice } from "@/lib/sound";
+import { playVoice } from "@/lib/sound";
+import { END_LINE_STING, queueEndLine } from "@/lib/fx/endLines";
 import { isPhotoFinish } from "@/lib/fx/roomVoices";
 import { duelMoment, sayCommentary } from "@/lib/sound/commentary";
 import { fx } from "@/lib/fx";
@@ -109,7 +110,7 @@ export function FinalResult({
   const skipped = useTapToSkip(celebrate);
   const last = breakdown[breakdown.length - 1];
   const countUp = (total: number, round: number | undefined) =>
-    celebrate ? { from: Math.max(0, total - (round ?? 0)), durationMs: COUNT_UP_MS, quiet: true, skip: skipped, countSound: true } : {};
+    celebrate ? { from: Math.max(0, total - (round ?? 0)), durationMs: COUNT_UP_MS, quiet: true, skip: skipped, countSound: "moment.final.countUp" } : {};
   // Counting, a total's box keeps its final width, so the centred pair never shifts sideways.
   const hold = (total: number) => (celebrate ? { minWidth: `${String(total).length}ch` } : undefined);
 
@@ -118,11 +119,13 @@ export function FinalResult({
     cued.current = true;
     // No music on the final screen — just the one cue.
     fx.onPodium();
-    playVoice(outcome === "win" ? "voice.youWin" : outcome === "draw" ? "voice.draw" : "gg");
+    const firstLine = outcome === "win" ? "voice.youWin" : outcome === "draw" ? "voice.draw" : "gg";
+    playVoice(firstLine);
     // The room's end (3 Nov 2026, roomVoices.ts): totals 1–5 apart are a photo finish; else one player taking every
     // round outright is a clean sweep.
-    if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueVoice("voice.photoFinish");
-    else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueVoice("voice.cleanSweep");
+    // Joe's decision of 6 Dec 2026 (N080): a sting just before each of the two lines.
+    if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueEndLine("voice.photoFinish", END_LINE_STING.final, firstLine);
+    else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueEndLine("voice.cleanSweep", END_LINE_STING.final, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when neither speaks; silent until recorded.
     else if (outcome !== "draw") sayCommentary(duelMoment(breakdown, myTotal, opponentTotal), `duel|${myTotal}:${opponentTotal}`, 1400);
     // Haptics (lib/haptics.ts): the winner's phone celebrates (the two-player final is this room's podium).

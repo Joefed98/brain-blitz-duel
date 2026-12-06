@@ -82,6 +82,8 @@ const tenths = (ticks: number) => Math.max(0, Math.ceil((ticks * 1000) / 60 / 10
 let last: { game: string; phase: OcPhase } | null = null;
 /** The whole second the header line "Double points · Ns" last showed (lane D's tick, N002); -1 outside the window. */
 let tickedSecond = -1;
+/** The game's `ocExtra` as the last frame showed it (-1: none seen yet), for the doubled-point sparkle (N003). */
+let seenExtra = -1;
 
 /** One drawn frame of a game's run (the arcade observer). */
 export function overchargeFrame(game: string, state: object, over: boolean): void {
@@ -90,6 +92,7 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
     if (last?.game === game) end(game, false);
     return;
   }
+  const ocExtra = (state as { ocExtra?: number }).ocExtra ?? 0;
   const tick = s.tick ?? 0;
   const phase: OcPhase = over ? "idle" : ocPhase(s.oc, tick);
   const was = last?.game === game ? last.phase : "idle";
@@ -107,6 +110,11 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
     if (was === "on" && second !== tickedSecond) playCueSlot("moment.overcharge.tick");
     tickedSecond = second;
   } else tickedSecond = -1;
+  // A point counted twice (Joe's decision of 6 Dec 2026, N003; flagged: he wants a better take): the game's `ocExtra` rose
+  // since the last frame drawn inside the window, so the extra unit shows as a sparkle over the game's own hit sound.
+  // Only while the window is on or ending (the extra only counts then) and never on a game's first frame.
+  if (live && (phase === "on" || phase === "ending") && seenExtra >= 0 && ocExtra > seenExtra) playCueSlot("moment.overcharge.doubled");
+  seenExtra = ocExtra;
   if (phase !== was) {
     if (live) {
       if (phase === "warn") {
@@ -134,6 +142,7 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
 
 function end(_game: string, sound: boolean): void {
   tickedSecond = -1;
+  seenExtra = -1;
   if (sound) feelPowerDown();
   edgeHold("gold", "off");
   last = null;
@@ -145,5 +154,6 @@ function end(_game: string, sound: boolean): void {
 export function resetOverchargeForTest(): void {
   last = null;
   tickedSecond = -1;
+  seenExtra = -1;
   setView(OVERCHARGE_IDLE);
 }

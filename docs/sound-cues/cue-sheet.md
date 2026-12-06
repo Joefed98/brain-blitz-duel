@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 954 | 997 |
+| game event | 43 | 0 | 964 | 1007 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 160 | 0 | 99 | 259 |
-| UI tap | 3 | 0 | 61 | 64 |
+| success sting | 160 | 0 | 101 | 261 |
+| UI tap | 3 | 0 | 62 | 65 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1572 | 1788 |
+| **all** | 215 | 1 | 1585 | 1801 |
 
 ## Silent and placeholder cues
 
@@ -2994,6 +2994,19 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `moment.puzzle.firstMove` | N140: the first move of a puzzle round (FeedbackStage), on top of the ordinary move tick; once a round. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.puzzle.firstMove` | 480 | game event | `moment.puzzle.firstMove` |
+| `moment.menu.switch` | N141: the game menu's Sound effects or Music switch, on or off (GameMenu); those two switches opt out of shared.ui.on / off. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.menu.switch` | 250 | UI tap | `moment.menu.switch` |
+| `moment.arcade.runOver` | N176: an arcade run ended by itself with time left (TimerBar runOver, from arcadeEndedEarly), over the game's own ending sound; once a run. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.arcade.runOver` | 1000 | game event | `moment.arcade.runOver` |
+| `moment.overcharge.doubled` | N003 (Joe's better take, 6 Dec 2026): a point counted twice inside Overcharge's window, as the game's ocExtra rises (overchargeFrame), at most one per 120 ms. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.doubled` | 650 | game event | `moment.overcharge.doubled` |
+| `moment.reveal.reopened` | N015: an answer reopened from the Daily, challenge or archive results (AnswerReveal, heroRun false), in place of correct / wrong and the score sound. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.reveal.reopened` | 540 | game event | `moment.reveal.reopened` |
+| `moment.daily.results` | N116: the Daily's results open and the score line counts up (AsyncResults grid, FxCountUp cue), in place of the count-up ticks and pop. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.daily.results` | 1000 | game event | `moment.daily.results` |
+| `moment.results.countUp` | N043: a challenge's or the Daily archive's results total counting up (AsyncResults rows), in place of the ticks and pop. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.results.countUp` | 1500 | game event | `moment.results.countUp` |
+| `moment.podium.countUp` | N076: the podium's totals count up (Podium, AnimatedScore countSound), once for the screen, in place of the ticks and the ding. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.podium.countUp` | 1500 | success sting | `moment.podium.countUp` |
+| `moment.final.countUp` | N081: the two-player final's totals count up (FinalResult), in place of the ticks and the ding. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.final.countUp` | 1500 | game event | `moment.final.countUp` |
+| `moment.round.scoresCount` | N024: the round results open and the scores show (RoundResultsTable, RoundResult), on top of the screen's sting. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.round.scoresCount` | 1100 | game event | `moment.round.scoresCount` |
+| `moment.rated.between` | N096: the screen between two games of a rated 4- or 8-player match (RatedBetween), once a game. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.rated.between` | 850 | game event | `moment.rated.between` |
+| `moment.podium.endLine` | N075: the podium's spoken draw / photo finish / clean sweep line (queueEndLine, playEndLine): a sting just before the line. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.podium.endLine` | 1000 | success sting | `moment.podium.endLine` |
+| `moment.final.endLine` | N080: the two-player final's spoken photo finish / clean sweep line: a sting just before the line. [moments-decisions.md] |  | 5–40 (per move) | recorded sound | `moment.final.endLine` | 1500 | game event | `moment.final.endLine` |
 | `moment.overcharge.build` | N001: Overcharge's build-up, the 2.4 s before its 2× window opens (overchargeFrame, phase warn, live board only). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.build` | 2200 | game event | `moment.overcharge.build` |
 | `moment.overcharge.tick` | N002: the header line "Double points · Ns" showing a new second, while the window is on (not as it opens, not in its ending). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.tick` | 250 | game event | `moment.overcharge.tick` |
 | `moment.overcharge.ending` | N004: the window's last 2.4 s begin, the edge's three pulses (overchargeFrame, phase ending). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.overcharge.ending` | 1500 | game event | `moment.overcharge.ending` |
@@ -3004,7 +3017,7 @@ Grouped by game or screen.
 | `moment.room.finishedPing` | N019: another player's "finished ✓" ping showing in a room's live round (useFinishedPings), once for finishers who join together. [moments-group1.md] |  | 0–1 | recorded sound | `moment.room.finishedPing` | 400 | success sting | `moment.room.finishedPing` |
 | `moment.challenge.rivalPing` | N020: a friend challenge's rival's "finished ✓" ping (useRivalPings, the same hook). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.challenge.rivalPing` | 400 | game event | `moment.challenge.rivalPing` |
 | `moment.room.scoresAreIn` | N023: the final round's "Scores are in" screen opening (ScoresAreIn). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.room.scoresAreIn` | 1500 | game event | `moment.room.scoresAreIn` |
-| `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (PodiumCelebrations, only when someone equipped one). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.podium.celebration` | 1400 | success sting | `moment.podium.celebration` |
+| `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (PodiumCelebrations, only when someone equipped one). **Joe, 6 Dec 2026: N078 (room.podium.celebration) plays here instead; this slot and file stay defined and unwired.** [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.podium.celebration` | 1400 | success sting | `moment.podium.celebration` |
 | `moment.rated.handOver` | N097. A rated match's room hands over to the result (RatedRoomHandOff mounts). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.handOver` | 1470 | game event | `moment.rated.handOver` |
 | `moment.rated.ratingCount` | N098. The rating counts up on a rated result (RatingCountUp), once as it starts, in place of the kit's ticks and landing pop. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.ratingCount` | 1480 | game event | `moment.rated.ratingCount` |
 | `moment.rated.placement` | N099. Placement complete, the tier reveal (PlacementReveal opens). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.placement` | 2280 | UI tap | `moment.rated.placement` |
@@ -3079,9 +3092,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `combo` | effects | `combo` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
 | `warning_tick` | effects | `warning_tick` | 250 |
-| `warning_tick_final` | effects | `warning_tick_final` | 471 |
+| `warning_tick_final` | effects | `warning_tick_final` | 250 |
 | `warning_5` | effects | `warning_5` (registered, never played) | 1000 |
-| `time_up` | effects | `time_up` | 1125 |
+| `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
@@ -3208,7 +3221,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `intro_loop` | music | `music.intro` | loop |
 | `shared.signature.solve` | effects | `shared.signature.solve` | 1000 |
 | `shared.signature.fast` | effects | `shared.signature.fast` | 1000 |
-| `shared.perfect` | effects | `shared.perfect` | 1212 |
+| `shared.perfect` | effects | `shared.perfect` | 1697 |
 | `shared.roundResults` | effects | `shared.roundResults` | 980 |
 | `shared.celebrate.zap` | effects | `shared.celebrate.zap` | 799 |
 | `shared.celebrate.chime` | effects | `shared.celebrate.chime` | 994 |
@@ -3222,18 +3235,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.celebrate.countDing` | effects | `shared.celebrate.countDing` | 759 |
 | `shared.celebrate.thunder` | effects | `shared.celebrate.thunder` | 750 |
 | `shared.celebrate.prepareThunder` | effects | `shared.celebrate.prepareThunder` | 1480 |
-| `shared.celebrate.streak` | effects | `shared.celebrate.streak` | 1188 |
-| `shared.celebrate.streakBig` | effects | `shared.celebrate.streakBig` | 2455 |
+| `shared.celebrate.streak` | effects | `shared.celebrate.streak` | 1476 |
+| `shared.celebrate.streakBig` | effects | `shared.celebrate.streakBig` | 1476 |
 | `shared.celebrate.logoCharge` | effects | `shared.celebrate.logoCharge` | 1480 |
 | `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1122 |
 | `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 2251 |
 | `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 753 |
 | `shared.lanes.land` | effects | `shared.lanes.land` | 747 |
 | `show.daily.star` | effects | `show.daily.star` | 800 |
-| `shared.ui.tap` | effects | `shared.ui.tap` | 293 |
+| `shared.ui.tap` | effects | `shared.ui.tap` | 250 |
 | `shared.ui.on` | effects | `shared.ui.on` | 438 |
 | `shared.ui.off` | effects | `shared.ui.off` | 480 |
-| `shared.ui.confirm` | effects | `shared.ui.confirm` | 306 |
+| `shared.ui.confirm` | effects | `shared.ui.confirm` | 250 |
 | `shared.ui.error` | effects | `shared.ui.error` | 480 |
 | `brand.logo` | effects | `brand.logo` | 1480 |
 | `brand.chime` | effects | `brand.chime` | 795 |
@@ -4579,3 +4592,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.menu.slider` | effects | `moment.menu.slider` | 480 |
 | `moment.word.valid` | effects | `moment.word.valid` | 600 |
 | `moment.reveal.solved` | effects | `moment.reveal.solved` | 800 |
+| `moment.puzzle.firstMove` | effects | `moment.puzzle.firstMove` | 479 |
+| `moment.menu.switch` | effects | `moment.menu.switch` | 250 |
+| `moment.arcade.runOver` | effects | `moment.arcade.runOver` | 1000 |
+| `moment.overcharge.doubled` | effects | `moment.overcharge.doubled` | 648 |
+| `moment.reveal.reopened` | effects | `moment.reveal.reopened` | 538 |
+| `moment.daily.results` | effects | `moment.daily.results` | 1000 |
+| `moment.results.countUp` | effects | `moment.results.countUp` | 1480 |
+| `moment.podium.countUp` | effects | `moment.podium.countUp` | 1480 |
+| `moment.final.countUp` | effects | `moment.final.countUp` | 1464 |
+| `moment.round.scoresCount` | effects | `moment.round.scoresCount` | 1109 |
+| `moment.rated.between` | effects | `moment.rated.between` | 849 |
+| `moment.podium.endLine` | effects | `moment.podium.endLine` | 988 |
+| `moment.final.endLine` | effects | `moment.final.endLine` | 1480 |

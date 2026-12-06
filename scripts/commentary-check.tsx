@@ -220,8 +220,8 @@ const standings = readFileSync("src/components/duel/Standings.tsx", "utf8");
 const podiumSrc = readFileSync("src/components/duel/Podium.tsx", "utf8");
 const finalSrc = readFileSync("src/components/duel/FinalResult.tsx", "utf8");
 check(/if \(isNewLeader\(rows\)\) queueVoice\("voice\.newLeader", 600\);\s*\/\/[^\n]*\n\s*else sayCommentary\(standingsMoment\(rows, mySlot, round, totalRounds\)/.test(standings), "Standings: the commentator is the else of 'new leader'");
-check(/queueVoice\("voice\.cleanSweep"\);\s*\/\/[^\n]*\n\s*else if \(!firstShared\) sayCommentary\(podiumMoment\(rows, results, roundOrder\.length\)/.test(podiumSrc), "Podium: the commentator is the last else after draw, photo finish and clean sweep");
-check(/queueVoice\("voice\.cleanSweep"\);\s*\/\/[^\n]*\n\s*else if \(outcome !== "draw"\) sayCommentary\(duelMoment\(breakdown, myTotal, opponentTotal\)/.test(finalSrc), "FinalResult: the commentator is the last else after photo finish and clean sweep");
+check(/queueEndLine\("voice\.cleanSweep", END_LINE_STING\.podium, firstLine\);\s*\/\/[^\n]*\n\s*else if \(!firstShared\) sayCommentary\(podiumMoment\(rows, results, roundOrder\.length\)/.test(podiumSrc), "Podium: the commentator is the last else after draw, photo finish and clean sweep"); // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, N075 / N080: the end lines go through queueEndLine)
+check(/queueEndLine\("voice\.cleanSweep", END_LINE_STING\.final, firstLine\);\s*\/\/[^\n]*\n\s*else if \(outcome !== "draw"\) sayCommentary\(duelMoment\(breakdown, myTotal, opponentTotal\)/.test(finalSrc), "FinalResult: the commentator is the last else after photo finish and clean sweep"); // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, N075 / N080: the end lines go through queueEndLine)
 for (const [name, src] of [["Standings", standings], ["Podium", podiumSrc], ["FinalResult", finalSrc]] as const)
   check((src.match(/sayCommentary\(/g) ?? []).length === 1, `${name}: one commentary call`);
 

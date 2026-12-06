@@ -17,7 +17,7 @@ Joe's picks of 5 Dec 2026 for the audit's N-numbered moments that had no manifes
 | `room.ready` | N060. Another player taps Ready on the round intro: the ready count rises (not by this phone's own tap; before the countdown). The auto-start ring has no sound of its own. | 0.48 s |
 | `shared.celebrate.go` | N061. GO of a round (`RoundIntro`, `goStrike()`), in place of the zap and the thunder (they stay for Create a room and the strikes elsewhere). | 1.2 s |
 | `room.podium.medals` | N077. The podium's medals drop bronze, silver, gold (`Podium`, 250 ms in, as the first begins to fall; celebrations on, none under reduced motion). | 1.15 s |
-| `room.podium.celebration` | N078. A top-three player's equipped win celebration or podium entrance plays (`PodiumCelebrations`, once however many scenes; none under reduced motion). | 1.22 s **Lane D stack note (6 Dec 2026): not wired in the stack: group 1's N044 `moment.podium.celebration` holds this moment until Joe decides.** |
+| `room.podium.celebration` | N078. A top-three player's equipped win celebration or podium entrance plays (`PodiumCelebrations`, once however many scenes; none under reduced motion). | 1.22 s **Joe, 6 Dec 2026: N078 is the pick for this moment (group 1's N044 `moment.podium.celebration` is unwired).** |
 | `shared.celebrate.vs` | N094. The rated VS screen's slam, 750 ms in (`VsScreen`, `goStrike("vs")`), in place of the room's flash, the zap and the thunder. | 1.48 s |
 | `moment.rated.handOver` | N097. A rated match's room hands over to the result (`RatedRoomHandOff` mounts). | 1.47 s |
 | `moment.rated.ratingCount` | N098. The rating counts up on a rated result (`RatingCountUp`), once as it starts, in place of the kit's ticks and landing pop. | 1.48 s |

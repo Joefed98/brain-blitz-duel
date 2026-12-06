@@ -40,9 +40,9 @@ const ENTRIES = {
   warning_10: { channel: "effects", frequency: 500, ms: 1000, url: "/sounds/warning_10.mp3" },
   // Final-seconds ticks: warning_tick at 10–4 s left, warning_tick_final at 3–1 s.
   warning_tick: { channel: "effects", frequency: 0, ms: 250, url: "/sounds/warning_tick.mp3" },
-  warning_tick_final: { channel: "effects", frequency: 0, ms: 471, url: "/sounds/warning_tick_final.mp3" },
+  warning_tick_final: { channel: "effects", frequency: 0, ms: 250, url: "/sounds/warning_tick_final.mp3" },
   warning_5: { channel: "effects", frequency: 250, ms: 1000, url: "/sounds/warning_5.mp3" },
-  time_up: { channel: "effects", frequency: 160, ms: 1125, url: "/sounds/time_up.mp3" },
+  time_up: { channel: "effects", frequency: 160, ms: 1200, url: "/sounds/time_up.mp3" },
   reveal_score: { channel: "effects", frequency: 760, ms: 470, url: "/sounds/reveal_score.mp3" },
   reaction: { channel: "effects", frequency: 600, ms: 100, url: "/sounds/reaction.mp3" },
   // Arcade per-game sounds: registered for later theme overrides; no callers yet.
@@ -188,7 +188,7 @@ const ENTRIES = {
    */
   "shared.signature.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/shared.signature.solve.mp3" },
   "shared.signature.fast": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/shared.signature.fast.mp3" },
-  "shared.perfect": { channel: "effects", frequency: 0, ms: 1212, url: "/sounds/shared.perfect.mp3" },
+  "shared.perfect": { channel: "effects", frequency: 0, ms: 1697, url: "/sounds/shared.perfect.mp3" },
   "shared.roundResults": { channel: "effects", frequency: 0, ms: 980, url: "/sounds/shared.roundResults.mp3", volume: 0.8 },
   // Celebrations' recorded set (Prompt S, 24 Oct 2026; docs/sound-cues/shared.md "Celebrations"): played by
   // celebrationSound() in src/lib/fx/celebrations.ts, only while FX_CELEBRATIONS is on.
@@ -204,8 +204,8 @@ const ENTRIES = {
   "shared.celebrate.countDing": { channel: "effects", frequency: 0, ms: 759, url: "/sounds/shared.celebrate.countDing.mp3", volume: 0.8, gapMs: 300 },
   "shared.celebrate.thunder": { channel: "effects", frequency: 0, ms: 750, url: "/sounds/sfx_thunder_crack.mp3", volume: 0.9, gapMs: 400 },
   "shared.celebrate.prepareThunder": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.prepareThunder.mp3", volume: 0.45, gapMs: 400 },
-  "shared.celebrate.streak": { channel: "effects", frequency: 0, ms: 1188, url: "/sounds/shared.celebrate.streak.mp3", gapMs: 1000 },
-  "shared.celebrate.streakBig": { channel: "effects", frequency: 0, ms: 2455, url: "/sounds/shared.celebrate.streakBig.mp3", gapMs: 1000 },
+  "shared.celebrate.streak": { channel: "effects", frequency: 0, ms: 1476, url: "/sounds/shared.celebrate.streak.mp3", gapMs: 1000 },
+  "shared.celebrate.streakBig": { channel: "effects", frequency: 0, ms: 1476, url: "/sounds/shared.celebrate.streakBig.mp3", gapMs: 1000 },
   "shared.celebrate.logoCharge": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.6, gapMs: 1000 },
   "shared.celebrate.heroDance": { channel: "effects", frequency: 0, ms: 1122, url: "/sounds/shared.celebrate.heroDance.mp3", gapMs: 1000 },
   "shared.celebrate.heroGrand": { channel: "effects", frequency: 0, ms: 2251, url: "/sounds/shared.celebrate.heroGrand.mp3", gapMs: 1000 },
@@ -221,10 +221,10 @@ const ENTRIES = {
   // The Daily grid (stage 8 PR 11, DailyGrid.tsx): a star tile's bar reaching 175+; silent until Joe's file is set.
   "show.daily.star": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/show.daily.star.mp3" },
   // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
-  "shared.ui.tap": { channel: "effects", frequency: 0, ms: 293, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
+  "shared.ui.tap": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/shared.ui.tap.mp3", volume: 0.45, gapMs: 40 },
   "shared.ui.on": { channel: "effects", frequency: 0, ms: 438, url: "/sounds/shared.ui.on.mp3", volume: 0.5, gapMs: 60 },
   "shared.ui.off": { channel: "effects", frequency: 0, ms: 480, url: "/sounds/shared.ui.off.mp3", volume: 0.5, gapMs: 60 },
-  "shared.ui.confirm": { channel: "effects", frequency: 0, ms: 306, url: "/sounds/shared.ui.confirm.mp3", volume: 0.5, gapMs: 60 },
+  "shared.ui.confirm": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/shared.ui.confirm.mp3", volume: 0.5, gapMs: 60 },
   "shared.ui.error": { channel: "effects", frequency: 0, ms: 480, url: "/sounds/shared.ui.error.mp3", volume: 0.55, gapMs: 400 },
   // The brand sounds (Lane D, 29 Nov 2026; docs/sound-cues/brand.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
   "brand.logo": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/brand.logo.mp3", volume: 0.9, gapMs: 3000 },

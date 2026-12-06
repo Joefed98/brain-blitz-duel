@@ -978,6 +978,7 @@ function PracticeScreen() {
               msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
               endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
+              runOver={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !holding}
             />
           ) : undefined

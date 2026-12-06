@@ -17,7 +17,7 @@ They sit in the `core` group. The table of every N of the group, with the held o
 | `moment.room.finishedPing` | N019: another player's "finished ✓" ping showing in a room's live round (`useFinishedPings`), once for finishers who join together. | 0.4 s |
 | `moment.challenge.rivalPing` | N020: a friend challenge's rival's "finished ✓" ping (`useRivalPings`, the same hook). | 0.4 s |
 | `moment.room.scoresAreIn` | N023: the final round's "Scores are in" screen opening (`ScoresAreIn`). | 1.5 s |
-| `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (`PodiumCelebrations`, only when someone equipped one). | 1.4 s |
+| `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (`PodiumCelebrations`, only when someone equipped one). **Joe, 6 Dec 2026: N078 (`room.podium.celebration`) plays here instead; this slot and file stay defined and unwired.** | 1.4 s |
 
 Replaced files (the slot keeps its place; only its sound is Joe's pick): `shared.celebrate.heroGrand` (N013, the 200 lap's flourish; the
 whoosh before it is unchanged), `time_up` (N018, the buzzer), `shared.slowmo` (N025, slow-motion in; `shared.slowmo.end` unchanged),

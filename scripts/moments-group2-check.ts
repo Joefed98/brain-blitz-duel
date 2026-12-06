@@ -130,8 +130,8 @@ const SITES: Array<[file: string, needle: string, why: string]> = [
   ["src/components/rated/RatedMatchScreens.tsx", 'playCueSlot("moment.rated.ratingCount")', "N098 the rating counts up"],
   ["src/components/rated/RatedMatchScreens.tsx", 'soundCue("moment.rated.placement")', "N099 the placement reveal"],
 ];
-// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): N078 and N104 are not wired here: group 1's N044 (moment.podium.celebration) and N023 (moment.room.scoresAreIn) hold those two moments.
-check(!src("src/components/duel/PodiumCelebrations.tsx").includes('soundCue("room.podium.celebration")') && src("src/components/duel/PodiumCelebrations.tsx").includes('playCueSlot("moment.podium.celebration")'), "the podium celebration plays group 1's one sound, not N078's too (stack)");
+// Lane D stack, 6 Dec 2026 (Joe's decisions): the podium celebration plays N078 (room.podium.celebration), not group 1's N044; Scores are in plays N023 (moment.room.scoresAreIn), not N104.
+check(src("src/components/duel/PodiumCelebrations.tsx").includes('soundCue("room.podium.celebration")') && !src("src/components/duel/PodiumCelebrations.tsx").includes('playCueSlot("moment.podium.celebration")'), "the podium celebration plays N078's one sound, not group 1's N044 too (Joe, 6 Dec 2026)");
 check(!src("src/components/duel/ScoresAreIn.tsx").includes('soundCue("room.scoresAreIn")') && src("src/components/duel/ScoresAreIn.tsx").includes('playCueSlot("moment.room.scoresAreIn")'), "Scores are in plays group 1's one sound, not N104's too (stack)");
 for (const [file, needle, why] of SITES) check(once(src(file), needle), `${why}: ${file} does not call ${needle} exactly once`);
 // The round titles dispatch room.round.<round> for every non-final round (rounds 7 to 11 now have their slots).
