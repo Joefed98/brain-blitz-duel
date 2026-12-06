@@ -58,6 +58,15 @@ import {
 } from "../src/lib/duel/roomSettings";
 import { rememberedSettings } from "../src/lib/duel/roomSettings.server";
 import type { PuzzleType } from "../src/lib/duel/types";
+import {
+  VETO_MAX_SPINS,
+  vetoNoVotes,
+  vetoRevealMs,
+  vetoSeededStays,
+  vetoSpins,
+  vetoWheelSpins,
+  type VetoState,
+} from "../src/lib/duel/roomFormats/veto";
 
 const failures: string[] = [];
 let passes = 0;
@@ -160,6 +169,29 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(differs, "the seed never changes a tie at the cut");
   const none = vetoOutcome(G, [null, null, null], 3, 1);
   check(none.dropped.length === 3 && none.tieAtCut, "no votes: the seed drops nothing");
+  // The wheel (question 2, Joe 4 Dec 2026): the tied games at the cut, and the ones it lands on stay in.
+  check(r.tie === null, "no tie at the cut, but a wheel");
+  check(same(t1.tie?.games, ["racing", "kakuro"]) && t1.tie?.stays.length === 1, `the tie's wheel games ${JSON.stringify(t1.tie)}`);
+  check(!!t1.tie && t1.kept.includes(t1.tie.stays[0]!) && t1.dropped.includes(t1.tie.games.find((g) => g !== t1.tie!.stays[0])!), "the wheel's game didn't stay in");
+  check(none.tie?.games.length === 8 && none.tie.stays.length === 5 && none.tie.stays.every((g) => none.kept.includes(g)), "no votes: the wheel holds every game and keeps five");
+  check(new Set(none.tie?.stays).size === 5, "the wheel lands on a game twice");
+  // Joe's review of #612 (4 Dec 2026): no vetoes, no wheel; at most two spins; further ties the seed's, shown together.
+  const asState = (o: typeof none, drops: number): VetoState => ({ shown: G, drops, locked: 0, counts: o.counts, dropped: o.dropped, tie: o.tie });
+  const noneState = asState(none, 3);
+  check(vetoNoVotes(noneState) && vetoSpins(noneState) === 0 && vetoWheelSpins(noneState).length === 0, "no vetoes: no wheel");
+  check(same(vetoSeededStays(noneState), none.tie!.stays), "no vetoes: every kept game is the room's draw");
+  const one = asState(t1, 2);
+  check(!vetoNoVotes(one) && vetoSpins(one) === 1 && vetoSeededStays(one).length === 0, "one tied game kept: one spin, nothing seeded");
+  check(same(vetoWheelSpins(one)[0]?.games, t1.tie!.games) && vetoWheelSpins(one)[0]?.lands === t1.tie!.stays[0], "the spin holds the tied games and lands on the kept one");
+  // Four tied on one veto with one dropping: three kept, two spins, one seeded.
+  const four = vetoOutcome(G, ["sudoku", "sudoku", "kakuro", "racing", "fences", "matchup"] as PuzzleType[], 2, 11);
+  const fourState = asState(four, 2);
+  const spins = vetoWheelSpins(fourState);
+  check(four.tie?.games.length === 4 && four.tie.stays.length === 3, `four tied, three kept (${JSON.stringify(four.tie)})`);
+  check(spins.length === VETO_MAX_SPINS && vetoSeededStays(fourState).length === 1, "at most two spins; the third kept game is the seed's");
+  check(!spins[0]!.games.includes(vetoSeededStays(fourState)[0]!), "the seed's kept game never goes on the wheel");
+  check(spins[1]!.games.length === spins[0]!.games.length - 1 && !spins[1]!.games.includes(spins[0]!.lands), "the second spin drops the first spin's game");
+  check(vetoRevealMs(fourState) > vetoRevealMs(one) && vetoRevealMs(noneState) < vetoRevealMs(one), "the reveal's length follows the spins");
 }
 {
   const rows = [

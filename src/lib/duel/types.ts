@@ -531,7 +531,18 @@ export type PuzzleData =
   | AlleyRollPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
-export type DuelPhase = "starting" | "round_title" | "intro" | "puzzle" | "reveal" | "result" | "standings" | "winner_reveal";
+/** "veto" and "veto_reveal" come before "starting" in a veto room (stage 9 PR 2, roomFormats/veto.ts). */
+export type DuelPhase =
+  | "veto"
+  | "veto_reveal"
+  | "starting"
+  | "round_title"
+  | "intro"
+  | "puzzle"
+  | "reveal"
+  | "result"
+  | "standings"
+  | "winner_reveal";
 
 /** One finished game in a room's "previous games", appended on Play again. */
 export interface TournamentEntry {
@@ -584,6 +595,8 @@ export interface DuelRow {
    * 20261106120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
    */
   scoring_mode?: string | null;
+  /** A format room's public state (stage 9; roomFormats/veto.ts), null for every room without a format. */
+  format_state?: unknown;
   /**
    * The host's deal claim (Security C1a, 20261117500000_room_start_claim.sql): set while the rounds are being dealt;
    * fresh for DEAL_CLAIM_MS (dealClaim.ts). Missing on a database without the migration.

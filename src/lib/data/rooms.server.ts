@@ -234,11 +234,14 @@ export async function startDealtRoom(
     puzzlesPrivate: Json;
     startedAt: string;
     minPlayers: number;
-    /** The phase the room starts in: Prepare to Duel. */
-    phase: "starting";
+    /** The phase the room starts in: Prepare to Duel, or a veto room's veto (stage 9 PR 2). */
+    phase: "starting" | "veto";
     dealOrigin?: string | null;
     /** The settings the deal read at its claim: a room whose settings changed since gives its claim back ("lost"). */
     selectedCategories?: Json;
+    /** A format room's public and private state (stage 9; a veto room's veto opens with them). */
+    formatState?: Json;
+    formatPrivate?: Json;
   },
 ): Promise<Result<"started" | "lost" | "too_few" | null>> {
   const { data, error } = await client.rpc("start_dealt_room", {
@@ -252,6 +255,8 @@ export async function startDealtRoom(
     p_phase: input.phase,
     ...(input.dealOrigin ? { p_deal_origin: input.dealOrigin } : {}),
     ...(input.selectedCategories !== undefined ? { p_selected_categories: input.selectedCategories } : {}),
+    ...(input.formatState !== undefined ? { p_format_state: input.formatState } : {}),
+    ...(input.formatPrivate !== undefined ? { p_format_private: input.formatPrivate } : {}),
   });
   return { data: (data as "started" | "lost" | "too_few" | null) ?? null, error };
 }

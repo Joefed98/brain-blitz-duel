@@ -2,18 +2,28 @@
 
 ## Status
 
-- **Done:** plan and gallery v1 (1 Dec 2026). PR 1, room formats' rules and stored setting, on
-  `claude/stage9-pr1-room-formats` (draft; switched off by `ROOM_FORMATS_ON`).
-- **Next:** Joe reviews PR 1's shots and the open questions; then PR 2 (the veto flow, with the migration).
-- **Current head:** see `git log -1` on `claude/stage9-pr1-room-formats`.
+- **Done:** plan and gallery v1 (1 Dec 2026). PR 1, room formats' rules and stored setting
+  (`claude/stage9-pr1-room-formats`, #606, ready for review; switched off by `ROOM_FORMATS_ON`). PR 2, the veto flow, as a
+  draft on `claude/stage9-pr2-veto` (built on PR 1's branch; full-suite batch, not to be merged on its own).
+- **Next:** PR 3 (underdog's pick and the Mystery round, reusing PR 2's `FormatWheel`), PR 4 (knockout), PR 5 (draft),
+  then PR 6 (the commentator, on main, client only).
+- **Current head:** see `git log -1` on `claude/stage9-pr2-veto`.
+
+### Joe's answers (4 Dec 2026)
+
+- Agreed as recommended: questions 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 19 and 20.
+- **Question 2, changed:** a tie at the veto cut goes to a spinning wheel holding the tied games; the game it lands on
+  stays in. Seeded from the room, the same for everyone; the Mystery wheel component (`FormatWheel`, built in PR 2).
+- **Question 9:** agreed, but the settings page doesn't spell out the drop schedule. Each knockout round's title says
+  how many go out that round ("2 players knocked out this round", PR 4). PR 1's settings line ("The lowest scores drop
+  out each round until one player is left.") gives no schedule, so it stays.
+- **Question 14 and PR 6, the commentator:** yes, with the gallery's nine lines and questions 14 and 19 as
+  recommended: never during play, on by default under Settings → Sound, following the voice volume. Built after PR 5,
+  on main (client only), leaving out any line whose format isn't on main yet. Placeholder sound slots only, then the
+  voice line list for Joe to record.
+- Tournament questions 15–18 and 21: wait for a separate discussion.
 
 ### PR 1's split, changed from the plan
-
-The plan put the `room_choices` table, the new room phases and the cast / pick / draft server functions in PR 1. A phase
-can't ship without the screen that draws it, so each goes with its own screens: PR 2 (veto, and the migration), PR 3
-(underdog's pick and Mystery round), PR 4 (knockout), PR 5 (draft). PR 1 is room setup only: the rules
-(`src/lib/duel/roomFormats/`), the stored tokens, the settings sheet's Format and Extras and the lobby line, all off.
-No migration, no change to server timing or scoring.
 
 ## What the plan covers
 
