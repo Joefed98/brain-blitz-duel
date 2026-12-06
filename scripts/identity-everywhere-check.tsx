@@ -12,9 +12,9 @@
  *     deletion-pending account as "Hidden player" with nothing of the account.
  *  2. In happy-dom, on the real room screens under the room's card host (Standings, the round leaderboard, the podium,
  *     the chat's mini card): one card fetch for the room however often the screens re-render or move phase, a second
- *     only when someone joins; account rows draw the shared NameplateStrip with the card, guests their colour and
+ *     only when someone joins; account rows draw stage 6's chip (the avatar ringed in the frame's metal), guests their colour and
  *     initial, nobody "Hidden player" inside the room; scores and places sit outside every strip; a tap on a card
- *     row opens the full card (PlayerCard) in the shared sheet; the podium draws the top three as full cards.
+ *     row opens the full card (FullCard) in the shared sheet; the podium draws the top three as mini cards.
  *  3. Statically: the old public Daily board is gone (DailyBoard.tsx deleted; /daily and its results open the Daily top
  *     100; the old call answers only the caller's own row through `ownDailyLine`), and no badge, challenge or Joules
  *     rule reads it; "Your look" is retired from Profile (no look picker there) while a guest still picks a colour in
@@ -300,25 +300,33 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     check(fetches === 1, `one card fetch for the room across five renders and phase moves (${fetches})`);
     const items = $$(el, "ul.rs-list > li");
     check(items.length === N, `a full room of ${N}: every row drawn`);
-    const strips = $$(el, "ul.rs-list > li [data-card-strip]");
-    check(strips.length === 2, `the two accounts draw their card strip (${strips.length})`);
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    const strips = $$(el, "ul.rs-list > li [data-card-size='band'][data-card-kind='card']");
+    check(strips.length === 2, `the two accounts draw their card band (${strips.length})`);
     const host = items[0]!;
-    const hostStrip = host.querySelector("[data-card-strip]");
-    check(hostStrip?.getAttribute("data-card-art") === "card-art.grid" && hostStrip.getAttribute("data-frame") === "frame.gold" && hostStrip.getAttribute("data-name-colour") === "name-colour.gold-leaf", "every cosmetic: card art, frame, name colour on the strip");
-    check(!!host.querySelector("[data-card-tier='volt']") && !!host.querySelector("[data-card-badge='friendly']"), "the tier emblem and badges on the strip");
-    check((host.querySelector("[data-card-name]")?.textContent ?? "") === LONG && host.querySelector("[data-card-name]")?.hasAttribute("data-ellipsis") === true, "a 16-character name, ellipsised when it must be");
-    check(!!items[1]!.querySelector("[data-card-strip]"), "the under-18 is shown with their card inside the room");
+    const hostBand = host.querySelector("[data-card-size='band']");
+    check(hostBand?.getAttribute("data-card-art") === "card-art.grid" && hostBand.getAttribute("data-frame") === "frame.gold" && hostBand.getAttribute("data-tone") === "gold" && hostBand.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf", "every cosmetic on the band: card art, frame (its metal), name colour");
+    check(!!hostBand?.querySelector("[data-card-avatar]") && !!hostBand?.querySelector("[data-card-tier='volt']"), "the avatar and the tier emblem on the band");
+    check((host.querySelector("[data-card-name]")?.textContent ?? "") === LONG && !host.querySelector("[data-card-name]")?.hasAttribute("data-ellipsis") && !(host.querySelector("[data-card-name]")?.textContent ?? "").includes("…"), "a 16-character name, never cut");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    check(!!items[1]!.querySelector("[data-card-size='band'][data-card-kind='card']"), "the under-18 is shown with their card inside the room");
     check(!el.textContent!.includes("Hidden player") && !el.querySelector("[data-hidden-player]"), "nobody is Hidden player inside their own room");
     const guest = items[4]!;
-    check(guest.querySelector("[data-nameplate='plain'] [data-player-badge]")?.textContent === "G" && !guest.querySelector("[data-card-strip]"), "a guest keeps colour and initial");
-    check(items.every((li) => [...li.querySelectorAll(".rs-total, [data-medal], .rs-move")].every((n) => !n.closest(".pcard-strip, .nameplate"))), "scores, places and arrows sit outside every strip");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    check(guest.querySelector("[data-card-kind='guest'] [data-player-badge]")?.textContent === "G" && !guest.querySelector("[data-card-kind='card']"), "a guest keeps colour and initial");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    check(items.every((li) => [...li.querySelectorAll(".rs-total, [data-medal], .rs-move")].every((n) => !n.closest(".jzcard-chip, .jzcard-band"))), "scores, places and arrows sit outside every band and chip");
     check(!el.querySelector("[data-card-sheet]"), "no card open before a tap");
     const open = host.querySelector("[data-open-card]") as HTMLElement | null;
     check(!!open && !guest.querySelector("[data-open-card]"), "an account row opens a card; a guest row opens nothing");
     await act(async () => open?.click());
     await settle();
     const sheet = document.querySelector("[data-card-sheet]");
-    check(!!sheet && !!sheet.querySelector(".pcard:not(.pcard-strip)") && (sheet.textContent ?? "").includes(LONG), "a tap opens the full card (PlayerCard) in the shared sheet");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    check(!!sheet && !!sheet.querySelector("[data-card-size='full']") && (sheet.textContent ?? "").includes(LONG), "a tap opens the full card (FullCard) in the shared sheet");
+    const full = sheet?.querySelector("[data-card-size='full']");
+    check(full?.getAttribute("data-card-art") === "card-art.grid" && full.getAttribute("data-frame") === "frame.gold" && full.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf", "every cosmetic on the full card: card art, frame, name colour");
+    check(!!full?.querySelector("[data-card-tier='volt']") && !!full?.querySelector("[data-card-pin='friendly']"), "the tier emblem and badges on the full card");
     await act(async () => root.unmount());
     el.remove();
     document.querySelectorAll("[data-card-sheet]").forEach((n) => n.remove());
@@ -331,11 +339,14 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
       React.createElement(RoundResultsTable, { roundTitle: ["Round 2", "Gemstone"], rows, looks, mySlot: 3, autoSeconds: 10, finalRound: false, continueState: { kind: "waiting" } as never, times: new Map(), clockMs: 90_000 }),
     );
     check(fetches === 1, "one fetch on the round leaderboard");
-    check($$(el, "ol.rs-list > li [data-card-strip]").length === 2, "the round leaderboard draws the account strips");
-    check($$(el, "ol.rs-list > li").every((li) => [...li.querySelectorAll(".rs-total")].every((n) => !n.closest(".pcard-strip, .nameplate"))), "round scores sit outside every strip");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band: account rows draw their card's art, frame and name colour; rooms of 11+ the chip).
+    check($$(el, "ol.rs-list > li [data-card-size='band'][data-card-kind='card']").length === 2, "the round leaderboard draws the account bands");
+    check($$(el, "ol.rs-list > li").every((li) => [...li.querySelectorAll(".rs-total")].every((n) => !n.closest(".jzcard-chip, .jzcard-band"))), "round scores sit outside every band and chip");
     await act(async () => setSeats!([...seats, { id: "seat-11", player_slot: 11 }]));
     await settle(60);
     check(fetches === 2, `someone joining fetches the room's cards once more (${fetches})`);
+    check($$(el, "ol.rs-list > li [data-card-size='band']").length === 0 && $$(el, "ol.rs-list > li [data-card-size='chip'][data-card-kind='card']").length === 2, "a room of 11 draws the compact chips");
     await act(async () => root.unmount());
     el.remove();
   });
@@ -347,8 +358,9 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     );
     const top = $$(el, "[data-podium-cards] > li");
     check(top.length === 3, "the podium's top three as cards");
-    check(!!top[0]!.querySelector(".pcard:not(.pcard-strip):not(.pcard-mini)") && !!top[1]!.querySelector(".pcard:not(.pcard-strip):not(.pcard-mini)"), "the accounts on the podium are full cards (PlayerCard)");
-    check(!!top[2]!.querySelector("[data-nameplate='plain']") && !top[2]!.querySelector("[data-open-card]"), "a guest on the podium keeps colour and initial, opening nothing");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    check(top[0]!.querySelector("[data-card-size='mini'][data-card-kind='card']")?.getAttribute("data-card-height") === "96" && top[1]!.querySelector("[data-card-size='mini'][data-card-kind='card']")?.getAttribute("data-card-height") === "56", "the accounts on the podium are mini cards (1st at 96 px, 2nd at 56 px)");
+    check(!!top[2]!.querySelector("[data-card-size='mini'][data-card-kind='guest']") && !top[2]!.querySelector("[data-open-card]"), "a guest on the podium keeps colour and initial, opening nothing");
     // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
     check(top.every((li) => !li.querySelector(".jz-score, [data-medal]")), "no score or medal on a podium card");
     await act(async () => root.unmount());
@@ -406,7 +418,8 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     const { el, root } = await mount(() =>
       React.createElement("div", null, React.createElement(RP.RoomMiniCard, { slot: 1, name: LONG, look: looks.get(1), size: 20 }), React.createElement(RP.RoomMiniCard, { slot: 5, name: "Guest5", look: looks.get(5), size: 20 })),
     );
-    check(!!el.querySelector("[data-mini-card][data-card-art='card-art.grid']"), "an account's chat line draws their mini card");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: rooms draw stage 6's chip, disc, mini and full card; names never cut).
+    check(el.querySelector("[data-card-size='disc']")?.getAttribute("data-tone") === "gold" && !!el.querySelector("[data-card-size='disc'] [data-card-avatar]"), "an account's chat line draws their disc, ringed in their frame's metal");
     check(el.querySelectorAll("[data-player-badge]").length === 1, "a guest's chat line keeps colour and initial");
     await act(async () => root.unmount());
     el.remove();

@@ -15,7 +15,7 @@
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { FullCard, MiniPlayerCard, PlayerChip, PlayerDisc, cropFor, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
+import { FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, cropFor, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
 import { CARD_ART_FOCUS } from "../src/design/identity/card/cardArtFocus.data";
 import { FRAME_WINDOWS } from "../src/design/identity/card/frameWindows.data";
 import { FULL_H, FULL_W, FULL_WINDOW_INSET, MINI_H, MINI_W } from "../src/design/identity/card/rules";
@@ -131,10 +131,28 @@ check(Object.values(CARD_ART_FOCUS).filter((f) => f.deep).length <= 8, "at most 
       createElement(MiniPlayerCard, { player: TEST_PLAYERS.valkyrie, height: 112 }),
       createElement(MiniPlayerCard, { player: TEST_PLAYERS.long, height: 40, blank: true }),
       createElement(PlayerChip, { player: TEST_PLAYERS.long, signature: true }),
+      createElement(PlayerBand, { player: TEST_PLAYERS.decorated }),
       createElement(PlayerDisc, { player: TEST_PLAYERS.guest }),
     ),
   );
   check(mutations === 0, `an unchanged card re-rendered makes ${mutations} DOM change(s): keep one dangerouslySetInnerHTML object per markup`);
+}
+
+// Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band; Joe: every player row shows a card-art band).
+{
+  const band = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated }));
+  check(band.includes('data-card-size="band"') && band.includes('data-card-art="card-art.neon-pulse"') && band.includes('data-frame="frame.obsidian"') && band.includes('data-name-colour="name-colour.chrome"'), "the band carries the card art, the frame and the name colour");
+  check(band.includes("data-card-avatar") && band.includes("data-card-frame") && band.includes('data-card-tier="storm"'), "the band draws the avatar, the frame's edge and the tier emblem");
+  check(!band.includes("…") && !band.includes("ellipsis"), "the band never cuts its name");
+  for (const [what, p] of [["guest", TEST_PLAYERS.guest], ["hidden", TEST_PLAYERS.hidden]] as const) {
+    const out = html(createElement(PlayerBand, { player: p }));
+    check(out.includes('data-card-size="chip"') && !out.includes('data-card-size="band"') && !out.includes("data-card-art"), `a ${what} player keeps the plain colour and initial (the chip), no band`);
+  }
+  // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): my own row keeps a clear "you" marker.
+  const mine = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, you: true }));
+  check(mine.includes("data-you-tag") && />You</.test(mine) && !band.includes("data-you-tag"), "my own band carries a \"You\" tag; others don't");
+  const compact = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, compact: true }));
+  check(compact.includes('data-card-size="chip"') && !compact.includes('data-card-size="band"'), "a compact row (rooms of 11+) draws the chip");
 }
 
 if (failures) {

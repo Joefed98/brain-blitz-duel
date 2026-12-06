@@ -8,6 +8,7 @@ import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
 
 import { RoomMiniCard } from "./RoomPlayer";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** The first card appears once the podium totals have counted up (Podium's COUNT_UP_MS). */
 const FIRST_MS = 1300;
@@ -72,7 +73,7 @@ export function PodiumAwards({
                     <span className="shrink-0">
                       <RoomMiniCard slot={award.slot} look={looks.get(award.slot)} name={name} size={art ? 22 : 28} />
                     </span>
-                    <span className="jz-name block min-w-0 truncate text-sm text-foreground">{name}</span>
+                    <FitName text={name} min={12} className="jz-name block min-w-0 flex-1 text-sm text-foreground" />
                   </span>
                 </span>
               </span>
