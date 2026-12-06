@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Slider } from "@/components/ui/slider";
-import { effectsVolume, musicVolume, onSoundSettingsChange, setEffectsVolume, setMusicVolume } from "@/lib/sound";
+import { effectsVolume, musicVolume, onSoundSettingsChange, playCueSlot, setEffectsVolume, setMusicVolume } from "@/lib/sound";
 import { DEFAULT_VOLUME, type SoundChannel } from "@/lib/soundSettings";
 
 const CHANNELS: { channel: SoundChannel; label: string }[] = [
@@ -34,6 +34,9 @@ export function VolumeSliders() {
                 if (value === undefined) return;
                 if (channel === "effects") setEffectsVolume(value / 100);
                 else setMusicVolume(value / 100);
+                // Joe's pick for the sliders (Lane D moments, group 4, N142): a tick at each step, so the level can be judged
+                // (its slot caps the rate; silent while muted or until its file has decoded).
+                playCueSlot("moment.menu.slider");
               }}
               className="min-w-0 flex-1"
             />

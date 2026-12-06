@@ -64,6 +64,7 @@ import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCeleb
 
 const REVEAL_SCORE_DELAY_MS = 350;
 import { fx } from "@/lib/fx";
+import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
 import { RaceLanes } from "@/components/results/RaceLanes";
@@ -988,7 +989,8 @@ function LiveAnswerReveal({
     if (!solutionLock && puzzle.type === "bomb" && bombRevealExploded(puzzle, myAnswer)) {
       playSound("pz_bomb_explode");
     } else if (myCorrect) {
-      fx.onCorrect(undefined, def.theme);
+      // Joe's pick for a solved verdict (Lane D moments, group 4, N168): its own sound in place of the generic `correct` once decoded.
+      correctOr("moment.reveal.solved", () => fx.onCorrect(undefined, def.theme), def.theme);
     } else if (myScore <= 0) {
       fx.onWrong(undefined, def.theme);
     }

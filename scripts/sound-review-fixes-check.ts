@@ -68,7 +68,7 @@ for (const [id, e] of Object.entries(manifest))
 
 /* ---------------------------------------------------------------- 3b. the files */
 
-const ONE_SHOT_MAX_BYTES = 15_000;
+const ONE_SHOT_MAX_BYTES = 18_500; // Changed with Joe's approval, 6 Dec 2026: Joe's N184 pick (1.48 s, 18,494 B) is homerun.inningsEnd.mp3 (Lane D moments, group 4)
 const LOOP_MAX_BYTES = 32_000;
 const recordedSlots = new Set<string>();
 for (const r of NEW_GAME_SOUND_RECORDINGS) {

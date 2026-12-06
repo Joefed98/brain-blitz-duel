@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 53 | 0 | 952 | 1005 |
+| game event | 53 | 0 | 955 | 1008 |
 | music | 6 | 0 | 110 | 116 |
-| success sting | 160 | 0 | 98 | 258 |
+| success sting | 160 | 0 | 99 | 259 |
 | UI tap | 3 | 0 | 61 | 64 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 225 | 1 | 1569 | 1795 |
+| **all** | 225 | 1 | 1573 | 1799 |
 
 ## Silent and placeholder cues
 
@@ -1383,7 +1383,7 @@ Grouped by game or screen.
 | `numline.sweepTick` | ×5, as the glint passes each marker on line 3 [number.md] |  | 1–5 | recorded sound | `tick` (shared) | 260 | game event | `numline.sweepTick` |
 | `numline.stageClear` | a line of five is placed (not the last): the stage lifts and slides away, the stage pip fills [number.md] |  | 1–5 | recorded sound | `numline.stageClear` | 160 | game event | `numline.stageClear` |
 | `numline.skip` | kept for a skip this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `numline.skip` | 528 | UI tap | `numline.skip` |
-| `numline.fail` | kept for a failed stage this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `numline.fail` |
+| `numline.fail` | kept for a failed stage this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `numline.fail` | 90 | game event | `numline.fail` |
 | `numline.edge` | a touch or drag past an end of the line: a short stop shows at that end (the marker clamps there) [number.md] |  | 5–40 (per move) | recorded sound | `numline.edge` | 320 | game event | `numline.edge` |
 | `numline.dragTick` | the marker crosses a tenth of the line (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 30 | game event | `numline.dragTick` |
 | `numline.bullseye` | a bullseye lands at the payoff (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `numline.bullseye` | 250 | game event | `numline.bullseye` |
@@ -1418,7 +1418,7 @@ Grouped by game or screen.
 | `checkout.solve` | the final board checks out [number.md] |  | 0–1 | recorded sound | `checkout.solve` | 1150 | success sting | `checkout.solve` |
 | `checkout.stageClear` | a board checks out (not the last): the stage lifts and slides away, the stage pip fills [number.md] |  | 1–5 | recorded sound | `checkout.stageClear` | 160 | game event | `checkout.stageClear` |
 | `checkout.skip` | kept for a skip this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `checkout.skip` | 528 | UI tap | `checkout.skip` |
-| `checkout.fail` | a dart busts the board (checkoutRev 3): the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `checkout.fail` |
+| `checkout.fail` | a dart busts the board (checkoutRev 3): the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `checkout.fail` | 90 | game event | `checkout.fail` |
 | `checkout.bust` | a dart busts the board (checkoutRev 3): "Bust", the darts drop out [number.md] |  | 5–40 (per move) | recorded sound | `checkout.bust` | 250 | game event | `checkout.bust` |
 | `checkout.undo` | Undo pulls the last dart: a light tug [number.md] |  | 5–40 (per move) | recorded sound | `checkout.undo` | 528 | game event | `checkout.undo` |
 | `checkout.nudge` | a ring is tapped before a wedge is picked: "Pick a wedge first" [number.md] |  | 5–40 (per move) | recorded sound | `checkout.nudge` | 486 | game event | `checkout.nudge` |
@@ -1464,7 +1464,7 @@ Grouped by game or screen.
 | `numpyramid.solve` | the final board is solved [number.md] |  | 0–1 | recorded sound | `numpyramid.solve` | 1100 | success sting | `numpyramid.solve` |
 | `numpyramid.stageClear` | a pyramid is complete and right (not the last): the stage lifts and slides away, the stage pip fills [number.md] |  | 1–5 | recorded sound | `numpyramid.stageClear` | 160 | game event | `numpyramid.stageClear` |
 | `numpyramid.skip` | Skip moves on from a pyramid: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.skip` | 528 | UI tap | `numpyramid.skip` |
-| `numpyramid.fail` | kept for a failed stage this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `arc_wood_knock` (shared) | 90 | game event | `numpyramid.fail` |
+| `numpyramid.fail` | kept for a failed stage this game may get: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.fail` | 90 | game event | `numpyramid.fail` |
 | `numpyramid.pick` | a stone is picked up (a tap on a tray tile or a placed stone) [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.pick` | 120 | game event | `numpyramid.pick` |
 | `numpyramid.swap` | a placed stone is dropped on another placed stone and they swap [number.md] |  | 5–40 (per move) | recorded sound | `place` (shared) | 150 | game event | `numpyramid.swap` |
 | `numpyramid.unplace` | a placed stone goes back to the tray (double tap or drag) [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.unplace` | 140 | game event | `numpyramid.unplace` |
@@ -3049,6 +3049,10 @@ Grouped by game or screen.
 | `moment.push.ask` | N133: the notification permission ask (or the iPhone Home Screen how-to) appears (NotificationAsk; off until notifications are on). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.push.ask` | 740 | game event | `moment.push.ask` |
 | `moment.offline.change` | N134: the connection drops (the offline banner) or comes back, never over a game screen (installOfflinePractice). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.offline.change` | 800 | game event | `moment.offline.change` |
 | `moment.error.screen` | N135: the error screen "That one’s on us" appears (RouteErrorScreen). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.error.screen` | 1000 | game event | `moment.error.screen` |
+| `moment.go.strike` | GO: the 3-2-1 ends and the round starts (goStrike, the room's and a rated match's intro). Plays alone in place of shared.celebrate.zap and shared.celebrate.thunder once its file has decoded; they play as before until then. N137. [moments-group4.md] |  | 5–40 (per move) | recorded sound | `moment.go.strike` | 1200 | game event | `moment.go.strike` |
+| `moment.menu.slider` | The Sound effects or Music slider moves a step (VolumeSliders, the game menu and Settings); a play cap of 70 ms keeps a drag to a ticking. N142. [moments-group4.md] |  | 5–40 (per move) | recorded sound | `moment.menu.slider` | 480 | game event | `moment.menu.slider` |
+| `moment.word.valid` | A Word game's word check answers yes (FeedbackStage; games whose checks are silent, such as Lookout and Roundabout, stay so): the pick plays and the burst shows, in place of the generic correct. N144. [moments-group4.md] |  | 5–40 (per move) | recorded sound | `moment.word.valid` | 600 | game event | `moment.word.valid` |
+| `moment.reveal.solved` | The answer reveal opens on a solved round (AnswerReveal, once a round): in place of the generic correct; a zero keeps wrong and a partial credit stays silent. N168. [moments-group4.md] |  | 0–1 | recorded sound | `moment.reveal.solved` | 800 | success sting | `moment.reveal.solved` |
 
 ### rated
 
@@ -3124,7 +3128,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
-| `arc_wood_knock` | effects | `numline.fail`, `checkout.fail`, `numpyramid.fail`, `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
+| `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `pinball.bankReset`, `tilt.gate` | 100 |
@@ -3469,18 +3473,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `stroop.flawless` | effects | `stroop.flawless` | 409 |
 | `*.final-second` | effects | `*.final-second` | 486 |
 | `*.final` | effects | `*.final` | 486 |
-| `codeword.finish` | effects | `codeword.finish` | 1000 |
+| `codeword.finish` | effects | `codeword.finish` | 423 |
 | `wordhunt.finish` | effects | `wordhunt.finish` | 1000 |
 | `tilegrid.finish` | effects | `tilegrid.finish` | 1000 |
 | `wordfall.finish` | effects | `wordfall.finish` | 1000 |
 | `wordsearch.finish` | effects | `wordsearch.finish` | 1000 |
-| `wordsmith.finish` | effects | `wordsmith.finish` | 1080 |
-| `letterwheel.finish` | effects | `letterwheel.finish` | 1080 |
+| `wordsmith.finish` | effects | `wordsmith.finish` | 1000 |
+| `letterwheel.finish` | effects | `letterwheel.finish` | 1000 |
 | `wordslide.finish` | effects | `wordslide.finish` | 961 |
-| `strikeout.finish` | effects | `strikeout.finish` | 1000 |
+| `strikeout.finish` | effects | `strikeout.finish` | 423 |
 | `swapword.finish` | effects | `swapword.finish` | 1000 |
 | `numline.place` | effects | `numline.place` | 120 |
-| `numline.solve` | effects | `numline.solve` | 1000 |
+| `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |
 | `numline.edge` | effects | `numline.edge` | 108 |
 | `measure.select` | effects | `measure.select` | 138 |
@@ -3488,15 +3492,15 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `measure.fill` | effects | `measure.fill` | 486 |
 | `measure.empty` | effects | `measure.empty` | 300 |
 | `measure.reject` | effects | `measure.reject` | 213 |
-| `measure.reset` | effects | `measure.reset` | 375 |
-| `measure.solve` | effects | `measure.solve` | 1080 |
+| `measure.reset` | effects | `measure.reset` | 480 |
+| `measure.solve` | effects | `measure.solve` | 992 |
 | `checkout.aim` | effects | `checkout.aim` | 108 |
 | `checkout.thud` | effects | `checkout.thud` | 606 |
 | `checkout.tick` | effects | `checkout.tick` | 88 |
 | `checkout.stage` | effects | `checkout.stage` | 486 |
-| `checkout.solve` | effects | `checkout.solve` | 1000 |
+| `checkout.solve` | effects | `checkout.solve` | 992 |
 | `checkout.bust` | effects | `checkout.bust` | 402 |
-| `checkout.undo` | effects | `checkout.undo` | 528 |
+| `checkout.undo` | effects | `checkout.undo` | 323 |
 | `checkout.nudge` | effects | `checkout.nudge` | 138 |
 | `checkout.switch` | effects | `checkout.switch` | 78 |
 | `checkout.bigFinish` | effects | `checkout.bigFinish` | 875 |
@@ -3504,7 +3508,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `balance.drop` | effects | `balance.drop` | 300 |
 | `balance.lift` | effects | `balance.lift` | 220 |
 | `balance.level` | effects | `balance.level` | 806 |
-| `balance.solve` | effects | `balance.solve` | 1080 |
+| `balance.solve` | effects | `balance.solve` | 992 |
 | `checkout.wrong` | effects | `checkout.wrong` | 288 |
 | `measure.target` | effects | `measure.target` | 200 |
 | `measure.near` | effects | `measure.near` | 250 |
@@ -3514,35 +3518,35 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `balance.pickup` | effects | `balance.pickup` | 168 |
 | `balance.nudge` | effects | `balance.nudge` | 288 |
 | `balance.stageClear` | effects | `balance.stageClear` | 475 |
-| `balance.skip` | effects | `balance.skip` | 528 |
-| `balance.fail` | effects | `balance.fail` | 288 |
+| `balance.skip` | effects | `balance.skip` | 600 |
+| `balance.fail` | effects | `balance.fail` | 800 |
 | `equation.stageClear` | effects | `equation.stageClear` | 388 |
-| `equation.skip` | effects | `equation.skip` | 288 |
-| `equation.fail` | effects | `equation.fail` | 288 |
+| `equation.skip` | effects | `equation.skip` | 600 |
+| `equation.fail` | effects | `equation.fail` | 800 |
 | `numpyramid.stageClear` | effects | `numpyramid.stageClear` | 388 |
-| `numpyramid.skip` | effects | `numpyramid.skip` | 438 |
-| `numpyramid.fail` | effects | `numpyramid.fail` | 90 |
+| `numpyramid.skip` | effects | `numpyramid.skip` | 600 |
+| `numpyramid.fail` | effects | `numpyramid.fail` | 800 |
 | `measure.stageClear` | effects | `measure.stageClear` | 338 |
-| `measure.skip` | effects | `measure.skip` | 528 |
-| `measure.fail` | effects | `measure.fail` | 188 |
+| `measure.skip` | effects | `measure.skip` | 600 |
+| `measure.fail` | effects | `measure.fail` | 800 |
 | `checkout.stageClear` | effects | `checkout.stageClear` | 388 |
-| `checkout.skip` | effects | `checkout.skip` | 528 |
-| `checkout.fail` | effects | `checkout.fail` | 90 |
+| `checkout.skip` | effects | `checkout.skip` | 600 |
+| `checkout.fail` | effects | `checkout.fail` | 800 |
 | `numline.stageClear` | effects | `numline.stageClear` | 475 |
-| `numline.skip` | effects | `numline.skip` | 528 |
-| `numline.fail` | effects | `numline.fail` | 90 |
+| `numline.skip` | effects | `numline.skip` | 600 |
+| `numline.fail` | effects | `numline.fail` | 800 |
 | `target.select` | effects | `target.select` | 528 |
 | `target.combine` | effects | `target.combine` | 184 |
 | `target.solve` | effects | `target.solve` | 600 |
 | `target.operator` | effects | `target.operator` | 486 |
-| `target.undo` | effects | `target.undo` | 528 |
-| `target.reset` | effects | `target.reset` | 528 |
+| `target.undo` | effects | `target.undo` | 323 |
+| `target.reset` | effects | `target.reset` | 323 |
 | `target.lock` | effects | `target.lock` | 486 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
-| `numpyramid.solve` | effects | `numpyramid.solve` | 1000 |
+| `numpyramid.solve` | effects | `numpyramid.solve` | 992 |
 | `equation.drop` | effects | `equation.drop` | 120 |
 | `equation.correct` | effects | `equation.correct` | 486 |
-| `equation.solve` | effects | `equation.solve` | 1000 |
+| `equation.solve` | effects | `equation.solve` | 992 |
 | `equation.tryCracked` | effects | `equation.tryCracked` | 138 |
 | `equation.chooseGap` | effects | `equation.chooseGap` | 71 |
 | `equation.clearGap` | effects | `equation.clearGap` | 108 |
@@ -3555,7 +3559,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tendrop.apply` | effects | `tendrop.apply` | 58 |
 | `tendrop.clear` | effects | `tendrop.clear` | 486 |
 | `tendrop.reset` | effects | `tendrop.reset` | 486 |
-| `tendrop.solve` | effects | `tendrop.solve` | 1000 |
+| `tendrop.solve` | effects | `tendrop.solve` | 992 |
 | `trail.step` | effects | `trail.step` | 300 |
 | `trail.solve` | effects | `trail.solve` | 1068 |
 | `numhunt.discsPop` | effects | `numhunt.discsPop` | 1000 |
@@ -3565,7 +3569,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `chain.breakTone` | effects | `chain.breakTone` | 486 |
 | `chain.finishShine` | effects | `chain.finishShine` | 1000 |
 | `reaction.goldPulse` | effects | `reaction.goldPulse` | 1000 |
-| `clayshoot.finalBurst` | effects | `clayshoot.finalBurst` | 1080 |
+| `clayshoot.finalBurst` | effects | `clayshoot.finalBurst` | 1198 |
 | `clayshoot.goldShatter` | effects | `clayshoot.goldShatter` | 433 |
 | `clayshoot.birdStartle` | effects | `clayshoot.birdStartle` | 606 |
 | `spotdiff.allFound` | effects | `spotdiff.allFound` | 1000 |
@@ -3580,7 +3584,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pairmatch.cardWave` | effects | `pairmatch.cardWave` | 988 |
 | `stroop.gatesFlash` | effects | `stroop.gatesFlash` | 1000 |
 | `countup.countersTick` | effects | `countup.countersTick` | 1000 |
-| `countup.countersLock` | effects | `countup.countersLock` | 486 |
+| `countup.countersLock` | effects | `countup.countersLock` | 1000 |
 | `countup.trayIn` | effects | `countup.trayIn` | 486 |
 | `flow.draw` | effects | `flow.draw` | 140 |
 | `flow.cut` | effects | `flow.cut` | 180 |
@@ -3618,7 +3622,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `push.home` | effects | `push.home` | 486 |
 | `push.solve` | effects | `push.solve` | 1218 |
 | `push.goldOff` | effects | `push.goldOff` | 388 |
-| `push.stuck` | effects | `push.stuck` | 480 |
+| `push.stuck` | effects | `push.stuck` | 800 |
 | `tiles.solve` | effects | `tiles.solve` | 1000 |
 | `laser.place` | effects | `laser.place` | 120 |
 | `laser.turn` | effects | `laser.turn` | 130 |
@@ -3649,7 +3653,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `blockparty.pickup` | effects | `blockparty.pickup` | 168 |
 | `blockparty.illegal` | effects | `blockparty.illegal` | 338 |
 | `blockparty.undo` | effects | `blockparty.undo` | 168 |
-| `blockparty.reset` | effects | `blockparty.reset` | 528 |
+| `blockparty.reset` | effects | `blockparty.reset` | 323 |
 | `gravity.tilt` | effects | `gravity.tilt` | 2561 |
 | `gravity.stop` | effects | `gravity.stop` | 88 |
 | `gravity.combo` | effects | `gravity.combo` | 409 |
@@ -3691,7 +3695,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordslide.unlock` | effects | `wordslide.unlock` | 120 |
 | `wordslide.swap` | effects | `wordslide.swap` | 180 |
 | `wordslide.nudge` | effects | `wordslide.nudge` | 160 |
-| `wordslide.resetArm` | effects | `wordslide.resetArm` | 166 |
+| `wordslide.resetArm` | effects | `wordslide.resetArm` | 480 |
 | `wordhunt.trace1` | effects | `wordhunt.trace1` | 270 |
 | `wordhunt.trace2` | effects | `wordhunt.trace2` | 241 |
 | `wordhunt.trace3` | effects | `wordhunt.trace3` | 214 |
@@ -3742,7 +3746,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swapword.combo` | effects | `swapword.combo` | 400 |
 | `swapword.locked` | effects | `swapword.locked` | 120 |
 | `swapword.low` | effects | `swapword.low` | 350 |
-| `swapword.out` | effects | `swapword.out` | 450 |
+| `swapword.out` | effects | `swapword.out` | 800 |
 | `swapword.scale` | effects | `swapword.scale` | 1169 |
 | `shared.wordDrop` | effects | `shared.wordDrop` | 58 |
 | `shared.wordLongest` | effects | `shared.wordLongest` | 338 |
@@ -3772,10 +3776,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `sudoku.clash` | effects | `sudoku.clash` | 200 |
 | `sudoku.pencil` | effects | `sudoku.pencil` | 100 |
 | `sudoku.check` | effects | `sudoku.check` | 200 |
-| `tubes.uncover` | effects | `tubes.uncover` | 300 |
+| `tubes.uncover` | effects | `tubes.uncover` | 480 |
 | `nonogram.autoCross` | effects | `nonogram.autoCross` | 140 |
-| `tubes.undo` | effects | `tubes.undo` | 200 |
-| `tubes.outOfPours` | effects | `tubes.outOfPours` | 600 |
+| `tubes.undo` | effects | `tubes.undo` | 480 |
+| `tubes.outOfPours` | effects | `tubes.outOfPours` | 800 |
 | `safe.wrongTry` | effects | `safe.wrongTry` | 400 |
 | `nonogram.paint` | effects | `nonogram.paint` | 120 |
 | `sudoku.line` | effects | `sudoku.line` | 480 |
@@ -3801,14 +3805,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `trail.undo` | effects | `trail.undo` | 213 |
 | `trail.reset` | effects | `trail.reset` | 388 |
 | `fences.numberMet` | effects | `fences.numberMet` | 188 |
-| `fences.over` | effects | `fences.over` | 522 |
+| `fences.over` | effects | `fences.over` | 800 |
 | `fences.loopWrong` | effects | `fences.loopWrong` | 388 |
 | `fences.undo` | effects | `fences.undo` | 108 |
 | `fences.reset` | effects | `fences.reset` | 388 |
 | `fillomino.stroke` | effects | `fillomino.stroke` | 68 |
 | `fillomino.over` | effects | `fillomino.over` | 138 |
 | `fillomino.erase` | effects | `fillomino.erase` | 522 |
-| `fillomino.undo` | effects | `fillomino.undo` | 522 |
+| `fillomino.undo` | effects | `fillomino.undo` | 323 |
 | `fillomino.reset` | effects | `fillomino.reset` | 388 |
 | `fillomino.pick` | effects | `fillomino.pick` | 68 |
 | `bridges.double` | effects | `bridges.double` | 434 |
@@ -3824,7 +3828,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bridges.solve` | effects | `bridges.solve` | 988 |
 | `kakuro.place` | effects | `kakuro.place` | 98 |
 | `kakuro.run` | effects | `kakuro.run` | 338 |
-| `kakuro.solve` | effects | `kakuro.solve` | 1000 |
+| `kakuro.solve` | effects | `kakuro.solve` | 992 |
 | `kakuro.select` | effects | `kakuro.select` | 48 |
 | `kakuro.pencil` | effects | `kakuro.pencil` | 58 |
 | `kakuro.clear` | effects | `kakuro.clear` | 188 |
@@ -4047,7 +4051,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `hover.newZone` | effects | `hover.newZone` | 480 |
 | `hover.twoGap` | effects | `hover.twoGap` | 300 |
 | `hover.slippedThrough` | effects | `hover.slippedThrough` | 350 |
-| `hover.allBarriers` | effects | `hover.allBarriers` | 840 |
+| `hover.allBarriers` | effects | `hover.allBarriers` | 1480 |
 | `breaker.brickBreak` | effects | `breaker.brickBreak` | 528 |
 | `breaker.bricksStreak` | effects | `breaker.bricksStreak` | 450 |
 | `breaker.movingTarget` | effects | `breaker.movingTarget` | 250 |
@@ -4070,10 +4074,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `beat.fullCombo` | effects | `beat.fullCombo` | 1188 |
 | `snake.starsStreak` | effects | `snake.starsStreak` | 528 |
 | `snake.showerDodged` | effects | `snake.showerDodged` | 528 |
-| `snake.allEaten` | effects | `snake.allEaten` | 840 |
+| `snake.allEaten` | effects | `snake.allEaten` | 1480 |
 | `burst.waveCleared` | effects | `burst.waveCleared` | 686 |
 | `burst.lastLifeWave` | effects | `burst.lastLifeWave` | 686 |
-| `burst.flawlessFinish` | effects | `burst.flawlessFinish` | 840 |
+| `burst.flawlessFinish` | effects | `burst.flawlessFinish` | 1480 |
 | `burst.iconDrop` | effects | `burst.iconDrop` | 528 |
 | `burst.shieldBreak` | effects | `burst.shieldBreak` | 528 |
 | `burst.thaw` | effects | `burst.thaw` | 528 |
@@ -4082,7 +4086,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wavefront.waveCleared` | effects | `wavefront.waveCleared` | 720 |
 | `wavefront.diverDown` | effects | `wavefront.diverDown` | 350 |
 | `wavefront.bossStreak` | effects | `wavefront.bossStreak` | 528 |
-| `wavefront.bossDown` | effects | `wavefront.bossDown` | 840 |
+| `wavefront.bossDown` | effects | `wavefront.bossDown` | 1480 |
 | `wavefront.saucerEnter` | effects | `wavefront.saucerEnter` | 648 |
 | `wavefront.laserDrop` | effects | `wavefront.laserDrop` | 528 |
 | `wavefront.armourHit` | effects | `wavefront.armourHit` | 120 |
@@ -4130,7 +4134,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `inkbridge.cloudBounce` | effects | `inkbridge.cloudBounce` | 528 |
 | `inkbridge.silverCoin` | effects | `inkbridge.silverCoin` | 528 |
 | `inkbridge.shamrock` | effects | `inkbridge.shamrock` | 600 |
-| `inkbridge.allLevels` | effects | `inkbridge.allLevels` | 840 |
+| `inkbridge.allLevels` | effects | `inkbridge.allLevels` | 1449 |
 | `inkbridge.release` | effects | `inkbridge.release` | 528 |
 | `inkbridge.fail` | effects | `inkbridge.fail` | 528 |
 | `inkbridge.inkOut` | effects | `inkbridge.inkOut` | 528 |
@@ -4149,15 +4153,15 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bullseye.dartThrow` | effects | `bullseye.dartThrow` | 528 |
 | `bubble.bigPop` | effects | `bubble.bigPop` | 648 |
 | `bubble.bigDrop` | effects | `bubble.bigDrop` | 528 |
-| `bubble.reefCleared` | effects | `bubble.reefCleared` | 840 |
+| `bubble.reefCleared` | effects | `bubble.reefCleared` | 1449 |
 | `bubble.descend` | effects | `bubble.descend` | 528 |
 | `bubble.stick` | effects | `bubble.stick` | 528 |
 | `snip.allApples` | effects | `snip.allApples` | 840 |
-| `tilt.allMazes` | effects | `tilt.allMazes` | 840 |
+| `tilt.allMazes` | effects | `tilt.allMazes` | 1449 |
 | `tilt.pitFall` | effects | `tilt.pitFall` | 300 |
 | `tilt.chaserFall` | effects | `tilt.chaserFall` | 528 |
 | `balltrack.homeStreak` | effects | `balltrack.homeStreak` | 479 |
-| `balltrack.allHome` | effects | `balltrack.allHome` | 840 |
+| `balltrack.allHome` | effects | `balltrack.allHome` | 1449 |
 | `balltrack.turnedHome` | effects | `balltrack.turnedHome` | 528 |
 | `balltrack.switchedHome` | effects | `balltrack.switchedHome` | 528 |
 | `balltrack.release` | effects | `balltrack.release` | 528 |
@@ -4329,7 +4333,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `homerun.runScores` | effects | `homerun.runScores` | 800 |
 | `homerun.perfect` | effects | `homerun.perfect` | 400 |
 | `homerun.aimThunk` | effects | `homerun.aimThunk` | 250 |
-| `homerun.inningsEnd` | effects | `homerun.inningsEnd` | 1174 |
+| `homerun.inningsEnd` | effects | `homerun.inningsEnd` | 1480 |
 | `freekick.bendWhistle` | effects | `freekick.bendWhistle` | 1447 |
 | `freekick.powerTone` | effects | `freekick.powerTone` | 1815 |
 | `freekick.goldTick` | effects | `freekick.goldTick` | 180 |
@@ -4358,7 +4362,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pokersquares.shuffle` | effects | `pokersquares.shuffle` | 1093 |
 | `pokersquares.final` | effects | `pokersquares.final` | 983 |
 | `fivehands.shuffle` | effects | `fivehands.shuffle` | 1093 |
-| `fivehands.final` | effects | `fivehands.final` | 983 |
+| `fivehands.final` | effects | `fivehands.final` | 1479 |
 | `music_minigolf` | music | `music.minigolf` | loop |
 | `music_pool` | music | `music.pool` | loop |
 | `music_curling` | music | `music.curling` | loop |
@@ -4387,23 +4391,23 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pyramid.reset` | effects | `pyramid.reset` | 475 |
 | `tripeaks.flip` | effects | `tripeaks.flip` | 288 |
 | `cards.confirm` | effects | `cards.confirm` | 238 |
-| `cards.hint` | effects | `cards.hint` | 468 |
-| `cards.hintIdle` | effects | `cards.hintIdle` | 288 |
-| `cards.deadEnd` | effects | `cards.deadEnd` | 588 |
+| `cards.hint` | effects | `cards.hint` | 800 |
+| `cards.hintIdle` | effects | `cards.hintIdle` | 800 |
+| `cards.deadEnd` | effects | `cards.deadEnd` | 996 |
 | `freecell.wobble` | effects | `freecell.wobble` | 288 |
 | `freecell.combo` | effects | `freecell.combo` | 338 |
-| `freecell.bounce` | effects | `freecell.bounce` | 868 |
+| `freecell.bounce` | effects | `freecell.bounce` | 1479 |
 | `mahjong.pairFly` | effects | `mahjong.pairFly` | 227 |
 | `mahjong.wrongPair` | effects | `mahjong.wrongPair` | 238 |
 | `mahjong.blockers` | effects | `mahjong.blockers` | 138 |
 | `mahjong.spin` | effects | `mahjong.spin` | 795 |
 | `mahjong.nearEnd` | effects | `mahjong.nearEnd` | 588 |
-| `mahjong.shower` | effects | `mahjong.shower` | 1188 |
+| `mahjong.shower` | effects | `mahjong.shower` | 1479 |
 | `tripeaks.ladderBreak` | effects | `tripeaks.ladderBreak` | 388 |
 | `tripeaks.peakFly` | effects | `tripeaks.peakFly` | 588 |
 | `tripeaks.nudge` | effects | `tripeaks.nudge` | 238 |
-| `tripeaks.stuck` | effects | `tripeaks.stuck` | 1188 |
-| `tripeaks.peaksLight` | effects | `tripeaks.peaksLight` | 488 |
+| `tripeaks.stuck` | effects | `tripeaks.stuck` | 996 |
+| `tripeaks.peaksLight` | effects | `tripeaks.peaksLight` | 1479 |
 | `fivehands.flip` | effects | `fivehands.flip` | 188 |
 | `fivehands.stamp` | effects | `fivehands.stamp` | 288 |
 | `fivehands.bigStamp` | effects | `fivehands.bigStamp` | 588 |
@@ -4413,7 +4417,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pyramid.kingFlourish` | effects | `pyramid.kingFlourish` | 669 |
 | `pyramid.wrongPair` | effects | `pyramid.wrongPair` | 238 |
 | `pyramid.uncover` | effects | `pyramid.uncover` | 288 |
-| `pyramid.outline` | effects | `pyramid.outline` | 1188 |
+| `pyramid.outline` | effects | `pyramid.outline` | 1479 |
 | `golfsol.play` | effects | `golfsol.play` | 329 |
 | `golfsol.deal` | effects | `golfsol.deal` | 220 |
 | `golfsol.run` | effects | `golfsol.run` | 998 |
@@ -4472,7 +4476,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reaction.hit` | effects | `reaction.hit` | 78 |
 | `reaction.combo` | effects | `reaction.combo` | 363 |
 | `reaction.wrong` | effects | `reaction.wrong` | 198 |
-| `reaction.done` | effects | `reaction.done` | 588 |
+| `reaction.done` | effects | `reaction.done` | 1000 |
 | `reaction.bar` | effects | `reaction.bar` | 70 |
 | `numhunt.note-low` | effects | `numhunt.note-low` | 288 |
 | `numhunt.note-mid` | effects | `numhunt.note-mid` | 288 |
@@ -4598,3 +4602,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.push.ask` | effects | `moment.push.ask` | 735 |
 | `moment.offline.change` | effects | `moment.offline.change` | 800 |
 | `moment.error.screen` | effects | `moment.error.screen` | 1000 |
+| `moment.go.strike` | effects | `moment.go.strike` | 1200 |
+| `moment.menu.slider` | effects | `moment.menu.slider` | 480 |
+| `moment.word.valid` | effects | `moment.word.valid` | 600 |
+| `moment.reveal.solved` | effects | `moment.reveal.solved` | 800 |
