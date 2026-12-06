@@ -23,11 +23,13 @@ export function fitName(el: HTMLElement): void {
   el.removeAttribute("data-fit-wrap");
   el.removeAttribute("data-wrap-ok");
   const base = parseFloat(getComputedStyle(el).fontSize) || 16;
-  const room = el.getBoundingClientRect().width - 1;
+  // The names sit in boxes as wide as their text when there's room (flex items), so "fits" is the text no wider than
+  // its box, with half a pixel for rounding; a clipped name's text is wider than its box.
+  const room = el.getBoundingClientRect().width;
   if (room <= 0) return;
-  const fits = () => textWidth(el) <= el.getBoundingClientRect().width - 1;
+  const fits = () => textWidth(el) <= el.getBoundingClientRect().width + 0.5;
   if (fits()) return;
-  let size = Math.floor(((base * room) / textWidth(el)) * 4) / 4;
+  let size = Math.floor(((base * (room - 0.5)) / textWidth(el)) * 4) / 4;
   if (size >= FIT_MIN_PX) {
     el.style.fontSize = `${size}px`;
     while (!fits() && size > FIT_MIN_PX) {
