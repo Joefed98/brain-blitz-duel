@@ -43,7 +43,6 @@ import {
 } from "@/lib/duel/catalogue";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
-import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { setFinalRound } from "@/lib/feel/finalRound";
@@ -450,8 +449,7 @@ export function AsyncRun({
     step.kind === "puzzle"
       ? roundMusicRemaining(msRemaining, runMs, clockStart, server, arcadeMsRemaining)
       : null;
-  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
-  // The Daily has no crowd of its own, so its final round brings one (a room's is mounted by the room route).
+  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed, for the whole round.
   // One value (lane B's signal, components/moments/lastRoundSignal.ts): the run's last round, from its intro to its reveal.
   const finalNow =
     roundCount > 0 && isFinalRound(stepRound, roundCount) && (step.kind === "intro" || step.kind === "starting" || step.kind === "puzzle" || step.kind === "reveal");
@@ -465,7 +463,6 @@ export function AsyncRun({
     return () => setFinalRound(null);
   }, [finalNow, step.kind, puzzle?.type]);
   useFinalRoundSound(finalNow);
-  useCrowdBed({ on: finalNow, big: finalNow, live: step.kind === "puzzle" });
   useRoundMusic(
     {
       key:
