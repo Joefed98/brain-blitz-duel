@@ -49,6 +49,8 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { DailyBoardScreen, RatingBoardsScreen } from "@/components/leaderboards/LeaderboardScreens";
 import { ukDayKey } from "@/lib/duel/daily";
 import type { HarnessBoards } from "./leaderboards-fixture";
+import type { HarnessHills } from "./hills-fixture";
+import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
@@ -446,6 +448,20 @@ async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
   if (!b) return { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
   return { ok: true, page: { ...b.daily, day: data.day ?? b.daily.day } };
 }
+/**
+ * King of the Hill (Stage 7 PR 6): a game's hill and the week's kings from window.__harnessHills
+ * (scripts/hills-fixture.ts); absent, an empty hill and no kings.
+ */
+const hills = () => (window as unknown as { __harnessHills?: HarnessHills }).__harnessHills;
+async function hillBoardFn({ data }: { data: { game: string } }) {
+  const page = hills()?.boards[data.game];
+  const week = ukWeekKey(Date.now());
+  // The week from the page's own clock (theme-check fixes it), so "ends in" reads the same on any day.
+  return { ok: true, page: { ...(page ?? { game: data.game, rule: hillRule(data.game), top: [], me: null, total: 0 }), week, closesAt: hillWeekWindow(week).closesAt } };
+}
+async function hillKingsFn() {
+  return { ok: true, week: ukWeekKey(Date.now()), kings: hills()?.kings ?? [] };
+}
 async function boardVisibilityFn() {
   const b = boards();
   return b ? { ok: true, visibility: b.visibility } : { ok: false, reason: "account", message: "" };
@@ -540,6 +556,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   dailyAroundBoardFn,
   dailyTopBoardFn,
   boardVisibilityFn,
+  hillBoardFn,
+  hillKingsFn,
   checkUsernameFn,
   getIntroDemoFn,
   roundReplayFn,

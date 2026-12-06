@@ -574,6 +574,11 @@ export const SHARDS: Record<string, string[]> = {
     // (~2 s, happy-dom) the screen.
     "leaderboards-daily-around-check.ts",
     "leaderboards-daily-around-ui-check.tsx",
+    // hills-check (Stage 7 PR 6, 4 Dec 2026, ~10 s): King of the Hill's shared weekly deal, runs counted from the stored
+    // play only (accounts, first try or best run), the order, the crown, a forged hill mark refused, privacy and the
+    // purge on a local PostgreSQL through the server-function harness; hills-ui-check (~2 s, happy-dom) the screens.
+    "hills-check.ts",
+    "hills-ui-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

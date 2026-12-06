@@ -71,7 +71,7 @@ type StoredRow = BoardRow & { pid?: string | null };
  * 100 ids a call, so a Daily top 100 with ties and the pinned row takes two), then every row's id removed: the phone
  * never gets another player's id. A failed read leaves the rows without cards (colour and initial).
  */
-async function attachCards(client: Db, rows: readonly StoredRow[]): Promise<BoardRow[]> {
+export async function attachCards(client: Db, rows: readonly StoredRow[]): Promise<BoardRow[]> {
   const ids = [...new Set(rows.map((r) => r.pid).filter((id): id is string => typeof id === "string"))];
   // The shared nameplates (docs/nameplate.md): the Friends follow-up's batched publicCardsFor and C2's cardBadgesFor,
   // in this board's own call. A failed read leaves the rows with colour and initial.
