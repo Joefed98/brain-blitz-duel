@@ -3,7 +3,7 @@
  * game page). Tokens only. The art edge to edge at the top (300 px on a phone, 232 px on a short one), Back and "?"
  * over it, the motif, family and seconds and the name over the fade; under the art a light wash of the game's family
  * colour (`--gm-wash`, its motif colour, set on the page); the poster itself a dark photograph in either theme (tokens.css
- * gives `[data-skin-off]`, a game's own art, the dark tokens in the light theme); Best and Stars, the four pips, the level line, two small
+ * gives `[data-skin-off]`, a game's own art, the dark tokens in the light theme); Best and Stars, the four pips, the level line (its words, no picture), two small
  * buttons; one gold Play pinned at the bottom of the screen.
  */
 .gm-poster-page {
@@ -248,15 +248,11 @@
   outline-offset: 2px;
 }
 
-/* The level's line: its small picture, its mark and what it changes. */
+/* The level's line: its mark and what it changes (no picture: the poster carries the art; Joe, 6 Dec 2026). */
 .gm-poster-level {
   display: flex;
   align-items: center;
   gap: var(--jz-space-12);
-}
-.gm-poster-level-picture {
-  width: 96px;
-  flex: none;
 }
 .gm-poster-level-text {
   display: flex;

@@ -51,12 +51,12 @@ export default (): ThemeScreen[] => {
   const page = (type: string) => ({ page: type });
   const base = { mode: "practice", plain: true, waitMs: 900 } as const;
   return [
-    { ...base, name: "games s10: poster, Box Six", search: page("sudoku"), globals: data, sizes: NAV_SIZES },
-    { ...base, name: "games s10 light: poster, Box Six", search: page("sudoku"), globals: { ...data, ...light }, sizes: ALL_SIZES },
-    { ...base, name: "games s10: poster, Box Six on Hard, scrolled to the pips", search: page("sudoku"), globals: data, sizes: ALL_SIZES, go: chooseHard },
-    { ...base, name: "games s10: poster, Spacewalk", search: page("cross"), globals: data, sizes: ALL_SIZES },
-    { ...base, name: "games s10: poster, the longest name", search: page("chain"), globals: data, sizes: ALL_SIZES },
-    { ...base, name: "games s10 light: poster, the longest name", search: page("chain"), globals: { ...data, ...light }, sizes: ALL_SIZES },
-    { ...base, name: "games s10: poster, nothing played yet", search: page("matchup"), globals: { __harnessProfile: { progress: { games: {}, stars: 0, gems: [], noteSeen: true, freshStartAt: null } }, __harnessNavAccount: ACCOUNT }, sizes: ALL_SIZES },
+    { ...base, name: "game poster: Box Six", search: page("sudoku"), globals: data, sizes: NAV_SIZES },
+    { ...base, name: "game poster light: Box Six", search: page("sudoku"), globals: { ...data, ...light }, sizes: ALL_SIZES },
+    { ...base, name: "game poster: Box Six on Hard, scrolled to the pips", search: page("sudoku"), globals: data, sizes: ALL_SIZES, go: chooseHard },
+    { ...base, name: "game poster: Spacewalk", search: page("cross"), globals: data, sizes: ALL_SIZES },
+    { ...base, name: "game poster: the longest name", search: page("chain"), globals: data, sizes: ALL_SIZES },
+    { ...base, name: "game poster light: the longest name", search: page("chain"), globals: { ...data, ...light }, sizes: ALL_SIZES },
+    { ...base, name: "game poster: nothing played yet", search: page("matchup"), globals: { __harnessProfile: { progress: { games: {}, stars: 0, gems: [], noteSeen: true, freshStartAt: null } }, __harnessNavAccount: ACCOUNT }, sizes: ALL_SIZES },
   ] as ThemeScreen[];
 };

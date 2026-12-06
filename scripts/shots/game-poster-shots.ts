@@ -1,9 +1,9 @@
 /**
- * Review frames for stage 10 PR 10.9 (5 Dec 2026): a game's page as a poster, as scripts/screens/games-s10.ts draws it
+ * Review frames for stage 10 PR 10.9 (5 Dec 2026): a game's page as a poster, as scripts/screens/game-poster.ts draws it
  * (Box Six as the screen opens and as the whole page, Box Six on Hard scrolled to the pips, Spacewalk, the longest name,
  * a game with nothing played yet), at each phone size, dark and light.
  *
- *   bun scripts/shots/games-s10-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2] [--only=1,3]
+ *   bun scripts/shots/game-poster-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2] [--only=1,3]
  *
  * Writes <out>/<n>-<state>-<theme>-<size>.png. Prints, for each frame, any text cut short and any "…".
  */
@@ -14,11 +14,11 @@ import { chromium } from "playwright";
 
 import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, type ThemeScreen, type ThemeViewport } from "../theme-screens";
-import gamesS10 from "../screens/games-s10";
+import gamePoster from "../screens/game-poster";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const out = opt("out") ?? ".shots/games-s10";
+const out = opt("out") ?? ".shots/game-poster";
 const dpr = Number(opt("dpr") ?? 2);
 const only = opt("only");
 const sizes: ThemeViewport[] = (opt("sizes") ?? "390x844,375x667").split(",").map((s) => {
@@ -26,7 +26,7 @@ const sizes: ThemeViewport[] = (opt("sizes") ?? "390x844,375x667").split(",").ma
   return { name: s, w: Number(m[1]), h: Number(m[2]), scale: dpr };
 });
 
-const screens = gamesS10();
+const screens = gamePoster();
 const byName = (name: string): ThemeScreen => {
   const found = screens.find((s) => s.name === name);
   if (!found) throw new Error(`no screen named ${name}`);
@@ -37,12 +37,12 @@ const themed = (s: ThemeScreen, theme: "dark" | "light"): ThemeScreen => {
   return { ...s, globals: theme === "light" ? { ...globals, __harnessTheme: "light" } : globals };
 };
 const base: [string, ThemeScreen, boolean][] = [
-  ["1-poster", byName("games s10: poster, Box Six"), false],
-  ["2-poster-whole", byName("games s10: poster, Box Six"), true],
-  ["3-hard-pips", byName("games s10: poster, Box Six on Hard, scrolled to the pips"), false],
-  ["4-spacewalk", byName("games s10: poster, Spacewalk"), false],
-  ["5-longest-name", byName("games s10: poster, the longest name"), false],
-  ["6-nothing-yet", byName("games s10: poster, nothing played yet"), false],
+  ["1-poster", byName("game poster: Box Six"), false],
+  ["2-poster-whole", byName("game poster: Box Six"), true],
+  ["3-hard-pips", byName("game poster: Box Six on Hard, scrolled to the pips"), false],
+  ["4-spacewalk", byName("game poster: Spacewalk"), false],
+  ["5-longest-name", byName("game poster: the longest name"), false],
+  ["6-nothing-yet", byName("game poster: nothing played yet"), false],
 ];
 const frames = base
   .filter(([file]) => !only || only.split(",").some((o) => file.startsWith(o)))
@@ -59,7 +59,7 @@ const report = () => {
 };
 
 mkdirSync(out, { recursive: true });
-const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-games-s10-shots", buildId: "games-s10-shots" });
+const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-game-poster-shots", buildId: "game-poster-shots" });
 fixThemeClock();
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p))) });
 try {

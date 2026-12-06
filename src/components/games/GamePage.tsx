@@ -11,7 +11,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { levelsOf, resolveLevel } from "@/lib/levels/gameLevels";
 import { levelAbout } from "@/lib/levels/levelAbout";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, type Level } from "@/lib/levels/levels";
-import { LeverPicture, leverWords } from "@/lib/levels/leverPicture";
+import { leverWords } from "@/lib/levels/leverPicture";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { STAR_SCORE } from "@/lib/practice/progressRules";
 import { motifColour } from "@/lib/gameFrame/motif";
@@ -26,8 +26,8 @@ import { PosterArt } from "./PosterArt";
  * poster. The game's stage 12 art large at the top, edge to edge (PosterArt: its poster render, the tile's art drawn
  * bigger by the same rig), Back and "?" over it, the motif, family and seconds, and the name over the fade; then, on a
  * light wash of the game's family colour (its motif colour) under the art: the goal, Best and Stars, the four levels as
- * pips (each with its star, or Expert's crown), the level's line with its small picture, "How to play" and
- * "Challenges n / m"; and one gold Play pinned at the bottom of the screen. The art is the page's shared element
+ * pips (each with its star, or Expert's crown), the level's line in words (no picture: the poster carries the art;
+ * Joe, 6 Dec 2026), "How to play" and "Challenges n / m"; and one gold Play pinned at the bottom of the screen. The art is the page's shared element
  * (`data-game-icon`), so the tile flies into the poster. The UK top 3 is left out until per-game boards.
  *
  * Before the poster: a game's page (P2, 22 Nov 2026; Joe, 20 Nov: the level picker's L1 and L2 combined, mockups
@@ -176,9 +176,6 @@ export function GamePage({
           </>
         ) : null}
         <section aria-label={`${LEVEL_LABEL[level]} level`} data-game-page-level={level} className="gm-poster-level">
-          <span className="gm-poster-level-picture">
-            <LeverPicture type={type} level={level} size="s" />
-          </span>
           <span className="gm-poster-level-text">
             <span className="gm-poster-level-name">
               <LevelMark level={level} label />

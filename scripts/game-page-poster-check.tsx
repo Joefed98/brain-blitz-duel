@@ -10,7 +10,8 @@
  *  3. The levels: a game with levels shows exactly its levels as pips (one checked, the player's), each with its star
  *     (or Expert's crown) lit only from 175 on that level; Best is the current level's; Stars are the game's by level;
  *     a game with Normal alone shows no pips.
- *  4. One gold Play (the page's only gold button), pinned; every page part keeps the attributes other checks read.
+ *  4. The level's line in words only (no lever picture: the poster carries the art; Joe, 6 Dec 2026).
+ *     One gold Play (the page's only gold button), pinned; every page part keeps the attributes other checks read.
  *  5. No "…" anywhere on any page.
  *  6. Posters aren't kept offline: one that can't load gives way to the tile's picture, which is.
  *
@@ -117,6 +118,7 @@ for (const type of ACTIVE) {
   const gold = $$("[data-variant='gold']");
   if (gold.length !== 1 || !gold[0]!.matches(`[data-game-page-play='${type}']`) || !gold[0]!.closest(".gm-poster-play")) problems.push(`gold buttons ${gold.length}, Play pinned ${!!gold[0]?.closest(".gm-poster-play")}`);
   for (const attr of ["data-game-page-level", "data-game-page-how", "data-game-page-challenges-toggle"]) if (!$(`[${attr}]`)) problems.push(`${attr} missing`);
+  if ($("[data-game-page-level] [data-lever-picture]")) problems.push("a level picture in the level line (the poster carries the art)");
   if (/…|\.\.\./.test(page?.textContent ?? "")) problems.push("a “…”");
   if (problems.length) {
     bad++;
