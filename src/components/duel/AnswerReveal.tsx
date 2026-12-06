@@ -72,6 +72,7 @@ import { BAND_ARC_COMPACT } from "@/lib/results/meter";
 import { topTier } from "@/lib/results/tiers";
 import { TierReel } from "@/components/results/TierReel";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -79,6 +80,8 @@ import { batterySaverOn } from "@/lib/battery";
 
 interface AnswerRevealProps {
   round: number;
+  /** The reveal phase's length (a room's roomRevealMs); the game's own puzzleRevealMs when not given (the Daily, challenges). */
+  revealMs?: number;
   /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
   finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
@@ -874,6 +877,7 @@ function LiveAnswerReveal({
   heroRun: heroRunAllowed = true,
   startedAt,
   now,
+  revealMs,
   solutionLock = null,
   onPlayAgain,
   onBack,
@@ -881,6 +885,7 @@ function LiveAnswerReveal({
   challenge,
 }: AnswerRevealProps) {
   const enter = useMomentEnter("fade");
+  const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
   // The step-up card: practice, a star earned on this run, and a level above this one (never rooms, rated or the Daily).
   const stepUp = practice && onPlayLevel && starLine ? levelAbove(puzzle.type, puzzleLevel(puzzle)) : null;
@@ -889,10 +894,23 @@ function LiveAnswerReveal({
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
   const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
-  const [roomView, setRoomView] = useState(false);
+  const [roomView, setRoomViewState] = useState(false);
+  // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
+  // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
+  // race lanes slide in over the board by themselves; a tap on "Who's ahead" stops that and toggles as before.
+  const [autoLand, setAutoLand] = useState(0);
+  const [roomArrived, setRoomArrived] = useState(false);
+  const autoRoomView = useAutoRoomView(lanesOn, autoLand, () => {
+    setRoomViewState(true);
+    setRoomArrived(true);
+  });
+  const setRoomView = (next: (v: boolean) => boolean) => {
+    autoRoomView.stop();
+    setRoomViewState(next);
+  };
   const secondsLeft = Math.max(
     0,
-    Math.ceil((puzzleRevealMs(puzzle) - Math.max(0, now - startedAt)) / 1000),
+    Math.ceil((revealLength - Math.max(0, now - startedAt)) / 1000),
   );
   const def = puzzleDef(puzzle.type);
   const Reveal = GameReveal;
@@ -965,6 +983,7 @@ function LiveAnswerReveal({
   const celebrate = useCelebrationsOn();
   const scope = useCelebrationScope();
   const revealRoot = useRef<HTMLDivElement>(null);
+  useRoomArrival(roomArrived, () => revealRoot.current?.querySelector("[data-race-lanes-view]"));
   const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
   // The band's word pulses once the beat that rolled it has handed over (reel.ts); never without a beat.
   const [bandPulse, setBandPulse] = useState(false);
@@ -977,7 +996,7 @@ function LiveAnswerReveal({
   // with the beat's time and a second to spare left in the reveal; practice has no countdown.
   useIsoLayoutEffect(() => {
     if (myScore === null || beatFor.current === beatKey) return;
-    const leftMs = practice ? Infinity : puzzleRevealMs(puzzle) - Math.max(0, now - startedAt);
+    const leftMs = practice ? Infinity : revealLength - Math.max(0, now - startedAt);
     // A puzzle beat needs its whole length and a second; an arcade sequence its landing and a second (its word's pulses
     // may run on into the next phase).
     const needMs = (arcadeBranch ? sequencePlan(myScore, "arcade").land : BEAT.endMs) + 1000;
@@ -998,6 +1017,7 @@ function LiveAnswerReveal({
       return;
     }
     dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]") ?? null;
+    setAutoLand(Math.round(sequencePlan(myScore, "puzzle").land));
     setBeat("run");
   }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

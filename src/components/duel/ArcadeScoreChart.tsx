@@ -8,6 +8,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { FitName } from "@/design/identity/card/FitName";
 
 import { PlayerBadge } from "./PlayerBadge";
+import { FitText } from "@/components/app/FitText";
 
 export interface ChartPlayer {
   slot: number;
@@ -217,12 +218,12 @@ export function ArcadeScoreChart({ players, type }: { players: ChartPlayer[]; ty
               );
               const text = (
                 // Each name on a pill in the player's own colour (Polish batch R), the text still #F3F1EC.
-                // Never cut (stage 6 PR 7, Joe 4 Dec 2026): the name shrinks, then takes two lines inside the 30 px lane.
+                // A long name shrinks to 10 px, then takes two lines (answer reveal redesign, 4 Dec 2026: never "…").
                 <span
-                  className={`flex min-w-0 rounded-md px-1.5 py-0.5 jz-text-caption leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
+                  className={`chart-name-pill flex min-w-0 rounded-full px-1.5 py-0.5 leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
                   style={{ ...textStyle, background: `color-mix(in srgb, ${colourOf(p)} 32%, #17171B)`, boxShadow: `inset 0 0 0 1px ${colourOf(p)}`, maxWidth: CHART_NAME_MAX + 8 }}
                 >
-                  <FitName text={p.isMe ? "You" : p.name} min={12} maxHeight={CHART_LANE - 6} className="min-w-0" />
+                  <FitText min={10} data-chart-name="" className="chart-name">{p.isMe ? "You" : p.name}</FitText>
                 </span>
               );
               return (

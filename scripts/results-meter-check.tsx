@@ -34,10 +34,19 @@ import { STAR_SCORE } from "../src/lib/practice/progressRules";
 import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
 import { TIERS } from "../src/lib/results/tiers";
 import { bandArcFor, bandBudget, bandStepDown } from "../src/lib/results/bandFit";
+import { SHORT_REVEAL_QUERY as SHORT_QUERY_LIB } from "../src/lib/results/shortReveal";
+import { revealShown, revealSummary } from "../src/components/duel/ArcadeReveal";
+import { ROOM_SLIDE_AFTER_LAND_MS, ROOM_SLIDE_PX, slideInRoom } from "../src/components/results/useAutoRoomView";
+import { ROOM_REVEAL_ARCADE_MS, ROOM_REVEAL_PUZZLE_MS, roomRevealMs, puzzleRevealMs, typesInCategory } from "../src/lib/duel/catalogue";
+import { sequencePlan } from "../src/lib/results/timings";
+import { LANE_COUNT_MS, laneDotAt, laneFront, laneLandShare } from "../src/lib/duel/raceLanes";
+import { summaryText } from "../src/lib/duel/revealBreakdown";
+import { SCORE_JARGON } from "../src/lib/duel/scoreList";
+import { LANE_FILL_MAX, LANE_MAX, LANE_NAME_SIZES, LANES_FILL_BLOCK, LANE_TOP, laneFillNameWidth, laneHeight, laneNameWidth } from "../src/lib/duel/raceLanes";
 import { BAND_ARC_COMPACT, BAND_ARC_SHORT, BAND_ARC_TALL, bandArcGeometry, bandArcSlim } from "../src/lib/results/meter";
 import { REEL_STOPS, REEL_TICK_SLOT, reelIndexFor, reelLandingFor, reelLandingMs, reelLevelFor, reelLongestWord, reelWordFor, settledWordFor } from "../src/lib/results/reel";
 import { TierReel } from "../src/components/results/TierReel";
-import { sequencePlan, valueAt } from "../src/lib/results/timings";
+import { valueAt } from "../src/lib/results/timings";
 import { BEAT, beatReelOpacityAt } from "../src/lib/results/openingBeat";
 import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 
@@ -216,6 +225,105 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   check(/--arc-colour:var\(--jz-arc-5\)/.test(full) && /data-arc-step="5"/.test(full) && /arc-meter-edge/.test(full) && /<feDropShadow[^>]*stdDeviation="3\.5"/.test(full), "the full arc: the score's colour, the dark edge, the 7 px glow at gold");
   const room = renderToStaticMarkup(createElement(ArcMeter, { band: true, size: BAND_ARC_SHORT, score: 130, colour: arcColourAt(130) }));
   check(/stdDeviation="2\.5"/.test(room) && !/data-arc-star/.test(room) && !/data-arc-mark="200"/.test(room) && /data-arc-mark="175"/.test(room), "below gold the 5 px glow; in a room no ★, plain marks to 190");
+}
+
+/* 7. The arcade reveal's score band (answer reveal PR 3, 4 Dec 2026): the band arc in the score's colour (blending as
+   the sequence charges), the headline and lines beside it, the Captain's lane out of its flow. */
+{
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  check(/<div data-reveal-band="arcade" className="reveal-band"/.test(arcade) && /<ArcMeter band colour=\{arcColour\} score=\{seq\.plan \? seq\.value : myScore\}/.test(arcade), "the arcade reveal draws its score in the band arc");
+  check(/useArcColour\(seq\.plan \? seq\.value : myScore, myScore, !!seq\.plan && !seq\.done, seq\.t\)/.test(arcade), "the arc's colour follows the charge, then rests on the stored score's");
+  // Changed with Joe's request, 5 Dec 2026 (#626, the tier word's reel): the headline is one TierReel carrying both words.
+  check(/data-reveal-band-side=""[\s\S]*?<TierReel[\s\S]*?data-reveal-word=\{settledTier \? "tier" : "low"\}[\s\S]*?data-reveal-tier=\{seqTier \? "" : undefined\}[\s\S]*?data-arc-line=""[\s\S]*?\{aboveScore\}[\s\S]*?data-reveal-best=""/.test(arcade), "the headline, the line, practice's stars and best sit in the band's column");
+  check(!/ARC_FULL_PRACTICE|ARC_FULL_ROOM/.test(arcade) && /const fullArc = shortPhone \? BAND_ARC_SHORT : BAND_ARC_TALL;/.test(arcade), "the full arc is the band's (150 / 164)");
+  check(SHORT_QUERY_LIB === /export const SHORT_REVEAL_QUERY = "([^"]+)";/.exec(read("src/components/duel/AnswerReveal.tsx"))?.[1], "the short-phone query is the same for both reveals");
+  const css = read("src/polish-layout/reveal-screen.css");
+  check(/\.reveal-band-hero \{\s*position: absolute;/.test(css), "the Captain's lane is out of the band's flow");
+  check(!/\.race-name \{[^}]*text-overflow: ellipsis/.test(read("src/components/results/raceLanes.css")) && !/truncate rounded-full px-1\.5/.test(read("src/components/duel/ArcadeScoreChart.tsx")), "no player name in the room view ends in an ellipsis");
+}
+
+/* 8. #626 review (5 Dec 2026, Joe): the tier word in gold (the palest gold token that reads at 4.5:1 on every reveal
+   gradient), no "Core" on the folded bar (the game's own part name), and the room chart taking the spare height. */
+{
+  const css = read("src/polish-layout/reveal-screen.css");
+  check(/\.reveal-band-tier \{\s*color: var\(--jz-metal-gold-4\);/.test(css), "the tier word is --jz-metal-gold-4");
+  const tokens = read("src/design/tokens.css");
+  const gold4 = /--jz-metal-gold-4: (#[0-9A-Fa-f]{6});/.exec(tokens)?.[1] ?? "";
+  const lum = (h: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  const palette = read("src/lib/duel/revealPalette.data.ts");
+  const stops = [...palette.matchAll(/"(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1]!);
+  const worst = Math.min(...stops.map((st) => (lum(gold4) + 0.05) / (lum(st) + 0.05)));
+  check(stops.length > 100 && worst >= 4.5, `the gold tier word reads at 4.5:1 or more on every reveal stop (worst ${worst.toFixed(2)})`);
+  // Measured on the pixels behind the word with the spotlight (46 arcade games at 390x844 and 1920x1080): the lightest
+  // was luminance 0.0917, which this gold clears at 5.2:1.
+  check((lum(gold4) + 0.05) / (0.0917 + 0.05) >= 4.5, "the gold tier word clears the lightest measured background");
+  const fixture = { axis: { value: 112, max: 150, label: "Core" }, lines: ["Core 112 / 150", "Ice 8 / 10"], tiles: [] } as never;
+  const lines = revealShown(fixture, 176, "Holes").lines;
+  check(lines[0] === "Holes 112 / 150" && lines[1] === "Ice 8 / 10", "a stored line led by Core reads with the game's first part name");
+  check(revealShown(fixture, 176).lines[0] === "Score 112 / 150", "with no part name, Score");
+  const shownSummary = summaryText(revealSummary(lines, 176)!.summary);
+  check(SCORE_JARGON.every((re) => !re.test(shownSummary)), `the folded bar has no jargon ("${shownSummary}")`);
+  const std = revealShown({ lines: ["Core: 27 stars → 110 of 140", "Bonus: 3 → 30 of 60", "Total → 140"], tiles: [] } as never, 140, "Stars").lines;
+  const stdSummary = summaryText(revealSummary(std, 140)!.summary);
+  check(SCORE_JARGON.every((re) => !re.test(stdSummary)) && /stars 110/.test(stdSummary), `a standard line led by Core folds to its part name ("${stdSummary}")`);
+  check(laneHeight(4, LANES_FILL_BLOCK, LANE_FILL_MAX) === LANE_FILL_MAX && laneHeight(6, LANES_FILL_BLOCK, LANE_FILL_MAX) === Math.floor((LANES_FILL_BLOCK - LANE_TOP) / 6) && laneHeight(4, 500) === LANE_MAX, "the reveal's lanes fill up to 360 px; elsewhere they keep LANE_MAX");
+  check(/best=\{roomBest\}\s*fill\s/.test(read("src/components/duel/ArcadeReveal.tsx")), "the arcade reveal's race lanes take the spare height");
+  // #626 follow-up (5 Dec 2026, Joe: the names read ~11 px): a tall lane's name takes the largest size that fits, from
+  // 17 px, on one line or two inside the lane, in a wider column; the other lanes keep FitText and their column.
+  const lanesSrc = read("src/components/results/RaceLanes.tsx");
+  check(LANE_NAME_SIZES[0] === 17 && LANE_NAME_SIZES[LANE_NAME_SIZES.length - 1] === 10 && laneFillNameWidth(6) > laneNameWidth(6) && laneFillNameWidth(9) === laneNameWidth(9), "tall lanes' names: 17 px down to 10, a wider column below 9 players");
+  check(/\{fill \? <LaneName text=\{l\.isMe \? "You" : l\.name\} laneH=\{lh\} \/> : <FitText min=\{10\} className="race-name">/.test(lanesSrc) && /const nameW = fill \? laneFillNameWidth\(n\) : laneNameWidth\(n\);/.test(lanesSrc), "the reveal's lanes fit each name to its lane; elsewhere unchanged");
+}
+
+/* 9. Joe's room reveal flow (5 Dec 2026): your score first, then the room's race lanes, inside the reveal's own time. */
+{
+  const arcade = read("src/components/duel/ArcadeReveal.tsx");
+  const puzzle = read("src/components/duel/AnswerReveal.tsx");
+  check(ROOM_SLIDE_AFTER_LAND_MS === 3000, "the room view comes 3 s after the score lands");
+  check(/const \[view, setViewState\] = useState\("run"\);/.test(arcade) && /useAutoRoomView\(autoRoom, seq\.plan \? Math\.round\(seq\.plan\.land\) : 0,/.test(arcade) && /const autoRoom = !practice && players\.length >= 2;/.test(arcade), "a room's arcade reveal opens on Your run and slides to Room after the landing (never in practice)");
+  check(/const setView = \(id: string\) => \{\s*auto\.stop\(\);/.test(arcade) && /onView=\{setView\}/.test(arcade), "a tap on the arcade switch stops the auto-slide");
+  check(/key=\{roomSeen \? "seen" : "waiting"\}\s*animate=\{roomSeen\}/.test(arcade), "the lanes run in when Room first shows, so their run-in is seen");
+  check(/useAutoRoomView\(lanesOn, autoLand,/.test(puzzle) && /const setRoomView = \(next: \(v: boolean\) => boolean\) => \{\s*autoRoomView\.stop\(\);/.test(puzzle) && /setAutoLand\(Math\.round\(sequencePlan\(myScore, "puzzle"\)\.land\)\)/.test(puzzle), "a room's puzzle reveal brings the lanes in after the landing; a tap on Who's ahead stops it");
+  const played: { frames: Keyframe[]; opts: KeyframeAnimationOptions }[] = [];
+  const el = { animate: (frames: Keyframe[], opts: KeyframeAnimationOptions) => { played.push({ frames, opts }); } } as unknown as Element;
+  const g = globalThis as unknown as { window?: unknown };
+  const had = g.window;
+  for (const reduce of [false, true]) {
+    g.window = { matchMedia: () => ({ matches: reduce }) };
+    slideInRoom(el);
+  }
+  g.window = had;
+  const [full, calm] = played;
+  check(!!full && JSON.stringify(full.frames[0]).includes(`translateX(${ROOM_SLIDE_PX}px)`) && full.frames[1]!.opacity === 1, "the room view slides in from the right as it fades up");
+  check(!!calm && calm.frames.every((f) => !("transform" in f)) && calm.frames[0]!.opacity === 0 && calm.frames[1]!.opacity === 1, "reduced motion: a fade, no slide");
+}
+
+/* 10. The longer room reveal and the slow count (Joe, 5 Dec 2026: neither view should feel quick). "Your run" holds
+   3 s after the landing, then Room has at least 5 s; the lanes count over 3.5 s and end with at least 1.5 s left. */
+{
+  check(ROOM_REVEAL_ARCADE_MS === 10_500 && ROOM_REVEAL_PUZZLE_MS === 9_000, "room reveals: arcade 10.5 s, every other game 9 s");
+  const arcadeTypes = typesInCategory("arcade");
+  const puzzleTypes = (["word", "number", "speed", "attention", "pattern", "logic"] as const).flatMap((c) => typesInCategory(c));
+  check(arcadeTypes.every((t) => roomRevealMs({ type: t } as never) === ROOM_REVEAL_ARCADE_MS) && puzzleTypes.every((t) => roomRevealMs({ type: t } as never) === ROOM_REVEAL_PUZZLE_MS), "every active game takes its room reveal length");
+  // The latest landing on each surface (a 200), then 3 s of Your run, then Room.
+  const arcadeRoom = ROOM_REVEAL_ARCADE_MS - (sequencePlan(200, "arcade").land + ROOM_SLIDE_AFTER_LAND_MS);
+  const puzzleRoom = ROOM_REVEAL_PUZZLE_MS - (Math.max(...[0, 120, 160, 200].map((v) => sequencePlan(v, "puzzle").land)) + ROOM_SLIDE_AFTER_LAND_MS);
+  check(arcadeRoom >= 5_000 && puzzleRoom >= 5_000, `Room has at least 5 s after the slide (arcade ${arcadeRoom} ms, puzzle ${puzzleRoom} ms at the latest landing)`);
+  check(Math.min(arcadeRoom, puzzleRoom) - LANE_COUNT_MS >= 1_500, "the lanes' count ends with at least 1.5 s of Room left");
+  const server = read("src/lib/duel/duel.functions.ts");
+  const phone = read("src/routes/duel.$code.tsx");
+  check(/if \(room\.phase === "reveal"\) \{[\s\S]{0,200}elapsed >= roomRevealMs\(puzzle\)/.test(server) && /else if \(phase === "reveal"\) due = elapsed >= roomRevealMs\(puzzle\);/.test(phone) && /revealMs=\{roomRevealMs\(/.test(phone), "the server and the room's phone move on, and count down, on the same room reveal length");
+  check(/puzzleRevealMs\(step\.puzzle\)/.test(read("src/components/async/AsyncRun.tsx")) && /puzzleRevealMs\(puzzle\)/.test(read("src/lib/round/window.ts")) && puzzleRevealMs({ type: "sudoku" } as never) === 8_000 && puzzleRevealMs({ type: "chain" } as never) === 5_000, "the Daily, challenges and async rooms keep their reveal lengths");
+  check(/const revealLength = revealMs \?\? puzzleRevealMs\(puzzle\);/.test(read("src/components/duel/AnswerReveal.tsx")), "the reveal's countdown and its beat's time check read the length it is given");
+  // The slow count: one eased front; the leader lands last, everyone else on the way; the order in doubt until late.
+  check(laneFront(0) === 0 && laneFront(1) === 1 && laneFront(0.25) < 0.25 && laneFront(0.75) > 0.75, "the front starts slowly and slows again near the end");
+  check(laneLandShare(0.9, 0.9) > 0.999 && laneLandShare(0.6, 0.9) < laneLandShare(0.8, 0.9) && laneLandShare(0.8, 0.9) < 1, "lower dots land first, the leader last, at the end of the count");
+  check(laneDotAt(0.9, 0.9, 0.5) === laneDotAt(0.85, 0.9, 0.5) && laneDotAt(0.4, 0.9, 1) === 0.4, "half way the leading pack still rides together; each dot ends at its own place");
+  const lanes = read("src/components/results/RaceLanes.tsx");
+  check(/duration: LANE_COUNT_MS, easing: "linear", fill: "backwards"/.test(lanes) && /prefersReducedMotion\(\)/.test(lanes), "the dots count over LANE_COUNT_MS; under reduced motion they appear in place");
 }
 
 // The tier word's reel (Joe, 5 Dec 2026): the words in turn from the existing lists, each tick as the arc crosses its
