@@ -26,6 +26,8 @@ import "@/polish-layout/polish-nov3-word.css";
 import { HudPills } from "@/components/puzzles/HudPills";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** Crossword: only the slot cells are drawn; letters appear once a slot is filled. */
 export function Crossword({
@@ -620,6 +622,19 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: crossword words found ("5 of 8 words"), the reveal's own count. Without the words (the
+ * public half at the buzzer) no trace can be judged, so it counts the different words tried.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "letterwheel") return null;
+  const traces = lwUsesLog(puzzle) ? lwDecodeLog(answer ?? "") : lwDecode(answer ?? "");
+  const words = puzzle.words;
+  if (!words?.length) return count(new Set(traces).size, null, "words tried", { one: "word tried" });
+  const v = lwGrade(words, puzzle.slots, puzzle.cols, traces.filter((t) => words.includes(t)));
+  return count(v.slots.length, words.length, "words");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -687,6 +702,7 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (letterWheelVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;

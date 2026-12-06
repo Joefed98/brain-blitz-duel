@@ -38,6 +38,11 @@ interface RoomChatProps {
    * hands the button to each screen's RoomFooter instead (RoomChatSlot), beside its main action.
    */
   bar?: boolean;
+  /**
+   * Stage 3 PR 5: the one line above the composer while other players still play the round ("Sam and Jo will see these
+   * when they finish."); their phones hold every message until they finish.
+   */
+  heldNote?: string | null;
 }
 
 /** The sender's colour for the toast's rim (the border colour when they have none). */
@@ -158,6 +163,7 @@ export function RoomChat({
   available = true,
   screenLabel = "Lobby",
   bar = true,
+  heldNote = null,
 }: RoomChatProps) {
   const slotOf = (key: string) => players.find((p) => isSeat(p, key))?.player_slot;
   const lookOf = (userId: string) => {
@@ -291,6 +297,11 @@ export function RoomChat({
   // The composer lives in the sheet (Polish batch R): the input, Send and, under them, the reactions.
   const composer = (
     <div className="flex min-w-0 shrink-0 flex-col gap-1.5">
+      {heldNote ? (
+        <p data-chat-held-note className="jz-text-caption text-muted-foreground">
+          {heldNote}
+        </p>
+      ) : null}
       <div className="flex h-11 min-w-0 items-center gap-2">
         <Input size={44}
           data-room-chat-input

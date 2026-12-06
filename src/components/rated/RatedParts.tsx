@@ -3,6 +3,7 @@
  * the next division, the Puzzles / Arcade tiles, the pick mark, a game's result row and the Joules line. Tokens and
  * shared components only (DESIGN.md); look in src/polish-layout/rated.css.
  */
+import { FitText } from "@/components/app/FitText";
 import { useId, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
@@ -184,7 +185,7 @@ export function GameRow({ game, them, showVerdict = true }: { game: RatedGame; t
     <li className="jz-row rt-game" data-game-row={game.type} data-outcome={won ? "won" : lost ? "lost" : "level"}>
       <GameIcon type={game.type as PuzzleType} size={44} />
       <span className="rt-game-text">
-        <span className="rt-game-name">{puzzleName(game.type as PuzzleType)}</span>
+        <FitText className="rt-game-name">{puzzleName(game.type as PuzzleType)}</FitText>
         {showVerdict ? (
           <span className="rt-verdict" data-verdict={won ? "won" : lost ? "lost" : "level"}>
             {won ? <Icon name="check" size={18} /> : lost ? <Icon name="cross" size={18} /> : null}

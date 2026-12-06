@@ -43,6 +43,8 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train: 890 theme-check and 1,130 no-wrap-check draws), back to about 30 draws a part; were 24 parts / 4 jobs and 30 / 6.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 30 parts / 5 jobs → 48 / 8 on the puzzle
   // train's combined screens (1,411 draws: about 29 a part and 176 a job, as on main before).
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts for Stage 7 PR 2's Daily screens
+  // (1,935 draws took every part to 40–41; 56 parts give about 35 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts on #579's merge (4 Dec 2026:
   // 1,921 draws took part 1 to 41; 56 parts give about 34 a part), jobs unchanged.
   "theme-check.tsx": { parts: 56, jobs: 8, prefix: "play-theme", ceiling: 40 },
@@ -58,6 +60,8 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // (2,169 draws took every part to 40–41; 63 parts give about 34 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 7 PR 4's category
   // board screens (2,567 draws took every part to 40–41; 72 parts give about 36 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 10 PR 10.4's merge
+  // with main (4 Dec 2026: 2,527 draws took parts 1–7 to 41; 72 parts give about 35 a part), jobs unchanged.
   "no-wrap-check.tsx": { parts: 72, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 

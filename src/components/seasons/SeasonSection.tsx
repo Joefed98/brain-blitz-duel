@@ -8,6 +8,7 @@
  * Lightning shield with a "TOP 500" plate until its own emblem is drawn. `SeasonTrophies` is the emblems alone, for the
  * trophy cabinet (wave 4) to place.
  */
+import { FitText } from "@/components/app/FitText";
 import { Emblem } from "@/design/art";
 import type { TierId } from "@/lib/data/ratings";
 import { SEASON_TIER_NAMES } from "@/lib/seasons/rules";
@@ -57,9 +58,9 @@ export function SeasonSection() {
           <SectionHeader title="Season peak" />
           <div className="jz-panel jz-row" data-icon="none" data-season-peak={peak.peak ?? ""}>
             <SeasonEmblem tier={peak.peak!} mark={peak.mark} size={36} />
-            <span data-ellipsis className="jz-row-title min-w-0 flex-1">
+            <FitText className="jz-row-title min-w-0 flex-1">
               {peak.peakLabel ?? SEASON_TIER_NAMES[peak.peak!]}
-            </span>
+            </FitText>
             <span className="jz-meta-line" data-season-name>
               {peak.name}
             </span>
@@ -73,9 +74,9 @@ export function SeasonSection() {
             {history.map((h, i) => (
               <li key={`${h.season}:${h.grantedAt}:${i}`} className="jz-row" data-icon="none" data-season-entry={h.season}>
                 <SeasonEmblem tier={h.tier} mark={h.mark} size={36} />
-                <span data-ellipsis className="jz-row-title min-w-0 flex-1">
+                <FitText className="jz-row-title min-w-0 flex-1">
                   {h.test ? `${h.name} (test)` : h.name}
-                </span>
+                </FitText>
                 <span className="jz-meta-line">{`Peak ${SEASON_TIER_NAMES[h.tier]}`}</span>
               </li>
             ))}

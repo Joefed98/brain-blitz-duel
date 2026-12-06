@@ -34,6 +34,8 @@ import { BoardPair, RevealKey, RevealNumbers, stageWidth } from "@/components/pu
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 /**
  * Swapword's own palette: gold = in place, teal = needed elsewhere in a word
@@ -447,6 +449,19 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: tiles in place ("18 of 21 tiles"), the reveal's own count. Without the solution (the public
+ * half at the buzzer) no tile can be judged, so it counts the swaps made.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "swapword") return null;
+  const run = replaySwapword(puzzle.start, decodeSwapwordFor(puzzle, answer ?? ""), puzzle.maxSwaps, puzzle.solution);
+  if (!puzzle.solution) return count(run.swaps, null, "swaps made", { one: "swap made" });
+  const lattice = swLatticeOf(puzzle);
+  const inPlace = swapwordMarks(run.board, puzzle.solution, lattice).filter((m) => m === 2).length;
+  return count(inPlace, swGeometry(lattice).tiles, "tiles");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -489,4 +504,5 @@ export const swapwordPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

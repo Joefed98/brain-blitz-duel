@@ -12,6 +12,7 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { Sheet } from "@/design/components";
 import { titleName } from "@/lib/badges/catalogue";
@@ -22,16 +23,34 @@ import { CardStrip, PlayerCard } from "./PlayerCard";
 
 /**
  * A player's name area in a row. `label` overrides the written name (e.g. "Nova (you)"); never for a hidden player.
- * `fitName` draws the name whole, shrunk to fit, never "…" (Joe's rule, 4 Dec 2026; the boards' rows).
+ * `fitName` draws the name whole, shrunk to fit, never "…" (Joe's rule, 4 Dec 2026; the boards' rows). `fit` (the
+ * desktop room panel, 6 Dec 2026) draws it by the app's fit rule (FitText: whole at its size, else smaller down to 10 px,
+ * else two lines at 10 px; never "…"); with neither the name keeps its one line and ellipsis.
  */
-export function NameplateStrip({ player, label, fitName = false }: { player: NameplatePlayer; label?: string; fitName?: boolean }) {
+export function NameplateStrip({
+  player,
+  label,
+  fitName = false,
+  fit = false,
+}: {
+  player: NameplatePlayer;
+  label?: string;
+  fitName?: boolean;
+  fit?: boolean;
+}) {
   if (player.kind === "hidden") {
     return (
       <span className="nameplate" data-nameplate="hidden" data-hidden-player="">
         <span className="nameplate-disc" aria-hidden="true" data-hidden-disc="" />
-        <span className="nameplate-name jz-name" data-ellipsis="" data-plain-hidden="">
-          {nameplateName(player)}
-        </span>
+        {fit ? (
+          <FitText className="nameplate-name jz-name" data-plain-hidden="">
+            {nameplateName(player)}
+          </FitText>
+        ) : (
+          <span className="nameplate-name jz-name" data-ellipsis="" data-plain-hidden="">
+            {nameplateName(player)}
+          </span>
+        )}
       </span>
     );
   }
@@ -48,6 +67,8 @@ export function NameplateStrip({ player, label, fitName = false }: { player: Nam
         )}
         {fitName ? (
           <FitName className="nameplate-name jz-name" text={name} />
+        ) : fit ? (
+          <FitText className="nameplate-name jz-name">{name}</FitText>
         ) : (
           <span className="nameplate-name jz-name" data-ellipsis="">
             {name}
@@ -64,7 +85,7 @@ export function NameplateStrip({ player, label, fitName = false }: { player: Nam
         playerNumber={player.playerNumber ?? null}
         tier={player.tier ?? null}
         badges={player.card.badges}
-        fitName={fitName}
+        fitName={fitName || fit}
       />
     </span>
   );

@@ -6,7 +6,7 @@ import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { ArrowPad, useGridMetrics } from "@/components/puzzles/GridDrag";
 import { GravityBoard, type GravityBoardProps } from "@/components/puzzles/pattern/gravityBoard";
 import { TopsyIntroExample, TopsyReveal, TopsyStage } from "@/components/puzzles/pattern/topsyBoard";
-import { isTopsy } from "@/lib/duel/topsy";
+import { isTopsy, replayTopsyPuzzle, topsyTotalBalls } from "@/lib/duel/topsy";
 import { Button } from "@/components/ui/button";
 import {
   decodeGravityTilts,
@@ -22,6 +22,8 @@ import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Ball colours in fixed order: gold, teal, purple, pink. */
 const BALL_COLOURS = [GLYPH_COLOURS.GOLD, "#2FD4C4", GLYPH_COLOURS.PURPLE, GLYPH_COLOURS.PINK];
@@ -178,6 +180,18 @@ function ClassicStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "gra
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "gravity") return null;
+  // The reveal's "Home" (Topsy-Turvy's balls home over its boards; the old four-ball rounds' balls locked).
+  if (isTopsy(puzzle)) {
+    const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer));
+    return count(replay.home, topsyTotalBalls(puzzle), "balls home", { one: "ball home" });
+  }
+  const mine = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer), gravityTiltLimit(puzzle));
+  return count(mine.locked, puzzle.starts.length, "balls locked", { one: "ball locked" });
+}
+
 function Reveal(props: PuzzleRevealProps) {
   return isTopsy(props.puzzle) ? <TopsyReveal {...props} /> : <ClassicReveal {...props} />;
 }
@@ -235,4 +249,5 @@ export const gravityMazePuzzle: PuzzleDefinition = {
   IntroExample: TopsyIntroExample,
   Stage,
   Reveal,
+  achieved,
 };
