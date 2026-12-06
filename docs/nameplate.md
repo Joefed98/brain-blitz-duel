@@ -69,6 +69,10 @@ const [open, openRow, close] = useNameplateSheet<Row>();
 - The strip is never a button. The row decides what a tap does.
 - Places, scores and times go outside the strip, on the plain row: cosmetics never sit behind them.
 - `label` replaces the written name, e.g. "Nova (you)".
+- `fitName` (the boards, Joe's rule of 4 Dec 2026: no name is ever cut with "…"): once the badges and tier emblem have
+  made room, the name shrinks to fit, down to 10 px, and only past that takes two lines (`useFitName`; `FitName` in
+  `@/design/identity` for any other name). `PlayerCard`, `NameplateSheet` and `NameplateFullCard` take it too. Without
+  it the markup is exactly as before.
 - `nameplateOpens(player)` is true only for `kind: "card"`. Hidden and plain players open nothing.
 - `NameplateSheet({ player, onClose, children? })` is the tap-to-open full card: A2's `PlayerCard` with title and
   badges, then `children` as one line under it. It draws nothing for a player who may not be opened.
@@ -81,7 +85,8 @@ const [open, openRow, close] = useNameplateSheet<Row>();
 - leaderboards-ui-check section 7 proves the strip's three kinds and that hidden players get nothing to open. It also
   proves the server side reads only through `publicCardsFor` and `cardBadgesFor`.
 - Put new screens in theme-check and no-wrap-check. The strip's art is marked `data-skin-off`, as a game's own art is.
-- Ellipsised names are marked `data-ellipsis`.
+- Ellipsised names are marked `data-ellipsis`; fitted names `data-fit-name` (and `data-fit-lines="2"` on two lines).
+- names-fit-check proves every Stage 7 board name and the rated result title whole at 375×667 and 390×844.
 
 ## Rooms (13 Nov 2026, one identity everywhere)
 

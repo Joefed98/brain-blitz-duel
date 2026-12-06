@@ -125,7 +125,9 @@ setHillFunctionsForChecks({
   check(!!$("[data-hill-yours] li[data-me]") && /1:11/.test(text("[data-hill-yours]")), "your best, outside the top 5, under it");
   const named = $$("[data-hill-panel] li .lb-slim-text");
   check(named.length === 5 && named.every((el) => el.hasAttribute("data-fit-name") && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
-  check(/WarMachineMMXXVI/.test(kingRow?.querySelector("[data-nameplate]")?.textContent ?? ""), "the king's row shows the whole name (16 characters)");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
+  const kingName = kingRow?.querySelector("[data-fit-name]");
+  check(!!kingName && !kingName.hasAttribute("data-ellipsis") && /WarMachineMMXXVI/.test(kingName.textContent ?? ""), "the king's row fits its name (16 characters), never \"…\"");
   check(!$("[data-hill-run]"), "no run line before a hill run");
   check((text("[data-hill-panel]").match(/Ties go to the faster finish/g) ?? []).length === 1, "the tie-break written out once");
   await click($("[data-hill-play]"));

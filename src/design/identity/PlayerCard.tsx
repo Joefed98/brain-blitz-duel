@@ -388,14 +388,17 @@ export function CardStrip({
   look: CardLook;
   name: string;
   label?: string;
-  /** The name by the app's fit rule (FitText: smaller to 10 px, then two lines; never "…"): the desktop room panel. */
-  fitName?: boolean;
   /** For the Founding frame's number. */
   playerNumber?: number | null;
   /** W3a's shown tier id ("volt", "top500"…): its emblem after the name. */
   tier?: string | null;
   /** C2's badges on the card (up to three slugs). */
   badges?: readonly string[];
+  /**
+   * The name drawn whole, never "…" (Joe's rule, 4 Dec 2026; the boards' rows): once the badges and the tier emblem
+   * have made room (useStripBadgeFit, which runs first), the name shrinks to fit, then takes two lines (useFitName).
+   */
+  fitName?: boolean;
 }) {
   ensureCardStyles();
   const prefix = `ps${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-`;
@@ -410,7 +413,20 @@ export function CardStrip({
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
   const nameStyle = known.nameColour ? NAME_COLOURS[known.nameColour]! : null;
   const rowRef = useRef<HTMLSpanElement>(null);
-  useStripBadgeFit(rowRef, `${name}|${tier ?? ""}|${badges.slice(0, 3).join(" ")}`);
+  const fitKey = `${name}|${tier ?? ""}|${badges.slice(0, 3).join(" ")}`;
+  useStripBadgeFit(rowRef, fitKey);
+  const nameBox = useRef<HTMLSpanElement>(null);
+  const nameText = useRef<HTMLSpanElement>(null);
+  useFitName(fitName ? nameBox : NO_BOX, nameText, fitName ? fitKey : null);
+  // With fitName the name is a box and its text (the hook measures both); without it, the markup is as before.
+  const nameInner = fitName ? (
+    <span ref={nameText} data-fit-text="">
+      {name}
+    </span>
+  ) : (
+    name
+  );
+  const nameAttrs = fitName ? { ref: nameBox, "data-fit-name": "" } : { "data-ellipsis": "" };
   return (
     <span
       role="img"
@@ -429,17 +445,13 @@ export function CardStrip({
         <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
         <span className="pcard-row" ref={rowRef}>
           <span className="pcard-av" dangerouslySetInnerHTML={avatarHtml} />
-          {fitName ? (
-            <FitText data-card-name="" {...(nameStyle ? {} : { "data-plain": "" })} className={`pcard-name${nameStyle ? ` ${nameStyle.className}` : ""}`} style={nameStyle?.style}>
-              {name}
-            </FitText>
-          ) : nameStyle ? (
-            <span data-card-name="" data-ellipsis="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
-              {name}
+          {nameStyle ? (
+            <span data-card-name="" {...nameAttrs} className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
+              {nameInner}
             </span>
           ) : (
-            <span data-card-name="" data-ellipsis="" data-plain="" className="pcard-name">
-              {name}
+            <span data-card-name="" {...nameAttrs} data-plain="" className="pcard-name">
+              {nameInner}
             </span>
           )}
           {tier ? <StripTier tier={tier} /> : null}

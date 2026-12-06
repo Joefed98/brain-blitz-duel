@@ -12,6 +12,7 @@ export {
 } from "./nameplate";
 export { Avatar } from "./Avatar";
 export { useFitName, FIT_NAME_MIN_PX } from "./fitName";
+export { FitName } from "./NameFit";
 export { AVATARS, GEMS, DEFAULT_AVATAR, DEFAULT_AVATAR_ID, avatarMarkup, avatarStops, shade, type AvatarLook } from "./avatars";
 export { avatarKey } from "./avatars";
 export {

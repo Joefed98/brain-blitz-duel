@@ -696,6 +696,27 @@ button.cz-gem {
 .cz-name-line {
   display: contents;
 }
+
+/* A name kept whole (useFitName, FitName; Joe's rule of 4 Dec 2026): its font is cut to fit, down to 10 px, then it
+   takes two lines; never cut with "…". The doubled attribute outranks a row's own one-class ellipsis rule. */
+[data-fit-name][data-fit-name] {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+[data-fit-name][data-fit-lines="2"] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.15;
+}
+/* A button's label fitted whole (FitName in a Button, an inline flex row): a block that may shrink to the button's width;
+   ShareResultButton's `fitLabel` wraps it in its aria-live span, which shrinks the same way. */
+.jz-fit-live,
+.jz-fit-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
 /* The full card's name never ends in "…" (Joe, 4 Dec 2026): PlayerCard's useFitCardName shrinks it to 10 px, then two
    lines; the generated card CSS's ellipsis stays for the strip's own name only. */
 .pcard:not(.pcard-strip) .pcard-name {
