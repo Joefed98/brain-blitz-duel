@@ -17,6 +17,9 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 export const FINISH_PLAQUE_MS = 1500;
 
 const GOLD = "#F2C75C";
+/** Polish (Joe, 5 Dec 2026: "bigger and brighter, glow and shine"): the plate is drawn this much larger about its centre,
+ *  never wider than the world less 20 px. */
+export const FINISH_PLAQUE_SCALE = 1.15;
 const GOLD_HOT = "#FFE6A3";
 const PLATE = "rgba(11,15,28,0.95)";
 const INK = "#F3F1EC";
@@ -55,10 +58,22 @@ export interface FinishPlaqueOptions {
   width?: number;
 }
 
+/** `colour` (#RRGGBB; anything else reads as the gold) at `a`. */
+function withAlpha(colour: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(colour) ?? /^#([0-9a-f]{6})$/i.exec(GOLD)!;
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
 const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
 
 /** The plate's height for a spec (the stage and checks read it to keep the plate clear of controls). */
 export function finishPlaqueHeight(spec: FinishPlaqueSpec): number {
+  return Math.ceil(plateHeight(spec) * FINISH_PLAQUE_SCALE);
+}
+
+/** The plate's height before its polish scale. */
+function plateHeight(spec: FinishPlaqueSpec): number {
   return 26 + 46 + (spec.line ? 26 : 0) + ((spec.pips?.length ?? 0) > 0 ? 24 : 0) + ((spec.chips?.length ?? 0) > 0 ? 46 : 0) + 10;
 }
 
@@ -69,7 +84,7 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   const lite = arcadeReducedEffects();
   const accent = spec.accent ?? GOLD;
   const pw = Math.min(opts.width ?? W - 40, 340);
-  const ph = finishPlaqueHeight(spec);
+  const ph = plateHeight(spec);
   const cy = opts.cy ?? H * 0.4;
   const left = W / 2 - pw / 2;
   const top = cy - ph / 2;
@@ -84,6 +99,26 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     ctx.fillRect(0, 0, W, H);
   }
 
+  // Bigger: everything below is drawn FINISH_PLAQUE_SCALE larger about the plate's centre (kept inside the world).
+  const big = Math.max(1, Math.min(FINISH_PLAQUE_SCALE, (W - 20) / pw));
+  ctx.translate(W / 2, cy);
+  ctx.scale(big, big);
+  ctx.translate(-W / 2, -cy);
+
+  // A soft halo of the accent round the plate (not with reduced effects).
+  if (!lite && typeof ctx.createRadialGradient === "function") {
+    const halo = ctx.createRadialGradient(W / 2, cy, Math.min(pw, ph) * 0.3, W / 2, cy, pw * 0.75);
+    if (halo) {
+      halo.addColorStop(0, withAlpha(accent, 0.24));
+      halo.addColorStop(1, withAlpha(accent, 0));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t / 300);
+      ctx.fillStyle = halo;
+      ctx.fillRect(W / 2 - pw * 0.8, cy - pw * 0.8, pw * 1.6, pw * 1.6);
+      ctx.restore();
+    }
+  }
+
   // The plate stamps in (a little large, settling), in a glowing frame.
   const inAge = t / 220;
   const scale = opts.still ? 1 : 1.12 - 0.12 * ease(inAge);
@@ -92,16 +127,43 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.translate(W / 2, cy);
   ctx.scale(scale, scale);
   ctx.translate(-W / 2, -cy);
-  ctx.fillStyle = PLATE;
+  // Brighter: a lifted navy plate (lighter at the top) with a gloss band across its top third.
+  const plate = typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, top, 0, top + ph) : null;
+  if (plate) {
+    plate.addColorStop(0, "rgba(22,32,64,0.97)");
+    plate.addColorStop(0.55, "rgba(13,18,36,0.96)");
+    plate.addColorStop(1, PLATE);
+  }
+  ctx.fillStyle = plate ?? PLATE;
   ctx.beginPath();
   ctx.roundRect(left, top, pw, ph, 14);
   ctx.fill();
+  if (plate) {
+    const gloss = ctx.createLinearGradient(0, top, 0, top + ph * 0.42);
+    gloss.addColorStop(0, "rgba(255,255,255,0.08)");
+    gloss.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = gloss;
+    ctx.fillRect(left, top, pw, ph * 0.42);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(left, top, pw, ph, 14);
+  }
+  // A polished frame: the accent lit hot along the top, deep along the bottom, with a strong glow.
   if (!lite) {
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 28;
   }
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2.5;
+  const rim = typeof ctx.createLinearGradient === "function" && !spec.accent ? ctx.createLinearGradient(0, top, 0, top + ph) : null;
+  if (rim) {
+    rim.addColorStop(0, GOLD_HOT);
+    rim.addColorStop(0.45, GOLD);
+    rim.addColorStop(1, "#B98A2E");
+  }
+  ctx.strokeStyle = rim ?? accent;
+  ctx.lineWidth = 3;
+  ctx.stroke();
   ctx.stroke();
   ctx.shadowBlur = 0;
   // A fine inner rule.
@@ -127,10 +189,17 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
   ctx.fillText(text, W / 2 + 2, y + 2);
   if (!lite) {
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 16;
   }
   const landed = spec.count?.shown !== undefined ? spec.count.shown >= spec.count.value : countAge >= 1;
-  ctx.fillStyle = landed || opts.still ? accent : GOLD_HOT;
+  // Brighter: a landed gold headline is lit white-gold at the top (the shine), the accent below.
+  const shine = (landed || opts.still) && !spec.accent && typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, y - px / 2, 0, y + px / 2) : null;
+  if (shine) {
+    shine.addColorStop(0.2, "#FFE9A6");
+    shine.addColorStop(0.5, "#F8D064");
+    shine.addColorStop(0.8, "#EBAE3A");
+  }
+  ctx.fillStyle = shine ?? (landed || opts.still ? accent : GOLD_HOT);
   ctx.fillText(text, W / 2, y);
   ctx.shadowBlur = 0;
   y += 23 + 6;
@@ -212,7 +281,7 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     const g = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0);
     if (g) {
       g.addColorStop(0, "rgba(255,240,200,0)");
-      g.addColorStop(0.5, "rgba(255,240,200,0.22)");
+      g.addColorStop(0.5, "rgba(255,240,200,0.42)");
       g.addColorStop(1, "rgba(255,240,200,0)");
       ctx.save();
       ctx.beginPath();
@@ -228,13 +297,13 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
 
   // Gold sparks twinkling at the corners (not under reduced motion).
   if (!opts.still && t > 160) {
-    const n = lite ? 4 : 8;
+    const n = lite ? 4 : 12;
     for (let i = 0; i < n; i++) {
       const corner = i % 4;
       const cx = corner % 2 === 0 ? left : left + pw;
       const cyy = corner < 2 ? top : top + ph;
       const phase = ((t / 1000) * 2.4 + i * 0.37) % 1;
-      const r = 1.5 + 2.5 * Math.sin(Math.PI * phase);
+      const r = 2 + 3.2 * Math.sin(Math.PI * phase);
       const off = 8 + 10 * ((i * 7) % 5) / 5;
       const dx = (corner % 2 === 0 ? -1 : 1) * off * (0.4 + 0.6 * phase);
       const dy = (corner < 2 ? -1 : 1) * off * (0.4 + 0.6 * phase);

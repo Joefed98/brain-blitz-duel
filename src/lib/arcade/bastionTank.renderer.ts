@@ -255,10 +255,12 @@ function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtS
 }
 
 /** Each setting's far masonry (walls and forts on the skyline) and the light catching its tops. */
+// Polish (Joe, 5 Dec 2026: "readable at phone size"): the masonry in its own stone, lighter and warmer than the ridges
+// behind it, a sunlit face (`face`) and a shaded side (`shade`), so the forts and wall stand off the peaks.
 const BT_MASONRY = [
-  { stone: "#3B424D", lit: "214,222,232" },
-  { stone: "#8C684A", lit: "255,226,176" },
-  { stone: "#2B1F21", lit: "255,130,80" },
+  { stone: "#6A6E74", face: "#8E8C86", shade: "#3E434B", lit: "240,232,214" },
+  { stone: "#A27C56", face: "#C49A6C", shade: "#6E4E34", lit: "255,236,196" },
+  { stone: "#4A3430", face: "#6A4638", shade: "#2A1C1C", lit: "255,150,96" },
 ] as const;
 
 /** The vanishing point's clear band: no skyline piece within this of it (the tanks roll out there). */
@@ -271,7 +273,7 @@ const BT_VP_CLEAR = 40;
 function paintDistantWall(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting): void {
   const m = BT_MASONRY[setting];
   const period = 240;
-  const top = HY - 7;
+  const top = HY - 10;
   const breaches: readonly (readonly [x: number, w: number])[] = [[52, 18], [170, 26]];
   for (let base = Math.floor(e.x0 / period) * period - period; base <= e.x1 + period; base += period) {
     let x = base;
@@ -295,14 +297,17 @@ function wallRun(ctx: CanvasRenderingContext2D, x0: number, x1: number, top: num
   if (x1 - x0 < 2) return;
   ctx.fillStyle = stone;
   ctx.fillRect(x0, top, x1 - x0, HY + 1 - top);
-  // Merlons, 3 px wide every 6 px, a few broken down.
-  for (let x = Math.ceil(x0 / 6) * 6; x + 3 <= x1; x += 6) {
+  // Merlons, 4 px wide every 8 px, a few broken down.
+  for (let x = Math.ceil(x0 / 8) * 8; x + 4 <= x1; x += 8) {
     const k = hash01(Math.round(x) * 7 + 3);
     if (k < 0.18) continue;
-    ctx.fillRect(x, top - (k > 0.85 ? 1.5 : 3), 3, 3);
+    ctx.fillRect(x, top - (k > 0.85 ? 2 : 4), 4, 4);
   }
-  ctx.fillStyle = `rgba(${lit},0.22)`;
-  ctx.fillRect(x0, top, x1 - x0, 1);
+  // The sunlit top course and a shaded foot, so the wall reads as a band of stone.
+  ctx.fillStyle = `rgba(${lit},0.5)`;
+  ctx.fillRect(x0, top, x1 - x0, 1.5);
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fillRect(x0, HY - 3, x1 - x0, 4);
 }
 
 /**
@@ -312,7 +317,7 @@ function wallRun(ctx: CanvasRenderingContext2D, x0: number, x1: number, top: num
 function paintFortLine(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting): void {
   const m = BT_MASONRY[setting];
   const forts: readonly (readonly [x: number, w: number, h: number, breach: number])[] = [
-    [40, 64, 22, 0.35], [250, 48, 18, 0.7], [400, 72, 26, 0.2],
+    [30, 84, 34, 0.35], [268, 64, 28, 0.7], [418, 96, 40, 0.2],
   ];
   const period = 560;
   for (let base = Math.floor(e.x0 / period) * period - period; base <= e.x1 + period; base += period) {
@@ -320,6 +325,9 @@ function paintFortLine(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
       const x = base + ox;
       if (x + w > BT2_VP_X - BT_VP_CLEAR - 10 && x < BT2_VP_X + BT_VP_CLEAR + 10) continue;
       const tw = Math.round(w * 0.2);
+      // Seated on the field just in front of the wall (its foot 3 px under the horizon).
+      ctx.save();
+      ctx.translate(0, 3);
       ctx.fillStyle = m.stone;
       ctx.beginPath();
       ctx.moveTo(x, HY + 1);
@@ -348,24 +356,33 @@ function paintFortLine(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
           ctx.fillRect(cx, HY - h - 9, 2, 3);
         }
       }
-      ctx.fillStyle = `rgba(${m.lit},0.2)`;
-      ctx.fillRect(x, HY - h - 6, tw, 1);
-      ctx.fillRect(x + tw, HY - h, Math.max(0, bx - 4 - x - tw), 1);
+      // The towers' sunlit faces (left) and shaded sides (right), and the light on every top.
+      ctx.fillStyle = m.face;
+      ctx.fillRect(x + 1, HY - h - 5, tw * 0.55, h + 5);
+      ctx.fillRect(x + w - tw + 1, HY - h - 3, tw * 0.45, h + 3);
+      ctx.fillStyle = m.shade;
+      ctx.fillRect(x + tw * 0.7, HY - h - 5, tw * 0.3, h + 5);
+      ctx.fillRect(x + w - tw * 0.3, HY - h, tw * 0.3, h);
+      ctx.fillStyle = `rgba(${m.lit},0.55)`;
+      ctx.fillRect(x, HY - h - 6, tw, 1.5);
+      ctx.fillRect(x + tw, HY - h, Math.max(0, bx - 4 - x - tw), 1.5);
+      ctx.fillRect(bx + 8, HY - h, Math.max(0, x + w - tw - bx - 8), 1.5);
       // Arrow slits, dark.
-      ctx.fillStyle = "rgba(8,8,12,0.55)";
-      for (let k = 0; k < 2; k++) {
-        ctx.fillRect(x + tw * 0.4, HY - h + 2 + k * 7, 1.5, 3);
-        ctx.fillRect(x + w - tw * 0.6, HY - h + 2 + k * 7, 1.5, 3);
+      ctx.fillStyle = "rgba(8,8,12,0.7)";
+      for (let k = 0; k < 3; k++) {
+        ctx.fillRect(x + tw * 0.4, HY - h + 3 + k * 9, 2, 4);
+        ctx.fillRect(x + w - tw * 0.6, HY - h + 3 + k * 9, 2, 4);
       }
+      ctx.restore();
     }
   }
 }
 
 /** Each setting's dune sand (body, lit crest, lee). */
 const BT_DUNES = [
-  { body: "#7C6A4E", lit: "236,214,170", lee: "52,40,28" },
-  { body: "#C4A070", lit: "255,234,190", lee: "120,84,48" },
-  { body: "#6C513A", lit: "255,150,96", lee: "40,26,20" },
+  { body: "#8E7A58", lit: "236,214,170", lee: "52,40,28" },
+  { body: "#D2AE7C", lit: "255,234,190", lee: "120,84,48" },
+  { body: "#7C5E44", lit: "255,150,96", lee: "40,26,20" },
 ] as const;
 
 /**
@@ -376,15 +393,18 @@ function paintDunes(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting
   const d = BT_DUNES[setting];
   const dunes: { x: number; y: number; w: number; h: number }[] = [];
   for (let i = 0; i < 22; i++) {
-    const z = 520 + ((i * 271) % 900);
+    const z = 300 + ((i * 271) % 760);
     const s = btViewS(bastionScale256(z * 256) / 256);
     const y = HY + (BT2_WALL_Y - HY) * s;
     const side = i % 2 ? 1 : -1;
-    const w = (90 + ((i * 53) % 80)) * s + 8;
-    const h = (16 + ((i * 29) % 14)) * s + 2;
+    const w = (120 + ((i * 53) % 90)) * s + 10;
+    const h = (24 + ((i * 29) % 16)) * s + 3;
     const x = BT2_VP_X + side * ((230 + ((i * 173) % 420)) * s + w / 2);
     if (Math.abs(x - BT2_VP_X) - w / 2 < roadHalfAt(y) + 14) continue;
     if (x + w / 2 < e.x0 || x - w / 2 > e.x1) continue;
+    // No dune's end within 12 px of the world's sides: the scene carries every dune on past them, and an end sitting on
+    // a side would read as a step there (bastion-overhaul-check's side seams).
+    if ([x - w / 2, x + w / 2].some((end) => Math.abs(end) < 12 || Math.abs(end - W) < 12)) continue;
     dunes.push({ x, y, w, h });
   }
   dunes.sort((a, b) => a.y - b.y);
@@ -400,19 +420,17 @@ function paintDunes(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting
     ctx.fill();
     ctx.save();
     ctx.clip();
-    const crest = ctx.createLinearGradient(x0, 0, x0 + w * 0.45, 0);
-    crest.addColorStop(0, `rgba(${d.lit},0.08)`);
-    crest.addColorStop(1, `rgba(${d.lit},0.34)`);
-    ctx.fillStyle = crest;
-    ctx.fillRect(x0, y - h - 1, w * 0.45, h + 1);
-    const lee = ctx.createLinearGradient(x0 + w * 0.42, 0, x0 + w, 0);
-    lee.addColorStop(0, `rgba(${d.lee},0.4)`);
-    lee.addColorStop(1, `rgba(${d.lee},0.1)`);
-    ctx.fillStyle = lee;
-    ctx.fillRect(x0 + w * 0.42, y - h - 1, w * 0.58, h + 1);
+    // One soft fall of light across the dune, sunlit on the windward side to shaded in the lee (no hard ridge line).
+    const light = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    light.addColorStop(0, `rgba(${d.lit},0.12)`);
+    light.addColorStop(0.36, `rgba(${d.lit},0.5)`);
+    light.addColorStop(0.62, `rgba(${d.lee},0.4)`);
+    light.addColorStop(1, `rgba(${d.lee},0.55)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(x0, y - h - 1, w, h + 1);
     ctx.restore();
     // A soft shadow where the dune meets the field.
-    ctx.fillStyle = `rgba(${d.lee},0.18)`;
+    ctx.fillStyle = `rgba(${d.lee},0.3)`;
     ctx.beginPath();
     ctx.ellipse(x + w * 0.08, y, w * 0.5, Math.max(1, h * 0.18), 0, 0, Math.PI * 2);
     ctx.fill();
