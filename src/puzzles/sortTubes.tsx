@@ -171,6 +171,9 @@ export function Tubes({
                   </span>
                 );
               })}
+              {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): on the solve this flask fills with gold light from the bottom
+                  up, flask by flask left to right (--logic-i, the cork order); CSS under [data-logic-solved]. */}
+              {sorted && !compact ? <span aria-hidden="true" className="logic-flask-light" data-flask-light="" /> : null}
             </span>
             <span aria-hidden="true" className="logic-flask-shine" />
             </span>
