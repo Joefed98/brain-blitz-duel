@@ -43,7 +43,7 @@ EXISTING:arrow.whoosh.mp3,slice.toss;bintoss.throw;swing.release
 EXISTING:arc_lose_life,bubble.reefLost
 EXISTING:countdown_step,balltrack.countdown
 EXISTING:ui.select.mp3,matchup.select
-EXISTING:ui.nope.mp3,whack.emptyTap;shared.reject;cross.blocked;inkbridge.inkEmpty
+EXISTING:ui.nope.mp3,whack.emptyTap;cross.blocked;inkbridge.inkEmpty
 EXISTING:move.softFall.mp3,clayshoot.escape;breaker.capsuleMissed;breaker.ballDrained;rally.goldMissed;burst.iconLost;wavefront.saucerEscape;slice.dropped;bullseye.offBoard
 EXISTING:signals.ruleChange.mp3,chain.reverse
 EXISTING:pop.bonus.mp3,breaker.hotPaddle;bintoss.hoopGlow;whack.goldRun

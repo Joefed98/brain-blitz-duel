@@ -113,7 +113,8 @@ const run = read("src/components/async/AsyncRun.tsx");
 check(/import \{ setFinalRound \} from "@\/lib\/feel\/finalRound";/.test(route) && /setFinalRound\(finalNow && phase === "puzzle" \? \{ mode: "room"/.test(route) && /return \(\) => setFinalRound\(null\);/.test(route), "the room route calls lane C's setFinalRound (room mode) while the final round is live, and clears it");
 check(/useFinalRoundSound\(finalNow\);/.test(route) && !/useFinalRoundSound\([^)]*round_count/.test(route) && (route.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the room route feeds lane D's useFinalRoundSound with the signal, once, not its own round >= round_count");
 check(/isFinalRound\(stepRound, roundCount\)/.test(run) && /setFinalRoundActive\(finalNow\);/.test(run) && /setFinalRound\(finalNow && step\.kind === "puzzle" \? \{ mode: "daily"/.test(run) && /return \(\) => setFinalRound\(null\);/.test(run), "the Daily's run extends the signal to its last round and calls setFinalRound (daily mode) while it is live");
-check(/useFinalRoundSound\(finalNow\);/.test(run) && /useCrowdBed\(\{ on: finalNow, big: finalNow/.test(run) && (run.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the Daily's run feeds lane D's hook and its crowd from the same value");
+// Changed with Joe's approval, 6 Dec 2026 (Lane D crowd removal: the Daily's crowd bed is gone, so only the hook is asserted).
+check(/useFinalRoundSound\(finalNow\);/.test(run) && (run.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the Daily's run feeds lane D's hook from its one value");
 check(!/(score|result|standing)/i.test(run.slice(run.indexOf("const finalNow"), run.indexOf("const finalNow") + 420)), "the signal reads no score, result or standing");
 
 const tagHtml = renderToStaticMarkup(<FinalRoundTag />);

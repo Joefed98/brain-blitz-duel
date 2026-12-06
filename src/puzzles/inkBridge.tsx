@@ -23,7 +23,8 @@ import {
 } from "@/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
-import { drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
+import { drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { inkBridgeSounds } from "@/lib/fx/gameSounds";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         checkpoint={inkCheckpoint}
         interval={INK_CHECKPOINT_INTERVAL}
         encodeRun={encodeInkBridgeRun}
+        // Stage 12 F5 (5 Dec 2026): a run short of every level holds for the finish plaque (display only).
+        endHoldMs={(state) => (inkShowsFinish(state) ? finishPlaqueHoldMs("inkbridge") : 0)}
         inputKind={INK_INPUT_STROKE}
         tickInput={(state) => {
           const live = inkLiveNow(state);

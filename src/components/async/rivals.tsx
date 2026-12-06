@@ -134,7 +134,7 @@ export function useRivalPings(
     () => rivalRows(rivals?.roster.players ?? [], finished, round),
     [rivals, finished, round],
   );
-  return useFinishedPings(rows, round, rivals?.roster.mySlot ?? 0, active && others > 0, roundKey);
+  return useFinishedPings(rows, round, rivals?.roster.mySlot ?? 0, active && others > 0, roundKey, "moment.challenge.rivalPing");
 }
 
 /** A between-rounds screen's clock: Continue moves on at once, else it moves on by itself. */
