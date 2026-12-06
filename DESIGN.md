@@ -131,9 +131,10 @@ is its own case, not a general licence: no other screen copies them.
   Featured's its game's `--category-*` or `--group-*`. Play friends keeps its `--jz-win` glow.
 - **The game page's poster** (PR 10.9): under the art, a light wash of the game's category colour fading to nothing
   (about 16 % at the top in dark, 14 % in light).
-- **Compete** (PR 10.4): a soft radial wash in the player's tier colour (`--jz-tier-*`) from the top right, at most
-  about 24 % in dark and 22 % in light, with a 6 % tint on the standing panel; no tier, no wash. The tier word may take
-  its tier colour.
+- **Compete** (PR 10.4, made bolder after Joe's review of 4 Dec 2026): a light in the player's tier colour
+  (`--jz-tier-*`) from the top right over a band of it down the top of the page, at most about 42 % in dark and 30 % in
+  light, over the top 760 px and scrolling with the page; the standing panel lit in the tier's colour in place of the
+  gold (a tint, a rim, the bar, the tier word), every line in it at 4.5:1 or more. Placement or no ranked play: no wash.
 - **The brain profile on You** (PR 10.6): the radar's points and each compare bar in their family's colour
   (`--category-*`, `--group-*`). The radar's filled shape keeps its faint gold outline; the UK median stays neutral, so
   you and the median differ by shape, never by colour alone.
@@ -404,6 +405,28 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 - **Room screens:** no tab bar; footer with chat button and the gold action, on `--jz-bg-raised`.
 - **Lists:** your row is pinned and outlined in gold; long lists show top rows, your row, then "See all".
 - **Desktop:** the existing rail and right column; same tokens and components.
+
+### Tab pages (stage 10, Dec 2026)
+
+Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 10: the tab pages" lists each PR).
+
+- **One gold action per view.** Home's hero has one gold button in every state; a game's page has one gold Play,
+  pinned (sticky) at the foot; Customise, How to play, "See all" and the rest are secondary or quiet.
+- **Nothing moves after the first frame.** A card that may arrive late keeps its height from the first paint (the
+  hero's fixed 244 px, `PlaySlot`s, the boot script's reserved cards) and draws its last known state until the server
+  answers; a state changes in place, never by pushing the page.
+- **Shelves scroll sideways** (`data-scroll-x`, the edge faded), each with its count ("All n") at the head; a grid
+  (category lists, All) is three across on a phone.
+- **Never "…".** A name or label that could be long is fitted (`FitText`), then wraps to two lines; review frames report
+  any cut text or ellipsis, and every new tab screen goes in theme-check and no-wrap-check at every size.
+- **Colour washes are named exceptions only** (section 2): today's three's glow, Compete's tier wash, the game page's
+  family wash, the brain profile's family colours. Every line over a wash keeps 4.5:1.
+- **A game's art is a dark photograph.** The poster (and any picture of a game's own world) carries `data-skin-off`, so
+  it keeps the dark tokens in the light theme; controls over it sit outside it so they keep the pressed sink.
+- **Show before you commit.** The Shop opens try-on before any buy (on your own card where the item shows on one); a
+  set shows every item before its price; the struck-through total is the only struck-through price.
+- **Real data only.** Every shelf, rival, standing and star comes from a read that exists for it, with the boards'
+  privacy (no non-friend under-18s, opted-out or blocked players); a section with nothing to show is hidden, not filled.
 
 ---
 
