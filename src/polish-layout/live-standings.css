@@ -1,0 +1,53 @@
+/*
+ * The live standings a finished player sees while others still play (stage 3 PR 5, 4 Dec 2026; LiveStandings.tsx). Drawn
+ * over the locked, dimmed board in the board's own space, so the board keeps its size; the rows are stage 4's standings
+ * rows (room-screens.css `rs-row`). Tokens only. No endless animation: the panel draws only when its contents change.
+ */
+@layer components {
+  .live-standings {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--jz-space-12);
+    padding: var(--jz-space-12);
+    background: color-mix(in oklab, var(--jz-bg-raised) 94%, transparent);
+    text-align: left;
+  }
+  .live-standings-head {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--jz-space-12);
+  }
+  /* The board's "Locked" stamp, as the room screen draws it (its letter spacing). */
+  .live-standings-stamp {
+    flex-shrink: 0;
+    letter-spacing: 0.2em;
+  }
+  .live-standings-title {
+    font-size: var(--jz-size-label);
+    font-weight: 750;
+    color: var(--jz-text-2);
+  }
+  .live-standings-end {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--jz-space-8);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .live-standings-tick {
+    font-weight: 800;
+    color: var(--timer-green);
+  }
+  .live-standings-note {
+    font-size: var(--jz-size-caption);
+    color: var(--jz-text-3);
+  }
+  .live-standings-foot {
+    display: flex;
+    margin-top: auto;
+  }
+}

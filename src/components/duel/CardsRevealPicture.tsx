@@ -48,6 +48,37 @@ interface Picture {
 }
 
 const seedOf = (p: PuzzleData): number => ("seed" in p ? Number(p.seed) : 1);
+
+/**
+ * A cleared table (4 Dec 2026, the arcade finishes audit: Summit's and Thirteen's pictures were an empty felt after a
+ * clear): the table as it was dealt, dimmed, under a gold plaque naming the clear, centred on the play area (y `cy`).
+ */
+function drawClearedTable(ctx: CanvasRenderingContext2D, worldW: number, cy: number, line: string, drawDealt: (c: CanvasRenderingContext2D) => void): void {
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  drawDealt(ctx);
+  ctx.restore();
+  ctx.save();
+  ctx.font = "900 30px Archivo, system-ui, sans-serif";
+  const w = Math.min(worldW - 40, ctx.measureText(line).width + 56);
+  const x = (worldW - w) / 2;
+  const g = ctx.createLinearGradient(0, cy - 30, 0, cy + 30);
+  g.addColorStop(0, "#FFE7A0");
+  g.addColorStop(0.5, "#F2C75C");
+  g.addColorStop(1, "#C9962E");
+  ctx.shadowColor = "rgba(242,199,92,0.55)";
+  ctx.shadowBlur = 28;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(x, cy - 30, w, 60, 14);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#1A1405";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(line, worldW / 2, cy + 1, w - 24);
+  ctx.restore();
+}
 const secs = (s: number) => `${s.toFixed(1)} s`;
 
 /** Works the picture out from the stored run (null for another game or an empty run). */
@@ -81,7 +112,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         worldW: TP_WORLD_W,
         top: 38,
         bottom: TP_PILE_Y + TP_PILE_H + 40,
-        draw: (ctx) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
+        draw: r.finished
+          ? (ctx) => drawClearedTable(ctx, TP_WORLD_W, (38 + TP_PILE_Y) / 2, "ALL 28 CLEARED", (c) => drawTripeaks(c, replayTripeaksRun(seed, "", puzzle.tripeaksRev, levelOfPuzzle(puzzle)).state, { width: TP_WORLD_W, height: 772 }))
+          : (ctx) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
           { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
@@ -97,7 +130,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         worldW: PY_WORLD_W,
         top: 38,
         bottom: PY_PILE_Y + PY_PILE_H + 10,
-        draw: (ctx) => drawPyramid(ctx, s, { width: PY_WORLD_W, height: 772 }),
+        draw: r.finished
+          ? (ctx) => drawClearedTable(ctx, PY_WORLD_W, (38 + PY_PILE_Y) / 2, "PYRAMID CLEARED", (c) => drawPyramid(c, replayPyramidRun(seed, "", puzzle.pyramidRev, levelOfPuzzle(puzzle)).state, { width: PY_WORLD_W, height: 772 }))
+          : (ctx) => drawPyramid(ctx, s, { width: PY_WORLD_W, height: 772 }),
         facts: [
           { label: "Removed", value: `${r.removed}/${pyCardsOf(s)}`, best: r.finished },
           { label: "Kings", value: `${r.kings}` },

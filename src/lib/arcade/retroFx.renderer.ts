@@ -13,6 +13,7 @@
  * effects (a slow phone, the battery saver) halve the particles.
  */
 import { reducedMotion } from "./art.renderer";
+import { arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { retroText, retroTextFloor } from "./retro.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
@@ -310,7 +311,9 @@ export function retroEndAge(ctx: object, game: string, ended: boolean, tick: num
     return null;
   }
   let m = games.get(game);
-  const now = typeof performance === "undefined" ? 0 : performance.now();
+  // The shared success layer's clock (performance.now in play), so a finish's wait for the game's own moment and its
+  // age are read on one clock.
+  const now = arcadeFxNow();
   if (!m || tick < m.tick) games.set(game, (m = { tick, at: now }));
   return reducedMotion() ? RETRO_PAYOFF_MS : now - m.at;
 }
@@ -335,4 +338,195 @@ export function retroPayoffBanner(ctx: CanvasRenderingContext2D, width: number, 
     retroText(ctx, line, width / 2, y + size + 12, retroTextFloor() + 2, "#FFFFFF", "center");
   }
   ctx.restore();
+}
+
+/** One count on the every-run marquee: a label and the run's own number (counted up), or a fixed value. */
+export interface RetroMarqueeStat {
+  label: string;
+  value: number;
+  /** Written after the number ("/ 81", "%"). */
+  suffix?: string;
+}
+
+/** The every-run finish's look: its accent (the game's neon) and where its band sits. */
+export interface RetroMarqueeLook {
+  /** The marquee's neon: edges, bulbs, title. */
+  accent: string;
+  /** The band's centre (world px); default the middle of the world. */
+  y?: number;
+  /** Dim the world behind it (0…1, default 0.55). */
+  dim?: number;
+  /** No canvas blur (Meteor draws none: snake-renderer-check); the neon edges are drawn doubled instead. */
+  noBlur?: boolean;
+}
+
+const MARQUEE_INK = "#0B0618";
+const BULB_STEP_MS = 90;
+
+/**
+ * Stage 12 F4 (4 Dec 2026, Joe's art direction: every run gets a designed finish, bold colour, glow and motion): the
+ * Retro family's every-run finish, a neon marquee drawn over the stopped world while the stage holds the submit
+ * (RETRO_PAYOFF_MS, `retroEndAge`). The world dims, a band of ink with neon edges and chasing bulbs opens from the
+ * middle, the title stamps in with a glow, and each count rises in turn with the run's own numbers. Never "game over":
+ * the title names what was banked. Reduced motion: the finished marquee, still. Display only.
+ */
+export function retroMarquee(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  title: string,
+  stats: readonly RetroMarqueeStat[],
+  age: number,
+  look: RetroMarqueeLook,
+): void {
+  const still = reducedMotion();
+  const t = still ? RETRO_PAYOFF_MS : Math.max(0, age);
+  const ease = (v: number) => 1 - (1 - Math.min(1, Math.max(0, v))) ** 3;
+  const floor = retroTextFloor();
+  const blurOn = !look.noBlur && !arcadeReducedEffects();
+  const titlePx = Math.max(floor + 4, Math.min(30, Math.floor((width - 40) / (title.length * 1.05))));
+  const statPx = floor + 3;
+  const rows = stats.length;
+  const bandH = titlePx + 30 + rows * (statPx + 12);
+  const cy = look.y ?? height / 2;
+  const top = Math.round(cy - bandH / 2);
+  const open = ease(t / 220);
+  const halfW = Math.round(((width - 16) / 2) * open);
+  const left = Math.round(width / 2 - halfW);
+  const w = halfW * 2;
+
+  ctx.save();
+  // The world dims behind it.
+  ctx.fillStyle = `rgba(4,2,12,${((look.dim ?? 0.55) * ease(t / 300)).toFixed(3)})`;
+  ctx.fillRect(0, 0, width, height);
+
+  if (w > 4) {
+    // The band: ink, then a faint accent wash rising from its floor.
+    ctx.fillStyle = MARQUEE_INK;
+    ctx.globalAlpha = 0.92;
+    ctx.fillRect(left, top, w, bandH);
+    // (Gradients are optional: a test canvas may have none.)
+    const wash = typeof ctx.createLinearGradient === "function" ? ctx.createLinearGradient(0, top, 0, top + bandH) : null;
+    if (wash) {
+      wash.addColorStop(0, "rgba(0,0,0,0)");
+      wash.addColorStop(1, look.accent);
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = wash;
+      ctx.fillRect(left, top, w, bandH);
+    }
+
+    // Neon edges with a glow.
+    ctx.globalAlpha = 1;
+    if (blurOn) {
+      ctx.shadowColor = look.accent;
+      ctx.shadowBlur = 14;
+    } else {
+      // A soft halo without blur: the edges drawn twice, wider and faint, then sharp.
+      ctx.fillStyle = look.accent;
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(left, top - 2, w, 7);
+      ctx.fillRect(left, top + bandH - 5, w, 7);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = look.accent;
+    ctx.fillRect(left, top, w, 3);
+    ctx.fillRect(left, top + bandH - 3, w, 3);
+    if (blurOn) ctx.shadowBlur = 0;
+
+    // Chasing marquee bulbs along both edges (every third lit, stepping; still under reduced motion).
+    const step = still ? 0 : Math.floor(t / BULB_STEP_MS);
+    for (let x = left + 6, i = 0; x < left + w - 4; x += 10, i++) {
+      const lit = (i + step) % 3 === 0;
+      ctx.fillStyle = lit ? "#FFFFFF" : look.accent;
+      ctx.globalAlpha = lit ? 1 : 0.45;
+      ctx.fillRect(x, top - 5, 3, 3);
+      ctx.fillRect(x, top + bandH + 2, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // The title stamps in (a little large, settling) with a glow.
+  const titleAge = t - 160;
+  if (titleAge > 0) {
+    const pop = still ? 1 : 1 + 0.35 * (1 - ease(titleAge / 200));
+    const ty = top + 14 + titlePx / 2;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, titleAge / 120);
+    ctx.translate(width / 2, ty);
+    ctx.scale(pop, pop);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]] as const) retroText(ctx, title, dx, dy - titlePx / 2, titlePx, MARQUEE_INK, "center");
+    retroText(ctx, title, 0, -titlePx / 2, titlePx, look.accent, "center", blurOn ? 8 : 0);
+    ctx.restore();
+    // A light sweep across the title once.
+    const sweep = (titleAge - 200) / 500;
+    if (!still && sweep > 0 && sweep < 1 && typeof ctx.createLinearGradient === "function") {
+      const sx = left + w * sweep;
+      const g = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.55)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillRect(sx - 30, top + 8, 60, titlePx + 12);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  // The counts, each rising in turn from the run's own numbers.
+  stats.forEach((s, i) => {
+    const sAge = t - 360 - i * 180;
+    if (sAge <= 0) return;
+    const y = top + titlePx + 26 + i * (statPx + 12);
+    const v = still ? s.value : Math.round(s.value * ease(sAge / 650));
+    const value = `${v}${s.suffix ?? ""}`;
+    ctx.globalAlpha = Math.min(1, sAge / 120);
+    retroText(ctx, s.label, width / 2 - 8, y, statPx, "#C9C2E6", "right");
+    retroText(ctx, value, width / 2 + 8, y, statPx, "#FFFFFF", "left", blurOn ? 4 : 0);
+  });
+  ctx.restore();
+}
+
+/** The every-run finish's title (the Retro family's template; never "game over"). */
+export const RETRO_RUN_BANKED = "RUN BANKED";
+
+/**
+ * Draws the every-run marquee once the run has ended (`ended`), on the payoff clock (`retroEndAge`, keyed by `key` and
+ * `game`), `delayMs` after the end so the game's own end moment (a crash flash, the last note) reads first, and never
+ * before the game's own last moment has ended (Joe's rule, 5 Dec 2026: a banner, a border flash or a crash's red flash
+ * still on screen at the end plays in full first; arcadeFxMomentUntil). Answers whether it drew. Stage 12 F4; display
+ * only.
+ */
+export function retroRunBanked(
+  ctx: CanvasRenderingContext2D,
+  key: object,
+  game: string,
+  ended: boolean,
+  tick: number,
+  width: number,
+  height: number,
+  stats: readonly RetroMarqueeStat[],
+  look: RetroMarqueeLook & { title?: string; delayMs?: number },
+): boolean {
+  const age = retroEndAge(key, `${game}-banked`, ended, tick);
+  if (age === null) return false;
+  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, age - retroFinishWait(game, age, look.delayMs ?? 0), look);
+  return true;
+}
+
+/**
+ * How long after the end (ms) a Retro finish starts: its own `delayMs`, or later while the game's own last moment is
+ * still on screen (Joe's rule). Under reduced motion the payoff is drawn finished at once (retroEndAge), so no wait.
+ */
+export function retroFinishWait(game: string, age: number, delayMs = 0): number {
+  if (reducedMotion()) return 0;
+  const endAt = arcadeFxNow() - age;
+  return Math.max(delayMs, arcadeFxMomentUntil(game) - endAt);
+}
+
+/**
+ * How long a Retro stage holds its submit at the run's end: the payoff (RETRO_PAYOFF_MS) after whatever of the game's
+ * own last moment is still to run (Joe's rule). Measured once, as the run ends.
+ */
+export function retroFinishHoldMs(game: string): number {
+  return RETRO_PAYOFF_MS + Math.max(0, arcadeFxMomentUntil(game) - arcadeFxNow());
 }

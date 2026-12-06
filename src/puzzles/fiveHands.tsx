@@ -8,6 +8,7 @@ import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { encodeFiveHandsRun, replayFiveHandsRun } from "@/lib/duel/cards";
 import { FIVEHANDS_TIME_MS, type FiveHandsPuzzleData } from "@/lib/duel/types";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { fiveHandsSounds } from "@/lib/fx/cardSounds";
@@ -114,6 +115,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={FH_WORLD_W}
       worldH={FH_WORLD_H}
       game={game}
+      // Stage 12 F6 (5 Dec 2026): a finished table holds until its count-up has landed; the buzzer holds for the plaque.
+      endHoldMs={(state: FhState) => (state.ended === 1 ? FH_COUNT_HOLD_MS : state.ended === 2 ? finishPlaqueHoldMs("fivehands") : 0)}
       sounds={fiveHandsSounds}
       checkpoint={fhCheckpoint}
       interval={FH_CHECKPOINT_INTERVAL}
@@ -126,6 +129,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     />
   );
 }
+
+/** How long a finished table holds: the column's sum (from 600 ms, 1.6 s) and the count-up land first. */
+const FH_COUNT_HOLD_MS = 2300;
 
 export function fiveHandsLine(r: { total: number; made: number; column?: number; columnPoints?: number }, rev?: number | null): string {
   if ((rev ?? 1) >= FH_REV_FLAT) {

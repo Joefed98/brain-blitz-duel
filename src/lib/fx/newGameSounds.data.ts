@@ -59,7 +59,6 @@ export const NEW_GAME_SOUND_RECORDINGS = [
   { file: "breaker.multiball.mp3", slots: [], ms: 252, bytes: 3761, lufs: -17.6, target: -17.5, truePeak: -4.5, loop: false, what: "multiball: three quick blips, up" },
   { file: "burst.hit.mp3", slots: [], ms: 120, bytes: 2194, lufs: -22.8, target: -22.7, truePeak: -1.9, loop: false, what: "an atom popped: a chip pop falling an octave" },
   { file: "burst.shot.mp3", slots: [], ms: 180, bytes: 2821, lufs: -22.7, target: -22.7, truePeak: -9.5, loop: false, what: "a shot fired: a short, high pew" },
-  { file: "burst.gameOver.mp3", slots: ["burst.gameOver"], ms: 886, bytes: 11284, lufs: -17.2, target: -17.1, truePeak: -2.1, loop: false, what: "game over: a slow falling four-note phrase" },
   { file: "burst.freezeCaught.mp3", slots: ["burst.freezeCaught"], ms: 487, bytes: 6582, lufs: -17.4, target: -17.5, truePeak: -5.1, loop: false, what: "a freeze caught: an icy shimmer of high notes" },
   { file: "snake.eat.mp3", slots: ["snake.eat"], ms: 146, bytes: 2507, lufs: -22.8, target: -22.7, truePeak: -4.2, loop: false, what: "a star eaten: a tiny two-note blip, up" },
   { file: "snake.rockLand.mp3", slots: ["snake.rockLand"], ms: 300, bytes: 4388, lufs: -17.7, target: -17.5, truePeak: -2.6, loop: false, what: "a rock landing: a low chip thud with grit" },
