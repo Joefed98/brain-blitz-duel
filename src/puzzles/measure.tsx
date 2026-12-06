@@ -2,6 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
+import { BEAT_CLEAR_MS, FinishSteps, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useStageCorrectHold } from "@/components/puzzles/StageCorrect";
 import { NumberStage, numberArt, stageFailCue, type StageExit } from "@/components/puzzles/number/overhaul";
 import {
@@ -37,6 +38,8 @@ import { MEASURE_FILL_GAP_MS, measureFillPlays, measureLinesReached, measureNear
 import { playWrong } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -153,6 +156,19 @@ export const MEASURE_CSS = `
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: mj-spark 640ms ease-out forwards; }
 @keyframes mj-spark { 0% { opacity: 0; transform: scale(0) rotate(0deg); } 35% { opacity: 1; transform: scale(1.15) rotate(40deg); } 100% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
 [data-polish="measure"] .mj-glass[data-solved] .mj-line { border-top-width: 4px; }
+/* The solve, made to show (Joe, 5 Dec 2026; display only): the target line flashes solid gold on a dark edge, the water
+   lights gold and a gold ring bursts from the mark, all inside the game's own moment: the water reaches the line
+   about 0.4 s after the tap, and the beat comes 1 s after it, so each lasts 0.6 s at most. */
+[data-polish="measure"] .mj-water::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--jz-gold) 55%, white), var(--jz-gold) 45%, color-mix(in oklab, var(--jz-gold) 70%, var(--jz-ink-gold))); }
+[data-polish="measure"] .mj-glass[data-solved] .mj-water::after { animation: mj-gold-water 600ms ease-out forwards; }
+@keyframes mj-gold-water { 0% { opacity: 0; } 22% { opacity: 0.9; } 70% { opacity: 0.78; } 100% { opacity: 0; } }
+[data-polish="measure"] .mj-glass[data-solved] .mj-line-flash { box-shadow: 0 0 0 2px var(--jz-ink-gold); animation: mj-line-gold 600ms linear forwards; }
+@keyframes mj-line-gold { 0%, 30%, 60% { opacity: 1; transform: scaleY(1.6); } 15%, 45% { opacity: 0.25; transform: scaleY(1); } 85% { opacity: 1; transform: scaleY(1.2); } 100% { opacity: 0; transform: scaleY(1); } }
+[data-polish="measure"] .mj-ring { position: absolute; left: 50%; width: 28px; height: 28px; margin: 0 0 -14px -14px; border-radius: 50%; opacity: 0;
+  border: 4px solid var(--jz-gold); box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
+  animation: mj-ring 520ms cubic-bezier(0.2, 0.7, 0.3, 1) 40ms forwards; }
+@keyframes mj-ring { 0% { opacity: 1; transform: scale(0.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(4.2); } }
 [data-polish="measure"] .mj-amount { font-family: var(--jz-font); font-size: 20px; font-weight: 800; color: var(--jz-text); font-variant-numeric: tabular-nums; }
 [data-polish="measure"] .mj-amount[data-hit] { color: var(--jz-gold); }
 [data-polish="measure"] .mj-cap { font-family: var(--jz-font); font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
@@ -186,7 +202,11 @@ export const MEASURE_CSS = `
 @media (prefers-reduced-motion: reduce) {
   [data-polish="measure"] .mj-water, [data-polish="measure"] .mj-surface, [data-polish="measure"] .mj-glass { transition: none; }
   [data-polish="measure"] .mj-wave, [data-polish="measure"] .mj-ripple, [data-polish="measure"] .mj-spark { animation: none; }
-  [data-polish="measure"] .mj-ripple, [data-polish="measure"] .mj-spark, [data-polish="measure"] .mj-stream { display: none; }
+  [data-polish="measure"] .mj-ripple, [data-polish="measure"] .mj-spark, [data-polish="measure"] .mj-stream, [data-polish="measure"] .mj-ring { display: none; }
+  [data-polish="measure"] .mj-ring { animation: none; }
+  /* Reduced motion: the line and the water simply light gold, held still while the solve shows, then go back. */
+  [data-polish="measure"] .mj-glass[data-solved] .mj-water::after { animation: none; opacity: 0.8; }
+  [data-polish="measure"] .mj-glass[data-solved] .mj-line-flash { animation: none; opacity: 1; }
 }
 `;
 
@@ -386,6 +406,7 @@ export function Jugs({
               </div>
               {party === "move" ? (
                 <div className="mj-fx" aria-hidden="true">
+                  <span className="mj-ring" style={{ bottom: (line ?? 0) * litre }} />
                   {SPARKS.map((sp, i) => (
                     <span
                       key={i}
@@ -632,6 +653,9 @@ function Stage({
   }, [outOfMoves, locked, allActions, onSubmit, setSelected, boardOut, stage, setStage]);
   // Completion effect: only when the last board (the whole puzzle) is solved.
   const solveFx = useSolveFx(complete && stage >= MEASURE_BOARDS - 1, "measure.solve", SOLVE_MS);
+  // Joe's rule (5 Dec 2026): the jugs' own celebration and the signature beat play first and in full; the four
+  // puzzles' row lands after them (the reveal holds for it).
+  const stepsShown = useFamilyFinish(complete && stage >= MEASURE_BOARDS - 1, "measure", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
   const advance = () => {
     setSelected(null);
     if (stage >= MEASURE_BOARDS - 1) {
@@ -800,8 +824,10 @@ function Stage({
       <div
         ref={box}
         data-game-arena="board"
-        className="flex min-h-0 w-full flex-1 items-center justify-center"
+        className="relative flex min-h-0 w-full flex-1 items-center justify-center"
       >
+        {/* Stage 12's family finish (F1): the round's puzzles as jugs filling to their marks in turn, the last on gold. */}
+        {stepsShown ? <FinishSteps kind="jug" count={MEASURE_BOARDS} line={`${MEASURE_BOARDS} of ${MEASURE_BOARDS} puzzles`} /> : null}
         <NumberStage type="measure" index={stage} exit={exit} quiet={exit === "fail"} className="justify-center">
         <Jugs
           key={stage}
@@ -975,6 +1001,13 @@ function LinePictures({ board, raw, kind, solved }: { board: MeasureBoardData; r
   );
 }
 
+/** Stage 12's shared finish: puzzles solved ("2 of 3 puzzles"), the reveal's own count; the jugs need no solution. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "measure") return null;
+  const boards = measureRevealBoards(puzzle, answer);
+  return count(boards.filter((b) => b.solved).length, boards.length, "puzzles");
+}
+
 /**
  * The reveal (the Number overhaul, 15 Nov 2026): one puzzle at a time with numbered tabs (each marked solved, not
  * solved or not reached), opening on the first not solved; the puzzle's goal and jugs; your moves against the fewest,
@@ -1050,4 +1083,5 @@ export const measurePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

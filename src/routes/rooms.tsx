@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -134,9 +135,9 @@ function Rooms() {
             ) : (
               <p className="flex h-11 items-center justify-between gap-2.5 text-muted-foreground jz-body">
                 <MyMiniCard guestLook={look} guestName={accountName ?? name} size={28} />
-                <span className="min-w-0 flex-1 truncate">
+                <FitText className="min-w-0 flex-1">
                   Playing as <span className="jz-name font-semibold jz-em-name">{accountName ?? name}</span>
-                </span>
+                </FitText>
                 {accountName ? null : (
                   <button type="button" onClick={focusName} className="jz-link press h-11 shrink-0 px-1">
                     Change
@@ -226,14 +227,14 @@ function Rooms() {
                 </span>
                 <span className="jz-row-text">
                   <span className="jz-row-title">Rejoin your last room</span>
-                  <span data-ellipsis className="jz-row-sub">
+                  <FitText className="jz-row-sub">
                     <span className="hp-code">{shown.code}</span>,{" "}
                     {shown.players === 0
                       ? "Checking the room"
                       : shown.lobby
                         ? `${shown.players} ${shown.players === 1 ? "player" : "players"} in the lobby`
                         : "Game in progress"}
-                  </span>
+                  </FitText>
                 </span>
                 <Icon name="chevron-right" size={20} className="jz-chevron" />
               </button>

@@ -72,6 +72,16 @@ export class FxTimeline {
   }
 }
 
+/**
+ * A clear's submit hold (4 Dec 2026, the arcade finishes audit: Mahjong's, Summit's, Thirteen's and Free Cell's clears
+ * handed to the reveal 0.2–0.4 s after the last card): the stage sends the fixed answer this long after the clear, so
+ * the clear's own effects are seen (as Action's SWING_END_HOLD_MS). Display only; a run that ends any other way is
+ * sent at once.
+ */
+export const CARDS_CLEAR_HOLD_MS = 1600;
+/** Thirteen's buzzer hold: its "n / 28 REMOVED" end note is drawn after the buzzer, so it is held this long to be seen. */
+export const CARDS_BUZZER_HOLD_MS = 1200;
+
 export const easeOut = (k: number): number => 1 - Math.pow(1 - k, 3);
 export const easeInOut = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 

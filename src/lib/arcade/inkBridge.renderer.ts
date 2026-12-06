@@ -1,4 +1,5 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { strategyImage } from "./strategyArt";
 import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -405,6 +406,36 @@ function drawInkGround(c: CanvasRenderingContext2D, base: number, x: number, H =
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize): void {
   arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size), size);
+  if (inkShowsFinish(state)) drawInkFinish(c, state, size);
+}
+
+/**
+ * Stage 12 F5 (5 Dec 2026): an inkRev 13+ run that ends short of every level ends on the Strategy family's plaque (a
+ * run of every level keeps ALL 10 LEVELS! and the Captain's cheer).
+ */
+export const inkShowsFinish = (state: InkState): boolean => state.ended !== 0 && inkClover(state.rev) && state.levels < state.list.length;
+
+/** The finish (the arcade finishes audit: a poor run "cut just after LEVEL 7!"): the levels counting up, the coins
+ *  potted in a row under them and the run's par levels, trick shots and clovers (display only; the stage holds
+ *  FINISH_PLAQUE_MS). */
+function drawInkFinish(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize): void {
+  const n = state.levels;
+  drawFinishPlaque(
+    c,
+    size.width,
+    size.height,
+    finishPlaqueAge(c, state.endedTick, "inkbridge"),
+    {
+      count: { value: n, after: n === 1 ? " LEVEL" : " LEVELS" },
+      line: n === 1 ? "COIN IN THE POT" : "COINS IN THE POT",
+      chips: [
+        { label: "Under par", value: state.parLevels ?? 0 },
+        { label: "Trick shots", value: state.tricks ?? 0 },
+        { label: "Clovers", value: state.shamrocks ?? 0 },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.4 },
+  );
 }
 
 /* ===================== inkRev 10: bounce clouds (art only) ===================== */

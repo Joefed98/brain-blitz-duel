@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
 /**
@@ -15,13 +16,13 @@ export function AcceptedWordChip({ word, hidden = false, tracing = null }: { wor
   return (
     <div className="flex h-8 w-full shrink-0 items-center justify-center" role="status" aria-live="polite">
       {tracing ? (
-        <span data-traced-word className="max-w-full truncate rounded-md border border-primary/60 bg-card px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-primary">
+        <FitText data-traced-word="" className="max-w-full rounded-md border border-primary/60 bg-card px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-primary">
           {tracing}
-        </span>
+        </FitText>
       ) : word && visible && !hidden ? (
-        <span key={word} className="accepted-word-chip max-w-full truncate rounded-md bg-primary px-3 py-1 font-mono text-xs font-bold uppercase text-accepted-word-foreground">
+        <FitText key={word} className="accepted-word-chip max-w-full rounded-md bg-primary px-3 py-1 font-mono text-xs font-bold uppercase text-accepted-word-foreground">
           {word}
-        </span>
+        </FitText>
       ) : null}
     </div>
   );

@@ -1203,13 +1203,10 @@
   min-width: 0;
   align-items: center;
   gap: var(--jz-space-8);
-  overflow: hidden;
   color: var(--jz-gold-ink);
   font: var(--jz-weight-bold) 15px/20px var(--jz-font);
   letter-spacing: 0.12em;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 .rt-ladder-rating {
   color: var(--jz-text);

@@ -26,6 +26,8 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** One strike marker per strike allowed (five, ten from rev 3 or twelve from rev 4, drawn smaller); used ones are filled red. */
 export function Strikes({ used, max = SO_MAX_STRIKES, markerRef, art = false }: { used: number; max?: number; markerRef?: React.RefObject<HTMLDivElement | null>; /** The live stage's rendered pips (reveals keep their markup; strikeout.css styles them). */ art?: boolean }) {
@@ -839,6 +841,28 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: words solved ("2 of 5 words"), the reveal's own count. Without the words (the public half at
+ * the buzzer): rev 2+ plays the words in turn, so every word before the one the last move was on was solved; rev 1
+ * counts the rows the player tried to solve.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "strikeout") return null;
+  const words = (puzzle.words ?? []).map((w) => w.toUpperCase());
+  const rev2 = strikeoutRevOf(puzzle) >= STRIKEOUT_REV2;
+  const total = words.length || (rev2 ? (puzzle.givens?.length || SO2_WORDS) : puzzle.rows || SO_ROWS);
+  if (rev2) {
+    const actions = decodeStrikeout2(answer ?? "");
+    // Without the words, the words played past (each one before the word in play is behind the player).
+    if (!words.length) return count(Math.max(0, ...actions.map((a) => a.word)), total, "words passed", { one: "word passed" });
+    return count(replayStrikeout2(words, puzzle.givens ?? [], actions, () => true, so2RulesFor(puzzle)).solvedWords, total, "words");
+  }
+  const actions = decodeStrikeout(answer ?? "");
+  if (!words.length) return count(new Set(actions.flatMap((a) => (a.kind === "solve" ? [a.row] : []))).size, total, "words tried", { one: "word tried" });
+  const state = replayStrikeout(words, actions, () => true);
+  return count(state.revealed.filter((r) => r.every(Boolean)).length, total, "words");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return props.puzzle.type === "strikeout" && strikeoutRevOf(props.puzzle) >= STRIKEOUT_REV2 ? <Reveal2 {...props} /> : <RevealRev1 {...props} />;
@@ -861,4 +885,5 @@ export const strikeoutPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

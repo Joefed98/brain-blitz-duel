@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
 import { challengeEndsIn, challengeResultLine, type ChallengeSummary } from "@/lib/duel/challenge";
@@ -93,34 +94,32 @@ export function YourChallenges({
                   <span className="jz-text-label font-semibold tracking-[0.12em] text-foreground" /* design-lint-ignore: a code's letter spacing */>
                     {c.code}
                   </span>
-                  <span data-ellipsis className="min-w-0 flex-1 truncate jz-text-caption text-muted-foreground">
+                  <FitText className="min-w-0 flex-1 jz-text-caption text-muted-foreground">
                     {c.roundCount} rounds,{" "}
                     {c.myTotal === null ? "not finished" : `you ${c.myTotal}`}
-                  </span>
+                  </FitText>
                   <span className="shrink-0 whitespace-nowrap jz-text-caption text-muted-foreground">
                     {challengeEndsIn(c.expiresAt, now)}
                   </span>
                 </span>
                 {c.friends.length === 0 ? (
-                  <span className="truncate text-sm text-muted-foreground">
+                  <FitText className="text-sm text-muted-foreground">
                     No one yet. Send the link.
-                  </span>
+                  </FitText>
                 ) : (
                   <>
                     {c.friends.slice(0, SHOWN).map((friend, i) => (
-                      <span
+                      <FitText
                         key={`${friend.name}-${i}`}
-                        data-challenge-line
-                        data-ellipsis
-                        className={`truncate text-sm ${friend.finished && c.myTotal !== null && (friend.total ?? 0) > c.myTotal ? "text-foreground" : "text-muted-foreground"}`}
-                      >
+                        data-challenge-line=""
+                        className={`text-sm ${friend.finished && c.myTotal !== null && (friend.total ?? 0) > c.myTotal ? "text-foreground" : "text-muted-foreground"}`}>
                         {challengeResultLine(friend, c.myTotal)}
-                      </span>
+                      </FitText>
                     ))}
                     {c.friends.length > SHOWN ? (
-                      <span className="truncate text-xs text-muted-foreground">
+                      <FitText className="text-xs text-muted-foreground">
                         and {c.friends.length - SHOWN} more
-                      </span>
+                      </FitText>
                     ) : null}
                   </>
                 )}

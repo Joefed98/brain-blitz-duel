@@ -1,4 +1,4 @@
-import { fxPuff, fxRing, fxSparks, retroFx, retroPayoffBanner } from "./retroFx.renderer";
+import { fxPuff, fxRing, fxSparks, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
 import { snakeRockGraze } from "./retroMoments";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
@@ -7,7 +7,7 @@ import { snakeFxFor } from "./arcadeFxGames.renderer";
 import {
   snakeGame, snakeCol, snakeRow, SNAKE_BOARD_W,
   SNAKE_BOARD_X, SNAKE_BOARD_Y, SNAKE_CELL, SNAKE_COLS,
-  SNAKE_WORLD_W, SNAKE_ROCK_WARN_TICKS, snakeRowsOf, snakeWorldHFor, type SnakeState,
+  SNAKE_WORLD_W, SNAKE_ROCK_WARN_TICKS, snakeRowsOf, snakeWorldHFor, SNAKE_RUN_TICKS, type SnakeState,
   snakeBoardXOf, snakeColsOf, snakeWorldWOf, snakeV9Bonus, snakeCoreStars, SNAKE_GOLD_LIFE, snakeRockBig, snakeRockShape, snakeRockSpan, SNAKE_STD_COMBO_TICKS, snakeStunned,
 } from "./snake";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
@@ -466,6 +466,24 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
     glow: 0,
     wrapMain: (draw) => successHud(ctx, "snake", state.tick, 12, 8, draw),
   });
+  // Stage 12 F4: every run that doesn't eat every star banks it under the Retro marquee, the stars and the comet's
+  // length counting up (after a crash's beat); a run that eats them all keeps ALL EATEN! (the success layer).
+  // Display only.
+  const allEaten = state.queue.length > 0 && state.eaten >= state.queue.length;
+  retroRunBanked(
+    ctx,
+    key,
+    "snake",
+    !allEaten && (state.dead || state.tick >= SNAKE_RUN_TICKS),
+    state.tick,
+    W,
+    SNAKE_WORLD_H,
+    [
+      { label: "STARS", value: snakeCoreStars(state) },
+      { label: "LENGTH", value: state.body.length },
+    ],
+    { accent: "#3DFFE0", y: SNAKE_WORLD_H * 0.45, delayMs: state.dead ? 200 : 0, noBlur: true },
+  );
 }
 
 /**

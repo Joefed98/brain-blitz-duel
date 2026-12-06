@@ -10,15 +10,19 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /**
  * How a card's name fits its row (stage 12 T1, Joe: a long name shrinks to fit and is never cut with an ellipsis): one
- * line at the full size, then one line stepping down to 80 %, then two lines (balanced) from 92 % down, then two lines
+ * line at the full size, then one line stepping down to 80 % (a one-word name then narrower on one line), then two lines (balanced) from 92 % down, then two lines
  * a little narrower on Archivo's width axis; never below 10 px (the CSS floor), a long word breaking where TILE_NAME_BREAKS says. The first step that fits wins;
  * the CSS estimate from the name's length is the first frame.
  */
-export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2, scale: number, stretch?: number])[] = [
+export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2, scale: number, stretch?: number, oneWord?: true])[] = [
   [1, 1],
   [1, 0.92],
   [1, 0.86],
   [1, 0.8],
+  // A one-word name narrows on Archivo's width axis on its one line before it breaks mid-word (Joe's polish list,
+  // 4 Dec 2026: "TESSEL-LATE" on the 104 px tiles, already at the 10 px floor). Names with spaces skip these.
+  [1, 0.8, 112, true],
+  [1, 0.8, 100, true],
   [2, 0.92],
   [2, 0.84],
   [2, 0.76],
@@ -111,7 +115,11 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
       if (lines === 1) {
         const range = document.createRange();
         range.selectNodeContents(el);
-        return range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5;
+        // One line means one: a word wrapped at its break point is as wide as its longer half, so the width alone
+        // passed a name drawn on two lines (Tessellate and Roundabout on the 104 px tiles, 4 Dec 2026).
+        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
+        const oneLine = tops.every((top) => Math.abs(top - tops[0]!) < 2);
+        return oneLine && range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5;
       }
       const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 0;
       return el.scrollWidth <= el.clientWidth + 0.5 && (lineHeight === 0 || el.scrollHeight <= lineHeight * lines + 1);
@@ -130,7 +138,9 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
     };
     const fit = () => {
       if (!el.isConnected || el.getBoundingClientRect().width <= 0) return;
-      for (const [lines, scale, stretch] of TILE_NAME_STEPS) {
+      const oneWord = !/\s/.test(plain.trim());
+      for (const [lines, scale, stretch, wordOnly] of TILE_NAME_STEPS) {
+        if (wordOnly && !oneWord) continue;
         el.dataset["lines"] = String(lines);
         el.style.setProperty("--tile-name-scale", String(scale));
         if (stretch) el.style.setProperty("--tile-name-stretch", `${stretch}%`);
