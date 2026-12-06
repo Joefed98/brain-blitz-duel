@@ -125,13 +125,14 @@ const SITES: Array<[file: string, needle: string, why: string]> = [
   ["src/components/duel/RoundIntro.tsx", 'soundCue("room.ready")', "N060 another player is ready"],
   ["src/components/duel/RoundIntro.tsx", "goStrike();", "N061 GO"],
   ["src/components/duel/Podium.tsx", 'soundCue("room.podium.medals")', "N077 the medals drop"],
-  ["src/components/duel/PodiumCelebrations.tsx", 'soundCue("room.podium.celebration")', "N078 the equipped celebration plays"],
   ["src/components/rated/RatedMatchScreens.tsx", 'goStrike("vs")', "N094 the rated VS slam"],
   ["src/components/rated/RatedRoomHandOff.tsx", 'soundCue("moment.rated.handOver")', "N097 the rated hand-over"],
   ["src/components/rated/RatedMatchScreens.tsx", 'playCueSlot("moment.rated.ratingCount")', "N098 the rating counts up"],
   ["src/components/rated/RatedMatchScreens.tsx", 'soundCue("moment.rated.placement")', "N099 the placement reveal"],
-  ["src/components/duel/ScoresAreIn.tsx", 'soundCue("room.scoresAreIn")', "N104 Scores are in"],
 ];
+// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): N078 and N104 are not wired here: group 1's N044 (moment.podium.celebration) and N023 (moment.room.scoresAreIn) hold those two moments.
+check(!src("src/components/duel/PodiumCelebrations.tsx").includes('soundCue("room.podium.celebration")') && src("src/components/duel/PodiumCelebrations.tsx").includes('playCueSlot("moment.podium.celebration")'), "the podium celebration plays group 1's one sound, not N078's too (stack)");
+check(!src("src/components/duel/ScoresAreIn.tsx").includes('soundCue("room.scoresAreIn")') && src("src/components/duel/ScoresAreIn.tsx").includes('playCueSlot("moment.room.scoresAreIn")'), "Scores are in plays group 1's one sound, not N104's too (stack)");
 for (const [file, needle, why] of SITES) check(once(src(file), needle), `${why}: ${file} does not call ${needle} exactly once`);
 // The round titles dispatch room.round.<round> for every non-final round (rounds 7 to 11 now have their slots).
 check(src("src/lib/fx/roomMoments.ts").includes("`room.round.${round}`"), "round titles no longer dispatch room.round.<round>");
