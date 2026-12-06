@@ -21,6 +21,17 @@ const OUT = args.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/l
 const SIZES = [[375, 667], [390, 844]] as const;
 const THEMES = ["dark", "light"] as const;
 const NAMES = ["Me", "Ali", "Sam", "Kit", "Jo"];
+// The room's player cards by seat (window.__harnessRoomCards): four accounts on their card bands, Jo a guest on the plain chip.
+const card = (colour: number, cardArt: string, frame: string) => ({ avatarId: "captain-joulz", colour, gem: null, cardArt, frame, nameColour: null, badges: [], title: "rookie" });
+const ROOM_CARDS = {
+  cards: {
+    p1: { card: card(7, "card-art.neon-skyline", "frame.gold"), playerNumber: 42, tier: "volt" },
+    p2: { card: card(12, "card-art.neon-city", "frame.neon-circuit"), playerNumber: 44, tier: null },
+    p3: { card: card(20, "card-art.sunset", "frame.bronze"), playerNumber: 45, tier: "surge" },
+    p4: { card: card(3, "card-art.galaxy", "frame.silver"), playerNumber: 51, tier: "spark" },
+  },
+  hiddenOutside: [],
+};
 
 const iso = (ms: number) => new Date(ms).toISOString();
 function room(type: string, puzzle: unknown) {
@@ -63,13 +74,14 @@ async function shot(browser: Browser, origin: string, type: string, w: number, h
       (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: r.puzzles, verdict: { isCorrect: true, score: 118 }, latencyMs: 50, submissions: [], verdictAt: null, room: r.room };
       // The harness's chat: the sheet drawn open with messages (scripts/safe-area-harness.tsx).
       if (r.messages.length) Object.assign(window, { __harnessChatMessages: r.messages, __harnessChatOpen: true });
+      Object.assign(window, { __harnessRoomCards: r.cards });
       try {
         localStorage.setItem("duelz_onboarding_seen", "1");
       } catch {
         /* the harness works without it */
       }
     },
-    { puzzles: { [type]: puzzle }, room: room(type, puzzle), messages: chat ? MESSAGES : [] },
+    { puzzles: { [type]: puzzle }, room: room(type, puzzle), messages: chat ? MESSAGES : [], cards: ROOM_CARDS },
   );
   await page.goto(`${origin}/safe-area.html?mode=room`, { timeout: 180_000 });
   await page.waitForSelector("[data-live-standings]", { timeout: 120_000 });
