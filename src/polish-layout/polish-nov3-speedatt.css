@@ -39,8 +39,6 @@
 }
 .speed-reveal-v {
   margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-size: 15px;
   font-weight: 800;
   color: #f3f1ec;

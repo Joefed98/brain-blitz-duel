@@ -59,14 +59,6 @@
   font-weight: var(--jz-weight-bold);
   line-height: 1.2;
 }
-/* FitText's box (the same rule as PR 10's in room-screens.css; either may land first). */
-.jz-fit {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-}
 /* A game's name takes its second line at a space or hyphen ("Colour / Flood"), never mid-word. */
 .jz-daily-game.jz-fit {
   overflow-wrap: normal;

@@ -13,6 +13,7 @@ import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
 import { strategyArtVersion } from "./strategyArt";
 import type { CanvasSize } from "./engine";
 import { arcadeFx } from "./arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { MATCHUP_FX, STRATEGY_TEXT_BAND, fxSpecAt } from "./arcadeFxGames.renderer";
 import type { SoundId } from "@/lib/fx/manifest";
 import {
@@ -1369,10 +1370,50 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
 
 export function drawMatchupArt(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
   drawScene(ctx, state, size);
+  if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
 }
 
 export function drawMatchupArtAnimated(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, elapsedMs: number): void {
   drawScene(ctx, state, size, { animationMs: elapsedMs });
+  if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
+}
+
+/** Stage 12 F5 (5 Dec 2026): a finished six-goal run (matchupRev 12+) ends on the Strategy family's plaque. */
+export const matchupShowsFinish = (state: MatchupState): boolean => !!state.six && matchupGame.isOver(state);
+/** The goals tick off after the buzzer (the stage's matchup.goalTick sounds keep the same steps). */
+export const MATCHUP_GOAL_TICK_FROM_MS = 400;
+export const MATCHUP_GOAL_TICK_STEP_MS = 180;
+/** The goals ticked `ms` after the end (all at once when still). */
+export function matchupGoalsTicked(met: number, ms: number, still: boolean): number {
+  if (still) return met;
+  if (ms < MATCHUP_GOAL_TICK_FROM_MS) return 0;
+  return Math.min(met, Math.floor((ms - MATCHUP_GOAL_TICK_FROM_MS) / MATCHUP_GOAL_TICK_STEP_MS) + 1);
+}
+
+/**
+ * The finish (the arcade finishes audit: "the goal chips under the board tick for 1 s"): the goals' tally lifted onto the
+ * board on the family plaque, the goals met counting with their ticks, the gems cleared and treasures home under it
+ * (display only; the stage holds FINISH_PLAQUE_MS).
+ */
+function drawMatchupFinish(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
+  const met = matchupGoalsMet(state);
+  const goals = matchupGoalsOf(state);
+  const still = reducedMotion();
+  const ms = finishPlaqueAge(ctx, state.tick, "matchup");
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    ms,
+    {
+      ...(met >= goals ? { headline: "EVERY GOAL MET!" } : { count: { value: met, after: ` / ${goals} GOALS`, shown: matchupGoalsTicked(met, ms, still) }, line: "MET" }),
+      chips: [
+        { label: "Gems cleared", value: state.gemsCleared ?? 0 },
+        { label: "Treasure", value: state.treasures ?? 0, suffix: ` / ${matchupTreasuresOf(state)}` },
+      ],
+    },
+    { still, cy: size.height * 0.42 },
+  );
 }
 
 /** Selected gem glows gold. */

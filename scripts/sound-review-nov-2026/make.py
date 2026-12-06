@@ -708,15 +708,6 @@ def _(r):
     return pulse(glide(2200, 900, n, 0.6), n, 0.25) * env(n, 0.001, 0.07, 0.01) * 0.45
 
 
-@sound("burst.gameOver", ["burst.gameOver"], "game over: a slow falling four-note phrase")
-def _(r):
-    n = n_of(0.75)
-    f = steps([523.25, 466.16, 415.3, 349.23], 0.15, n)
-    f = np.where(tt(n) > 0.45, f * glide(1.0, 0.85, n, 1.0), f)
-    v = env(n, 0.002, 0.75, 0.45)
-    return pulse(f, n, 0.5) * v * 0.45 + tri(f / 2, n) * v * 0.3
-
-
 @sound("burst.freezeCaught", ["burst.freezeCaught"], "a freeze caught: an icy shimmer of high notes")
 def _(r):
     n = n_of(0.24)

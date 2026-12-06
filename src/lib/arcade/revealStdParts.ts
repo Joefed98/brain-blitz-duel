@@ -180,8 +180,10 @@ const TILT_V11_SPEC: StdSpec = {
 function tiltParts(s: TiltState): StdPart[] | null {
   if (!s.parClean) return null;
   const p = tiltParParts(s);
-  // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES.
-  const all = s.lvl ? s.list.length : TILT_S_MAZES;
+  // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES. tiltRev
+  // 13's Normal runs (`three`) count their own three (4 Dec 2026: a three-maze 200 read "3 of 4 mazes"); older runs are
+  // unchanged (Joe, 5 Dec 2026).
+  const all = s.lvl || (s as TiltState & { three?: number }).three ? s.list.length : TILT_S_MAZES;
   const finished = p.mazes >= all;
   const prog = !finished && s.progMaze === p.mazes ? Math.max(0, Math.min(TILT_S_PROGRESS_SCALE, s.prog ?? 0)) : 0;
   const pct = Math.trunc((100 * prog) / TILT_S_PROGRESS_SCALE);
