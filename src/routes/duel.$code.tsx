@@ -64,6 +64,8 @@ import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedP
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
 // Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
 const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
+// "Show on a TV" (stage 3): loads only when opened.
+const TvSheet = lazy(() => import("@/components/tv/TvSheet").then((m) => ({ default: m.TvSheet })));
 const RoomChallengeButton = lazy(() =>
   import("@/components/challenge/ChallengeShare").then((m) => ({ default: m.RoomChallengeButton })),
 );
@@ -355,6 +357,7 @@ function DuelScreen() {
   const [rematchBusy, setRematchBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [confirmDisband, setConfirmDisband] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   /**
    * The round's one answer (keyed `${room id}-${round}`), as in practice: the stage's own submit or the
@@ -1214,9 +1217,13 @@ function DuelScreen() {
 
   if (duel.status === "waiting") {
     // Disband room (host) and Leave room (guests) are in the header's "⋯" menu (Polish batch R).
-    const lobbyMenu: RoomMenuItem[] = isHost
-      ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
-      : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }];
+    // "Show on a TV" (stage 3): the room's TV code for a TV or second screen in the same place, for every player.
+    const lobbyMenu: RoomMenuItem[] = [
+      { label: "Show on a TV", onSelect: () => setTvOpen(true) },
+      ...(isHost
+        ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
+        : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
+    ];
     return withPanel(
       <PhoneShell skin="room" topAction={<RoomMenu items={lobbyMenu} />}>
         <RoomChatSlot.Provider value={chatButton}>
@@ -1254,6 +1261,11 @@ function DuelScreen() {
             onLookChange={(look) => setPlayerLook(duel.id, look)}
             onReport={(slot, reason) => reportPlayer(duel.id, slot, reason)}
           />
+          {tvOpen ? (
+            <Suspense fallback={null}>
+              <TvSheet roomId={duel.id} onClose={() => setTvOpen(false)} />
+            </Suspense>
+          ) : null}
           {confirmDisband && (
             <ConfirmDialog
               title="Disband this room?"

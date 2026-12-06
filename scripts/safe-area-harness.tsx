@@ -37,6 +37,7 @@ import { Route as DailyArchiveRoute } from "@/routes/daily-archive";
 import { TournamentEventScreen } from "@/components/tournaments/TournamentEvent";
 import { TournamentRulesScreen } from "@/components/tournaments/TournamentRules";
 import { Route as SettingsRoute } from "@/routes/settings";
+import { Route as TvRoute } from "@/routes/tv";
 import { Onboarding } from "@/components/duel/Onboarding";
 import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { setAccount } from "@/lib/account/accountApi";
@@ -551,6 +552,10 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
     return puzzle ? { puzzle, correctAnswer: null, players: [] } : null; // Changed with Joe's approval, 22 Nov 2026
   }, // Changed with Joe's approval, 22 Nov 2026
   roomCardsFn,
+  // The room TV (stage 3, 4 Dec 2026, a harness addition for scripts/shots/tv-shots.ts): the lobby sheet's code and the
+  // TV's view (window.__harnessTv); unset, the server's "no answer" as before.
+  tvCodeFn: async () => ({ code: "K7MQ3X" }),
+  tvViewFn: async () => (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" },
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,
@@ -894,6 +899,11 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
       />
     </PhoneShell>
   ),
+  // The room TV (stage 3, 4 Dec 2026): /tv as its route draws it.
+  tv: () => {
+    const Tv = TvRoute.options.component as () => JSX.Element;
+    return <Tv />;
+  },
 };
 const Screen = ROOT_SCREENS[mode ?? ""] ?? (
   mode === "room"

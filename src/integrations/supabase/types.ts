@@ -1997,6 +1997,35 @@ export type Database = {
           },
         ]
       }
+      room_tv_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          duel_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          duel_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          duel_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_tv_codes_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: true
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       round_results: {
         Row: {
           answer: string | null
