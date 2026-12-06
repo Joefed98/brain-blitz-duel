@@ -14,6 +14,7 @@ import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { roomScoringMode, type ScoringMode } from "./scoringMode";
 import { puzzleRevealMs, typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
+import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
@@ -213,9 +214,13 @@ function present(players: DuelPlayerRow[]): DuelPlayerRow[] {
   return players.filter((p) => p.status !== "left");
 }
 
-/** Players whose answers the room waits for. */
-function activePlayers(players: DuelPlayerRow[]): DuelPlayerRow[] {
-  return players.filter((p) => p.status === "active");
+/**
+ * Players whose answers the room waits for. In a knockout room (stage 9 PR 4) a player who has been knocked out plays
+ * no more rounds, so the room never waits for them (and they are never marked quiet for not answering).
+ */
+function activePlayers(players: DuelPlayerRow[], formatState?: unknown): DuelPlayerRow[] {
+  const knockout = knockoutStateOf(formatState);
+  return players.filter((p) => p.status === "active" && !isKnockedOut(knockout, p.player_slot));
 }
 
 /** Throws unless the caller has a player row in this room. */
@@ -322,9 +327,9 @@ async function createRoomRow(
  * How many active players have answered a round. A player who answered and then left still has a
  * row, so counting every row could end the round while an active player was still playing.
  */
-async function activeAnsweredCount(client: Db, roomId: string, round: number, players: DuelPlayerRow[]): Promise<number> {
+async function activeAnsweredCount(client: Db, roomId: string, round: number, players: DuelPlayerRow[], formatState?: unknown): Promise<number> {
   const slots = await answeredSlots(client, roomId, round);
-  return activePlayers(players).filter((p) => slots.has(p.player_slot)).length;
+  return activePlayers(players, formatState).filter((p) => slots.has(p.player_slot)).length;
 }
 
 /** Slots that answered a round. */
@@ -337,9 +342,9 @@ async function answeredSlots(client: Db, roomId: string, round: number): Promise
  * A player who has answered nothing for two rounds in a row stops holding the
  * room up. Any later answer puts them straight back to active.
  */
-async function markInactivity(client: Db, roomId: string, round: number): Promise<void> {
+async function markInactivity(client: Db, roomId: string, round: number, formatState?: unknown): Promise<void> {
   if (round < INACTIVE_AFTER_MISSED) return;
-  const players = activePlayers(await getPlayers(client, roomId));
+  const players = activePlayers(await getPlayers(client, roomId), formatState);
   if (players.length === 0) return;
   const recent = await Promise.all(
     Array.from({ length: INACTIVE_AFTER_MISSED }, (_, i) =>
@@ -972,7 +977,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     const elapsed = Date.now() - phaseStart;
     const puzzle = room.puzzles_public[round - 1];
     const players = await getPlayersSeen(client, room.id);
-    const waitingOn = activePlayers(players);
+    const waitingOn = activePlayers(players, room.format_state);
 
     // A veto room (stage 9 PR 2): the veto closes when everyone still in has locked in, or its window ends; the reveal
     // then runs its fixed length (the same on every phone) before Prepare to Duel.
@@ -1051,7 +1056,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "intro") {
-      if (elapsed < INTRO_WAIT_MS && allIntroReady(players, round, Date.now())) {
+      if (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(players, room.format_state), round, Date.now())) {
         await startIntroCountdown(client, room, round);
         return { ok: true };
       }
@@ -1081,7 +1086,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "puzzle") {
-      const answered = await activeAnsweredCount(client, room.id, round, players);
+      const answered = await activeAnsweredCount(client, room.id, round, players, room.format_state);
       // Everyone in, or the clock (arcade rounds wait a little longer for a late run): roomClose.ts.
       const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length);
       if (reason) {
@@ -1102,7 +1107,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     if (room.phase === "reveal") {
       if (elapsed >= puzzleRevealMs(puzzle)) {
         await setPhase(client, room.id, round, "reveal", "result");
-        await markInactivity(client, room.id, round);
+        await markInactivity(client, room.id, round, room.format_state);
       }
       return { ok: true };
     }
@@ -1169,6 +1174,10 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
       `room ${room.id}, round ${data.roundNumber}, slot ${player.player_slot}`,
     );
     if (staleNote) console.warn(staleNote);
+
+    // A knocked-out player (stage 9 PR 4) watches: they play no more rounds.
+    if (isKnockedOut(knockoutStateOf(room.format_state), player.player_slot, data.roundNumber - 1))
+      return { ok: false as const, message: "You’re out of this room’s knockout. Watch the rest from here." };
 
     // Late answers are taken through the reveal phase, never once others' answers are readable.
     if (!acceptsAnswers(room, data.roundNumber)) {
@@ -1246,8 +1255,8 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
      * double-advance.
      */
     const players = await getPlayers(client, room.id);
-    const waitingOn = activePlayers(players).length || 1;
-    const answered = await activeAnsweredCount(client, room.id, data.roundNumber, players);
+    const waitingOn = activePlayers(players, room.format_state).length || 1;
+    const answered = await activeAnsweredCount(client, room.id, data.roundNumber, players, room.format_state);
     if (answered >= waitingOn) {
       const at = await setPhase(client, room.id, data.roundNumber, "puzzle", "reveal");
       if (at)
@@ -1287,7 +1296,7 @@ export const readyUpFn = createServerFn({ method: "POST" })
     await markIntroReady(client, player.id, round);
 
     const players = await getPlayersSeen(client, room.id);
-    if (allIntroReady(players, round, Date.now())) await startIntroCountdown(client, room, round);
+    if (allIntroReady(stillInPlayers(players, room.format_state), round, Date.now())) await startIntroCountdown(client, room, round);
     return { ok: true as const };
   });
 

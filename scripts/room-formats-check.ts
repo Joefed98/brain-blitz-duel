@@ -325,6 +325,37 @@ const G = ["matchup", "sudoku", "strikeout", "racing", "reaction", "fences", "ka
   check(same(dealRoomRounds(base, { seed: 4 }), dealRoomRounds(base, { seed: 4 })), "dealRoomRounds isn't pure");
 }
 
+// Knockout rooms (PR 4): the shared ranking's stage, the tie line, the spread and the round title's line.
+{
+  const { compareRank, placesOf } = await import("../src/lib/duel/ranking");
+  const { knockoutDropsFor, knockoutTieLine, knockoutTitleLine, stillInPlayers, knockoutStateOf, isKnockedOut } = await import("../src/lib/duel/roomFormats/knockout");
+  check(compareRank({ total: 50, timeMs: 9, stage: 3, stageScore: 10 }, { total: 400, timeMs: 1, stage: 2, stageScore: 90 }) < 0, "ranking: a later round out ranks above any total");
+  check(compareRank({ total: 50, timeMs: 9, stage: 2, stageScore: 40 }, { total: 400, timeMs: 1, stage: 2, stageScore: 30 }) < 0, "ranking: out in the same round, that round's score next");
+  check(compareRank({ total: 90, timeMs: 9, stage: 2, stageScore: 40 }, { total: 80, timeMs: 1, stage: 2, stageScore: 40 }) < 0, "ranking: then the total");
+  const level = placesOf([{ total: 80, timeMs: 5, stage: 2, stageScore: 40 }, { total: 80, timeMs: 5, stage: 2, stageScore: 40 }, { total: 99, timeMs: 1, stage: 1, stageScore: 99 }]);
+  check(level.map((x) => x.place).join(",") === "1,1,3", "ranking: level on everything shares a place");
+  check(compareRank({ total: 90, timeMs: 1 }, { total: 80, timeMs: 1 }) < 0 && compareRank({ total: 80, timeMs: 1 }, { total: 80, timeMs: 2 }) < 0, "ranking: rows with no stage rank exactly as before");
+  // 16 over 9 rounds: 2, 2, 2, 2, 2, 2, 1, 1, 1 (question 9's spread, worked out from who is still in).
+  let left = 16;
+  const spread: number[] = [];
+  for (let r = 1; r <= 9; r++) {
+    const d = knockoutDropsFor(left, r, 9);
+    spread.push(d);
+    left -= d;
+  }
+  check(spread.join(",") === "2,2,2,2,2,2,1,1,1" && left === 1, `knockout: 16 over 9 rounds (${spread})`);
+  check(knockoutDropsFor(3, 1, 2) === 1 && knockoutDropsFor(2, 2, 2) === 1, "knockout: three players over two rounds");
+  check(knockoutDropsFor(5, 2, 4) === 2, "knockout: a leaver respreads the drops from who is still in");
+  check(knockoutTitleLine(2) === "2 players knocked out this round" && knockoutTitleLine(1) === "1 player knocked out this round" && knockoutTitleLine(0) === null, "knockout: the round title's line");
+  const kRow = (slot: number, name: string, score: number, timeMs: number) => ({ slot, name, score, total: score, timeMs });
+  check(knockoutTieLine([kRow(1, "Ali", 120, 1), kRow(2, "Sam", 80, 40_000)], [kRow(3, "Priya", 80, 55_000)]) === "Sam and Priya were level on 80 points. Sam used less time and stays.", "knockout: the tie line, settled by time");
+  check(knockoutTieLine([kRow(2, "Sam", 80, 40_000)], [kRow(3, "Priya", 80, 40_000)]) === "Sam and Priya were level on 80 points. The room’s draw kept Sam.", "knockout: the tie line, settled by the room's draw");
+  check(knockoutTieLine([kRow(2, "Sam", 90, 1)], [kRow(3, "Priya", 80, 1)]) === null, "knockout: no tie, no line");
+  const st = knockoutStateOf({ knockout: { out: [{ slot: 3, round: 1 }] } });
+  check(isKnockedOut(st, 3) && !isKnockedOut(st, 3, 0) && !isKnockedOut(st, 2), "knockout: out from the round after the drop");
+  check(stillInPlayers([{ player_slot: 1 }, { player_slot: 3 }], { knockout: { out: [{ slot: 3, round: 1 }] } }).length === 1 && stillInPlayers([{ player_slot: 3 }], null).length === 1, "knockout: who a round waits for");
+}
+
 if (failures.length) {
   console.log(`room-formats-check: FAIL (${failures.length} failed, ${passes} passed)`);
   for (const f of failures) console.log(`  FAIL ${f}`);

@@ -62,6 +62,11 @@ export async function leaveBetweenRoundScreen(
 ): Promise<void> {
   const lastRound = round >= (room.round_count ?? TOTAL_ROUNDS);
   if (room.phase === "result") {
+    // A knockout room (stage 9 PR 4): the round's drop is written before the standings show it.
+    if (room.format_state && (room.format_state as { knockout?: unknown }).knockout) {
+      const { knockoutDropAfter } = await import("./roomFormats/extras.server");
+      await knockoutDropAfter(client, room.id, round);
+    }
     // Last round: the shared winner reveal replaces the overall standings.
     const at = await setPhase(client, room.id, round, "result", lastRound ? "winner_reveal" : "standings");
     // Beta recording: reaching the winner reveal is the game's end.

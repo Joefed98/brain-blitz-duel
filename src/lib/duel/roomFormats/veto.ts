@@ -33,6 +33,7 @@ export interface FormatState {
   veto?: VetoState;
   underdog?: import("./extras").UnderdogState;
   mystery?: import("./extras").MysteryState;
+  knockout?: import("./knockout").KnockoutState;
 }
 
 /** The veto's window: everyone vetoes at once for 15 s (question 4). */
