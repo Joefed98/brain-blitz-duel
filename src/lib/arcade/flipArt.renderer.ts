@@ -18,6 +18,7 @@ import { drawActionHud } from "./actionHud.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { sceneBelow, sceneFill, sceneSides, type ArenaSceneView } from "./arenaScene.renderer";
+import { CAPTAIN_RUN_FRAMES, captainRunPlacement, captainRunSheet } from "./captainRunSheet";
 import { HERO_NO_GROW, ROOFBOUND_HERO_GROW, ROOFBOUND_HERO_HEADROOM_PX, drawHero, heroGrow, heroPose, type HeroPose } from "./hero.renderer";
 
 const FP = 256;
@@ -855,6 +856,9 @@ function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number,
   return big;
 }
 
+/** Sim ticks a run-sheet frame shows (eight frames, a stride cycle about half a second). */
+const CAPTAIN_RUN_TICKS = 4;
+
 /** Roofbound's hero pose (the stick figure's joints, 3.4 px head, 2.4 px stick), refilled every frame. */
 const runnerHero = Object.assign(heroPose(), { headR: 3.4, stick: 2.4 });
 
@@ -871,6 +875,18 @@ export function drawRunnerHero(ctx: CanvasRenderingContext2D, state: FlipState, 
   const upright = state.side === 0 ? 0 : Math.PI;
   const angle = !still && state.flipT > 0 ? upright + (state.side === 0 ? -1 : 1) * Math.PI * (1 - progress) : upright;
   const big = runnerFrame(ctx, state, y, sink, dead, angle);
+  // Stage 12 N3 (5 Dec 2026, display only): on the live revisions (flipRev 11+) the runner is Captain Joulz's run cycle
+  // from the A1 rig, fitted inside the runner's collision box (its soles on the box's floor), once the sheet has loaded;
+  // a crash keeps the drawn figure's red core, and the icons, stills and checks (no image) draw the figure as before.
+  const sheet = pose === runnerHero && state.flow && !dead ? captainRunSheet() : null;
+  if (sheet) {
+    const box = runnerBox(state);
+    const frame = still ? 0 : state.flipT > 0 ? 2 : Math.floor(state.tick / CAPTAIN_RUN_TICKS) % CAPTAIN_RUN_FRAMES;
+    const p = captainRunPlacement(frame, box.half, box.h);
+    ctx.drawImage(sheet, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.dw, p.dh);
+    ctx.restore();
+    return;
+  }
   const stride = still || state.flipT > 0 || dead ? 0 : Math.sin(state.tick * 0.5) * 1.5;
   const h = pose;
   h.scale = big ? 1.65 : 1;
@@ -1608,8 +1624,10 @@ function drawTrails(ctx: CanvasRenderingContext2D, state: FlipState, toScreen: (
     const high = ceilAt(x) + lift;
     return low + ((high - low) * f) / 1000;
   };
-  // flipRev 11 (3 Nov 2026): the trails are a faint guide only (never taken, no score): drawn at 40 %, the stars unlit.
-  const faint = state.flow ? 0.4 : 1;
+  // Stage 12 N3 (Joe's notes, 5 Dec 2026): no faint star lines on the live revisions (flipRev 11+ deals no stars; the
+  // trails were a guide only, never taken and never scored, drawn at 40 % from 3 Nov 2026).
+  if (state.flow) return;
+  const faint = 1;
   v8.trails.forEach((trail, i) => {
     const bits = state.trailGot?.[i] ?? 0;
     if (bits === (1 << FLIP_V8_TRAIL_STARS) - 1) return;

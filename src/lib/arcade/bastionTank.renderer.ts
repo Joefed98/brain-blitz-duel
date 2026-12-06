@@ -174,7 +174,7 @@ export const BT_SETTING_LOOK = [
  * The sky, the far land, the field, the road's lanes and the wall for a setting, over any extent (world units). `laneX`
  * is the road's lanes at the wall (the three-lane road by default; bastionRev 5's four-lane road, paintFourLaneBackdrop).
  */
-function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X): void {
+function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X, skyline = false): void {
   // Iron Wall's view (bastionView.ts): the horizon at HY and every depth scale s drawn as btViewS(s).
   const wx = e.x1 - e.x0;
   const look = BT_SETTING_LOOK[setting];
@@ -201,6 +201,12 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
     paintHills(ctx, e, look.ridge, 26, 130, 1.3, "255,140,90");
     paintPeaks(ctx, e, look.ridgeNear, [0, 14, 30, 20, 40, 12, 34, 8, 26, 18, 36, 10], 22, "255,120,70");
   }
+  // Stage 12 N3 (Joe, 5 Dec 2026): distant walls and a ruined fort line on the skyline, every setting (off the road), on
+  // bastionRev 5+ only: older stamps' frames, the scene without a stamp and the tile draw as before (bastion-ladder-check).
+  if (skyline) {
+    paintDistantWall(ctx, e, setting);
+    paintFortLine(ctx, e, setting);
+  }
   // The field: earth, a little darker toward the wall.
   const field = ctx.createLinearGradient(0, HY, 0, BT2_WALL_Y);
   field.addColorStop(0, look.field[0]);
@@ -208,6 +214,7 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
   ctx.fillStyle = field;
   ctx.fillRect(e.x0, HY, wx, BT2_WALL_Y - HY + 1);
   paintFieldGrain(ctx, e, setting);
+  if (skyline) paintDunes(ctx, e, setting);
   // Dark hollows on the ground (fixed places), smaller toward the horizon.
   ctx.fillStyle = "rgba(40,32,24,0.45)";
   for (let i = 0; i < 26; i++) {
@@ -237,14 +244,179 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
  * tyre lane either side of each lane's centre and three dashed dividers between them, through the same perspective and
  * view (bastionView.ts), so every tank still sits on its own lane and is drawn on its rectangles.
  */
-function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0): void {
-  paintBackdrop(ctx, e, setting, bastionLaneXs(4));
+function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, skyline = false): void {
+  paintBackdrop(ctx, e, setting, bastionLaneXs(4), skyline);
 }
 
 /** The backdrop a state's road needs: the three-lane road, or bastionRev 5's four lanes (Hard and Expert). */
-function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4): void {
-  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting);
-  else paintBackdrop(ctx, e, setting);
+function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4, skyline: boolean): void {
+  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting, skyline);
+  else paintBackdrop(ctx, e, setting, BT2_LANE_X, skyline);
+}
+
+/** Each setting's far masonry (walls and forts on the skyline) and the light catching its tops. */
+const BT_MASONRY = [
+  { stone: "#3B424D", lit: "214,222,232" },
+  { stone: "#8C684A", lit: "255,226,176" },
+  { stone: "#2B1F21", lit: "255,130,80" },
+] as const;
+
+/** The vanishing point's clear band: no skyline piece within this of it (the tanks roll out there). */
+const BT_VP_CLEAR = 40;
+
+/**
+ * Stage 12 N3: a long, low crenellated wall across the far plain just above the horizon (a pattern repeating every
+ * 240 px, breached in two places a period), never across the vanishing point. Display only, fixed in world x.
+ */
+function paintDistantWall(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting): void {
+  const m = BT_MASONRY[setting];
+  const period = 240;
+  const top = HY - 7;
+  const breaches: readonly (readonly [x: number, w: number])[] = [[52, 18], [170, 26]];
+  for (let base = Math.floor(e.x0 / period) * period - period; base <= e.x1 + period; base += period) {
+    let x = base;
+    for (const [bx, bw] of [...breaches, [period, 0] as const]) {
+      const x1 = base + bx;
+      wallRun(ctx, x, x1, top, m.stone, m.lit);
+      x = x1 + bw;
+    }
+  }
+}
+
+function wallRun(ctx: CanvasRenderingContext2D, x0: number, x1: number, top: number, stone: string, lit: string): void {
+  // Split the run round the vanishing point's clear band.
+  const l = BT2_VP_X - BT_VP_CLEAR;
+  const r = BT2_VP_X + BT_VP_CLEAR;
+  if (x0 < r && x1 > l) {
+    if (x0 < l) wallRun(ctx, x0, l, top, stone, lit);
+    if (x1 > r) wallRun(ctx, r, x1, top, stone, lit);
+    return;
+  }
+  if (x1 - x0 < 2) return;
+  ctx.fillStyle = stone;
+  ctx.fillRect(x0, top, x1 - x0, HY + 1 - top);
+  // Merlons, 3 px wide every 6 px, a few broken down.
+  for (let x = Math.ceil(x0 / 6) * 6; x + 3 <= x1; x += 6) {
+    const k = hash01(Math.round(x) * 7 + 3);
+    if (k < 0.18) continue;
+    ctx.fillRect(x, top - (k > 0.85 ? 1.5 : 3), 3, 3);
+  }
+  ctx.fillStyle = `rgba(${lit},0.22)`;
+  ctx.fillRect(x0, top, x1 - x0, 1);
+}
+
+/**
+ * Stage 12 N3: a line of ruined forts on the skyline, in front of the wall: a keep between two towers, the crenellations
+ * broken and one side breached (three forts every 560 px), never within the vanishing point's clear band.
+ */
+function paintFortLine(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting): void {
+  const m = BT_MASONRY[setting];
+  const forts: readonly (readonly [x: number, w: number, h: number, breach: number])[] = [
+    [40, 64, 22, 0.35], [250, 48, 18, 0.7], [400, 72, 26, 0.2],
+  ];
+  const period = 560;
+  for (let base = Math.floor(e.x0 / period) * period - period; base <= e.x1 + period; base += period) {
+    for (const [ox, w, h, breach] of forts) {
+      const x = base + ox;
+      if (x + w > BT2_VP_X - BT_VP_CLEAR - 10 && x < BT2_VP_X + BT_VP_CLEAR + 10) continue;
+      const tw = Math.round(w * 0.2);
+      ctx.fillStyle = m.stone;
+      ctx.beginPath();
+      ctx.moveTo(x, HY + 1);
+      // Left tower.
+      ctx.lineTo(x, HY - h - 6);
+      ctx.lineTo(x + tw, HY - h - 6);
+      ctx.lineTo(x + tw, HY - h);
+      // The curtain wall, breached at `breach` of its length.
+      const bx = x + tw + (w - 2 * tw) * breach;
+      ctx.lineTo(bx - 4, HY - h);
+      ctx.lineTo(bx, HY - h * 0.45);
+      ctx.lineTo(bx + 5, HY - h * 0.6);
+      ctx.lineTo(bx + 8, HY - h);
+      ctx.lineTo(x + w - tw, HY - h);
+      // Right tower, its top broken.
+      ctx.lineTo(x + w - tw, HY - h - 4);
+      ctx.lineTo(x + w - tw * 0.4, HY - h - 8);
+      ctx.lineTo(x + w, HY - h - 2);
+      ctx.lineTo(x + w, HY + 1);
+      ctx.closePath();
+      ctx.fill();
+      // Crenellations on the towers, and the light on their tops.
+      for (const tx of [x, x + w - tw]) {
+        for (let cx = tx; cx + 2 <= tx + tw; cx += 4) {
+          if (tx !== x && cx > tx + tw * 0.4) break;
+          ctx.fillRect(cx, HY - h - 9, 2, 3);
+        }
+      }
+      ctx.fillStyle = `rgba(${m.lit},0.2)`;
+      ctx.fillRect(x, HY - h - 6, tw, 1);
+      ctx.fillRect(x + tw, HY - h, Math.max(0, bx - 4 - x - tw), 1);
+      // Arrow slits, dark.
+      ctx.fillStyle = "rgba(8,8,12,0.55)";
+      for (let k = 0; k < 2; k++) {
+        ctx.fillRect(x + tw * 0.4, HY - h + 2 + k * 7, 1.5, 3);
+        ctx.fillRect(x + w - tw * 0.6, HY - h + 2 + k * 7, 1.5, 3);
+      }
+    }
+  }
+}
+
+/** Each setting's dune sand (body, lit crest, lee). */
+const BT_DUNES = [
+  { body: "#7C6A4E", lit: "236,214,170", lee: "52,40,28" },
+  { body: "#C4A070", lit: "255,234,190", lee: "120,84,48" },
+  { body: "#6C513A", lit: "255,150,96", lee: "40,26,20" },
+] as const;
+
+/**
+ * Stage 12 N3: low dunes on the far field either side of the road (fixed places, smaller toward the horizon), each one
+ * wholly off the road at its own depth (its nearer edge 14 px of world past the road's edge there).
+ */
+function paintDunes(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting): void {
+  const d = BT_DUNES[setting];
+  const dunes: { x: number; y: number; w: number; h: number }[] = [];
+  for (let i = 0; i < 22; i++) {
+    const z = 520 + ((i * 271) % 900);
+    const s = btViewS(bastionScale256(z * 256) / 256);
+    const y = HY + (BT2_WALL_Y - HY) * s;
+    const side = i % 2 ? 1 : -1;
+    const w = (90 + ((i * 53) % 80)) * s + 8;
+    const h = (16 + ((i * 29) % 14)) * s + 2;
+    const x = BT2_VP_X + side * ((230 + ((i * 173) % 420)) * s + w / 2);
+    if (Math.abs(x - BT2_VP_X) - w / 2 < roadHalfAt(y) + 14) continue;
+    if (x + w / 2 < e.x0 || x - w / 2 > e.x1) continue;
+    dunes.push({ x, y, w, h });
+  }
+  dunes.sort((a, b) => a.y - b.y);
+  for (const { x, y, w, h } of dunes) {
+    const x0 = x - w / 2;
+    // A long, low hump with its crest set toward the wind (left), the lee falling away to the right.
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.bezierCurveTo(x0 + w * 0.22, y - h * 0.4, x0 + w * 0.3, y - h, x0 + w * 0.42, y - h);
+    ctx.bezierCurveTo(x0 + w * 0.6, y - h, x0 + w * 0.78, y - h * 0.35, x0 + w, y);
+    ctx.closePath();
+    ctx.fillStyle = d.body;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const crest = ctx.createLinearGradient(x0, 0, x0 + w * 0.45, 0);
+    crest.addColorStop(0, `rgba(${d.lit},0.08)`);
+    crest.addColorStop(1, `rgba(${d.lit},0.34)`);
+    ctx.fillStyle = crest;
+    ctx.fillRect(x0, y - h - 1, w * 0.45, h + 1);
+    const lee = ctx.createLinearGradient(x0 + w * 0.42, 0, x0 + w, 0);
+    lee.addColorStop(0, `rgba(${d.lee},0.4)`);
+    lee.addColorStop(1, `rgba(${d.lee},0.1)`);
+    ctx.fillStyle = lee;
+    ctx.fillRect(x0 + w * 0.42, y - h - 1, w * 0.58, h + 1);
+    ctx.restore();
+    // A soft shadow where the dune meets the field.
+    ctx.fillStyle = `rgba(${d.lee},0.18)`;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.08, y, w * 0.5, Math.max(1, h * 0.18), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /** A low sun: a soft glow and its disc (`rgb` as "r,g,b"). */
@@ -2070,8 +2242,11 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
   // bastionRev 5's Hard and Expert: the four-lane road (its own layers; the three-lane road's keys are unchanged).
   const lanes = bastionLanesOf(state);
   const road = lanes === 4 ? ":4" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}`, (c) => paintBackdropFor(c, world, set.from, lanes));
-  deviceLayer(ctx, `bastion-set:${set.to}${road}`, (c) => paintBackdropFor(c, world, set.to, lanes), set.mix);
+  // Stage 12 N3's skyline (forts, walls, dunes) on bastionRev 5+ only; older stamps keep their layers' keys and pixels.
+  const sky = state.rev >= BASTION_REV_LADDER;
+  const skyKey = sky ? ":sky" : "";
+  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky));
+  deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky), set.mix);
   tankFog = BT_SETTING_LOOK[set.mix < 0.5 ? set.from : set.to].fog;
   const plan = bastionPlanOf(state);
   const weakPct = bastionWeakPctOf(state);
@@ -2532,8 +2707,11 @@ export function bastionScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
   // The road under the world as the world draws it (bastionRev 5's four lanes on Hard and Expert).
   const lanes = state?.rev !== undefined ? bastionLanesOf(state as Pick<BastionTankState, "rev" | "lvl">) : 3;
   const road = lanes === 4 ? ":4" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}`, (c) => paintBackdropFor(c, e, set.from, lanes));
-  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}`, (c) => paintBackdropFor(c, e, set.to, lanes), set.mix);
+  // The skyline as the world draws it (bastionRev 5+); a scene with no stamp draws without it.
+  const sky = (state?.rev ?? 0) >= BASTION_REV_LADDER;
+  const skyKey = sky ? ":sky" : "";
+  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.from, lanes, sky));
+  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.to, lanes, sky), set.mix);
   if (view.bottom > H) {
     const g = ctx.createLinearGradient(0, H, 0, view.bottom);
     g.addColorStop(0, "rgba(8,6,10,0)");

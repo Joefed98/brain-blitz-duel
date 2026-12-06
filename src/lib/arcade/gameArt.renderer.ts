@@ -2,6 +2,7 @@
  * Preloads a game's world art by puzzle type. Presentation only: never
  * imported by a sim or the server.
  */
+import { captainRunSheet } from "./captainRunSheet";
 import { preloadSceneImages } from "./skins/sceneImages";
 import { COURSE_IMAGES } from "./skins/minigolfCourse";
 /** Captain Joulz on the Crazy Golf course (minigolf.renderer.ts drawCaptain). */
@@ -18,6 +19,8 @@ export function preloadGameArt(type: string): Promise<void> {
   const world = arcadeWorldOf(type);
   const art = isArtWorld(world) ? preloadArtWorld(world) : Promise.resolve();
   // Crazy Golf's rendered course and Captain Joulz's sprites (Blender WebPs, ~100 KB in all).
+  // Roofbound's runner: Captain Joulz's run sheet from the A1 rig (stage 12 N3).
+  if (type === "flip") captainRunSheet();
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
   return art;
 }
