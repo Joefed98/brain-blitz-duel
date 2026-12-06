@@ -11,6 +11,9 @@
  * The terrace and the hole are painted once per hole and size into a cached canvas; a frame draws that, the flag,
  * the ball, the windmills' sails, the aim and the HUD chips.
  */
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
+import { UPRIGHT_ON_TURNED } from "./uprightText";
+import { reducedMotion } from "./art.renderer";
 import { px } from "./engine";
 import { noteHud } from "./hudPlacement";
 import { figureStance, spriteTurn, uprightSprite } from "./uprightSprites";
@@ -1677,6 +1680,54 @@ export function drawMinigolfPlay(
   // The landscape board (lane F, PR 3b): a turned world never draws its HUD chips; their values go to the panel.
   if (hudInPanel) noteMinigolfHud(s);
   else drawMinigolfHud(ctx, s);
+}
+
+/** Stage 12 F6 (5 Dec 2026): every run ends on the Sports scorecard, after ALL FIVE HOLED! or a hole's BIRDIE!. */
+export const minigolfShowsFinish = (s: MinigolfState): boolean => s.over === 1;
+
+/**
+ * The scorecard (the arcade finishes audit: "the scorecard drawn on the course, strokes against par"): holes holed
+ * counting up out of five, a pip lighting for each, the holed holes' strokes, par and score to par under it. On a
+ * turned (landscape) board it is drawn turned back, so it reads upright. Display only; the stage holds
+ * finishPlaqueHoldMs.
+ */
+export function drawMinigolfFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, viewH = MINIGOLF_VIEW_H, turned = false): void {
+  let strokes = 0;
+  let par = 0;
+  for (let i = 0; i < MINIGOLF_HOLES; i++) {
+    if (s.holed[i] !== 1) continue;
+    strokes += s.taken[i]!;
+    par += s.pars[i]!;
+  }
+  const holed = s.holed.filter((h) => h === 1).length;
+  const diff = strokes - par;
+  const toPar = holed === 0 ? "–" : diff === 0 ? "E" : diff > 0 ? `+${diff}` : `−${-diff}`;
+  const w = turned ? viewH : MINIGOLF_W;
+  const h = turned ? MINIGOLF_W : viewH;
+  ctx.save();
+  if (turned) {
+    ctx.translate(MINIGOLF_W / 2, viewH / 2);
+    ctx.rotate(UPRIGHT_ON_TURNED);
+    ctx.translate(-w / 2, -h / 2);
+  }
+  drawFinishPlaque(
+    ctx,
+    w,
+    h,
+    finishPlaqueAge(ctx, s.tick, "minigolf"),
+    {
+      count: { value: holed, after: ` / ${MINIGOLF_HOLES}` },
+      line: "HOLES HOLED",
+      pips: Array.from({ length: MINIGOLF_HOLES }, (_, i) => s.holed[i] === 1),
+      chips: [
+        { label: "Strokes", value: strokes },
+        { label: "Par", value: par },
+        { label: "To par", value: toPar },
+      ],
+    },
+    { still: reducedMotion(), cy: h * 0.42 },
+  );
+  ctx.restore();
 }
 
 /** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */

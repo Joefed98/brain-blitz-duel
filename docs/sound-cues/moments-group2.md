@@ -29,4 +29,4 @@ Replaced in place (the slot and its call site are unchanged; only the recording 
 - `room.round.1` to `3` (N053, the Round 1 to 3 title) play `room.round.early.mp3` (before: `room.round.a` to `c`, one each).
 - `room.round.4` to `6` (N054, the Round 4 to 6 title) play `room.round.mid.mp3` (before: `room.round.a` to `c` again).
 - `round_won` (N071, round results: I won the round) plays the new `room.roundWon.mp3`.
-- `time_up` (N068, Time's up: the buzzer; `voice.timesUp` follows as before) plays the new `time_up.mp3`; it left `assets-archive/lovable-sounds/sources.json` and `src/assets/sounds/time_up.mp3.asset.json` (the precedent of the other 5 Dec 2026 picks of Lovable's base files).
+- `time_up` (N068, Time's up: the buzzer; `voice.timesUp` follows as before) plays the new `time_up.mp3`; it left `assets-archive/lovable-sounds/sources.json` and `src/assets/sounds/time_up.mp3.asset.json` (the precedent of the other 5 Dec 2026 picks of Lovable's base files). **Stack note (6 Dec 2026): in the Lane D stack the file is N018's (group 1, 1125 ms) until Joe decides; N068's own file is `docs/sound-picks-dec-2026/effects/N068.mp3`.**.

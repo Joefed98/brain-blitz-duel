@@ -439,7 +439,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
           ) : null}
           {myScore !== null && celebration ? (
             <span className="flex justify-center">
-              <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />
+              <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} quiet={practice && celebration !== "full"} />
             </span>
           ) : null}
           {practice ? (

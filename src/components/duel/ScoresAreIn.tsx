@@ -6,6 +6,7 @@ import { MetaChips } from "@/components/app/MetaChips";
 import { NameplateStrip } from "@/design/identity";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
+import { playCueSlot } from "@/lib/sound";
 
 import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
 import { LeftTag } from "./LeftTag";
@@ -21,7 +22,8 @@ import "@/components/results/results.css";
  * tier and bolts, and for everyone else only a finished tick, never a score, place or margin. Rows are in seat order
  * with mine first, so nothing hints at the winner. No Continue button: the room's own timer moves it on (stage 8
  * builds its fixed 3.5 s), and the rows rise in (8 px, 40 ms apart, 320 ms each, all still by 1.2 s), then the frame
- * holds with nothing moving, so stage 8's winner reveal starts from it. Display only.
+ * holds with nothing moving, so stage 8's winner reveal starts from it. Display only; its one sound
+ * (moment.room.scoresAreIn, lane D, N023) plays as the screen opens.
  */
 export function ScoresAreIn({
   roundTitle,
@@ -35,6 +37,9 @@ export function ScoresAreIn({
   mySlot: number;
 }) {
   const enter = useMomentEnter("rise");
+  useEffect(() => {
+    playCueSlot("moment.room.scoresAreIn");
+  }, []);
   const plateOf = useRoomNameplate();
   // Lane D, N104 (5 Dec 2026): the screen has one sound as it opens (it showed silent before; no score, place or winner in it).
   useEffect(() => {

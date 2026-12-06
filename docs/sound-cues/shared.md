@@ -12,7 +12,6 @@ Cues for moments every game shares. Convention: [README.md](README.md). No audio
 | `shared.roundResults` | The room's Round results screen appears (`RoundResult`, `RoundResultsTable`, once on mount): every player but the round's top scorer, who hears `round_won` instead (never both). In a two-player room the loser's "round lost" or the tie's "tie" voice line follows it. Sound batch 4 (`room.roundResults.mp3`). | 0.9 s |
 | `shared.help.open` | An in-game "?" help sheet opens. | instant |
 | `shared.help.close` | An in-game "?" help sheet closes (close button, tap outside or Escape). | instant |
-| `shared.reject` | Not played since 15 Nov 2026 (the November game reviews, [review-nov-2026.md](review-nov-2026.md)): every shake `puzzleReject()` paints (Operator, Chroma Lines, Labyrinth, Lamplighter, Counterweight, Slider, Heave, Cryptogrid, and every game's own `animate-shake`: Shikaku, Tents, Trail, Gridlock, Tessellate…) now sounds the quiet `wrong` once (`playRejectWrong`); the slot keeps its file for the other cues that share `ui.nope.mp3`. | 200 ms |
 
 Where they fire: `src/lib/fx/signature.ts` (beat and perfect burst), `src/lib/fx/useSignature.ts` (the rooms and practice verdict point), `src/lib/fx/arcade.ts` (the arcade run-end point), `src/components/duel/PuzzleInstructions.tsx` (help sheet).
 
@@ -43,7 +42,7 @@ target length with a 15 ms fade, mono 44.1 kHz 112 kbps, levelled to sfx_joulz_z
 | `shared.celebrate.streakBig` | The 30-day streak banner. `sfx_streak_flourish_big.mp3`. | 2.0 s |
 | `shared.celebrate.logoCharge` | The app header's logo charges in, only if sound is already unlocked (an iPhone blocks sound before the first tap: the app's first charge-in is silent); none under reduced motion. `sfx_logo_charge.mp3`. | 0.69 s |
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares `sfx_streak_flourish.mp3`. | 1.2 s |
-| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with `heroRun`'s whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares `sfx_streak_flourish_big.mp3`. | 2.0 s |
+| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with `heroRun`'s whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Its own file, `shared.celebrate.heroGrand.mp3` (Joe's pick N013, 5 Dec 2026). | 2.3 s |
 | `shared.celebrate.firework` | Unused since 1 Dec 2026 (the 200 lap's fireworks dropped, Joe: no sparkles); was each firework as it burst. Shares `sfx_meter_crackle_1.mp3`, at 0.6. | 0.45 s |
 
 ## Reveal tiers (stage 4 PR 4.3, 1 Dec 2026)

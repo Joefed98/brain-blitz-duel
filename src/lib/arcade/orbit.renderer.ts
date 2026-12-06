@@ -1,5 +1,6 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
 import { ORBIT_FX, orbit3FxFor } from "./arcadeFxGames.renderer";
 /**
@@ -891,29 +892,18 @@ export const orbitEndedInHold = (state: OrbitRev3State): boolean => (state.hold 
 /** How long the stage holds the submit when the buzzer lands in a grace hold, so the end plaque is seen. */
 export const ORBIT_HOLD_END_MS = 1400;
 
-/** A run that ended during a grace hold: the planets reached, in the hold card's place (display only). */
+/** A run that ended during a grace hold: the planets reached, in the hold card's place (display only). Stage 12 F5
+ *  (5 Dec 2026): the Action family's plaque (finishPlaque.renderer.ts), the planets counting up. */
 function drawOrbitEndPlaque(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
   const n = state.best;
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(6,8,16,0.78)";
-  const bw = 228, bh = 84;
-  const bx = w / 2 - bw / 2, by = h * 0.42 - bh / 2;
-  ctx.beginPath();
-  if (typeof ctx.roundRect === "function") ctx.roundRect(bx, by, bw, bh, 14);
-  else ctx.rect(bx, by, bw, bh);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(245,184,46,0.75)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = ORBIT_GOLD;
-  ctx.font = "900 32px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(`${n} ${n === 1 ? "PLANET" : "PLANETS"}`, w / 2, by + 34);
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "800 15px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(`OF ${ORBIT_TOTAL} REACHED`, w / 2, by + 64);
-  ctx.restore();
+  drawFinishPlaque(
+    ctx,
+    w,
+    h,
+    finishPlaqueAge(ctx, state.tick, "orbit3"),
+    { count: { value: n, after: n === 1 ? " PLANET" : " PLANETS" }, line: `OF ${ORBIT_TOTAL} REACHED`, accent: ORBIT_GOLD },
+    { still: prefersReducedMotion(), cy: h * 0.42 },
+  );
 }
 
 /** orbitRev 15: the hold after an automatic respawn: what happened, then a whole-second countdown, over the view. */
@@ -1896,7 +1886,7 @@ const endedDry = (state: OrbitRev3State) => state.fuel !== undefined && state.en
  * reveal; the finished run is the draft meanwhile. */
 export function orbitEndHoldMs(state: OrbitRev3State): number {
   if (endedDry(state)) return ORBIT_SPUTTER_MS;
-  if (orbitEndedInHold(state)) return ORBIT_HOLD_END_MS;
+  if (orbitEndedInHold(state)) return Math.max(ORBIT_HOLD_END_MS, finishPlaqueHoldMs("orbit3"));
   return state.xp && state.finished ? ORBIT_SUN_HOLD_MS : 0;
 }
 

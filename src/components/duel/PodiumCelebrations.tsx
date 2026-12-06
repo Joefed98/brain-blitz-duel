@@ -16,6 +16,7 @@ import type { PublicCosmetics } from "@/lib/cosmetics/types";
 import { soundCue } from "@/lib/fx/soundCues";
 import { prefersReducedMotion } from "@/lib/motion";
 import { ordinal } from "@/lib/duel/ordinal";
+import { playCueSlot } from "@/lib/sound";
 
 /** How long a celebration plays before it rests on its still. */
 export const CELEBRATION_PLAY_MS = 3000;
@@ -63,6 +64,10 @@ function Scene({ item, place, name, cosmetics }: { item: string; place: number; 
 export function PodiumCelebrations({ entries }: { entries: readonly CelebrationEntry[] }) {
   const scenes = celebrationScenes(entries);
   const [rest, setRest] = useState(false);
+  // Their one sound (lane D, N044), as the strip starts to play; nothing when no one equipped a celebration.
+  useEffect(() => {
+    if (scenes.length) playCueSlot("moment.podium.celebration");
+  }, [scenes.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!scenes.length) return;
     const timer = window.setTimeout(() => setRest(true), CELEBRATION_PLAY_MS);

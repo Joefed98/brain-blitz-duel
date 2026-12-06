@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import type { PuzzleType } from "@/lib/duel/types";
+import { playCueSlot } from "@/lib/sound";
 
 /** Existing three finishes retain their private artwork/animation. */
 export const SOLVE_FLOURISH: Partial<Record<PuzzleType, string>> = {
@@ -126,6 +127,8 @@ export function useSolveFlourish(
         0,
         type === "safe" ? "perspective(600px) rotateY(-5deg)" : undefined,
       );
+    // The solved board's shimmer has its own sound (lane D, N014; the verdict's own cue is unchanged).
+    playCueSlot("moment.reveal.shimmer");
     return () => {
       animations.forEach((animation) => animation.cancel());
       delete root.dataset["solveFlourish"];
