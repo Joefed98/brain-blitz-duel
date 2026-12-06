@@ -104,7 +104,30 @@
 .pipe-surge-hub { transform-box: fill-box; transform-origin: center; }
 @keyframes pipe-surge-fade { 0%, 74% { opacity: 0.85; } 100% { opacity: 0; } }
 
+/* Stage 12 F3 (Joe, 5 Dec 2026): on the live board the rush is a gold current (a dark edge keeps it clear on the blue
+   pipes), a ripple a tile from the source by 0.9 s, then the board's rim flashes gold; all done before the beat.
+   The reveal's board keeps the white rush. */
+.pipes-play-board[data-solve-fx] .pipe-surge { animation-name: pipe-surge-fade-gold; animation-duration: 1000ms; }
+.pipes-play-board[data-solve-fx] .pipe-surge { filter: drop-shadow(0 0 1px var(--jz-ink-gold)) drop-shadow(0 0 1px var(--jz-ink-gold)); }
+.pipes-play-board[data-solve-fx] .pipe-surge-line { fill: var(--jz-gold); stroke: var(--jz-gold); stroke-width: 9; }
+.pipes-play-board[data-solve-fx] .pipe-surge-hub { fill: var(--jz-gold); stroke: var(--jz-gold); stroke-width: 6; }
+@keyframes pipe-surge-fade-gold { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.pipes-play-board[data-solve-fx] .pipes-board::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 10px;
+  border: 4px solid var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
+  pointer-events: none;
+  opacity: 0;
+  animation: pipe-rim-gold 1000ms linear both;
+}
+@keyframes pipe-rim-gold { 0%, 66% { opacity: 0; } 76% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .pipes-play-board[data-solve-fx] .pipe-surge { animation: none; opacity: 1; }
+  .pipes-play-board[data-solve-fx] .pipes-board::after { animation: none; opacity: 1; }
   .pipe-ripple { animation: none; }
   /* A static glow over the network for the moment, then it is removed. */
   .pipe-surge { animation: none; opacity: 0.55; }
