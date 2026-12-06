@@ -117,8 +117,9 @@ export function SudokuGrid({
               // The solve's gold runs out from the last cell placed (Logic overhaul 1).
               "--logic-dist": placed === null || placed === undefined ? row + col : Math.max(Math.abs(row - Math.floor(placed / cols)), Math.abs(col - (placed % cols))),
               // Stage 12 F3 (Joe, 5 Dec 2026; display only): the solve flashes each box gold in a wave out from the box
-              // of the last cell placed (CSS under [data-logic-solved]); a box's start, all by 0.45 s.
-              "--logic-box-at": `${boxWaveMs(cell, placed ?? null, cols)}ms`,
+              // of the last cell placed (CSS under [data-logic-solved]); a box's start, all by 0.45 s. The live board
+              // only (it passes `placed`): the reveal and intro grids keep their markup.
+              ...(placed !== undefined ? { "--logic-box-at": `${boxWaveMs(cell, placed, cols)}ms` } : {}),
             } as CSSProperties}
             // 7 Nov 2026 (accessibility audit #16): the label said only "Cell N" and replaced the digit.
             aria-label={`Row ${row + 1} column ${col + 1}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${tone === "given" ? ", given" : tone === "wrong" ? ", wrong" : tone === "missed" ? ", missed" : ""}${clash ? ", clashes" : ""}`}
