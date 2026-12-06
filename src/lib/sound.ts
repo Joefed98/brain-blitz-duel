@@ -956,8 +956,12 @@ export function loopPlaying(id: SoundId): boolean {
   return loops.has(id);
 }
 
+/** Beds that effects and voices never duck: Prepare to Duel's six seconds are cut so their hit lands on the screen's flash (Joe, 5 Dec 2026). */
+const UNDUCKED_TRACKS: readonly Track[] = ["music_prepare"];
+
 function duckMusic(durationMs: number): void {
   if (!ctx || !musicGain || !currentTrack || isMusicMuted()) return;
+  if (UNDUCKED_TRACKS.includes(currentTrack.name)) return;
   const time = ctx.currentTime;
   const gain = musicGain.gain;
   gain.cancelScheduledValues(time);
