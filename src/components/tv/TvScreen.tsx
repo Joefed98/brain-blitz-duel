@@ -208,7 +208,7 @@ function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment
     : playing && view.round >= 1
       ? `Round ${view.round} of ${view.roundCount}`
       : view.status === "finished"
-        ? "Game over"
+        ? "All rounds played"
         : "Lobby";
   const left =
     moment === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null
@@ -258,7 +258,7 @@ function titleOf(view: TvView, moment: TvMoment): string {
   if (moment === "held") return "Scores are in";
   if (moment === "round") return `Round ${view.round} scores`;
   if (moment === "standings") return `Standings after round ${view.standingsThrough}`;
-  if (moment === "reveal") return "Time’s up";
+  if (moment === "reveal") return "At the buzzer";
   const done = view.players.filter((p) => p.finished).length;
   return `${done} of ${view.players.length} finished`;
 }
@@ -370,7 +370,7 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
                 <span className="tv-live-tag">LIVE</span> {liveScores[p.slot]}
               </span>
             ) : (
-              <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "Time’s up" : "Playing"}</span>
+              <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "At the buzzer" : "Playing"}</span>
             )}
           </li>
         ))}
