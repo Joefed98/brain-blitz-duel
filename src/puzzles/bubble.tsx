@@ -40,7 +40,8 @@ import {
   bubbleWorldHFor,
   type BubState,
 } from "@/lib/arcade/bubble";
-import { drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
 import { decodeBubbleRun, encodeBubbleRun, replayBubbleRun } from "@/lib/duel/bubble";
 import { ARCADE_CRASH_FREEZE_MS, type BubblePuzzleData } from "@/lib/duel/types";
@@ -167,6 +168,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    let plaqueHold = 0;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -227,14 +229,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
 
       if (bubbleGame.isOver(state.current) && !submitted.current) {
-        if (state.current.dead) {
-          if (deadAt.current === null) {
-            deadAt.current = time;
-            playWrong();
-          } else if (time - deadAt.current >= ARCADE_CRASH_FREEZE_MS) {
-            finish();
-          }
-        } else {
+        // Stage 12 F5 (5 Dec 2026): a standard run (bubbleRev 11+) holds for the finish plaque, its answer the draft
+        // meanwhile (display only); older runs as before.
+        if (deadAt.current === null) plaqueHold = Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0);
+        const hold = plaqueHold;
+        if (hold <= 0) finish();
+        else if (deadAt.current === null) {
+          deadAt.current = time;
+          if (state.current.dead) playWrong();
+          draftRef.current?.(encode());
+        } else if (time - deadAt.current >= hold) {
           finish();
         }
       }

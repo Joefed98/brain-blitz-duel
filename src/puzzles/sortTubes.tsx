@@ -24,7 +24,8 @@ import {
   type TubeToken,
 } from "@/lib/duel/tubes";
 import { limitText, tubesPourLimit, tubesRefundsUndo, tubesSendsUndo } from "@/lib/duel/moveLimits";
-import { TUBES_COLOURS, TUBES_COUNT, TUBES_TIME_MS, type TubesPuzzleData } from "@/lib/duel/types";
+import { TUBES_COLOURS, TUBES_COUNT, TUBES_TIME_MS, type PuzzleData, type TubesPuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { playCorrect, playWrong } from "@/lib/sound";
 
 import { soundCue, useSolveFx } from "./logicFx";
@@ -170,6 +171,9 @@ export function Tubes({
                   </span>
                 );
               })}
+              {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): on the solve this flask fills with gold light from the bottom
+                  up, flask by flask left to right (--logic-i, the cork order); CSS under [data-logic-solved]. */}
+              {sorted && !compact ? <span aria-hidden="true" className="logic-flask-light" data-flask-light="" /> : null}
             </span>
             <span aria-hidden="true" className="logic-flask-shine" />
             </span>
@@ -441,12 +445,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
  * The reveal (Logic overhaul 1, 15 Nov 2026): your flasks large, the numbers behind the score (pours used, par, flasks
  * sorted), and the shortest route as small pictures of each pour (the colour poured, flask to flask).
  */
+/** The player's flasks for an answer, as the reveal draws them (the stage's own replay). */
+function replayMine(puzzle: TubesPuzzleData, answer: string) {
+  return tubesSendsUndo(puzzle)
+    ? replayTubeLog(puzzle.tubes, decodeTubeLog(answer, puzzle.tubes.length), tubesPourLimit(puzzle), undefined, tubesRefundsUndo(puzzle))
+    : replayTubes(puzzle.tubes, decodeTubeMoves(answer, puzzle.tubes.length));
+}
+
+/** Stage 12's shared finish: flasks sorted ("5 of 8 flasks"), the reveal's own count. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tubes") return null;
+  return count(replayMine(puzzle, answer).sorted, tubesColourCount(puzzle.tubes), "flasks");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "tubes") return null;
   const pourLimit = tubesPourLimit(puzzle);
-  const mine = tubesSendsUndo(puzzle)
-    ? replayTubeLog(puzzle.tubes, decodeTubeLog(myAnswer ?? "", puzzle.tubes.length), pourLimit, undefined, tubesRefundsUndo(puzzle))
-    : replayTubes(puzzle.tubes, decodeTubeMoves(myAnswer ?? "", puzzle.tubes.length));
+  const mine = replayMine(puzzle, myAnswer ?? "");
   const par = puzzle.par ?? puzzle.minMoves ?? 0;
   const route: ReactNode[] = [];
   let state = puzzle.tubes.map((tube) => [...tube]);
@@ -494,4 +509,5 @@ export const sortTubesPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

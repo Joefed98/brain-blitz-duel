@@ -38,7 +38,8 @@ import { encodeBallTrackRun, replayBallTrackRun } from "@/lib/duel/ballTrack";
 import { BALLTRACK_TIME_MS, type BallTrackPuzzleData } from "@/lib/duel/types";
 import { playSound, playTick, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
-import { btArtDraw, btDrawHud, BT_HUD_H, type BtHudView } from "@/lib/arcade/ballTrackArt.renderer";
+import { btArtDraw, btDrawHud, btShowsFinish, drawBallTrackFinish, BT_HUD_H, type BtHudView } from "@/lib/arcade/ballTrackArt.renderer";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { HUD_PILL_FONT } from "@/lib/arcade/hudPill.renderer";
 import { TOY_TABLE } from "@/lib/arcade/toybox.renderer";
 import { ballTrackSounds } from "@/lib/fx/gameSounds";
@@ -146,6 +147,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // btRev 7: the features sound from the shared set (a gold marble's chime, a combo's tick and every fifth its ding,
     // a booster's zap, a crossover crash's crackle).
     let r7Seen = { golds: 0, combos: 0, crashes: 0, boosted: 0 };
+    let overAt: number | null = null;
+    let plaqueHold = 0;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
       const delta = time - last;
@@ -228,6 +231,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               });
             }
           });
+          // Stage 12 F5: the finish plaque over the board, in the canvas's own pixels.
+          if (game.isOver(s) && btShowsFinish(s, rev)) {
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            drawBallTrackFinish(ctx, s, total, w, h);
+          }
         }
       }
       if (!submitted.current && time - draftAt >= 500) {
@@ -235,8 +243,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
       if (game.isOver(s) && !submitted.current) {
-        submitted.current = true;
-        submitRef.current(encode());
+        // Stage 12 F5 (5 Dec 2026): a btRev 8+ run holds for the finish plaque, its answer the draft meanwhile
+        // (display only); older runs submit at once as before.
+        if (!btShowsFinish(s, rev)) {
+          submitted.current = true;
+          submitRef.current(encode());
+        } else if (overAt === null) {
+          overAt = time;
+          plaqueHold = finishPlaqueHoldMs("balltrack");
+          draftRef.current?.(encode());
+        } else if (time - overAt >= plaqueHold) {
+          submitted.current = true;
+          submitRef.current(encode());
+        }
       }
     };
     frame = arenaFrame(loop);

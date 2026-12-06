@@ -23,6 +23,8 @@ import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { RevealFacts } from "./logicReveal";
 import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Wet-paint display colours for stored indices 0–4 (red, blue, green, yellow, orange), chosen to stay distinct with red-green colour blindness. */
 const FLOOD_FILLS = ["var(--flood-a)", "var(--flood-b)", "var(--flood-c)", "var(--flood-d)", "var(--flood-e)", "var(--flood-f)"];
@@ -299,6 +301,17 @@ function countedMoves(start: number[], moves: number[], limit: number | null, co
  * par, the share flooded), and your moves against the par route as two strips of colour swatches, your moves past par
  * marked.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "flood") return null;
+  // The reveal's "Flooded" share (100 % only on a finished board).
+  const colours = floodColoursOf(puzzle);
+  const replay = replayFlood(puzzle.grid, decodeFloodMoves(answer, colours), floodColsOf(puzzle), floodMoveLimit(puzzle), colours);
+  const playable = floodPlayable(puzzle.grid);
+  const share = replay.solved ? 100 : playable > 0 ? Math.min(99, Math.round((100 * replay.region) / playable)) : 0;
+  return { text: `${share}% flooded` };
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "flood") return null;
   const moveLimit = floodMoveLimit(puzzle);
@@ -370,4 +383,5 @@ export const colourFloodPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

@@ -31,6 +31,7 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 
 import { ACTIVE_ARCADE_GAMES } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARENA_FILL_MOVING, ARENA_FILL_SIDES } from "../src/lib/arcade/arenaFills.renderer";
+import { P4_LANE_OUTER, P4_WORLD_W } from "../src/lib/arcade/pinball4";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
@@ -54,6 +55,13 @@ export const LINE_MAX = 28;
 const LINE_SHARE = 0.6;
 /** Edge lines kept on purpose (item 25): Meteor's pulsing border. */
 const BORDER_KEPT = new Set(["snake"]);
+// Changed with Joe's approval, 6 Dec 2026 (stage 12, Pinball's edge): a table's own collision wall standing inside the 8 px
+// line window is the game, not a frame. Pinball's shooter-lane outer wall is at world x P4_LANE_OUTER (382), 8 world px
+// from its right edge; only that edge's line test skips the rows within 1.5 px of where the wall is drawn. The seam test
+// and every other row and edge are unchanged.
+const WALL_KEPT: Partial<Record<string, { side: "bottom" | "top" | "left" | "right"; inset: number; worldW: number }>> = {
+  pinball: { side: "right", inset: P4_WORLD_W - P4_LANE_OUTER, worldW: P4_WORLD_W },
+};
 
 const APP_WINDOW: DeviceConfig = { ...IPHONE11_APP, key: "iphone11-app-window", h: IPHONE11_APP.screenH };
 const CONFIGS = [
@@ -186,7 +194,7 @@ function blackLines(p: Pixels, region: Rect, covered: Rect[], vertical: boolean)
  * One world edge meeting a fill: the step across it and any 1 px line along it. `side` is which edge;
  * `span` the run along the edge to sample.
  */
-function edgeProblems(p: Pixels, world: Rect, side: "bottom" | "top" | "left" | "right", covered: Rect[], border: boolean): string[] {
+function edgeProblems(p: Pixels, world: Rect, side: "bottom" | "top" | "left" | "right", covered: Rect[], border: boolean, wallAt?: number): string[] {
   const problems: string[] = [];
   const horizontal = side === "bottom" || side === "top";
   const edge = Math.round(side === "bottom" ? world.bottom : side === "top" ? world.top : side === "left" ? world.left : world.right);
@@ -226,6 +234,7 @@ function edgeProblems(p: Pixels, world: Rect, side: "bottom" | "top" | "left" | 
   if (border) return problems;
   // A line along the edge: rows from 8 px inside to 2 px outside.
   for (let k = -2; k <= 8; k++) {
+    if (wallAt !== undefined && Math.abs(k - wallAt) <= 1.5) continue;
     const row = k >= 1 ? inRow(k) : outRow(1 - k);
     let tested = 0;
     let line = 0;
@@ -366,7 +375,9 @@ async function main() {
           if (m.H - w.bottom > 3) for (const p of edgeProblems(pixels, w, "bottom", m.covered, border)) mine.push(`${where}: ${p}`);
           if (m.centred && w.top - m.slot.top > 3) for (const p of edgeProblems(pixels, w, "top", m.covered, border)) mine.push(`${where}: ${p}`);
           if (w.left > 3) for (const p of edgeProblems(pixels, w, "left", m.covered, border)) mine.push(`${where}: ${p}`);
-          if (m.W - w.right > 3) for (const p of edgeProblems(pixels, w, "right", m.covered, border)) mine.push(`${where}: ${p}`);
+          const wall = WALL_KEPT[game];
+          const wallAt = (side: string) => (wall && wall.side === side ? (wall.inset * (w.right - w.left)) / wall.worldW : undefined);
+          if (m.W - w.right > 3) for (const p of edgeProblems(pixels, w, "right", m.covered, border, wallAt("right"))) mine.push(`${where}: ${p}`);
           if (VERBOSE) console.log(`  ${where}: world ${w.left},${w.top}–${w.right},${w.bottom} on ${m.W}x${m.H}`);
         }
       } catch (error) {

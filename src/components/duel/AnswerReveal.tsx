@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
 import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
@@ -13,7 +14,7 @@ import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -26,6 +27,8 @@ import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
 
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
+import { useGameDef } from "@/lib/duel/gameLoader";
+import { achievedShare, achievedText, safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import { TOTAL_ROUNDS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
@@ -580,15 +583,19 @@ export const SPEED_VISUAL_REVEAL_TYPES: ReadonlySet<string> = new Set(["tendrop"
  */
 const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
 
-/** The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", "Partly solved", "Not solved". */
-function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string): string {
+/**
+ * The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", or on a miss what was achieved ("3 of 15
+ * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
+ * figure fail (puzzle-finish-check proves every puzzle has one).
+ */
+function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
     return msRemaining === undefined || used <= 0 ? "Solved" : `Solved in ${(used / 1000).toFixed(1)} s`;
   }
-  return score !== null && score > 0 ? "Partly solved" : "Not solved";
+  return achieved ? achievedText(achieved) : "Round played";
 }
 
 /** An engine game's stored breakdown on the puzzle reveal: open in practice, behind "See breakdown" in a room. */
@@ -646,9 +653,9 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           </span>
         ))}
       </span>
-      <span className="reveal-meta min-w-0 flex-1 truncate">
+      <FitText className="reveal-meta min-w-0 flex-1">
         {finished} of {players.length} finished, results in {secondsLeft}s
-      </span>
+      </FitText>
     </div>
   );
 }
@@ -731,31 +738,47 @@ function RevealPayoff({ type, level, personalBest, starLine }: { type: string; l
   );
 }
 
-function Verdict({ correct, score }: { correct: boolean; score: number | null }) {
+function Verdict({ correct, score, share = null }: { correct: boolean; score: number | null; share?: number | null }) {
   if (!correct && score === null) {
     return <div data-verdict="pending" className="h-11 w-11 shrink-0 rounded-full border-2 border-border" aria-hidden="true" />;
   }
-  if (!correct && score !== null && score > 0) {
+  if (!correct) {
+    // Stage 12's shared finish (4 Dec 2026, Joe: never a red cross): an outline ring in the game's colour, the arc
+    // filled to the share achieved where the game has one. The headline beside it says what was achieved.
+    const r = 8;
+    const c = 2 * Math.PI * r;
+    const filled = share === null ? 0 : Math.max(0, Math.min(1, share));
     return (
-      <div data-verdict="partial" role="img" aria-label="Partly solved" className="flex flex-col items-center gap-1 animate-pop-in">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-timer-orange text-timer-orange">
-          <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+      <div data-verdict="miss" role="img" aria-label="Round over" className="flex flex-col items-center gap-1 animate-pop-in">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-category-accent text-category-accent">
+          <svg viewBox="0 0 24 24" className="h-7 w-7 -rotate-90" aria-hidden="true">
+            <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="3" />
+            {filled > 0 ? (
+              <circle
+                cx="12"
+                cy="12"
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={c * (1 - filled)}
+                className="animate-draw-stroke"
+                style={{ ["--draw-length" as string]: c }}
+              />
+            ) : null}
           </svg>
         </div>
-
       </div>
     );
   }
   return (
     <div
-      data-verdict={correct ? "correct" : "wrong"}
+      data-verdict="correct"
       role="img"
-      aria-label={correct ? "Solved" : "Not solved"}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 animate-pop-in ${
-        correct ? "border-category-accent text-category-accent" : "border-warn text-warn"
-      }`}
+      aria-label="Solved"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 animate-pop-in border-category-accent text-category-accent"
     >
       <svg
         viewBox="0 0 24 24"
@@ -766,30 +789,11 @@ function Verdict({ correct, score }: { correct: boolean; score: number | null })
         strokeLinecap="round"
         aria-hidden="true"
       >
-        {correct ? (
-          <path
-            d="m5 13 4.5 4.5L19 7"
-            className="animate-draw-stroke"
-            style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
-          />
-        ) : (
-          <>
-            <path
-              d="M6 6l12 12"
-              className="animate-draw-stroke"
-              style={{ strokeDasharray: 24, ["--draw-length" as string]: 24 }}
-            />
-            <path
-              d="M18 6 6 18"
-              className="animate-draw-stroke"
-              style={{
-                strokeDasharray: 24,
-                ["--draw-length" as string]: 24,
-                animationDelay: "120ms",
-              }}
-            />
-          </>
-        )}
+        <path
+          d="m5 13 4.5 4.5L19 7"
+          className="animate-draw-stroke"
+          style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
+        />
       </svg>
     </div>
   );
@@ -863,6 +867,14 @@ function LiveAnswerReveal({
   );
   const def = puzzleDef(puzzle.type);
   const Reveal = GameReveal;
+  // Stage 12's shared finish: on a miss the headline says what was achieved ("3 of 15 pairs"), from the game's figure
+  // for the stored answer on the full puzzle (the loaded game module, which the board above needs anyway).
+  const gameDef = useGameDef(puzzle.type);
+  const achieved = useMemo(
+    () => (myCorrect || myScore === null ? null : safeAchieved(gameDef?.achieved, puzzle, myAnswer ?? "")),
+    [gameDef, puzzle, myAnswer, myCorrect, myScore],
+  );
+  const missShare = achieved ? achievedShare(achieved) : null;
   // Puzzle polish (3 Nov 2026): Don't Break the Chain takes the shared verdict row like every other puzzle (it hid the
   // mark and heading before); no puzzle owns the layout now.
   const puzzleOwnsRevealLayout = false as boolean;
@@ -1028,7 +1040,7 @@ function LiveAnswerReveal({
       {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
       <span className="flex min-w-0 items-center gap-1.5">
         <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
-        <span className="reveal-title min-w-0 truncate">{def.name}</span>
+        <FitText className="reveal-title">{def.name}</FitText>
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <MetaChips
@@ -1112,16 +1124,16 @@ function LiveAnswerReveal({
             (stage 4 PR 4.1) where the score line was: a small dial no taller than the verdict mark, the stored score in its
             centre. Nothing above the board grows, so every answer board lays out as before (answer-board-size-check). */}
         <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
-          {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} /> : null}
+          {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} /> : null}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="reveal-verdict truncate">
-              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type)}
-            </span>
+            <FitText className="reveal-verdict" min={13}>
+              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
+            </FitText>
             {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
             {!puzzleOwnsRevealLayout && !solutionLock ? (
-              <span data-reveal-heading className="reveal-meta truncate">
+              <FitText data-reveal-heading="" className="reveal-meta">
                 {revealHeading(puzzle, myCorrect, switchState)}
-              </span>
+              </FitText>
             ) : null}
           </span>
           <ArcMeter inline score={myScore} best={practice ? best : null}>

@@ -1,14 +1,14 @@
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_LIVES } from "@/lib/arcade/rally";
 import { auditEventAt } from "@/lib/arcade/auditInput";
-import { rallyAmbient, rallyFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
-import { rallyArtGame } from "@/lib/arcade/rally.renderer";
+import { rallyArtGame, rallyScene } from "@/lib/arcade/rally.renderer";
 import { rallySounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
@@ -148,6 +148,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -205,14 +207,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
 
+      // Stage 12 F4: every run's answer is fixed at its end (sent as the draft at once) and submitted once the RUN
+      // BANKED marquee has played (RETRO_PAYOFF_MS, after a crash's beat; display only).
       if (rallyGame.isOver(state.current) && !submitted.current) {
-        if (state.current.dead) {
-          if (deadAt.current === null) {
-            deadAt.current = time;
-          } else if (time - deadAt.current >= ARCADE_CRASH_FREEZE_MS) {
-            finish();
-          }
-        } else {
+        if (deadAt.current === null) {
+          deadAt.current = time;
+          endHold = retroFinishHoldMs("rally");
+          draftRef.current?.(encode());
+        } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
         }
       }
@@ -260,7 +262,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyFill} ambient={rallyAmbient}>
+    <ArcadeArenaSlot width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
