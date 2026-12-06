@@ -207,7 +207,11 @@ export function Board({
               type="button"
               disabled={!onTap || tree}
               onClick={onTap && !tree ? () => onTap(cell) : undefined}
-              style={{ "--logic-i": tentIndex, "--logic-grass": (cell * 37) % 7 } as CSSProperties}
+              style={{
+                "--logic-i": tentIndex,
+                "--logic-grass": (cell * 37) % 7,
+                ...(lit && mark === 1 ? { "--logic2-lantern-at": `${Math.round(tentIndex * (tents.length > 1 ? Math.min(70, 460 / (tents.length - 1)) : 0))}ms` } : {}),
+              } as CSSProperties}
               className={`flex aspect-square items-center justify-center rounded-md camp-cell logic-camp-cell logic2-cell ${flash === cell ? "animate-shake" : ""} ${pitched === cell && mark === 1 ? "logic-tent-pitch" : ""}`}
               data-tent-cell={cell}
               data-lonely={lonely.has(cell) ? "" : undefined}
@@ -219,7 +223,16 @@ export function Board({
               {tree ? (
                 <img className="logic2-piece logic2-tree" src={logicArt(((cell * 7 + (cell >> 3)) % 3) !== 0 ? "tents-tree-a" : "tents-tree-b")} alt="" draggable={false} />
               ) : mark === 1 ? (
-                <img className="logic-tent logic2-piece logic2-tent" src={logicArt(lit ? "tents-tent-lit" : "tents-tent")} alt="" draggable={false} />
+                <>
+                  <img className="logic-tent logic2-piece logic2-tent" src={logicArt(lit ? "tents-tent-lit" : "tents-tent")} alt="" draggable={false} />
+                  {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): the solve lights each tent's lantern in turn with a
+                      warm halo (shown only on the live stage, under [data-logic-solved]). */}
+                  {lit ? (
+                    <span aria-hidden="true" className="logic2-lantern-halo" data-lantern="">
+                      <span className="logic2-lantern-dot" />
+                    </span>
+                  ) : null}
+                </>
               ) : missedTents?.has(cell) ? (
                 <img className="logic2-piece logic2-tent logic2-ghost" src={logicArt("tents-tent")} alt="" draggable={false} />
               ) : mark === 2 ? (

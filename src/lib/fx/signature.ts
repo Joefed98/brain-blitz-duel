@@ -279,9 +279,16 @@ export interface SignatureGame {
   perfect: boolean;
 }
 
-/** The moment name a beat draws: a puzzle's perfect run only. */
+/**
+ * Games whose own finish stamps the moment's name on the board (F2: Bomb Defusal, Double Take, Labyrinth): the beat
+ * and the reveal draw no label for them, so the name shows once (Joe's polish note, 5 Dec 2026).
+ */
+export const STAMPS_OWN_MOMENT: ReadonlySet<string> = new Set(["bomb", "spotdiff", "maze"]);
+
+/** The moment name a beat draws: a puzzle's perfect run only, unless its own finish stamps it. */
 export function signatureMomentName(game: SignatureGame | undefined): string | null {
   if (!game || !game.perfect) return null;
+  if (STAMPS_OWN_MOMENT.has(game.type)) return null;
   if (puzzleInfo(game.type as PuzzleType).category === "arcade") return null;
   return perfectMomentName(game.type);
 }
