@@ -17,7 +17,21 @@ import { puzzleCloseReason } from "./roomClose";
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { allContinued, allIntroReady, betweenScreenDue, isContinuePhase } from "./roomFlow";
+import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, isContinuePhase } from "./roomFlow";
+import { duelOutcome } from "./scoring";
+import {
+  acceptOffer,
+  answerNeedsStart,
+  endSeries,
+  makeOffer,
+  offerNeedsStart,
+  offerOpen,
+  readSeries,
+  recordGame,
+  seriesActive,
+  type SeriesStart,
+} from "./series";
+import { roomTieRounds } from "./tieBreak";
 import {
   finishGame,
   finishNowRefusal,
@@ -100,6 +114,7 @@ import {
   restartRoom,
   startDealtRoom,
   writeRoomCategories,
+  writeRoomSeries,
 } from "@/lib/data/rooms.server";
 import {
   deletePlayerAtSlot,
@@ -555,134 +570,141 @@ export const startRoomFn = createServerFn({ method: "POST" })
     const b = record(input);
     return { roomId: text(b["roomId"], ID_MAX, "roomId") };
   })
-  .handler(async ({ data, context }) => {
-    const client = await db();
-    await requireParticipant(client, data.roomId, context.userId);
-    let room = await getRoom(client, data.roomId);
-    if (room.host_user_id !== context.userId) {
-      return { ok: false as const, message: "Only the host can start the game." };
-    }
-    if (room.status !== "waiting") return { ok: true as const };
-    {
-      const { START_ROOM_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-      if (!(await withinRateLimit(client, context.userId, START_ROOM_LIMIT)))
-        return { ok: false as const, message: "That’s a lot of starts. Give it a few minutes." };
-    }
-    const players = present(await getPlayers(client, room.id));
-    if (players.length < MIN_PLAYERS) {
-      return { ok: false as const, message: "You need at least two players. Rope someone in." };
-    }
+  .handler(async ({ data, context }) => startRoomFor(await db(), data.roomId, context.userId));
 
-    // Claimed before anything is built (Security C1a): a second Start while the rounds are being dealt builds nothing,
-    // and the deal reads the settings as they stood when the claim was taken (settings can't change while it holds).
-    const { data: claim, error: claimError } = await claimRoomDeal(client, room.id, nowIso(), DEAL_CLAIM_MS);
-    if (claimError) throw dbError(claimError, "duel");
-    if (!claim) return { ok: true as const };
-    // The deal reads the room's settings as the claim saw them.
-    room = { ...room, selected_categories: claim.selected_categories as unknown as DuelRow["selected_categories"] };
+/**
+ * The host's Start (startRoomFn), also run by the friendly best of 3 for the room's host when the next game begins
+ * (stage 8 PR 10): exactly the same claim, deal and start.
+ */
+async function startRoomFor(client: Db, roomId: string, userId: string) {
+  const data = { roomId };
+  const context = { userId };
+  await requireParticipant(client, data.roomId, context.userId);
+  let room = await getRoom(client, data.roomId);
+  if (room.host_user_id !== context.userId) {
+    return { ok: false as const, message: "Only the host can start the game." };
+  }
+  if (room.status !== "waiting") return { ok: true as const };
+  {
+    const { START_ROOM_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    if (!(await withinRateLimit(client, context.userId, START_ROOM_LIMIT)))
+      return { ok: false as const, message: "That’s a lot of starts. Give it a few minutes." };
+  }
+  const players = present(await getPlayers(client, room.id));
+  if (players.length < MIN_PLAYERS) {
+    return { ok: false as const, message: "You need at least two players. Rope someone in." };
+  }
 
-    let roundOrder: StoredPuzzleType[];
-    let puzzles: PuzzleData[];
-    // The room's level as the host set it (analytics' room_started; each round carries the level it was dealt at).
-    let roomLevel: Level = NORMAL;
-    try {
-      const { buildRoomPuzzles } = await import("./generate.server");
-      const { drawUnblockRow } = await import("./unblock.server");
-      const unblockRow = await drawUnblockRow(client);
-      const recent = await recentRoundOrders(client, room, room.host_user_id);
-      const recentBanked = await recentBankKeys(client, room.host_user_id);
-      // A room saved with settings (roomSettings.ts) deals from them (roomDeal.ts); an older room keeps its
-      // category rule exactly (roomRoundCount rounds shared between the selected categories).
-      const stored = readRoomSettings(room.selected_categories);
-      const categories = stored.legacy ? normaliseCategories(room.selected_categories) : stored.categories;
-      if (!categories.some((category) => typesInCategory(category).length > 0)) {
-        await releaseRoomDeal(client, room.id, claim.claimed_at);
-        return {
-          ok: false as const,
-          message: "Pick at least one category with games in it.",
-        };
-      }
-      // Check-only: a deal that fails part-way (room-start-check); a production build never reads it.
-      if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
-      const { newRoomSeed } = await import("./selection");
-      const roomSeed = newRoomSeed();
-      const dealt = stored.legacy ? undefined : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
-      ({ roundOrder, puzzles } = buildRoomPuzzles({
-        seed: roomSeed,
-        recent,
-        categories,
-        unblockRow,
-        recentBankKeys: recentBanked,
-        roundOrder: dealt,
-        // The host's level for the room (room settings; Normal for a legacy room): every player's rounds at it.
-        level: stored.legacy ? undefined : roomLevelOf(stored.settings),
-      }));
-      roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
-      console.log(
-        `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
-      );
-    } catch (e) {
-      // The claim is given back, so the host can start again at once.
+  // Claimed before anything is built (Security C1a): a second Start while the rounds are being dealt builds nothing,
+  // and the deal reads the settings as they stood when the claim was taken (settings can't change while it holds).
+  const { data: claim, error: claimError } = await claimRoomDeal(client, room.id, nowIso(), DEAL_CLAIM_MS);
+  if (claimError) throw dbError(claimError, "duel");
+  if (!claim) return { ok: true as const };
+  // The deal reads the room's settings as the claim saw them.
+  room = { ...room, selected_categories: claim.selected_categories as unknown as DuelRow["selected_categories"] };
+
+  let roundOrder: StoredPuzzleType[];
+  let puzzles: PuzzleData[];
+  // The room's level as the host set it (analytics' room_started; each round carries the level it was dealt at).
+  let roomLevel: Level = NORMAL;
+  try {
+    const { buildRoomPuzzles } = await import("./generate.server");
+    const { drawUnblockRow } = await import("./unblock.server");
+    const unblockRow = await drawUnblockRow(client);
+    const recent = await recentRoundOrders(client, room, room.host_user_id);
+    const recentBanked = await recentBankKeys(client, room.host_user_id);
+    // A room saved with settings (roomSettings.ts) deals from them (roomDeal.ts); an older room keeps its
+    // category rule exactly (roomRoundCount rounds shared between the selected categories).
+    const stored = readRoomSettings(room.selected_categories);
+    const categories = stored.legacy ? normaliseCategories(room.selected_categories) : stored.categories;
+    if (!categories.some((category) => typesInCategory(category).length > 0)) {
       await releaseRoomDeal(client, room.id, claim.claimed_at);
-      console.warn(`[room-deal] room=${room.room_code} the deal failed: ${e instanceof Error ? e.message : "unknown"}`);
-      return { ok: false as const, message: "Couldn’t deal the rounds. Give it another go." };
+      return {
+        ok: false as const,
+        message: "Pick at least one category with games in it.",
+      };
     }
+    // Check-only: a deal that fails part-way (room-start-check); a production build never reads it.
+    if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
+    const { newRoomSeed } = await import("./selection");
+    const roomSeed = newRoomSeed();
+    const dealt = stored.legacy ? undefined : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
+    ({ roundOrder, puzzles } = buildRoomPuzzles({
+      seed: roomSeed,
+      recent,
+      categories,
+      unblockRow,
+      recentBankKeys: recentBanked,
+      roundOrder: dealt,
+      // The host's level for the room (room settings; Normal for a legacy room): every player's rounds at it.
+      level: stored.legacy ? undefined : roomLevelOf(stored.settings),
+    }));
+    roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
+    console.log(
+      `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
+    );
+  } catch (e) {
+    // The claim is given back, so the host can start again at once.
+    await releaseRoomDeal(client, room.id, claim.claimed_at);
+    console.warn(`[room-deal] room=${room.room_code} the deal failed: ${e instanceof Error ? e.message : "unknown"}`);
+    return { ok: false as const, message: "Couldn’t deal the rounds. Give it another go." };
+  }
 
-    const split = puzzles.map(splitPuzzle);
-    const startedAt = nowIso();
-    // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
-    // by round).
-    const { data: outcome, error: startError } = await startDealtRoom(client, {
-      roomId: room.id,
-      claim: claim.claimed_at,
-      roundOrder,
-      puzzlesPublic: JSON.parse(JSON.stringify(split.map((s) => s.pub))),
-      puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
-      startedAt,
-      minPlayers: MIN_PLAYERS,
-      phase: "starting",
-      selectedCategories: claim.selected_categories,
-    });
-    if (startError) {
-      await releaseRoomDeal(client, room.id, claim.claimed_at);
-      throw dbError(startError, "duel");
-    }
-    if (outcome === "too_few") {
-      return { ok: false as const, message: "You need at least two players. Rope someone in." };
-    }
-    if (outcome === "lost" && (await getRoom(client, room.id)).status === "waiting") {
-      // The settings changed between the claim and the start (the claim was given back): deal again from them.
-      return { ok: false as const, message: "The room settings changed. Start again." };
-    }
-    const dealt = outcome === "started";
-
-    if (dealt) {
-      // Beta recording (G1 archive): each round's effective limit and stamps, best-effort.
-      const { puzzleTimeLimitMs } = await import("./catalogue");
-      await recordRoundRecords(
-        client,
-        room.id,
-        roundRecords(puzzles as unknown as (Record<string, unknown> & { type: string })[], (p) =>
-          puzzleTimeLimitMs(p as unknown as PuzzleData),
-        ),
-      );
-      await recordRoomEvent(client, {
-        duel_id: room.id,
-        game_index: gameIndexOf(room),
-        round_number: 0,
-        event: "game_started",
-        at: startedAt,
-      });
-      recordEvents({
-        event: "room_started",
-        playerId: context.userId,
-        mode: "room",
-        roomId: room.id,
-        props: { players: players.length, rounds: roundOrder.length, game_index: gameIndexOf(room), level: roomLevel },
-      });
-    }
-    return { ok: true as const };
+  const split = puzzles.map(splitPuzzle);
+  const startedAt = nowIso();
+  // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
+  // by round).
+  const { data: outcome, error: startError } = await startDealtRoom(client, {
+    roomId: room.id,
+    claim: claim.claimed_at,
+    roundOrder,
+    puzzlesPublic: JSON.parse(JSON.stringify(split.map((s) => s.pub))),
+    puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
+    startedAt,
+    minPlayers: MIN_PLAYERS,
+    phase: "starting",
+    selectedCategories: claim.selected_categories,
   });
+  if (startError) {
+    await releaseRoomDeal(client, room.id, claim.claimed_at);
+    throw dbError(startError, "duel");
+  }
+  if (outcome === "too_few") {
+    return { ok: false as const, message: "You need at least two players. Rope someone in." };
+  }
+  if (outcome === "lost" && (await getRoom(client, room.id)).status === "waiting") {
+    // The settings changed between the claim and the start (the claim was given back): deal again from them.
+    return { ok: false as const, message: "The room settings changed. Start again." };
+  }
+  const dealt = outcome === "started";
+
+  if (dealt) {
+    // Beta recording (G1 archive): each round's effective limit and stamps, best-effort.
+    const { puzzleTimeLimitMs } = await import("./catalogue");
+    await recordRoundRecords(
+      client,
+      room.id,
+      roundRecords(puzzles as unknown as (Record<string, unknown> & { type: string })[], (p) =>
+        puzzleTimeLimitMs(p as unknown as PuzzleData),
+      ),
+    );
+    await recordRoomEvent(client, {
+      duel_id: room.id,
+      game_index: gameIndexOf(room),
+      round_number: 0,
+      event: "game_started",
+      at: startedAt,
+    });
+    recordEvents({
+      event: "room_started",
+      playerId: context.userId,
+      mode: "room",
+      roomId: room.id,
+      props: { players: players.length, rounds: roundOrder.length, game_index: gameIndexOf(room), level: roomLevel },
+    });
+  }
+  return { ok: true as const };
+}
 
 /** Host only, in the lobby: chooses the round categories. */
 export const setRoomModesFn = createServerFn({ method: "POST" })
@@ -1257,7 +1279,126 @@ export const revealAnswerFn = createServerFn({ method: "POST" })
 /**
  * "Play again": atomically reset this room; keep the code and archive its winner.
  */
-export const rematchFn = createServerFn({ method: "POST" })
+/* ------------------------------------------------- the friendly best of 3 (stage 8 PR 10, series.ts) */
+
+const SERIES_CARRIES_ON = "Your best of 3 carries on: tap Next game.";
+
+/** The finished room's series with its current game recorded (series.ts recordGame), and that game's winner by slot. */
+async function seriesContext(client: Db, room: DuelRow) {
+  const players = await getPlayers(client, room.id);
+  const here = present(players);
+  const { data: results } = await readRoomResults(client, room.id);
+  const rows = (results ?? []) as RoundResultRow[];
+  const game = room.tournament_history?.length ?? 0;
+  let winner: number | null = null;
+  const forfeit = forfeitOutcome(room, players);
+  if (forfeit) winner = forfeit.winner.player_slot;
+  else if (players.length === 2) {
+    const [a, b] = [players[0]!.player_slot, players[1]!.player_slot];
+    const o = duelOutcome(rows, a, b, roomTieRounds(room.puzzles_public), roomScoringMode(room), room.round_count ?? TOTAL_ROUNDS);
+    winner = o === "win" ? a : o === "loss" ? b : null;
+  }
+  let series = readSeries(room.series);
+  if (series && seriesActive(series)) {
+    series = recordGame(series, game, winner);
+    // A player who left before it was decided ends it: it counts for nothing.
+    if (seriesActive(series) && series.slots.some((slot) => !here.some((p) => p.player_slot === slot))) series = endSeries(series);
+  }
+  return { series, players, here, game, winner };
+}
+
+/** Why this room can't hold a friendly best of 3, or null. */
+async function seriesRefusal(client: Db, room: DuelRow, here: DuelPlayerRow[], players: DuelPlayerRow[]): Promise<string | null> {
+  if (room.status !== "finished" || room.disbanded_at) return "The game has to finish first.";
+  if (players.length !== 2 || here.length !== 2) return "Best of 3 is for two players.";
+  const { isRatedRoom } = await import("@/lib/rated/rated.server");
+  if (await isRatedRoom(client, room.id)) return "Rated matches use Rematch.";
+  const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+  const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
+  if ((await isTournamentRoom(client, room.id)) || (await isBigEventRoom(client, room.id))) return "Tournament matches carry on from the event.";
+  return null;
+}
+
+/** Plays the series' next game: Play again, then Start, both as the room's host (the same reset and deal as theirs). */
+async function startSeriesGame(client: Db, room: DuelRow): Promise<{ ok: true } | { ok: false; message: string }> {
+  const host = room.host_user_id;
+  if (!host) return { ok: false, message: "Can’t start the next game." };
+  const again = await playAgainFor(client, room.id, host, true);
+  if (!again.ok) return again;
+  const started = await startRoomFor(client, room.id, host);
+  return started.ok ? { ok: true } : started;
+}
+
+const seriesStart = (v: unknown): SeriesStart | null => (v === "counts" || v === "level" ? v : null);
+
+/** Best of 3 from the two-player final: either player offers; the other has SERIES_OFFER_MS to answer. */
+export const offerSeriesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; start?: SeriesStart }) => {
+    const b = record(input);
+    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), start: optional(b["start"], (x) => oneOf(x, ["counts", "level"] as const, "start")) });
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const me = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(me)) return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
+    const room = await getRoom(client, data.roomId);
+    const ctx = await seriesContext(client, room);
+    const refusal = await seriesRefusal(client, room, ctx.here, ctx.players);
+    if (refusal) return { ok: false as const, message: refusal };
+    const now = Date.now();
+    const current = ctx.series;
+    if (seriesActive(current)) return { ok: false as const, message: SERIES_CARRIES_ON };
+    if (offerOpen(current, now)) {
+      if (current.by === me.player_slot) return { ok: true as const };
+      return { ok: false as const, message: "They’ve asked you first: answer their offer." };
+    }
+    const start = seriesStart(data.start);
+    if (offerNeedsStart(me.player_slot, ctx.winner) && !start) return { ok: false as const, message: "Choose how it starts." };
+    const other = ctx.here.find((p) => p.player_slot !== me.player_slot)!;
+    const offer = makeOffer({ by: me.player_slot, to: other.player_slot, game: ctx.game, firstWinner: ctx.winner, start, now });
+    const { data: written, error } = await writeRoomSeries(client, room.id, asJson(offer));
+    if (error) throw dbError(error, "series");
+    if (!written) return { ok: false as const, message: "The game has to finish first." };
+    return { ok: true as const };
+  });
+
+/** The other player's answer: accept (with the start, when game 1's loser decides it) or Not now. */
+export const answerSeriesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; accept: boolean; start?: SeriesStart }) => {
+    const b = record(input);
+    return compact({
+      roomId: text(b["roomId"], ID_MAX, "roomId"),
+      accept: b["accept"] === true,
+      start: optional(b["start"], (x) => oneOf(x, ["counts", "level"] as const, "start")),
+    });
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const me = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(me)) return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
+    const room = await getRoom(client, data.roomId);
+    const ctx = await seriesContext(client, room);
+    const offer = ctx.series;
+    if (!offerOpen(offer, Date.now()) || offer.to !== me.player_slot) return { ok: false as const, message: "That offer has run out." };
+    if (!data.accept) {
+      const { error } = await writeRoomSeries(client, room.id, asJson({ ...offer, state: "declined" }));
+      if (error) throw dbError(error, "series");
+      return { ok: true as const };
+    }
+    const refusal = await seriesRefusal(client, room, ctx.here, ctx.players);
+    if (refusal) return { ok: false as const, message: refusal };
+    const start = seriesStart(data.start);
+    if (answerNeedsStart(offer) && !start) return { ok: false as const, message: "Choose how it starts." };
+    const { data: written, error } = await writeRoomSeries(client, room.id, asJson(acceptOffer(offer, start)));
+    if (error) throw dbError(error, "series");
+    if (!written) return { ok: false as const, message: "That offer has run out." };
+    return startSeriesGame(client, room);
+  });
+
+/** A best of 3 being played: records the game just finished and, unless that decided it, starts the next. */
+export const nextSeriesGameFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string }) => {
     const b = record(input);
@@ -1266,45 +1407,80 @@ export const rematchFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const me = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(me)) return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
     const room = await getRoom(client, data.roomId);
-
-    if (room.host_user_id !== context.userId) {
-      return { ok: false as const, message: "Waiting for the host to play again." };
+    if (room.status !== "finished") return { ok: true as const };
+    const ctx = await seriesContext(client, room);
+    const before = readSeries(room.series);
+    if (!ctx.series || !before || before.state !== "active") return { ok: false as const, message: "There’s no best of 3 to carry on." };
+    if (JSON.stringify(ctx.series) !== JSON.stringify(before)) {
+      const { error } = await writeRoomSeries(client, room.id, asJson(ctx.series));
+      if (error) throw dbError(error, "series");
     }
-    // A rated match's room (wave 3, W3b) is never played again: its rematch is a new rated match (ratedRematchFn).
-    const { isRatedRoom } = await import("@/lib/rated/rated.server");
-    if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Rated matches use Rematch." };
-    // A Category Cup or Championship match's room (wave 4, W4c) is never played again: the event pairs the next match.
-    const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
-    if (await isBigEventRoom(client, room.id)) {
-      const { BIG_EVENT_PLAY_AGAIN_LINE } = await import("@/lib/tournaments/eventRules");
-      return { ok: false as const, message: BIG_EVENT_PLAY_AGAIN_LINE };
-    }
-    // An Arena duel's room (wave 4, W4b) is never played again: the next duel comes from the Arena.
-    const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
-    if (await isTournamentRoom(client, room.id)) return { ok: false as const, message: "Arena duels carry on from the Arena." };
-    // A host who left (and forfeited) can't restart: the reset removes left players.
-    if (me.status === "left") return { ok: false as const, message: "You left this game." };
-    // Read a forfeit's outcome before the reset clears statuses and results.
-    const { data: resultRows } = await readRoomResults(client, room.id);
-    const roomPlayers = await getPlayers(client, room.id);
-    const forfeit = forfeitRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
-    // tieRev 1 rooms: the saved winner is the standings' winner (tie-break time, not slot).
-    const tieWinner = forfeit
-      ? null
-      : tieWinnerRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
-    // Play again keeps everyone's colour: store the ones still shown from the slot first (resolved
-    // with the players who left, as every phone shows them; those rows go with the reset).
-    if (await hasLookColumns(client)) await persistAutoColours(client, roomPlayers);
-    const { data: restarted, error } = await restartRoom(client, room.id, context.userId);
-    if (error || !restarted) return { ok: false as const, message: "Can’t play again just yet." };
-    await clearSubmitted(client, room.id);
-    if (forfeit && !(await recordForfeitInHistory(client, room.id, forfeit)))
-      console.warn(`[rematch] room=${room.room_code}: forfeit winner not recorded in history`);
-    if (tieWinner && !(await recordTieWinnerInHistory(client, room.id, tieWinner)))
-      console.warn(`[rematch] room=${room.room_code}: standings winner not recorded in history`);
-    return { ok: true as const, roomId: room.id, roomCode: room.room_code };
+    if (!seriesActive(ctx.series)) return { ok: true as const, decided: true as const };
+    return startSeriesGame(client, room);
   });
+
+export const rematchFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId") };
+  })
+  .handler(async ({ data, context }) => playAgainFor(await db(), data.roomId, context.userId));
+
+/**
+ * Play again (rematchFn), also run by the friendly best of 3 for the room's host before its next game (stage 8 PR 10):
+ * exactly the same reset.
+ */
+async function playAgainFor(client: Db, roomId: string, userId: string, fromSeries = false) {
+  const data = { roomId };
+  const context = { userId };
+  const me = await requireParticipant(client, data.roomId, context.userId);
+  const room = await getRoom(client, data.roomId);
+  // A best of 3 being played carries on through Next game (stage 8 PR 10); a decided one doesn't hold Play again up.
+  if (!fromSeries && room.status === "finished") {
+    const ctx = await seriesContext(client, room);
+    if (seriesActive(ctx.series)) return { ok: false as const, message: SERIES_CARRIES_ON };
+  }
+
+  if (room.host_user_id !== context.userId) {
+    return { ok: false as const, message: "Waiting for the host to play again." };
+  }
+  // A rated match's room (wave 3, W3b) is never played again: its rematch is a new rated match (ratedRematchFn).
+  const { isRatedRoom } = await import("@/lib/rated/rated.server");
+  if (await isRatedRoom(client, room.id)) return { ok: false as const, message: "Rated matches use Rematch." };
+  // A Category Cup or Championship match's room (wave 4, W4c) is never played again: the event pairs the next match.
+  const { isBigEventRoom } = await import("@/lib/tournaments/eventsFlow.server");
+  if (await isBigEventRoom(client, room.id)) {
+    const { BIG_EVENT_PLAY_AGAIN_LINE } = await import("@/lib/tournaments/eventRules");
+    return { ok: false as const, message: BIG_EVENT_PLAY_AGAIN_LINE };
+  }
+  // An Arena duel's room (wave 4, W4b) is never played again: the next duel comes from the Arena.
+  const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+  if (await isTournamentRoom(client, room.id)) return { ok: false as const, message: "Arena duels carry on from the Arena." };
+  // A host who left (and forfeited) can't restart: the reset removes left players.
+  if (me.status === "left") return { ok: false as const, message: "You left this game." };
+  // Read a forfeit's outcome before the reset clears statuses and results.
+  const { data: resultRows } = await readRoomResults(client, room.id);
+  const roomPlayers = await getPlayers(client, room.id);
+  const forfeit = forfeitRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
+  // tieRev 1 rooms: the saved winner is the standings' winner (tie-break time, not slot).
+  const tieWinner = forfeit
+    ? null
+    : tieWinnerRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
+  // Play again keeps everyone's colour: store the ones still shown from the slot first (resolved
+  // with the players who left, as every phone shows them; those rows go with the reset).
+  if (await hasLookColumns(client)) await persistAutoColours(client, roomPlayers);
+  const { data: restarted, error } = await restartRoom(client, room.id, context.userId);
+  if (error || !restarted) return { ok: false as const, message: "Can’t play again just yet." };
+  await clearSubmitted(client, room.id);
+  if (forfeit && !(await recordForfeitInHistory(client, room.id, forfeit)))
+    console.warn(`[rematch] room=${room.room_code}: forfeit winner not recorded in history`);
+  if (tieWinner && !(await recordTieWinnerInHistory(client, room.id, tieWinner)))
+    console.warn(`[rematch] room=${room.room_code}: standings winner not recorded in history`);
+  return { ok: true as const, roomId: room.id, roomCode: room.room_code };
+}
 
 /**
  * Word puzzles: checks one submitted word or rung while the round is running. The
