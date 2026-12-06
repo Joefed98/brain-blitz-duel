@@ -99,6 +99,7 @@ import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import {
   castVeto,
+  castDraft,
   pickUnderdog,
   underdogOptions,
   advancePhase,
@@ -215,6 +216,8 @@ import { winnerRevealMsFor, winnerScene } from "@/lib/duel/winnerScene";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
+import { DraftReveal, DraftScreen } from "@/components/duel/formats/DraftScreens";
+import { DRAFT_REVEAL_MS, draftFillDue, draftStateOf, draftTurn } from "@/lib/duel/roomFormats/draft";
 import { KnockoutStandings, KnockoutWatcher } from "@/components/duel/formats/KnockoutScreens";
 import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knockoutTitleLine, stillInPlayers } from "@/lib/duel/roomFormats/knockout";
 import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
@@ -764,7 +767,12 @@ function DuelScreen() {
     } else if (phase === "veto_reveal") {
       const veto = vetoStateOf(duel.format_state);
       due = elapsed >= (veto ? vetoRevealMs(veto) : 0);
-    } else if (phase === "underdog") due = underdogDue(elapsed);
+    } else if (phase === "draft") {
+      // A missed turn's fill (or a close the fourth step left undone).
+      const draft = draftStateOf(duel.format_state);
+      due = !!draft && (draftFillDue(elapsed) || draftTurn(draft) === null);
+    } else if (phase === "draft_reveal") due = elapsed >= DRAFT_REVEAL_MS;
+    else if (phase === "underdog") due = underdogDue(elapsed);
     else if (phase === "underdog_reveal" || phase === "mystery_reveal") due = elapsed >= WHEEL_REVEAL_MS;
     else if (phase === "starting") due = elapsed >= DUEL_START_MS;
     else if (phase === "round_title") due = elapsed >= ROUND_TITLE_MS;
@@ -851,7 +859,7 @@ function DuelScreen() {
       ? "lobby_loop"
       : duel?.status === "finished"
         ? "podium_loop"
-        : phase === "veto" || phase === "veto_reveal" || phase === "underdog" || phase === "underdog_reveal" || phase === "mystery_reveal"
+        : phase === "veto" || phase === "veto_reveal" || phase === "draft" || phase === "draft_reveal" || phase === "underdog" || phase === "underdog_reveal" || phase === "mystery_reveal"
         ? "lobby_loop"
         : phase === "result" || phase === "standings"
           ? "standings_loop"
@@ -910,7 +918,7 @@ function DuelScreen() {
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS - (now - phaseStart)) / 1000)) :
     phase === "standings" ? Math.max(0, Math.ceil((STANDINGS_MS - (now - phaseStart)) / 1000)) : null;
-  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
+  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "draft" || phase === "draft_reveal" ? "Draft" : mysteryStateOf(duel?.format_state)?.decider && phase === "mystery_reveal" ? "Decider" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
   const chatButton = <RoomChatButton chat={chat} available={chatAvailable} />;
@@ -1266,6 +1274,33 @@ function DuelScreen() {
             />
           ) : (
             <VetoReveal state={vetoState} phaseStart={phaseStart} now={now} />
+          )}
+        </RoomChatSlot.Provider>
+        <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+      </PhoneShell>,
+    );
+  }
+
+  // A room of two's 1v1 draft and its lineup (stage 9 PR 5), before Prepare to Duel.
+  const draftState = phase === "draft" || phase === "draft_reveal" ? draftStateOf(duel.format_state) : null;
+  if (duel.status === "in_progress" && draftState && phaseStart !== null) {
+    const nameOf = (slot: number) =>
+      me && slot === me.player_slot ? "You" : (players.find((p) => p.player_slot === slot)?.display_name ?? "Your opponent");
+    return withPanel(
+      <PhoneShell skin="room" topAction={leaveAction} backdrop={phase === "draft_reveal" ? 0.7 : 0.25}>
+        {dropout}
+        <RoomChatSlot.Provider value={chatButton}>
+          {phase === "draft" ? (
+            <DraftScreen
+              state={draftState}
+              mySlot={me?.player_slot ?? null}
+              nameOf={nameOf}
+              phaseStart={phaseStart}
+              now={now}
+              onChoose={(game) => castDraft(duel.id, game)}
+            />
+          ) : (
+            <DraftReveal state={draftState} nameOf={nameOf} phaseStart={phaseStart} now={now} />
           )}
         </RoomChatSlot.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />

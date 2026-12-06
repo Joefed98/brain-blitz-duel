@@ -18,7 +18,11 @@
  * - the underdog's pick (PR 3): last place chooses from three held options in 10 s (else the wheel's seeded fallback),
  *   the choice becomes the final round; the Mystery round's game is masked in the round order until its reveal;
  * - knockout rooms (PR 4): the drop after each round (a tie on the line goes to time used), written once; a knocked-out
- *   player's answer refused and never waited for; final places from the shared ranking with the round out first.
+ *   player's answer refused and never waited for; final places from the shared ranking with the round out first;
+ * - the 1v1 draft (PR 5): a room of two opens on its draft with a pool of six held, nothing released; ban, ban, pick,
+ *   pick in turn (only the player whose turn it is, only an open game, only inside the turn), a missed turn filled by
+ *   the room's seed, written once; the close keeps pick, pick, decider with their held halves; the reveal, then
+ *   Prepare to Duel; the best of three stops once one player has won two, and ranks by games won.
  *
  * Needs the PostgreSQL 16 binaries (fails on CI without them, a NOTE locally). No browser.
  */
@@ -409,6 +413,163 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     const classic = standings(players, rows, 2, undefined, undefined, "total");
     check((classic.find((t) => t.slot === slot(CY))?.position ?? 0) < (classic.find((t) => t.slot === slot(BO))?.position ?? 0), "knockout: (a classic room would rank Cy above Bo on time)");
     check(table.find((t) => t.slot === slot(CY))?.outRound === 1 && table.find((t) => t.slot === slot(ALI))?.outRound === undefined, "knockout: each row carries the round out");
+  }
+
+  // ── 10. The 1v1 draft (stage 9 PR 5): ban, ban, pick, pick, the seeded fill, the close, the best of three.
+  {
+    const draft = await import("../src/lib/duel/roomFormats/draft");
+    const extras2 = await import("../src/lib/duel/roomFormats/extras");
+    const { standings } = await import("../src/lib/duel/scoring");
+    const { roomScoringMode } = await import("../src/lib/duel/scoringMode");
+    const { NEXT_ROUND_AUTO_MS } = await import("../src/lib/duel/types");
+    const DRAFT = { picks: ["word", "pattern", "logic", "retro", "action"], rounds: 6, mode: "classic", extras: ["draft"] };
+    const pairRoom = async () => {
+      const made = await call(duel.createRoomFn, { displayName: "Ali" }, tok.ali);
+      await call(duel.joinRoomFn, { roomCode: made.roomCode, displayName: "Bo" }, tok.bo);
+      const id = made.roomId as string;
+      const set = await call(duel.setRoomSettingsFn, { roomId: id, ...DRAFT }, tok.ali);
+      check(set.ok === true, `draft: stored (${JSON.stringify(set)})`);
+      return id;
+    };
+    const dOf = (id: string) => draft.draftStateOf(JSON.parse(q(`SELECT format_state::text FROM public.duels WHERE id = '${id}'`) || "null"));
+    const tokOf = (id: string, slotNo: number) =>
+      q(`SELECT user_id FROM public.duel_players WHERE duel_id = '${id}' AND player_slot = ${slotNo}`) === ALI ? tok.ali : tok.bo;
+
+    const d = await pairRoom();
+    check((await call(duel.startRoomFn, { roomId: d }, tok.ali)).ok === true, "draft: start ok");
+    check(phaseOf(d) === "in_progress:1:draft", `draft: a room of two opens on its draft (${phaseOf(d)})`);
+    const s0 = dOf(d)!;
+    check(s0.pool.length === 6 && new Set(s0.pool).size === 6, `draft: a pool of six different games (${s0.pool})`);
+    check(held(d) === s0.pool.join(",") && heldPrivate(d) === 6 && order(d) === s0.pool.join(","), "draft: the pool's six built and held, in the round order");
+    check(released(d) === 0, "draft: nothing released during the draft");
+    const slots = q(`SELECT string_agg(player_slot::text, ',' ORDER BY player_slot) FROM public.duel_players WHERE duel_id = '${d}'`).split(",").map(Number);
+    check([...s0.seats].sort().join(",") === slots.join(",") && s0.banned.length + s0.picked.length === 0, `draft: both seats, nothing taken yet (${s0.seats})`);
+    const phone = await device(tok.bo).from("duels").select("format_state").eq("id", d).single();
+    check(!!(phone.data?.format_state as { draft?: unknown } | null)?.draft, "draft: phones read the draft's state");
+    check(roomScoringMode(JSON.parse(q(`SELECT row_to_json(x)::text FROM public.duels x WHERE id = '${d}'`))) === "placings", "draft: the match ranks as games won (Placings)");
+
+    const first = s0.seats[0];
+    const second = s0.seats[1];
+    const wrongTurn = await call(duel.castDraftFn, { roomId: d, game: s0.pool[0]! }, tokOf(d, second));
+    check(wrongTurn.ok === false && /not your turn/.test(wrongTurn.message), `draft: only the player whose turn it is (${JSON.stringify(wrongTurn)})`);
+    const notOpen = await call(duel.castDraftFn, { roomId: d, game: "nope" }, tokOf(d, first));
+    check(notOpen.ok === false && /isn’t open/.test(notOpen.message), "draft: a game outside the pool is refused");
+    const ban1 = await call(duel.castDraftFn, { roomId: d, game: s0.pool[0]! }, tokOf(d, first));
+    check(ban1.ok === true && JSON.stringify(dOf(d)!.banned) === JSON.stringify([s0.pool[0]]), `draft: the first player bans (${JSON.stringify(ban1)})`);
+    const again = await call(duel.castDraftFn, { roomId: d, game: s0.pool[1]! }, tokOf(d, first));
+    check(again.ok === false && /not your turn/.test(again.message), "draft: then it's the other player's turn");
+    const banTaken = await call(duel.castDraftFn, { roomId: d, game: s0.pool[0]! }, tokOf(d, second));
+    check(banTaken.ok === false, "draft: a banned game can't be taken again");
+
+    // The second ban's 15 s run out: the room's seed fills it from the open games, written once.
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(dOf(d)!.banned.length === 1, "draft: a turn waits its 15 s");
+    elapse(d, draft.DRAFT_FILL_MS);
+    const late = await call(duel.castDraftFn, { roomId: d, game: s0.pool[1]! }, tokOf(d, second));
+    check(late.ok === false && /closed/.test(late.message), "draft: a choice after the turn's window is refused");
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.bo);
+    const s2 = dOf(d)!;
+    check(s2.banned.length === 2 && s2.picked.length === 0 && !s0.banned.includes(s2.banned[1]!) && s2.pool.includes(s2.banned[1]!), `draft: the missed ban filled once, from the open games (${s2.banned})`);
+    check(JSON.stringify(s2.filled) === "[false,true]", `draft: the fill is marked as the room's (${JSON.stringify(s2.filled)})`);
+    check(phaseOf(d) === "in_progress:1:draft", "draft: still drafting");
+
+    // The picks: first, then second; the fourth closes the draft.
+    const open2 = draft.draftLeft(s2);
+    check((await call(duel.castDraftFn, { roomId: d, game: open2[2]! }, tokOf(d, first))).ok === true, "draft: the first player picks");
+    check((await call(duel.castDraftFn, { roomId: d, game: open2[0]! }, tokOf(d, second))).ok === true, "draft: the second player picks");
+    check(phaseOf(d) === "in_progress:1:draft_reveal", `draft: the fourth step closes the draft (${phaseOf(d)})`);
+    const s4 = dOf(d)!;
+    const left = s2.pool.filter((g) => !s4.banned.includes(g) && !s4.picked.includes(g));
+    check(JSON.stringify(s4.picked) === JSON.stringify([open2[2], open2[0]]), "draft: the picks in turn");
+    check(JSON.stringify(s4.left) === JSON.stringify(left), `draft: the two games left, for both phones (${s4.left})`);
+    const mysteryOf = (id: string) => JSON.parse(q(`SELECT format_state::text FROM public.duels WHERE id = '${id}'`))?.mystery;
+    check(JSON.stringify(mysteryOf(d)) === JSON.stringify({ round: 3, wheel: left, decider: true }), `draft: the decider is round 3's masked Mystery round, its wheel the two left (${JSON.stringify(mysteryOf(d))})`);
+    const decider = held(d).split(",")[2]!;
+    check(left.includes(decider) && held(d) === [open2[2], open2[0], decider].join(",") && heldPrivate(d) === 3, `draft: the held halves are pick, pick, decider (${held(d)})`);
+    check(order(d) === [open2[2], open2[0], "mystery"].join(","), `draft: phones see the two picks and a masked decider (${order(d)})`);
+    const phoneOrder = await device(tok.bo).from("duels").select("round_order, format_state").eq("id", d).single();
+    const phoneFs = phoneOrder.data?.format_state as { mystery?: { game?: unknown }; draft?: Record<string, unknown> } | null;
+    check(
+      (phoneOrder.data?.round_order as string[])[2] === "mystery" && phoneFs?.mystery?.game === undefined && !("decider" in (phoneFs?.draft ?? {})),
+      "draft: no phone read says which of the two left is the decider",
+    );
+    check(q(`SELECT round_count FROM public.duels WHERE id = '${d}'`) === "3", "draft: three rounds");
+    check(released(d) === 0, "draft: nothing released during the reveal");
+    const after = await call(duel.castDraftFn, { roomId: d, game: left[0]! }, tokOf(d, first));
+    check(after.ok === false, "draft: no step once it has closed");
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:1:draft_reveal", "draft: the reveal holds for its length");
+    elapse(d, draft.DRAFT_REVEAL_MS);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:1:starting", `draft: then Prepare to Duel (${phaseOf(d)})`);
+    elapse(d, DUEL_START_MS);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    elapse(d, ROUND_TITLE_MS);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:1:intro" && released(d) === 1, `draft: round 1's intro releases the first pick (${phaseOf(d)})`);
+    check(q(`SELECT puzzle ->> 'type' FROM public.duel_round_puzzles WHERE duel_id = '${d}' AND round_number = 1`) === open2[2], "draft: round 1 is the first player's pick");
+
+    // The best of three stops once one player has won two.
+    const result = (slotNo: number, round: number, score: number) =>
+      q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct, ms_remaining) VALUES ('${d}', ${slotNo}, ${round}, ${score}, true, 10000)`);
+    const toResult = (round: number) =>
+      q(`UPDATE public.duels SET current_round = ${round}, phase = 'result', phase_started_at = now() - interval '${NEXT_ROUND_AUTO_MS + 1_000} milliseconds' WHERE id = '${d}'`);
+    result(first, 1, 120);
+    result(second, 1, 100);
+    toResult(1);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:1:standings", `draft: one game won goes on (${phaseOf(d)})`);
+    result(first, 2, 90);
+    result(second, 2, 90);
+    toResult(2);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:2:standings", `draft: a level game counts for nobody, so 1–0 goes on (${phaseOf(d)})`);
+    elapse(d, STANDINGS_MS + 1_000);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:3:mystery_reveal", `draft: the decider's wheel (${phaseOf(d)})`);
+    const shown = mysteryOf(d);
+    check(shown?.game === decider && shown.revealed === true && JSON.stringify(shown.wheel) === JSON.stringify(left), `draft: the wheel over the two left lands on the decider (${JSON.stringify(shown)})`);
+    check(order(d).split(",")[2] === decider, "draft: the round order shows the decider once revealed");
+    elapse(d, extras2.WHEEL_REVEAL_MS);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:3:round_title", `draft: then the decider's title (${phaseOf(d)})`);
+    result(first, 3, 60);
+    result(second, 3, 180);
+    toResult(3);
+    await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
+    check(phaseOf(d) === "in_progress:3:winner_reveal", `draft: after the decider, the winner reveal (${phaseOf(d)})`);
+    const room = JSON.parse(q(`SELECT row_to_json(x)::text FROM public.duels x WHERE id = '${d}'`));
+    const players = JSON.parse(q(`SELECT json_agg(p)::text FROM public.duel_players p WHERE duel_id = '${d}'`));
+    const rows = JSON.parse(q(`SELECT json_agg(r)::text FROM public.round_results r WHERE duel_id = '${d}'`));
+    // 1–1 in games won (the level game a point each): the higher total takes it (330 against 370).
+    const table = standings(players, rows, 3, undefined, undefined, roomScoringMode(room));
+    check(table[0]?.slot === second, `draft: level on games won, the higher total wins (${table.map((t) => `${t.slot}:${t.position}`)})`);
+
+    // Two straight wins stop it after game 2.
+    const e = await pairRoom();
+    await call(duel.startRoomFn, { roomId: e }, tok.ali);
+    const se = dOf(e)!;
+    for (let step = 0; step < 4; step++) {
+      const turn = draft.draftTurn(dOf(e)!)!;
+      const r = await call(duel.castDraftFn, { roomId: e, game: draft.draftLeft(dOf(e)!)[0]! }, tokOf(e, turn.slot));
+      check(r.ok === true, `straight: step ${step + 1} (${JSON.stringify(r)})`);
+    }
+    check(phaseOf(e) === "in_progress:1:draft_reveal", "straight: the draft closes");
+    const resultE = (slotNo: number, round: number, score: number) =>
+      q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct, ms_remaining) VALUES ('${e}', ${slotNo}, ${round}, ${score}, true, 10000)`);
+    const toResultE = (round: number) =>
+      q(`UPDATE public.duels SET status = 'in_progress', current_round = ${round}, phase = 'result', phase_started_at = now() - interval '${NEXT_ROUND_AUTO_MS + 1_000} milliseconds' WHERE id = '${e}'`);
+    resultE(se.seats[1], 1, 150);
+    resultE(se.seats[0], 1, 100);
+    toResultE(1);
+    await call(duel.advancePhaseFn, { roomId: e }, tok.ali);
+    resultE(se.seats[1], 2, 140);
+    resultE(se.seats[0], 2, 139);
+    toResultE(2);
+    await call(duel.advancePhaseFn, { roomId: e }, tok.ali);
+    check(phaseOf(e) === "in_progress:2:winner_reveal", `straight: 2–0 stops the best of three after game 2 (${phaseOf(e)})`);
+    check(order(e).split(",")[2] === "mystery" && !mysteryOf(e)?.revealed, "straight: the decider is never shown");
   }
 
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);

@@ -30,9 +30,15 @@ export function readScoringMode(value: unknown): ScoringMode {
   return value === "placings" ? "placings" : "total";
 }
 
-/** The room row's mode (its `scoring_mode` column, missing before the migration). */
+/**
+ * The room row's mode (its `scoring_mode` column, missing before the migration). A 1v1 draft's match (stage 9 PR 5,
+ * `format_state.draft`) is a best of three, so it ranks as Placings whatever the column says: with two players each game
+ * won is 1 point, so the shared order (ranking.ts) is games won, then the total, then the time.
+ */
 export function roomScoringMode(room: unknown): ScoringMode {
-  return readScoringMode((room as { scoring_mode?: unknown } | null | undefined)?.scoring_mode);
+  const row = room as { scoring_mode?: unknown; format_state?: unknown } | null | undefined;
+  if ((row?.format_state as { draft?: unknown } | null | undefined)?.draft) return "placings";
+  return readScoringMode(row?.scoring_mode);
 }
 
 /** True once the migration has added the column (the row, read with `select("*")`, carries it). */

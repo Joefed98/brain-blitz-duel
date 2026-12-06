@@ -533,7 +533,8 @@ export type PuzzleData =
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
  * "veto" and "veto_reveal" come before "starting" in a veto room (stage 9 PR 2, roomFormats/veto.ts); "underdog" and
- * "underdog_reveal" before the final round's title, "mystery_reveal" before the Mystery round's (PR 3, extras.ts).
+ * "underdog_reveal" before the final round's title, "mystery_reveal" before the Mystery round's (PR 3, extras.ts);
+ * "draft" and "draft_reveal" before "starting" in a room of two with the 1v1 draft (PR 5, roomFormats/draft.ts).
  */
 export type DuelPhase =
   | "veto"
@@ -541,6 +542,8 @@ export type DuelPhase =
   | "underdog"
   | "underdog_reveal"
   | "mystery_reveal"
+  | "draft"
+  | "draft_reveal"
   | "starting"
   | "round_title"
   | "intro"

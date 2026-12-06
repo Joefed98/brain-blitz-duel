@@ -14,7 +14,8 @@ import { dealFormat } from "./deal";
 import { UNDERDOG_OPTIONS, formatAtStart, roomFormatsOn } from "./format";
 import { familyOf, type MysteryState, type UnderdogState } from "./extras";
 import type { KnockoutState } from "./knockout";
-import { vetoOutcome } from "./rules";
+import { draftFirst, vetoOutcome } from "./rules";
+import type { DraftRoomState } from "./draft";
 import type { FormatState, VetoState } from "./veto";
 
 export interface FormatStart {
@@ -25,23 +26,39 @@ export interface FormatStart {
   build: PuzzleType[];
   /** How many of `build` are held rounds (the rest are the underdog's options). */
   held: number;
-  /** The phase the room opens on: the veto, or Prepare to Duel. */
-  phase: "veto" | "starting";
+  /** The phase the room opens on: the veto, the draft, or Prepare to Duel. */
+  phase: "veto" | "draft" | "starting";
   formatState: FormatState;
   /** The seed the format's ties, fallbacks and wheels draw on (duel_secrets.format_private). */
   seed: number;
 }
 
 /**
- * A format room's start: null for any other room (no format, formats off, or nothing of PRs 2–4's to play), which then
- * starts exactly as before. Until PR 5 lands, the draft is left out of the deal.
+ * A format room's start: null for any other room (no format, formats off, or nothing of PRs 2–5's to play), which then
+ * starts exactly as before. A room of two with the draft (PR 5) builds its pool of six and opens on the draft; `slots`
+ * are the players' seats (the draft's first player is the seed's).
  */
 export function formatStartFor(
   settings: RoomSettings,
-  options: { seed: number; players: number; recent?: RecentRounds },
+  options: { seed: number; players: number; slots?: readonly number[]; recent?: RecentRounds },
 ): FormatStart | null {
   if (!roomFormatsOn()) return null;
   const atStart = formatAtStart(roomFormatOf(settings), options.players);
+  if (atStart.extras.includes("draft") && options.slots?.length === 2) {
+    const deal = dealFormat(settings, atStart, options);
+    const pool = deal.draftPool ?? [];
+    if (pool.length < 6) return null;
+    const slots = [...options.slots].sort((a, b) => a - b) as [number, number];
+    const first = draftFirst(slots, options.seed >>> 0);
+    const draft: DraftRoomState = {
+      pool,
+      banned: [],
+      picked: [],
+      seats: [first, slots.find((s) => s !== first)!],
+      filled: [],
+    };
+    return { build: pool, held: pool.length, phase: "draft", formatState: { draft }, seed: options.seed >>> 0 };
+  }
   const extras = atStart.extras.filter((e) => e === "veto" || e === "underdog" || e === "mystery");
   const knockout = atStart.mode === "knockout";
   if (!extras.length && !knockout) return null;
