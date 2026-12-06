@@ -14,6 +14,13 @@
  *     under them (the brightest 2 % of the pixels in each line's box, with the letters hidden and their shadow kept). Names in a name colour item are its own art
  *     (transparent text with an image fill and a dark edge) and are not measured here.
  *
+ *  7. (stage 6 PR 9, the last part) the painted card (paintCard, the share canvas) against the DOM card: every player kind,
+ *     the mini card at 56–150 px and the full card at 240–343 px, blank too: the art window, the avatar, the name (its
+ *     size, its lines, its place), the emblem, the pill and the pins within 1.5 px of the DOM card's; and at 1080 (the
+ *     share canvas) every art in the Gold frame and every frame on Neon Skyline, as the mini and the full card: the crop
+ *     the window's own shape and inside the art, the window painted, nothing painted outside the card, the name on at
+ *     most two lines inside the card.
+ *
  * The cards are mounted by React in the browser (player-card-client.tsx), so the names' measured fit runs as in the app.
  * A canary that draws outside its box on purpose proves the outside-the-card test can see a bleed. `--part=k/n` checks
  * every n-th page from the k-th (the frames, then the player kinds); part 1 also measures the frame windows.
@@ -245,6 +252,147 @@ async function pixels(png: Buffer) {
   return ctx.getImageData(0, 0, img.width, img.height);
 }
 
+/* ---------------------------------------------------------------- 7. the painted card */
+
+type Box = { x: number; y: number; w: number; h: number };
+interface Painted {
+  size: string;
+  card: Box;
+  window?: Box;
+  crop?: { x: number; y: number; w: number; h: number };
+  avatar?: Box;
+  name?: Box & { font: number; lines: number; text: string[] };
+  emblem?: Box;
+  pill?: Box;
+  pins: Box[];
+}
+
+async function paintedCards(page: import("playwright").Page): Promise<void> {
+  // 7a. The canvas against the DOM card, every player kind at every size.
+  const kinds = Object.entries(TEST_PLAYERS);
+  const pairs: CardSpec[] = [];
+  const sizes: { id: string; dom: CardSpec; paint: CardSpec }[] = [];
+  for (const [k, p] of kinds) {
+    for (const h of [56, 72, 96, 112, 150]) {
+      const w = Math.round((h * 300) / 112);
+      sizes.push({ id: `${k} mini ${h}`, dom: { kind: "mini", player: p, height: h }, paint: { kind: "paint", player: p, width: w, height: h, size: "mini", id: `${k} mini ${h}` } });
+    }
+    for (const w of [240, 300, 343])
+      sizes.push({ id: `${k} full ${w}`, dom: { kind: "full", player: p, width: w }, paint: { kind: "paint", player: p, width: w, height: Math.floor((w * 480) / 320), size: "full", id: `${k} full ${w}` } });
+  }
+  sizes.push({ id: "blank mini 72", dom: { kind: "mini", player: TEST_PLAYERS.nova, height: 72, blank: true }, paint: { kind: "paint", player: TEST_PLAYERS.nova, width: 193, height: 72, size: "mini", blank: true, id: "blank mini 72" } });
+  sizes.push({ id: "blank full 300", dom: { kind: "box", player: TEST_PLAYERS.nova, width: 300, height: 450, blank: true }, paint: { kind: "paint", player: TEST_PLAYERS.nova, width: 300, height: 450, size: "full", blank: true, id: "blank full 300" } });
+  for (const s of sizes) pairs.push({ kind: "group", className: "pair", items: [{ kind: "group", className: `dom`, items: [s.dom] }, s.paint] });
+  server.setPage(clientPage(pairs, { extraCss: `${PAGE_CSS}.pair{display:flex;gap:12px;align-items:flex-start}.dom{display:flex}` , rootClass: "grid" }));
+  await page.goto(`${server.url}/`);
+  await page.waitForSelector("html[data-ready]", { timeout: 120_000 });
+  const read = await page.evaluate(() => {
+    const rel = (r: DOMRect, c: DOMRect) => ({ x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
+    return [...document.querySelectorAll<HTMLElement>(".pair")].map((pair) => {
+      const cardEl = pair.querySelector<HTMLElement>(".dom .jzcard")!;
+      const c = cardEl.getBoundingClientRect();
+      const q = (sel: string) => {
+        const el = cardEl.querySelector<HTMLElement>(sel);
+        return el && el.getBoundingClientRect().width > 0 ? rel(el.getBoundingClientRect(), c) : null;
+      };
+      const nameEl = cardEl.querySelector<HTMLElement>(".jzcard-fit");
+      let name: null | { x: number; y: number; w: number; h: number; font: number; lines: number } = null;
+      if (nameEl) {
+        const range = document.createRange();
+        range.selectNodeContents(nameEl);
+        const rects = [...range.getClientRects()];
+        const box = range.getBoundingClientRect();
+        name = { ...rel(box, c), font: parseFloat(getComputedStyle(nameEl).fontSize), lines: new Set(rects.map((r) => Math.round(r.top))).size };
+      }
+      const canvas = pair.querySelector<HTMLCanvasElement>("canvas")!;
+      return {
+        id: canvas.dataset.paint ?? "",
+        painted: JSON.parse(canvas.dataset.painted ?? "null"),
+        dom: {
+          window: q("[data-card-window]"),
+          avatar: q("[data-card-avatar]") ?? q("[data-card-initial]") ?? q("[data-hidden-disc]") ?? q(".jzcard-blank-socket"),
+          emblem: q(".jzcard-emblem"),
+          pill: q("[data-card-pill]"),
+          pins: [...cardEl.querySelectorAll<HTMLElement>(".jzcard-pin")].map((el) => rel(el.getBoundingClientRect(), c)),
+          name,
+        },
+      };
+    });
+  });
+  const near = (a: Box | null | undefined, b: Box | null | undefined, slack = 1.5) =>
+    !!a && !!b && Math.abs(a.x - b.x) <= slack && Math.abs(a.y - b.y) <= slack && Math.abs(a.w - b.w) <= slack && Math.abs(a.h - b.h) <= slack;
+  const shift = (b: Box | undefined, card: Box): Box | undefined => (b ? { x: b.x - card.x, y: b.y - card.y, w: b.w, h: b.h } : undefined);
+  for (const r of read) {
+    const p = r.painted as Painted | null;
+    check(!!p && p.size !== "none", `${r.id}: painted`);
+    if (!p) continue;
+    const at = (b: Box | undefined) => shift(b, p.card);
+    check(!r.dom.window === !p.window && (!p.window || near(r.dom.window, at(p.window))), `${r.id}: the art window matches the DOM card's (${JSON.stringify(r.dom.window)} / ${JSON.stringify(at(p.window))})`);
+    check(!r.dom.avatar === !p.avatar && (!p.avatar || near(r.dom.avatar, at(p.avatar))), `${r.id}: the avatar matches the DOM card's (${JSON.stringify(r.dom.avatar)} / ${JSON.stringify(at(p.avatar))})`);
+    check(!r.dom.emblem === !p.emblem && (!p.emblem || near(r.dom.emblem, at(p.emblem))), `${r.id}: the emblem matches the DOM card's (${JSON.stringify(r.dom.emblem)} / ${JSON.stringify(at(p.emblem))})`);
+    check(!r.dom.pill === !p.pill && (!p.pill || near(r.dom.pill, at(p.pill))), `${r.id}: the pill matches the DOM card's (${JSON.stringify(r.dom.pill)} / ${JSON.stringify(at(p.pill))})`);
+    check(r.dom.pins.length === p.pins.length && r.dom.pins.every((b, i) => near(b, at(p.pins[i]))), `${r.id}: the pins match the DOM card's`);
+    if (r.dom.name && p.name) {
+      const n = at(p.name)!;
+      const d = r.dom.name;
+      check(Math.abs(d.font - p.name.font) <= 0.5 && d.lines === p.name.lines, `${r.id}: the name's size and lines match the DOM card's (${d.font} px, ${d.lines} / ${p.name.font} px, ${p.name.lines})`);
+      check(Math.abs(d.x + d.w / 2 - (n.x + n.w / 2)) <= 2 && Math.abs(d.y + d.h / 2 - (n.y + n.h / 2)) <= 2.5, `${r.id}: the name sits where the DOM card's does (${JSON.stringify(d)} / ${JSON.stringify(n)})`);
+    } else check(!r.dom.name === !p.name, `${r.id}: a name on both or on neither`);
+  }
+
+  // 7b. At 1080 (the share canvas): every art in the Gold frame and every frame on Neon Skyline, mini and full.
+  const MARGIN = 6;
+  const at1080: CardSpec[] = [];
+  const looks = [...ARTS.map((a) => [a, "frame.gold"] as const), ...FRAME_IDS.map((f) => ["card-art.neon-skyline", f] as const)];
+  for (const [art, frame] of looks) {
+    const p = { ...playerFor(art, frame, TEST_PLAYERS.decorated), name: WIDE_NAME };
+    at1080.push({ kind: "paint", player: p, width: 1000, height: 373, size: "mini", margin: MARGIN, id: `1080 mini ${frame} ${art}` });
+    at1080.push({ kind: "paint", player: p, width: 480, height: 720, size: "full", margin: MARGIN, id: `1080 full ${frame} ${art}` });
+  }
+  server.setPage(clientPage(at1080, { extraCss: PAGE_CSS, rootClass: "grid" }));
+  await page.goto(`${server.url}/`);
+  await page.waitForSelector("html[data-ready]", { timeout: 180_000 });
+  const big = await page.evaluate((margin) => {
+    return [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-paint]")].map((canvas) => {
+      const p = JSON.parse(canvas.dataset.painted ?? "null");
+      const ctx = canvas.getContext("2d")!;
+      const { width: W, height: H } = canvas;
+      let outside = 0;
+      const strip = (x: number, y: number, w: number, h: number) => {
+        const d = ctx.getImageData(x, y, w, h).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i]! > 0) outside++;
+      };
+      strip(0, 0, W, margin - 1);
+      strip(0, H - margin + 1, W, margin - 1);
+      strip(0, 0, margin - 1, H);
+      strip(W - margin + 1, 0, margin - 1, H);
+      let opaque = 1;
+      if (p?.window) {
+        const w = p.window;
+        const d = ctx.getImageData(Math.round(w.x + w.w / 2) - 2, Math.round(w.y + 4), 4, 4).data;
+        opaque = Math.min(...[3, 7, 11, 15].map((i) => d[i]!)) / 255;
+      }
+      return { id: canvas.dataset.paint ?? "", p, outside, opaque };
+    });
+  }, MARGIN);
+  check(big.length === looks.length * 2, `every look painted at 1080 (${big.length})`);
+  for (const b of big) {
+    const p = b.p as Painted | null;
+    if (!p || !p.window || !p.crop) {
+      check(false, `${b.id}: painted with its art window`);
+      continue;
+    }
+    check(p.card.w >= 479 && p.size === (b.id.includes(" mini ") ? "mini" : "full"), `${b.id}: the card fills its box (${p.size} ${p.card.w.toFixed(0)} px)`);
+    check(Math.abs(p.crop.w / p.crop.h / (p.window.w / p.window.h) - 1) <= 0.005, `${b.id}: the art keeps the window's own shape (never stretched)`);
+    check(p.crop.x >= -0.01 && p.crop.y >= -0.01 && p.crop.x + p.crop.w <= 300.01 && p.crop.y + p.crop.h <= 112.01, `${b.id}: the crop stays inside the art`);
+    const inCard = (r: Box | undefined) => !r || (r.x >= p.card.x - 0.5 && r.y >= p.card.y - 0.5 && r.x + r.w <= p.card.x + p.card.w + 0.5 && r.y + r.h <= p.card.y + p.card.h + 0.5);
+    check(inCard(p.window) && inCard(p.avatar) && inCard(p.emblem) && inCard(p.pill) && p.pins.every(inCard), `${b.id}: every piece inside the card`);
+    check(!!p.name && p.name.lines <= 2 && inCard(p.name), `${b.id}: the name on at most two lines, inside the card`);
+    check(b.opaque >= 0.99, `${b.id}: the art window is painted`);
+    check(b.outside === 0, `${b.id}: ${b.outside} pixel(s) painted outside the card`);
+  }
+}
+
 const { chromium } = await import("playwright");
 const server = startHarnessServer();
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -313,6 +461,8 @@ try {
       }
     }
   }
+  // 7. The painted card (stage 6 PR 9, stage 8's hand-off; Joe's plan of 30 Nov 2026), in the last part.
+  if (PART === PARTS) await paintedCards(page);
   // The mini card's pins by height, read back from the rule (a guard against the rule drifting from the check).
   for (const h of MINI_HEIGHTS) check(miniLayers(h).pins <= 2, `the rule allows at most two pins at ${h} px`);
 } finally {
