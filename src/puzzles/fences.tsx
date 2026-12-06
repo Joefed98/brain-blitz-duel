@@ -80,6 +80,33 @@ function edgesAlong(size: number, a: number, b: number): number[] {
   return out;
 }
 
+
+/** Stage 12 F3: the solve's trace goes once round the loop in this long (ms). */
+export const FENCES_TRACE_MS = 460;
+
+/** Each line's place going once round the loop from its first line (lines off a single loop keep edge order). */
+export function fencesLoopOrder(size: number, lines: ReadonlySet<number>): Map<number, number> {
+  const at = new Map<number, number>();
+  if (!lines.size) return at;
+  const byDot = new Map<number, number[]>();
+  for (const e of lines) for (const d of edgeDots(size, e)) byDot.set(d, [...(byDot.get(d) ?? []), e]);
+  const sorted = [...lines].sort((a, b) => a - b);
+  for (const first of sorted) {
+    if (at.has(first)) continue;
+    let edge: number | undefined = first;
+    let dot = edgeDots(size, first)[1];
+    while (edge !== undefined && !at.has(edge)) {
+      at.set(edge, at.size);
+      const next: number | undefined = (byDot.get(dot) ?? []).find((n) => n !== edge && !at.has(n));
+      if (next === undefined) break;
+      const [p, q] = edgeDots(size, next);
+      dot = p === dot ? q : p;
+      edge = next;
+    }
+  }
+  return at;
+}
+
 export function FencesBoard({
   size,
   clues,
@@ -114,6 +141,10 @@ export function FencesBoard({
   const dots = (size + 1) * (size + 1);
   const stroke = small ? 14 : 12;
   let order = 0;
+  // Stage 12 F3 (Joe, 5 Dec 2026; display only): each line's place going once round the loop, so the solve traces it in
+  // bold gold (CSS under [data-logic-solved]).
+  const loopAt = useMemo(() => fencesLoopOrder(size, lines), [size, lines]);
+  const loopStep = loopAt.size > 1 ? Math.min(12, FENCES_TRACE_MS / loopAt.size) : 0;
   return (
     <svg
       ref={svgRef}
@@ -171,7 +202,12 @@ export function FencesBoard({
             x2={b![0]}
             y2={b![1]}
             strokeWidth={stroke}
-            style={{ "--fences-i": order++ % 40, "--fences-h": isHorizontal(size, e) ? 0 : 1 } as CSSProperties}
+            style={{
+              "--fences-i": order++ % 40,
+              "--fences-h": isHorizontal(size, e) ? 0 : 1,
+              "--fences-loop-at": `${Math.round((loopAt.get(e) ?? 0) * loopStep)}ms`,
+              "--fences-sw": stroke,
+            } as CSSProperties}
           />
         );
       })}
