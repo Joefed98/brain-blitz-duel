@@ -129,6 +129,9 @@ const CARDS_BOARD_AWAITING = "a Cards & Board overhaul slot awaiting Joe's recor
 /** Played keys with no file of their own that keep it so, and why. */
 const ATTENTION_ELEVENLABS = "waits for Joe's recording (docs/sound-cues/attention-elevenlabs.md); plays its library stand-in until then";
 const EXEMPT: Record<string, string> = {
+  // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
+  // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
+  // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.
   "laser.gem": "Lightbender's gem plays its own pz_laser_gem recording on the same beam step",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul): gravity.tilt now has a
   // file of its own (the library's marble roll, looped while the balls move), so it no longer needs an exemption.
@@ -145,24 +148,15 @@ const EXEMPT: Record<string, string> = {
   // one: hover.thrust and bastion.weakTing (Joe kept main's sound), the Moon Climb and Roofbound slots with no take.
   // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): Hover's gate and gold star keep the library
   // sound they play live (playSlotOr's stand-in); Joe kept main's sound, so neither has a file.
-  "hover.gate": "Joe kept main's sound (18 Nov 2026): the library note it plays live",
-  "hover.star": "Joe kept main's sound (18 Nov 2026): the library sparkle it plays live",
   // Changed with Joe's approval, 19 Nov 2026: the 33 arcade slots Joe brought back to their library sound (no file).
   "balltrack.marbleHome": "Joe kept the library sound (19 Nov 2026)",
   "breaker.ballLost": "Joe kept the library sound (19 Nov 2026)",
   "breaker.brickHit": "Joe kept the library sound (19 Nov 2026)",
-  "breaker.fireballLit": "Joe kept the library sound (19 Nov 2026)",
-  "breaker.laser": "Joe kept the library sound (19 Nov 2026)",
-  "breaker.multiball": "Joe kept the library sound (19 Nov 2026)",
   "breaker.paddle": "Joe kept the library sound (19 Nov 2026)",
-  "breaker.powerUp": "Joe kept the library sound (19 Nov 2026)",
   "bubble.load": "Joe kept the library sound (19 Nov 2026)",
   "bubble.pop": "Joe kept the library sound (19 Nov 2026)",
   "curling.countTick": "Joe kept the library sound (19 Nov 2026)",
-  "burst.hit": "Joe kept the library sound (19 Nov 2026)",
   "burst.lifeLost": "Joe kept the library sound (19 Nov 2026)",
-  "burst.powerUp": "Joe kept the library sound (19 Nov 2026)",
-  "burst.shot": "Joe kept the library sound (19 Nov 2026)",
   "matchup.chestHome": "Joe kept the library sound (19 Nov 2026)",
   "swing.crash": "Joe kept the library sound (19 Nov 2026)",
   "swing.grapple": "Joe kept the library sound (19 Nov 2026)",
@@ -173,15 +167,11 @@ const EXEMPT: Record<string, string> = {
   "orbit.launch": "Joe kept the library sound (19 Nov 2026)",
   "inkbridge.bump": "Joe kept the library sound (19 Nov 2026)",
   "inkbridge.pot": "Joe kept the library sound (19 Nov 2026)",
-  "rally.edgeSave": "Joe kept the library sound (19 Nov 2026)",
-  "rally.hit": "Joe kept the library sound (19 Nov 2026)",
   "flip.crash": "Joe kept the library sound (19 Nov 2026)",
   "flip.flipDown": "Joe kept the library sound (19 Nov 2026)",
   "flip.flipUp": "Joe kept the library sound (19 Nov 2026)",
-  "pyramid.undo": "Joe kept the library sound (19 Nov 2026)",
   "tilt.cup": "Joe kept the library sound (19 Nov 2026)",
   "tilt.gate": "Joe kept the library sound (19 Nov 2026)",
-  "hover.thrust": "awaiting Joe's ElevenLabs recording (the Retro overhaul, 15 Nov 2026; docs/sound-cues/retro-elevenlabs.md): plays its library stand-in until the file drops in by name",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): Iron Wall's new slots wait
   // for Joe's ElevenLabs files (each entry fails here once its url is set, so it is removed with the file).
   "bastion.weakTing": ACTION_ELEVENLABS,
@@ -468,8 +458,9 @@ dispatch("sudoku.place");
 sound.playSound("move");
 check(JSON.stringify(heard(take())) === JSON.stringify([url("move")]), "switch off: sudoku.place plays nothing new, move as before");
 await fresh();
-sound.playSlotOr("hover.gate", "arc_retro_note", 1);
-check(JSON.stringify(heard(take())) === JSON.stringify([url("arc_retro_note")]), "switch off: Hover's gate keeps its library note");
+// (Breaker's paddle, which Joe kept on its library sound, stands in for Hover's gate, which now has a file.)
+sound.playSlotOr("breaker.paddle", "arc_retro_blip", 1);
+check(JSON.stringify(heard(take())) === JSON.stringify([url("arc_retro_blip")]), "switch off: Breaker's paddle keeps its library blip");
 
 // 3, switch on: as manifest.ts does with NEW_GAME_SOUNDS true.
 const firstTapBefore = sound.firstTapSoundUrls().sort();
