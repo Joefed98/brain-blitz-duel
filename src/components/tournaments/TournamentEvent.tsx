@@ -11,7 +11,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { AccountHead } from "@/components/account/AccountParts";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Button, EmptyState, Icon, LiveTag, Medal, Panel, Row, SectionHeader, SkeletonPage } from "@/design/components";
-import { MiniCard, NameplateSheet, NameplateStrip, nameplateLook, nameplateOpens, useNameplateSheet } from "@/design/identity";
+import { nameplateOpens, useNameplateSheet } from "@/design/identity";
+import { cardPlayerFromNameplate, PlayerCardSheet, PlayerDisc, PlayerPlate } from "@/design/identity/card";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { ukTime } from "@/lib/publicSchedule";
@@ -229,9 +230,9 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
         </Panel>
         ) : null}
       </section>
-      <NameplateSheet player={openCard?.plate ?? null} onClose={closeCard}>
+      <PlayerCardSheet player={openCard ? cardPlayerFromNameplate(openCard.plate) : null} onClose={closeCard}>
         {openCard?.line}
-      </NameplateSheet>
+      </PlayerCardSheet>
     </div>
   );
 }
@@ -304,9 +305,9 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
           ) : null}
         </section>
       ) : null}
-      <NameplateSheet player={openCard?.plate ?? null} onClose={closeCard}>
+      <PlayerCardSheet player={openCard ? cardPlayerFromNameplate(openCard.plate) : null} onClose={closeCard}>
         {openCard?.line}
-      </NameplateSheet>
+      </PlayerCardSheet>
     </div>
   );
 }
@@ -500,8 +501,8 @@ interface OpenRow {
 }
 
 /**
- * One board row (Arena or Score Attack): the place, then the player's shared nameplate strip (Joe's rule of 11 Nov
- * 2026; docs/nameplate.md: card art band, frame, avatar, name colour, tier emblem and badges, in the name area only),
+ * One board row (Arena or Score Attack): the place, then the player's PlayerPlate (Joe's rule of 11 Nov 2026; stage 6
+ * PR 8: the card band, avatar, name colour and tier emblem for an account, in the name area only),
  * then the value on the plain row. A row with a card opens the player's full card; a guest (colour and initial) and a
  * hidden player ("Hidden player" on a plain disc, decided on the server) open nothing.
  */
@@ -529,7 +530,7 @@ export function PlateRow({
   const parts = (
     <>
       <span className="jz-row-text tn-who">
-        <NameplateStrip player={plate} label={label} />
+        <PlayerPlate player={cardPlayerFromNameplate(plate)} label={name} you={isMe} />
         {sub ? <span className="jz-row-sub">{sub}</span> : null}
       </span>
       <span className="tn-points">{value}</span>
@@ -580,9 +581,9 @@ export function splitPodium<T extends { place: number }>(rows: readonly T[]): { 
   return { podium, below: rows.slice(podium.length) };
 }
 
-/** A podium slot's picture: the player's mini card, a guest's colour and initial, or a hidden player's plain disc. */
+/** A podium slot's picture: the player's ringed avatar (stage 6 PR 8), a guest's colour and initial, or a hidden player's plain disc. */
 function PodiumFace({ player: plate }: { player: PlateView }) {
-  if (plate.kind === "card") return <MiniCard look={nameplateLook(plate.card)} size={56} />;
+  if (plate.kind === "card") return <PlayerDisc player={cardPlayerFromNameplate(plate)} size={56} />;
   if (plate.kind === "plain" && plate.colour !== null)
     return <PlayerBadge look={{ colour: plate.colour, icon: plate.icon ?? null }} name={plate.name} size={56} />;
   return (

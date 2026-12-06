@@ -12,5 +12,7 @@ export type CardSpec =
   // per CSS px (the share canvas paints at 1080 wide).
   | { kind: "box"; player: CardPlayer; width: number; height: number; size?: "full" | "mini"; blank?: boolean; id?: string }
   | { kind: "paint"; player: CardPlayer; width: number; height: number; size?: "full" | "mini"; blank?: boolean; scale?: number; margin?: number; id?: string }
+  /** The full card as it opens (stage 6 PR 8: OpenedCard, its sounds off). */
+  | { kind: "opened"; player: CardPlayer; width: number }
   | { kind: "html"; html: string; className?: string }
   | { kind: "group"; className: string; items: CardSpec[] };

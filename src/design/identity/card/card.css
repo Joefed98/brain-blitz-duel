@@ -160,3 +160,40 @@
 
 /* CardInBox (stage 6 PR 9): a card fitted to a box, centred in it. */
 .jzcard-box { display: flex; align-items: center; justify-content: center; min-width: 0; }
+
+/* Stage 6 PR 8: a row's "(you)" beside a chip, and the full card as it opens. */
+.jzcard-you-note { flex: none; color: var(--jz-text-2); font: var(--jz-type-caption); }
+.jzcard-sheet-body { display: flex; flex-direction: column; align-items: center; gap: var(--jz-space-12); padding-bottom: var(--jz-space-16); }
+
+.jzcard-sheet-line {
+  margin: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  text-align: center;
+}
+
+/* The open and settle: rises 10 px from 97 % over 320 ms, no overshoot. Under reduced motion the global rule lands it at once. */
+.jzcard-open { position: relative; flex: none; border-radius: calc(12 * var(--jzcard-u)); animation: jzcard-open 320ms var(--jz-ease) both; }
+@keyframes jzcard-open { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+/* The light pass (Legendary and the two Founding frames): one slow band of light across the frame's metal, once, 900 ms
+   after the card opens. The band is masked to the frame's ring and rests past the card's edge, so nothing is hidden at
+   its end; none under reduced motion or Battery saver. */
+.jzcard-lightpass {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none;
+  padding: calc(9 * var(--jzcard-u));
+  -webkit-mask: linear-gradient(var(--jz-card-ink) 0 0) content-box, linear-gradient(var(--jz-card-ink) 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(var(--jz-card-ink) 0 0) content-box exclude, linear-gradient(var(--jz-card-ink) 0 0);
+}
+.jzcard-lightpass::before {
+  content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 45%;
+  background: linear-gradient(100deg, var(--jz-card-scrim-none) 0%, color-mix(in srgb, var(--jz-card-ink) 55%, transparent) 50%, var(--jz-card-scrim-none) 100%);
+  mix-blend-mode: screen;
+  transform: translateX(-120%);
+  /* An even pace (ease-in-out): the app's ease-out would cross the card in a fifth of the pass. */
+  animation: jzcard-lightpass 900ms ease-in-out 900ms both;
+}
+/* From just off the left edge to just off the right (the band is 45 % of the card: 100 / 45 ≈ 222 %). */
+@keyframes jzcard-lightpass { from { transform: translateX(-120%); } to { transform: translateX(230%); } }
+@media (prefers-reduced-motion: reduce) { .jzcard-lightpass { display: none; } }
+[data-battery-saver] .jzcard-lightpass { display: none; }

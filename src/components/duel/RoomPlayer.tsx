@@ -18,7 +18,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { Sheet } from "@/design/components";
 import { nameplateOpens, type NameplatePlayer } from "@/design/identity";
-import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, type CardPlayer } from "@/design/identity/card";
+import { cardPlayerFromNameplate, FullCard, MiniPlayerCard, OpenedCard, PlayerBand, PlayerChip, PlayerDisc, type CardPlayer } from "@/design/identity/card";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { roomNameplate, type RoomCardsAnswer, type RoomSeatCard } from "@/lib/identity/roomCards";
 // A function declaration, so the import cycle (Standings → StandingsRow → RoomPlayer) is safe.
@@ -83,7 +83,8 @@ export function RoomCardSheet({ player, onClose, children }: { player: Nameplate
   return (
     <Sheet onClose={onClose} title={player.name} closeLabel="Close card" data={{ "data-card-sheet": "" }}>
       <div className="room-card-sheet" data-names="">
-        <RoomFullCard player={player} />
+        {/* Stage 6 PR 8: the full card opens and settles (and takes the light pass on its frame) as everywhere. */}
+        <OpenedCard player={cardPlayerFromNameplate(player)} />
         {children}
       </div>
     </Sheet>

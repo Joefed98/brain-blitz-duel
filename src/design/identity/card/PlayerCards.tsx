@@ -80,7 +80,7 @@ function useCardBits(player: CardPlayer, prefixTag: string) {
   const key = avatarKey(avatar);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds every field that changes the drawing
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [key, prefix]);
-  return { prefix, known, avatarHtml, tone: toneOf(known.frame) };
+  return { prefix, known, avatar, avatarHtml, tone: toneOf(known.frame) };
 }
 
 /** The card art cut to a window (card units), clipped to it. */
@@ -208,7 +208,7 @@ function accessibleName(player: CardPlayer): string {
 /* ---------------------------------------------------------------- the full card */
 
 export function FullCard({ player, width = 300, blank = false, className }: { player: CardPlayer; width?: number; /** Stage 8's blank card, full size (stage 6 PR 9): no name, avatar or player colour. */ blank?: boolean; className?: string }) {
-  const { prefix, known, avatarHtml, tone } = useCardBits(player, "pf");
+  const { prefix, known, avatar, avatarHtml, tone } = useCardBits(player, "pf");
   const u = width / FULL_W;
   const style = useMemo(() => ({ ["--jzcard-u" as string]: `${u}px`, ["--pc-u" as string]: `${u}px`, width: `${width}px`, height: `${(FULL_H * u).toFixed(2)}px` }), [u, width]);
   if (blank) {
@@ -239,6 +239,8 @@ export function FullCard({ player, width = 300, blank = false, className }: { pl
       data-card-kind={player.kind}
       data-frame={plain ? undefined : known.frame}
       data-card-art={plain ? undefined : known.cardArt}
+      data-avatar={plain ? undefined : avatar.id}
+      data-avatar-colour={plain ? undefined : avatar.colour}
       role="img"
       aria-label={accessibleName(player)}
       data-skin-off=""
@@ -433,10 +435,18 @@ export function MiniPlayerCard({
 
 /** The avatar alone, ringed in the frame's metal (chat, pings, awards, the avatar button). 20–40 px. */
 export function PlayerDisc({ player, size = 32 }: { player: CardPlayer; size?: number }) {
-  const { avatarHtml, tone } = useCardBits(player, "pd");
+  const { known, avatar, avatarHtml, tone } = useCardBits(player, "pd");
   const px = `${size}px`;
+  const card = player.kind === "card";
   return (
-    <span className="jzcard-disc" data-tone={player.kind === "card" ? tone : "neutral"} data-card-size="disc" style={{ width: px, height: px }} role="img" aria-label={accessibleName(player)}>
+    <span
+      className="jzcard-disc"
+      data-tone={card ? tone : "neutral"}
+      data-card-size="disc"
+      data-frame={card ? known.frame : undefined}
+      data-avatar={card ? avatar.id : undefined}
+      data-avatar-colour={card ? avatar.colour : undefined}
+      style={{ width: px, height: px }} role="img" aria-label={accessibleName(player)}>
       {player.kind === "hidden" ? <HiddenDisc size={px} /> : player.kind === "guest" ? <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size={px} /> : <Ring html={avatarHtml} size={px} />}
     </span>
   );
@@ -528,7 +538,7 @@ export function PlayerBand({
   compact?: boolean;
   className?: string | undefined;
 }) {
-  const { prefix, known, avatarHtml, tone } = useCardBits(player, "pb");
+  const { prefix, known, avatar, avatarHtml, tone } = useCardBits(player, "pb");
   // Never shorter than 56 px: below that the art above the strip goes and the bands read as shadows (Joe, 4 Dec 2026).
   height = Math.max(56, Math.min(64, height));
   const [ref, width] = useBandWidth(260);
@@ -559,6 +569,8 @@ export function PlayerBand({
       data-card-kind="card"
       data-frame={known.frame}
       data-card-art={known.cardArt}
+      data-avatar={avatar.id}
+      data-avatar-colour={avatar.colour}
       role="img"
       aria-label={accessibleName({ ...player, name })}
       data-skin-off=""
