@@ -25,7 +25,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { avatarMarkup } from "../src/design/identity/avatars";
-import { ANIMATED_COSMETICS, BOARD_WRAPPERS, CELEBRATIONS, COSMETICS_MOTION_CSS, REACTIONS, TILE_STYLES } from "../src/design/identity/cosmeticsArt.data";
+// Changed with Joe's approval, 4 Dec 2026 (live art motion styles): the check takes the CSS the app injects (liveArt).
+import { ANIMATED_COSMETICS, BOARD_WRAPPERS, CELEBRATIONS, REACTIONS, TILE_STYLES } from "../src/design/identity/cosmeticsArt.data";
+import { COSMETICS_MOTION_CSS } from "../src/design/identity/liveArt";
 import { celebrationScene } from "../src/design/identity/cosmetics";
 import { GameIcon } from "../src/components/app/GameIcon";
 import { PodiumCelebrations } from "../src/components/duel/PodiumCelebrations";
