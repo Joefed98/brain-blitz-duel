@@ -10,8 +10,10 @@ painted table until then).
       .map(p=>({x:p.x/256,y:p.y/256,r:p.r/256,corner:!!p.corner}))}))' > geom.json
     python render_pool_table.py geom.json [--samples=96] [--scale=3]   → public/sports/pool/table.webp
     python render_pool_table.py geom.json --theme=neon --out=public/cosmetics/redrawn/pool.neon-table.webp
-        the Neon Table world theme (stage 12 A4): black lacquer rails with a cyan neon tube in the channel, night cloth
-        with a faint printed cyan grid, gunmetal castings and sights, pink neon rings round the pockets, a cool light
+        the Neon Table world theme (stage 12 A4): violet-black lacquer rails, night cloth
+        with a faint printed cyan grid, a cyan neon frame round the rails, a pink tube in the channel, satin-black
+        castings, lit cyan sights and pink neon rings round the pockets, a soft bloom of the neon on the lacquer
+        (Standard view, so the neon keeps its hue; Joe, 6 Dec 2026)
 """
 import json
 import math
@@ -36,6 +38,11 @@ TMP = os.environ.get("RENDER_TMP", "/tmp")
 NEON = OPT.get("theme") == "neon"
 
 W, H = G["W"], G["H"]
+# The Neon Table's tubes (Joe, 6 Dec 2026: the rails glow pink and blue, bold and saturated).
+NEON_CYAN = (0.0, 0.72, 1.0)
+NEON_PINK = (1.0, 0.06, 0.62)
+NEON_GLOW = {"cyan": 3.0, "pink": 3.0, "ring": 3.5, "sight": 2.0}
+BLOOM = float(OPT.get("bloom", 0.75))
 CL, CR, CT, CB, RAIL = G["CL"], G["CR"], G["CT"], G["CB"], G["RAIL"]
 
 
@@ -192,8 +199,8 @@ def felt():
 
 
 def lacquer():
-    """The Neon Table's rails: black lacquer, deep and glossy, a faint violet in its reflections."""
-    m = lib.material("lacquer", base=(0.006, 0.005, 0.012), roughness=0.22, coat=1.0)
+    """The Neon Table's rails: violet-black lacquer, deep and glossy, mirroring the neon round it."""
+    m = lib.material("lacquer", base=(0.01, 0.004, 0.026), roughness=0.22, coat=1.0)
     m.node_tree.nodes["Principled BSDF"].inputs["Coat Roughness"].default_value = 0.05
     return m
 
@@ -260,11 +267,15 @@ def build():
     lib.reset(int(W * SCALE), int(H * SCALE), samples=SAMPLES, transparent=True)
     s = bpy.context.scene
     s.view_settings.look = "AgX - Base Contrast"
+    if NEON:
+        # Bold colour (Joe's rule, 6 Dec 2026): AgX would wash the neon towards white; Standard keeps cyan cyan.
+        s.view_settings.view_transform = "Standard"
+        s.view_settings.look = "None"
     lib.world((0.02, 0.018, 0.016), 0.5)
     m_wood = lacquer() if NEON else walnut()
     m_felt = night_cloth() if NEON else felt()
     m_cush = lib.material("cushion", base=(0.004, 0.02, 0.028) if NEON else (0.008, 0.06, 0.028), roughness=0.85)
-    m_brass = lib.material("gunmetal", base=(0.32, 0.34, 0.4), metallic=1.0, roughness=0.22) if NEON else lib.material("brass", base=(0.78, 0.45, 0.12), metallic=1.0, roughness=0.28)
+    m_brass = lib.material("satin-black", base=(0.015, 0.006, 0.035), roughness=0.5) if NEON else lib.material("brass", base=(0.78, 0.45, 0.12), metallic=1.0, roughness=0.28)
     m_leather = lib.material("leather", base=(0.025, 0.011, 0.005), roughness=0.6)
     m_hole = lib.material("hole", base=(0.0, 0.0, 0.0), roughness=1.0)
     # The rails: a rounded walnut slab with its lacquered edge, the cloth's well cut out of it.
@@ -285,12 +296,29 @@ def build():
     hide(groove_i)
     neon_tube = None
     if NEON:
-        # The cyan tube laid in the carved channel round the rails.
-        t_o = box("tube_o", CL - RAIL + 9.4, CT - RAIL + 9.4, CR + RAIL - 9.4, CB + RAIL - 9.4, 13.0, 14.4, tube("cyan", (0.08, 0.8, 1.0), 4.0), bevel=0.6)
-        t_i = box("tube_i", CL - RAIL + 10.6, CT - RAIL + 10.6, CR + RAIL - 10.6, CB + RAIL - 10.6, 5, 25, None)
+        # The pink tube laid in the carved channel round the rails.
+        t_o = box("tube_o", CL - RAIL + 9.2, CT - RAIL + 9.2, CR + RAIL - 9.2, CB + RAIL - 9.2, 13.0, 14.8, tube("pink", NEON_PINK, NEON_GLOW["pink"]), bevel=0.7)
+        t_i = box("tube_i", CL - RAIL + 10.8, CT - RAIL + 10.8, CR + RAIL - 10.8, CB + RAIL - 10.8, 5, 25, None)
         cut(t_o, t_i)
         hide(t_i)
         neon_tube = t_o
+        # The cyan neon frame round the rails' outside edge, as today's painted table draws it.
+        f_o = box("frame_o", CL - RAIL + 0.4, CT - RAIL + 0.4, CR + RAIL - 0.4, CB + RAIL - 0.4, 12.0, 15.6, tube("cyan", NEON_CYAN, NEON_GLOW["cyan"]), bevel=1.2)
+        f_i = box("frame_i", CL - RAIL + 3.4, CT - RAIL + 3.4, CR + RAIL - 3.4, CB + RAIL - 3.4, 5, 25, None)
+        cut(f_o, f_i)
+        hide(f_i)
+        # Its corners follow the rails' rounded corners: each outer corner trimmed by the region outside a round of
+        # the rails' radius, so the layer's outline is the rails' own.
+        R5 = 5.6
+        for cx, cy, sx, sy in ((CL - RAIL, CT - RAIL, 1, 1), (CR + RAIL, CT - RAIL, -1, 1), (CL - RAIL, CB + RAIL, 1, -1), (CR + RAIL, CB + RAIL, -1, -1)):
+            x0, x1 = sorted((cx, cx + sx * R5))
+            y0, y1 = sorted((cy, cy + sy * R5))
+            sq = box("corner", x0 - 0.01, y0 - 0.01, x1 + 0.01, y1 + 0.01, -5, 30, None)
+            rnd = cyl("corner_round", cx + sx * R5, cy + sy * R5, R5, -10, 40, None, verts=64)
+            cut(sq, rnd)
+            hide(rnd)
+            cut(f_o, sq)
+            hide(sq)
     # The cushions: a dark green rubber band round the cloth, its nose a touch lower than the rail.
     cush = box("cushion", CL - 6, CT - 6, CR + 6, CB + 6, 0, 10, m_cush, bevel=0)
     bed_cut = box("bedcut", CL, CT, CR, CB, -5, 30, None)
@@ -313,7 +341,7 @@ def build():
             # A pink neon ring just inside each pocket's lip.
             bpy.ops.mesh.primitive_torus_add(major_radius=r - 0.9, minor_radius=0.85, location=P(x, y, 3.4), major_segments=96, minor_segments=12)
             ring = bpy.context.object
-            ring.data.materials.append(tube("pink", (1.0, 0.14, 0.7), 8.0))
+            ring.data.materials.append(tube("pink", NEON_PINK, NEON_GLOW["ring"]))
             if not p["corner"]:
                 sx = -1 if x < W / 2 else 1
                 keep = box(f"rk{i}", x if sx > 0 else x - r - 3, y - r - 3, x + r + 3 if sx > 0 else x, y + r + 3, -30, 50, None)
@@ -359,15 +387,16 @@ def build():
             cut(plate, c)
     for c in cups:
         hide(c)
+    m_sight = tube("sight", NEON_CYAN, NEON_GLOW["sight"]) if NEON else m_brass
     # Brass sights on the rails: three between pockets on each long rail half, three on each end.
     half = (CB - CT) / 2
     for k in (1, 2, 3):
         for yy in (CT + half * k / 4, G["MID"] + half * k / 4):
             for xx in (CL - RAIL / 2 - 2, CR + RAIL / 2 + 2):
-                cyl("sight", xx, yy, 2.2, 13, 14.6, m_brass, verts=24)
+                cyl("sight", xx, yy, 2.2, 13, 14.6, m_sight, verts=24)
         xx = CL + (CR - CL) * k / 4
         for yy in (CT - RAIL / 2 - 2, CB + RAIL / 2 + 2):
-            cyl("sight", xx, yy, 2.2, 13, 14.6, m_brass, verts=24)
+            cyl("sight", xx, yy, 2.2, 13, 14.6, m_sight, verts=24)
     # Light: the lamp's soft pool over the cloth's middle, a warm window key from the top left, a cool fill.
     # The lamp over the table: a soft spot whose pool fades towards the cushions (off the camera's axis, so the
     # lacquer never mirrors it as a sheet of glare).
@@ -383,8 +412,8 @@ def build():
     lib.look_at(so, P(W / 2, H * 0.46, 0))
     if NEON:
         # A cool night key and a faint pink fill, so the lacquer's edges catch light without a sheet of glare.
-        lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 1.2e6, 600, (0.6, 0.75, 1.0))
-        lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 0.8e6, 800, (1.0, 0.45, 0.85))
+        lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 0.22e6, 600, (0.6, 0.75, 1.0))
+        lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 0.5e6, 800, (1.0, 0.45, 0.85))
     else:
         lib.area_light(P(-600, -500, 700), P(W / 2, H / 2, 0), 5.5e6, 600, (1.0, 0.8, 0.56))
         lib.area_light(P(W + 700, H + 400, 600), P(W / 2, H / 2, 0), 1.0e6, 800, (0.6, 0.72, 1.0))
@@ -399,5 +428,21 @@ build()
 png = os.path.join(TMP, "pool-table.png")
 lib.render(png)
 img = Image.open(png).convert("RGBA")
+if NEON:
+    # The neon's light on the lacquer round it: a soft bloom of the lit tubes (the brightest, most saturated pixels),
+    # added inside the table's own outline only, so the layer's extent is unchanged.
+    import numpy as np
+    from PIL import ImageFilter
+
+    a = np.asarray(img).astype(np.float32) / 255.0
+    rgb, alpha = a[..., :3], a[..., 3:]
+    mx, mn = rgb.max(-1, keepdims=True), rgb.min(-1, keepdims=True)
+    lit = np.clip((mx - 0.6) / 0.35, 0, 1) * np.clip((mx - mn) / 0.5, 0, 1)
+    src = Image.fromarray((np.clip(rgb * lit, 0, 1) * 255).astype(np.uint8))
+    bloom = np.zeros_like(rgb)
+    for radius, k in ((3 * SCALE, 0.6), (9 * SCALE, 0.5)):
+        bloom += k * np.asarray(src.filter(ImageFilter.GaussianBlur(radius))).astype(np.float32) / 255.0
+    rgb = 1 - (1 - rgb) * (1 - np.clip(BLOOM * bloom, 0, 1))
+    img = Image.fromarray((np.concatenate([rgb, alpha], -1) * 255).round().astype(np.uint8), "RGBA")
 img.save(OUT, "WEBP", quality=int(OPT.get("quality", 82)), method=6)
 print(f"{os.path.basename(OUT)}: {img.size[0]}x{img.size[1]}, {os.path.getsize(OUT) / 1024:.1f} KB")

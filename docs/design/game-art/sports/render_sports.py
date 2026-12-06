@@ -398,10 +398,30 @@ def _band(nt, value, lo, hi, soft=0.006):
     return m
 
 
+def _emit(nt, b, colour, strength_socket_or_value):
+    """Wires an emission colour and a strength (a node output or a number) into the BSDF."""
+    b.inputs["Emission Color"].default_value = colour
+    if isinstance(strength_socket_or_value, (int, float)):
+        b.inputs["Emission Strength"].default_value = strength_socket_or_value
+    else:
+        nt.links.new(strength_socket_or_value, b.inputs["Emission Strength"])
+
+
+def _scale(nt, socket, k):
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = "MULTIPLY"
+    m.inputs[1].default_value = k
+    nt.links.new(socket, m.inputs[0])
+    return m.outputs[0]
+
+
 def paint_material(paint, yaw):
-    """Racing Stripes: candy blue over a silver flake base, two pearl stripes down the middle. Molten Gold: liquid
-    polished gold with slow ripples. Neon paint: deep violet lacquer, a lit cyan stripe and a pink light along every
-    edge that turns from the camera."""
+    """Joe's art rule for the paints (6 Dec 2026): bold colour, glow and shine, brighter than the flat tint they
+    replace. Racing Stripes: a vivid candy blue under a mirror clear coat, two bold white stripes down the middle that
+    carry a little light of their own so they stay white in the sunset. Molten Gold: bright yellow polished gold that
+    glows from within, hot white-gold where the key light catches it, with slow molten ripples. Neon paint: a deep
+    violet lacquer, a lit cyan stripe down the middle and a pink neon light along every edge that turns from the
+    camera."""
     m = bpy.data.materials.new(f"car.paint.{paint}")
     m.use_nodes = True
     nt = m.node_tree
@@ -409,37 +429,39 @@ def paint_material(paint, yaw):
     b.inputs["Coat Weight"].default_value = 1.0
     b.inputs["Coat Roughness"].default_value = 0.03
     if paint == "stripes":
-        flake = nt.nodes.new("ShaderNodeTexVoronoi")
-        flake.inputs["Scale"].default_value = 900
-        fr = nt.nodes.new("ShaderNodeMapRange")
-        fr.inputs["To Min"].default_value = 0.28
-        fr.inputs["To Max"].default_value = 0.45
-        nt.links.new(flake.outputs["Distance"], fr.inputs["Value"])
-        nt.links.new(fr.outputs["Result"], b.inputs["Roughness"])
-        stripe = nt.nodes.new("ShaderNodeMath")
-        stripe.operation = "MAXIMUM"
         x = _car_x(nt, yaw)
-        nt.links.new(_band(nt, x, 0.07, 0.2).outputs[0], stripe.inputs[0])
-        stripe.inputs[1].default_value = 0.0
+        stripe = _band(nt, x, STRIPES["lo"], STRIPES["hi"], 0.004)
         col = nt.nodes.new("ShaderNodeMix")
         col.data_type = "RGBA"
         nt.links.new(stripe.outputs[0], col.inputs["Factor"])
-        col.inputs["A"].default_value = (0.025, 0.09, 0.62, 1)
-        col.inputs["B"].default_value = (0.92, 0.93, 0.96, 1)
+        col.inputs["A"].default_value = STRIPES["blue"]
+        col.inputs["B"].default_value = (1.0, 1.0, 1.0, 1)
         nt.links.new(col.outputs["Result"], b.inputs["Base Color"])
         met = nt.nodes.new("ShaderNodeMapRange")
-        met.inputs["To Min"].default_value = 0.55
-        met.inputs["To Max"].default_value = 0.1
+        met.inputs["To Min"].default_value = STRIPES["metal"]
+        met.inputs["To Max"].default_value = 0.0
         nt.links.new(stripe.outputs[0], met.inputs["Value"])
         nt.links.new(met.outputs["Result"], b.inputs["Metallic"])
+        b.inputs["Roughness"].default_value = 0.2
+        # The blue's own glow (a little, so the candy reads saturated in the dusk) and the stripes' white light.
+        glow = nt.nodes.new("ShaderNodeMix")
+        glow.data_type = "RGBA"
+        nt.links.new(stripe.outputs[0], glow.inputs["Factor"])
+        glow.inputs["A"].default_value = STRIPES["blue"]
+        glow.inputs["B"].default_value = (1.0, 1.0, 1.0, 1)
+        nt.links.new(glow.outputs["Result"], b.inputs["Emission Color"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value = STRIPES["blue_glow"]
+        mr.inputs["To Max"].default_value = STRIPES["white_glow"]
+        nt.links.new(stripe.outputs[0], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], b.inputs["Emission Strength"])
     elif paint == "gold":
-        # A bright gold with a satin sheen: polished metal would only mirror the dark sky above the car, so the gold is
-        # rough enough to gather the broad studio lights, its base pale so the sunset's warmth keeps it yellow.
-        b.inputs["Base Color"].default_value = (1.0, 0.82, 0.42, 1)
+        b.inputs["Base Color"].default_value = GOLD["base"]
         b.inputs["Metallic"].default_value = 1.0
-        b.inputs["Roughness"].default_value = 0.3
-        b.inputs["Coat Weight"].default_value = 0.0
-        # Slow molten ripples: long noise, warped, as a gentle bump.
+        b.inputs["Roughness"].default_value = GOLD["rough"]
+        b.inputs["Coat Weight"].default_value = GOLD["coat"]
+        # Slow molten ripples: long noise, warped, as a gentle bump, and the same noise as a warm inner glow, hotter in
+        # the ripples' crests.
         tc = nt.nodes.new("ShaderNodeTexCoord")
         n = nt.nodes.new("ShaderNodeTexNoise")
         n.inputs["Scale"].default_value = 2.2
@@ -447,37 +469,46 @@ def paint_material(paint, yaw):
         n.inputs["Distortion"].default_value = 1.6
         nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
         bump = nt.nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.18
+        bump.inputs["Strength"].default_value = 0.12
         nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+        hot = nt.nodes.new("ShaderNodeMapRange")
+        hot.inputs["From Min"].default_value = 0.45
+        hot.inputs["From Max"].default_value = 0.7
+        hot.inputs["To Min"].default_value = GOLD["glow"]
+        hot.inputs["To Max"].default_value = GOLD["glow_hot"]
+        nt.links.new(n.outputs["Fac"], hot.inputs["Value"])
+        _emit(nt, b, GOLD["glow_colour"], hot.outputs["Result"])
     else:
-        b.inputs["Base Color"].default_value = (0.03, 0.018, 0.09, 1)
-        b.inputs["Metallic"].default_value = 0.3
-        b.inputs["Roughness"].default_value = 0.35
+        b.inputs["Base Color"].default_value = NEON["base"]
+        b.inputs["Metallic"].default_value = 0.4
+        b.inputs["Roughness"].default_value = 0.25
         x = _car_x(nt, yaw)
-        cyan = _band(nt, x, 0.0, 0.05, 0.008)
+        cyan = _band(nt, x, 0.0, NEON["stripe"], 0.006)
         lw = nt.nodes.new("ShaderNodeLayerWeight")
         lw.inputs["Blend"].default_value = 0.3
         edge = nt.nodes.new("ShaderNodeMapRange")
-        edge.inputs["From Min"].default_value = 0.74
+        edge.inputs["From Min"].default_value = NEON["edge_from"]
         edge.inputs["From Max"].default_value = 0.9
         nt.links.new(lw.outputs["Facing"], edge.inputs["Value"])
         col = nt.nodes.new("ShaderNodeMix")
         col.data_type = "RGBA"
         nt.links.new(cyan.outputs[0], col.inputs["Factor"])
-        col.inputs["A"].default_value = (1.0, 0.14, 0.7, 1)
-        col.inputs["B"].default_value = (0.08, 0.85, 1.0, 1)
+        col.inputs["A"].default_value = (1.0, 0.12, 0.72, 1)
+        col.inputs["B"].default_value = (0.0, 0.78, 1.0, 1)
         nt.links.new(col.outputs["Result"], b.inputs["Emission Color"])
-        lit = nt.nodes.new("ShaderNodeMath")
-        lit.operation = "MAXIMUM"
-        nt.links.new(cyan.outputs[0], lit.inputs[0])
-        nt.links.new(edge.outputs["Result"], lit.inputs[1])
-        strength = nt.nodes.new("ShaderNodeMath")
-        strength.operation = "MULTIPLY"
-        strength.inputs[1].default_value = 2.0
-        nt.links.new(lit.outputs[0], strength.inputs[0])
-        nt.links.new(strength.outputs[0], b.inputs["Emission Strength"])
+        add = nt.nodes.new("ShaderNodeMath")
+        add.operation = "ADD"
+        nt.links.new(_scale(nt, cyan.outputs[0], NEON["cyan_glow"]), add.inputs[0])
+        nt.links.new(_scale(nt, edge.outputs["Result"], NEON["edge_glow"]), add.inputs[1])
+        nt.links.new(add.outputs[0], b.inputs["Emission Strength"])
     return m
+
+
+STRIPES = {"lo": 0.06, "hi": 0.19, "blue": (0.004, 0.05, 0.85, 1), "metal": 0.35, "blue_glow": 0.08, "white_glow": 0.9}
+GOLD = {"base": (1.0, 0.6, 0.07, 1), "rough": 0.16, "coat": 0.25, "glow_colour": (1.0, 0.42, 0.03, 1), "glow": 0.12, "glow_hot": 0.6}
+STANDARD_VIEW = set(OPT.get("standard", "stripes,gold,neon").split(","))
+NEON = {"base": (0.02, 0.012, 0.13, 1), "stripe": 0.065, "cyan_glow": 3.2, "edge_from": 0.72, "edge_glow": 4.0}
 
 
 def render_paints():
@@ -486,13 +517,25 @@ def render_paints():
     only = OPT.get("paints", ",".join(PAINTS)).split(",")
     d = os.path.join(PUBLIC, "racing")
     total = 0
+    frames = [int(k) for k in OPT["frames"].split(",")] if "frames" in OPT else range(len(yaws))
     for paint in only:
         for i, yaw in enumerate(yaws):
+            if i not in frames:
+                continue
             lib.reset(W, H, samples=max(64, SAMPLES), transparent=True)
             sunset_world()
             lib.area_light((-7, 14, 2.2), (0, 0, 0.6), 3400, 6, (1.0, 0.55, 0.28))
-            lib.area_light((0, -2.5, 5.5), (0, -0.5, 0.6), 300, 5.0, (1.0, 0.9, 0.82))
-            lib.area_light((4, -7, 2.5), (0, 0, 0.5), 320, 8, (0.55, 0.65, 1.0))
+            lib.area_light((0, -2.5, 5.5), (0, -0.5, 0.6), 900, 5.0, (1.0, 0.92, 0.85))
+            lib.area_light((4, -7, 2.5), (0, 0, 0.5), 520, 8, (0.55, 0.65, 1.0))
+            # The paints' own front light, from just above the camera, so their colour reads as boldly as the tint.
+            lib.area_light((0, -8, 4.2), (0, 0.6, 0.6), 700, 4, (1.0, 0.97, 0.92))
+            if paint == "gold":
+                # The hot highlight: a small, bright key over the left shoulder.
+                lib.area_light((-2.4, -3.5, 4.5), (0, 0.4, 0.8), 900, 0.7, (1.0, 0.95, 0.85))
+            if paint in STANDARD_VIEW:
+                # Bold colour (Joe's rule): AgX would wash the lit cyan and pink, the candy blue and the gold towards
+                # white; Standard keeps their hue.
+                bpy.context.scene.view_settings.view_transform = "Standard"
             build_car(False, CAR["paint"])
             pm = paint_material(paint, yaw)
             for o in bpy.data.objects:

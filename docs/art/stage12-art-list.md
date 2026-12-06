@@ -183,18 +183,29 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
     with the ball's spin; the key light is the pool balls' `pool.gloss`, laid over it unturned (`ballArt.ts`
     `TURNED_SPRITES`). Inside the ball's draw radius, as every skin.
   - Apex's paints (`render_sports.py paints`): each paint a real material on the rendered car at its seven yaws, cropped
-    onto the published paint mask (coverage matched at IoU 0.998–0.999): candy blue over silver flake with two pearl
-    stripes; satin gold; deep violet lacquer with a lit cyan stripe and fine pink light along its edges.
+    onto the published paint mask (coverage matched at IoU 0.998–0.999). Redone after Joe's review (6 Dec 2026: the
+    first renders were duller than today's; his rule, bold colour, glow and shine): a brighter studio and the Standard
+    view, so the hues stay bold: Racing Stripes a vivid candy blue under a mirror coat with two bold white stripes lit a
+    little from within; Molten Gold a bright polished gold glowing from within, a small hot key for its highlight, slow
+    molten ripples; Neon Paint a deep indigo lacquer, a lit cyan stripe and pink neon along every edge.
     `drawRacingCarSprite` draws the paint's own layer in place of the tinted mask (`carPaintRedrawn`). Molten Gold's
-    animated shine and sparkles are unchanged (the painted car's, as today).
+    animated shine and sparkles are unchanged (the painted car's, as today). Switches off until Joe's word.
   - Cue Ball's Neon Table (`render_pool_table.py --theme=neon`): built from the sim's own rails and pockets, as the
-    default table: black lacquer rails, a cyan tube in the rail's channel, night cloth with its printed grid, gunmetal
-    castings and sights, pink-lit pocket rings; the baulk line and the jaws drawn over it.
+    default table. Redone after Joe's review (6 Dec 2026: the rails read grey): violet-black lacquer rails with a cyan
+    neon frame round their outside edge (as today's), a pink tube in the channel, pink neon pocket rings, satin-black
+    castings and lit cyan sights, night cloth with its printed grid, a soft bloom of the neon on the lacquer, the
+    Standard view; the frame's corners follow the rails' round, so the layer's outline is the old one's (2 px of 2.3 M
+    differ). The baulk line and the jaws drawn over it. Switch off until Joe's word.
   - Before/after stills: `screenshots/stage12-a4-dec-2026/game-looks-before-after.png` (one per look in `game-looks/`).
-- **The light pass, rendered** (`identity_cosmetics.py lightpass`, masters in `docs/art/blender/light-pass/`, not in
-  public/ and not wired): Clutch's plaque in true polished gold with an engraved line; Captain's Calls' glazed ceramic
+    Joe's second review sheet of the four redone looks, close up and at their in-game size (2× pixels):
+    `screenshots/stage12-a4-dec-2026/looks-review-before-after.png` (`bun scripts/shots/a4-looks-review.ts`).
+  - **Switched on (Joe, 6 Dec 2026):** the three Top Bins footballs, which now draw the source's 2-unit dark rim inside
+    the ball as the default does (skins-check's 3:1 line counts it; each 3.77:1 on the brightest pitch).
+- **The light pass, rendered** (`identity_cosmetics.py lightpass`, masters in
+  `docs/art/blender/light-pass/`, copied to public/): Clutch's plaque in true polished gold with an engraved line; Captain's Calls' glazed ceramic
   with a highlight along the top; Neon Signs' tubes in their own colour (glass round a lit core, never white) in a
   gunmetal box; Circuit Trace a denser board with pads, vias and chips with legs, lit evenly.
   `screenshots/stage12-a4-dec-2026/light-pass-before-after.png` (each emote with its word, as the app draws it).
+  Swapped in (Joe, 6 Dec 2026): `emote4.*` and `tile4.circuit` in public/ in place of `emote2.*` and `tile2.circuit`.
 - **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
   500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.
