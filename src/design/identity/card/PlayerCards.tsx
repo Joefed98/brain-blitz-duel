@@ -247,8 +247,10 @@ export function FullCard({ player, width = 300, className }: { player: CardPlaye
           <Ring html={avatarHtml} size="calc(118 * var(--jzcard-u))" />
         )}
       </span>
-      <span className="jzcard-line jzcard-full-name">
-        {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} />}
+      {/* The line is the room the name is fitted to (stage 6 PR 7 fix-up: a name measuring its own shrink-to-fit box never fitted
+          and always drew at 12 px). */}
+      <span className="jzcard-line jzcard-full-name" data-fit-room="">
+        {player.kind === "hidden" ? <FitName text="Hidden player" twoLines={false} min={12} roomOf="marked" className="jzcard-name" data-card-name="" /> : <Name name={player.name} colour={plain ? null : known.nameColour} twoLines={false} min={12} roomOf="marked" />}
       </span>
       {player.kind === "hidden" ? (
         <span className="jzcard-line jzcard-full-title" data-card-title="">This player’s card is private</span>
@@ -471,7 +473,9 @@ function useBandWidth(fallback: number): [(el: HTMLSpanElement | null) => void, 
     const win = el?.ownerDocument.defaultView;
     if (!el || !win) return;
     const read = () => {
-      const raw = el.getBoundingClientRect().width;
+      // The layout width (offsetWidth), not the drawn one: a scaled parent (the room TV's boards, 5 Dec 2026) must not
+      // crop the art for a wider band than the band's own px. Without a layout engine, the drawn width as before.
+      const raw = el.offsetWidth || el.getBoundingClientRect().width;
       // Not laid out (hidden, or no layout engine): keep the last width rather than read the band as narrow.
       if (raw < 1) return;
       const w = Math.max(40, Math.round(raw / 4) * 4);

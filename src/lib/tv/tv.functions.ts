@@ -2,7 +2,8 @@
  * The room TV's server functions (stage 3, 4 Dec 2026; tv.ts, tv.server.ts):
  *  - tvCodeFn({ roomId }): a seated player's TV code for their room (made once, the same code after);
  *  - tvViewFn({ code }): the TV's read-only view of the room, polled every TV_POLL_MS; rate limited per device and per
- *    network, so codes can't be guessed.
+ *    network, so codes can't be guessed;
+ *  - tvCardsFn({ code }): the players' cards (the look pass, 5 Dec 2026), asked for when the seats change.
  */
 import { createServerFn } from "@tanstack/react-start";
 
@@ -10,7 +11,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isUuid } from "@/lib/duel/dbError";
 import { ID_MAX } from "@/lib/duel/inputLimits";
 import { record, text } from "@/lib/validate";
-import { normaliseTvCode, TV_NO_CODE, type TvAnswer } from "./tv";
+import { normaliseTvCode, TV_NO_CODE, type TvAnswer, type TvCards } from "./tv";
 
 export const tvCodeFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -45,5 +46,23 @@ export const tvViewFn = createServerFn({ method: "POST" })
       return await tvViewFor(client, code, Date.now());
     } catch {
       return TV_NO_CODE;
+    }
+  });
+
+export const tvCardsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { code: string }) => ({ code: text(record(input)["code"], 16, "code") }))
+  .handler(async ({ data, context }): Promise<TvCards> => {
+    const code = normaliseTvCode(data.code);
+    if (!code) return {};
+    const { adminDb } = await import("@/lib/data/db.server");
+    const client = await adminDb();
+    const { IP_TV_VIEW_LIMIT, PUBLIC_CARD_LIMIT, withinIpRateLimit, withinRateLimit } = await import("@/lib/duel/rateLimit.server");
+    if (!(await withinRateLimit(client, context.userId, PUBLIC_CARD_LIMIT)) || !(await withinIpRateLimit(IP_TV_VIEW_LIMIT, client))) return {};
+    const { tvCardsFor } = await import("./tv.server");
+    try {
+      return await tvCardsFor(client, code, Date.now());
+    } catch {
+      return {};
     }
   });
