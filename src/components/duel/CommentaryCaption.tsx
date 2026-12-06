@@ -4,7 +4,7 @@
  * colour. Drawn over the screen's spare space from a zero-height anchor, so nothing moves when it comes and goes, and
  * nothing at all is in the markup until a line plays. Rooms of 3 or more, between rounds only (Standings, Podium).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { PLAYER_COLOURS, type PlayerLooks } from "@/lib/duel/playerLook";
 import { useReducedMotion } from "@/lib/motion";
@@ -51,7 +51,7 @@ export function CommentaryCaption({ looks }: { looks?: PlayerLooks | undefined }
               <b
                 key={i}
                 className="cm-name"
-                style={colour !== undefined && colour < PLAYER_COLOURS.length ? { color: `var(--jz-player-${colour})` } : undefined}
+                style={colour !== undefined && colour < PLAYER_COLOURS.length ? ({ "--cm-name": `var(--jz-player-${colour})` } as CSSProperties) : undefined}
               >
                 {part.name}
               </b>

@@ -135,7 +135,7 @@ await act(async () => {
 });
 const panel = host.querySelector("[data-commentary-caption]");
 check(!!panel && panel.textContent === "Sam is 160 clear", "the caption's words");
-check((host.querySelector(".cm-name") as HTMLElement | null)?.getAttribute("style")?.includes("var(--jz-player-4)") === true, "the name in the player's colour");
+check((host.querySelector(".cm-name") as HTMLElement | null)?.getAttribute("style")?.includes("--cm-name: var(--jz-player-4)") === true, "the name in the player's colour");
 check(!!host.querySelector(".cm-wave"), "a small waveform beside the words");
 await act(async () => wait(400));
 check(host.innerHTML === "", "gone after the hold");
