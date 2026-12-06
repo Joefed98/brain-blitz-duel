@@ -9,7 +9,7 @@
  * - The lineup (DraftReveal): Game 1 and Game 2, each with whose pick it was, then the decider face down over the two
  *   games left; its wheel spins before game 3 only if the match is still open (the room's Mystery reveal).
  */
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { GoldRule } from "@/components/moments/show";
@@ -28,6 +28,7 @@ import {
   type DraftRoomState,
 } from "@/lib/duel/roomFormats/draft";
 import type { PuzzleType } from "@/lib/duel/types";
+import { useFitNames } from "@/lib/fitNames";
 import { useReducedMotion } from "@/lib/motion";
 
 import { RoomFooter } from "../RoomFooter";
@@ -35,7 +36,6 @@ import { RoomFooter } from "../RoomFooter";
 /** A seat's short name on these screens: "You" for this phone, else the player's name. */
 type NameOf = (slot: number) => string;
 
-const possessive = (name: string) => (name === "You" ? "Your" : `${name}’s`);
 
 /** The draft: ban, ban, pick, pick, each in turn. */
 export function DraftScreen({
@@ -73,15 +73,28 @@ export function DraftScreen({
     setBusy(false);
   };
   const history = draftHistory(state);
-  const lede = !turn
-    ? "The draft is done."
-    : mine
-      ? turn.action === "ban"
-        ? "Ban a game you don’t want to play."
-        : "Pick a game for the match."
-      : `${nameOf(turn.slot)} is ${turn.action === "ban" ? "banning" : "picking"}.`;
+  // Names are always whole (Joe, 6 Dec 2026: no "…"): shrunk to fit, down to 10 px, else two lines.
+  const root = useRef<HTMLDivElement>(null);
+  useFitNames(root, "[data-fit]", `${step}|${state.seats.map(nameOf).join("|")}`);
+  // The other player's turn: their name on its own line over "is picking".
+  const lede = !turn ? (
+    "The draft is done."
+  ) : mine ? (
+    turn.action === "ban" ? (
+      "Ban a game you don’t want to play."
+    ) : (
+      "Pick a game for the match."
+    )
+  ) : (
+    <>
+      <span className="df-turn-who" data-fit>
+        {nameOf(turn.slot)}
+      </span>
+      <span className="df-turn-what">is {turn.action === "ban" ? "banning" : "picking"}</span>
+    </>
+  );
   return (
-    <div data-draft-screen className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
+    <div ref={root} data-draft-screen data-fit-names className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
       <header className="rs-head shrink-0">
         <h1 className="rs-title">The draft</h1>
         <span className="rs-meta">Best of 3</span>
@@ -90,12 +103,14 @@ export function DraftScreen({
         {history.map((h, i) => (
           <li key={i} className="df-step" data-state={i < step ? "done" : i === step ? "now" : undefined} aria-current={i === step ? "step" : undefined}>
             <span className="df-step-what" data-one-line>{draftStepLabel(i).split(" ")[0]}</span>
-            <span className="df-step-who" data-names>{nameOf(h.slot)}</span>
+            <span className="df-step-who" data-fit>
+              {nameOf(h.slot)}
+            </span>
           </li>
         ))}
         <li className="df-step" data-state={step >= 4 ? "now" : undefined}>
           <span className="df-step-what" data-one-line>Decider</span>
-          <span className="df-step-who" data-names>Wheel</span>
+          <span className="df-step-who">Wheel</span>
         </li>
       </ol>
       <div
@@ -110,7 +125,7 @@ export function DraftScreen({
       </div>
       <div className="vt-status jz-card" data-draft-turn aria-live="polite">
         <span className="vt-dot" aria-hidden="true" />
-        <span className="vt-status-text df-turn-text" data-names>
+        <span className="vt-status-text df-turn-text" data-stacked={mine || !turn ? undefined : ""}>
           {lede}
         </span>
         <span className="vt-status-time">{Math.ceil(left / 1000)} s</span>
@@ -119,27 +134,35 @@ export function DraftScreen({
         {state.pool.map((type) => {
           const mark = draftMark(state, type);
           const selected = choice === type;
-          // A missed turn is the room's: "Time ran out" for a ban, "Picked for Sam" for a pick.
+          // What happened, then whose (on its own line, fitted): "✕ Banned by" / "Picked by" over the name; a missed
+          // turn is the room's: "✕ Time ran out" or "Picked for" over the name.
           const tag = mark
             ? mark.action === "ban"
               ? mark.filled
                 ? "Time ran out"
-                : `Banned · ${nameOf(mark.slot)}`
+                : "Banned by"
               : mark.filled
-                ? `Picked for ${nameOf(mark.slot) === "You" ? "you" : nameOf(mark.slot)}`
-                : `${possessive(nameOf(mark.slot))} pick`
+                ? "Picked for"
+                : "Picked by"
             : null;
+          const who = mark && !(mark.action === "ban" && mark.filled) ? nameOf(mark.slot) : null;
           const body = (
             <>
               <GameIcon type={type} size={36} />
               <span className="vt-text">
                 <span className="vt-name">{puzzleName(type)}</span>
                 {tag ? (
-                  <span className="df-tag" data-mark={mark!.action} data-names>
+                  <span className="df-tag" data-mark={mark!.action} data-one-line>
                     {mark!.action === "ban" ? "✕ " : ""}
                     {tag}
                   </span>
-                ) : selected ? (
+                ) : null}
+                {who ? (
+                  <span className="df-tag-who" data-mark={mark!.action} data-fit>
+                    {who}
+                  </span>
+                ) : null}
+                {!tag && selected ? (
                   <span className="df-tag" data-mark="choice" data-one-line>
                     {verb === "Ban" ? "Your ban" : "Your pick"}
                   </span>
@@ -199,8 +222,10 @@ export function DraftReveal({
   const match = draftMatch(state) ?? [];
   const left = state.left ?? draftLeft(state);
   const shown = (i: number) => elapsed >= i * DRAFT_CARD_STEP_MS;
+  const root = useRef<HTMLDivElement>(null);
+  useFitNames(root, "[data-fit]", match.map((m) => nameOf(m.by)).join("|"));
   return (
-    <div data-draft-reveal className="xf-show flex min-h-0 flex-1 flex-col pt-1 text-center">
+    <div ref={root} data-draft-reveal data-fit-names className="xf-show flex min-h-0 flex-1 flex-col pt-1 text-center">
       <p className="xf-show-sub" data-one-line>
         The draft · Best of 3
       </p>
@@ -216,7 +241,10 @@ export function DraftReveal({
             <span className="df-card-label" data-one-line>{m.label}</span>
             <GameIcon type={m.game} size={56} />
             <span className="df-card-name">{puzzleName(m.game)}</span>
-            <span className="df-card-by" data-names>{possessive(nameOf(m.by))} pick</span>
+            <span className="df-card-by">Picked by</span>
+            <span className="df-card-who" data-fit>
+              {nameOf(m.by)}
+            </span>
           </li>
         ))}
         <li className="df-card" data-decider data-landed={shown(2) ? "" : undefined} style={{ "--i": 2 } as CSSProperties}>
@@ -225,7 +253,8 @@ export function DraftReveal({
             ?
           </span>
           <span className="df-card-name">{left.map(puzzleName).join(" or ")}</span>
-          <span className="df-card-by" data-names>Wheel, if needed</span>
+          <span className="df-card-by">Wheel,</span>
+          <span className="df-card-who">if needed</span>
         </li>
       </ol>
       <p className="df-banned">

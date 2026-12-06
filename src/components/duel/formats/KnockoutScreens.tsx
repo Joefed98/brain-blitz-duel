@@ -6,11 +6,15 @@
  *   drop, a tick and "Safe" above it, a cross and "Out" below. A tie on the line is said in one sentence under the
  *   list. Players out in earlier rounds follow, dimmed. The header says how many are left. Each row's player is the
  *   room's nameplate (RoomPlayerName), as on every room screen.
+ * Names are always whole (Joe, 6 Dec 2026: no "…"): shrunk to fit, else two lines (useFitNames).
  * - The watcher (KnockoutWatcher): what a knocked-out player sees while the others play a round. Their place is
  *   fixed when they go out (the shared ranking, ranking.ts); the still-in list follows; chat stays open.
  */
 
+import { useRef } from "react";
+
 import { Icon } from "@/design/components";
+import { useFitNames } from "@/lib/fitNames";
 import { ordinal } from "@/lib/duel/ordinal";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -22,6 +26,9 @@ import { knockoutTieLine, type KnockoutRow } from "@/lib/duel/roomFormats/knocko
 
 export type { KnockoutRow };
 import { NextRoundCard } from "../Standings";
+
+/** A row's name, in either nameplate (plain or card strip). */
+const NAME_SELECTOR = ".nameplate-name, .pcard-name";
 
 /** The standings after a knockout round: the drop line, then everyone out before. */
 export function KnockoutStandings({
@@ -58,6 +65,8 @@ export function KnockoutStandings({
     .map((slot) => rows.find((r) => r.slot === slot))
     .filter((r): r is KnockoutRow => !!r);
   const tie = knockoutTieLine(stayed, went);
+  const list = useRef<HTMLUListElement>(null);
+  useFitNames(list, NAME_SELECTOR, rows.map((r) => r.name).join("|"));
   const left = stayed.length;
   const last = round >= totalRounds || left <= 1;
   const row = (r: KnockoutRow, state: "safe" | "out") => (
@@ -81,7 +90,7 @@ export function KnockoutStandings({
           Round {round} of {totalRounds}
         </span>
       </header>
-      <ul className="rs-list rs-scroll relative min-h-0 shrink" aria-label={`Round ${round}, by this round’s score`}>
+      <ul ref={list} data-fit-names className="rs-list rs-scroll relative min-h-0 shrink" aria-label={`Round ${round}, by this round’s score`}>
         {stayed.map((r) => row(r, "safe"))}
         {went.length ? (
           <li className="ko-line" role="separator" aria-label={`${went.length} knocked out`}>
@@ -134,6 +143,8 @@ export function KnockoutWatcher({
   stillIn: { slot: number; name: string }[];
   looks: PlayerLooks;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  useFitNames(list, NAME_SELECTOR, stillIn.map((p) => p.name).join("|"));
   return (
     <div data-knockout-watcher className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in">
       <header className="rs-head shrink-0">
@@ -152,7 +163,7 @@ export function KnockoutWatcher({
       <h2 className="ko-sub">
         Still in · {stillIn.length}
       </h2>
-      <ul className="rs-list rs-scroll relative min-h-0 shrink">
+      <ul ref={list} data-fit-names className="rs-list rs-scroll relative min-h-0 shrink">
         {stillIn.map((p) => (
           <li key={p.slot} className="rs-row room-row">
             <RoomPlayerName slot={p.slot} name={p.name} look={looks.get(p.slot)} className="min-w-0 flex-1" />

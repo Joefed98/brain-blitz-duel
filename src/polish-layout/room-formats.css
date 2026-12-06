@@ -612,21 +612,44 @@
   line-height: 16px;
   font-weight: var(--jz-weight-medium);
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .df-turn-text {
   min-width: 0;
+}
+.df-turn-text[data-stacked] {
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.df-turn-who {
+  max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-turn-what {
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+  color: var(--jz-text-2);
 }
 .df-tag {
-  overflow: hidden;
   font-size: 11px;
   line-height: 16px;
   font-weight: var(--jz-weight-bold);
   color: var(--jz-cyan);
   white-space: nowrap;
-  text-overflow: ellipsis;
+}
+.df-tag-who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-cyan);
+  white-space: nowrap;
+}
+.df-tag-who[data-mark="ban"] {
+  color: var(--jz-red);
 }
 .df-tag[data-mark="ban"] {
   color: var(--jz-red);
@@ -701,12 +724,18 @@
   overflow-wrap: anywhere;
 }
 .df-card-by {
-  max-width: 100%;
-  overflow: hidden;
   font-size: 11px;
   line-height: 16px;
   color: var(--jz-text-2);
-  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-card-who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
   white-space: nowrap;
 }
 .df-banned {
@@ -720,4 +749,18 @@
     transform: none;
     transition: opacity var(--jz-slow) linear;
   }
+
+ * Names always whole on the format rooms' screens (Joe, 6 Dec 2026: no "…"): useFitNames (src/lib/fitNames.ts)
+ * shrinks a name to fit, down to 10 px, else draws it on two lines ([data-fit-wrap]).
+ */
+[data-fit-names] .nameplate-name,
+[data-fit-names] .pcard-name,
+[data-fit-names] [data-fit] {
+  text-overflow: clip;
+}
+[data-fit-names] [data-fit-wrap] {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
