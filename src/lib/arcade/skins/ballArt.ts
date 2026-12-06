@@ -169,9 +169,10 @@ export function paintBallArt(ctx: CanvasRenderingContext2D, art: BallArt, x: num
         ctx.drawImage(light, x - r, y - r, r * 2, r * 2);
       } else ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
       ctx.restore();
-      if (light) {
-        // The footballs keep the source's 2-unit dark rim (of 30), inside the circle, so the ball reads on the
-        // bright pitch as the default does (skins-check counts it: freekickContrast's #06080F).
+      {
+        // Every rendered ball (Crazy Golf's and the footballs) keeps the source's 2-unit dark rim (of 30), inside the
+        // circle, so it reads on the bright grass as the default does (skins-check counts it: #06080F in
+        // minigolfContrast and freekickContrast). Joe, 6 Dec 2026.
         const lw = Math.max(r / 15, 0.5);
         ctx.save();
         ctx.strokeStyle = "#06080F";

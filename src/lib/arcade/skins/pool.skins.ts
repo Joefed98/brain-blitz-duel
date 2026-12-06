@@ -584,10 +584,13 @@ export function POOL_NEON_SCENE(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 // The default felt (concept C, the Sports overhaul, 15 Nov 2026): pool.renderer.ts POOL_CLOTH and POOL_CLOTH_EDGE.
 const CLOTH = ["#1B6342", "#14523A"];
 const NEON_CLOTH = ["#06242C"];
+// The studio Neon Table's night cloth (stage 12 A4), read from its render: the cloth's median and its lightest 5 %
+// (the printed grid).
+const NEON_CLOTH_V2 = ["#122127", "#25444C"];
 
 /** What each Cue Ball look must keep visible: the cue ball, the black and a spot and a stripe, on the cloth. */
 export function poolContrast(look: GameLook): ContrastPair[] {
-  const bg = look.world ? NEON_CLOTH : CLOTH;
+  const bg = look.world ? (skinRedrawn(NEON_TABLE_ITEM) ? NEON_CLOTH_V2 : NEON_CLOTH) : CLOTH;
   const out: ContrastPair[] = [];
   for (const id of [POOL_CUE, BLACK, 3, 11]) {
     const kind = poolBallKind(look, id);

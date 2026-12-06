@@ -199,6 +199,14 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   - Before/after stills: `screenshots/stage12-a4-dec-2026/game-looks-before-after.png` (one per look in `game-looks/`).
     Joe's second review sheet of the four redone looks, close up and at their in-game size (2× pixels):
     `screenshots/stage12-a4-dec-2026/looks-review-before-after.png` (`bun scripts/shots/a4-looks-review.ts`).
+  - **Switched on (Joe, 6 Dec 2026, as at afa6d31f2):** Racing Stripes, Molten Gold, Neon Paint and the Neon Table.
+    skins-check now reads the colours each draws from the renders (`PAINT_COLOURS_V2` in racing.skins.ts, the table's
+    cloth `NEON_CLOTH_V2` in pool.skins.ts): cars 8.75 / 7.90 / 6.91:1 on the road; on the Neon Table the cue ball
+    10.04, the black 10.45, the spot and stripe 3.02:1 against the cloth's lightest 5 % (its printed grid).
+    Polish-week notes from Joe (no change now): the pale sheen on the table's left rail; the corner pockets' outer ring
+    reading slightly grey at game size.
+  - **Crazy Golf's rendered balls** draw the same 2-unit dark rim inside the ball (Joe, 6 Dec 2026), so skins-check's
+    3:1 line describes what is drawn: watermelon 3.78, disco, neon glow and plasma 5.30:1.
   - **Switched on (Joe, 6 Dec 2026):** the three Top Bins footballs, which now draw the source's 2-unit dark rim inside
     the ball as the default does (skins-check's 3:1 line counts it; each 3.77:1 on the brightest pitch).
 - **The light pass, rendered** (`identity_cosmetics.py lightpass`, masters in
