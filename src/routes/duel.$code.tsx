@@ -21,6 +21,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
+import { soundCue } from "@/lib/fx/soundCues";
 import { hostKey, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/SaveDemoButton";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
@@ -87,7 +88,6 @@ import {
   unlockAudio,
 } from "@/lib/sound";
 import { useHomeBed } from "@/lib/useScreenMusic";
-import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
@@ -812,7 +812,7 @@ function DuelScreen() {
     ? roundMusicRemaining(msRemaining, runMs, clockStart, now, arcadeMsRemaining)
     : null;
   const roundOver = puzzlePhase && (!!myResult || (musicRemaining ?? 1) <= 0);
-  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
+  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed, for the whole round.
   useFinalRoundSound(finalNow); // lane B's signal (lastRoundSignal.ts), in place of round >= round_count
   useRoundMusic(
     {
@@ -830,13 +830,6 @@ function DuelScreen() {
   const podiumShell = useRef<HTMLDivElement>(null);
   const crashed = useRef<string | null>(null);
   const finished = duel?.status === "finished";
-  // The crowd bed (Lane D, src/lib/sound/crowd.ts): a low murmur under a started room, a busier layer for a rated match,
-  // the final round and the finish, lower during a live puzzle. It follows the room's phase only, never the scores.
-  useCrowdBed({
-    on: !!duel && (duel.status === "in_progress" || duel.status === "finished"),
-    big: !!ratedMatchId || finished || (inProgress && !!duel && duel.round_count > 0 && round >= duel.round_count),
-    live: puzzlePhase,
-  });
   useEffect(() => {
     if (!finished || !duel || duel.phase !== "winner_reveal" || phaseStart === null) return;
     if (crashed.current === duel.id) return;
@@ -853,6 +846,17 @@ function DuelScreen() {
     if (seenCount.current > 0 && lobbyCount > seenCount.current) playPlayerJoined();
     seenCount.current = lobbyCount;
   }, [lobbyCount]);
+  // Lane D, N050 (5 Dec 2026): one cue when a player leaves or is removed from the lobby, or the host changes (never for this
+  // phone's own leave, and one cue however many of them happen together).
+  const lobbyHost = duel?.status === "waiting" ? hostKey(duel) : null;
+  const lobbyWatch = useRef<{ count: number; host: string | null } | null>(null);
+  useEffect(() => {
+    const before = lobbyWatch.current;
+    lobbyWatch.current = duel?.status === "waiting" ? { count: lobbyCount, host: lobbyHost } : null;
+    if (!before || !lobbyWatch.current || me?.status === "left") return;
+    const hostChanged = before.host !== null && lobbyHost !== null && before.host !== lobbyHost;
+    if (lobbyCount < before.count || hostChanged) soundCue("room.playerLeft");
+  }, [lobbyCount, lobbyHost, duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every phone follows the host into the new room as soon as it exists.
 

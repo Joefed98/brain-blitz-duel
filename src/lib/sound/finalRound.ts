@@ -1,8 +1,7 @@
 /**
  * The final round's music (Lane D, 30 Nov 2026; docs/sound-cues/final-round.md). On a room's or the Daily's final round the
  * round's own bed is swapped for one faster, more intense bed, `music_final_round`, for the whole round (the 3-2-1 to the
- * buzzer, as any round bed), and the crowd's big layer stays up (crowd.ts `setCrowdFinal`). Both go through the music and
- * effects settings and mute as the beds they replace do: the bed is on the music channel, the crowd on the effects channel
+ * buzzer, as any round bed). It goes through the music setting and mute as the bed it replaces does: it is on the music channel
  * and held off while the music is muted or at zero.
  *
  * The one input is a boolean, `isFinalRound`, handed to `useFinalRoundSound` (useFinalRoundSound.ts).

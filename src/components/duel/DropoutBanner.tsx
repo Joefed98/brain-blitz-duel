@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { soundCue } from "@/lib/fx/soundCues";
 
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomMenu } from "./RoomFooter";
@@ -33,6 +35,10 @@ export function DropoutBanner({
    */
   finishInSeconds?: number | undefined;
 }) {
+  // Lane D, N052 (5 Dec 2026): the banner appearing has its one sound (the slot's gap keeps a flapping connection to one).
+  useEffect(() => {
+    soundCue("room.dropout");
+  }, []);
   const waiting = graceText === undefined && finishInSeconds !== undefined && finishInSeconds > 0;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);

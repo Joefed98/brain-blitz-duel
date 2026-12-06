@@ -66,6 +66,9 @@
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
@@ -506,7 +509,8 @@ try {
       });
     });
     await o.page.waitForTimeout(300);
-    check((await o.log()).some((e) => e.kind === "sound:crackle"), "lobby: a join does not crackle");
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N049, the lobby meter sounds meterFill):
+    check((await o.log()).some((e) => e.kind === "sound:meterFill"), "lobby: a join does not crackle");
     check((await o.page.getAttribute("[data-charge-meter]", "data-charge-meter")) === "4" && (await o.page.evaluate(() => document.querySelector("[data-charge-meter]")?.previousElementSibling?.textContent)) === `Players4 of ${MAX_PLAYERS}`, "lobby: the meter or its line after a join");
     await o.close();
   }
@@ -604,7 +608,8 @@ try {
     await g.page.waitForTimeout(4200);
     const log = await g.log();
     const strike = log.find((e) => e.kind === "strike");
-    check(!!strike && log.some((e) => e.kind === "sound:zap"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N061, GO sounds one go):
+    check(!!strike && log.some((e) => e.kind === "sound:go"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
     check(log.filter((e) => e.kind === "strike").length === 1, "GO: more than one strike");
     if (strike) check(Math.abs(strike.at - goAt) < 4200, "GO: the strike is not on GO");
     await fire(g.page, `C.goStrike();`);

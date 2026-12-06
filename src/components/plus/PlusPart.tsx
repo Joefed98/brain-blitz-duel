@@ -15,6 +15,7 @@ import { KitArt } from "@/components/shop/KitArt";
 import { Button, EmptyState, Icon, Row, SectionHeader, Skeleton, SwitchKnob } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { PLUS_FOR_EVERYONE, PLUS_MONTHLY_COINS, PLUS_MONTHLY_FREEZES, PLUS_PRICES } from "@/config/plusConfig";
+import { playCueSlot } from "@/lib/sound";
 import { setPlusMark, testPurchasePlus, usePlusStatus, type PlusStatus } from "@/lib/plus/plusApi";
 
 type Plan = "monthly" | "yearly";
@@ -80,6 +81,8 @@ function Offer({ status }: { status: PlusStatus }) {
     const answer = await testPurchasePlus(plan);
     setBusy(false);
     if (!answer.ok) setMessage(answer.message);
+    // N128 (Lane D, group 3): Plus started, its perks granted (200 coins and 2 streak freezes a month).
+    else playCueSlot("moment.plus.perk");
   };
   return (
     <div className="plus-page" data-plus-offer>

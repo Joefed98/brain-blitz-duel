@@ -3,10 +3,12 @@
  * Overcharge stamp carries its window on its state (`oc: { from, to }`, src/lib/arcade/overcharge.ts); the arcade
  * observer (lib/fx/arcade.ts) hands each frame here, and this turns the ticks into moments:
  *
- *  - 2.4 s before (OC_WARN_TICKS, FEEL_TIMINGS): the charge haptic and the shared edge's gold glow building up;
- *  - the window (8 s): the edge's steady gold glow and the start's sound slot (shared.overchargeStart, lane D's);
- *  - its last 2.4 s (OC_END_TICKS): three slow bright–dim pulses on the edge, then off (reduced motion: three gentle
- *    steps), and at the end a soft power-down haptic and shared.overchargeEnd's slot.
+ *  - 2.4 s before (OC_WARN_TICKS, FEEL_TIMINGS): the charge haptic and the shared edge's gold glow building up, with the
+ *    build-up's sound (moment.overcharge.build);
+ *  - the window (8 s): the edge's steady gold glow and the start's sound slot (shared.overchargeStart, lane D's), then a
+ *    tick as each new second of the header's "Double points · Ns" shows (moment.overcharge.tick);
+ *  - its last 2.4 s (OC_END_TICKS): three slow bright–dim pulses on the edge (moment.overcharge.ending), then off
+ *    (reduced motion: three gentle steps), and at the end a soft power-down haptic and shared.overchargeEnd's slot.
  *
  * Only on a live board (live.ts, and the haptics' and the edge's own gates): never in a demo, a replay or a reveal. It
  * reads the state and never writes it.
@@ -78,6 +80,8 @@ function keepFresh(): void {
 const tenths = (ticks: number) => Math.max(0, Math.ceil((ticks * 1000) / 60 / 100) * 100);
 
 let last: { game: string; phase: OcPhase } | null = null;
+/** The whole second the header line "Double points · Ns" last showed (lane D's tick, N002); -1 outside the window. */
+let tickedSecond = -1;
 
 /** One drawn frame of a game's run (the arcade observer). */
 export function overchargeFrame(game: string, state: object, over: boolean): void {
@@ -96,17 +100,26 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
   else if (phase === "warn") setView({ active: false, build: true, msLeft: tenths(s.oc.from - tick) });
   else setView({ active: true, build: false, msLeft: tenths(s.oc.to - tick) });
   keepFresh();
+  // The header line ticks down in whole seconds (overchargeLine): one tick as each new second shows while the window is on (lane D, N002;
+  // none as it opens, where the start sound plays, and none in its ending, where the pulses' sound plays).
+  if (live && phase === "on") {
+    const second = Math.max(1, Math.ceil((s.oc.to - tick) / 60));
+    if (was === "on" && second !== tickedSecond) playCueSlot("moment.overcharge.tick");
+    tickedSecond = second;
+  } else tickedSecond = -1;
   if (phase !== was) {
     if (live) {
       if (phase === "warn") {
         feelCharge();
-        // Joe's pick for the 2.4 s build-up (Lane D moments, group 4, N185); silent until its file has decoded.
-        playCueSlot("moment.overcharge.build");
         edgeHold("gold", "build");
+        playCueSlot("moment.overcharge.build");
       } else if (phase === "on") {
         edgeHold("gold", "on");
         playCueSlot("shared.overchargeStart");
-      } else if (phase === "ending") edgeHold("gold", "ending");
+      } else if (phase === "ending") {
+        edgeHold("gold", "ending");
+        playCueSlot("moment.overcharge.ending");
+      }
       else if (phase === "idle") {
         if (was === "ending" || was === "on") {
           feelPowerDown();
@@ -120,6 +133,7 @@ export function overchargeFrame(game: string, state: object, over: boolean): voi
 }
 
 function end(_game: string, sound: boolean): void {
+  tickedSecond = -1;
   if (sound) feelPowerDown();
   edgeHold("gold", "off");
   last = null;
@@ -130,5 +144,6 @@ function end(_game: string, sound: boolean): void {
 /** Test hook. */
 export function resetOverchargeForTest(): void {
   last = null;
+  tickedSecond = -1;
   setView(OVERCHARGE_IDLE);
 }

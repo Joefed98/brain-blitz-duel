@@ -62,7 +62,8 @@ const PICKED: Record<string, [string, number]> = {
   "cards.hint": ["/sounds/cards.hint.mp3", 800],
   "reaction.done": ["/sounds/reaction.done.mp3", 1000],
   "clayshoot.finalBurst": ["/sounds/clayshoot.finalBurst.mp3", 1198],
-  time_up: ["/sounds/time_up.mp3", 1200],
+  // Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): time_up is group 1's N018 file (1125 ms), the lower branch; this group's N166 file is displaced.
+  time_up: ["/sounds/time_up.mp3", 1125],
   "wordsmith.finish": ["/sounds/moment.finish.word-a.mp3", 1000],
   "letterwheel.finish": ["/sounds/moment.finish.word-a.mp3", 1000],
   "tilegrid.finish": ["/sounds/moment.finish.word-b.mp3", 1000],
@@ -121,7 +122,8 @@ const PICKED: Record<string, [string, number]> = {
   "fillomino.undo": ["/sounds/moment.undo.swipe.mp3", 323],
   "blockparty.reset": ["/sounds/moment.undo.swipe.mp3", 323],
 };
-const NEW_SLOTS = ["moment.go.strike", "moment.menu.slider", "moment.word.valid", "moment.reveal.solved", "moment.overcharge.build"];
+// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): moment.overcharge.build is group 1's slot (N001) and is not defined here.
+const NEW_SLOTS = ["moment.go.strike", "moment.menu.slider", "moment.word.valid", "moment.reveal.solved"];
 
 /* ------------------------------------------------------------ 1. the slots and their files */
 const slots: Record<string, Entry> = { ...(GROUP4_MOMENTS as unknown as Record<string, Entry>) };
@@ -154,7 +156,8 @@ for (const slot of NEW_SLOTS) {
   check(slot in GROUP4_MOMENTS && doc.includes(`\`${slot}\``), `${slot}: a new slot, in docs/sound-cues/moments-group4.md`);
   check(sound.soundSlotGroup(slot) === "core", `${slot}: in the core group (the first tap fetches it)`);
 }
-check(Object.keys(GROUP4_MOMENTS).length === 5, "group4.ts holds the five new slots");
+// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): N185's slot is group 1's.
+check(Object.keys(GROUP4_MOMENTS).length === 4 && !("moment.overcharge.build" in GROUP4_MOMENTS), "group4.ts holds the four new slots (moment.overcharge.build is group 1's in the stack)");
 check((manifest["moment.menu.slider"]?.gapMs ?? 0) >= 50 && manifest["moment.menu.slider"]?.voices === 1, "moment.menu.slider: a play cap so a drag ticks, never a roar");
 // Every slot named in the docs table is in the manifest.
 for (const slot of Object.keys(PICKED)) check(doc.includes(`\`${slot}\``), `${slot}: named in docs/sound-cues/moments-group4.md`);
@@ -172,11 +175,13 @@ for (const slot of ["tubes.undo", "tubes.uncover", "measure.reset", "wordslide.r
 
 /* ------------------------------------------------------------ 3. the call sites */
 const celebrations = read("src/lib/fx/celebrations.ts");
-check(/const GO_SOUND_SLOT = "moment\.go\.strike"/.test(celebrations) && /if \(cueHasFile\(GO_SOUND_SLOT\)\) playCueSlot\(GO_SOUND_SLOT\);\s*else \{\s*celebrationSound\("zap"\);\s*celebrationSound\("thunder"\);/.test(celebrations), "GO plays its slot alone, or the zap and the thunder until it has decoded");
+// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): goStrike() plays group 2's `go` (N061) alone; N137's slot moment.go.strike stays defined and unwired.
+check(/celebrationSound\(kind === "final" \? "finalGo" : kind === "vs" \? "vs" : "go"\)/.test(celebrations) && !/moment\.go\.strike/.test(celebrations), "GO plays group 2's one sound, not this group's moment.go.strike (stack)");
 check(read("src/components/app/VolumeSliders.tsx").includes('playCueSlot("moment.menu.slider")'), "the sliders play moment.menu.slider");
 check(/correctOr\("moment\.word\.valid", \(\) => fx\.onCorrect\(undefined, theme\), theme\)/.test(read("src/components/duel/FeedbackStage.tsx")), "a valid word check plays moment.word.valid");
 check(/correctOr\("moment\.reveal\.solved", \(\) => fx\.onCorrect\(undefined, def\.theme\), def\.theme\)/.test(read("src/components/duel/AnswerReveal.tsx")), "the solved reveal plays moment.reveal.solved");
-check(/feelCharge\(\);\s*\/\/[^\n]*\n\s*playCueSlot\("moment\.overcharge\.build"\);/.test(read("src/lib/feel/overcharge.ts")), "the Overcharge build-up plays moment.overcharge.build with the warn phase");
+// Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): the build-up's sound is group 1's, wired once with the warn phase.
+check((read("src/lib/feel/overcharge.ts").match(/playCueSlot\("moment\.overcharge\.build"\)/g) ?? []).length === 1, "the Overcharge build-up plays moment.overcharge.build once with the warn phase (group 1's wiring)");
 check(/fx\.onWrong\(undefined, def\.theme\)/.test(read("src/components/duel/AnswerReveal.tsx")) && /else fx\.onWrong\(undefined, theme\)/.test(read("src/components/duel/FeedbackStage.tsx")), "an invalid check and a zero keep `wrong`");
 
 // With no audio decoded the verdicts play what they played before (never silence, never both).
