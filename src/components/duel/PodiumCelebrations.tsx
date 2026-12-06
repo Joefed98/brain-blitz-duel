@@ -13,8 +13,6 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { avatarKey, avatarMarkup, celebrationScene, ensureCosmeticStyles } from "@/design/identity";
 import { CELEBRATIONS } from "@/design/identity/liveArt";
 import type { PublicCosmetics } from "@/lib/cosmetics/types";
-import { soundCue } from "@/lib/fx/soundCues";
-import { prefersReducedMotion } from "@/lib/motion";
 import { ordinal } from "@/lib/duel/ordinal";
 import { playCueSlot } from "@/lib/sound";
 
@@ -73,12 +71,6 @@ export function PodiumCelebrations({ entries }: { entries: readonly CelebrationE
     const timer = window.setTimeout(() => setRest(true), CELEBRATION_PLAY_MS);
     return () => window.clearTimeout(timer);
   }, [scenes.length]);
-  // Lane D, N078 (5 Dec 2026): one sound when the strip plays, however many scenes it holds (under reduced motion it is the
-  // still from the first frame, so none).
-  const playing = scenes.length > 0;
-  useEffect(() => {
-    if (playing && !prefersReducedMotion()) soundCue("room.podium.celebration");
-  }, [playing]);
   if (!scenes.length) return null;
   ensureCosmeticStyles();
   return (
