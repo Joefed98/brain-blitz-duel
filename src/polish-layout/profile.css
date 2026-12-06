@@ -130,11 +130,8 @@
 }
 .pf-tile-value {
   max-width: 100%;
-  overflow: hidden;
   font: var(--jz-type-title);
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* "Not played yet": no figure; it may take two lines in a narrow tile. */
 .pf-tile-word {
@@ -146,10 +143,7 @@
 .pf-tile-label,
 .pf-tile-sub {
   max-width: 100%;
-  overflow: hidden;
   font: var(--jz-type-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-tile-label {
   color: var(--jz-text-2);
@@ -340,11 +334,8 @@
 }
 .pf-friend-name {
   max-width: 100%;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-friends-wait {
   height: 90px;
@@ -446,11 +437,8 @@
 }
 .pf-oncard-name {
   max-width: 100%;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-card-large {
   display: flex;
@@ -475,12 +463,6 @@
   font: var(--jz-type-body);
   letter-spacing: 0;
   text-transform: none;
-}
-.bd-collection .bd-group-title > [data-ellipsis] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .bd-group-count {
   flex: none;
@@ -645,27 +627,18 @@
 .pf-gauge-figure {
   position: relative;
   max-width: 64px;
-  overflow: hidden;
   font: var(--jz-weight-black) 20px/24px var(--jz-font);
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-gauge-label {
   max-width: 100%;
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-gauge-sub {
   max-width: 100%;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* The strongest categories as bars. */
 .pf-bars {
@@ -681,11 +654,8 @@
   gap: var(--jz-space-12);
 }
 .pf-bar-name {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-bar {
   display: block;
@@ -728,10 +698,7 @@
 }
 .pf-quick-label {
   max-width: 100%;
-  overflow: hidden;
   font: var(--jz-type-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pf-quick-count {
   position: absolute;

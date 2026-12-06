@@ -94,7 +94,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `breaker.multiball` | Breaker | Extra balls appear (one per ball) | `arc_multiball` (0.7) | 0–6 | 64 ms |
 | `breaker.paddle` | Breaker | A ball bounces off the paddle | `arc_retro_blip` (0.8, overlapping) | 30–80 | 50 ms |
 | `pinball.start` | Pinball | The run starts | `arc_retro_coin` | 1 | 120 ms |
-| `pinball.ballLost` | Pinball | A ball drains (left out on the last drain before time once `pinball.gameOver` has a file) | `arc_retro_explode` | 1–3 | 260 ms |
+| `pinball.ballLost` | Pinball | A ball drains (the last one too: since 4 Dec 2026, stage 12 F4, no "game over" phrase follows) | `arc_retro_explode` | 1–3 | 260 ms |
 | `pinball.launch` | Pinball | A ball is launched into play | `arc_bounce` (0.8) | 1–4 | 80 ms |
 | `pinball.bumperHit` | Pinball | A pop bumper is hit | `arc_retro_hit` (0.8, overlapping) | 20–80 | 120 ms |
 | `pinball.sling` | Pinball | A slingshot kicks | `arc_retro_blip` (0.6, ×1.3) | 10–40 | 50 ms |
@@ -109,7 +109,6 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `rally.hit` | Rally | The ball is returned | `arc_retro_blip` | 30–80 | 50 ms |
 | `rally.lifeLost` | Rally | The blue ball is missed with a life to spare (rallyRev 13); the run goes on | `arc_retro_explode` (0.7) | 0–1 | 420 ms |
 | `burst.start` | Fission | The run starts | `arc_retro_coin` | 1 | 120 ms |
-| `burst.gameOver` | Fission | The run ends on the last life | `arc_retro_explode` | 0–1 | 260 ms |
 | `burst.lifeLost` | Fission | A life is lost | `arc_lose_life` | 0–3 | 220 ms |
 | `burst.hit` | Fission | An atom is split or destroyed (at most one per 50 ms, three at once) | `arc_retro_hit` (0.8, overlapping) | 30–100 | 120 ms |
 | `burst.powerUp` | Fission | A shield or burst power-up is caught | `arc_retro_pickup` | 1–5 | 100 ms |

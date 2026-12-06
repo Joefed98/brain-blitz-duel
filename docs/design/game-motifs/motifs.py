@@ -254,8 +254,11 @@ for b in range(12):
             _net.append(poly((cx, cy - .88), (cx + .88, cy), (cx, cy + .88), (cx - .88, cy)))
 M["freekick"] = [eo(rr(2, 4, 20, 16.5, .8), rr(3.6, 5.6, 16.8, 14.9, .3)), eo(rr(4.4, 6.4, 15.2, 14.1, .2), *_net, circ(16, 9.9, 3.7)),
                  circ(16, 9.9, 2.8), rr(1, 20.5, 22, 1.5, .7)]
-# Rally: the paddle and the ball leaving it, a pixel trail behind.
-M["rally"] = [rr(3, 4, 3.8, 16, 1.2), rr(14.6, 4.2, 5, 5, .5), rr(11, 10.4, 3, 3, .3), rr(8.6, 14, 2, 2, .3)]
+# Rally: a rally across the court, two paddles either side of the dashed centre line and the ball between them
+# (redrawn 4 Dec 2026, Joe's polish list: the paddle and trail didn't read as Rally at 16 px; Breaker has the bricks).
+M["rally"] = [rr(3, 18.6, 11, 3, 1.5), rr(10, 2.4, 11, 3, 1.5),
+              rr(2, 11.2, 3.4, 1.6, .8), rr(7.6, 11.2, 3.4, 1.6, .8), rr(13.2, 11.2, 3.4, 1.6, .8), rr(18.8, 11.2, 3.4, 1.6, .8),
+              circ(16.2, 16.2, 2.4)]
 # Gridlock: sliding blocks on the board, the key block's row open to the way out.
 M["unblock"] = ["M3 1.5h14.5a1.5 1.5 0 0 1 1.5 1.5V8.6h-2V3.5H4.5v17h12.5V15.4h2V21a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 21V3A1.5 1.5 0 0 1 3 1.5Z",
                 rr(5.8, 9.6, 9.6, 4.8, 1), rr(5.8, 4.6, 4.4, 4.4, .7), rr(10.9, 15.6, 4.6, 4.4, .7), poly((17.4, 9.2), (22.6, 12), (17.4, 14.8))]

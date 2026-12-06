@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { fetchDuelByCode, fetchPlayers } from "@/lib/duel/api";
@@ -104,12 +105,12 @@ export function PublicGameNext({
           <span className="jz-date-num">{parts ? parts.day : "··"}</span>
         </span>
         <span className="jz-row-text">
-          <span data-ellipsis className="jz-row-title">
+          <FitText className="jz-row-title">
             {game?.title ?? "Public game"}
-          </span>
-          <span data-ellipsis className="jz-row-sub">
+          </FitText>
+          <FitText className="jz-row-sub">
             {game ? publicGameLine(game, now) : "····"}
-          </span>
+          </FitText>
         </span>
       </div>
       {open && game ? (
@@ -167,12 +168,12 @@ export function PublicGameRow({ game }: { game: PublicGame }) {
         <span className="jz-date-num">{parts.day}</span>
       </span>
       <span className="jz-row-text">
-        <span data-ellipsis className="jz-row-title">
+        <FitText className="jz-row-title">
           {name}
-        </span>
-        <span data-ellipsis className="jz-row-sub">
+        </FitText>
+        <FitText className="jz-row-sub">
           {parts.day} {parts.month}, {ukTime(game.startsAt)} UK
-        </span>
+        </FitText>
       </span>
       <button
         type="button"

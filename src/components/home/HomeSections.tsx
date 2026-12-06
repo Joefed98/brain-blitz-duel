@@ -6,6 +6,7 @@
  * computer's side column only. Each section shows only what exists for this player today and draws nothing
  * otherwise, so a switched-off feature leaves no gap.
  */
+import { FitText } from "@/components/app/FitText";
 import { useRouter } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -75,12 +76,12 @@ function TodayCardView({ card, art, light, onOpen }: { card: TodayCard; art: Rea
           <span className="sr-only">Done</span>
         </>
       ) : null}
-      <span data-ellipsis className="hp-daily-title">
+      <FitText className="hp-daily-title">
         {card.title}
-      </span>
-      <span data-ellipsis className="hp-daily-line">
+      </FitText>
+      <FitText className="hp-daily-line">
         {card.line}
-      </span>
+      </FitText>
     </button>
   );
 }
@@ -152,9 +153,9 @@ export function PlayFriends({ onCreate, onJoin, busy, error }: { onCreate: () =>
   return (
     <section aria-label="Play friends" className="hp-friends-play jz-panel" data-hp-play-friends>
       <HomeArt name="rooms" width={32} className="hp-friends-play-art" />
-      <h2 data-ellipsis className="hp-friends-play-title">
+      <FitText as="h2" className="hp-friends-play-title">
         Play friends
-      </h2>
+      </FitText>
       <div className="hp-friends-play-actions">
         <Button variant="secondary" size={48} onClick={onCreate} loading={busy} data-hp-create>
           Create
@@ -202,9 +203,9 @@ export function RecentlyPlayed({ types }: { types: readonly PuzzleType[] }) {
               className="hp-recent-game press"
             >
               <GameIcon type={type} size={112} />
-              <span data-ellipsis className="hp-recent-name">
+              <FitText className="hp-recent-name">
                 {PUZZLE_REGISTRY[type].name}
-              </span>
+              </FitText>
             </a>
           </li>
         ))}
@@ -226,8 +227,8 @@ export function WeeklyCard({ eligible }: { eligible: boolean }) {
       <button type="button" className="hp-week-head press" onClick={() => openFromHome(router, "/shop", { part: "pass" })}>
         <HomeArt name="week" />
         <span className="hp-week-titles">
-          <span className="hp-week-title">This week</span>
-          <span className="hp-week-sub">Resets on Monday</span>
+          <FitText className="hp-week-title">This week</FitText>
+          <FitText className="hp-week-sub">Resets on Monday</FitText>
         </span>
         <Icon name="chevron-right" size={20} className="jz-chevron" />
       </button>
@@ -280,12 +281,12 @@ export function FriendsRow({ friends }: { friends: readonly OverviewFriend[] }) 
           <li key={f.id}>
             <button type="button" onClick={() => openFromHome(router, "/friends", { player: f.id })} className="hp-friend jz-panel press" data-friend={f.id}>
               <FriendFace friend={f} size={56} />
-              <span data-ellipsis className="hp-friend-name">
+              <FitText className="hp-friend-name">
                 {f.username}
-              </span>
-              <span data-ellipsis className="hp-friend-status">
+              </FitText>
+              <FitText className="hp-friend-status">
                 {statusText(f.status, now) || "Friend"}
-              </span>
+              </FitText>
             </button>
           </li>
         ))}

@@ -99,9 +99,12 @@ export function RoomPlayerName({
   label,
   after,
   className,
+  fit = false,
 }: {
   slot: number;
   name: string;
+  /** The name by the app's fit rule, never "…" (the desktop room panel, 6 Dec 2026). */
+  fit?: boolean;
   look: PlayerLook | undefined;
   /** The written name when it differs from the stored one ("Nova (you)"). */
   label?: string;
@@ -110,7 +113,7 @@ export function RoomPlayerName({
 }) {
   const ctx = useContext(RoomCardsContext);
   const player = roomNameplate(name, look, ctx?.seatOf(slot));
-  const strip = <NameplateStrip player={player} {...(label ? { label } : {})} />;
+  const strip = <NameplateStrip player={player} fit={fit} {...(label ? { label } : {})} />;
   const cls = `room-player${className ? ` ${className}` : ""}`;
   if (ctx && nameplateOpens(player))
     return (

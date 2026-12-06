@@ -519,7 +519,8 @@ button.cz-gem {
   display: flex;
   flex-direction: column;
   gap: var(--jz-space-12);
-  padding-bottom: var(--jz-space-16);
+  /* The page's 16 px side gutter: the card's frame and glow drew to the screen's edges (4 Dec 2026). */
+  padding: 0 var(--jz-space-16) var(--jz-space-16);
 }
 .nameplate-sheet-line {
   margin: 0;
@@ -709,4 +710,9 @@ button.cz-gem {
 .room-podium-cards[data-pair] .room-podium-plain .nameplate-name.jz-fit {
   flex: 0 0 auto;
   width: 100%;
+}
+/* The full card's name never ends in "…" (Joe, 4 Dec 2026): PlayerCard's useFitCardName shrinks it to 10 px, then two
+   lines; the generated card CSS's ellipsis stays for the strip's own name only. */
+.pcard:not(.pcard-strip) .pcard-name {
+  text-overflow: clip;
 }

@@ -94,8 +94,12 @@ export function nearMissInfo(
       return remaining("spots", 7, "", "pot");
     // Curl Champ: no near-miss line (4 Nov 2026: "4 stones left to land" after all eight were thrown; onButton counts
     // stones that ended on the button, not throws left).
-    case "tilt":
-      return remaining("mazes", 4, "maze", "finish");
+    // Tilt: the run's own maze count (4 Dec 2026: a three-maze 200 read "1 maze left to finish"). A level run stores it;
+    // a Normal run's count is its stamp's: three on tiltRev 8, 9 and 13, four on the rest.
+    case "tilt": {
+      const rev = number("tiltRev");
+      return remaining("mazes", number("totalMazes") ?? (rev === 8 || rev === 9 || rev === 13 ? 3 : 4), "maze", "finish");
+    }
     case "balltrack": {
       // btRev 7+ drops 36 marbles (earlier courses 30): the stored reveal's axis holds the run's own count.
       const axis = (extra["reveal"] as { axis?: { max?: unknown } } | undefined)?.axis?.max;
@@ -146,6 +150,16 @@ export function nearMissInfo(
     case "numline":
       return remaining("placed", 15, "number", "place");
     case "bubble": {
+      // The standard's runs (bubbleRev 11+, which store chests) count the reef as the Bubbles cleared row does: the dealt
+      // reef less the larger of its net shrink and a quarter of the bubbles burst or dropped (bubStdCleared,
+      // BUB_V9_CREDIT_PER 4). 4 Dec 2026: "88 bubbles left to clear" beside "8 of 86 bubbles", the reef having grown.
+      const start = number("startCount");
+      if (extra["chests"] !== undefined && start !== null && start > 0) {
+        const net = Math.max(0, Math.min(start, start - (number("bubblesLeft") ?? start)));
+        const burst = Math.max(0, Math.min(start, Math.floor(((number("popped") ?? 0) + (number("dropped") ?? 0)) / 4)));
+        const left = start - Math.max(net, burst);
+        return extra["cleared"] !== true && left > 0 ? info(`${left} bubble${left === 1 ? "" : "s"} left to clear`, left, start) : null;
+      }
       const left = number("bubblesLeft");
       return extra["cleared"] !== true && left !== null && left > 0
         ? info(`${left} bubble${left === 1 ? "" : "s"} left to clear`, left, null)
