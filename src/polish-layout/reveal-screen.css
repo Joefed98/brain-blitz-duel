@@ -885,3 +885,63 @@
 .breakdown-sheet .reveal-breakdown-detail {
   color: var(--jz-text-2);
 }
+
+/* ------------------------------------------------------------------ computer and tablet (answer reveal PR 5, 5 Dec 2026)
+ * Joe's "A with arc" on wide screens (the canvas's Wide board; revealLayout.ts). `column` (a computer, a tablet held
+ * sideways): a puzzle's score column stands on the left (the arc, the tier word, the verdict, the parts, practice's
+ * stars), the board takes the rest of the width and all the height; the views switch sits over the board and the
+ * room's players under the score column. An arcade reveal keeps its band across the top with the picture the column's
+ * full width under it (its template is unchanged; only the arc grows). `tablet` (upright): the phone's layout with the
+ * 200 px arc. On a computer "See breakdown" opens the parts in place (reveal-parts-in-place), not in a sheet. */
+[data-reveal-screen-template="puzzle"] > .reveal-slot-body[data-reveal-wide="column"] {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: var(--jz-space-24);
+  row-gap: 10px;
+}
+[data-reveal-wide="column"] > .reveal-slot-score {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+[data-reveal-wide="column"] > .reveal-views {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-reveal-screen-template="puzzle"] > [data-reveal-wide="column"] > .reveal-slot-stage {
+  grid-column: 2;
+  grid-row: 2;
+}
+[data-reveal-screen-template="puzzle"] > [data-reveal-wide="column"]:not(:has(> .reveal-views)) > .reveal-slot-stage {
+  grid-row: 1 / 3;
+}
+[data-reveal-wide="column"] > :is(.reveal-slot-facts, .reveal-slot-breakdown) {
+  grid-column: 2;
+}
+[data-reveal-wide="column"] > .reveal-slot-footer {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+}
+/* The band stands as a column: the arc, then its words under it. */
+.reveal-band[data-reveal-band-wide="column"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jz-space-12);
+}
+.reveal-band[data-reveal-band-wide="column"] > .reveal-band-side {
+  width: 100%;
+}
+/* The parts opened in place (a computer only): the rows, then the run's facts, under the line that opened them. */
+.reveal-parts-in-place {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.reveal-parts-tap[data-parts-in-place="open"] .reveal-parts-chevron {
+  transform: rotate(90deg);
+}

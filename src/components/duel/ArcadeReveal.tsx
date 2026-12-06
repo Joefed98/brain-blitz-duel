@@ -1,5 +1,5 @@
 import { GameReveal } from "@/components/duel/GameParts";
-import { RevealScreen } from "./RevealScreen";
+import { FactTiles, RevealScreen } from "./RevealScreen";
 import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
@@ -34,8 +34,9 @@ import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
-import { BreakdownPlay } from "./RevealBreakdown";
+import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
 import { BreakdownSheet } from "@/components/results/BreakdownSheet";
+import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
@@ -413,20 +414,24 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // the full arc (their column scrolls by design). A resize starts again from the full size.
   // The score band (answer reveal redesign, 4 Dec 2026): the band arc, 150 px on a short phone and 164 on a taller one.
   const shortPhone = useShortPhone();
+  // Computer and tablet (PR 5): the band across the top with the 200 px arc (bandArc; fullArc is the phone's), the
+  // picture the column's full width; on a computer the parts open in place.
+  const { wide, partsInPlace } = useRevealWide();
   const fullArc = shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
+  const bandArc = wide ? WIDE_ARC : fullArc;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
   const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
-  const [arcSize, setArcSize] = useState(fullArc);
+  const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const again = () => setArcSize(fullArc);
+    const again = () => setArcSize(bandArc);
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [fullArc]);
+  }, [bandArc]);
   useLayoutEffect(() => {
     if (!fitArc) {
-      if (arcSize !== fullArc) setArcSize(fullArc);
+      if (arcSize !== bandArc) setArcSize(bandArc);
       return;
     }
     const column = frameRef.current?.querySelector<HTMLElement>("[data-reveal-column]");
@@ -475,7 +480,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
           {/* The hero's reserved lane (3 Nov 2026): the celebration hero runs along the band's foot, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
           <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />
-          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc}>
+          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : bandArc}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">
                 <WaitingLine label="Scoring…" />
@@ -569,6 +574,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       <RevealScreen
         kind="arcade"
         data-reveal-column className="relative px-3 py-2"
+        data-reveal-wide={wide ?? undefined}
         header={header}
         views={views}
         view={view}
@@ -577,6 +583,13 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         score={scoreCard}
         breakdown={
         <>
+          {/* On a computer the parts open in place of the line (PR 5: no sheet at this width), then the run's facts. */}
+          {folds && partsInPlace && open ? (
+            <div data-reveal-parts-in-place="" className="reveal-parts-in-place w-full">
+              <RevealBreakdownRows rows={sheetRows} play />
+              {tiles.length ? <FactTiles facts={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
+            </div>
+          ) : null}
           {/* The one-line summary and its "See breakdown" tap, under the stage (the R1 mockup); the tap opens the sheet. */}
           {summary ? (
             folds ? (
@@ -584,19 +597,19 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
                 variant="secondary"
                 size={44}
                 data-reveal-summary={open ? "open" : "closed"}
-                aria-haspopup="dialog"
+                aria-haspopup={partsInPlace ? undefined : "dialog"}
                 aria-expanded={open}
-                onClick={() => setOpen(true)}
+                onClick={() => setOpen((o) => (partsInPlace ? !o : true))}
                 className="reveal-see-breakdown reveal-see-breakdown-summary min-h-11 w-full animate-fade-in"
               >
-                <FitLine text={folded} className="w-full text-foreground" />
-                <span className="reveal-see-breakdown-label">See breakdown</span>
+                {partsInPlace && open ? null : <FitLine text={folded} className="w-full text-foreground" />}
+                <span className="reveal-see-breakdown-label">{partsInPlace && open ? "Hide breakdown" : "See breakdown"}</span>
               </Button>
             ) : (
               <FitLine text={folded} className="text-foreground animate-fade-in" />
             )
           ) : null}
-          {folds ? <BreakdownSheet open={open} onClose={() => setOpen(false)} score={myScore!} rows={sheetRows} run={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
+          {folds && !partsInPlace ? <BreakdownSheet open={open} onClose={() => setOpen(false)} score={myScore!} rows={sheetRows} run={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
           {/* The run's lines exactly as stored, when the rows above were rewritten as part rows (arcadeBandStd.ts). */}
           {summary && myReveal !== storedReveal && storedReveal ? <span hidden data-stored-lines={storedReveal.lines.join("\n")} /> : null}
         </>

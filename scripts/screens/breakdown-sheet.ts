@@ -23,7 +23,8 @@ const openSheet = async (page: Page): Promise<void> => {
   const run = page.getByRole("radio", { name: "Your run" });
   if (await run.count()) await run.click();
   await page.locator("[data-reveal-parts-tap], [data-reveal-summary]").first().click();
-  await page.waitForSelector("[data-breakdown-sheet] [data-reveal-breakdown]", { timeout: 10_000 });
+  // Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 5): on a computer the parts open in place, not in a sheet.
+  await page.waitForSelector(":is([data-breakdown-sheet], [data-reveal-parts-in-place]) [data-reveal-breakdown]", { timeout: 10_000 });
   await page.waitForTimeout(900);
 };
 
