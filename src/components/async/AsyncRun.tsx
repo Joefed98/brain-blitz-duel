@@ -617,6 +617,7 @@ export function AsyncRun({
               msRemaining={sent ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
               endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (sent && msRemaining > 250)}
+              runOver={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !sent}
             />
           ) : undefined

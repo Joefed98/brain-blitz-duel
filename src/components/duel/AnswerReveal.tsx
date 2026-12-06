@@ -37,7 +37,7 @@ import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import { TOTAL_ROUNDS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
 import { holdHaptics } from "@/lib/haptics";
-import { playSound, stopMusicExcept } from "@/lib/sound";
+import { cueHasFile, playCueSlot, playSound, stopMusicExcept } from "@/lib/sound";
 import { bombRevealExploded } from "@/puzzles/bombDefusal";
 import { useSolveFlourish } from "@/components/puzzles/useSolveFlourish";
 import { nearMiss } from "@/lib/duel/nearMiss";
@@ -63,7 +63,7 @@ import {
 import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCelebration";
 
 const REVEAL_SCORE_DELAY_MS = 350;
-import { fx } from "@/lib/fx";
+import { fx, visualFx } from "@/lib/fx";
 import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
@@ -985,8 +985,15 @@ function LiveAnswerReveal({
     if (myScore === null || cued.current === round) return;
     cued.current = round;
     stopMusicExcept("music_reveal", 200);
+    // An answer reopened from the Daily, challenge or archive results (heroRun false; Joe's decision of 6 Dec 2026, N015): one
+    // sound of its own in place of the verdict's and the score's sounds (their visuals still play), once its file has decoded.
+    const reopened = !heroRunAllowed && cueHasFile("moment.reveal.reopened");
+    if (reopened) playCueSlot("moment.reveal.reopened");
     // One verdict (none for partial credit), then the score cue 0.35 s later.
-    if (!solutionLock && puzzle.type === "bomb" && bombRevealExploded(puzzle, myAnswer)) {
+    if (reopened) {
+      if (myCorrect) visualFx("onCorrect", undefined, def.theme);
+      else if (myScore <= 0) visualFx("onWrong", undefined, def.theme);
+    } else if (!solutionLock && puzzle.type === "bomb" && bombRevealExploded(puzzle, myAnswer)) {
       playSound("pz_bomb_explode");
     } else if (myCorrect) {
       // Joe's pick for a solved verdict (Lane D moments, group 4, N168): its own sound in place of the generic `correct` once decoded.
@@ -995,7 +1002,7 @@ function LiveAnswerReveal({
       fx.onWrong(undefined, def.theme);
     }
     const score = myScore;
-    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS + beatLand());
+    scoreCue.current = window.setTimeout(() => (reopened ? visualFx("onRevealScore", score, def.theme) : fx.onRevealScore(score, def.theme)), REVEAL_SCORE_DELAY_MS + beatLand());
   }, [round, myCorrect, myScore, puzzle.type, def.category]);
   useEffect(() => () => window.clearTimeout(scoreCue.current), []);
   // The announcer (src/lib/fx/announcer.ts): one line for this player's own stored score of 175 or more, just after

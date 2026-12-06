@@ -153,7 +153,7 @@ for (const [slot, n] of Object.entries(NEW)) {
 
 const REPLACED: Record<string, { n: string; file: string }> = {
   "shared.celebrate.heroGrand": { n: "N013", file: "shared.celebrate.heroGrand.mp3" },
-  time_up: { n: "N018", file: "time_up.mp3" },
+  time_up: { n: "N166", file: "time_up.mp3" },
   "shared.slowmo": { n: "N025", file: "shared.slowmo.mp3" },
   "shared.highlight.end": { n: "N027", file: "shared.highlight.end.mp3" },
   "shared.replay.open": { n: "N029", file: "shared.replay.open.mp3" },
@@ -190,7 +190,7 @@ const SITES: [string, string, string][] = [
   ["N019", "src/components/duel/FinishedPings.tsx", 'cue = "moment.room.finishedPing"'],
   ["N020", "src/components/async/rivals.tsx", '"moment.challenge.rivalPing"'],
   ["N023", "src/components/duel/ScoresAreIn.tsx", 'playCueSlot("moment.room.scoresAreIn")'],
-  ["N044", "src/components/duel/PodiumCelebrations.tsx", 'playCueSlot("moment.podium.celebration")'],
+  // Joe, 6 Dec 2026: the podium celebration plays group 2's N078 (room.podium.celebration), so N044's slot and file stay defined and unwired.
 ];
 for (const [n, path, text] of SITES) check(src(path).includes(text), `${n}: ${path} has ${text}`);
 check(/quiet=\{practice && celebration !== "full"\}/.test(src("src/components/duel/ArcadeReveal.tsx")), "N016: practice's New best keeps its own chime (the headline is quiet there)");

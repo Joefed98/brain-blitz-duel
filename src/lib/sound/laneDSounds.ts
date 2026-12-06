@@ -14,10 +14,10 @@ export interface LaneDSound {
 }
 
 export const LANE_D_SOUNDS: readonly LaneDSound[] = [
-  { group: "UI sounds", slot: "shared.ui.tap", label: "tap", what: "a tap on any chrome control", file: "shared.ui.tap.mp3", ms: 293, bytes: 4388 },
+  { group: "UI sounds", slot: "shared.ui.tap", label: "tap", what: "a tap on any chrome control", file: "shared.ui.tap.mp3", ms: 250, bytes: 3761 },
   { group: "UI sounds", slot: "shared.ui.on", label: "switch on", what: "a switch turns on", file: "shared.ui.on.mp3", ms: 438, bytes: 5955 },
   { group: "UI sounds", slot: "shared.ui.off", label: "switch off", what: "a switch turns off", file: "shared.ui.off.mp3", ms: 480, bytes: 6582 },
-  { group: "UI sounds", slot: "shared.ui.confirm", label: "confirm", what: "a gold button", file: "shared.ui.confirm.mp3", ms: 306, bytes: 4388 },
+  { group: "UI sounds", slot: "shared.ui.confirm", label: "confirm", what: "a gold button", file: "shared.ui.confirm.mp3", ms: 250, bytes: 3761 },
   { group: "UI sounds", slot: "shared.ui.error", label: "error", what: "an error toast", file: "shared.ui.error.mp3", ms: 480, bytes: 6582 },
   { group: "Brand sounds", slot: "brand.logo", label: "logo", what: "the sonic logo: a zap, a rising arpeggio, a ringing chord", file: "brand.logo.mp3", ms: 1480, bytes: 18494 },
   { group: "Brand sounds", slot: "brand.chime", label: "chime", what: "its small version, for small brand moments", file: "brand.chime.mp3", ms: 795, bytes: 10344 },

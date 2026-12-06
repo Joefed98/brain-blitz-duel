@@ -16,7 +16,7 @@ import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import { soundCue } from "@/lib/fx/soundCues";
-import { cueDurationMs, playRoundWon, playVoice } from "@/lib/sound";
+import { cueDurationMs, playCueSlot, playRoundWon, playVoice } from "@/lib/sound";
 
 import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
 import { roundMargins } from "@/lib/results/margins";
@@ -87,6 +87,10 @@ export function RoundResultsTable({
     // Everyone else hears the screen's own sting (the top scorer hears round_won instead, never both).
     soundCue("shared.roundResults");
   }, [mySlot, ordered, topScore]);
+  // Joe's decision of 6 Dec 2026 (N024): the scores' count-up sound, on top of the sting, once as the results open.
+  useEffect(() => {
+    playCueSlot("moment.round.scoresCount");
+  }, []);
 
   // Places: the round score, then the time used; level on both shares the place (tieDisplay.ts).
   const marks = tieMarks(roundPlaces(ordered, times));
