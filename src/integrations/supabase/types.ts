@@ -1058,6 +1058,7 @@ export type Database = {
         Row: {
           created_at: string
           duel_id: string
+          format_private: Json | null
           puzzles_private: Json
           puzzles_public: Json | null
           round_records: Json | null
@@ -1065,6 +1066,7 @@ export type Database = {
         Insert: {
           created_at?: string
           duel_id: string
+          format_private?: Json | null
           puzzles_private: Json
           puzzles_public?: Json | null
           round_records?: Json | null
@@ -1072,6 +1074,7 @@ export type Database = {
         Update: {
           created_at?: string
           duel_id?: string
+          format_private?: Json | null
           puzzles_private?: Json
           puzzles_public?: Json | null
           round_records?: Json | null
@@ -1086,6 +1089,36 @@ export type Database = {
           },
         ]
       }
+      room_choices: {
+        Row: {
+          choice: string
+          duel_id: string
+          game_index: number
+          kind: string
+          locked: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          choice: string
+          duel_id: string
+          game_index: number
+          kind: string
+          locked?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          choice?: string
+          duel_id?: string
+          game_index?: number
+          kind?: string
+          locked?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       duels: {
         Row: {
           add_arcade: boolean
@@ -1094,6 +1127,7 @@ export type Database = {
           current_round: number
           deal_origin_id: string | null
           disbanded_at: string | null
+          format_state: Json | null
           host_public_id: string | null
           host_user_id: string | null
           id: string
@@ -1121,6 +1155,7 @@ export type Database = {
           current_round?: number
           deal_origin_id?: string | null
           disbanded_at?: string | null
+          format_state?: Json | null
           host_public_id?: string | null
           host_user_id?: string | null
           id?: string
@@ -1148,6 +1183,7 @@ export type Database = {
           current_round?: number
           deal_origin_id?: string | null
           disbanded_at?: string | null
+          format_state?: Json | null
           host_public_id?: string | null
           host_user_id?: string | null
           id?: string
@@ -3058,10 +3094,20 @@ export type Database = {
           p_puzzles_public: Json
           p_room_id: string
           p_round_order: Json
+          p_format_private?: Json
+          p_format_state?: Json
           p_selected_categories?: Json
           p_started_at: string
         }
         Returns: string
+      }
+      cast_room_veto: {
+        Args: { p_choice: string; p_lock: boolean; p_room_id: string; p_user_id: string; p_window_ms: number }
+        Returns: string
+      }
+      close_room_veto: {
+        Args: { p_at: string; p_keep: number[]; p_result: Json; p_room_id: string }
+        Returns: boolean
       }
       room_game_index: { Args: { _duel_id: string }; Returns: number }
       mm_seen_deal_origins: { Args: { p_user_id: string }; Returns: string[] }

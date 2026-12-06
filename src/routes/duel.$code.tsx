@@ -98,6 +98,7 @@ import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import {
+  castVeto,
   advancePhase,
   checkMoves,
   checkWord,
@@ -209,6 +210,8 @@ import { RoomCardsHost, RoomMiniCard, RoomPlayerName, usePublishRoomCards, useRo
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { winnerRevealMsFor, winnerScene } from "@/lib/duel/winnerScene";
 import { NO_COSMETICS } from "@/lib/cosmetics/types";
+import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
+import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
 const ROOM_TITLE = `Join a ${APP_NAME} room`;
 const ROOM_DESCRIPTION = `You’re invited to a live ${APP_NAME} room. ${APP_TAGLINE}`;
@@ -734,7 +737,13 @@ function DuelScreen() {
     const elapsed = now - phaseStart;
 
     let due = false;
-    if (phase === "starting") due = elapsed >= DUEL_START_MS;
+    if (phase === "veto") {
+      const veto = vetoStateOf(duel.format_state);
+      due = !!veto && vetoDue(veto, elapsed, activeCount);
+    } else if (phase === "veto_reveal") {
+      const veto = vetoStateOf(duel.format_state);
+      due = elapsed >= (veto ? vetoRevealMs(veto) : 0);
+    } else if (phase === "starting") due = elapsed >= DUEL_START_MS;
     else if (phase === "round_title") due = elapsed >= ROUND_TITLE_MS;
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(roomPlayers, round, now));
@@ -819,6 +828,8 @@ function DuelScreen() {
       ? "lobby_loop"
       : duel?.status === "finished"
         ? "podium_loop"
+        : phase === "veto" || phase === "veto_reveal"
+        ? "lobby_loop"
         : phase === "result" || phase === "standings"
           ? "standings_loop"
           : phase === "starting"
@@ -876,7 +887,7 @@ function DuelScreen() {
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS - (now - phaseStart)) / 1000)) :
     phase === "standings" ? Math.max(0, Math.ceil((STANDINGS_MS - (now - phaseStart)) / 1000)) : null;
-  const chatScreen = finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
+  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
   const chatButton = <RoomChatButton chat={chat} available={chatAvailable} />;
@@ -1214,6 +1225,30 @@ function DuelScreen() {
     />
   );
   const withPanel = (node: React.ReactNode) => <RoomPanelSlot.Provider value={roomPanel}>{node}</RoomPanelSlot.Provider>;
+
+  // A veto room's veto and its reveal (stage 9 PR 2), before Prepare to Duel.
+  const vetoState = phase === "veto" || phase === "veto_reveal" ? vetoStateOf(duel.format_state) : null;
+  if (duel.status === "in_progress" && vetoState && phaseStart !== null) {
+    return withPanel(
+      <PhoneShell skin="room" topAction={leaveAction}>
+        {dropout}
+        <RoomChatSlot.Provider value={chatButton}>
+          {phase === "veto" ? (
+            <VetoScreen
+              state={vetoState}
+              phaseStart={phaseStart}
+              now={now}
+              activePlayers={activeCount}
+              onCast={(game, lock) => castVeto(duel.id, game, lock)}
+            />
+          ) : (
+            <VetoReveal state={vetoState} phaseStart={phaseStart} now={now} />
+          )}
+        </RoomChatSlot.Provider>
+        <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+      </PhoneShell>,
+    );
+  }
 
   if (duel.status === "waiting") {
     // Disband room (host) and Leave room (guests) are in the header's "⋯" menu (Polish batch R).

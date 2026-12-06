@@ -18,6 +18,7 @@ import {
   answerSeriesFn,
   nextSeriesGameFn,
   offerSeriesFn,
+  castVetoFn,
   checkWordFn,
   checkMovesFn,
   createRoomFn,
@@ -229,6 +230,15 @@ export async function submitAnswer(params: {
       fetch: fetchFor(POLICIES.submit),
     }),
   );
+}
+
+/** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */
+export async function castVeto(roomId: string, game: string, lock: boolean): Promise<string | null> {
+  const reply = (await castVetoFn({ data: { roomId, game, lock }, fetch: fetchFor(POLICIES.step) })) as
+    | { ok: true }
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
 }
 
 /** Tapping READY on the round intro. */

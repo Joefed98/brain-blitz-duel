@@ -45,6 +45,7 @@ export type CheckOverrideName =
   | "__DUELZ_RATED_BACKEND__"
   | "__DUELZ_RATED_EVENTS__"
   | "__DUELZ_ROOM_FORMATS__"
+  | "__DUELZ_VETO_AT__"
   | "__DUELZ_PUSH_PUBLIC_KEY__"
   | "__DUELZ_TURNSTILE_SITE_KEY__";
 

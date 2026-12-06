@@ -452,6 +452,8 @@ export const SHARDS: Record<string, string[]> = {
     // server-functions-check (7 Nov 2026, ~5 s): the room, chat, daily, async-room and challenge server functions
     // run against every migration on a local PostgreSQL (scripts/server-fn-harness.ts), beside the other SQL checks.
     "server-functions-check.ts",
+    // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
+    "room-veto-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
     // the real example deal, grade and save functions and the save script on a local PostgreSQL, beside the SQL checks.
     "pattern-demos-check.ts",

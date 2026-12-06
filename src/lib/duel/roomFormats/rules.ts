@@ -43,13 +43,20 @@ export interface VetoResult {
   dropped: PuzzleType[];
   /** The games that stay, in the shown (dealt) order: the room's rounds before the final. */
   kept: PuzzleType[];
-  /** True when the seed settled a tie at the cut (the reveal says so). */
+  /** True when the seed settled a tie at the cut (the reveal's wheel shows it). */
   tieAtCut: boolean;
+  /**
+   * A tie at the cut (Joe, 4 Dec 2026, question 2): the tied games, in the shown order, and the ones the wheel keeps,
+   * in the order it lands on them (one spin each, usually one). Seeded from the room, the same for everyone. Null
+   * with no tie at the cut.
+   */
+  tie: { games: PuzzleType[]; stays: PuzzleType[] } | null;
 }
 
 /**
  * The veto's outcome. `votes` holds one entry per player (a game, or null for no vote); a vote for a game that was
- * not shown is ignored. The `drops` most-vetoed games go; a tie at the cut is settled by the seed (open question 2).
+ * not shown is ignored. The `drops` most-vetoed games go; a tie at the cut is settled by a seeded wheel holding the
+ * tied games, the game it lands on staying in (open question 2 as Joe changed it, 4 Dec 2026).
  */
 export function vetoOutcome(
   shown: readonly PuzzleType[],
@@ -65,11 +72,15 @@ export function vetoOutcome(
   const out = new Set(order.slice(0, n));
   const cutCount = n > 0 ? counts[order[n - 1]!]! : -1;
   const tieAtCut = n > 0 && n < shown.length && counts[order[n]!] === cutCount;
+  const tied = tieAtCut ? shown.map((_, i) => i).filter((i) => counts[i] === cutCount) : [];
+  // The wheel lands on the tied games that stay in the seeded order's sequence (those ranked after the cut).
+  const stays = order.filter((i) => tied.includes(i) && !out.has(i));
   return {
     counts,
     dropped: shown.filter((_, i) => out.has(i)),
     kept: shown.filter((_, i) => !out.has(i)),
     tieAtCut,
+    tie: tieAtCut ? { games: tied.map((i) => shown[i]!), stays: stays.map((i) => shown[i]!) } : null,
   };
 }
 

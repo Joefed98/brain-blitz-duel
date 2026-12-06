@@ -607,6 +607,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   let puzzles: PuzzleData[];
   // The room's level as the host set it (analytics' room_started; each round carries the level it was dealt at).
   let roomLevel: Level = NORMAL;
+  let vetoStart: import("./roomFormats/veto.server").VetoStart | null = null;
   try {
     const { buildRoomPuzzles } = await import("./generate.server");
     const { drawUnblockRow } = await import("./unblock.server");
@@ -628,7 +629,15 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
     const { newRoomSeed } = await import("./selection");
     const roomSeed = newRoomSeed();
-    const dealt = stored.legacy ? undefined : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
+    // A veto room (stage 9 PR 2; formats are switched off, so none today) builds its 8 shown games and opens on the
+    // veto; every other room deals exactly as before.
+    const { vetoStartFor } = await import("./roomFormats/veto.server");
+    vetoStart = stored.legacy ? null : vetoStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
+    const dealt = vetoStart
+      ? vetoStart.shown
+      : stored.legacy
+        ? undefined
+        : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
     ({ roundOrder, puzzles } = buildRoomPuzzles({
       seed: roomSeed,
       recent,
@@ -662,8 +671,11 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
     startedAt,
     minPlayers: MIN_PLAYERS,
-    phase: "starting",
+    phase: vetoStart ? "veto" : "starting",
     selectedCategories: claim.selected_categories,
+    ...(vetoStart
+      ? { formatState: asJson(vetoStart.formatState), formatPrivate: asJson(vetoStart.formatPrivate) }
+      : {}),
   });
   if (startError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);
@@ -678,8 +690,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   }
   const dealt = outcome === "started";
 
-  if (dealt) {
-    // Beta recording (G1 archive): each round's effective limit and stamps, best-effort.
+  if (dealt && !vetoStart) {
+    // Beta recording (G1 archive): each round's effective limit and stamps, best-effort. A veto room records its
+    // rounds when the veto closes (advancePhaseFn), once they are known.
     const { puzzleTimeLimitMs } = await import("./catalogue");
     await recordRoundRecords(
       client,
@@ -701,6 +714,28 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       mode: "room",
       roomId: room.id,
       props: { players: players.length, rounds: roundOrder.length, game_index: gameIndexOf(room), level: roomLevel },
+    });
+  }
+  if (dealt && vetoStart) {
+    await recordRoomEvent(client, {
+      duel_id: room.id,
+      game_index: gameIndexOf(room),
+      round_number: 0,
+      event: "game_started",
+      at: startedAt,
+    });
+    recordEvents({
+      event: "room_started",
+      playerId: context.userId,
+      mode: "room",
+      roomId: room.id,
+      props: {
+        players: players.length,
+        rounds: roundOrder.length - (vetoStart.formatState.veto?.drops ?? 0),
+        game_index: gameIndexOf(room),
+        level: roomLevel,
+        veto: true,
+      },
     });
   }
   return { ok: true as const };
@@ -921,6 +956,46 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     const puzzle = room.puzzles_public[round - 1];
     const players = await getPlayersSeen(client, room.id);
     const waitingOn = activePlayers(players);
+
+    // A veto room (stage 9 PR 2): the veto closes when everyone still in has locked in, or its window ends; the reveal
+    // then runs its fixed length (the same on every phone) before Prepare to Duel.
+    if (room.phase === "veto") {
+      const { vetoDue, vetoStateOf } = await import("./roomFormats/veto");
+      const state = vetoStateOf(room.format_state);
+      if (!state || !vetoDue(state, elapsed, waitingOn.length)) return { ok: true };
+      const { closeVeto } = await import("./roomFormats/veto.server");
+      const closed = await closeVeto(client, {
+        roomId: room.id,
+        gameIndex: gameIndexOf(room),
+        state,
+        activeUserIds: waitingOn.map((p) => p.user_id),
+        at: nowIso(),
+      });
+      if (closed) {
+        // Beta recording (G1 archive): the rounds the veto kept, as startRoomFn records any other room's.
+        const kept = await getRoom(client, room.id);
+        const { puzzleTimeLimitMs } = await import("./catalogue");
+        await recordRoundRecords(
+          client,
+          room.id,
+          roundRecords(kept.puzzles_public as unknown as (Record<string, unknown> & { type: string })[], (p) =>
+            puzzleTimeLimitMs(p as unknown as PuzzleData),
+          ),
+        );
+      }
+      return { ok: true };
+    }
+
+    if (room.phase === "veto_reveal") {
+      const { vetoRevealMs, vetoStateOf } = await import("./roomFormats/veto");
+      const state = vetoStateOf(room.format_state);
+      const revealMs = state ? vetoRevealMs(state) : 0;
+      if (elapsed < revealMs) return { ok: true };
+      const startAt = new Date(phaseStart + revealMs).toISOString();
+      const { error } = await moveTimedPhase(client, room.id, round, "veto_reveal", stamp, "starting", startAt);
+      if (error) throw dbError(error, "duel");
+      return { ok: true };
+    }
 
     if (room.phase === "starting") {
       if (elapsed < DUEL_START_MS) return { ok: true };
@@ -1177,6 +1252,41 @@ export const readyUpFn = createServerFn({ method: "POST" })
 
     const players = await getPlayersSeen(client, room.id);
     if (allIntroReady(players, round, Date.now())) await startIntroCountdown(client, room, round);
+    return { ok: true as const };
+  });
+
+/**
+ * A veto (stage 9 PR 2): a tap marks the player's veto (changeable), Lock in fixes it. Only during the veto's window,
+ * only a shown game, only a player still in; the server keeps who vetoed what to itself and deletes it at the close.
+ * When the last player still in locks in, the phones' next tick closes it (advancePhaseFn, the one close path).
+ */
+export const castVetoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; game: string; lock?: boolean }) => {
+    const b = record(input);
+    return compact({
+      roomId: text(b["roomId"], ID_MAX, "roomId"),
+      game: text(b["game"], SHORT_MAX, "game"),
+      lock: optional(b["lock"], (x) => bool(x, "lock")),
+    });
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { ok: false as const, message: "You’ve left this room." };
+    const { VETO_CAST_GRACE_MS, VETO_MS } = await import("./roomFormats/veto");
+    const { castRoomVeto } = await import("@/lib/data/roomChoices.server");
+    const { data: cast, error } = await castRoomVeto(client, {
+      roomId: data.roomId,
+      userId: context.userId,
+      choice: data.game,
+      lock: data.lock === true,
+      windowMs: VETO_MS + VETO_CAST_GRACE_MS,
+    });
+    if (error) throw dbError(error, "duel");
+    if (cast === "closed") return { ok: false as const, message: "The veto has closed." };
+    if (cast === "locked") return { ok: false as const, message: "Your veto is locked in." };
+    if (cast !== "ok") return { ok: false as const, message: "That game isn’t in the veto." };
     return { ok: true as const };
   });
 

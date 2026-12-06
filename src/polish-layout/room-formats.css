@@ -1,0 +1,231 @@
+/*
+ * Stage 9 PR 2: the veto's screens and the shared format wheel (src/components/duel/formats/). Tokens only, one font.
+ * Gold only on Lock in veto (the Button); the pointer is cyan; red marks only a veto. Nothing flickers: the time bar
+ * shrinks steadily and the tiles turn once.
+ */
+.vt-bar {
+  height: 6px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--jz-round);
+  background: var(--jz-surface-2);
+}
+.vt-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--jz-cyan);
+  transform-origin: left center;
+}
+.vt-lede {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  color: var(--jz-text-2);
+}
+.vt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+  flex: none;
+}
+.vt-cell {
+  min-width: 0;
+  display: flex;
+}
+.vt-cell > .vt-tile {
+  flex: 1;
+}
+.vt-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--jz-space-8);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  color: var(--jz-text);
+  text-align: left;
+  transition: opacity var(--jz-fast) var(--jz-ease);
+}
+.vt-tile[data-state="picked"] {
+  box-shadow: inset 0 0 0 2px var(--jz-red);
+}
+.vt-tile[data-state="tied"] {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.vt-tile[data-state="kept"] {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.vt-tile[data-state="out"] {
+  opacity: 0.42;
+}
+.vt-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.vt-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-bold);
+}
+.vt-tag {
+  align-self: flex-start;
+  padding: 0 var(--jz-space-4);
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-red);
+  color: var(--jz-bg);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.vt-tag[data-tied] {
+  background: var(--jz-cyan);
+}
+.vt-tally {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 16px;
+}
+.vt-tally > s {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--jz-red);
+  text-decoration: none;
+}
+.vt-none,
+.vt-more {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--jz-text-3);
+  white-space: nowrap;
+}
+.vt-cell:not([data-turned]) .vt-tile {
+  opacity: 0;
+}
+.vt-status {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-cyan-panel);
+}
+.vt-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: var(--jz-round);
+  background: var(--jz-cyan);
+}
+.vt-status-text {
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+  white-space: nowrap;
+}
+.vt-status-time {
+  margin-left: auto;
+  color: var(--jz-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vt-note {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  color: var(--jz-text-2);
+}
+.vt-wheel {
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  flex: none;
+}
+.vt-wheel-title {
+  margin: 0;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+  white-space: nowrap;
+}
+.vt-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  flex: none;
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+}
+.vt-out {
+  margin: 0;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+}
+.vt-tie {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  color: var(--jz-text-2);
+}
+
+/* The format wheel. */
+.fw-wheel {
+  flex: none;
+}
+.fw-seg {
+  fill: var(--jz-surface);
+  stroke: var(--jz-bg);
+  stroke-width: 2;
+}
+.fw-seg[data-alt] {
+  fill: var(--jz-surface-2);
+}
+.fw-seg[data-won] {
+  fill: var(--jz-surface-3);
+}
+.fw-icon-ring {
+  fill: var(--jz-bg);
+  stroke: var(--jz-line);
+  stroke-width: 1.5;
+}
+.fw-icon-ring[data-won] {
+  stroke: var(--jz-cyan);
+  stroke-width: 3;
+}
+.fw-hub {
+  fill: var(--jz-bg);
+}
+.fw-pointer {
+  fill: var(--jz-cyan);
+}
+
+/* Skin cards (the room skin flattens .jz-card to the surface): the status line keeps its cyan panel, the outcome its
+   line. */
+[data-skin] .vt-status.jz-card {
+  background: var(--jz-cyan-panel);
+}
+[data-skin] .vt-outcome.jz-card {
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-tile {
+    transition: none;
+  }
+}
