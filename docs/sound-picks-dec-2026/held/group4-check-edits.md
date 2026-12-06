@@ -1,3 +1,5 @@
+Sections 2 and 3 APPLIED with Joe's approval, 6 Dec 2026. Section 1 (offline-media-refresh-check line 165) stays HELD (not approved yet).
+
 # Held check edits, Lane D moments group 4 (5 Dec 2026)
 
 Three existing checks fail because of this group's wiring. None was edited (Joe's rule: existing check lines change only with his
