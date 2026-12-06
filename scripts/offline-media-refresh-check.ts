@@ -162,7 +162,7 @@ check(
   /lazyMedia: lazyMediaPaths\(\)/.test(readFileSync("src/lib/offline/swPlugin.ts", "utf8")),
   "offlineWorkerPlugin passes lazyMediaPaths() to the worker",
 );
-check(lazyReal.length === 134, `134 copied Lovable sounds are lazy (got ${lazyReal.length})`);  // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): pz_safe_open deleted
+check(lazyReal.length === 121, `121 copied Lovable sounds are lazy (got ${lazyReal.length})`);  // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): pz_safe_open deleted; Changed with Joe's approval, 6 Dec 2026 (the 13 replaced voice lines' pins left, #631)
 check(
   lazyReal.every((p) => !realConfig.media.includes(p) && realConfig.lazyMedia.includes(p)),
   "the real build lists every copied Lovable sound as lazy, none in the install download",

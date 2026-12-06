@@ -1,6 +1,6 @@
 # Held check edit: offline-media-refresh-check, the lazy Lovable sound count (#631)
 
-**Needs Joe's yes before it is applied.** Nothing in the check has been changed.
+**APPLIED on #631 with Joe's approval, 6 Dec 2026 (line 165, 134 to 121).** The merged batch's line (114 to 101) is the captain's to apply on the same approval.
 
 ## Why it fails
 
