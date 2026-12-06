@@ -33,9 +33,9 @@ import {
 import type { ArcadeGame, CanvasSize } from "./engine";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
-import { fillAbove, fillBelow, fillGradient } from "./arenaFills.renderer";
 import { blob } from "./polishA1.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
 import {
   pixelRect,
   pixelShape,
@@ -215,7 +215,7 @@ function paintNebula(c: CanvasRenderingContext2D, H: number, idx: number): void 
   blob(c, 230, Math.min(H - 70, Math.max(70, H * 0.42)), 90, nebMix("#5A78E0", gate, 0.6), 0.18, 0.7);
 }
 /** The gate colour index the sky follows: the next gate's (pillar `gates`), as the barriers colour themselves. */
-function hoverSkyIndex(state: HoverState): number {
+export function hoverSkyIndex(state: HoverState): number {
   return Math.floor(state.gates / 7) % BARRIER_CYCLES.length;
 }
 function drawNight(ctx: CanvasRenderingContext2D, H: number, idx: number): void {
@@ -706,20 +706,12 @@ export const hoverArtGame: ArcadeGame<HoverState> = { ...hoverGame, draw };
 export const hoverRevealGame = { draw: drawReveal };
 
 /**
- * The play screen's fill round the course (display only): the sky's lowest colour runs on from the world's
- * bottom edge (so no seam) with the same fixed stars, settling darker towards the screen's bottom. Painted
- * once per size (ArcadeArenaSlot's scene canvas).
+ * The play screen round the course (stage 12 N1, 5 Dec 2026; display only): the world's own night sky (its gradient,
+ * star dust, nebula and stars) continued past the board, reflected at its edges so there is no seam, at the sky's
+ * current gate colour (`hoverSkyIndex`, the stage's sceneKey): repainted only when the nebula changes colour.
  */
-export function hoverNightFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  for (const r of [fillBelow(view), fillAbove(view)]) {
-    if (!r) continue;
-    fillGradient(ctx, r, r.y, r.y + r.h, [
-      [0, HOVER_SKY_LOW],
-      [0.6, "#05071A"],
-      [1, "#030410"],
-    ]);
-    spaceStars(ctx, r.x, r.y + 2, r.w, Math.max(0, r.h - 2), 3, 0.9, 0.45);
-  }
+export function hoverNightFill(H: number, idx: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  return worldContinuedScene(`hover-night:${H}:${idx}`, (c) => paintNight(c, H, idx));
 }
 
 /* ===================== the 200 expansion (hoverRev 9): display only ===================== */

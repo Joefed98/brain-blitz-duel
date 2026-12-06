@@ -109,6 +109,36 @@
 /* Once on, the pools stay at a warm half strength (full strength bleaches the brick and the floor). */
 .push-board[data-lit]:not([data-solve-fx]) .push-light-pool { opacity: 0.5; }
 
+/* Stage 12 F3 (Joe, 5 Dec 2026): the solve's lamps flare gold one by one (bulb and pool), and each crate takes a gold
+   outline as it thumps on its target (140 ms + 90 ms a crate, as the thump); all gone by ~0.95 s, before the beat. */
+.push-board[data-solve-fx] .push-lamp-lit { fill: var(--jz-gold); }
+.push-board[data-solve-fx] .push-light-pool {
+  background: radial-gradient(ellipse 48% 78% at 50% 0%, color-mix(in srgb, var(--jz-gold) 90%, transparent), color-mix(in srgb, var(--jz-gold) 35%, transparent) 55%, transparent 80%);
+  animation-name: push-light-gold;
+}
+@keyframes push-light-gold {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  14% { opacity: 0.45; }
+  22%, 70% { opacity: 0.9; }
+  100% { opacity: 0.5; }
+}
+.push-board[data-solve-fx] [data-push-crate] > .push-piece-inner::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 4px;
+  border: 5px solid var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold), 0 0 10px 2px var(--jz-gold);
+  pointer-events: none;
+  opacity: 0;
+  animation: push-crate-gold calc(810ms - var(--crate, 0) * 90ms) ease-out calc(140ms + var(--crate, 0) * 90ms) both;
+}
+@keyframes push-crate-gold { 0% { opacity: 0; transform: scale(1.15); } 20% { opacity: 1; transform: scale(1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .push-board[data-solve-fx] [data-push-crate] > .push-piece-inner::after { animation: none; opacity: 1; }
+}
+
 /* A crate home: the mark lights up round the crate and fades back (pushMarkGlow, its opacity and scale; drawn over the
    crate's edges, which cover the mark itself, and inside the cell). */
 .push-mark-glow-cell { display: grid; place-items: center; pointer-events: none; }
