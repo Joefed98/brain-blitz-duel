@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Dots } from "./Dots";
 import { RoomFooter } from "./RoomFooter";
 import { Button } from "@/design/components";
@@ -21,7 +22,10 @@ export function ContinueFooter({
   next,
   autoSeconds,
   state,
+  above,
 }: {
+  /** Drawn just above the footer (RoomFooter's `above`). */
+  above?: ReactNode;
   /** What comes next: "Standings", "Next round" or "Winner". */
   next: string;
   autoSeconds: number;
@@ -29,7 +33,7 @@ export function ContinueFooter({
 }) {
   const { continued, continuedCount, waitingCount, onContinue } = state;
   return (
-    <RoomFooter>
+    <RoomFooter above={above}>
       <div className="flex min-w-0 flex-1" data-continue-footer>
         {continued ? (
           <p className="rs-status h-[52px] whitespace-nowrap">

@@ -94,6 +94,13 @@ check(stand(rowsOf([500, 480, 100]), 3, 5, 6) === "standingsFinal", "standings: 
 check(stand(rowsOf([500, 460, 100]), 3, 5, 6) === "standingsFinal", "standings: exactly 40 apart is still the final round");
 check(stand(rowsOf([500, 450, 100]), 3, 5, 6) === null, "standings: 50 apart before the last round has no line");
 check(stand(rowsOf([300, 295, 150]), 3, 5, 6) === "standingsFinal", "standings: the final-round line beats tight");
+// The perfect round (stage 9 PR 6): another player's 200 this round comes first; this player's own 200 is the announcer's.
+const withRound = (rows: Row[], scores: number[]) => rows.map((r, i) => ({ ...r, roundScore: scores[i] }));
+check(stand(withRound(rowsOf([500, 480, 100]), [200, 150, 90]), 3, 5, 6) === "standingsPerfect", "standings: another player's 200 is the perfect round, ahead of the final round");
+check(stand(withRound(rowsOf([300, 120, 100]), [120, 200, 90]), 3, 1, 6) === "standingsPerfect", "standings: a perfect round speaks from round 1");
+check(stand(withRound(rowsOf([500, 480, 100]), [150, 150, 200]), 3, 5, 6) === "standingsFinal", "standings: this player's own 200 is not the commentator's");
+check(stand(withRound(rowsOf([500, 480, 100]), [199, 150, 90]), 3, 5, 6) === "standingsFinal", "standings: 199 is not a perfect round");
+check(C.standingsMoment(withRound(rowsOf([300, 120]), [200, 90]), 2, 3, 6) === null, "standings: no perfect round line in a room of two");
 const up = [
   { slot: 1, position: 1, previousPosition: 3, total: 400 },
   { slot: 2, position: 2, previousPosition: 1, total: 300 },

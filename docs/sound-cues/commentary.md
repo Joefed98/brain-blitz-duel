@@ -3,7 +3,7 @@
 Lane D, stage 11 (29 Nov 2026). New commentator lines for between-rounds and final-screen moments: the **text** and the
 **cue points** (where each fires) are written and wired; **no line has a recording yet**, so every slot is silent
 (`url: null`) and nothing plays today. When Joe's voice recordings arrive he sets each file on its slot (the brief is
-[joe-sound-list.md](joe-sound-list.md), rows 11–35) and the lines play with no code change.
+[joe-sound-list.md](joe-sound-list.md), rows 11–38) and the lines play with no code change.
 Generated from `src/lib/sound/commentaryLines.ts` by `bun scripts/sound-lane-d/commentary-doc.ts`.
 
 How a line is chosen (`src/lib/sound/commentary.ts`):
@@ -17,10 +17,13 @@ How a line is chosen (`src/lib/sound/commentary.ts`):
   every 20 s. A line plays through `queueVoice`, so it never talks over another voice line.
 - Each chosen line announces its moment as the cue `commentary.<moment>` (`?dev=1` logs it), even while silent.
 
-11 moments, 25 lines:
+12 moments, 28 lines:
 
 | Cue | Where | Line and trigger | Length |
 |---|---|---|---|
+| `voice.cm.standingsPerfect.1` | Standings (`Standings.tsx`) | “A perfect round!” (standingsPerfect): Another player scored a perfect round (200) this round; your own 200 is the announcer's. | 1.4 s |
+| `voice.cm.standingsPerfect.2` | Standings (`Standings.tsx`) | “Flawless. Not a single slip!” (standingsPerfect): Another player scored a perfect round (200) this round; your own 200 is the announcer's. | 2.2 s |
+| `voice.cm.standingsPerfect.3` | Standings (`Standings.tsx`) | “That's as good as it gets!” (standingsPerfect): Another player scored a perfect round (200) this round; your own 200 is the announcer's. | 2.0 s |
 | `voice.cm.standingsTight.1` | Standings (`Standings.tsx`) | “Nothing between the top two!” (standingsTight): From round 2 on, the top two totals are 0–8 points apart. | 2.0 s |
 | `voice.cm.standingsTight.2` | Standings (`Standings.tsx`) | “It's neck and neck at the top.” (standingsTight): From round 2 on, the top two totals are 0–8 points apart. | 2.4 s |
 | `voice.cm.standingsTight.3` | Standings (`Standings.tsx`) | “Barely anything in it up front.” (standingsTight): From round 2 on, the top two totals are 0–8 points apart. | 2.4 s |

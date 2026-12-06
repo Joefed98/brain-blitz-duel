@@ -8,6 +8,7 @@
  * `ms` is the length to aim for, the manifest's figure until a file's own length replaces it.
  */
 export type CommentaryMoment =
+  | "standingsPerfect"
   | "standingsTight"
   | "standingsPull"
   | "standingsFinal"
@@ -31,6 +32,10 @@ const line = <M extends CommentaryMoment, N extends number>(moment: M, n: N, tex
   ({ id: `voice.cm.${moment}.${n}`, moment, text, ms }) as const;
 
 export const COMMENTARY_LINES = [
+  // Stage 9 PR 6 (6 Dec 2026): someone else's perfect round (your own 200 stays the announcer's).
+  line("standingsPerfect", 1, "A perfect round!", 1400),
+  line("standingsPerfect", 2, "Flawless. Not a single slip!", 2200),
+  line("standingsPerfect", 3, "That's as good as it gets!", 2000),
   line("standingsTight", 1, "Nothing between the top two!", 2000),
   line("standingsTight", 2, "It's neck and neck at the top.", 2400),
   line("standingsTight", 3, "Barely anything in it up front.", 2400),
@@ -68,6 +73,7 @@ export const COMMENTARY_SLOTS = Object.fromEntries(
 
 /** Where each moment fires and when (docs/sound-cues/commentary.md has the same table). */
 export const COMMENTARY_MOMENTS: Record<CommentaryMoment, { screen: "standings" | "podium" | "duel final"; when: string }> = {
+  standingsPerfect: { screen: "standings", when: "Another player scored a perfect round (200) this round; your own 200 is the announcer's." },
   standingsTight: { screen: "standings", when: "From round 2 on, the top two totals are 0–8 points apart." },
   standingsPull: { screen: "standings", when: "From round 3, before the last: the leader is 120 or more points clear of second." },
   standingsFinal: { screen: "standings", when: "After the round before the last: the top two are within 40 points." },

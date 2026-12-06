@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 912 | 960 |
+| game event | 51 | 0 | 912 | 963 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 225 | 1 | 1509 | 1735 |
+| **all** | 228 | 1 | 1509 | 1738 |
 
 ## Silent and placeholder cues
 
@@ -728,6 +728,9 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsPerfect.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsPerfect.1` |
+| `voice.cm.standingsPerfect.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPerfect.2` |
+| `voice.cm.standingsPerfect.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPerfect.3` |
 | `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsTight.1` |
 | `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.2` |
 | `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2400 | game event | `voice.cm.standingsTight.3` |

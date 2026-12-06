@@ -14,7 +14,8 @@ import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
 import { haptic } from "@/lib/haptics";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
-import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
+import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
+import { captionFor } from "@/lib/sound/commentaryCaption";
 import { fx } from "@/lib/fx";
 import {
   COUNT_UP_SLIDE_MS,
@@ -41,6 +42,7 @@ import { PlayerBadge } from "./PlayerBadge";
 import { PodiumAwards } from "./PodiumAwards";
 import { PodiumCards, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
 import { NameplateStrip, nameplateOpens } from "@/design/identity";
+import { CommentaryCaption } from "./CommentaryCaption";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { PodiumBlock } from "@/design/art";
@@ -222,7 +224,9 @@ export function Podium({
     else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueVoice("voice.photoFinish");
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueVoice("voice.cleanSweep");
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
-    else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400);
+    else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>
+      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => rankThrough(results, rows.map((r) => r.slot), slot, 2) }),
+    );
     // Haptics (lib/haptics.ts): the winner's phone celebrates.
     if (won) haptic("celebrate");
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -382,7 +386,7 @@ export function Podium({
       ) : (
         // The room footer: the chat button, Share (secondary) and Play again (gold, the host's). Leave is
         // in the header's "⋯" menu.
-        <RoomFooter className="mt-auto">
+        <RoomFooter className="mt-auto" above={<CommentaryCaption looks={looks} />}>
           <div data-podium-actions className="flex min-w-0 flex-1 items-center gap-2">
             {isHost ? (
               <Button

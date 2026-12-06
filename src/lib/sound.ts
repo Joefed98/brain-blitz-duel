@@ -29,6 +29,7 @@ import {
   changeChannelVolume,
   readSoundSettings,
   writeAnnouncer,
+  writeCommentator,
   roundMusicRamp,
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
@@ -182,6 +183,18 @@ export function isAnnouncerOn(): boolean {
 export function setAnnouncerOn(next: boolean): void {
   if (typeof window === "undefined") return;
   writeAnnouncer(next);
+  announce();
+}
+/**
+ * The commentator's switch (Settings → Sound, beside the Announcer; on by default): off whenever the Announcer voice is
+ * off, as every voice line is.
+ */
+export function isCommentatorOn(): boolean {
+  return readSoundSettings().commentator && isAnnouncerOn();
+}
+export function setCommentatorOn(next: boolean): void {
+  if (typeof window === "undefined") return;
+  writeCommentator(next);
   announce();
 }
 export function isMusicMuted(): boolean {
