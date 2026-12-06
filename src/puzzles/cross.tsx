@@ -2,7 +2,6 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
-import { crossAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
@@ -236,7 +235,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene} ambient={crossAmbient}>
+    <ArcadeArenaSlot width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"

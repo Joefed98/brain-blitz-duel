@@ -3,7 +3,6 @@ import { heldHorizontal } from "@/lib/desktop";
 import { useFissionThumb } from "@/lib/arcade/fissionThumb";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { burstAmbient, burstFill } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useRef, useMemo } from "react";
 
@@ -31,7 +30,7 @@ import {
 } from "@/lib/arcade/burst";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { BURST_TIME_MS, type BurstPuzzleData } from "@/lib/duel/types";
-import { burstArtGameFor } from "@/lib/arcade/burst.renderer";
+import { burstArtGameFor, burstScene } from "@/lib/arcade/burst.renderer";
 import { burstSounds } from "@/lib/fx/gameSounds";
 import { expansionSounds } from "@/lib/fx/expansionSounds";
 
@@ -112,8 +111,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col gap-2">
     <ArcadeCanvasStage
       diagKey="burst"
-      scene={burstFill}
-      ambient={burstAmbient}
+      scene={burstScene(burstWorldHFor(data?.burstRev))}
       label={gameDisplayName("burst")}
       background="#000000"
       fitWorld
