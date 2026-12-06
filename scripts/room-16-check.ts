@@ -537,6 +537,8 @@ if (BROWSER) {
                 panelBottom: panel?.bottom ?? null,
                 bodyBottom: body?.bottom ?? null,
                 tilesTop: tiles?.top ?? null,
+                // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the tap opens the breakdown sheet.
+                sheet: !!document.querySelector("[data-breakdown-sheet] [data-reveal-breakdown]"),
                 markers: markers.length,
                 you: !!document.querySelector("[data-chart-you]"),
                 hidden: document.querySelector("[data-chart-hidden]")?.getAttribute("data-chart-hidden") ?? null,
@@ -561,7 +563,9 @@ if (BROWSER) {
             check(r.lanes === 16 && r.myLane && r.markers === 0, `${where}: ${r.lanes} race lanes (mine ${r.myLane}, ${r.markers} snake markers), want all 16 and mine`);
             check(!r.laneDigits, `${where}: the lanes show a number`);
             check(!r.digits.length, `${where}: the chart shows a number (${r.digits.slice(0, 3).join(" | ")})`);
-            check(r.panelBottom !== null && r.tilesTop !== null && r.panelBottom <= r.tilesTop + 0.5, `${where}: the chart panel (bottom ${r.panelBottom}) overlaps the parts card (top ${r.tilesTop})`);
+            // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the parts card is the sheet's "Your run" now, drawn
+            // over the reveal, so nothing sits under the chart to overlap it.
+            check(r.panelBottom !== null && r.tilesTop === null && r.sheet, `${where}: the breakdown doesn't open its sheet over a whole chart panel (bottom ${r.panelBottom}, a card under it at ${r.tilesTop}, sheet ${r.sheet})`);
             check(r.lanesBottom !== null && r.panelBottom !== null && r.lanesBottom <= r.panelBottom + 0.5, `${where}: the lanes (bottom ${r.lanesBottom}) run out of their panel (bottom ${r.panelBottom})`);
             check(r.markersInPanel, `${where}: a chart marker outside its panel`);
             await common(page, where, 0); // Changed with Joe's approval, 4 Dec 2026: the lanes draw names, not badges.

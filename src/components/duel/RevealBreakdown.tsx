@@ -33,8 +33,22 @@ export function RevealBreakdown({
   /** Whether the bars may fill now (false while the reveal's score is still charging). */
   play?: boolean;
 }) {
+  return <RevealBreakdownRows rows={breakdownRows(lines, score)} extra={extra} hidden={hidden} play={playProp} />;
+}
+
+/** The breakdown's list for rows already read (the breakdown sheet's, answer reveal PR 4, and RevealBreakdown's). */
+export function RevealBreakdownRows({
+  rows,
+  extra = [],
+  hidden = false,
+  play: playProp,
+}: {
+  rows: readonly BreakdownRow[];
+  extra?: readonly { label: string; value: string }[];
+  hidden?: boolean;
+  play?: boolean | undefined;
+}) {
   const play = useContext(BreakdownPlay) && playProp !== false;
-  const rows = breakdownRows(lines, score);
   const list = useRef<HTMLUListElement>(null);
   const filled = useRef(false);
   useEffect(() => {

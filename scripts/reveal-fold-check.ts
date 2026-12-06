@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { revealSummary } from "../src/components/duel/ArcadeReveal";
 import { stdLines, type StdPart } from "../src/lib/arcade/arcadeStandard";
-import { breakdownRows, plainText, realFullClear, rowText, statRepeatsPart } from "../src/lib/duel/revealBreakdown";
+import { breakdownRows, foldedLine, plainText, puzzlePartRows, realFullClear, rowText, statRepeatsPart } from "../src/lib/duel/revealBreakdown";
 import { engineScoreLines } from "../src/lib/duel/engineBreakdown";
 import { nearMiss } from "../src/lib/duel/nearMiss";
 
@@ -61,8 +61,10 @@ check(/data-reveal-summary=\{open \? "open" : "closed"\}/.test(src) && /aria-exp
 // 3 Nov 2026 (Joe's audit): a room folds the breakdown behind "See breakdown"; practice shows it open and no chart.
 const list = readFileSync("src/components/duel/RevealBreakdown.tsx", "utf8");
 check(/data-reveal-breakdown="" hidden=\{hidden\}/.test(list), "the breakdown list takes its hidden state from the reveal");
-check(/<RevealBreakdown lines=\{breakdownLines\} score=\{myScore\} hidden=\{!practice && !open\} \/>/.test(src), "rooms: the full list is in the markup, hidden until opened; practice: open");
-check(/data-reveal-tiles=""\s*hidden=\{!practice && !open\}/.test(src), "rooms: the parts card is in the markup, hidden until opened; practice: open");
+// Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): "See breakdown" opens the breakdown sheet, in rooms and
+// practice alike; the inline list and the stats card under the stage are gone (the stats are the sheet's "Your run").
+check(/<BreakdownSheet open=\{open\} onClose=\{\(\) => setOpen\(false\)\} score=\{myScore!\} rows=\{sheetRows\}/.test(src) && !/<RevealBreakdown /.test(src), "rooms and practice: See breakdown opens the breakdown sheet; no inline list");
+check(/run=\{tiles\.map\(/.test(src) && !/data-reveal-tiles=""/.test(src), "the stored stats are the sheet's Your run, not a card under the stage");
 check(/See breakdown/.test(src), "rooms: the fold is a clear \"See breakdown\" button, not a tiny ▾");
 check(/\{!practice \? \(\s*<div data-chart-panel/.test(src), "practice: no snake chart (it would hold one dot)");
 
@@ -140,6 +142,32 @@ const sum = (ls: string[] | null, score: number) => {
   const clay = engineScoreLines("clayshoot", { orangeHits: 1, goldHits: 0, birdHits: 0, emptyShots: 86, emptyShotCost: 2, total: 25, depth: { base: 2, doubles: 0, streak: 0, doublesHit: 0, doublesTotal: 7, streakBest: 1 } }, ["1 / 25 clays → 2"], 2, 9);
   const k = sum(clay, 2);
   check(clay !== null && k.total === 2 && k.rows.some((r) => r.name === "Empty shots" && (r.points ?? 0) < 0), `Pull!: the empty-shot cost as a row, adding up to 2 (${k.rows.map(rowText).join(" | ")})`);
+}
+
+/* The breakdown sheet (answer reveal PR 4, 5 Dec 2026): the folded line in plain words from the sheet's own rows, and
+   the puzzle's stored parts as rows that add up to the stored score. */
+{
+  const gem = ["Gems: 112 gems cleared → 100 of 108", "Treasure: 4 of 6 found → 24 of 36", "Goals: 6 of 6 met → 36 of 36", "Ice: 10 of 10 broken → 10 of 10", "Big lines: 3 big lines → 6 of 10", "Total → 176 of 200"];
+  check(foldedLine(breakdownRows(gem, 176)) === "Gems 100 + treasure 24 + goals 36 + ice 10 + big lines 6", `the folded line names every part ("${foldedLine(breakdownRows(gem, 176))}")`);
+  const meteor = ["Stars: 34 stars (6 in Overcharge) → 156 of 140", "Combos: 9 combos → 38 of 40", "Warps: 4 of 4 → 20 of 20", "Total → 200 of 200"];
+  const capped = foldedLine(breakdownRows(meteor, 200));
+  check(/^Stars \d+ \+ Overcharge \d+ \+ combos 38 \+ warps 20, capped at 200$/.test(capped), `Overcharge as its own term and the cap written out ("${capped}")`);
+  const pen = foldedLine(breakdownRows(["Holes: 5 of 5 → 120 of 140", "Pars: 3 of 5 → 18 of 30", "Penalty: 2 out of bounds → −10", "Total → 128 of 200"], 128));
+  check(pen === "Holes 120 + pars 18 − 10 for 2 out of bounds", `a penalty is subtracted with what it was for ("${pen}")`);
+  const core = foldedLine(breakdownRows(["Core: 27 stars → 110 of 140", "Bonus: 3 → 30 of 60", "Total → 140 of 200"].map((l) => l.replace(/^Core/, "Stars")), 140));
+  for (const line of [foldedLine(breakdownRows(gem, 176)), capped, pen, core]) check(!/\bcore\b|\bof \d|bonuses|→/i.test(line), `no "Core", "of N", "bonuses" or arrow ("${line}")`);
+  const rows = puzzlePartRows({ kind: "finish", base: 150, efficiency: 4, measure: "par", speed: 22 }, 176, 150);
+  check(rows.map((r) => `${r.kind}:${r.name}:${r.points}:${r.max}`).join("|") === "part:Finish:150:150|part:Par:4:null|part:Speed:22:null|total:Total:176:200", "a puzzle's stored parts: Finish of 150, then its measure and speed, the total of 200");
+  check(rows.filter((r) => r.kind !== "total").reduce((a, r) => a + (r.points ?? 0), 0) === 176, "the puzzle's rows add up to the stored score");
+  const odd = puzzlePartRows({ kind: "finish", base: 150, efficiency: 30, speed: 30 }, 200, 150);
+  check(odd.some((r) => r.kind === "cap" && r.points === -10) && odd.at(-1)!.points === 200, "past 200 the cap is written out");
+  check(puzzlePartRows({ kind: "partial", base: 62 }, 62, 150)[0]!.name === "Progress", "an unfinished round reads Progress");
+  const answer = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
+  check(/data-reveal-parts-tap=""/.test(answer) && /onClick=\{\(\) => setPartsOpen\(true\)\}/.test(answer) && /aria-haspopup="dialog"/.test(answer), "the puzzle band's score line opens the sheet");
+  const css = readFileSync("src/polish-layout/reveal-screen.css", "utf8");
+  check(/\.reveal-parts-tap \{[^}]*margin-block: -13px;[^}]*padding-block: 13px;/.test(css), "its 44 px target is padding its own margin takes back (no board moves)");
+  const sheet = readFileSync("src/components/results/BreakdownSheet.tsx", "utf8");
+  check(/<Sheet\b/.test(sheet) && /How you scored/.test(sheet) && /Your run/.test(sheet) && /aria-label="Close breakdown"/.test(sheet), "the sheet is the shared Sheet: How you scored, the rows, Your run, a named close");
 }
 
 if (failures) {

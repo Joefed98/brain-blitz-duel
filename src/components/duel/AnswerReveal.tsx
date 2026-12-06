@@ -9,7 +9,10 @@ import { partialProgressNote } from "@/lib/duel/partialCredit";
 import { bestOf } from "@/lib/practice/progress";
 import { levelOf } from "@/lib/practice/progressRules";
 import { practiceProgressNow } from "@/lib/practice/useProgress";
-import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
+import { BreakdownSheet } from "@/components/results/BreakdownSheet";
+import { usesStandard } from "@/lib/duel/standard/stamps";
+import { STANDARD_FINISH } from "@/lib/duel/standard/shape";
+import { breakdownRows, puzzlePartRows } from "@/lib/duel/revealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
@@ -606,7 +609,7 @@ function verdictLine(correct: boolean, score: number | null, msRemaining: number
   return achieved ? achievedText(achieved) : "Round played";
 }
 
-/** An engine game's stored breakdown on the puzzle reveal: open in practice, behind "See breakdown" in a room. */
+/** An engine game's stored breakdown on the puzzle reveal: "See breakdown" opens the breakdown sheet (PR 4, 5 Dec 2026). */
 /** Stats the engine rows already state (engineBreakdown.ts): left out under them. */
 const ENGINE_ROW_TILES: ReadonlySet<string> = new Set(["Wrong colour", "Hedgehogs", "Empty taps", "Birds hit", "Correct", "Best streak", "Bonus", "Wrong"]);
 
@@ -625,23 +628,33 @@ function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen
     : scored
     ? shown.tiles.filter((t) => !ENGINE_ROW_TILES.has(t.label) && !statRepeatsPart(t.label, shown.lines)).slice(0, 4)
     : [...shown.tiles.filter((t) => !statRepeatsPart(t.label, shown.lines)).slice(0, 4), ...costRows.filter((t) => t.value !== "0")];
+  void practice;
   return (
     <div data-engine-breakdown="" className="flex shrink-0 flex-col items-center gap-1">
-      {practice ? null : (
-        <Button
-          variant="secondary"
-          size={44}
-          data-reveal-summary={open ? "open" : "closed"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="reveal-see-breakdown"
-        >
-          <span className="reveal-see-breakdown-label">{open ? "Hide breakdown" : "See breakdown"}</span>
-        </Button>
-      )}
-      <RevealBreakdown lines={shown.lines} score={score} extra={tiles} hidden={!practice && !open} />
+      <Button
+        variant="secondary"
+        size={44}
+        data-reveal-summary={open ? "open" : "closed"}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(() => true)}
+        className="reveal-see-breakdown"
+      >
+        <span className="reveal-see-breakdown-label">See breakdown</span>
+      </Button>
+      <BreakdownSheet open={open} onClose={() => setOpen(() => false)} score={score} rows={breakdownRows(shown.lines, score)} run={tiles} />
     </div>
   );
+}
+
+/** "Your run" on a puzzle's breakdown sheet: the round's time on its clock, or how far an unfinished round got. */
+function puzzleRunFacts(kind: "finish" | "partial", msRemaining: number | undefined, limitMs: number, progress: string | null): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  if (kind === "finish" && msRemaining !== undefined && limitMs > 0) {
+    out.push({ label: "Time", value: `${Math.max(0, Math.round((limitMs - msRemaining) / 1000))} s of ${Math.round(limitMs / 1000)}` });
+  }
+  if (progress) out.push({ label: "Progress", value: progress });
+  return out;
 }
 
 /** Who else is in (a room's reveal): everyone's badge, "n of N finished" and when the results arrive. */
@@ -874,6 +887,8 @@ function LiveAnswerReveal({
   // The step-up card: practice, a star earned on this run, and a level above this one (never rooms, rated or the Daily).
   const stepUp = practice && onPlayLevel && starLine ? levelAbove(puzzle.type, puzzleLevel(puzzle)) : null;
   const [engineOpen, setEngineOpen] = useState(false);
+  // The breakdown sheet for a puzzle's stored parts (answer reveal PR 4): the band's score line opens it.
+  const [partsOpen, setPartsOpen] = useState(false);
   // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
@@ -1058,11 +1073,35 @@ function LiveAnswerReveal({
     <>
       {/* One score line on every puzzle reveal (3 Nov 2026): the stored parts, "150 + 20 par + 30 speed". */}
       {scoreLineShown ? (
-        <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
-          {scorePartsText(storedScoreParts(myExtra)!)}
-          {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
-          {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
-        </FitText>
+        /* The score line is the breakdown sheet's tap (answer reveal PR 4, 5 Dec 2026): its 44 px target comes from
+           padding the line's own margin takes back, so the band, and every board under it, keeps its size. */
+        <button
+          type="button"
+          data-reveal-parts-tap=""
+          aria-haspopup="dialog"
+          aria-expanded={partsOpen}
+          aria-label={`See breakdown: ${scorePartsText(storedScoreParts(myExtra)!)}`}
+          onClick={() => setPartsOpen(true)}
+          className="reveal-parts-tap"
+        >
+          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+            {scorePartsText(storedScoreParts(myExtra)!)}
+            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
+            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
+          </FitText>
+          <span aria-hidden="true" className="reveal-parts-chevron">
+            <Icon name="chevron-right" size={18} />
+          </span>
+        </button>
+      ) : null}
+      {scoreLineShown ? (
+        <BreakdownSheet
+          open={partsOpen}
+          onClose={() => setPartsOpen(false)}
+          score={myScore!}
+          rows={puzzlePartRows(storedScoreParts(myExtra)!, myScore!, usesStandard(puzzle) ? STANDARD_FINISH : null)}
+          run={puzzleRunFacts(storedScoreParts(myExtra)!.kind, myMsRemaining, puzzleTimeLimitMs(puzzle), storedScoreParts(myExtra)!.kind === "partial" ? partialProgressNote(puzzle, myExtra) : null)}
+        />
       ) : null}
       {practice && myScore !== null ? (
         <FitText as="p" min={10} data-reveal-best="" className="reveal-meta">
@@ -1241,7 +1280,7 @@ function LiveAnswerReveal({
           {/* An engine game's own summary line only while its breakdown is folded away (a room's "See breakdown"). */}
           {answersReady && solutionLock ? (
             <SolutionLocked text={solutionLock} />
-          ) : answersReady && (ENGINE_OWN_REVEAL_TYPES.has(puzzle.type) || !(PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) && !SPEED_VISUAL_REVEAL_TYPES.has(puzzle.type) && myScore !== null && (practice || engineOpen))) ? (
+          ) : answersReady ? (
             <RevealGameViewsProvider value={gameViews.host}>
             <Reveal
               onWin={() => gameFx("win", revealCard.current)}

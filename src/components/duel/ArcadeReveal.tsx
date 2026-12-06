@@ -34,13 +34,14 @@ import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
-import { BreakdownPlay, RevealBreakdown } from "./RevealBreakdown";
+import { BreakdownPlay } from "./RevealBreakdown";
+import { BreakdownSheet } from "@/components/results/BreakdownSheet";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
 import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
@@ -377,9 +378,13 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // stat rows would only repeat them, so they're left out (stored costs still show).
   const statTiles = shown && !hasRunSummary(puzzle.type) ? shown.tiles.filter((t) => !statRepeatsPart(t.label, shown.lines, partLabels, t.value) && !retiredStat(puzzle, t.label) && !(hitsLine && t.label === "Hits")).slice(0, 4) : [];
   const tiles = ownPicture ? [] : shown ? [...statTiles, ...costRows] : [];
-  const folds = !practice && !!summary && summary.rest.length + tiles.length > 0;
   const [open, setOpen] = useState(false);
   const breakdownLines = shown ? (hitsLine ? [...shown.lines, hitsLine] : shown.lines) : [];
+  // The breakdown sheet (answer reveal PR 4, 5 Dec 2026): the folded line in plain words from the sheet's own rows, and
+  // "See breakdown" opening the sheet in rooms and practice alike (the inline list that squeezed the stage is gone).
+  const sheetRows = summary ? breakdownRows(breakdownLines, myScore) : [];
+  const folded = summary ? foldedLine(sheetRows) : "";
+  const folds = !!summary && myScore !== null && sheetRows.length + tiles.length > 1;
   // The one reveal template (G1; src/components/duel/RevealScreen.tsx): the score card, the run's picture on the stage
   // (a room adds the chart as its "Room" view), the breakdown and tiles behind "See breakdown". The column scrolls, so
   // a tall picture is never cut off; PhoneShell's `reveal` paints the game's colours.
@@ -572,43 +577,28 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         score={scoreCard}
         breakdown={
         <>
-          {/* The room's one-line summary and its "See breakdown" tap, under the stage (the R1 mockup). */}
-          {summary && !practice ? (
+          {/* The one-line summary and its "See breakdown" tap, under the stage (the R1 mockup); the tap opens the sheet. */}
+          {summary ? (
             folds ? (
               <Button
                 variant="secondary"
                 size={44}
                 data-reveal-summary={open ? "open" : "closed"}
+                aria-haspopup="dialog"
                 aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => setOpen(true)}
                 className="reveal-see-breakdown reveal-see-breakdown-summary min-h-11 w-full animate-fade-in"
               >
-                <FitLine text={summaryText(summary.summary)} className="w-full text-foreground" />
-                <span className="reveal-see-breakdown-label">{open ? "Hide breakdown" : "See breakdown"}</span>
+                <FitLine text={folded} className="w-full text-foreground" />
+                <span className="reveal-see-breakdown-label">See breakdown</span>
               </Button>
             ) : (
-              <FitLine text={summaryText(summary.summary)} className="text-foreground animate-fade-in" />
+              <FitLine text={folded} className="text-foreground animate-fade-in" />
             )
           ) : null}
-          {/* The full breakdown: open in practice, one tap away in a room (always in the markup). */}
-          {summary ? <RevealBreakdown lines={breakdownLines} score={myScore} hidden={!practice && !open} /> : null}
+          {folds ? <BreakdownSheet open={open} onClose={() => setOpen(false)} score={myScore!} rows={sheetRows} run={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
           {/* The run's lines exactly as stored, when the rows above were rewritten as part rows (arcadeBandStd.ts). */}
           {summary && myReveal !== storedReveal && storedReveal ? <span hidden data-stored-lines={storedReveal.lines.join("\n")} /> : null}
-          {tiles.length > 0 ? (
-            // One full-width row per stored tile (label left, value right), with the breakdown.
-            <div
-              data-reveal-tiles=""
-              hidden={!practice && !open}
-              className="reveal-breakdown flex w-full shrink-0 flex-col animate-fade-in"
-            >
-              {tiles.map((tile) => (
-                <div key={tile.label} className="reveal-breakdown-row">
-                  <span className="reveal-breakdown-name">{tileLabel(tile.label)}</span>
-                  <span className="reveal-breakdown-points">{tile.value}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
         </>
         }
       />
