@@ -1449,6 +1449,18 @@ export type Database = {
         }
         Relationships: []
       }
+      brain_family_games: {
+        Row: { game_id: string; family: string; updated_at: string }
+        Insert: { game_id: string; family: string; updated_at?: string }
+        Update: { game_id?: string; family?: string; updated_at?: string }
+        Relationships: []
+      }
+      brain_profile_medians: {
+        Row: { family: string; median: number | null; players: number; refreshed_at: string }
+        Insert: { family: string; median?: number | null; players: number; refreshed_at: string }
+        Update: { family?: string; median?: number | null; players?: number; refreshed_at?: string }
+        Relationships: []
+      }
       game_retirement: {
         Row: { id: boolean; retired: string[]; star_total: number; updated_at: string }
         Insert: { id?: boolean; retired: string[]; star_total: number; updated_at?: string }
@@ -2977,6 +2989,7 @@ export type Database = {
       practice_gems_for: { Args: { p_stars: number }; Returns: string[] }
       retired_game_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       game_retirement_sync: { Args: { p_retired: string[]; p_star_total: number }; Returns: boolean }
+      brain_profile_refresh: { Args: { p_families?: Json | null }; Returns: Json }
       economy_public_cards: {
         Args: { p_user_ids: string[] }
         Returns: {

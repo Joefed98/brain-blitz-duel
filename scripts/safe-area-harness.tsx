@@ -534,6 +534,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   dailyPlayedTodayFn: async () => (window as unknown as { __harnessDailyCounts?: unknown }).__harnessDailyCounts ?? null,
   // Stage 10 PR 10.1 (3 Dec 2026, a harness addition): Home's Featured card, played today or not (window.__harnessFeaturedToday); null when unset.
   featuredTodayFn: async () => (window as unknown as { __harnessFeaturedToday?: unknown }).__harnessFeaturedToday ?? null,
+  // Stage 10 PR 10.6 (5 Dec 2026, a harness addition): You's brain profile medians (window.__harnessBrainMedians, a BrainMedians); null when unset.
+  brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,

@@ -61,6 +61,8 @@ export const IP_TV_VIEW_LIMIT: RateLimit = { bucket: "ip-tv-view", max: 1200, wi
 export const PLUS_LIMIT: RateLimit = { bucket: "plus", max: 20, windowSeconds: 600, failClosed: true };
 /** Practice progress reads and the one-time note (wave 2 C1a), per player. */
 export const PRACTICE_PROGRESS_LIMIT: RateLimit = { bucket: "practice-progress", max: 240, windowSeconds: 600 };
+/** Reading the brain profile's medians (stage 10 PR 10.6), per player. */
+export const BRAIN_PROFILE_LIMIT: RateLimit = { bucket: "brain-profile", max: 120, windowSeconds: 600 };
 /** Reading ratings, placement and the tier ladder (wave 3, W3a), per player. */
 export const RATINGS_READ_LIMIT: RateLimit = { bucket: "ratings-read", max: 600, windowSeconds: 600 };
 
