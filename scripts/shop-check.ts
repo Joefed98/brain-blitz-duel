@@ -474,9 +474,12 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(!again.ok && again.reason === "owned" && balance(JOE) === JOE_START - first.price, "an owned item can't be bought again"); // Changed with Joe's approval, 23 Nov 2026
     const after = await call(fns.getShopFn, {}, tok.joe);
     check(after.today[0].id === first.id && after.today[0].owned === true, "bought today: the item stays in its slot, marked Owned");
-    const notToday = SHOP.find((s) => !after.today.some((c: { id: string }) => c.id === s.id) && !(bundleForDay(today)?.items ?? []).includes(s.id))!;
-    const nt = await call(fns.buyItemFn, { itemId: notToday.id, requestId: req() }, tok.joe);
-    check(!nt.ok && nt.reason === "not_today" && !owns(JOE, notToday.id), "an item not on sale today is refused");
+    // Changed with Joe's approval, 6 Dec 2026 (stage 10 PR 10.8, question 21: every shelf item is buyable any day; the coins granted first, on the second tester, whose purchases nothing else counts).
+    const notToday = SHOP.find((s) => !after.today.some((c: { id: string }) => c.id === s.id) && !(bundleForDay(today)?.items ?? []).includes(s.id) && !/^(game-skin|world-theme)\.full-house\./.test(s.id))!;
+    q(`SELECT economy.grant_coins('Mia_Shop', ${notToday.shop_price_coins}, 'shop-check: any day')`);
+    const ntBefore = balance(MIA);
+    const nt = await call(fns.buyItemFn, { itemId: notToday.id, requestId: req() }, tok.mia);
+    check(nt.ok && nt.status === "purchased" && owns(MIA, notToday.id) && balance(MIA) === ntBefore - notToday.shop_price_coins!, `an item not in today's four or the week's bundle is bought any day (${notToday.id})`); // Changed with Joe's approval, 6 Dec 2026 (stage 10 PR 10.8, question 21)
     const pass = await call(fns.buyItemFn, { itemId: "card-art.neon-skyline", requestId: req() }, tok.joe);
     check(!pass.ok && !owns(JOE, "card-art.neon-skyline"), "a pass item can't be bought");
     const bad = await call(fns.buyItemFn, { itemId: first.id, requestId: "x" }, tok.joe);
@@ -494,6 +497,37 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check((await events("item_bought", JOE)) === 1, "item_bought recorded once for Joe");
     const props = JSON.parse(q(`SELECT props FROM analytics.events WHERE event = 'item_bought' AND player_id = '${JOE}'`)) as Record<string, unknown>;
     check(props["item"] === first.id && props["coins"] === first.price && props["rarity"] === first.rarity, "item_bought carries coins, item and rarity");
+  });
+
+  /* ------------------------------------------------------------- the shelves */
+  // Added with Joe's approval, 6 Dec 2026 (stage 10 PR 10.8, question 21: every shelf item is buyable any day).
+  await section("shelves", async () => {
+    const { forRetiredGame } = await import("../src/lib/economy/retiredLooks");
+    type Card = { id: string };
+    const ids = (v: { shelves?: { items: Card[] }[] }) => (v.shelves ?? []).flatMap((s) => s.items.map((i) => i.id));
+    const all = await shop.shopItems(admin);
+    const live = all.filter((i) => !forRetiredGame(i));
+    const view = await call(fns.getShopFn, {}, tok.mia);
+    const shelved = ids(view);
+    check(shelved.length === live.length && new Set(shelved).size === shelved.length && live.every((i) => shelved.includes(i.id)), `the shelves hold every item on sale, each once (${shelved.length} of ${live.length})`);
+    check((view.legendary as Card[]).map((i) => i.id).sort().join() === live.filter((i) => i.rarity === "legendary").map((i) => i.id).sort().join(), "the Legendary shelf is every Legendary on sale");
+    check((view.sets as { id: string; items: Card[] }[]).every((s) => s.id !== bundleForDay(today)?.id && s.items.every((i) => shelved.includes(i.id))), "the themed sets: every item on sale, never this week's");
+    const retired = all.find((i) => forRetiredGame(i));
+    check(!!retired && !shelved.includes(retired.id), `a retired game's item is on no shelf (${retired?.id})`);
+    if (retired) {
+      const r = await call(fns.buyItemFn, { itemId: retired.id, requestId: req() }, tok.joe);
+      check(!r.ok && r.reason === "not_for_sale" && !owns(JOE, retired.id), "a retired game's item can't be bought");
+    }
+    const pick = live.find((i) => !owns(JOE, i.id) && !(view.today as Card[]).some((c) => c.id === i.id) && !(bundleForDay(today)?.items ?? []).includes(i.id))!;
+    q(`UPDATE public.catalogue_items SET withdrawn_at = now() WHERE id = '${pick.id}'`);
+    economy.forgetCatalogueCache();
+    const gone = ids(await call(fns.getShopFn, {}, tok.mia));
+    const w = await call(fns.buyItemFn, { itemId: pick.id, requestId: req() }, tok.joe);
+    check(!gone.includes(pick.id) && !w.ok && w.reason === "not_for_sale" && !owns(JOE, pick.id), `a withdrawn item: off the shelves and can't be bought (${pick.id})`);
+    q(`UPDATE public.catalogue_items SET withdrawn_at = NULL WHERE id = '${pick.id}'`);
+    economy.forgetCatalogueCache();
+    const pass = await call(fns.buyItemFn, { itemId: "card-art.neon-skyline", requestId: req() }, tok.joe);
+    check(!pass.ok && pass.reason === "not_for_sale" && !owns(JOE, "card-art.neon-skyline"), "a pass item is not for sale");
   });
 
   /* ------------------------------------------------------------- the bundle */
