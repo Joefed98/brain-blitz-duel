@@ -110,7 +110,8 @@ export function ProfileCard({
           PLUS
         </span>
       ) : null}
-      <Button variant="secondary" size={48} block onClick={customise} data-customise-open>
+      {/* Quiet, centred under the card (stage 10 PR 10.5): the page's gold is left for nothing. */}
+      <Button variant="quiet" size={44} className="pf-customise" onClick={customise} data-customise-open>
         <Icon name="edit" size={20} /> Customise card
       </Button>
       {offer ? <SaveProgressOffer onClose={() => setOffer(false)} /> : null}

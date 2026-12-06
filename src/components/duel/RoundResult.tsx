@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { VerdictLabel } from "./VerdictLabel";
 import { MetaChips } from "@/components/app/MetaChips";
 import { Panel } from "@/design/components";
@@ -136,7 +137,7 @@ export function RoundResult({
             <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>
             {best && <span className="rs-meta">{best}</span>}
           </div>
-          <MetaChips data-round-title facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
+          <MetaChips data-round-title lead={<GameMotif type={gameType ?? undefined} size={16} data-round-motif="" />} facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
         </header>
 
         {highlight}

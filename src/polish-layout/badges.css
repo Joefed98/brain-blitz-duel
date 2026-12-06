@@ -55,13 +55,10 @@
 }
 .bd-name {
   max-width: 100%;
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-medium);
   line-height: var(--jz-line-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .bd-how {
   color: var(--jz-text-3);
@@ -173,13 +170,10 @@
   line-height: var(--jz-line-caption);
 }
 .bd-moment-name {
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-medium);
   line-height: var(--jz-line-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .bd-progress {
   color: var(--jz-cyan);

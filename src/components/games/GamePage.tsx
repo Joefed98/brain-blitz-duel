@@ -1,25 +1,36 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { FitText } from "@/components/app/FitText";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
-import { GameIcon } from "@/components/app/GameIcon";
+import { GameMotif } from "@/design/components/GameMotif";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { LevelIntro } from "@/components/levels/LevelIntro";
-import { Button, Icon, LevelCrown, LevelMark } from "@/design/components";
+import { Button, Icon, LevelCrown, LevelMark, Stars } from "@/design/components";
 import type { ServerChallenges } from "@/lib/challenges/challengesClient";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import type { PuzzleType } from "@/lib/duel/types";
 import { levelsOf, resolveLevel } from "@/lib/levels/gameLevels";
 import { levelAbout } from "@/lib/levels/levelAbout";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, type Level } from "@/lib/levels/levels";
-import { LeverPicture, leverWords } from "@/lib/levels/leverPicture";
+import { leverWords } from "@/lib/levels/leverPicture";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { STAR_SCORE } from "@/lib/practice/progressRules";
-import { bestOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
+import { motifColour } from "@/lib/gameFrame/motif";
+import { bestOf, levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
 
 import { ChallengeRows, useChallengeJoules, useChallengeStates } from "./ChallengeRows";
 import { gameGuide, gameSeconds, gameTag } from "./gameMeta";
+import { PosterArt } from "./PosterArt";
 
 /**
- * A game's page (P2, 22 Nov 2026; Joe, 20 Nov: the level picker's L1 and L2 combined, mockups
+ * Stage 10 PR 10.9 (5 Dec 2026; docs/stage10-tab-pages/README.md item 3 and the gallery's game page): the page is a
+ * poster. The game's stage 12 art large at the top, edge to edge (PosterArt: its poster render, the tile's art drawn
+ * bigger by the same rig), Back and "?" over it, the motif, family and seconds, and the name over the fade; then, on a
+ * light wash of the game's family colour (its motif colour) under the art: the goal, Best and Stars, the four levels as
+ * pips (each with its star, or Expert's crown), the level's line in words (no picture: the poster carries the art;
+ * Joe, 6 Dec 2026), "How to play" and "Challenges n / m"; and one gold Play pinned at the bottom of the screen. The art is the page's shared element
+ * (`data-game-icon`), so the tile flies into the poster. The UK top 3 is left out until per-game boards.
+ *
+ * Before the poster: a game's page (P2, 22 Nov 2026; Joe, 20 Nov: the level picker's L1 and L2 combined, mockups
  * docs/polish-plan-final/direction/pages/gamepage-mixed-phone.webp and levels-e-desktop.webp), opened from a catalogue
  * tile, the hero, Home's Jump back in or the Challenges page (gamePageHref). At most 40 words:
  *
@@ -79,103 +90,116 @@ export function GamePage({
   const headingId = `game-page-${type}`;
   const words = leverWords(type, level);
   const line = levelAbout(type, level) ? "about" : speedLevelLine(type, level) ? "line" : null;
+  const stars = levelStarsOf(progress, type);
+  const starred = (["easy", "classic", "hard"] as const).filter((k) => stars[k]).map((k) => (k === "classic" ? "Normal" : k === "easy" ? "Easy" : "Hard"));
   return (
-    <article aria-labelledby={headingId} data-game-page={type} data-cat={tag.id} className="gm-page">
-      <header className="gm-page-top">
-        <button type="button" onClick={onBack} aria-label="Back to Games" data-game-page-back className="gm-page-back press">
+    <article
+      aria-labelledby={headingId}
+      data-game-page={type}
+      data-cat={tag.id}
+      className="gm-page gm-poster-page"
+      style={{ "--gm-wash": motifColour(type) } as CSSProperties}
+    >
+      {/* Back and "?" over the art, outside it: app chrome, so they keep the pressed sink (the art is data-skin-off). */}
+      <div className="gm-poster-bar" data-game-page-poster-bar="">
+        <button type="button" onClick={onBack} aria-label="Back to Games" data-game-page-back className="gm-page-back gm-poster-button press">
           <Icon name="back" size={24} />
         </button>
-        <span aria-hidden="true" className="gm-page-icon">
-          <GameIcon type={type} size={64} />
-        </span>
-        <span className="gm-page-titles">
-          <h1 id={headingId} className="gm-page-name" data-wrap-ok="">
-            {name}
-          </h1>
-          <span className="gm-page-sub">
-            <span data-game-tag={tag.id}>{tag.label}</span>
-            {" · "}
-            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)} seconds</span>
-            {mark ? <span className="gm-tag-mark">{mark}</span> : null}
-          </span>
-        </span>
-        <button type="button" onClick={() => setHelpOpen(true)} aria-label={`How to play ${name}`} data-game-page-help className="gm-page-q press">
+        <button type="button" onClick={() => setHelpOpen(true)} aria-label={`How to play ${name}`} data-game-page-help className="gm-page-q gm-poster-button press">
           ?
         </button>
-      </header>
-      {guide.goal ? <p className="gm-page-goal">{guide.goal}</p> : null}
-      {notice ? (
-        <p role="status" data-practice-notice className="gm-page-notice">
-          {notice}
-        </p>
-      ) : null}
-      <section aria-label={`${LEVEL_LABEL[level]} level`} data-game-page-level={level} className="gm-page-now">
-        <div className="gm-page-now-picture">
-          <LeverPicture type={type} level={level} size="l" />
-          <span className="gm-page-now-mark">
-            <LevelMark level={level} label />
-            {level === chosen && levels.length > 1 ? <span className="gm-page-now-yours">· Your level</span> : null}
-          </span>
+      </div>
+      {/* The game's own art: a dark photograph in either theme (data-skin-off takes the dark tokens in the light theme). */}
+      <header className="gm-poster" data-game-page-poster="" data-skin-off="">
+        <PosterArt type={type} />
+        <span className="gm-poster-fade" aria-hidden="true" />
+        <div className="gm-poster-copy">
+          {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 11 px, then takes two lines. */}
+          <FitText min={11} className="gm-poster-fam">
+            {/* Stage 12: the game's motif before its family, in the family's colour. */}
+            <GameMotif type={type} size={18} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.2em", marginRight: 6 }} />
+            <span data-game-tag={tag.id}>{tag.label}</span>
+            {", "}
+            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
+            {mark ? <span className="gm-tag-mark">{mark}</span> : null}
+          </FitText>
+          <FitText as="h1" id={headingId} min={22} className="gm-poster-name" data-wrap-ok="">
+            {name}
+          </FitText>
         </div>
-        {words ? (
-          <p
-            className="gm-page-lever"
-            data-game-page-level-about={line === "about" ? level : undefined}
-            data-game-page-level-line={line === "line" ? level : undefined}
-            data-wrap-ok=""
-          >
-            {words}
+      </header>
+      <div className="gm-poster-body">
+        {guide.goal ? <p className="gm-page-goal">{guide.goal}</p> : null}
+        {notice ? (
+          <p role="status" data-practice-notice className="gm-page-notice">
+            {notice}
           </p>
         ) : null}
-        <ul className="gm-page-level-facts">
-          {level === NORMAL ? <li>The ranked game.</li> : null}
-          <li data-game-best={best ?? undefined} data-none={best === null || undefined} className="gm-tag">
-            Best {best ?? "–"}
-          </li>
-          <li aria-hidden="true">
-            <LevelResult level={level} best={best} />
-          </li>
-          <li className="sr-only">{`${starCountOf(progress, type)} of 3 stars`}</li>
-        </ul>
+        <div className="gm-poster-stats">
+          <div data-game-best={best ?? undefined} data-none={best === null || undefined}>
+            <span className="gm-poster-stat-label">Best</span>
+            <b className="gm-poster-stat-value">{best ?? "–"}</b>
+            <span className="gm-poster-stat-label">on {LEVEL_LABEL[level]}</span>
+          </div>
+          <div data-game-page-stars={starCountOf(progress, type)}>
+            <span className="gm-poster-stat-label">Stars</span>
+            <Stars levels={stars} size="m" className="gm-poster-stars" />
+            <span className="gm-poster-stat-label">{starred.length ? starred.join(" and ") : "175 on a level"}</span>
+          </div>
+        </div>
+        {levels.length > 1 && onLevel ? (
+          <>
+            <div role="radiogroup" aria-label={`${name} difficulty`} data-game-page-levels="" className="gm-poster-pips">
+              {levels.map((l) => {
+                const b = bestOf(progress, type, storedLevelKey(l));
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    role="radio"
+                    aria-checked={l === level}
+                    aria-label={`${LEVEL_LABEL[l]}${b !== null ? `, best ${b}` : ""}`}
+                    data-level-option={l}
+                    onClick={() => onLevel(l)}
+                    className="gm-poster-pip press"
+                  >
+                    <i className="gm-poster-pip-bar" aria-hidden="true" />
+                    <span className="gm-poster-pip-name">{LEVEL_LABEL[l]}</span>
+                    <span className="gm-poster-pip-result" aria-hidden="true">
+                      <LevelResult level={l} best={b} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <LevelIntro />
+          </>
+        ) : null}
+        <section aria-label={`${LEVEL_LABEL[level]} level`} data-game-page-level={level} className="gm-poster-level">
+          <span className="gm-poster-level-text">
+            <span className="gm-poster-level-name">
+              <LevelMark level={level} label />
+              {level === chosen && levels.length > 1 ? <span className="gm-page-now-yours"> · Your level</span> : null}
+              {level === NORMAL ? <span className="gm-page-now-yours"> · The ranked game</span> : null}
+            </span>
+            {words ? (
+              <span
+                className="gm-page-lever"
+                data-game-page-level-about={line === "about" ? level : undefined}
+                data-game-page-level-line={line === "line" ? level : undefined}
+                data-wrap-ok=""
+              >
+                {words}
+              </span>
+            ) : null}
+          </span>
+          <span className="sr-only">{`${starCountOf(progress, type)} of 3 stars`}</span>
+        </section>
         {level !== chosen ? (
           <p data-game-page-level-note className="gm-page-level-note">
             {name} has no {LEVEL_LABEL[chosen]} level yet, so it plays Normal.
           </p>
         ) : null}
-      </section>
-      {levels.length > 1 && onLevel ? (
-        <>
-          <div role="radiogroup" aria-label={`${name} difficulty`} data-game-page-levels="" className="gm-page-levels">
-            {levels.map((l) => {
-              const b = bestOf(progress, type, storedLevelKey(l));
-              return (
-                <button
-                  key={l}
-                  type="button"
-                  role="radio"
-                  aria-checked={l === level}
-                  aria-label={`${LEVEL_LABEL[l]}${b !== null ? `, best ${b}` : ""}`}
-                  data-level-option={l}
-                  onClick={() => onLevel(l)}
-                  className="gm-page-level press"
-                >
-                  <LeverPicture type={type} level={l} size="s" />
-                  <LevelMark level={l} label />
-                  <span className="gm-page-level-best">
-                    <LevelResult level={l} best={b} />
-                    <span>{b ?? "–"}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <LevelIntro />
-        </>
-      ) : null}
-      <div className="gm-page-play">
-        <Button variant="gold" size={60} block onClick={onPlay} data-game-page-play={type}>
-          {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
-        </Button>
         <div className="gm-page-more">
           <Button variant="secondary" size={48} onClick={() => setHelpOpen(true)} data-game-page-how="">
             How to play
@@ -191,20 +215,26 @@ export function GamePage({
             Challenges {done} / {challenges.length}
           </Button>
         </div>
+        {challengesOpen && challenges.length > 0 ? (
+          <section aria-labelledby={`${headingId}-challenges`} data-game-page-challenges className="gm-page-section">
+            <div className="gm-section-head">
+              <h2 id={`${headingId}-challenges`} className="gm-section-title">
+                Challenges
+              </h2>
+              <span data-challenges-done={done} className="gm-section-meta">
+                {done} of {challenges.length} done
+              </span>
+            </div>
+            <ChallengeRows states={challenges} joules={joules} account={account} label={`${name} challenges`} />
+          </section>
+        ) : null}
       </div>
-      {challengesOpen && challenges.length > 0 ? (
-        <section aria-labelledby={`${headingId}-challenges`} data-game-page-challenges className="gm-page-section">
-          <div className="gm-section-head">
-            <h2 id={`${headingId}-challenges`} className="gm-section-title">
-              Challenges
-            </h2>
-            <span data-challenges-done={done} className="gm-section-meta">
-              {done} of {challenges.length} done
-            </span>
-          </div>
-          <ChallengeRows states={challenges} joules={joules} account={account} label={`${name} challenges`} />
-        </section>
-      ) : null}
+      {/* One gold Play, pinned at the bottom of the screen (above the tab bar where one is drawn). */}
+      <div className="gm-page-play gm-poster-play">
+        <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type}>
+          {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
+        </Button>
+      </div>
       {helpOpen ? (
         <div className="gm-page-help">
           <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />
