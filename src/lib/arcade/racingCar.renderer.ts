@@ -12,6 +12,7 @@
  */
 import { sportsSprite, SPORTS_SPRITES } from "./sportsSprites";
 import { carPaintRedrawn, type CarPaint } from "./skins/racing.skins";
+import { sceneImage } from "./skins/sceneImages";
 
 type Ctx2D = CanvasRenderingContext2D;
 interface FrameBox {
@@ -130,9 +131,10 @@ export function drawRacingCarSprite(ctx: Ctx2D, o: RacingCarDraw): boolean {
   ctx.ellipse(o.cx, o.contactY - o.width * 0.045, o.width * 0.48, o.width * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.drawImage(body, p.x, p.y, p.w, p.h);
-  // A paint's own render (stage 12 A4: the paint as a real material at this yaw, public/sports/racing/paint-*.webp,
-  // cropped to the shared box), behind its switch; the tinted mask below until it arrives.
-  const own = !o.ghost && o.paint && carPaintRedrawn(o.paint) ? sportsSprite("racing", `paint-${o.paint}-${frame}`) : null;
+  // A paint's own render (stage 12 A4: the paint as a real material at this yaw, cropped to the shared box), behind its
+  // switch; the tinted mask below until it arrives. A cosmetic, so it lives with the other looks' renders
+  // (public/cosmetics/redrawn/racing.paint-*.webp), outside the car's own sprite set and its budget.
+  const own = !o.ghost && o.paint && carPaintRedrawn(o.paint) ? sceneImage(`racing.paint-${o.paint}-${frame}`) : null;
   const colour = own ? null : (o.ghost ?? (o.paint ? paintColour(o.paint) : null));
   if (own) ctx.drawImage(own, p.x, p.y, p.w, p.h);
   if (colour) {

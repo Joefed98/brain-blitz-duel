@@ -353,7 +353,9 @@ def pack_racing(yaws):
 
 # The skins' paints (stage 12 A4, 5 Dec 2026): each paint a real material, rendered as the mask is (everything but the
 # paint held out) at the seven yaws, then cropped to the shared sprite box by matching the paint's coverage to the
-# published mask (so a paint layer lies exactly where the mask does), into public/sports/racing/paint-<paint>-<i>.webp.
+# published mask (so a paint layer lies exactly where the mask does), into public/cosmetics/redrawn/racing.paint-<paint>-<i>.webp
+# (a cosmetic: kept with the other looks' renders, outside the car's sprite set and its budget).
+REDRAWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../public/cosmetics/redrawn")
 PAINTS = ("stripes", "gold", "neon")
 
 
@@ -556,7 +558,7 @@ def render_paints():
             lib.camera((0, -9.5, 3.1), (0, 0.6, 0.55), lens=58)
             raw = os.path.join(TMP, f"car-paint-{paint}-{i}.png")
             lib.render(raw)
-            total += _place_on_mask(raw, os.path.join(d, f"paint-{paint}-{i}.webp"), os.path.join(d, f"mask-{i}.webp"))
+            total += _place_on_mask(raw, os.path.join(REDRAWN, f"racing.paint-{paint}-{i}.webp"), os.path.join(d, f"mask-{i}.webp"))
     print(f"  paints: {total / 1024:.0f} KB")
 
 
