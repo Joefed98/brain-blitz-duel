@@ -72,7 +72,6 @@
 .vt-name {
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
@@ -310,7 +309,6 @@
 .xf-back-cat {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-bold);
@@ -575,7 +573,8 @@
 [data-fit-names] [data-fit] {
   text-overflow: clip;
 }
-[data-fit-names] [data-fit-wrap] {
+[data-fit-names] [data-fit-wrap],
+[data-fit][data-fit-wrap] {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
