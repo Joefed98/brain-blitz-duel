@@ -2188,6 +2188,14 @@ outside the repo.
   leaderboards-daily-around-check (PostgreSQL, shard `e`), leaderboards-daily-around-ui-check (happy-dom),
   leaderboards-daily-fit-check (Chromium, 390×844 and 375×667, dark and light), screens
   `scripts/screens/leaderboards-s7-daily.ts`.
+- **Tier moments** (Stage 7 PR 3, 4 Dec 2026, `docs/leaderboards.md` "Tier moments"; display, device storage and sound
+  slots only, no rating or server change): the Daily's top three drawn once (podium only, rows from 4th, `podiumCount`);
+  the sealed emblem while placing (`UnplacedEmblem`, never "?"); `tierMove` (`tierDisplay.ts`) on the settle answer's
+  tier before and after: a new tier gets the full-screen promotion (`TierMoment.tsx`, once per match through
+  `duelz-tier-moment:v1`, the finished frame under reduced motion or Battery saver), a division up one line, a tier down
+  the kind panel (no red, never "demoted", the way back and the season peak), the grace's last match named. Tier words
+  only from `src/lib/words/tiers.ts`. Sound slots `rated.promote`, `.promoteSweep`, `.divisionUp`, `.demote`.
+  rated-screens-check; screens `scripts/screens/rated-s7.ts`.
 - **One identity everywhere** (13 Nov 2026, `docs/nameplate.md` "Rooms"; presentation, room data reads and device
   storage only, no gameplay, scoring, stamp, timing or deal change): rooms draw every player with the shared pieces only
   (`NameplateStrip` rows, the full `PlayerCard` on tap and on the podium and two-player final, `MiniCard` in chat, awards

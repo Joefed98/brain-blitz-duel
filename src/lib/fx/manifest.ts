@@ -215,6 +215,12 @@ const ENTRIES = {
   "shared.tier.supercharged": { channel: "effects", frequency: 0, ms: 700, url: null },
   "shared.tier.overload": { channel: "effects", frequency: 0, ms: 900, url: null },
   "shared.tier.lightning": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The rating tier moments (Stage 7 PR 3, docs/sound-cues/shared.md "Rating tier moments"): the promotion's settle and
+  // light, a division up (the moment card until recorded) and the kind demotion; silent until Joe's recordings.
+  "rated.promote": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "rated.promoteSweep": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "rated.divisionUp": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/shared.momentcard.mp3", volume: 0.7 },
+  "rated.demote": { channel: "effects", frequency: 0, ms: 700, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
   "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
   // The Daily grid (stage 8 PR 11, DailyGrid.tsx): a star tile's bar reaching 175+; silent until Joe's file is set.

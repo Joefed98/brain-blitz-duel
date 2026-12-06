@@ -39,7 +39,7 @@ import type {
   SideRating,
 } from "./backend";
 import { RECORDED_AFTER_MS, REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
-import { betterThan, type RankView } from "./tierDisplay";
+import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
 export const DELETED_PLAYER = "Deleted player";
@@ -403,6 +403,8 @@ export async function bindW3(): Promise<RatedBackend> {
         rematchUntil: s.kind === "live" && !ending && Number.isFinite(finishedMs) ? new Date(finishedMs + REMATCH_WINDOW_MS).toISOString() : null,
         moved: change?.changes.map((c) => c.key) ?? [],
         ending,
+        // Stage 7 PR 3: the tier moment, from W3a's tier before and after (only once placed and a rating moved).
+        tierMove: rating && change ? tierMove(change.tier.before, change.tier.after) : null,
       } satisfies RatedResult;
     },
 
