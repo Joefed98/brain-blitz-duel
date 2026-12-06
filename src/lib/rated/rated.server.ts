@@ -26,6 +26,7 @@ import { recordEvents } from "@/lib/data/events.server";
 import { insertRoom, readDealOrigins, readRoom, startDealtRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
+import { finalRoundHeld } from "@/lib/replay/access";
 import {
   claimQueue,
   claimRematch,
@@ -985,6 +986,9 @@ export async function opponentScore(client: Db, userId: string, matchId: string,
   const inPlay = room.phase === "puzzle";
   const elapsedMs = inPlay ? nowMs - msOf(room.phase_started_at) : 0;
   const before = room.phase === "starting" || room.phase === "round_title" || room.phase === "intro";
+  // A room's last game (stage 3 PR 10, the dark final round): the opponent's score is hidden for the whole game and its
+  // result screen, and stored from the winner reveal on (finalRoundHeld, the round_results read policy's own rule).
+  if (!before && finalRoundHeld(room, round)) return { round, score: null, finished: false, hidden: true };
   if (match.kind === "recorded") {
     const game = storedRecorded(match)?.games[round - 1];
     if (!game) return { round, score: null, finished: false, hidden: false };

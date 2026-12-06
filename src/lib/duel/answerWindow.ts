@@ -3,7 +3,8 @@
  * The two never overlap: a lagging phone's answer is accepted through the
  * reveal phase ("puzzle" and "reveal"), and no other player's answer leaves
  * the server (reveal, replays) or the database (the round_results read policy,
- * public.duel_round_ended) until the results screen ("result") or later.
+ * public.duel_round_ended) until the results screen ("result") or later; in a
+ * room's last round, until the winner reveal (stage 3 PR 10, finalRoundHeld).
  */
 import { REPLAY_OPEN_PHASES, replayRoundClosed } from "@/lib/replay/access";
 import type { DuelPhase, DuelRow } from "./types";
@@ -27,7 +28,7 @@ export function acceptsAnswers(
 
 /** Late answers are no longer accepted, so other players' answers may be read. */
 export function othersAnswersReadable(
-  room: Pick<DuelRow, "status" | "current_round" | "phase">,
+  room: Pick<DuelRow, "status" | "current_round" | "phase"> & { round_count?: number | null },
   round: number,
 ): boolean {
   return replayRoundClosed(room, round);

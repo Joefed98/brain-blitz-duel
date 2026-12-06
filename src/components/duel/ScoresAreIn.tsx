@@ -24,11 +24,17 @@ export function ScoresAreIn({
   rows,
   looks,
   mySlot,
+  finished,
 }: {
   roundTitle: string | readonly string[];
   rows: readonly Standing[];
   looks?: PlayerLooks;
   mySlot: number;
+  /**
+   * The players who finished the round, from `submitted_round` (stage 3 PR 10): their results are held on the server
+   * until the winner reveal, so a row with no readable result is still Finished when its player is in here.
+   */
+  finished?: ReadonlySet<number> | undefined;
 }) {
   const enter = useMomentEnter("rise");
   const plateOf = useRoomNameplate();
@@ -74,7 +80,7 @@ export function ScoresAreIn({
                 <RoundScoreCell score={row.roundScore} mine />
               ) : (
                 <span data-finished-tick className="scores-in-tick jz-text-caption">
-                  {row.roundCorrect === null ? "No answer" : (
+                  {row.roundCorrect === null && !finished?.has(row.slot) ? "No answer" : (
                     <>
                       <b aria-hidden="true">✓</b> Finished
                     </>

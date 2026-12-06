@@ -1184,10 +1184,13 @@ function DuelScreen() {
   // The computer layout's room panel (31 Oct 2026, presentation only): drawn by PhoneShell on the right
   // from 1024 px wide (RoomPanelSlot), never on a phone or tablet; every screen below supplies it.
   const inRound = duel.status === "in_progress" && ["intro", "starting", "round_title", "puzzle", "reveal"].includes(phase);
+  // The final round's results screen (stage 3 PR 10): other players' last-round results are held on the server until the
+  // winner reveal, so the panel's standings stay those after the round before (mine alone would count otherwise).
+  const finalHeld = duel.status === "in_progress" && phase === "result" && round >= (duel.round_count ?? TOTAL_ROUNDS);
   const panelRows =
     duel.status === "waiting"
       ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1 }))
-      : table.map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
+      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
   const roomPanel = (
     <RoomPanel
       roomCode={duel.room_code}
@@ -1524,6 +1527,8 @@ function DuelScreen() {
     // The final round (stage 4 PR 4.4, approved 30 Nov 2026): "Scores are in", my score and everyone's finished tick,
     // no Continue (the room's timer moves on to the winner reveal), drawn in the results layout below (the same shell
     // and dropout banner). A rated 4- or 8-player match keeps its Between.
+    // Who finished the last round, from `submitted_round` (no score): their results are held until the winner reveal.
+    const finishedSlots = new Set(players.filter((p) => p.submitted_round === round).map((p) => p.player_slot));
     const scoresAreIn = round >= duel.round_count && !ratedBetween;
     if (isMulti || ratedBetween || scoresAreIn) {
       return withPanel(
@@ -1532,7 +1537,7 @@ function DuelScreen() {
           {scoresAreIn ? ratedHeader : null}
           {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
           <RoomChatSlot.Provider value={chatButton}>
-          {scoresAreIn ? <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} /> : ratedBetween ?? <RoundResultsTable
+          {scoresAreIn ? <ScoresAreIn roundTitle={roundTitle} rows={table} looks={looks} mySlot={mySlot} finished={finishedSlots} /> : ratedBetween ?? <RoundResultsTable
             roundTitle={roundTitle}
             gameType={puzzle?.type}
             best={bestLine}
