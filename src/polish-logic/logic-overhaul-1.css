@@ -726,3 +726,26 @@
   aspect-ratio: var(--flood-aspect) !important;
   width: min(100cqw, calc(100cqh * var(--flood-aspect))) !important;
 }
+
+/* Stage 12 F3 (Joe, 5 Dec 2026): Box Six's solve. Each box flashes gold in a wave out from the last cell placed
+   (--logic-box-at, 150 ms a box, all by 0.3 s): a gold fill under the digits, darkened digits for contrast, a bold gold
+   ring round each square, held, then gone by ~0.95 s, before the beat. Over the older line glow. */
+:is(#logic-overhaul-1, html) [data-logic-solved][data-logic-stage="sudoku"] .logic-sudoku-cell::after {
+  background: color-mix(in srgb, var(--jz-gold) 78%, transparent);
+  box-shadow: inset 0 0 0 3px var(--jz-gold), inset 0 0 0 5px var(--jz-ink-gold);
+  animation: logic-box-gold 620ms ease-out var(--logic-box-at, 0ms) both;
+}
+:is(#logic-overhaul-1, html) [data-logic-solved][data-logic-stage="sudoku"] .logic-sudoku-digit {
+  position: relative;
+  z-index: 1;
+  animation: logic-box-gold-digit 620ms ease-out var(--logic-box-at, 0ms) both;
+}
+@keyframes logic-box-gold { 0% { opacity: 0; } 18% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes logic-box-gold-digit {
+  0%, 100% { transform: none; }
+  18%, 75% { color: var(--jz-ink-gold); text-shadow: none; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#logic-overhaul-1, html) [data-logic-solved][data-logic-stage="sudoku"] .logic-sudoku-cell::after { animation: none; opacity: 1; }
+  :is(#logic-overhaul-1, html) [data-logic-solved][data-logic-stage="sudoku"] .logic-sudoku-digit { animation: none; color: var(--jz-ink-gold); }
+}

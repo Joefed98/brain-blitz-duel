@@ -14,6 +14,7 @@
  */
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
+import { drawFinishPlaque, finishPlaqueAge, type FinishChip } from "./finishPlaque.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   POOL_FX_FLASH_TICKS,
@@ -1401,6 +1402,46 @@ let hudStrip = false;
  * The table, the balls, the aim preview (while aiming) and the HUD chips, in world px. `turned` (the desktop
  * rotate mode): ball numbers drawn turned back to read upright, and no HUD chips (drawn upright on their strip).
  */
+/** Stage 12 F6 (5 Dec 2026): every run ends on the Sports scoreboard, after a clearance's CLEARED! has played. */
+export const poolShowsFinish = (s: PoolState): boolean => s.over !== 0;
+
+/**
+ * The rack's tally (the arcade finishes audit: "the black potted too soon: cut"): your set's balls potted counting up
+ * out of seven, a pip lighting for each, the black when it went down legally, the best run and shots under it. On the
+ * desktop's turned table it is drawn turned back, so it reads upright (no text is ever drawn rotated). Display only;
+ * the stage holds finishPlaqueHoldMs.
+ */
+export function drawPoolFinish(ctx: CanvasRenderingContext2D, s: PoolState, turned = false): void {
+  const set = s.rev >= 4 ? poolSetName(s.set ?? POOL_SET_SPOTS) : "spots";
+  const chips: FinishChip[] = [
+    { label: "Best run", value: s.streakBest },
+    { label: "Shots", value: s.shots },
+  ];
+  if (s.black === 1) chips.unshift({ label: "The black", value: "POTTED" });
+  const w = turned ? POOL_H : POOL_W;
+  const h = turned ? POOL_W : POOL_H;
+  ctx.save();
+  if (turned) {
+    ctx.translate(POOL_W / 2, POOL_H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.translate(-w / 2, -h / 2);
+  }
+  drawFinishPlaque(
+    ctx,
+    w,
+    h,
+    finishPlaqueAge(ctx, s.tick, "pool"),
+    {
+      count: { value: s.spotsDown, after: ` / ${POOL_SPOTS}` },
+      line: `${set.toUpperCase()} POTTED`,
+      pips: Array.from({ length: POOL_SPOTS }, (_, i) => i < s.spotsDown),
+      chips,
+    },
+    { still: reducedMotion(), cy: h * 0.45 },
+  );
+  ctx.restore();
+}
+
 export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK): void {
   L = look;
   try {

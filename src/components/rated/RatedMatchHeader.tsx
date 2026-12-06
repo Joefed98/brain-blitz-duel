@@ -7,6 +7,7 @@
  * `RatedRoomMatchHeader` is the room route's: a rated 1v1 between games (the room's own round result and standings
  * play, W3c's rule), the two players from W3b's match.
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
 import { MiniCard, type CardLook } from "@/design/identity";
@@ -83,9 +84,9 @@ function Side({ side, you = false }: { side: HeaderSide; you?: boolean }) {
     <div className="rt-mh-side" data-mh-side={you ? "me" : "them"}>
       <MiniCard look={side.look} size={52} />
       <span className="rt-mh-text">
-        <span className="rt-mh-name" data-ellipsis>
+        <FitText className="rt-mh-name">
           {you ? "You" : side.name}
-        </span>
+        </FitText>
         {side.sub ? <span className="rt-mh-sub">{side.sub}</span> : null}
       </span>
     </div>

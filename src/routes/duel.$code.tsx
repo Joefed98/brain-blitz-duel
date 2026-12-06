@@ -72,7 +72,7 @@ import { DuelOverall } from "@/components/duel/DuelOverall";
 import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
   loadGameSounds,
@@ -175,12 +175,15 @@ import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
+import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
+import { LiveStandings } from "@/components/live/LiveStandings";
 import { podiumAwards } from "@/lib/duel/podiumAwards";
 import { awardRoundsFor } from "@/lib/duel/awardRounds";
 import { roomInvite } from "@/lib/duel/roomLink";
 import { APP_URL } from "@/config/appUrl";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureHold, useSignatureVerdict } from "@/lib/fx/useSignature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
@@ -451,9 +454,6 @@ function DuelScreen() {
         duel.phase === "winner_reveal")
     );
   const chat = useRoomChat(duel?.id ?? null, myKey, chatActive, players);
-  useEffect(() => {
-    if (!chatActive) chat.setSheetOpen(false);
-  }, [chatActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The final-round signal (lane B, PR 4; components/moments/lastRoundSignal.ts, `finalRoundActive()` / `<html data-final-round>`):
   // on from the final round's title through its answer reveal, off everywhere else. The room moments' rich switch only gates
@@ -658,6 +658,8 @@ function DuelScreen() {
       if (deadline === null || now < deadline) return;
     } else if (phase !== "reveal") return;
     if (sender.claimed(key)) return;
+    // Stage 12's shared finish: "At the buzzer" over the board (never once the room has moved on to the reveal).
+    if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key);
     noteSignatureSubmit(puzzle.type);
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -801,12 +803,19 @@ function DuelScreen() {
           : phaseStart;
   const countdownBegun =
     introPhase && introStartAt !== null && now >= introStartAt + INTRO_MS - INTRO_COUNTDOWN_MS;
-  const chatAvailable = chatActive && !countdownBegun;
+  // Stage 3 PR 5: once this player's answer is stored, the live round is theirs to watch: chat opens for them (the server's
+  // chat rules are unchanged), while a player still playing has every message held: no dot, toast or sound until they finish.
+  const finishedWatching = roundFinishedWatching(duel?.status, phase, !!myResult, me?.status);
+  const chatHeld = roundChatHeld(duel?.status, phase, !!myResult);
+  const chatAvailable = (chatActive && !countdownBegun) || finishedWatching;
+  useEffect(() => {
+    if (!chatAvailable) chat.setSheetOpen(false);
+  }, [chatAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatSeconds = phaseStart === null ? null :
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS - (now - phaseStart)) / 1000)) :
     phase === "standings" ? Math.max(0, Math.ceil((STANDINGS_MS - (now - phaseStart)) / 1000)) : null;
-  const chatScreen = phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
+  const chatScreen = finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
   const chatButton = <RoomChatButton chat={chat} available={chatAvailable} />;
@@ -1136,6 +1145,7 @@ function DuelScreen() {
       chat={chat}
       chatAvailable={chatAvailable}
       myUserId={myKey}
+      chatHeldNote={finishedWatching && stillPlayingNames(players, round, mySlot).length > 0 ? "Players still playing see chat when they finish." : null}
     />
   );
   const withPanel = (node: React.ReactNode) => <RoomPanelSlot.Provider value={roomPanel}>{node}</RoomPanelSlot.Provider>;
@@ -1565,7 +1575,8 @@ function DuelScreen() {
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={2} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
-  const chatDot = showRoundChatDot(chat.unread, chatAvailable) ? <RoundChatDot unread={chat.unread} /> : null;
+  // A player still playing has chat held (stage 3 PR 5): no dot until they finish; the dot stays for the intro and reveal.
+  const chatDot = showRoundChatDot(chat.unread, chatAvailable) && !chatHeld ? <RoundChatDot unread={chat.unread} /> : null;
   // The frame's score block: my room total, with my place (3+ players) or the opponent's total under it.
   const frameScore = ratedMatchId && !isMulti ? (
     // Rated (wave 3): both players' scores for this game, the opponent's hidden for its final 20 % (W3b's rule).
@@ -1583,12 +1594,14 @@ function DuelScreen() {
       value={myStanding?.points ?? myTotal}
       note={`${ordinal(myStanding?.position ?? 1)} of ${roomPlayers.length}`}
       extra={chatDot}
+      stored={myResult ? myResult.score : null}
     />
   ) : (
     <FrameScore
       value={myStanding?.points ?? myTotal}
       note={<span className="text-opponent">{opponent?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
       extra={chatDot}
+      stored={myResult ? myResult.score : null}
     />
   );
   // The final round's gold "FINAL ROUND" replaces the header's "Round n of N" (lane B PR 4); the label below stays the one source of
@@ -1612,6 +1625,7 @@ function DuelScreen() {
             <TimerBar
               msRemaining={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (!!myResult && myResult.ms_remaining > 250)}
               active={clockActive && !myResult}
             />
           ) : undefined
@@ -1628,7 +1642,21 @@ function DuelScreen() {
             {puzzle && (
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
             )}
-            {myResult && !boardHeld && (
+            {myResult && !boardHeld && (finishedWatching ? (
+              // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
+              // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
+              <div className="absolute inset-0 z-10">
+                <LiveStandings
+                  players={players}
+                  round={round}
+                  mySlot={mySlot}
+                  myScore={myResult.score ?? null}
+                  msLeft={msRemaining}
+                  looks={looks}
+                  chatButton={chatButton}
+                />
+              </div>
+            ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
                 <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display text-lg font-bold uppercase tracking-[0.2em] text-primary">
                   Locked
@@ -1637,7 +1665,7 @@ function DuelScreen() {
                   {isMulti ? "Waiting for other players" : opponent?.display_name ? `Waiting for ${opponent.display_name}` : "Waiting for opponent"} <Dots />
                 </span>
               </div>
-            )}
+            ))}
           </>
         }
       >
@@ -1659,6 +1687,18 @@ function DuelScreen() {
           />
         )}
       </GameLayout>
+      {finishedWatching ? (
+        <RoomChat
+          chat={chat}
+          myUserId={myKey}
+          players={players}
+          looks={looks}
+          available={chatAvailable}
+          screenLabel={chatLabel}
+          bar={false}
+          heldNote={heldChatLine(stillPlayingNames(players, round, mySlot))}
+        />
+      ) : null}
     </PhoneShell>
   );
 }

@@ -25,7 +25,7 @@ import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
@@ -85,7 +85,8 @@ import {
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
 import { APP_NAME } from "@/lib/brand";
-import { noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticePlayed } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
@@ -661,7 +662,9 @@ function PracticeScreen() {
       }
       // When the beat fires (a solve, a 120+ run) the board stays until it has finished
       // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
-      const holdUntil = signatureHoldUntil(practiceVerdict({ ...(rest as Graded), extra }));
+      // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
+      const verdictNow = practiceVerdict({ ...(rest as Graded), extra });
+      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow);
       if (holdUntil !== null) {
         setRevealAt(holdUntil);
         return;
@@ -728,8 +731,11 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage !== "puzzle" || !puzzle) return;
     if (now - startedAt <= durationMs) return;
+    // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up. Once only:
+    // this effect runs on every clock tick until the reveal, and a round already being graded has had its finish.
+    if (!grading.current) playTimeoutFinish(puzzle.type, draftAnswer.current, stateKey);
     void grade(draftAnswer.current);
-  }, [stage, now, startedAt, durationMs, puzzle, grade]);
+  }, [stage, now, startedAt, durationMs, puzzle, grade, stateKey]);
 
   // Practice's reveal stays until Play again or Back (27 Oct 2026): no separate result page.
 
@@ -985,6 +991,7 @@ function PracticeScreen() {
             <TimerBar
               msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
               active={clockActive && !holding}
             />
           ) : undefined

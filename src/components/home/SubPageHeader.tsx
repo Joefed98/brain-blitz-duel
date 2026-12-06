@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -19,9 +20,9 @@ export function SubPageHeader({ title, right }: { title: string; right?: ReactNo
       <Button variant="icon" aria-label="Back" onClick={back} className="hp-subhead-back">
         <Icon name="back" size={22} />
       </Button>
-      <h1 data-page-title className="hp-subhead-title">
+      <FitText as="h1" data-page-title="" className="hp-subhead-title">
         {title}
-      </h1>
+      </FitText>
       <span className="hp-subhead-right">{right ?? null}</span>
     </header>
   );

@@ -15,6 +15,8 @@ import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { kakuroRunRate, kakuroSolveOrder } from "./kakuroFx";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 
@@ -424,6 +426,19 @@ export function kakuroRevealBoard(
   return { values, tones, right, wrong, missed };
 }
 
+/**
+ * Stage 12's shared finish: squares right ("18 of 22 squares"), the reveal's own count. Without the solution (the public
+ * half at the buzzer), squares filled outside a broken run, the rule the stage shows during play.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "kakuro") return null;
+  const mine = decodeKakuro(answer ?? "", puzzle);
+  // The time-out finish holds the public half (no solution): it counts the squares filled, as the board's own pill.
+  if (!puzzle.solution || puzzle.solution.length !== puzzle.size * puzzle.size)
+    return count(puzzle.white.filter((c) => (mine[c] ?? 0) > 0).length, puzzle.white.length, "squares filled", { one: "square filled" });
+  return count(kakuroRevealBoard(puzzle, mine, "yours").right, puzzle.white.length, "squares");
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
   const [side, setSide] = useState<RevealSide>("yours");
   if (puzzle.type !== "kakuro") return null;
@@ -476,4 +491,5 @@ export const kakuroPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

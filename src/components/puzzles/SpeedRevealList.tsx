@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import type { ReactNode } from "react";
 
 import "@/polish-layout/polish-nov3-speedatt.css";
@@ -25,7 +26,7 @@ export function SpeedRevealList({ items, label, testId }: { items: readonly Spee
       {items.map((item, index) => (
         <li key={index} aria-label={item.label} className="speed-reveal-row" data-missed={item.missed ? "" : undefined} data-bangon-mark={item.mark}>
           <span className="speed-reveal-n">{index + 1}</span>
-          <span className="speed-reveal-v">{item.value}</span>
+          <FitText className="speed-reveal-v">{item.value}</FitText>
         </li>
       ))}
     </ol>

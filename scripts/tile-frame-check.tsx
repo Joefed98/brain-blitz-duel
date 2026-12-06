@@ -1,9 +1,10 @@
 /**
  * tile-frame-check (stage 12 T1; presentation only; ~1 s, no browser). Proves:
- *  1. The v5 tiles are exactly the active games in a puzzle category (TILE_V5_SPOTS, written by
+ *  1. The v5 tiles are exactly the active games (T2, 4 Dec 2026; T1 the puzzle categories) (TILE_V5_SPOTS, written by
  *     scripts/shots/tile-scenes.ts from scripts/shots/tile-scenes/v5.ts), each with an image and its lit spot inside the tile.
  *  2. GameIcon draws a v5 tile with the fine edge and no coloured border (data-tile="v5", theme.css), and below 100 px
- *     its art alone, about 30 % larger, centred on the spot; an arcade game's tile is untouched until T2.
+ *     its art alone, about 30 % larger, centred on the spot; an arcade game's v5 tile keeps its group (data-group) but
+ *     draws the same frame (no group border or Retro glow).
  *  3. GameTile's card: the fade, the stars just above the name, the name with the game's motif just after its last
  *     word (a word joiner keeps them on one line), never an ellipsis: the name's fit steps (TILE_NAME_STEPS) shrink a
  *     line, then wrap to two (never three), never under 10 px; every long word in a live game's name has a break point
@@ -32,7 +33,8 @@ function check(ok: boolean, message: string) {
 }
 
 // 1. The v5 set.
-const puzzles = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleDef(t).category !== "arcade");
+// T2 (4 Dec 2026): the v5 set is every active game, the arcade games included (it was the puzzle categories' 51 in T1).
+const puzzles = [...ACTIVE_PUZZLE_TYPES];
 const v5 = Object.keys(TILE_V5_SPOTS);
 for (const type of puzzles) {
   const spot = TILE_V5_SPOTS[type];
@@ -40,8 +42,8 @@ for (const type of puzzles) {
   check(Boolean(TILE_SCENES[type]), `${type}: has its tile image`);
   if (spot) check(spot[0] > 0.1 && spot[0] < 0.9 && spot[1] > 0 && spot[1] < 0.5, `${type}: the small crop's centre is in the art's area, the top half (${spot.join(", ")})`);
 }
-for (const type of v5) check((puzzles as string[]).includes(type), `${type}: a v5 tile for a game that is not an active puzzle`);
-check(v5.length === puzzles.length, `${v5.length} v5 tiles for ${puzzles.length} active puzzle-category games`);
+for (const type of v5) check((puzzles as string[]).includes(type), `${type}: a v5 tile for a game that is not active`);
+check(v5.length === puzzles.length, `${v5.length} v5 tiles for ${puzzles.length} active games`);
 
 // 2. GameIcon.
 const big = renderToStaticMarkup(<GameIcon type="sudoku" size={160} />);
@@ -50,7 +52,8 @@ check(/--gi-spot:\d+% \d+%/.test(big), "a v5 tile carries its spot");
 const small = renderToStaticMarkup(<GameIcon type="sudoku" size={V5_SMALL_PX - 1} />);
 check(/data-tile-small=""/.test(small), `a v5 tile under ${V5_SMALL_PX} px: the art-only crop`);
 const arcade = renderToStaticMarkup(<GameIcon type="breaker" size={160} />);
-check(!/data-tile=/.test(arcade), "an arcade tile keeps today's frame until T2");
+check(/data-tile="v5"/.test(arcade) && /data-group="retro"/.test(arcade), "an arcade tile (T2) is a v5 tile and keeps its group");
+check(/\.game-icon\[data-cat\]\[data-tile="v5"\]\[data-group\] \{\s*box-shadow: var\(--jz-shadow-tile\);/.test(readFileSync("src/polish-layout/theme.css", "utf8")), "an arcade v5 tile draws no group glow");
 const theme = readFileSync("src/polish-layout/theme.css", "utf8");
 check(/\.game-icon\[data-cat\]\[data-tile="v5"\] \{\s*border: 0;/.test(theme), "a v5 tile has no coloured border");
 check(/\.game-icon\[data-tile="v5"\]::after \{[^}]*box-shadow: var\(--jz-tile-edge\)/.test(theme), "a v5 tile draws the fine light edge");
@@ -80,6 +83,15 @@ for (let i = 1; i < TILE_NAME_STEPS.length; i++) {
 
 check(/font-size: max\(10px, calc\(9\.2cqw \* var\(--tile-name-scale, 1\)\)\)/.test(card), "the name is never under 10 px");
 check(TILE_NAME_STEPS.every(([lines]) => lines <= 2), "a name takes two lines at most");
+// Joe's polish list, 4 Dec 2026 ("TESSEL-LATE"): a one-word name narrows on one line before it breaks, and one line
+// means one line of text, not one line's width.
+{
+  const firstTwo = TILE_NAME_STEPS.findIndex(([l]) => l === 2);
+  const oneWord = TILE_NAME_STEPS.map(([l, , w, only], i) => ({ l, w, only, i })).filter((s) => s.only);
+  check(oneWord.length > 0 && oneWord.every((s) => s.l === 1 && s.w !== undefined && s.w < 125 && s.i < firstTwo), "a one-word name narrows on one line before it takes two");
+  const src = readFileSync("src/design/components/GameTile.tsx", "utf8");
+  check(/getClientRects\(\)/.test(src) && /oneLine &&/.test(src), "one line is judged by the text's line boxes, not its width alone");
+}
 check(/\.jz-tile-hy\[data-on\]::after \{\s*content: "-";/.test(css), "a broken word shows a drawn hyphen");
 for (const type of ACTIVE_PUZZLE_TYPES) {
   for (const word of puzzleName(type).split(/\s+/)) {

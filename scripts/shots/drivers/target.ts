@@ -3,26 +3,32 @@ import type { Driver } from "../driver";
 
 export const stage = (page: Page) => page.locator("[data-game-stage]");
 
-/* Exact: tiles by value (active ones only), then an operator, then the second tile. */
+/*
+ * Exact: tiles by value (active ones only), then an operator, then the second tile. After a combine the stage keeps
+ * the result selected (and tapping a selected tile deselects it), so the first tile is tapped only when it isn't
+ * already the selected one; the second is never the selected tile.
+ */
 async function exactStep(page: Page, a: number, op: string, b: number) {
   const tiles = stage(page).locator('[data-game-controls="numbers"] button:not([disabled])');
-  const tap = async (value: number, skipFirst = false) => {
+  const find = async (value: number, wantSelected: boolean | null) => {
     const n = await tiles.count();
-    let seen = false;
     for (let i = 0; i < n; i++) {
-    const t = tiles.nth(i);
-    if ((await t.innerText()).trim() !== String(value)) continue;
-    const selected = (await t.getAttribute("aria-pressed")) === "true" || /border-primary|selected/.test((await t.getAttribute("class")) ?? "") || (await t.getAttribute("data-selected")) === "true";
-    if (skipFirst && selected && !seen) { seen = true; continue; }
-    await t.click();
-    return;
+      const t = tiles.nth(i);
+      if ((await t.innerText()).trim() !== String(value)) continue;
+      const selected = (await t.getAttribute("aria-pressed")) === "true";
+      if (wantSelected !== null && selected !== wantSelected) continue;
+      return { t, selected };
     }
-    throw new Error(`Exact: no tile ${value}`);
-};
-  await tap(a);
+    return null;
+  };
+  const first = (await find(a, true)) ?? (await find(a, null));
+  if (!first) throw new Error(`Exact: no tile ${a}`);
+  if (!first.selected) await first.t.click();
   const label = op === "-" ? "−" : op;
   await stage(page).locator('[data-game-controls="operators"] button', { hasText: label }).first().click();
-  await tap(b, a === b);
+  const second = await find(b, false);
+  if (!second) throw new Error(`Exact: no second tile ${b}`);
+  await second.t.click();
   await page.waitForTimeout(250);
 }
 
