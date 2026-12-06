@@ -273,11 +273,12 @@ async function mount(ui: React.ReactElement) {
   });
   const root = await mount(React.createElement(screens.RatingBoardsScreen, { onBack: () => {}, isAccount: true }));
   const main = $$("[data-leaderboards-screen] > [data-board-list] > ol:first-child > li");
-  const strip = main[0]?.querySelector("[data-card-strip]");
-  check(!!strip && strip.getAttribute("data-frame") === "frame.gold" && strip.getAttribute("data-name-colour") === "name-colour.gold-leaf" && strip.getAttribute("data-card-art") === "card-art.bolt-stripes", "a row is the player's nameplate strip: card art, frame, name colour");
-  check(!!strip?.querySelector('[data-card-tier="top500"]') && !!strip?.querySelector('[data-card-badge="flawless"]') && !!main[2]?.querySelector('[data-card-strip] [data-card-tier="storm"]'), "with the tier emblem and badges");
-  check(main.every((li) => !li.querySelector("[data-card-strip] .lb-value, [data-card-strip] .lb-place, [data-card-strip] [data-jz='medal']")), "places and scores stay outside the strip (cosmetics in the name area only)");
-  check(main[1]?.hasAttribute("data-hidden-player") === true && !main[1]?.querySelector("[data-card-strip]") && !main[1]?.querySelector("[data-open-card]") && main[1]?.textContent?.includes("Hidden player") === true, "a hidden player: Hidden player, no card, nothing to open");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  const strip = main[0]?.querySelector("[data-card-size='band']");
+  check(!!strip && strip.getAttribute("data-frame") === "frame.gold" && strip.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf" && strip.getAttribute("data-card-art") === "card-art.bolt-stripes", "a row is the player's card band: card art, frame, name colour");
+  check(!!strip?.querySelector('[data-card-tier="top500"]') && !!main[2]?.querySelector('[data-card-size="band"] [data-card-tier="storm"]'), "with the tier emblem (badges show on the card a row opens)");
+  check(main.every((li) => !li.querySelector("[data-card-size='band'] .lb-value, [data-card-size='band'] .lb-place, [data-card-size='band'] [data-jz='medal']")), "places and scores stay outside the band (cosmetics in the name area only)");
+  check(main[1]?.hasAttribute("data-hidden-player") === true && !main[1]?.querySelector("[data-card-size='band'], [data-card-strip]") && !main[1]?.querySelector("[data-open-card]") && main[1]?.textContent?.includes("Hidden player") === true, "a hidden player: Hidden player, no card, nothing to open");
   const podium = $$("[data-board-podium] > li");
   check(podium.length === 3 && podium.map((p) => p.getAttribute("data-podium-place")).join() === "1,2,3", "the top 3 above the rows, in place order (1st first on a phone)");
   check(!!podium[0]?.querySelector("[data-player-card]") && !!podium[2]?.querySelector("[data-player-card]") && !podium[1]?.querySelector("[data-player-card]") && podium[1]?.textContent?.includes("Hidden player") === true, "full cards for visible players, Hidden player with no card in its place");

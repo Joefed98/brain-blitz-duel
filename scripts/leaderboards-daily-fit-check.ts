@@ -46,7 +46,8 @@ async function strips(page: Page): Promise<StripReport> {
     let dropped = 0;
     for (const row of document.querySelectorAll<HTMLElement>(".lb-row, .lb-slim")) {
       const value = row.querySelector<HTMLElement>(".lb-value");
-      for (const strip of row.querySelectorAll<HTMLElement>("[data-card-strip]")) {
+      // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row): the band, or a strip.
+      for (const strip of row.querySelectorAll<HTMLElement>("[data-card-size='band'], [data-card-strip]")) {
         strips++;
         const s = strip.getBoundingClientRect();
         if (value && s.right > value.getBoundingClientRect().left - 1)
@@ -89,7 +90,7 @@ try {
         const r = await strips(page);
         dropped += r.dropped;
         shown += r.shown;
-        check(r.strips > 0 || screen.name.includes("opened on you") || screen.name.includes("joint"), `${where}: nameplate strips drawn (${r.strips})`);
+        check(r.strips > 0 || screen.name.includes("opened on you") || screen.name.includes("joint"), `${where}: card bands or strips drawn (${r.strips})`);
         check(r.problems.length === 0, `${where}: badges inside the strip, nothing on the score, the name first (${r.problems.slice(0, 3).join("; ")})`);
 
         if (screen.name.includes("joint winners")) {

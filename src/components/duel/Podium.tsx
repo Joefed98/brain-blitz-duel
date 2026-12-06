@@ -37,14 +37,14 @@ import { AnimatedScore } from "./AnimatedScore";
 import { ConfettiBurst } from "./ArcadeCelebration";
 import { Dots } from "./Dots";
 import { Medal } from "./Medal";
-import { PlayerBadge } from "./PlayerBadge";
 import { PodiumAwards } from "./PodiumAwards";
-import { PodiumCards, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
-import { NameplateStrip, nameplateOpens } from "@/design/identity";
+import { PodiumCards, RoomMiniCard, RoomPlate, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
+import { nameplateOpens } from "@/design/identity";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { PodiumBlock } from "@/design/art";
 import { Button, Icon } from "@/design/components";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** Every total on the podium counts up from 0 over this long (celebrations: from the round before). */
 const COUNT_UP_MS = 1200;
@@ -88,9 +88,9 @@ function Plinth({
           challenge's podium) the plinth keeps the player's colour and initial above the block. */}
       {inRoom ? null : (
         <>
-          <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
+          <RoomMiniCard slot={standing.slot} look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
           {/* No card here, so the name keeps its place above the block (the panel holds the total alone). */}
-          <span className="jz-name max-w-full truncate jz-text-caption font-semibold text-foreground">{standing.name}</span>
+          <FitName text={standing.name} min={12} className="jz-name max-w-full jz-text-caption font-semibold text-foreground" />
         </>
       )}
       {/* Joe, 30 Nov 2026: only the total sits in the block's recessed panel, large and centred; in a room the name
@@ -291,12 +291,11 @@ export function Podium({
               >
                 <Medal place={row.position} shared={mark?.shared} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex min-w-0 items-center gap-1">
+                  <span className="flex min-w-0 flex-wrap items-center gap-1">
                     {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
                     <span className="room-player">
-                      <NameplateStrip player={plateOf(row.slot, row.name, look)} />
+                      <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                     </span>
-                    {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                     {row.status === "inactive" ? <LeftTag /> : null}
                   </span>
                   {mark?.note ? <span data-tie-note className="rs-sub">{mark.note}</span> : null}
@@ -327,7 +326,7 @@ export function Podium({
                     return (
                       <div key={entry.round} className="flex min-h-9 items-center gap-2.5 py-0.5 jz-text-caption">
                         {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={26} /> : <span className="h-[26px] w-[26px]" />}
-                        <span className="min-w-0 flex-1 truncate jz-em-detail">{puzzleName(type)}</span>
+                        <span className="min-w-0 flex-1 break-words jz-em-detail" data-wrap-ok="">{puzzleName(type)}</span>
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">

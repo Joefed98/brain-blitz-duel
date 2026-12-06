@@ -852,3 +852,48 @@ button.lb-yest-in {
   color: var(--jz-gold-ink);
   font-weight: var(--jz-weight-bold);
 }
+
+/* ------------------------------------------------------------------ The card band on every board row (4 Dec 2026)
+   Joe's row layout (4 Dec 2026, as stage 6's rooms): place on the left, the player's 60 px card band (stage 6's
+   PlayerBand: art showing above a strip with the avatar, name and tier emblem) across the whole middle, the score (and
+   the Daily's time) on the right; no box round a band's row: a list holding bands loses its panel, its dividers and your
+   row's fill (your place stays gold, the band carries "You"). Rows with no card and hidden players keep the disc. */
+.lb-band {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.lb-board:has([data-banded]),
+.lb-rows:has(> [data-banded]) {
+  background: none;
+}
+.lb-rows:has(> [data-banded]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.lb-rows:has(> [data-banded]) > li {
+  border-top: 0;
+  background: none;
+  box-shadow: none;
+}
+.lb-slim[data-banded] .lb-slim-in {
+  height: auto;
+  min-height: 46px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.lb-slim[data-banded][data-me] .lb-slim-in {
+  height: auto;
+}
+.lb-row[data-banded] .lb-row-in {
+  min-height: 0;
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
+}
+.lb-slim-who[data-row-band] {
+  gap: 2px;
+}
+.lb-slim[data-me] .lb-slim-who[data-row-band] .lb-slim-gap {
+  padding-left: var(--jz-space-4);
+}

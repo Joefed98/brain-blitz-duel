@@ -532,8 +532,9 @@ export function RoomChat({
       }}
     >
       <RoomMiniCard slot={slotOf(senderKey(toast) ?? "")} look={lookOf(senderKey(toast) ?? "")} name={toast.sender_name} size={24} />
-      <span className="min-w-0 flex-1 truncate text-sm leading-tight">
-        <span className="font-display font-semibold text-foreground">{toast.sender_name}</span>{" "}
+      {/* Never cut (Joe, 4 Dec 2026: no "…" anywhere): the name and the first words wrap; the words are already short. */}
+      <span className="min-w-0 flex-1 break-words text-sm leading-tight" data-wrap-ok="">
+        <span className="font-display font-semibold text-foreground" data-wrap-ok="">{toast.sender_name}</span>{" "}
         <span className="text-muted-foreground">{chatToastText(toast.text)}</span>
       </span>
       <Icon name="chat" size={18} className="-m-px shrink-0 text-muted-foreground" />
