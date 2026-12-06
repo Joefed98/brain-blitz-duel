@@ -259,3 +259,33 @@ html[data-reduced-effects] .topsy-ball.is-home { transition: none; }
 .topsy-round-pills { display: flex; flex-wrap: nowrap; gap: 3px; justify-content: center; white-space: nowrap; }
 .topsy-round-pills .topsy-key { flex: 0 0 auto; gap: 2px; padding: 4px 5px; font-size: 11px; }
 .topsy-round-pills .topsy-key b { font-size: 12px; }
+
+/* Stage 12 F3 (Joe, 5 Dec 2026): the round's solve. Once the last ball's roll ends (--topsy-fin-at), every ball home
+   rings gold at once, then the pockets glow gold, and the last ball home bursts; all gone by ~0.95 s, before the beat. */
+.grav-tray.topsy-tray[data-topsy-finale] .topsy-hole.is-home { animation: topsy-pocket-glow calc(950ms - var(--topsy-fin-at, 0ms)) ease-out var(--topsy-fin-at, 0ms) both; }
+@keyframes topsy-pocket-glow {
+  0%, 25% { box-shadow: none; }
+  45%, 80% { box-shadow: 0 0 0 2px var(--jz-ink-gold), 0 0 14px 5px var(--jz-gold); }
+  100% { box-shadow: none; }
+}
+.topsy-gold-ring, .topsy-gold-burst { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; }
+.topsy-gold-ring {
+  inset: -14%;
+  border: 3px solid var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
+  animation: topsy-gold-ring calc(950ms - var(--topsy-fin-at, 0ms)) ease-out var(--topsy-fin-at, 0ms) both;
+}
+@keyframes topsy-gold-ring { 0% { opacity: 0; transform: scale(1.3); } 18% { opacity: 1; transform: scale(1); } 82% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.topsy-gold-burst {
+  inset: -10%;
+  border: 4px solid var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold);
+  animation: topsy-gold-burst 520ms ease-out var(--topsy-fin-at, 0ms) both;
+}
+@keyframes topsy-gold-burst { 0% { opacity: 1; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .grav-tray.topsy-tray[data-topsy-finale] .topsy-hole.is-home { animation: none; }
+  /* Still: the ring and the pocket's gold glow, drawn on the ring itself. */
+  .topsy-gold-ring { animation: none; opacity: 1; box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold), 0 0 14px 5px var(--jz-gold); }
+  .topsy-gold-burst { display: none; }
+}

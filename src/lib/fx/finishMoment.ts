@@ -72,7 +72,13 @@ export function claimFinishMoment(type: string, ms: number): boolean {
   const at = Date.now();
   shown = { type, at, until: at + Math.max(0, ms) };
   const cue = finishCueFor(type);
-  if (cue) soundCue(cue);
+  // Display and sound only: a cue that can't be dispatched (a test DOM whose window takes another realm's events) must
+  // never break the stage that claimed the finish.
+  try {
+    if (cue) soundCue(cue);
+  } catch {
+    /* the finish still shows */
+  }
   return true;
 }
 
@@ -91,6 +97,27 @@ export function holdForFamilyFinish(type: string, until: number): void {
 
 export function familyHoldUntil(type: string, now = Date.now()): number | null {
   return familyHold && familyHold.type === type && familyHold.until > now ? familyHold.until : null;
+}
+
+/**
+ * Stage 12 F2: a puzzle whose own finish waits for the server's verdict (Bomb Defusal's visible defuse) hears it here:
+ * useSignatureVerdict announces each round's verdict once as it lands, while the board is still up. Display only.
+ */
+export const FINISH_VERDICT_EVENT = "duelz-finish-verdict";
+
+export interface FinishVerdictDetail {
+  type: string;
+  isCorrect: boolean;
+}
+
+export function announceFinishVerdict(detail: FinishVerdictDetail): void {
+  if (typeof window === "undefined") return;
+  try {
+    const Ev = (window as unknown as { CustomEvent?: typeof CustomEvent }).CustomEvent ?? CustomEvent;
+    window.dispatchEvent(new Ev<FinishVerdictDetail>(FINISH_VERDICT_EVENT, { detail }));
+  } catch {
+    /* display only: a stage simply shows no verdict-led finish */
+  }
 }
 
 export function resetFinishMoment(): void {
