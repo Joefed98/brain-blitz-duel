@@ -18,7 +18,7 @@ Contact sheet of every card art, frame and name colour as redrawn (all on since 
 | Name colours | 11 | 11 | 0 (4 restored 6 Dec 2026) |
 | Celebrations | 7 | 7 | 0 (#596's avatar redraw merged in; 3 restored 6 Dec 2026) |
 | Avatar finishes | 4 | 4 | 0 |
-| Reactions | 6 | 4 | 2 (Spark and Zap, redrawn again 6 Dec 2026, withdrawn until Joe has seen them) |
+| Reactions | 6 | 6 | 0 (Spark and Zap redrawn again and restored 6 Dec 2026) |
 | Accessory | 1 | 1 | 0 (Neon Bolt, restored 6 Dec 2026) |
 | Tile style | 1 | 1 | 0 (Circuit Trace, light pass swapped in 6 Dec 2026) |
 | Special edition | 1 | 1 | 0 |
@@ -91,9 +91,9 @@ podium file's bytes; `trophyArt.data.ts` changes only `AWARD_ART`'s four hashes 
 
 ## The restores (applied on merge: `supabase/migrations/20261206120000_restore_a4_redraws.sql`)
 
-Joe said yes on 6 Dec 2026: 26 lines, the 24 of A4's list plus Neon Bolt and Retro Arcade, each with its switch on in the
-same change. Spark and Zap stay withdrawn (redrawn again, before/after
-`screenshots/stage12-a4-dec-2026/spark-zap-before-after.png`). Founding Supporter waits for its catalogue entry.
+Joe said yes on 6 Dec 2026: 28 lines, the 24 of A4's list plus Neon Bolt, Retro Arcade, Spark and Zap (Spark and Zap
+redrawn again first: `screenshots/stage12-a4-dec-2026/spark-zap-before-after.png`), each with its switch on in the same
+change. After it nothing from the 13 Nov 2026 review stays withdrawn. Founding Supporter waits for its catalogue entry.
 
 `economy.restore_item` clears the item's withdrawal (sold and given again as before), logs it in `economy.admin_log`, and
 gives it to everyone it was owed to while withdrawn (season rewards, pass levels, badges). Nothing is deleted; no price or

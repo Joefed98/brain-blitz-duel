@@ -226,10 +226,11 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
 - **Joe's answers of 6 Dec 2026, done:**
   - The awards: B (each award its own enamel), published in place of today's four (`publish_trophies.py --awards-only`).
   - #596 (the celebrations with the winner's avatar, approved 4 Dec 2026) merged in; all seven switches on.
-  - The restores: `supabase/migrations/20261206120000_restore_a4_redraws.sql`, 26 lines (the seven A3 card arts, the ten
-    A2 frames, the four A3 name colours, Spotlight, Shockwave, Circuit Overload, Neon Bolt, Retro Arcade), switches on;
-    frame windows re-measured, the mini card fitted to the tall-plate frames, Neon Pulse's veil 0.80.
+  - The restores: `supabase/migrations/20261206120000_restore_a4_redraws.sql`, 28 lines (the seven A3 card arts, the ten
+    A2 frames, the four A3 name colours, Spotlight, Shockwave, Circuit Overload, Neon Bolt, Retro Arcade, Spark, Zap),
+    switches on; frame windows re-measured, the mini card fitted to the tall-plate frames and Neon Pulse's veil 0.80
+    (both approved by Joe).
   - Spark and Zap redrawn bigger and brighter, with a white enamel rim (`identity_cosmetics.py boldemotes`,
-    `emote5.*`); withdrawn and off until Joe has seen
-    `screenshots/stage12-a4-dec-2026/spark-zap-before-after.png`.
-  - Check lines held for Joe (cosmetics-withdrawn-check, identity-screens-check, player-card-check): OLD and NEW in #660.
+    `emote5.*`), approved by Joe.
+  - Check lines applied with Joe's approval (identity-screens-check, player-card-check, cosmetics-art-check,
+    cosmetics-motion-check); cosmetics-withdrawn-check's (72 restored, none withdrawn) waits for his yes in #660.
