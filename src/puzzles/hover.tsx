@@ -46,6 +46,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: the disc and two pillars with a gap. */
 /**
@@ -85,6 +86,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<HoverState>(hoverGame.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => hoverGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, taps: inputs.current }));
   const inputs = useRef<number[]>([]);
   const checkpoints = useRef<ReturnType<typeof hoverCheckpoint>[]>([]);
   const pending = useRef(0);

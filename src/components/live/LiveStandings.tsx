@@ -26,6 +26,8 @@ export function LiveStandings({
   msLeft,
   looks,
   chatButton,
+  onFollow,
+  covered = false,
 }: {
   players: readonly LiveStandingPlayer[];
   round: number;
@@ -35,13 +37,17 @@ export function LiveStandings({
   msLeft: number | null;
   looks: ReadonlyMap<number, PlayerLook>;
   chatButton?: ReactNode;
+  /** Stage 3 PR 8: opens Follow on a player still playing (only where the round can be followed). */
+  onFollow?: ((slot: number) => void) | undefined;
+  /** Follow is drawn over the standings: they stay mounted, out of reach of touch and screen readers. */
+  covered?: boolean;
 }) {
   const seats = useSyncExternalStore(subscribeLiveSeats, readLiveSeats, NONE);
   const rows = liveStandingRows({ players, round, mySlot, myScore, seats });
   const flip = useFlipRows(rows, { from: rows, slideMs: 300 });
   const playing = stillPlayingNames(players, round, mySlot);
   return (
-    <div data-live-standings data-skin="room" className="live-standings">
+    <div data-live-standings data-skin="room" className="live-standings" aria-hidden={covered || undefined} inert={covered || undefined}>
       <header className="live-standings-head">
         <span className="live-standings-stamp animate-stamp-in rounded-lg border-2 border-primary px-3 py-1 font-display text-sm font-bold uppercase text-primary">
           Locked
@@ -68,14 +74,34 @@ export function LiveStandings({
             style={row.state === "you" ? youStyle(looks.get(row.slot)) : undefined}
             className="rs-row room-row"
           >
-            <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />
-            <RowEnd row={row} />
+            {onFollow && row.state === "playing" && !row.hidden ? (
+              <button
+                type="button"
+                data-live-follow={row.slot}
+                className="live-standings-follow"
+                aria-label={`Watch ${row.name}’s screen`}
+                onClick={() => onFollow(row.slot)}
+              >
+                <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />
+                <RowEnd row={row} />
+              </button>
+            ) : (
+              <>
+                <RoomPlayerName slot={row.slot} name={row.name} look={looks.get(row.slot)} />
+                <RowEnd row={row} />
+              </>
+            )}
           </li>
         ))}
       </ul>
       {playing.length > 0 ? (
         <p data-live-note className="live-standings-note">
           {playing.length === 1 ? "They" : "Players still playing"} won’t see chat until they finish.
+        </p>
+      ) : null}
+      {onFollow && playing.length > 0 && !seats?.hidden ? (
+        <p data-live-follow-note className="live-standings-note">
+          Tap a player still playing to watch their screen.
         </p>
       ) : null}
       {chatButton ? <footer className="live-standings-foot">{chatButton}</footer> : null}
