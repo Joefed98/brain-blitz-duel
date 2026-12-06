@@ -667,3 +667,131 @@
   height: 42px;
   margin-bottom: 8px;
 }
+
+/* ------------------------------------------------------------------ the score band (answer reveal redesign, 4 Dec 2026)
+ * Joe's "A with arc": the arc in the score's colour round the big number on the left, one column of words on its right
+ * (the headline, the verdict, the heading, the stored parts, practice's stars and best, the near miss). It replaces the
+ * hero strip, the verdict card and the lines under it, so it is never taller than they were and the board below keeps
+ * at least main's size (answer-board-size-check). Words never end in "…": each shrinks to 10 px, then takes two lines
+ * (FitText). */
+.reveal-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding-inline: var(--jz-space-4);
+}
+.reveal-band-side {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.reveal-band-side > * {
+  max-width: 100%;
+}
+.reveal-band-word {
+  font-family: var(--jz-font);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
+  color: var(--jz-text);
+}
+.reveal-band-tier {
+  color: var(--jz-gold);
+}
+.reveal-band-verdict {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.reveal-band-verdict .reveal-verdict {
+  font-size: 17px;
+  line-height: 22px;
+}
+.reveal-band .reveal-score-line {
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--reveal-text-2, var(--jz-text-2));
+}
+.reveal-band-near {
+  font-family: var(--jz-font);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+}
+.reveal-band .reveal-payoff {
+  min-height: 0;
+  justify-content: flex-start;
+  gap: var(--jz-space-4) var(--jz-space-8);
+}
+.reveal-band .fx-stars {
+  gap: var(--jz-space-4);
+}
+.reveal-band .fx-star {
+  width: 18px;
+  height: 18px;
+}
+.reveal-band .fx-newbest {
+  height: 22px;
+  padding: 0 var(--jz-space-8);
+  line-height: 22px;
+}
+/* The compact step (the fit rule): the 112 px arc, the words a size down. */
+.reveal-band[data-reveal-band="compact"] .reveal-band-word {
+  font-size: 19px;
+  line-height: 23px;
+}
+.reveal-band[data-reveal-band="compact"] .reveal-band-verdict .reveal-verdict {
+  font-size: 15px;
+  line-height: 20px;
+}
+/* The slim step (the fit rule, where main's rows were only the verdict card): an arc sized to that height, the words
+   tight beside it, the mark 18 px. Every word still shrinks rather than end in "…". */
+.reveal-band[data-reveal-band="slim"] .reveal-band-side {
+  gap: 0;
+}
+.reveal-band[data-reveal-band="slim"] .reveal-band-word {
+  font-size: 17px;
+  line-height: 20px;
+}
+.reveal-band[data-reveal-band="slim"] .reveal-band-verdict .reveal-verdict {
+  font-size: 15px;
+  line-height: 19px;
+}
+.reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict],
+.reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict] > div {
+  width: 18px;
+  height: 18px;
+}
+.reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict] svg {
+  width: 13px;
+  height: 13px;
+}
+.reveal-band[data-reveal-band="slim"] .reveal-meta,
+.reveal-band[data-reveal-band="slim"] .reveal-score-line {
+  font-size: 12px;
+  line-height: 15px;
+}
+.reveal-band[data-reveal-band="slim"] .arc-score-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The Captain's lane (when the score earns his moment): along the band's foot, over it, never over the board below. */
+[data-hero-earned] .reveal-band-hero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 64px;
+}

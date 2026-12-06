@@ -43,6 +43,15 @@ export function beatTierOpacityAt(t: number): number {
   return Math.max(0, 1 - (t - BEAT.tierFadeFromMs) / BEAT.tierFadeMs);
 }
 
+/**
+ * The tier word's reel under the beat's arc (reel.ts, Joe 5 Dec 2026): shown from the first frame, rolling with the count
+ * and landing with it, then out over the same fade as before the glide crosses the board.
+ */
+export function beatReelOpacityAt(t: number): number {
+  if (t < BEAT.tierFadeFromMs) return 1;
+  return Math.max(0, 1 - (t - BEAT.tierFadeFromMs) / BEAT.tierFadeMs);
+}
+
 export interface Ring {
   /** The ring's centre (page px). */
   cx: number;

@@ -97,6 +97,12 @@
  *    Changed with Joe's approval, 6 Dec 2026 (stage 6 PR 7, the lobby's "(you)"): only "lobby3" re-recorded with
  *    --record-off: my own lobby cell's chip drops its "(you)" note (the cell already says "You, host"); every other entry
  *    byte-identical.
+ *    4 Dec 2026 (answer reveal PR 2, the score band; the layout Joe approved, this re-record flagged for him in the PR):
+ *    only "reveal150" re-recorded with --record-off: the verdict card and its inline dial give way to the score band
+ *    (the band arc in the score's colour round the stored score, the words beside it); every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 2 with main merged in): only "reveal150" re-recorded with
+ *    --record-off: this branch's tier reel (data-tier-reel, the callout word) and main's #609 text fitting (jz-fit) on the
+ *    same screen; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.

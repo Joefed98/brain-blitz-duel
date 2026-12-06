@@ -221,6 +221,8 @@ const ENTRIES = {
   "rated.promoteSweep": { channel: "effects", frequency: 0, ms: 900, url: null },
   "rated.divisionUp": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/shared.momentcard.mp3", volume: 0.7 },
   "rated.demote": { channel: "effects", frequency: 0, ms: 700, url: null },
+  // The tier word's reel (Joe, 5 Dec 2026, TierReel.tsx): a soft tick per word as it rolls; silent until Joe's file is set.
+  "shared.tier.reel": { channel: "effects", frequency: 0, ms: 120, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
   "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
   // The player card (stage 6 PR 8): its open and close, and the moments PRs 5 and 6 bring (a mastery title, a pin, a
