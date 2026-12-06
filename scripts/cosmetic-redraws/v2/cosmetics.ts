@@ -138,11 +138,12 @@ const SIGNS = ["UNREAL", "OOPS", "BRB CRYING", "SHEESH"];
 const SIGN_W = [74, 64, 114, 74];
 const SIGN_INK = ["#FFB3EC", "#A6F6FF", "#FFC48A", "#E6FF9E"];
 
-/* Zap (keep the idea): the original's cyan bolt with speed lines, a spark and its face, now lit neon (emote3.zap is
+/* Zap (keep the idea): the original's cyan bolt with speed lines, a spark and its face, now lit neon (emote5.zap is
  * rendered on the original's own outline, so the face and lines drawn over it sit where the original's did). */
 const glowLine = (d: string, colour: string, w: number) =>
   `<path d="${d}" stroke="${colour}" stroke-width="${w * 2.6}" stroke-linecap="round" opacity="0.28" fill="none"></path><path d="${d}" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" fill="none"></path><path d="${d}" stroke="#E8FDFF" stroke-width="${w * 0.35}" stroke-linecap="round" fill="none"></path>`;
-const ZAP_SPEED = glowLine("M8 22 H20 M4 34 H18 M8 46 H20", "#22E4FF", 3);
+// Zap 6 Dec 2026: the bolt 1.25x wider (emote5.zap), so the speed lines end 5 units sooner, clear of its point.
+const ZAP_SPEED = glowLine("M4 22 H15 M1 34 H13 M4 46 H15", "#22E4FF", 3);
 const ZAP_SPARK = glowLine("M68 10 L74 4 M70 18 L78 16", "#FFE600", 2.5);
 const ZAP_FACE =
   `<path d="M40 30 L46 33 M52 27 L46 33" stroke="#06080F" stroke-width="2.4" stroke-linecap="round"></path>` +
@@ -168,8 +169,8 @@ function pixelWord(text: string, colour: string, size: number): string {
 }
 
 export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
-  "reaction.spark": [{ svg: svgOf(76, 76, imgOf("emote3.spark", 76, 76)), label: "Spark" }],
-  "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote3.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
+  "reaction.spark": [{ svg: svgOf(76, 76, imgOf("emote5.spark", 76, 76)), label: "Spark" }],
+  "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote5.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
   "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote4.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
   "reaction.captains-calls": CALLS.map((t, i) => ({
     svg: svgOf(CALL_W[i]!, 46, imgOf(`emote4.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
@@ -273,9 +274,9 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "fin.holographic",
   "fin.neon-glow",
   "acc.bolt3",
-  "emote3.spark",
+  "emote5.spark",
   "emote3.arcade",
-  "emote3.zap",
+  "emote5.zap",
   "emote4.clutch",
   ...[0, 1, 2, 3].flatMap((i) => [`emote4.bubble-${i}`, `emote4.sign-${i}`]),
   "cel3.spotlight",

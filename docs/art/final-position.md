@@ -16,10 +16,10 @@ Contact sheet of every card art, frame and name colour as redrawn (all on since 
 | Card arts | 32 | 32 | 0 (7 restored 6 Dec 2026) |
 | Frames | 17 | 17 | 0 (10 restored 6 Dec 2026) |
 | Name colours | 11 | 11 | 0 (4 restored 6 Dec 2026) |
-| Celebrations | 7 | 0 | 7 (the redraws show Captain Joulz, not the winner's own avatar: see Celebrations) |
+| Celebrations | 7 | 7 | 0 (#596's avatar redraw merged in; 3 restored 6 Dec 2026) |
 | Avatar finishes | 4 | 4 | 0 |
-| Reactions | 6 | 3 | 3 (withdrawn: Spark, Zap, Retro Arcade; outside A4's brief) |
-| Accessory | 1 | 0 | 1 (Neon Bolt, withdrawn; outside A4's brief) |
+| Reactions | 6 | 4 | 2 (Spark and Zap, redrawn again 6 Dec 2026, withdrawn until Joe has seen them) |
+| Accessory | 1 | 1 | 0 (Neon Bolt, restored 6 Dec 2026) |
 | Tile style | 1 | 1 | 0 (Circuit Trace, light pass swapped in 6 Dec 2026) |
 | Special edition | 1 | 1 | 0 |
 | Game looks (skins, world themes, card backs) | 27 | 27 | 0 |
@@ -47,15 +47,19 @@ On: Chrome, Amethyst, Gold Leaf, Emerald Glow, Prism, Neon Flux, Sapphire; and, 
 (redrawn in A3): Electric Orange, Neon Cyan, Neon Pink, Neon Red. Every one keeps all 128 test names at 4.5:1 or above
 (Neon Flux 4.66:1 at its hum's dimmest).
 
-## Celebrations (7, held)
+## Celebrations (7, all on)
 
-All seven are rendered on the Captain rig (A1), but each render stands Captain Joulz on the plinth where the winner's own
-avatar goes: the redraws have no avatar slot, so switched on they would never show the winner (cosmetics-art-check's
-"a celebration draws the player's own avatar and place" fails, as on 4 Dec 2026, when Joe switched four back off for
-this). The A1 follow-up (the winner's avatar disc on the plinth, Captain Joulz cheering beside it) was never rendered.
-So on 6 Dec 2026 all seven switches stay off and Spotlight, Shockwave and Circuit Overload stay withdrawn (left out of
-the restore migration), until the avatar redraw is made and Joe has seen it. Flat Confetti Pop, Fireworks, Gold Rush
-and Power Surge (not withdrawn) keep drawing as today.
+The seven celebrations with the winner's own avatar on the drum and Captain Joulz cheering beside it (#596, branch
+`claude/stage12-celebrations-avatar`, approved by Joe on 4 Dec 2026), merged into this branch on 6 Dec 2026. All seven
+switches on; Spotlight, Shockwave and Circuit Overload restored in the migration.
+
+## Frames on the mini card
+
+The redrawn Founding, Top 500, Championship and Season 1 frames carry their plate on top, so their content box is
+shorter (windows re-measured). On the mini card: the Title line drops first where the row is short (the existing rule),
+and where the row is shorter than the avatar (64 units) or the emblem over the pins (68), both are drawn smaller to fit
+it (`fit` in `MiniPlayerCard`, `data-fit` in card.css; Founding 0.96, Top 500 0.96, Championship 0.87; every other frame
+unchanged, markup and all). Neon Pulse's veil 0.74 → 0.80 so its signature line keeps 4.5:1 under S1 Storm at 96 px.
 
 ## The game looks (27, all on)
 
@@ -87,41 +91,9 @@ podium file's bytes; `trophyArt.data.ts` changes only `AWARD_ART`'s four hashes 
 
 ## The restores (applied on merge: `supabase/migrations/20261206120000_restore_a4_redraws.sql`)
 
-Joe said yes on 6 Dec 2026. 21 of the 24 lines below are in the migration, with their switches on in the same change;
-the three celebration lines wait for the celebrations' avatar redraw (see Celebrations):
-
-```sql
-SELECT economy.restore_item('card-art.tier.top-500', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.diamond-plate', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.neon-skyline', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.frost', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.royal', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.joulz-navy', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('card-art.static', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('frame.founding', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.top-500', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.championship', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-spark', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-charge', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-volt', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-surge', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-storm', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-lightning', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('frame.s1-top-500', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A2)');
-SELECT economy.restore_item('name-colour.electric-orange', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('name-colour.neon-cyan', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('name-colour.neon-pink', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
-SELECT economy.restore_item('name-colour.neon-red', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
--- waiting for the celebrations' avatar redraw (not in the migration):
-SELECT economy.restore_item('celebration.spotlight', 'Joe, <date>: redrawn and approved (stage 12 A1)');
-SELECT economy.restore_item('celebration.shockwave', 'Joe, <date>: redrawn and approved (stage 12 A1)');
-SELECT economy.restore_item('celebration.circuit-overload', 'Joe, <date>: redrawn and approved (stage 12 A1)');
-```
-
-Still withdrawn after the migration (7): the three celebrations above and, outside A4's brief, `avatar-accessory.neon-bolt`,
-`reaction.spark`, `reaction.zap`, `reaction.retro-arcade` (all redrawn, switches off; before/after
-`screenshots/stage12-a4-dec-2026/withdrawn-four-before-after.png`, for Joe). Founding Supporter waits for its catalogue
-entry.
+Joe said yes on 6 Dec 2026: 26 lines, the 24 of A4's list plus Neon Bolt and Retro Arcade, each with its switch on in the
+same change. Spark and Zap stay withdrawn (redrawn again, before/after
+`screenshots/stage12-a4-dec-2026/spark-zap-before-after.png`). Founding Supporter waits for its catalogue entry.
 
 `economy.restore_item` clears the item's withdrawal (sold and given again as before), logs it in `economy.admin_log`, and
 gives it to everyone it was owed to while withdrawn (season rewards, pass levels, badges). Nothing is deleted; no price or

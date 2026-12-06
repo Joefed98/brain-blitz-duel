@@ -1,9 +1,9 @@
--- Stage 12's art pass, A4 (Joe, 6 Dec 2026, docs/art/final-position.md): 21 of the items still withdrawn since the
+-- Stage 12's art pass, A4 (Joe, 6 Dec 2026, docs/art/final-position.md): 26 of the items still withdrawn since the
 -- cosmetics review (20261116800000_catalogue_withdrawn.sql) whose studio redraws Joe has approved come back: sold and
 -- given again as before the withdrawal (economy.restore_item, logged in economy.admin_log, which also gives each to
 -- everyone it was owed to while withdrawn). The app draws their redraws from the same change. One line an item.
--- Additive only: nothing is deleted, no price or ownership changes. Spotlight, Shockwave and Circuit Overload wait for
--- their redraws with the winner's own avatar on the plinth (Joe's rule of 4 Dec 2026).
+-- Additive only: nothing is deleted, no price or ownership changes. Spark and Zap stay withdrawn until their redraws
+-- are approved.
 
 SELECT economy.restore_item('card-art.tier.top-500', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
 SELECT economy.restore_item('card-art.diamond-plate', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
@@ -26,3 +26,8 @@ SELECT economy.restore_item('name-colour.electric-orange', 'Joe, 6 Dec 2026: red
 SELECT economy.restore_item('name-colour.neon-cyan', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
 SELECT economy.restore_item('name-colour.neon-pink', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
 SELECT economy.restore_item('name-colour.neon-red', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A3)');
+SELECT economy.restore_item('celebration.spotlight', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A1)');
+SELECT economy.restore_item('celebration.shockwave', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A1)');
+SELECT economy.restore_item('celebration.circuit-overload', 'Joe, 6 Dec 2026: redrawn and approved (stage 12 A1)');
+SELECT economy.restore_item('avatar-accessory.neon-bolt', 'Joe, 6 Dec 2026: redrawn and approved (stage 12)');
+SELECT economy.restore_item('reaction.retro-arcade', 'Joe, 6 Dec 2026: redrawn and approved (stage 12)');

@@ -846,6 +846,152 @@ def neon_bolts():
     go("acc.bolt3", 96, 96, neon_bolt(ACC_BOLT, (36, -38, 28, 42), 3), view="Standard", post=lambda i: neon_glow(i, 4, 0.9))
 
 
+# ------------------------------------------------------------------ Spark and Zap, bolder (Joe, 6 Dec 2026)
+# Joe: "bigger, brighter and filling their box (today's are bolder)". Each keeps its idea and a glossy white enamel rim,
+# the originals' bold white outline made real: Spark a deep, glowing gold star filling its 76 box; Zap a fatter, brighter bolt across its box.
+
+
+def star_points(r_out, r_in, n=5):
+    return [((r_out if i % 2 == 0 else r_in) * math.cos(math.pi / 2 + i * math.pi / n),
+             (r_out if i % 2 == 0 else r_in) * math.sin(math.pi / 2 + i * math.pi / n)) for i in range(2 * n)]
+
+
+def star_slab(pts, y0, depth, bevel, mat, name, subsurf=True):
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, y0, z)) for x, z in pts])
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    for v in [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.y += depth
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    b = o.modifiers.new("b", "BEVEL")
+    b.width, b.segments, b.limit_method = bevel, 6, "NONE"
+    if subsurf:
+        sub = o.modifiers.new("s", "SUBSURF")
+        sub.levels = sub.render_levels = 2
+    o.data.materials.append(mat)
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.shade_smooth()
+    return o
+
+
+def spark_bold(s):
+    """Spark: the cheerful star, puffier and filling its box, a deep polished gold lit a little from within, on a dark
+    white enamel rim, the original's bold white outline; its face and two small sparkles."""
+    studio(top=0.3, band=2.0, tint=(1.0, 0.95, 0.86))
+    tilt = math.radians(-6)
+    gold = lib.material("sparkgold5", base=(1.0, 0.64, 0.03), metallic=0.15, roughness=0.18, coat=0.7,
+                        emission=(1.0, 0.42, 0.0), strength=0.3)
+    ink = lib.material("sparkrim5", base=(0.92, 0.93, 0.96), roughness=0.22, coat=0.8)
+    star = star_slab(star_points(1.0, 0.56), -0.19, 0.38, 0.17, gold, "spark5")
+    edge = star_slab(star_points(1.1, 0.64), 0.0, 0.16, 0.1, ink, "sparkedge5")
+    for o in (star, edge):
+        o.rotation_euler = (0, tilt, 0)
+    eye = lib.material("eye5", base=(0.03, 0.03, 0.05), roughness=0.05, coat=1.0)
+    for x in (-0.18, 0.18):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(x, -0.3, 0.07))
+        e = bpy.context.object
+        e.scale = (0.085, 0.045, 0.125)
+        e.data.materials.append(eye)
+        bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(x - 0.028, -0.35, 0.12))
+        bpy.context.object.data.materials.append(lib.emission_material("catch5", (1, 1, 1), 4))
+    for x in (-0.36, 0.36):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(x, -0.27, -0.09))
+        b = bpy.context.object
+        b.scale = (0.09, 0.02, 0.055)
+        b.data.materials.append(lib.material("blush5", base=(1.0, 0.3, 0.45), roughness=0.4))
+    cu = bpy.data.curves.new("smile5", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = 0.026
+    sp = cu.splines.new("POLY")
+    arc = [(0.13 * math.cos(t), -0.31, -0.13 + 0.08 * math.sin(t)) for t in np.linspace(math.radians(200), math.radians(340), 12)]
+    sp.points.add(len(arc) - 1)
+    for i, pt in enumerate(arc):
+        sp.points[i].co = (*pt, 1)
+    sm = bpy.data.objects.new("smile5", cu)
+    bpy.context.scene.collection.objects.link(sm)
+    sm.data.materials.append(eye)
+    for (x, z, r) in ((0.9, 0.84, 0.13), (-0.88, -0.8, 0.09)):
+        pts = []
+        bm = bmesh.new()
+        for i in range(8):
+            a = math.pi / 2 + i * math.pi / 4
+            rr = r if i % 2 == 0 else r * 0.3
+            pts.append(bm.verts.new((x + rr * math.cos(a), -0.25, z + rr * math.sin(a))))
+        bm.faces.new(pts)
+        me2 = bpy.data.meshes.new("glint5")
+        bm.to_mesh(me2)
+        g = bpy.data.objects.new("glint5", me2)
+        bpy.context.scene.collection.objects.link(g)
+        g.data.materials.append(lib.emission_material("glintgold5", (1.0, 0.8, 0.25), 3.5))
+    lib.area_light((-3, -4, 4), (0, 0, 0), 1100, 2.5, (1, 0.97, 0.92))
+    lib.area_light((3, -3, -1), (0, 0, 0), 260, 2.5, (0.9, 0.95, 1.0))
+    lib.area_light((0, -2, 4), (0, 0, 0), 300, 1.0, (1.0, 0.9, 0.7))
+    lib.camera((0, -9, 0.0), (0, 0, 0), ortho_scale=2.16)
+
+
+# Zap's bolt 1.25x as wide about its middle (x 44), the full height: x 19..69 of 80, y 2..74 of 76.
+ZAP_BOLT5 = [(44 + (x - 44) * 1.25, y) for x, y in ZAP_BOLT]
+
+
+def neon_bolt_bold(outline, box, scale_px):
+    """Zap, bolder: neon_bolt's lit cyan glass on a fatter outline, brighter, with a glossy white enamel rim round it (the
+    original's bold white outline) under the lit tube."""
+    x0, y0, bw, bh = box
+    base = neon_bolt(outline, box, scale_px)
+
+    def build(s):
+        base(s)
+        unit = bw / 80
+        for m in bpy.data.materials:
+            if m.name.startswith("cyanglass"):
+                b = m.node_tree.nodes["Principled BSDF"]
+                b.inputs["Base Color"].default_value = (0.0, 0.62, 1.0, 1)
+                b.inputs["Emission Color"].default_value = (0.0, 0.62, 1.0, 1)
+                b.inputs["Emission Strength"].default_value = 1.3
+        pts = [(x, -y) for x, y in outline]
+        cu = bpy.data.curves.new("inkedge", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 3.2 * unit
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts))
+        for i, (x, z) in enumerate(pts + pts[:1]):
+            sp.points[i].co = (x, 2.6 * unit, z, 1)
+        t = bpy.data.objects.new("inkedge", cu)
+        bpy.context.scene.collection.objects.link(t)
+        t.data.materials.append(lib.material("zaprim5", base=(0.92, 0.93, 0.96), roughness=0.22, coat=0.8))
+
+    return build
+
+
+def bold_glow(img, radius=7, amount=0.95):
+    """The neon's own light round it, from its lit pixels."""
+    from PIL import ImageFilter
+
+    a = img.convert("RGBA")
+    arr = np.asarray(a).astype(np.float32)
+    lit = arr.copy()
+    lum = arr[..., :3].max(axis=2)
+    lit[..., 3] *= np.clip((lum - 80) / 120, 0, 1)
+    halo = Image.fromarray(lit.astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(radius))
+    h = np.asarray(halo).astype(np.float32)
+    h[..., 3] *= amount
+    out = Image.fromarray(np.clip(h, 0, 255).astype(np.uint8), "RGBA")
+    out.alpha_composite(a)
+    return out
+
+
+def bold_emotes():
+    go("emote5.spark", 228, 228, spark_bold, view="Standard", post=lambda i: bold_glow(i, 5, 0.7))
+    go("emote5.zap", 240, 228, neon_bolt_bold(ZAP_BOLT5, (0, 0, 80, 76), 3), view="Standard", post=lambda i: bold_glow(i, 7, 0.95))
+
+
 GROUPS = {
     "names": names,
     "finishes": finishes,
@@ -857,6 +1003,7 @@ GROUPS = {
     "keepidea": keep_idea,
     "neonbolts": neon_bolts,
     "lightpass": lightpass,
+    "boldemotes": bold_emotes,
 }
 for g in sys.argv[1:] or list(GROUPS):
     GROUPS[g]()

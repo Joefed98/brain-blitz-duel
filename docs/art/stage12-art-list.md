@@ -223,13 +223,13 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   Swapped in (Joe, 6 Dec 2026): `emote4.*` and `tile4.circuit` in public/ in place of `emote2.*` and `tile2.circuit`.
 - **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
   500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.
-- **Joe's answers of 6 Dec 2026 (at d2f1a774c), done:**
+- **Joe's answers of 6 Dec 2026, done:**
   - The awards: B (each award its own enamel), published in place of today's four (`publish_trophies.py --awards-only`).
-  - The restores: 21 of the 24 lines in `supabase/migrations/20261206120000_restore_a4_redraws.sql` (the seven A3 card
-    arts, the ten A2 frames, the four A3 name colours), their switches on in the same change; frame windows re-measured.
-  - **Held, for Joe:** the seven celebrations. Every redraw stands Captain Joulz on the plinth where the winner's own
-    avatar goes (no avatar slot), the reason Joe switched four back off on 4 Dec; the avatar redraw (above, "After A2")
-    was never rendered. So all seven switches stay off, and Spotlight, Shockwave and Circuit Overload stay withdrawn
-    (their three lines left out of the migration) until that redraw is made and Joe has seen it.
-  - Neon Bolt and the Spark, Zap and Retro Arcade packs: before/after for Joe,
-    `screenshots/stage12-a4-dec-2026/withdrawn-four-before-after.png`; withdrawn and off until he says.
+  - #596 (the celebrations with the winner's avatar, approved 4 Dec 2026) merged in; all seven switches on.
+  - The restores: `supabase/migrations/20261206120000_restore_a4_redraws.sql`, 26 lines (the seven A3 card arts, the ten
+    A2 frames, the four A3 name colours, Spotlight, Shockwave, Circuit Overload, Neon Bolt, Retro Arcade), switches on;
+    frame windows re-measured, the mini card fitted to the tall-plate frames, Neon Pulse's veil 0.80.
+  - Spark and Zap redrawn bigger and brighter, with a white enamel rim (`identity_cosmetics.py boldemotes`,
+    `emote5.*`); withdrawn and off until Joe has seen
+    `screenshots/stage12-a4-dec-2026/spark-zap-before-after.png`.
+  - Check lines held for Joe (cosmetics-withdrawn-check, identity-screens-check, player-card-check): OLD and NEW in #660.
