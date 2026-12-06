@@ -161,7 +161,8 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
   // Changed with Joe's approval, 4 Dec 2026 (stage 4.8: race lanes): rooms of RACE_LANES_FROM or more show the race
   // lanes, which scroll in their own box, so the arc keeps its full size there.
-  check(/const fitArc = !practice && view === "room" && !open && players\.length < RACE_LANES_FROM;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : fullArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
+  // Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 5): the band arc is `bandArc`, 200 px on a computer or tablet, `fullArc` on a phone.
+  check(/const fitArc = !practice && view === "room" && !open && players\.length < RACE_LANES_FROM;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : bandArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 2 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results at warmth 0.25, standings at 0.3");
 }

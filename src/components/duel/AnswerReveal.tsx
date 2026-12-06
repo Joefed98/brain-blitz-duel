@@ -1,6 +1,6 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
-import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
+import { FactTiles, RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
 import { JoulesLine } from "@/components/pass/JoulesLine";
@@ -10,6 +10,8 @@ import { bestOf } from "@/lib/practice/progress";
 import { levelOf } from "@/lib/practice/progressRules";
 import { practiceProgressNow } from "@/lib/practice/useProgress";
 import { BreakdownSheet } from "@/components/results/BreakdownSheet";
+import { RevealBreakdownRows } from "@/components/duel/RevealBreakdown";
+import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { usesStandard } from "@/lib/duel/standard/stamps";
 import { STANDARD_FINISH } from "@/lib/duel/standard/shape";
 import { breakdownRows, puzzlePartRows } from "@/lib/duel/revealBreakdown";
@@ -629,6 +631,8 @@ function verdictLine(correct: boolean, score: number | null, msRemaining: number
 const ENGINE_ROW_TILES: ReadonlySet<string> = new Set(["Wrong colour", "Hedgehogs", "Empty taps", "Birds hit", "Correct", "Best streak", "Bonus", "Wrong"]);
 
 function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen, rev, noTiles = false }: { noTiles?: boolean; type: string; rev?: number | undefined; extra: Record<string, unknown> | null; score: number | null; practice: boolean; costRows: { label: string; value: string }[]; open: boolean; setOpen: (f: (v: boolean) => boolean) => void }) {
+  // On a computer the parts open in place under the button (PR 5); elsewhere the breakdown sheet.
+  const { partsInPlace } = useRevealWide();
   const stored = (extra?.["reveal"] as ArcadeRevealData | undefined) ?? null;
   if (!stored || score === null) return null;
   // Each fact once (4 Nov 2026, Joe's review: Tenfall said "9 of 10 targets" three times): the stored lines in plain
@@ -650,14 +654,23 @@ function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen
         variant="secondary"
         size={44}
         data-reveal-summary={open ? "open" : "closed"}
-        aria-haspopup="dialog"
+        aria-haspopup={partsInPlace ? undefined : "dialog"}
         aria-expanded={open}
-        onClick={() => setOpen(() => true)}
+        onClick={() => setOpen((o) => (partsInPlace ? !o : true))}
         className="reveal-see-breakdown"
       >
-        <span className="reveal-see-breakdown-label">See breakdown</span>
+        <span className="reveal-see-breakdown-label">{partsInPlace && open ? "Hide breakdown" : "See breakdown"}</span>
       </Button>
-      <BreakdownSheet open={open} onClose={() => setOpen(() => false)} score={score} rows={breakdownRows(shown.lines, score)} run={tiles} />
+      {partsInPlace ? (
+        open ? (
+          <div data-reveal-parts-in-place="" className="reveal-parts-in-place w-full">
+            <RevealBreakdownRows rows={breakdownRows(shown.lines, score)} play />
+            {tiles.length ? <FactTiles facts={tiles} /> : null}
+          </div>
+        ) : null
+      ) : (
+        <BreakdownSheet open={open} onClose={() => setOpen(() => false)} score={score} rows={breakdownRows(shown.lines, score)} run={tiles} />
+      )}
     </div>
   );
 }
@@ -949,6 +962,8 @@ function LiveAnswerReveal({
   const [sharedSwitch, setSwitchState] = useState<SwitchState | null>(null);
   // Short phones (the 375 × 667 class): the score band's full arc is 150 px there, 164 on taller phones.
   const shortReveal = useShortReveal();
+  // Computer and tablet (PR 5): the score column beside the board, or the large arc on an upright tablet.
+  const { wide, partsInPlace } = useRevealWide();
   useRevealLabels(solvedBoard);
   const revealCard = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -1091,6 +1106,27 @@ function LiveAnswerReveal({
       {scoreLineShown ? (
         /* The score line is the breakdown sheet's tap (answer reveal PR 4, 5 Dec 2026): its 44 px target comes from
            padding the line's own margin takes back, so the band, and every board under it, keeps its size. */
+        partsInPlace ? (
+          /* On a computer the line opens the parts in place, under it in the score column (PR 5). */
+        <button
+          type="button"
+          data-reveal-parts-tap=""
+          data-parts-in-place={partsOpen ? "open" : "closed"}
+          aria-expanded={partsOpen}
+          aria-label={`${partsOpen ? "Hide breakdown" : "See breakdown"}: ${scorePartsText(storedScoreParts(myExtra)!)}`}
+          onClick={() => setPartsOpen((o) => !o)}
+          className="reveal-parts-tap"
+        >
+          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+            {scorePartsText(storedScoreParts(myExtra)!)}
+            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
+            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
+          </FitText>
+          <span aria-hidden="true" className="reveal-parts-chevron">
+            <Icon name="chevron-right" size={18} />
+          </span>
+        </button>
+        ) : (
         <button
           type="button"
           data-reveal-parts-tap=""
@@ -1109,8 +1145,15 @@ function LiveAnswerReveal({
             <Icon name="chevron-right" size={18} />
           </span>
         </button>
+        )
       ) : null}
-      {scoreLineShown ? (
+      {/* On a computer the parts open in place, under the line in the score column (PR 5: no sheet at this width). */}
+      {scoreLineShown && partsInPlace && partsOpen ? (
+        <div data-reveal-parts-in-place="" className="reveal-parts-in-place">
+          <RevealBreakdownRows rows={puzzlePartRows(storedScoreParts(myExtra)!, myScore!, usesStandard(puzzle) ? STANDARD_FINISH : null)} play />
+        </div>
+      ) : null}
+      {scoreLineShown && !partsInPlace ? (
         <BreakdownSheet
           open={partsOpen}
           onClose={() => setPartsOpen(false)}
@@ -1137,16 +1180,18 @@ function LiveAnswerReveal({
     payoff: practice && myScore !== null && answersReady,
     nearMiss: myScore !== null && Boolean(nearMiss(puzzle.type, myExtra)),
   });
-  const bandPlan = bandArcFor(bandBudgetPx, shortReveal);
+  // On a computer or a tablet the band never takes a board's height (beside the board, or above a board bound by the
+  // width), so it draws the large arc whatever the phone's budget (PR 5).
+  const bandPlan: { mode: BandMode; size: number } = wide ? { mode: "full", size: WIDE_ARC } : bandArcFor(bandBudgetPx, shortReveal);
   const bandKey = `${bandBudgetPx}:${shortReveal}`;
   // A step down measured when the band's words still ran past the budget (kept for this budget only).
   const [bandDown, setBandDown] = useState<{ key: string; mode: BandMode } | null>(null);
-  const bandMode: BandMode = bandDown?.key === bandKey && bandRank(bandDown.mode) > bandRank(bandPlan.mode) ? bandDown.mode : bandPlan.mode;
+  const bandMode: BandMode = !wide && bandDown?.key === bandKey && bandRank(bandDown.mode) > bandRank(bandPlan.mode) ? bandDown.mode : bandPlan.mode;
   const bandArc = bandMode === bandPlan.mode ? bandPlan.size : bandMode === "compact" ? BAND_ARC_COMPACT : bandArcFor(Math.min(bandBudgetPx, 91), shortReveal).size;
   const bandRef = useRef<HTMLDivElement>(null);
   useIsoLayoutEffect(() => {
     const el = bandRef.current;
-    if (!el || bandMode === "slim") return;
+    if (!el || bandMode === "slim" || wide) return;
     if (el.getBoundingClientRect().height > bandBudgetPx + 0.5) setBandDown({ key: bandKey, mode: bandStepDown(bandMode) });
   });
   // The one reveal template (G1, 20 Nov 2026; RevealScreen.tsx): the screen's header row (no app top bar, so the sound
@@ -1235,6 +1280,7 @@ function LiveAnswerReveal({
       ) : (
       <RevealScreen
         kind="puzzle"
+        data-reveal-wide={wide ?? undefined}
         header={head}
         score={
       /* The score band (answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the score's colour round the
@@ -1242,7 +1288,7 @@ function LiveAnswerReveal({
          the heading, the stored parts, practice's stars and best and the near miss in one column on its right. It takes
          the place of the hero strip, the verdict row and the lines under it, so the board below is never smaller than
          it was (answer-board-size-check). The Captain's lane (when the score earns his moment) runs along its foot. */
-      <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} className="reveal-band">
+      <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} data-reveal-band-wide={wide ?? undefined} className="reveal-band">
         {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
         <ArcMeter band size={bandArc} score={myScore} best={practice ? best : null} stars={practice} colour={arcColourAt(myScore)}>
           <StoredScore score={myScore} type={puzzle.type} />
