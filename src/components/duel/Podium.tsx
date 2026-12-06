@@ -11,6 +11,8 @@ import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "@/lib/duel/ty
 import { tieMarks } from "@/lib/duel/tieDisplay";
 import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
 import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
+import { prefersReducedMotion } from "@/lib/motion";
+import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
 import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
@@ -49,6 +51,8 @@ import { FitName } from "@/design/identity/card/FitName";
 const COUNT_UP_MS = 1200;
 /** Celebrations: the hero steps up once the gold block has popped in. */
 const PODIUM_HERO_DELAY_MS = 450;
+/** The medals' drop sound starts as the first (bronze) one begins to fall (room-screens.css podium-medal-drop: 250, 550, 850 ms). */
+const PODIUM_MEDAL_SOUND_MS = 250;
 
 function Plinth({
   standing,
@@ -180,6 +184,12 @@ export function Podium({
   const scope = useCelebrationScope();
   const skipped = useTapToSkip(celebrate);
   const root = useRef<HTMLDivElement>(null);
+  // Lane D, N077 (5 Dec 2026): the medals drop bronze, silver, gold with one sound (no drop, no sound, under reduced motion).
+  useEffect(() => {
+    if (!celebrate || prefersReducedMotion()) return;
+    const timer = window.setTimeout(() => soundCue("room.podium.medals"), PODIUM_MEDAL_SOUND_MS);
+    return () => window.clearTimeout(timer);
+  }, [celebrate]);
   const { displayRows, rowRef, nodes } = useFlipRows(rows, {
     from: celebrate ? previousStandingOrder(rows) : rows,
     slideMs: COUNT_UP_SLIDE_MS,

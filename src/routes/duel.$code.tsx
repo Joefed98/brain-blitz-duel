@@ -23,6 +23,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
+import { soundCue } from "@/lib/fx/soundCues";
 import { hostKey, isSeat, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/SaveDemoButton";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
@@ -960,6 +961,17 @@ function DuelScreen() {
     if (seenCount.current > 0 && lobbyCount > seenCount.current) playPlayerJoined();
     seenCount.current = lobbyCount;
   }, [lobbyCount]);
+  // Lane D, N050 (5 Dec 2026): one cue when a player leaves or is removed from the lobby, or the host changes (never for this
+  // phone's own leave, and one cue however many of them happen together).
+  const lobbyHost = duel?.status === "waiting" ? hostKey(duel) : null;
+  const lobbyWatch = useRef<{ count: number; host: string | null } | null>(null);
+  useEffect(() => {
+    const before = lobbyWatch.current;
+    lobbyWatch.current = duel?.status === "waiting" ? { count: lobbyCount, host: lobbyHost } : null;
+    if (!before || !lobbyWatch.current || me?.status === "left") return;
+    const hostChanged = before.host !== null && lobbyHost !== null && before.host !== lobbyHost;
+    if (lobbyCount < before.count || hostChanged) soundCue("room.playerLeft");
+  }, [lobbyCount, lobbyHost, duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Every phone follows the host into the new room as soon as it exists.
 
