@@ -1,4 +1,6 @@
 import { useGameKeys } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -83,6 +85,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<HoverState>(hoverGame.init(seed));
+  // Stage 3 PR 4: this run as the other players' ghost, while a room's live feed asks (display only).
+  useLiveGhostPublisher(() => (state.current ? COURSE_GHOSTS.hover.read(state.current) : null));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => hoverGame.score(state.current));
   const inputs = useRef<number[]>([]);
