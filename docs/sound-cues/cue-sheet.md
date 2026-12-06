@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 925 | 968 |
+| game event | 43 | 0 | 945 | 988 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 98 | 258 |
 | UI tap | 3 | 0 | 60 | 63 |
-| fail sting | 3 | 0 | 73 | 76 |
+| fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1528 | 1744 |
+| **all** | 215 | 1 | 1549 | 1765 |
 
 ## Silent and placeholder cues
 
@@ -2989,6 +2989,27 @@ Grouped by game or screen.
 | `moment.challenge.rivalPing` | N020: a friend challenge's rival's "finished ✓" ping (useRivalPings, the same hook). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.challenge.rivalPing` | 400 | game event | `moment.challenge.rivalPing` |
 | `moment.room.scoresAreIn` | N023: the final round's "Scores are in" screen opening (ScoresAreIn). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.room.scoresAreIn` | 1500 | game event | `moment.room.scoresAreIn` |
 | `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (PodiumCelebrations, only when someone equipped one). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.podium.celebration` | 1400 | success sting | `moment.podium.celebration` |
+| `moment.ui.sheet` | N106: a sheet opens, and (a little quieter) closes, in the design Sheet (settings, chat, shop confirm, nameplate, friend options, board picker…). Not the room settings sheet or the save-progress prompt; not a close just after another effect. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.sheet` | 490 | game event | `moment.ui.sheet` |
+| `moment.ui.copied` | N107: Share's button turns to "Copied" after the clipboard fallback (ShareResultButton). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.copied` | 260 | game event | `moment.ui.copied` |
+| `moment.ui.error` | N108: an inline error line appears: the shop's confirm, bundle and coin-pack sheets, a refused pass claim or test purchase, the sign-up flow (a wrong code, a refused name, a failed send) and Settings → Account. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.error` | 480 | game event | `moment.ui.error` |
+| `moment.friends.notice` | N109: the Friends notice for a request sent, "You and … are friends", an unblock and a new invite link made. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.friends.notice` | 640 | game event | `moment.friends.notice` |
+| `moment.shop.backInShop` | N110: the "back in the shop" notice for a wishlisted item (ShopBackNotice). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.shop.backInShop` | 800 | game event | `moment.shop.backInShop` |
+| `moment.account.codeSent` | N111: the sign-in code is on its way: the inbox screen appears (SignUpFlow). A code accepted has the brand sounds; a wrong code the error line's. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.account.codeSent` | 470 | game event | `moment.account.codeSent` |
+| `moment.account.savePrompt` | N112: the Save your progress prompt appears, sheet or pop-up (SaveProgressPrompt). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.account.savePrompt` | 700 | game event | `moment.account.savePrompt` |
+| `moment.onboarding.swipe` | N113: a first-open onboarding screen moves, by swipe, Next or an arrow key (FirstOpen; off until wave 3). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.onboarding.swipe` | 550 | game event | `moment.onboarding.swipe` |
+| `moment.customise.title` | N118: Customise saved the card's badges or the title only. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.customise.title` | 250 | game event | `moment.customise.title` |
+| `moment.customise.saved` | N119: Customise saved an avatar, card art, frame, name colour or game look. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.customise.saved` | 800 | game event | `moment.customise.saved` |
+| `moment.customise.refused` | N120: Customise's save was refused for a slot, avatar, badge or title. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.customise.refused` | 480 | fail sting | `moment.customise.refused` |
+| `moment.pass.premium` | N121: the premium track unlocked (a tester's test purchase, PassScreen). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.pass.premium` | 1470 | game event | `moment.pass.premium` |
+| `moment.pass.joules` | N123: the "+170 Joules" line appears on a result (JoulesLine). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.pass.joules` | 800 | game event | `moment.pass.joules` |
+| `moment.shop.itemBought` | N124: a shop item bought (ShopFront). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.shop.itemBought` | 1000 | game event | `moment.shop.itemBought` |
+| `moment.shop.bundleBought` | N125: a bundle bought. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.shop.bundleBought` | 1360 | game event | `moment.shop.bundleBought` |
+| `moment.shop.coinPack` | N126: a (test) coin pack added. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.shop.coinPack` | 2180 | game event | `moment.shop.coinPack` |
+| `moment.plus.perk` | N128: Joulz Plus started, its perks granted (PlusPart, a tester's test purchase). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.plus.perk` | 1190 | game event | `moment.plus.perk` |
+| `moment.tournament.entered` | N129: a tournament entered (TournamentEvent). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.tournament.entered` | 1200 | game event | `moment.tournament.entered` |
+| `moment.push.ask` | N133: the notification permission ask (or the iPhone Home Screen how-to) appears (NotificationAsk; off until notifications are on). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.push.ask` | 740 | game event | `moment.push.ask` |
+| `moment.offline.change` | N134: the connection drops (the offline banner) or comes back, never over a game screen (installOfflinePractice). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.offline.change` | 800 | game event | `moment.offline.change` |
+| `moment.error.screen` | N135: the error screen "That one’s on us" appears (RouteErrorScreen). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.error.screen` | 1000 | game event | `moment.error.screen` |
 
 ### show
 
@@ -4491,3 +4512,24 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.challenge.rivalPing` | effects | `moment.challenge.rivalPing` | 428 |
 | `moment.room.scoresAreIn` | effects | `moment.room.scoresAreIn` | 1480 |
 | `moment.podium.celebration` | effects | `moment.podium.celebration` | 1389 |
+| `moment.ui.sheet` | effects | `moment.ui.sheet` | 488 |
+| `moment.ui.copied` | effects | `moment.ui.copied` | 255 |
+| `moment.ui.error` | effects | `moment.ui.error` | 475 |
+| `moment.friends.notice` | effects | `moment.friends.notice` | 639 |
+| `moment.shop.backInShop` | effects | `moment.shop.backInShop` | 800 |
+| `moment.account.codeSent` | effects | `moment.account.codeSent` | 465 |
+| `moment.account.savePrompt` | effects | `moment.account.savePrompt` | 697 |
+| `moment.onboarding.swipe` | effects | `moment.onboarding.swipe` | 545 |
+| `moment.customise.title` | effects | `moment.customise.title` | 250 |
+| `moment.customise.saved` | effects | `moment.customise.saved` | 800 |
+| `moment.customise.refused` | effects | `moment.customise.refused` | 480 |
+| `moment.pass.premium` | effects | `moment.pass.premium` | 1474 |
+| `moment.pass.joules` | effects | `moment.pass.joules` | 800 |
+| `moment.shop.itemBought` | effects | `moment.shop.itemBought` | 1000 |
+| `moment.shop.bundleBought` | effects | `moment.shop.bundleBought` | 1362 |
+| `moment.shop.coinPack` | effects | `moment.shop.coinPack` | 2179 |
+| `moment.plus.perk` | effects | `moment.plus.perk` | 1192 |
+| `moment.tournament.entered` | effects | `moment.tournament.entered` | 1200 |
+| `moment.push.ask` | effects | `moment.push.ask` | 735 |
+| `moment.offline.change` | effects | `moment.offline.change` | 800 |
+| `moment.error.screen` | effects | `moment.error.screen` | 1000 |

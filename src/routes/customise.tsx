@@ -16,6 +16,7 @@ import { NO_CHOICES, optionRows, type AvatarChoice, type AvatarOptionKind, type 
 import { gameLookRows, lookItemName, ownedOfKind, RARITY_LABEL, slotItems } from "@/lib/identity/customise";
 import { GAME_DISPLAY_NAMES } from "@/lib/duel/gameNames";
 import { saveAvatar, saveSlot, useMyIdentity } from "@/lib/identity/identityApi";
+import { playCueSlot } from "@/lib/sound";
 import { Emote } from "@/components/cosmetics/Emote";
 import { emoteCode, reactionEmotes } from "@/design/identity/cosmetics";
 import { PODIUM_ENTRANCES } from "@/design/identity/cosmeticsArt.data";
@@ -205,6 +206,9 @@ function CustomiseScreen() {
       const answer = await saveTitle(draftTitle);
       if (!answer.ok) refusals.push(answer.message);
     }
+    // One sound a save (Lane D, group 3): a refusal N120; else looks saved (an avatar, card art, frame, name colour or a
+    // game look) N119; else only the card's badges or the title N118.
+    playCueSlot(refusals.length ? "moment.customise.refused" : changedSlots.length || avatarChanged ? "moment.customise.saved" : "moment.customise.title");
     // Rooms ask for players' cosmetics again (this player's new look shows there too).
     resetCosmetics();
     setDraftCard(null);
