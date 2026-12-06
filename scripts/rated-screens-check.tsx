@@ -972,12 +972,14 @@ const profileUi = () =>
   // their chat, their shell (dropout-finish-check counts the room's four places, unchanged).
   const room = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(room.includes("const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);") && /const ratedBetween =\s+ratedMatchId && ratedFormat && isBetweenPhase\(phase\) && betweenFor\(ratedFormat\) \? \(/.test(room), "the room route builds Between only for a rated room whose format has one");
-  check((room.match(/\{dropout\}/g) ?? []).length === 4, "Between adds no dropout place of its own (still the intro, two result layouts and standings)");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
+  check((room.match(/\{dropout\}/g) ?? []).length === 8, "Between adds no dropout place of its own (still the intro, two result layouts, standings, veto, draft, wheel and knocked-out screens)");
   // Changed with Joe's approval, 2 Dec 2026 (stage 4 PR 4.4): the results branch also draws the final round's Scores are in.
   const resultMulti = room.slice(room.indexOf("if (isMulti || ratedBetween || scoresAreIn) {"), room.indexOf("<RoundResult\n"));
   check(/\{dropout\}[\s\S]*: ratedBetween \?\? <RoundResultsTable/.test(resultMulti) && resultMulti.includes("<RoomChat "), "the round result: Between under the screen's own dropout banner, with its chat");
   const standings = room.slice(room.indexOf('if (phase === "standings") {'), room.indexOf("const clockActive"));
-  check(/\{dropout\}[\s\S]*\{ratedBetween \?\? \(isMulti \? \(/.test(standings) && standings.includes("<RoomChat "), "the standings: Between under the screen's own dropout banner, with its chat");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout standings come first, then the usual ones).
+  check(/\{dropout\}[\s\S]*\{ratedBetween \?\? \(knockout \? \([\s\S]*isMulti \? \(/.test(standings) && standings.includes("<RoomChat "), "the standings: Between under the screen's own dropout banner, with its chat");
   check(/<RatedBetween[\s\S]*?elapsedMs=\{now - \(phaseStart \?\? now\)\}[\s\S]*?totalRounds=\{duel\.round_count \?\? TOTAL_ROUNDS\}/.test(room), "the room route passes its phase clock and the match's games");
 
   // The room's format, noted beside its match (this tab) or from W3b's ratedRoomFn.
@@ -1046,7 +1048,8 @@ const profileUi = () =>
   const handOff = room.indexOf("if (duel.disbanded_at && ratedMatchId) return <RatedRoomHandOff matchId={ratedMatchId} />;");
   check(handOff > 0 && handOff < room.indexOf(">Room disbanded</h1>"), "an aborted rated room hands over to the rated screen before 'Room disbanded'");
   check(room.includes("onFinish={ratedMatchId ? undefined : handleFinishNow}") && room.includes("graceText={ratedGrace}") && room.includes("graceLine(graceSecondsLeft(latestSeenMs(absent), now))"), "in a rated room the existing banner counts down the grace, with no Finish now");
-  check((room.match(/\{dropout\}/g) ?? []).length === 4, "still the same four dropout places");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
+  check((room.match(/\{dropout\}/g) ?? []).length === 8, "still the same eight dropout places");
   const { DropoutBanner } = await import("../src/components/duel/DropoutBanner");
   root = await render(React.createElement(DropoutBanner, { absentNames: ["Sam"], myTotal: 168, absentTotal: 151, graceText: rules.graceLine(14) }));
   check(text("[data-dropout-banner] p") === "Sam left the game" && text("[data-dropout-line='grace']") === "You 168, Sam 151. Back within 14 s, or the match ends." && !document.body.textContent?.includes("Finish now"), "rated banner: 'Sam left the game', the countdown, no Finish now");

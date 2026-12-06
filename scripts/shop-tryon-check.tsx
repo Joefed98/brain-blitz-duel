@@ -130,9 +130,10 @@ const kindShelves = $$("[data-shop-shelf]").filter((s) => s.getAttribute("data-s
 const onShelves = kindShelves.flatMap((s) => $$("[data-shop-shelf-item]", s).map((c) => c.getAttribute("data-shop-shelf-item")!));
 check(onShelves.length === ON_SALE_IDS.length && new Set(onShelves).size === onShelves.length, `the kind shelves hold ${onShelves.length} cards, each item once (${ON_SALE_IDS.length} on sale)`);
 check([...ON_SALE_IDS].sort().join() === [...onShelves].sort().join(), "the shelves hold exactly the items on sale");
-check(ON_SALE_IDS.length === 44, `44 items on sale (${ON_SALE_IDS.length})`);
+// Changed with Joe's approval, 6 Dec 2026 (batch: #660's restore puts six redrawn shop items back on sale, one a Legendary).
+check(ON_SALE_IDS.length === 50, `50 items on sale (${ON_SALE_IDS.length})`);
 const legendary = $$("[data-shop-shelf='legendary'] [data-shop-shelf-item]").map((c) => c.getAttribute("data-shop-shelf-item"));
-check(legendary.length === view.legendary!.length && legendary.length === 6, `the Legendary shelf shows every Legendary (${legendary.length})`);
+check(legendary.length === view.legendary!.length && legendary.length === 7, `the Legendary shelf shows every Legendary (${legendary.length})`);
 for (const c of $$("[data-shop-shelf-item]")) {
   const id = c.getAttribute("data-shop-shelf-item")!;
   const img = c.querySelector("img") as unknown as HTMLImageElement | null;

@@ -164,7 +164,8 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   // Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 5): the band arc is `bandArc`, 200 px on a computer or tablet, `fullArc` on a phone.
   check(/const fitArc = !practice && view === "room" && !open && players\.length < RACE_LANES_FROM;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : bandArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
-  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 2 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results at warmth 0.25, standings at 0.3");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knocked-out screen takes the round results' 0.25).
+  check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 3 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results and the knocked-out screen at warmth 0.25, standings at 0.3");
 }
 
 /* 5. The arc's colour by score, and the words under 150. */

@@ -49,7 +49,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // 1,921 draws took part 1 to 41; 56 parts give about 34 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 56 → 64 parts on the Stage 7 chain's merge
   // with main d9ceebcf0 (6 Dec 2026: up to 2,365 draws took every part to 40–43; 64 parts give about 37 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 64, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 64 → 80 parts on the full-suite batch of 6 Dec
+  // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 80, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -66,7 +68,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // with main (4 Dec 2026: 2,527 draws took parts 1–7 to 41; 72 parts give about 35 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 72 → 80 parts on the Stage 7 chain's merge
   // with main d9ceebcf0 (6 Dec 2026: up to 2,957 draws took parts to 41–42; 80 parts give about 37 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 80, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
+  // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 96, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
