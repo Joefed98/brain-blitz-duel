@@ -28,7 +28,11 @@ import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
 import "@/polish-word/forage.css";
 import { wordHuntFreeMissesOf } from "@/lib/duel/scoring";
-import { goldPulse, playFinish, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE, type FinishStep } from "./wordFinish";
+import { goldWave, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE } from "./wordFinish";
+import { useFamilyFinish } from "./familyFinish";
+
+/** How long Forage's gold trace stays over the grid (inside the beat's 2.6 s finish hold). */
+const WORDHUNT_TRACE_MS = 1800;
 
 interface Found {
   word: string;
@@ -64,6 +68,7 @@ export function WordHuntBoard({
   gridRef,
   pointer,
   golden,
+  finish,
 }: {
   grid: string[];
   path?: number[];
@@ -73,6 +78,8 @@ export function WordHuntBoard({
   gridRef?: React.Ref<HTMLDivElement>;
   pointer?: { x: number; y: number } | null;
   golden?: number | undefined;
+  /** Stage 12's family finish (F1): the round's longest trace, drawn gold over the grid with its word under it. */
+  finish?: { cells: readonly number[]; word: string; count: number } | null;
 }) {
   const N = wordHuntCols(grid);
   const centre = centreOn(N);
@@ -116,6 +123,27 @@ export function WordHuntBoard({
           />
         )}
       </svg>
+      {finish && finish.cells.length > 1 ? (
+        <>
+          <svg data-finish-trace="" viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+            <path
+              d={finish.cells.map((cell, i) => `${i ? "L" : "M"}${centre(cell).x} ${centre(cell).y}`).join(" ")}
+              pathLength={1000}
+              strokeWidth={5}
+              strokeDasharray={1000}
+            />
+            {finish.cells.map((cell, i) => (
+              <circle key={cell} cx={centre(cell).x} cy={centre(cell).y} r={3.4} style={{ animationDelay: `${Math.round((i / Math.max(1, finish.cells.length - 1)) * 600)}ms` }} />
+            ))}
+          </svg>
+          <div data-finish-trace-word="">
+            {finish.word}
+            <span>
+              {finish.count} {finish.count === 1 ? "word" : "words"}
+            </span>
+          </div>
+        </>
+      ) : null}
       <div ref={gridRef} className="puzzle-board grid h-full w-full"
         style={{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))`, gap }}>
         {grid.map((letter, cell) => {
@@ -234,17 +262,19 @@ export function WordHuntPuzzle({
   }, [found, misses, onDraftAnswer]);
 
   // A run worth 120+ on this phone's count: a ripple runs out across the letter grid (display only).
-  useWordFinish(runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev)) >= WORD_FINISH_SCORE, () => {
+  const ownFinish = runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev)) >= WORD_FINISH_SCORE;
+  useWordFinish(ownFinish, () => {
     wordCue("wordhunt.finish");
     const mid = (N - 1) / 2;
-    const steps: FinishStep[] = [...(gridRef.current?.children ?? [])].map((el, cell) => ({
-      el,
-      keyframes: goldPulse(1.1),
-      delay: rippleDelay(cell, N, mid, mid, 150),
-      duration: 460,
-    }));
-    return playFinish(steps);
+    // A gold wave out from the centre (Joe, 5 Dec 2026): each tile solid gold with a dark edge for 0.3 s as it passes.
+    return goldWave([...(gridRef.current?.children ?? [])].map((el, cell) => ({ el, delay: rippleDelay(cell, N, mid, mid, 130) })));
   });
+
+  // Stage 12's family finish (F1): every run that found a word ends on its longest trace, drawn gold over the grid with
+  // the word and the count beneath (display only). The 120+ ripple stays as its top note.
+  const longestTrace = found.reduce<Found | null>((best, entry) => (!best || entry.word.length > best.word.length ? entry : best), null);
+  // Joe's rule (5 Dec 2026): a 120+ run keeps its own finish and the beat, untouched; the trace fills the other runs.
+  const trace = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordhunt", WORDHUNT_TRACE_MS);
 
   // The round runs the full minute; the traced words go in just before it ends.
   useEffect(() => {
@@ -487,6 +517,7 @@ export function WordHuntPuzzle({
             gridRef={gridRef}
             pointer={pointer}
             golden={golden}
+            finish={trace ? { cells: longestTrace?.path ?? [], word: longestTrace?.word ?? "", count: found.length } : null}
           />
         </div>
         </div>
