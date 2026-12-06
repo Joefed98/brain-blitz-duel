@@ -7,8 +7,11 @@
   draft on `claude/stage9-pr2-veto` (built on PR 1's branch; full-suite batch, not to be merged on its own). PR 3, the
   underdog's pick and the Mystery round, as a draft on `claude/stage9-pr3-underdog-mystery` (#642, built on PR 2's branch;
   full-suite batch).
-- **Next:** PR 4 (knockout), PR 5 (draft), then PR 6 (the commentator, on main, client only), each on Joe's word.
-- **Current head:** see `git log -1` on `claude/stage9-pr3-underdog-mystery`.
+  PR 4, knockout rooms (#655), and PR 5, the 1v1 draft (#659), as drafts stacked on PR 3; PRs 2–5 go in one full-suite
+  batch.
+- **Paused (Joe, 6 Dec 2026: usage is low, merging first):** PR 6, the commentator, starts once PRs 2–5 and #631 are on
+  main. A first build is pushed on `claude/stage9-pr6-commentator` (no PR yet). The Weekend Cup (below) is a plan only.
+- **Current head:** see `git log -1` on `claude/stage9-pr5-draft`.
 
 ### Joe's answers (4 Dec 2026)
 
@@ -23,6 +26,68 @@
   on main (client only), leaving out any line whose format isn't on main yet. Placeholder sound slots only, then the
   voice line list for Joe to record.
 - Tournament questions 15–18 and 21: wait for a separate discussion.
+
+### Joe's decisions (6 Dec 2026)
+
+- **PR 6, the commentator: one commentator, not two.** It is built on Lane D's commentary lines (`src/lib/sound/commentary.ts`,
+  the Duelz v3 voice, recorded in #631). It adds:
+  - captions, with the player's name in their colour;
+  - the rules: rooms of 3 or more, between rounds only, never during play, queued behind other voice lines;
+  - a "perfect round" line;
+  - its own Commentator switch in Settings, on by default.
+
+  Where Lane D's lines and this plan's nine cover the same moment, Lane D's line is used. It is quick-side work with no
+  server change, and it starts once PRs 2–5 and #631 are on main.
+- **Tournaments for the beta.** There may not be enough players online for live hour-long events, so:
+  1. **A Weekend Cup** on the Score Attack async engine. It opens Friday 6 pm and closes Sunday 10 pm UK. Each cup is one
+     category, players play their games any time in the window, there is one board, and prizes follow today's
+     small-field rules. The plan is below.
+  2. **Knockout rooms** (PR 4) are the live tournament, promoted as "run a tournament with your group".
+  3. **The Arena** runs only on beta nights Joe announces, keeping the 4-entrant minimum and the refund. It is off
+     otherwise.
+  4. **The Category Cup and the Championship** stay off.
+  5. **Tournament PRs 7–11** (the tonight strip, posters and the lobby, the Arena table, Swiss cards and the bracket,
+     spectating) move to after the beta. Questions 15–18 and 21 are agreed as recommended, to apply when those PRs are
+     built.
+
+### The Weekend Cup: plan (6 Dec 2026, not built)
+
+- **What players see:**
+  - A Weekend Cup card on Tournaments, from Friday 6 pm to Sunday 10 pm UK, naming the weekend's category.
+  - The cup plays as Score Attack does: enter, play the rounds at any time in the window, one attempt, one board, and the
+    final places 30 minutes after the close.
+  - The event page, board, nameplates, prizes and flagged-run rules are today's Score Attack screens and rules.
+- **What changes:**
+  - A new tournament kind, `weekend_cup`, so the daily Score Attack's rules stay as they are. Its event id is
+    `weekend_cup:<Friday>`.
+  - In `rules.ts`, its window: Friday 18:00 to Sunday 22:00 UK, using the existing UK-time helpers so clock changes are
+    handled.
+  - The category rotates weekly through the puzzle categories and arcade groups, from the Friday's date, the same for
+    everyone.
+  - The deal is once, from the event seed, into an async room of kind `weekend_cup`, on the Score Attack engine.
+  - The prizes are the Score Attack table with its small-field safeguard (1st from 5 entrants, 2nd from 8, 3rd from 12,
+    4th–10th from 50).
+  - It runs through the existing `tournaments:tick` Cron Trigger. `TOURNAMENT_KINDS_ON.weekend_cup` is on for the beta.
+  - It does not count towards the Championship's monthly Score Attack totals.
+- **Server and migration:**
+  - Yes, both. There is one new migration, which adds `weekend_cup` to the `kind` checks on `tournament_events` and
+    `async_rooms`, and to the analytics events if needed.
+  - It rewrites no stored data.
+  - The server reuses `finishScoreAttack` and the entry and refund paths, with kind passed through.
+- **Checks:**
+  - tournaments-check gets a Weekend Cup section: window, entry, play, standings, the safeguard and flagged runs, on
+    PostgreSQL, shard `e`.
+  - tournaments-screens-check covers the card and the event page.
+  - The new screens go in an area file for theme-check and no-wrap-check.
+  - migrations-check and server-functions-check also run.
+  - **Full suite: yes** (a migration and a server change).
+- **Size:** small to medium, about one session. It is roughly 600–900 lines with checks, mostly the schedule, the kind's
+  plumbing and the checks; no new screens beyond a card and the event page's title.
+- **For Joe to decide:**
+  - Entry: free (recommended for the beta, to draw players in) or Score Attack's 50 coins or a ticket.
+  - Rounds: 5, as Score Attack, or more for a weekend.
+  - Whether the cup gives Score Attack Champion and the tournament badges.
+  - Whether the daily Score Attack stays on alongside it.
 
 ### PR 1's split, changed from the plan
 
@@ -51,12 +116,13 @@
 | 3 | Underdog's pick, Mystery wheel, Mystery round | Yes |
 | 4 | Knockout rooms | Yes |
 | 5 | 1v1 draft (rooms of two; rated only if Joe agrees) | Yes |
-| 6 | Commentator | No |
-| 7 | Tonight strip and week guide | No |
-| 8 | Event posters and the pre-event lobby (event channel) | Yes |
-| 9 | Arena live table: flames and ticker | Yes |
-| 10 | Swiss round cards and the lit bracket | No |
-| 11 | Spectating (waits for stage 3: Follow, private channels) | Yes |
+| 6 | Commentator (after PRs 2–5 and #631 are on main) | No |
+| 7 | Tonight strip and week guide (after the beta) | No |
+| 8 | Event posters and the pre-event lobby (event channel) (after the beta) | Yes |
+| 9 | Arena live table: flames and ticker (after the beta) | Yes |
+| 10 | Swiss round cards and the lit bracket (after the beta) | No |
+| 11 | Spectating (waits for stage 3: Follow, private channels) (after the beta) | Yes |
+| – | The Weekend Cup (plan above; on Joe's word) | Yes |
 | 12 | Docs | No |
 
-PR 1 goes first. PRs 7 and 10 can start at any time. The gallery has the details, new checks and open questions.
+PR 1 goes first. PRs 7–11 wait until after the beta (Joe, 6 Dec 2026). The gallery has the details, new checks and open questions.
