@@ -21,5 +21,4 @@ export const FRAME_WINDOWS: Record<string, { art: readonly [number, number, numb
   "frame.s1-storm": { art: [15, 15, 15.5, 15.5], content: [23.5, 15, 15.5, 15.5] },
   "frame.s1-lightning": { art: [15, 15, 15.5, 15.5], content: [23.5, 15, 15.5, 15.5] },
   "frame.s1-top-500": { art: [15, 15, 15.5, 15.5], content: [24.5, 15, 15.5, 15.5] },
-  "frame.championship": { art: [16.5, 16.5, 18.5, 18], content: [30.5, 16.5, 18.5, 18] },
 };

@@ -344,7 +344,12 @@ export function MiniPlayerCard({
   const card = player.kind === "card";
   const [t, r, b, l] = frameWindow(known.frame);
   const box = useMemo(() => ({ t, r, b, l, W: MINI_W, H: MINI_H }), [t, r, b, l]);
-  const [ct, cr, cb, cl] = card ? frameContent(known.frame) : [2, 18, 2, 18];
+  const content = card ? frameContent(known.frame) : ([2, 18, 2, 18] as const);
+  // On the smallest cards a tall plate (Founding, Top 500, Championship, Season 1) leaves no room for a two-line name at
+  // 13 px: the row then keeps clear of the bars only (the art window, sides at least the plain card's 18), so the name
+  // never needs a third line.
+  const roomy = !card || height - (content[0] + content[2]) * u >= 28;
+  const [ct, cr, cb, cl] = roomy ? content : [t + 2, Math.max(18, r + 2), b + 2, Math.max(18, l + 2)];
   // The row's height, px: a two-line name never takes more.
   const rowRoom = Math.floor(height - (ct + cb) * u);
   // A frame with a tall plate (Founding, Top 500, Championship) leaves a row shorter than the avatar (64 units) or the

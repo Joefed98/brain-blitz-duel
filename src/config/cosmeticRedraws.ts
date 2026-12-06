@@ -53,7 +53,8 @@ export const REDRAWN_ART_ON: Readonly<Record<string, boolean>> = {
   "frame.neon-circuit": true,
   "frame.founding": true,
   "frame.top-500": true,
-  "frame.championship": true,
+  // Off for the beta (Joe, 6 Dec 2026): the Championship is switched off, so its frame keeps today's drawing.
+  "frame.championship": false,
   "frame.s1-spark": true,
   "frame.s1-charge": true,
   "frame.s1-volt": true,
