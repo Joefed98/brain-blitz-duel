@@ -129,7 +129,7 @@ const NEW: Record<string, [string, number, number]> = {
   "moment.puzzle.firstMove": ["N140", 479, 6582],
   "moment.menu.switch": ["N141", 250, 3761],
   "moment.arcade.runOver": ["N176", 1000, 12852],
-  "moment.overcharge.doubled": ["N003", 378, 5329],
+  "moment.overcharge.doubled": ["N003", 648, 8463],
   "moment.reveal.reopened": ["N015", 538, 7209],
   "moment.daily.results": ["N116", 1000, 12852],
   "moment.results.countUp": ["N043", 1480, 18494],
@@ -157,10 +157,10 @@ for (const [slot, [n, ms, bytes]] of Object.entries(NEW)) {
 }
 const PICKED: Record<string, [string, string, number, number]> = {
   time_up: ["N166", "time_up.mp3", 1200, 15046],
-  warning_tick_final: ["N067", "warning_tick_final.mp3", 461, 6269],
+  warning_tick_final: ["N067", "warning_tick_final.mp3", 250, 3761],
   "shared.ui.tap": ["N143", "shared.ui.tap.mp3", 250, 3761],
   "shared.ui.confirm": ["N143", "shared.ui.confirm.mp3", 250, 3761],
-  "shared.perfect": ["N169", "shared.perfect.mp3", 1476, 18494],
+  "shared.perfect": ["N169", "shared.perfect.mp3", 1697, 21002],
   "shared.celebrate.streak": ["N047", "shared.celebrate.streak.mp3", 1476, 18494],
   "shared.celebrate.streakBig": ["N047", "shared.celebrate.streakBig.mp3", 1476, 18494],
 };

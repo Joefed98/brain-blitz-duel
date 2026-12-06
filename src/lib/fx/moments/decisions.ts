@@ -16,7 +16,7 @@ export const DECISION_MOMENTS = {
   // N176: an arcade run that ended by itself (the timer's endedEarly with a run), over the game's own ending sound.
   "moment.arcade.runOver": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.arcade.runOver.mp3", gapMs: 2000, voices: 1 },
   // N003 (flagged: Joe wants a better take, sparkly and golden): a point counted twice inside Overcharge's window (lib/feel/overcharge.ts).
-  "moment.overcharge.doubled": { channel: "effects", frequency: 0, ms: 378, url: "/sounds/moment.overcharge.doubled.mp3", gapMs: 120, voices: 2 },
+  "moment.overcharge.doubled": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/moment.overcharge.doubled.mp3", gapMs: 120, voices: 2 },
   // N015: an answer reopened from the Daily, challenge or archive results (AnswerReveal heroRun false), in place of correct / wrong and the score sound.
   "moment.reveal.reopened": { channel: "effects", frequency: 0, ms: 538, url: "/sounds/moment.reveal.reopened.mp3", gapMs: 1000, voices: 1 },
   // N116: the Daily's results open and the score line counts up (AsyncResults grid), in place of the count-up ticks and pop.

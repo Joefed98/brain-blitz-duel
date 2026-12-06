@@ -40,7 +40,7 @@ const ENTRIES = {
   warning_10: { channel: "effects", frequency: 500, ms: 1000, url: "/sounds/warning_10.mp3" },
   // Final-seconds ticks: warning_tick at 10–4 s left, warning_tick_final at 3–1 s.
   warning_tick: { channel: "effects", frequency: 0, ms: 250, url: "/sounds/warning_tick.mp3" },
-  warning_tick_final: { channel: "effects", frequency: 0, ms: 461, url: "/sounds/warning_tick_final.mp3" },
+  warning_tick_final: { channel: "effects", frequency: 0, ms: 250, url: "/sounds/warning_tick_final.mp3" },
   warning_5: { channel: "effects", frequency: 250, ms: 1000, url: "/sounds/warning_5.mp3" },
   time_up: { channel: "effects", frequency: 160, ms: 1200, url: "/sounds/time_up.mp3" },
   reveal_score: { channel: "effects", frequency: 760, ms: 470, url: "/sounds/reveal_score.mp3" },
@@ -188,7 +188,7 @@ const ENTRIES = {
    */
   "shared.signature.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/shared.signature.solve.mp3" },
   "shared.signature.fast": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/shared.signature.fast.mp3" },
-  "shared.perfect": { channel: "effects", frequency: 0, ms: 1476, url: "/sounds/shared.perfect.mp3" },
+  "shared.perfect": { channel: "effects", frequency: 0, ms: 1697, url: "/sounds/shared.perfect.mp3" },
   "shared.roundResults": { channel: "effects", frequency: 0, ms: 980, url: "/sounds/shared.roundResults.mp3", volume: 0.8 },
   // Celebrations' recorded set (Prompt S, 24 Oct 2026; docs/sound-cues/shared.md "Celebrations"): played by
   // celebrationSound() in src/lib/fx/celebrations.ts, only while FX_CELEBRATIONS is on.

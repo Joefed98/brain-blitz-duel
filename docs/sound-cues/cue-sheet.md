@@ -3092,7 +3092,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `combo` | effects | `combo` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
 | `warning_tick` | effects | `warning_tick` | 250 |
-| `warning_tick_final` | effects | `warning_tick_final` | 461 |
+| `warning_tick_final` | effects | `warning_tick_final` | 250 |
 | `warning_5` | effects | `warning_5` (registered, never played) | 1000 |
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
@@ -3221,7 +3221,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `intro_loop` | music | `music.intro` | loop |
 | `shared.signature.solve` | effects | `shared.signature.solve` | 1000 |
 | `shared.signature.fast` | effects | `shared.signature.fast` | 1000 |
-| `shared.perfect` | effects | `shared.perfect` | 1476 |
+| `shared.perfect` | effects | `shared.perfect` | 1697 |
 | `shared.roundResults` | effects | `shared.roundResults` | 980 |
 | `shared.celebrate.zap` | effects | `shared.celebrate.zap` | 799 |
 | `shared.celebrate.chime` | effects | `shared.celebrate.chime` | 994 |
@@ -4595,7 +4595,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.puzzle.firstMove` | effects | `moment.puzzle.firstMove` | 479 |
 | `moment.menu.switch` | effects | `moment.menu.switch` | 250 |
 | `moment.arcade.runOver` | effects | `moment.arcade.runOver` | 1000 |
-| `moment.overcharge.doubled` | effects | `moment.overcharge.doubled` | 378 |
+| `moment.overcharge.doubled` | effects | `moment.overcharge.doubled` | 648 |
 | `moment.reveal.reopened` | effects | `moment.reveal.reopened` | 538 |
 | `moment.daily.results` | effects | `moment.daily.results` | 1000 |
 | `moment.results.countUp` | effects | `moment.results.countUp` | 1480 |
