@@ -508,6 +508,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   featuredTodayFn: async () => (window as unknown as { __harnessFeaturedToday?: unknown }).__harnessFeaturedToday ?? null,
   // Stage 10 PR 10.6 (5 Dec 2026, a harness addition): You's brain profile medians (window.__harnessBrainMedians, a BrainMedians); null when unset.
   brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
+  // Stage 10 PR 10.7 (5 Dec 2026, a harness addition): Home's rival line (window.__harnessRival, a RivalAnswer); no line when unset.
+  rivalLineFn: async () => (window as unknown as { __harnessRival?: unknown }).__harnessRival ?? { line: null },
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
@@ -608,6 +610,15 @@ if (new URLSearchParams(location.search).get("terms") !== "0")
 // The root's inline boot script (playCards.ts): which Play tab cards to reserve before the first paint,
 // from the schedule the page draws (a check's window.__DUELZ_PUBLIC_GAMES__ when it set one), so what the
 // checks prove never depends on the dates in src/config/publicGames.ts.
+// Stage 10 PR 10.7 (5 Dec 2026, a harness addition): a returning device whose last Home answer had a rival line
+// (window.__harnessRival with a line) has the line's space reserved, as playCards.ts's `rival` does.
+if ((window as unknown as { __harnessRival?: { line?: unknown } }).__harnessRival?.line)
+  try {
+    const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, rival: true }));
+  } catch {
+    /* ignore */
+  }
 bootPlayCards(publicCardStarts(configuredGames()));
 
 for (const [type, name] of Object.entries(H.names ?? {}))
