@@ -216,3 +216,19 @@
   --text-4xl: 2.25rem;
   --text-4xl--line-height: calc(2.5 / 2.25);
 }
+
+/* FitText's box (src/components/app/FitText.tsx; Joe's no-"…" rule, 4 Dec 2026): never cut. It shrinks the text to
+   its minimum (10 px at the least), then lets it take a second line, a little tighter (data-fit-wrap). */
+.jz-fit {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.jz-fit[data-fit-wrap] {
+  line-height: 1.15;
+  white-space: normal;
+}

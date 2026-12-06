@@ -29,6 +29,8 @@ import { overhaulReveal, usesWordOverhaul } from "@/lib/duel/wordOverhaul";
 import { RevealChips, RevealNumbers, type RevealChip, dropEndsMs, stageWidth } from "@/components/puzzles/WordReveal";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 export function Grid({
   grid,
@@ -391,6 +393,18 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: listed words found ("4 of 6 words"), the reveal's own count (the bonus word set aside as the
+ * grader does). Without the placements (the public half at the buzzer) no drag can be judged, so it counts the drags.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "wordsearch") return null;
+  const drags = wsDecode(answer ?? "", puzzle.size, wsRowsOf(puzzle));
+  if (!puzzle.placements) return count(new Set(drags.map((cells) => cells.join("."))).size, null, "drags");
+  const split = wsSplitBonus(puzzle.bonus, drags);
+  return count(wsGrade(puzzle.placements, split.rest).found.length, puzzle.placements.length, "words");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -463,6 +477,7 @@ export const wordSearchPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (wordSearchVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;

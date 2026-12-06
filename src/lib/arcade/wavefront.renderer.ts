@@ -2,7 +2,7 @@ import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { drawStarLayers } from "./retroSpace.renderer";
 import { retroText, retroTextFloor, withRetroTextFloor } from "./retro.renderer";
-import { countUp, fxFlash, fxRing, fxShards, fxSparks, fxStreak, retroEndAge, retroFx, retroPayoffBanner } from "./retroFx.renderer";
+import { countUp, fxFlash, fxRing, fxShards, fxSparks, fxStreak, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
 import { wavBoltNearMiss } from "./retroMoments";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
@@ -1446,4 +1446,20 @@ function wavefrontEffects(ctx: CanvasRenderingContext2D, state: WavState, shipY:
     }
     if (downAge >= 700) retroPayoffBanner(ctx, WAV_WORLD_W, 420, "SECTOR CLEAR", `SHIPS ${countUp(state.shapesDown, downAge - 700)}`, downAge - 700);
   }
+  // Stage 12 F4: a run that ends without the boss down (the lives gone, the buzzer) banks it under the Retro marquee,
+  // the wave reached and the ships downed counting up, in the wave's own neon. Display only.
+  retroRunBanked(
+    ctx,
+    ctx,
+    "wavefront",
+    state.ended !== 0 && !state.bossKilled,
+    state.tick,
+    WAV_WORLD_W,
+    wavWorldH(state),
+    [
+      { label: "WAVE", value: Math.min(state.wave, WAV_V2_WAVES), suffix: ` OF ${WAV_V2_WAVES}` },
+      { label: "SHIPS", value: state.shapesDown },
+    ],
+    { accent: WAV_NEON_BY_WAVE[(Math.max(1, state.wave) - 1) % WAV_NEON_BY_WAVE.length] ?? WAV_NEON, y: wavWorldH(state) * 0.45, delayMs: 200 },
+  );
 }

@@ -2,6 +2,7 @@
  * Small pieces the account screens share (wave 1 sign-up screens): the header with Back, the three-step bar, the
  * player card preview, the Founding Player line, the name suggestions and the username's live check.
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
@@ -26,7 +27,7 @@ export function AccountHead({ title, onBack, backLabel = "Back" }: { title?: str
       ) : (
         <span />
       )}
-      <p className="acct-head-title">{title ?? ""}</p>
+      <FitText as="p" className="acct-head-title">{title ?? ""}</FitText>
       <span />
     </header>
   );
@@ -51,7 +52,7 @@ export function PlayerCard({ username, colour, sub, extra }: { username: string;
       <div className="flex items-center gap-4">
         <PlayerBadge look={{ colour, icon: null }} name={name} size={56} />
         <div className="flex min-w-0 flex-col">
-          <span className="acct-card-name">{name}</span>
+          <FitText className="acct-card-name">{name}</FitText>
           <span className="acct-card-sub">{sub}</span>
         </div>
       </div>

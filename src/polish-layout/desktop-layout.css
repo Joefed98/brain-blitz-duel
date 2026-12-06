@@ -141,9 +141,6 @@
 }
 .dk-rail-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dk-rail-tools {
   display: flex;
@@ -193,20 +190,14 @@
   gap: 6px;
 }
 .dk-banner-title {
-  overflow: hidden;
   font-size: var(--jz-size-heading);
   font-weight: 800;
   line-height: var(--jz-line-heading);
   color: var(--jz-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dk-banner-line {
-  overflow: hidden;
   font-size: var(--jz-size-label);
   color: var(--jz-text-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dk-banner-action {
   display: inline-flex;

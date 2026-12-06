@@ -27,9 +27,20 @@ export const driver: Driver = {
   },
   solve: async ({ page, puzzle }) => {
     for (let index = 0; index < 4; index++) {
-      // The goal line publishes "Stage n of 4" (useGoalProgress, in the frame header, outside the stage); older builds
-      // drew "Pyramid n of 4" in the stage.
-      if (index > 0) await page.getByText(new RegExp(`(Stage|Pyramid) ${index + 1} of 4`)).first().waitFor({ timeout: 10_000 });
+      // The next pyramid is on the board when each of its empty cells (only empties carry data-np-cell) is there and
+      // blank; the finished one before it is full. The "Stage n of 4" label is not drawn at every size.
+      if (index > 0) {
+        const empties = (puzzle.pyramids[index].givens as (number | null)[]).flatMap((g, i) => (g == null ? [i] : []));
+        await page.waitForFunction(
+          (cells) =>
+            cells.every((i) => {
+              const el = document.querySelector<HTMLElement>(`[data-game-stage] [data-np-cell="${i}"]`);
+              return el !== null && el.innerText.trim() === "";
+            }),
+          empties,
+          { timeout: 10_000, polling: 50 },
+        );
+      }
       if (index > 0) await page.waitForTimeout(400);
       await fill(page, puzzle, index);
     }
