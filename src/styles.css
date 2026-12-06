@@ -1,5 +1,17 @@
 @import "tailwindcss" source(none);
 @source "../src";
+/* Large generated data files hold no class names: Tailwind's scanner is kept off them (4 Dec 2026: the oxide scanner
+   aborted on one on Joe's laptop). The built CSS is byte-identical with and without these lines. */
+@source not "../src/**/*.data.ts";
+@source not "../src/**/*Bank*.server.ts";
+@source not "../src/**/*Bank*.server.json";
+@source not "../src/**/*Deal*.server.ts";
+@source not "../src/lib/duel/wordlist.server.ts";
+@source not "../src/lib/duel/commonWords.server.ts";
+@source not "../src/lib/duel/strikeoutWords.server.ts";
+/* Five classes the scanner used to find only in those files (words in the dictionaries, "h-18" in the card art). Nothing
+   in the app uses them; they are kept so the built CSS stays byte-identical. */
+@source inline("underline overline sepia invert h-18");
 @import "tw-animate-css";
 /* Design tokens and utilities (DESIGN.md): imported once, here, before every other stylesheet. */
 @import "./design/tokens.css";
@@ -58,8 +70,11 @@
 @import "./polish-layout/room-pages.css";
 @import "./polish-layout/rated-pages.css";
 @import "./polish-layout/profile.css";
+@import "./polish-layout/you.css";
 @import "./polish-layout/games.css";
+@import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";
+@import "./polish-layout/compete.css";
 @import "./polish-layout/home-play.css";
 @import "./polish-layout/settings.css";
 @import "./polish-layout/minigolf-reveal.css";

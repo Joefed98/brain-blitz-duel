@@ -72,7 +72,6 @@ Already sounded: power-up caught (`breaker.powerUp`), Fireball lit (`breaker.fir
 | `pinball.spinnerRip` | 8 or more spinner turns in one frame | SPINNER! text and a bulb ripple at the spinner | `pinball.spinnerRip.mp3` | 0–5 | 500 ms |
 | `pinball.bankReset` | A dropped target bank pops back up | All four drop targets reappear | `arc_latch` (shared recording) | 1–5 | 250 ms |
 | `pinball.lastBall` | The last ball is launched | BALL 3/3 in the HUD | `pinball.lastBall.mp3` | 0–1 | 800 ms |
-| `pinball.gameOver` | Every ball drained before time (its file stands in for `pinball.ballLost` on that drain) | GAME OVER, the table lights go out | `pinball.gameOver.mp3` | 0–1 | 1500 ms |
 | `pinball.joulz` | J-O-U-L-Z completed (pinRev 4+; its file stands in for `pinball.bankComplete` on that frame; 1 Nov 2026) | JOULZ in gold, large and centred, and the border flashing gold three times (0.15 s on, 0.15 s off) | `sfx_streak_flourish.mp3` (the celebrations library's streak flourish) | 0–4 | 1200 ms |
 | `pinball.ballLocked` | A ball locked (pinRev 4+) | The lock flares gold, "BALL n LOCKED" over it | `sfx_count_ding.mp3` (`shared.celebrate.countDing`) until Joe's file (retro-elevenlabs.md), then only the file | 0–6 | 500 ms |
 | `pinball.multiballEnd` | Multiball ends: the last extra ball drains with the main ball still in play (pinRev 4+) | The lock's lights settle | silent until Joe's file (retro-elevenlabs.md) | 0–3 | 600 ms |

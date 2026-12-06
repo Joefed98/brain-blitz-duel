@@ -257,13 +257,15 @@
   font-weight: 800;
   white-space: nowrap;
 }
+/* An opaque face (the tint mixed into the surface, not over the backdrop): the versus backdrop's player glows sit behind
+   the chips, and a see-through tint let them pull the figures under 4.5:1 (3.5–4.0:1 on some colours, both themes). */
 .jz-show-chip[data-win] {
   color: var(--jz-win);
-  background: color-mix(in srgb, var(--jz-win) 14%, transparent);
+  background: color-mix(in srgb, var(--jz-win) 14%, var(--jz-surface));
 }
 .jz-show-chip[data-loss] {
   color: var(--jz-loss);
-  background: color-mix(in srgb, var(--jz-loss) 14%, transparent);
+  background: color-mix(in srgb, var(--jz-loss) 14%, var(--jz-surface));
 }
 /* On a phone the rule crosses VS: it stops 12 px short of the letters either side (the mask only cuts; centred, as the
    rule and VS both are). */

@@ -23,6 +23,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Clean flat trees; pine or round is picked from the cell position (cosmetic only). */
 export function TreeIcon({ cell }: { cell: number }) {
@@ -205,7 +207,11 @@ export function Board({
               type="button"
               disabled={!onTap || tree}
               onClick={onTap && !tree ? () => onTap(cell) : undefined}
-              style={{ "--logic-i": tentIndex, "--logic-grass": (cell * 37) % 7 } as CSSProperties}
+              style={{
+                "--logic-i": tentIndex,
+                "--logic-grass": (cell * 37) % 7,
+                ...(lit && mark === 1 ? { "--logic2-lantern-at": `${Math.round(tentIndex * (tents.length > 1 ? Math.min(70, 460 / (tents.length - 1)) : 0))}ms` } : {}),
+              } as CSSProperties}
               className={`flex aspect-square items-center justify-center rounded-md camp-cell logic-camp-cell logic2-cell ${flash === cell ? "animate-shake" : ""} ${pitched === cell && mark === 1 ? "logic-tent-pitch" : ""}`}
               data-tent-cell={cell}
               data-lonely={lonely.has(cell) ? "" : undefined}
@@ -217,7 +223,16 @@ export function Board({
               {tree ? (
                 <img className="logic2-piece logic2-tree" src={logicArt(((cell * 7 + (cell >> 3)) % 3) !== 0 ? "tents-tree-a" : "tents-tree-b")} alt="" draggable={false} />
               ) : mark === 1 ? (
-                <img className="logic-tent logic2-piece logic2-tent" src={logicArt(lit ? "tents-tent-lit" : "tents-tent")} alt="" draggable={false} />
+                <>
+                  <img className="logic-tent logic2-piece logic2-tent" src={logicArt(lit ? "tents-tent-lit" : "tents-tent")} alt="" draggable={false} />
+                  {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): the solve lights each tent's lantern in turn with a
+                      warm halo (shown only on the live stage, under [data-logic-solved]). */}
+                  {lit ? (
+                    <span aria-hidden="true" className="logic2-lantern-halo" data-lantern="">
+                      <span className="logic2-lantern-dot" />
+                    </span>
+                  ) : null}
+                </>
               ) : missedTents?.has(cell) ? (
                 <img className="logic2-piece logic2-tent logic2-ghost" src={logicArt("tents-tent")} alt="" draggable={false} />
               ) : mark === 2 ? (
@@ -353,6 +368,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tents") return null;
+  // Tents right (the reveal's tally); the public half (no solution) counts the tents pitched.
+  const height = tentsHeightOf(puzzle);
+  const decoded = decodeTents(answer, puzzle.size, height);
+  const treeSet = new Set(puzzle.trees);
+  const mine = decoded.filter((cell) => !treeSet.has(cell));
+  const trees = puzzle.trees.length;
+  if (puzzle.solution?.length) {
+    const of = puzzle.solution.length;
+    // Right less wrong: a tent round every tree never reads as the answer.
+    const t = tallySets(mine, puzzle.solution, "tents");
+    return count(tentsLayoutValid(puzzle, decoded) ? of : t.right - t.wrong, of, "tents right", { one: "tent right" });
+  }
+  return count(new Set(mine).size, trees, "tents pitched", { one: "tent pitched" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "tents") return null;
   const height = tentsHeightOf(puzzle);
@@ -422,4 +455,5 @@ export const tentsPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

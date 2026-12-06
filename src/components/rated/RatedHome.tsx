@@ -12,6 +12,7 @@
  * switched-off option never appears. 1v1 only: the 4- and 8-player screens (mockups 08–10) are a later session's, so
  * this card offers no player-count row and draws nothing if 1v1 itself is switched off.
  */
+import { FitText } from "@/components/app/FitText";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -132,11 +133,11 @@ function RankPanel({ status }: { status: RatedStatus }) {
       <section aria-label="Placement" className="rt-rank" data-rank-panel="placement">
         <div className="rt-rank-head">
           <span className="rt-rank-who">
-            <span className="rt-rank-name">
+            <FitText className="rt-rank-name">
               {name}
               {guestTag}
-            </span>
-            <span className="rt-ladder-eyebrow">Placement matches</span>
+            </FitText>
+            <FitText className="rt-ladder-eyebrow">Placement matches</FitText>
           </span>
           <UnplacedEmblem />
         </div>
@@ -160,10 +161,10 @@ function RankPanel({ status }: { status: RatedStatus }) {
     <section aria-label="Your rank" className="rt-rank" data-rank-panel="placed">
       <div className="rt-rank-head">
         <span className="rt-rank-who">
-          <span className="rt-ladder-eyebrow" data-ellipsis>
+          <FitText className="rt-ladder-eyebrow">
             {s.rank.label}
             {guestTag}
-          </span>
+          </FitText>
           <span className="rt-ladder-rating" data-joulz-rating>
             {ratingText(s.rank.rating)}
           </span>
@@ -337,7 +338,7 @@ export function RatedPicker({
       >
         <PickMark pick={p} />
         <span className="rt-option-text">
-          <span className="rt-option-name">{pickLabel(p)}</span>
+          <FitText className="rt-option-name">{pickLabel(p)}</FitText>
           {big ? (
             <span className="rt-option-note" data-wrap-ok>
               {pickNote(p)}

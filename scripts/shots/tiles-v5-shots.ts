@@ -2,7 +2,9 @@
  * The v5 tiles on the Games page (stage 12 T1; a design tool, not a check): the catalogue's shelves (132 px tiles) and
  * All, every family's three-across grid (the 104 px tiles), at 375×667 and 390×844, dark and light: the first screen and the screen at the Logic family.
  *
- *   bun scripts/shots/tiles-v5-shots.ts [--out=<dir>]      default .shots/tiles-v5-app
+ *   bun scripts/shots/tiles-v5-shots.ts [--out=<dir>] [--at=top,logic]      default .shots/tiles-v5-app
+ *
+ * `--at` lists the screens: "top" (the first screen) and any families to scroll to (logic, retro, sports, cards…).
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +16,7 @@ import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, openThemeScreen, type ThemeViewport } from "../theme-screens";
 
 const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? ".shots/tiles-v5-app";
+const AT = (process.argv.find((a) => a.startsWith("--at="))?.slice(5) ?? "top,logic").split(",");
 const SIZES: ThemeViewport[] = [
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
@@ -39,9 +42,9 @@ try {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(800);
         // The first screen, then the screen scrolled to the Logic family (long names: Tents and Trees, Island Link).
-        for (const at of ["top", "logic"] as const) {
-          if (at === "logic") {
-            await page.locator(all ? "[data-games-group='logic']" : "[data-games-shelf='logic']").evaluate((el) => el.scrollIntoView({ block: "start" }));
+        for (const at of AT) {
+          if (at !== "top") {
+            await page.locator(all ? `[data-games-group='${at}']` : `[data-games-shelf='${at}']`).evaluate((el) => el.scrollIntoView({ block: "start" }));
             await page.waitForTimeout(500);
           }
           const file = join(OUT, `games-${tag}-${at}-${viewport.name}.webp`);

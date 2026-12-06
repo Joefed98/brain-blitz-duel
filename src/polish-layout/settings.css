@@ -24,14 +24,11 @@
 .st-title {
   margin: 0;
   min-width: 0;
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
   letter-spacing: 0;
-  text-overflow: ellipsis;
   text-transform: none;
-  white-space: nowrap;
 }
 .st-columns,
 .st-col {
@@ -72,12 +69,9 @@
   min-width: 0;
   max-width: 60%;
   flex: none;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .st-danger .jz-row-title {
   color: var(--jz-loss-text);

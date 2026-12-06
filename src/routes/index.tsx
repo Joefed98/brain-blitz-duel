@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
@@ -168,9 +169,9 @@ function Home() {
 
   // The streak's flame sits on the Today line (stage 10 PR 10.1), so the top line carries the name alone.
   const lead = name ? (
-    <span data-ellipsis className="hp-name" data-hp-name>
+    <FitText className="hp-name" data-hp-name="">
       {name}
-    </span>
+    </FitText>
   ) : null;
 
   return (

@@ -43,6 +43,8 @@ import {
 import { playCorrect } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import "@/polish-layout/batch-w-checkout.css";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
@@ -967,6 +969,13 @@ function DartChips({ stage, darts, finished }: { stage: CheckoutStageData; darts
   );
 }
 
+/** Stage 12's shared finish: boards checked out ("3 of 4 checkouts"), the reveal's own marks; the darts need no route. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "checkout") return null;
+  const boards = checkoutRevealBoards(puzzle, answer);
+  return count(boards.filter((b) => b.mark === "right").length, boards.length, "checkouts");
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
   const checkout = puzzle.type === "checkout" ? puzzle : null;
   const boards = useMemo(() => (checkout ? checkoutRevealBoards(checkout, myAnswer) : []), [checkout, myAnswer]);
@@ -1071,4 +1080,5 @@ export const checkoutPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

@@ -7,6 +7,8 @@ import { WORDSMITH_TIME_MS } from "@/lib/duel/types";
 import { WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { WORDSMITH_REV_EVERYDAY } from "@/lib/duel/wordOverhaul";
 import { WordDropList } from "@/components/puzzles/WordDropList";
 import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, TileRow, type RevealChip, dropEndsMs, stageCell } from "@/components/puzzles/WordReveal";
@@ -55,6 +57,20 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   );
 }
 
+/** The words in an answer, as both reveals list them. */
+function myWords(answer: string | null | undefined): string[] {
+  return (answer ?? "")
+    .split(",")
+    .map((word) => word.trim().toUpperCase())
+    .filter((word) => word.length > 0);
+}
+
+/** Stage 12's shared finish: the words made ("14 words"), the reveal's headline; an open game, so no total. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "wordsmith") return null;
+  return count(myWords(answer).length, null, "words");
+}
+
 /**
  * The Word overhaul's reveal (wordsmithRev 5+): the every-tile word drawn large in gold tiles, your words as chips (the
  * longest gold, obscure ones marked bonus), the best words you missed, and the numbers the score is made of: word
@@ -62,10 +78,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
  */
 function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "wordsmith") return null;
-  const mine = (myAnswer ?? "")
-    .split(",")
-    .map((word) => word.trim().toUpperCase())
-    .filter((word) => word.length > 0);
+  const mine = myWords(myAnswer);
   const everyday = new Set((puzzle.words ?? []).map((entry) => entry.word));
   const pangram = puzzle.source ?? (puzzle.words ?? []).find((entry) => entry.word.length === puzzle.letters.length)?.word ?? "";
   const pangramFound = mine.some((w) => w.length >= puzzle.letters.length);
@@ -127,10 +140,7 @@ function Reveal(props: PuzzleRevealProps) {
 
 function RevealOlder({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "wordsmith") return null;
-  const mine = (myAnswer ?? "")
-    .split(",")
-    .map((word) => word.trim().toUpperCase())
-    .filter((word) => word.length > 0);
+  const mine = myWords(myAnswer);
   const missed = (puzzle.words ?? [])
     .filter((entry) => !mine.includes(entry.word))
     .sort((a, b) => b.word.length - a.word.length || b.points - a.points)
@@ -206,4 +216,5 @@ export const wordsmithPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
