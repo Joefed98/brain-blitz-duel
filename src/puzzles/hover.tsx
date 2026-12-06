@@ -37,7 +37,7 @@ import {
 } from "@/lib/arcade/hover";
 import { decodeHoverRun, encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { HOVER_CRASH_FREEZE_MS, type HoverPuzzleData } from "@/lib/duel/types";
-import { hoverArtGame, hoverNightFill } from "@/lib/arcade/hover.renderer";
+import { hoverArtGame, hoverNightFill, hoverSkyIndex } from "@/lib/arcade/hover.renderer";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { playSound } from "@/lib/sound";
 
@@ -91,6 +91,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const crashedAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // Stage 12 N1: the sky's gate colour, so the fill round the course repaints only when the nebula changes (every 7 gates).
+  const [skyIdx, setSkyIdx] = useState(0);
+  const skyRef = useRef(0);
 
   // Callbacks and the lock live in refs so the loop is never torn down and
   // restarted mid-run: a restart used to reset the accumulator and drop the
@@ -131,6 +134,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     pending.current = 0;
     submitted.current = false;
     crashedAt.current = null;
+    skyRef.current = 0;
+    setSkyIdx(0);
     forceRedraw((n) => n + 1);
   }, [seed]);
 
@@ -190,6 +195,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }
       }
 
+      const sky = hoverSkyIndex(state.current);
+      if (sky !== skyRef.current) {
+        skyRef.current = sky;
+        setSkyIdx(sky);
+      }
       reportArcadeTick(state.current.tick, hoverGame.isOver(state.current));
       feedback(state.current, hoverGame.isOver(state.current));
       sounds.frame(state.current, !hoverGame.isOver(state.current) && !lockedRef.current);
@@ -277,7 +287,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill}>
+    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)} sceneKey={skyIdx}>
       <div ref={wrap} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}

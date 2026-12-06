@@ -34,6 +34,8 @@ import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScen
 import { reefLabel } from "./doubleTakeReef";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishTally, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 
 const COLOURS: Record<Exclude<StroopColour, "YELLOW">, string> = {
@@ -406,6 +408,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
   const [scene, setScene] = useState(0);
   const [taps, setTaps] = useState<number[][]>(() => scenes.map(() => []));
   const [wrong, setWrong] = useState<number | null>(null);
+  // Stage 12 F2: the solve's finish: the last picture's rings redrawn gold in turn, counted, Spotted on a full find.
+  const [solved, setSolved] = useState(false);
+  // Joe's rule (5 Dec 2026): the differences' own glow plays first, in full; the gold rings and count follow.
+  const finale = useFamilyFinish(solved, "spotdiff", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
   const submitted = useRef("");
   // Two finds within 2 s step the tone up (the Attention overhaul's stage 2).
   const combo = useRef(0);
@@ -465,7 +471,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
     if (sceneDone && !lastScene && !timeUp) return;
     submitted.current = key;
     // Finish effect when all six are found (display only, never awaited).
-    if (sceneDone) glow.current();
+    if (sceneDone) {
+      glow.current();
+      setSolved(true);
+    }
     onSubmit(answer);
   }, [foundGroups.length, total, locked, now, key, lastScene, lastSceneAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -546,11 +555,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
     if (locked || !lastScene || submitted.current === key) return;
     submitted.current = key;
     glow.current();
+    setSolved(true);
     onSubmit(answer);
   };
 
   return (
-    <div data-stage-column="2" data-polish="spotdiff" className="spot-difference-stage flex min-h-0 flex-1 flex-col items-center gap-2">
+    <div data-stage-column="2" data-polish="spotdiff" className="spot-difference-stage relative flex min-h-0 flex-1 flex-col items-center gap-2">
       <div className="flex w-full shrink-0 items-center justify-center gap-3 font-mono text-sm uppercase tracking-widest">
         {twoPictures && !framed ? <span className="text-muted-foreground" data-dt-picture={scene + 1}>Picture {scene + 1} / {scenes.length}</span> : null}
         <span ref={hudFoundRef} className="inline-block text-primary">{foundGroups.length} / {total} found</span>
@@ -575,7 +585,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
         ref={arenaRef}
         key={scene}
         data-dt-theme={current.theme}
-        data-game-arena="tall" className="dt-arena flex min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card"
+        data-dt-finale={finale ? "" : undefined}
+        data-game-arena="tall" className="dt-arena relative flex min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card"
       >
         <div data-dt-panels="" className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
@@ -612,6 +623,15 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
         >
           Done
         </button>
+      ) : null}
+      {/* Over the Done row, clear of the pictures, where the solve's own gold rings land. */}
+      {finale ? (
+        <FinishTally
+          tone="attention"
+          place="band"
+          head={`${foundGroups.length + hiddenFound.length} spotted`}
+          moment={!hasHidden || anyHiddenFound ? perfectMomentName("spotdiff") : null}
+        />
       ) : null}
     </div>
   );

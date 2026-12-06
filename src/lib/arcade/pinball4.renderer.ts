@@ -16,7 +16,6 @@ import type { Level } from "@/lib/levels/levels";
 import { arcadeFx, arcadeFxNoteMoment, arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { PINBALL_BULBS } from "./arcadeFxGames.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
-import { fillAbove, fillBelow, pinball4Fill } from "./arenaFills.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { pinIsExpanded, PIN_BALLS, PIN_BALL_R, PIN_MULT_MAX, pinRunTicksOf, PIN_SLING, PIN_TARGET, PIN_GATE, PIN_WALL_R, type PinSegDef, type PinState } from "./pinball";
@@ -1026,24 +1025,17 @@ export function pinballWorldHFor(rev?: number | null): number {
 }
 
 /**
- * The play screen's fill round the taller table: arenaFills' purple fill and lamps (pinball4Fill), with the
- * glow centred on this table.
+ * The play screen round the taller table (stage 12 N1, 5 Dec 2026; display only): the world's own surround (black under
+ * the table's deep purple glow, centred on the table) painted on past the world in the same world coordinates, so the
+ * glow runs on across every edge with no seam. No lamps, nothing moving: painted once per size.
  */
-export function pinball4GlowFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  pinball4Fill(ctx, view);
-  const above = fillAbove(view);
-  if (above) paintTable4Glow(ctx, above.x, above.y, above.w, above.h);
-  const below = fillBelow(view);
-  if (!below) return;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const g = ctx.createLinearGradient(0, below.y, 0, below.y + below.h);
-  g.addColorStop(0, "rgba(84,24,150,0)");
-  g.addColorStop(1, "rgba(84,24,150,0.28)");
-  ctx.fillStyle = g;
-  ctx.fillRect(below.x, below.y, below.w, below.h);
-  ctx.restore();
+export function pinball4Scene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const top = Math.min(0, view.boxTop ?? 0);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(view.left, top, view.right - view.left, view.bottom - top);
+  paintTable4Glow(ctx, view.left, top, view.right - view.left, view.bottom - top);
 }
+
 
 /** Every static segment, for checks that hold the art to the collision shapes. */
 export const P4_ART_SEGS: readonly PinSegDef[] = P4_SEGS;
