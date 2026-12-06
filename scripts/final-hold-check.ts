@@ -1,6 +1,6 @@
 /**
  * final-hold-check (stage 3 PR 10, 4 Dec 2026): a room's final-round results are held on the server until the winner
- * reveal (supabase/migrations/20261204130000_final_round_results_held.sql, src/lib/replay/access.ts finalRoundHeld).
+ * reveal (supabase/migrations/20261204130100_final_round_results_held.sql, src/lib/replay/access.ts finalRoundHeld).
  * Through the real room functions, row level security and the server functions on a local PostgreSQL:
  *
  * - in the last round's puzzle, reveal and result phases another player's row can't be read through the API (a
@@ -34,7 +34,8 @@ const CY = uid(3);
 {
   const { finalRoundHeld, replayRoundClosed } = await import("../src/lib/replay/access");
   const { othersAnswersReadable } = await import("../src/lib/duel/answerWindow");
-  const sql = readFileSync("supabase/migrations/20261204130000_final_round_results_held.sql", "utf8");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: the migration renamed to a free timestamp, 20261204130000 → 20261204130100).
+  const sql = readFileSync("supabase/migrations/20261204130100_final_round_results_held.sql", "utf8");
   check(/AND \(_round < d\.round_count OR d\.phase = 'winner_reveal'\)/.test(sql), "the migration holds the last round until the winner reveal");
   check(/d\.phase IN \('result', 'standings', 'winner_reveal'\)/.test(sql), "earlier rounds keep today's phases");
   const phases = ["starting", "round_title", "intro", "puzzle", "reveal", "result", "standings", "winner_reveal"] as const;

@@ -12,7 +12,7 @@ export const REPLAY_OPEN_PHASES = ["result", "standings", "winner_reveal"] as co
 /**
  * The final round's hold (stage 3 PR 10, 4 Dec 2026): in a room's last round (round >= round_count) other players'
  * results stay closed until the winner reveal (or the room has finished), so no rival's final score is out before it.
- * The same rule as public.duel_round_ended (20261204130000_final_round_results_held.sql). A room without a round count
+ * The same rule as public.duel_round_ended (20261204130100_final_round_results_held.sql). A room without a round count
  * (older test rooms) counts as TOTAL_ROUNDS, the column's default.
  */
 export function finalRoundHeld(

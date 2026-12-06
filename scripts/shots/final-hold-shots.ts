@@ -1,7 +1,7 @@
 /**
  * Review shots for stage 3 PR 10 (the final round's results held on the server): a six-round room on the safe-area
  * harness at 375×667 and 390×844, dark and light, fed exactly what the server's read policy now returns
- * (20261204130000_final_round_results_held.sql): in the last round's results screen ("result") the room's rows for
+ * (20261204130100_final_round_results_held.sql): in the last round's results screen ("result") the room's rows for
  * rounds 1–5 and only this player's own row for round 6 (everyone has finished: `submitted_round` 6, no score), so
  * "Scores are in" must read who finished from `submitted_round`. One contact sheet to screenshots/final-hold-dec-2026/
  * (or --out=<dir>).
