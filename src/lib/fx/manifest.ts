@@ -2,8 +2,9 @@
 import { NEW_GAME_SOUNDS } from "../../config/soundConfig";
 import { applyNewGameSounds } from "./newGameSounds";
 import { COMMENTARY_SLOTS } from "../sound/commentaryLines";
+import { MOMENT_SLOTS } from "./moments";
 
-interface SoundEntry {
+export interface SoundEntry {
   channel: "effects" | "voice" | "music";
   /** Placeholder beep (Hz) when the file is missing; 0 = silent. */
   frequency: number;
@@ -1948,6 +1949,8 @@ const ENTRIES = {
   "wordsearch.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordslide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordsmith.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  // Lane D's moments (5 Dec 2026, docs/sound-picks-dec-2026/moments.md): one file a group, src/lib/fx/moments/.
+  ...MOMENT_SLOTS,
 } satisfies Record<string, SoundEntry>;
 export type SoundId = keyof typeof ENTRIES;
 // The new game sounds (the November game reviews, src/lib/fx/newGameSounds.ts): their files reach the slots above only
