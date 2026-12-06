@@ -469,6 +469,8 @@ export const SHARDS: Record<string, string[]> = {
     // start; rounds released one at a time from each intro; on a local PostgreSQL, beside the other SQL checks.
     "room-start-check.ts",
     "round-release-check.ts",
+    // final-hold-check (4 Dec 2026, stage 3 PR 10, ~15 s, PostgreSQL): the final round's results held until the winner reveal.
+    "final-hold-check.ts",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
     // live-channel-check (30 Nov 2026, stage 3 PR 1): the live channels' topics, packet, budget and channel wrapper, and
