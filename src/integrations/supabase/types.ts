@@ -3067,6 +3067,15 @@ export type Database = {
         Args: { p_viewer: string; p_kind: string; p_day: string; p_now?: string }
         Returns: Json
       }
+      hill_store_deal: { Args: { p_game: string; p_week: string; p_pub: Json; p_priv: Json }; Returns: Json }
+      hill_read_deal: { Args: { p_game: string; p_week: string }; Returns: Json }
+      hill_record_run: {
+        Args: { p_play_id: number; p_game: string; p_week: string; p_rule: string; p_now?: string }
+        Returns: Json
+      }
+      hill_board: { Args: { p_viewer: string; p_game: string; p_week: string; p_top?: number }; Returns: Json }
+      hill_kings: { Args: { p_viewer: string; p_week: string }; Returns: Json }
+      hill_purge: { Args: { p_now?: string }; Returns: number }
       daily_board_badge_facts: {
         Args: { p_user: string; p_champion_field: number; p_top100_field: number }
         Returns: Json

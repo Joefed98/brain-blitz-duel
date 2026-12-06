@@ -44,7 +44,7 @@ function cardOf(i: number) {
   };
 }
 
-function row(rank: number, value: number, i: number, extra: Partial<BoardRow> = {}): BoardRow {
+export function row(rank: number, value: number, i: number, extra: Partial<BoardRow> = {}): BoardRow {
   const hidden = extra.hidden === true;
   return {
     ...(hidden ? {} : { card: cardOf(i), tier: TIERS[i % TIERS.length]! }),

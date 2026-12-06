@@ -11,6 +11,7 @@ import { staleSubmissionNote } from "@/lib/appVersion";
 import { type SubmitExtra } from "./grade";
 import { mergePuzzle, splitPuzzle } from "./secrets";
 import type { PracticeRunProgress } from "@/lib/practice/progress";
+import type { HillRunOutcome } from "@/lib/leaderboards/hills";
 import { levelOf } from "@/lib/practice/progressRules";
 import { PUZZLE_TYPES, isPlayable } from "./catalogue";
 import type { PuzzleData, PuzzleType } from "./types";
@@ -116,12 +117,21 @@ async function dealPractice(type: PuzzleType, unblockRow: unknown): Promise<{ pu
 }
 
 /** Generates one puzzle of the requested type with the same code rooms use. */
+/** This week's hill deal for a game (Stage 7 PR 6, hills.server.ts), dealt once and stored for every player. */
+async function weekHill(type: PuzzleType) {
+  const { adminDb } = await import("@/lib/data/db.server");
+  const { weekHillDeal } = await import("@/lib/leaderboards/hills.server");
+  return weekHillDeal(await adminDb(), type);
+}
+
 export const practiceGenerateFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { type: string; example?: boolean; level?: string }) => {
+  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean }) => {
     const b = record(input);
     return compact({
       type: text(b["type"], SHORT_MAX, "type"),
       example: optional(b["example"], (x) => bool(x, "example")),
+      // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
+      hill: optional(b["hill"], (x) => bool(x, "hill")),
       // The level asked for (src/lib/levels/): any of the four; the deal plays a level the game doesn't offer as Normal.
       level: optional(b["level"], (x) => oneOf(x, LEVELS, "level")),
     });
@@ -132,7 +142,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const { generatePuzzle } = await import("./generate.server");
     const example = data.example === true;
     let unblockRow = null;
-    if (type === "unblock") {
+    if (type === "unblock" && data.hill !== true) {
       const { adminDb } = await import("@/lib/data/db.server");
       const supabaseAdmin = await adminDb();
       if (example) {
@@ -145,13 +155,16 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
         unblockRow = await drawUnblockRow(supabaseAdmin);
       }
     }
-    if (!example) {
+    if (!example || data.hill === true) {
       // Early access (Joulz Plus, wave 2 E2): a game marked for members is held back from everyone else until its day.
       if (await heldBack(type)) throw new Error(EARLY_ACCESS_HELD);
       // Slow types come from their precomputed bank; a fresh seed picks the board.
       // Practice offers every level the game has, all open from the start (src/lib/levels/modes.ts).
-      const { pub, priv } = await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null));
-      return { puzzle: pub, sealed: await sealDeal(pub, priv, { __dealtAt: Date.now() }) };
+      // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
+      const hill = data.hill === true ? await weekHill(type) : null;
+      const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null)));
+      const tags = hill ? { __hill: hill.mark } : {};
+      return { puzzle: pub, sealed: await sealDeal(pub, priv, { ...tags, __dealtAt: Date.now() }) };
     }
     const { withSeededRandom } = await import("./random");
     const { INTRO_EXAMPLE_ID, INTRO_EXAMPLE_SEED, LIVE_INTRO_EXAMPLE_TYPES } = await import("./puzzleDemo");
@@ -236,13 +249,13 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     if (!(await practiceLimit("grade"))) throw new Error(PRACTICE_BUSY);
     // A retired game is never graded (a deal dealt before it retired counts for nothing).
     if (!isPlayable(data.puzzle?.type)) throw new Error(PRACTICE_RETIRED);
-    const { priv, pub, example, dealtAt } = await openDealOrThrow(data.sealed, data.puzzle);
+    const { priv, pub, example, dealtAt, hill } = await openDealOrThrow(data.sealed, data.puzzle);
     const puzzle = mergePuzzle(pub, priv);
     // The claim held to the server's receipt, as in a room (practiceReceipt.ts).
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
-    const result = await gradePracticeRun(data, puzzle, example !== undefined, received);
+    const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill);
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
     const { practiceStartMs } = await import("./practiceReceipt");
     const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
@@ -274,7 +287,7 @@ interface PracticeRunInput {
 }
 
 /** Grades a practice run on its full puzzle (practice's own grading, the same for a live deal and a pack deal). */
-async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number) {
+async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received?: number, hillMark?: unknown) {
   // Speed fix 7: practice keeps reading gradeAnswer through generate.server (its deal loads that chunk anyway), which
   // also keeps the built generate.server chunk exporting gradeAnswer by name (standard-live-check grades with it).
   const { gradeAnswer } = await import("./generate.server");
@@ -287,6 +300,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   let progress: PracticeRunProgress | null = null;
   // The counted play (its player and stored row), once practice_record_play has counted it.
   let counted: CountedPlay | null = null;
+  // The stored play's id, whatever the count said (King of the Hill reads the stored row by it).
+  let storedPlayId: number | null = null;
   // Beta recording (practice_plays): the outcome only, best-effort, never blocks the answer.
   // Skipped where there is no database (local dev servers in checks).
   if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
@@ -309,6 +324,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
         onCounted: (outcome, userId, playId) => {
+          storedPlayId = playId;
           progress = runProgressOf(outcome);
           void recordProgressEvents(outcome, userId);
           if (outcome.counted) counted = { userId, playId };
@@ -330,6 +346,15 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // run, a play with no player or one graded before the fresh start), read from that play's stored breakdown.
   const countedPlay = counted as CountedPlay | null;
   const challenges = countedPlay && !example ? await practiceChallengesFor(countedPlay, graded, data.sealed ?? "") : [];
+  // King of the Hill (Stage 7 PR 6): a run on the sealed hill deal is recorded from its stored row (the SQL decides
+  // what counts: accounts only, the week still on, the game's rule). Never fails the grade.
+  const playId = storedPlayId as number | null;
+  let hill: HillRunOutcome | null = null;
+  if (hillMark !== undefined && playId !== null && !example) {
+    const { recordHillOutcome } = await import("@/lib/leaderboards/hills.server");
+    const admin = await (await import("@/lib/data/db.server")).adminDb();
+    hill = await recordHillOutcome(admin, { playId, mark: hillMark, game: puzzle.type });
+  }
   return {
     puzzle,
     isCorrect: graded.isCorrect,
@@ -343,6 +368,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     progress: progress as PracticeRunProgress | null,
     // The challenges this run completed ({ id, coins, paid }); the phone shows its small moment from these alone.
     challenges,
+    // What the run did on its hill (null for any other deal).
+    hill,
   };
 }
 
@@ -472,7 +499,7 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     // without the digest, or a deal that differs, is answered "rejected".
     const opened = await openDeal(data.sealed, data.puzzle);
     if (!opened) return { status: "rejected" as const, reason: "deal" };
-    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined);
+    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill);
     return { status: "graded" as const, ...graded };
   });
 
