@@ -140,13 +140,10 @@
   line-height: var(--jz-line-caption);
 }
 .pc-moment-name {
-  overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
   line-height: var(--jz-line-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pc-moment-coins {
   display: inline-flex;

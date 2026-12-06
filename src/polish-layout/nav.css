@@ -307,12 +307,6 @@
   font: var(--jz-weight-bold) 15px/1 var(--jz-font);
   text-decoration: none;
 }
-.jz-rail-more-row > span[data-ellipsis] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .jz-rail-more-row:hover {
   background: var(--jz-surface);
   color: var(--jz-text);

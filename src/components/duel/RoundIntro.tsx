@@ -28,6 +28,8 @@ import { preloadGameData, useGameDataReady } from "@/lib/duel/gamePreload";
 import { useGameSoundsReady } from "@/lib/useGameSoundsReady";
 
 import { CATEGORY_NAMES, FrameName } from "./GameFrame";
+import { GameMotif } from "@/design/components/GameMotif";
+import { hasMotif } from "@/lib/gameFrame/motif";
 import { GameMenu } from "./GameMenu";
 import { RoomChatSlot } from "./RoomFooter";
 import { Dots } from "./Dots";
@@ -347,7 +349,8 @@ export function RoundIntro({
         <div className="game-frame-left">
           <FrameName as="h1" className="round-intro-title" text={puzzleName(type)} />
           <span className="game-frame-context">
-            <span aria-hidden="true" className="game-frame-dot" />
+            {/* Stage 12: the game's motif in the category dot's place, 14 px inside the 16 px line. */}
+            {hasMotif(type) ? <GameMotif type={type} size={14} data-intro-motif="" /> : <span aria-hidden="true" className="game-frame-dot" />}
             <span className="game-frame-context-text">
               {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
             </span>

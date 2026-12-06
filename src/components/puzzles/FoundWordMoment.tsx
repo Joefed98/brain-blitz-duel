@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
 export interface AcceptedWordMoment {
@@ -21,12 +22,11 @@ export function FoundWordMoment({ value }: { value: AcceptedWordMoment | null })
       aria-live="polite"
     >
       {value && visible ? (
-        <span
+        <FitText
           key={value.serial}
-          className="accepted-word-chip found-word-moment max-w-full truncate rounded-md bg-primary px-3 py-1 font-mono text-xs font-bold uppercase text-accepted-word-foreground"
-        >
+          className="accepted-word-chip found-word-moment max-w-full rounded-md bg-primary px-3 py-1 font-mono text-xs font-bold uppercase text-accepted-word-foreground">
           {value.word}
-        </span>
+        </FitText>
       ) : null}
     </div>
   );

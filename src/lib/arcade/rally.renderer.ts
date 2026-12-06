@@ -1,10 +1,12 @@
 import { reducedMotion } from "./art.renderer";
-import { fxFlash, fxRing, fxSparks, retroFx } from "./retroFx.renderer";
+import { fxFlash, fxRing, fxSparks, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { rallyEdgeSave } from "./retroMoments";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
 import { rallyFxFor } from "./arcadeFxGames.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import {
   rallyGame,
@@ -34,7 +36,7 @@ import {
   rallyBonusNow,
   rallyWorldW,
   RALLY_V11_EXP,
-  type RallyState, rallyBumperFromTick, rallyPaddleWOf } from "./rally";
+  type RallyState, rallyBumperFromTick, rallyPaddleWOf, RALLY_RUN_TICKS } from "./rally";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import type { BandFields } from "./scoreBands";
 import {
@@ -87,13 +89,20 @@ function courtLayer(ctx: CanvasRenderingContext2D, RALLY_WORLD_H: number, RALLY_
   const sy = Math.max(1, Math.abs(t.d));
   // rallyRev 6: the court's height is part of the key (the taller court has its own layer).
   const key = `${sx.toFixed(3)}x${sy.toFixed(3)}:${RALLY_WORLD_W}x${RALLY_WORLD_H}`;
-  const RALLY_PADDLE_Y = rallyPaddleY({ worldH: RALLY_WORLD_H });
   const old = courts.get(ctx);
   if (old && old.key === key) return old.layer;
   const layer = artCanvas(Math.ceil(RALLY_WORLD_W * sx), Math.ceil(RALLY_WORLD_H * sy));
   const c = layer && (artContext(layer) as CanvasRenderingContext2D | null);
   if (!layer || !c) return null;
   c.scale(sx, sy);
+  paintCourt(c, RALLY_WORLD_H, RALLY_WORLD_W);
+  courts.set(ctx, { key, layer });
+  return layer;
+}
+
+/** The court layer's paint (world units). `marks` false leaves out the court's lines and brackets (the floor alone). */
+function paintCourt(c: CanvasRenderingContext2D, RALLY_WORLD_H: number, RALLY_WORLD_W: number, marks = true): void {
+  const RALLY_PADDLE_Y = rallyPaddleY({ worldH: RALLY_WORLD_H });
   const top = RALLY_HUD_H + RALLY_WALL;
   const left = RALLY_WALL;
   const right = RALLY_WORLD_W - RALLY_WALL;
@@ -140,6 +149,7 @@ function courtLayer(ctx: CanvasRenderingContext2D, RALLY_WORLD_H: number, RALLY_
     c.fillStyle = "rgba(31,111,139,0.09)";
     c.fillRect(Math.round(x), top, 1, RALLY_WORLD_H - top);
   }
+  if (!marks) return;
   // Centre line, centre circle and the two service boxes.
   const mid = Math.round((top + RALLY_PADDLE_Y) / 2);
   c.fillStyle = `${COURT}88`;
@@ -171,8 +181,14 @@ function courtLayer(ctx: CanvasRenderingContext2D, RALLY_WORLD_H: number, RALLY_
     c.fillRect(Math.min(x, x + dx * 14), y, 14, 2);
     c.fillRect(x - (dx < 0 ? 2 : 0), Math.min(y, y + dy * 14), 2, 14);
   }
-  courts.set(ctx, { key, layer });
-  return layer;
+}
+
+/**
+ * The play screen round the court (stage 12 N1, 5 Dec 2026; display only): Rally's own floor (its checker, glow, court
+ * surface and grid; no lines or brackets) continued past the board, reflected at its edges so there is no seam. Static.
+ */
+export function rallyScene(W: number, H: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  return worldContinuedScene(`rally-floor:${W}x${H}`, (c) => paintCourt(c, H, W, false));
 }
 
 /**
@@ -416,6 +432,25 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: RallyState, key: Canvas
   if (state.dead && crashIndicator) {
     ctx.fillStyle = "rgba(255,59,92,0.2)";
     ctx.fillRect(0, 0, RALLY_WORLD_W, RALLY_WORLD_H);
+  }
+  // Stage 12 F4: every run ends on the Retro marquee, the court dimmed and the gold hits, pads (and, from rallyRev 10,
+  // the gold targets) counting up; on the live stage only (the reveal's still draws none). Display only.
+  if (crashIndicator) {
+    retroRunBanked(
+      ctx,
+      key,
+      "rally",
+      state.dead || state.tick >= RALLY_RUN_TICKS,
+      state.tick,
+      rallyWorldW(state),
+      rallyWorldH(state),
+      [
+        { label: "GOLD", value: state.goldHits },
+        { label: "PADS", value: state.targetHits ?? 0 },
+        ...(deep ? [{ label: "TARGETS", value: rallyBonusCount(state), suffix: `/${RALLY_V10_BONUS_COUNT}` }] : []),
+      ],
+      { accent: GOLD, delayMs: state.dead ? 200 : 0 },
+    );
   }
 }
 
