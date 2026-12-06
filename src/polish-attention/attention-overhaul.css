@@ -228,9 +228,6 @@ html body .bomb-clues.bomb-clues {
 }
 .attn-rv-stat-label {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .attn-rv-stat-value {
   white-space: nowrap;
@@ -435,11 +432,6 @@ html body .eye-cell.eye-cell.eye-cell.eye-cell[data-eye-state="missed"] {
   background-size: 100% 100%;
   font-size: 12px;
   font-weight: 800;
-}
-.bomb-rv-word {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Labyrinth: deep navy walls over an ivory floor (Spotlight, 21 Nov 2026; were satin metal over dark flagstone), a

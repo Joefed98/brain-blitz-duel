@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
@@ -9,6 +10,7 @@ import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { encodePyramidRun, replayPyramidRun } from "@/lib/duel/cards";
 import { PYRAMID_TIME_MS, type PyramidPuzzleData } from "@/lib/duel/types";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { cardConfirmCue, pyramidSounds } from "@/lib/fx/gameSounds";
@@ -105,6 +107,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={PY_WORLD_W}
       worldH={PY_WORLD_H}
       game={game}
+      endHoldMs={(state: PyState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 || state.ended === 3 ? finishPlaqueHoldMs("pyramid") : 0)}
       sounds={pyramidSounds}
       checkpoint={pyCheckpoint}
       interval={PY_CHECKPOINT_INTERVAL}

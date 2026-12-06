@@ -1,28 +1,63 @@
+import { createContext, useContext, useEffect, useRef } from "react";
+
+import { batterySaverOn } from "@/lib/battery";
 import { breakdownRows, pointsWord, type BreakdownRow } from "@/lib/duel/revealBreakdown";
+import { prefersReducedMotion } from "@/lib/motion";
+import { SEQUENCE } from "@/lib/results/timings";
 
 /**
  * The score breakdown as a short list (3 Nov 2026, Joe's audit; display only): one row a part, its name, what the run
- * did and its points of the part's maximum with a bar; penalties and the at-least-1 written out; the total last, so the
- * rows add up to the score shown. Every row carries its stored line (`data-line`), never rewritten in storage.
+ * did and its points of the part's maximum with a bar; Overcharge's doubled points as their own gold bar, penalties,
+ * the at-least-1 and the cap at 200 written out; the total last, so the rows add up to the score shown (PR 4.2,
+ * results-addup-check). Every row carries its stored line (`data-line`), never rewritten in storage.
+ *
+ * The bars fill from empty one after another once `play` is true and the list is shown (the reveal's score has
+ * landed); reduced motion and Battery saver draw them full at once. Transform only, `fill: "backwards"`, so a bar ends
+ * as drawn.
  */
+/** Whether the bars may fill yet: the arcade reveal holds them until its score has landed. */
+export const BreakdownPlay = createContext(true);
+
 export function RevealBreakdown({
   lines,
   score,
   extra = [],
   hidden = false,
+  play: playProp,
 }: {
   lines: readonly string[];
   score: number | null;
   /** Stored tiles and cost rows shown as plain label / value rows under the parts. */
   extra?: readonly { label: string; value: string }[];
   hidden?: boolean;
+  /** Whether the bars may fill now (false while the reveal's score is still charging). */
+  play?: boolean;
 }) {
+  const play = useContext(BreakdownPlay) && playProp !== false;
   const rows = breakdownRows(lines, score);
+  const list = useRef<HTMLUListElement>(null);
+  const filled = useRef(false);
+  useEffect(() => {
+    const el = list.current;
+    if (!el || hidden || !play || filled.current) return;
+    filled.current = true;
+    if (prefersReducedMotion() || batterySaverOn() || typeof Element === "undefined" || !Element.prototype.animate) return;
+    const bars = [...el.querySelectorAll<HTMLElement>("[data-breakdown-fill]")];
+    const runs = bars.map((bar, i) =>
+      bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+        duration: SEQUENCE.bars.fillMs,
+        delay: i * SEQUENCE.bars.staggerMs,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      }),
+    );
+    return () => runs.forEach((run) => run.finish());
+  }, [hidden, play]);
   if (!rows.length && !extra.length) return null;
   return (
-    <ul data-reveal-breakdown="" hidden={hidden} className="reveal-breakdown w-full animate-fade-in">
+    <ul ref={list} data-reveal-breakdown="" hidden={hidden} className="reveal-breakdown w-full animate-fade-in">
       {rows.map((row, i) => (
-        <BreakdownItem key={`${i}-${row.name}`} row={row} />
+        <BreakdownItem key={`${i}-${row.kind}-${row.name}`} row={row} />
       ))}
       {extra.map((tile) => (
         <li key={`tile-${tile.label}`} data-breakdown-kind="tile" className="reveal-breakdown-row">
@@ -40,12 +75,11 @@ function BreakdownItem({ row }: { row: BreakdownRow }) {
       ? null
       : row.max !== null
         ? `${row.points} of ${row.max}`
-        : row.kind === "adjust" && row.points > 0
+        : (row.kind === "adjust" || row.kind === "overcharge") && row.points > 0
           ? `+${pointsWord(row.points)}`
-          : row.kind === "total"
-            ? pointsWord(row.points)
-            : pointsWord(row.points);
-  const share = row.max ? Math.max(0, Math.min(1, (row.points ?? 0) / row.max)) : null;
+          : pointsWord(row.points);
+  const barOf = row.max ?? row.barOf ?? null;
+  const share = barOf ? Math.max(0, Math.min(1, (row.points ?? 0) / barOf)) : null;
   return (
     <li data-breakdown-kind={row.kind} data-line={row.line || undefined} className="reveal-breakdown-row">
       <span className="reveal-breakdown-text">
@@ -55,7 +89,7 @@ function BreakdownItem({ row }: { row: BreakdownRow }) {
       {figure ? <span className="reveal-breakdown-points">{figure}</span> : null}
       {share !== null ? (
         <span aria-hidden="true" className="reveal-breakdown-bar">
-          <span style={{ width: `${Math.round(share * 100)}%` }} />
+          <span data-breakdown-fill="" style={{ width: `${Math.round(share * 100)}%` }} />
         </span>
       ) : null}
     </li>

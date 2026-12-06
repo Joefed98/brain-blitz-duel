@@ -68,6 +68,8 @@ import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const GOLD = "var(--primary)";
 
@@ -1025,6 +1027,13 @@ const LASER_REVEAL_VIEWS = [
   { id: "yours", label: "Yours" },
 ] as const;
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "laser") return null;
+  // The reveal's "Gems": the best shot's gems lit.
+  return count(laserRevealView(puzzle, answer, false, LASER_TIME_MS, null).gems, puzzle.gems.length, "gems lit", { one: "gem lit" });
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: PuzzleRevealProps) {
   // The solve's payoff: the reveal's win moment, once (the template plays the effects kit's win; the polish plan's G4,
   // 27 Nov 2026: a callback, so the board never reaches outside its own reveal).
@@ -1147,4 +1156,5 @@ export const laserPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

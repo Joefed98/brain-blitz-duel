@@ -1151,7 +1151,7 @@
     padding: var(--jz-space-8) var(--jz-space-12);
   }
   [data-answer-reveal] .reveal-result [data-verdict] > div,
-  [data-answer-reveal] .reveal-result > [data-verdict]:not([data-verdict="partial"]) {
+  [data-answer-reveal] .reveal-result > [data-verdict]:not([data-verdict="miss"]) {
     width: 36px;
     height: 36px;
   }

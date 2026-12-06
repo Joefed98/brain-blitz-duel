@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { Button } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
 import { formatCoins } from "@/lib/shop/packs";
@@ -32,9 +33,9 @@ export function BundleCard({
     >
       <div className="shop-hero-text">
         <span className="shop-hero-kicker">This week’s bundle</span>
-        <h2 id="shop-bundle-title" className="shop-hero-title">
+        <FitText as="h2" id="shop-bundle-title" className="shop-hero-title">
           {bundle.name}
-        </h2>
+        </FitText>
         <p className="shop-hero-line" data-shop-bundle-full={bundle.full}>
           {count} {count === 1 ? "item" : "items"}
           {!owned && bundle.full > bundle.price! ? ` · ${formatCoins(bundle.full)} separately` : ""}

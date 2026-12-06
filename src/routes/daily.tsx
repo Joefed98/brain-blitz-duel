@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -6,6 +7,7 @@ import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { TermsScreen } from "@/components/beta/TermsScreen";
 import { termsAgreed } from "@/lib/beta/terms";
 import { AsyncResults } from "@/components/async/AsyncResults";
+import { dailyStreakLine } from "@/components/async/DailyGrid";
 import { AsyncRun } from "@/components/async/AsyncRun";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
@@ -339,7 +341,9 @@ function DailyScreen() {
         placeLine={topPlace?.rank ? dailyTopPlaceLine(topPlace.rank) : null}
         onBoard={openTop100}
         boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} /> : undefined}
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} variant="gold" /> : undefined}
+        grid
+        streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
         footer={<FeedbackLink small />}
         onHome={() => void router.navigate({ to: "/" })}
       />
@@ -439,9 +443,9 @@ function DailyScreen() {
               </div>
             ) : state.state === "play" ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="min-w-0 truncate">
+                <FitText className="min-w-0">
                   Playing as <span className="jz-name text-foreground">{accountName ?? name}</span>
-                </span>
+                </FitText>
                 {accountName ? null : <button
                   type="button"
                   onClick={() => setEditingName(true)}
