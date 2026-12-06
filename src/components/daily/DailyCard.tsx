@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
 import { DailyArcadeTile, DailyPuzzleTile } from "@/components/app/TabIcons";
@@ -113,9 +114,9 @@ export function DailyCard({
               <Tile />
               <span className="jz-row-text">
                 <span className="jz-row-title">{DAILY_TITLE[kind]}</span>
-                <span data-ellipsis className="jz-row-sub">
+                <FitText className="jz-row-sub">
                   {sub}
-                </span>
+                </FitText>
               </span>
               {done !== null ? (
                 <span data-daily-done className="jz-done-score">

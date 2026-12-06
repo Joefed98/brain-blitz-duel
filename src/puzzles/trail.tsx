@@ -20,6 +20,8 @@ import { TRAIL_TIME_MS, type TrailPuzzleData } from "@/lib/duel/types";
 import { playCorrect } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGoalProgress } from "@/components/duel/GameFrame";
 import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
@@ -460,6 +462,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "trail") return null;
+  // The reveal's tally of path squares right; the public half (no solution) counts the squares placed.
+  const mine = trDecode(answer, puzzle.givens.length);
+  const toPlace = puzzle.givens.filter((g) => g === null).length;
+  const solution = puzzle.solution ?? [];
+  if (solution.length) return count(trComplete(puzzle.givens, mine) ? toPlace : trCorrectTiles(puzzle.givens, mine, solution), toPlace, "squares right", { one: "square right" });
+  const placed = mine.filter((c, i) => c >= 0 && i < puzzle.givens.length && puzzle.givens[c] == null).length;
+  return count(trComplete(puzzle.givens, mine) ? toPlace : placed, toPlace, "squares placed", { one: "square placed" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const [dev, setDev] = useState(false);
   useEffect(() => setDev(devDiagnosticsOn()), []);
@@ -545,4 +559,5 @@ export const trailPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

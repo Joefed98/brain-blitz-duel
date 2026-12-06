@@ -1,4 +1,4 @@
-import { fxShards, fxSparks, fxStreak, retroFx } from "./retroFx.renderer";
+import { fxShards, fxSparks, fxStreak, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
@@ -33,6 +33,8 @@ import {
   BEAT_FEVER_TICKS,
   BEAT_V9_FIVE_FROM,
   BEAT_V9_BREAK,
+  BEAT_RUN_TICKS,
+  BEAT_V9_RUN_TICKS,
 } from "./beat";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { blob, glow, linear } from "./polishA1.renderer";
@@ -210,6 +212,26 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BeatState): void {
     { top: 4, wrapMain: (draw) => successHud(ctx, "beat", state.tick, 12, 4, draw) },
   );
   if (state.exp) drawMeter(ctx, state);
+  // Stage 12 F4: at the end of the chart every run banks it under the Retro marquee over the lanes, the notes hit, the
+  // perfects and the best streak counting up; a run with no miss keeps FULL COMBO! (the success layer) instead.
+  // Display only.
+  const notes = state.chart.ticks.length;
+  const fullCombo = notes > 0 && state.maxCombo >= notes;
+  retroRunBanked(
+    ctx,
+    ctx,
+    "beat",
+    !fullCombo && state.tick >= (state.exp ? BEAT_V9_RUN_TICKS : BEAT_RUN_TICKS),
+    state.tick,
+    BEAT_WORLD_W,
+    beatWorldH(state),
+    [
+      { label: "NOTES", value: state.perfect + state.good + state.ok, suffix: `/${notes}` },
+      { label: "PERFECT", value: state.perfect },
+      { label: "BEST STREAK", value: state.maxCombo },
+    ],
+    { accent: NEON[2] ?? GOLD },
+  );
 }
 
 /**

@@ -1,0 +1,110 @@
+/*
+ * You (stage 10 PR 10.5, Joe 3–4 Dec 2026; docs/stage10-tab-pages/README.md, the gallery's You band): the quiet
+ * Customise under the card, the trophy shelf lit as a cabinet shelf, the badges four across and stars by game. Tokens
+ * only; dark and light come from the tokens.
+ */
+
+/* ------------------------------------------------------------------ Customise, quiet and centred under the card */
+.pf-card-block .pf-customise {
+  align-self: center;
+}
+
+/* ------------------------------------------------------------------ the trophy shelf, lit */
+/* A soft light from above and a gold ledge the pieces stand on; drawn behind them, so the shelf's sizes (and
+   trophy-shelf-fit-check's whole pieces) are unchanged. */
+.pf-page .tn-shelf {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 120% at 40% 0%, color-mix(in srgb, var(--jz-gold) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--jz-surface) 0%, var(--jz-bg-raised) 100%);
+}
+.pf-page .tn-shelf::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: var(--jz-space-16);
+  bottom: 14px;
+  left: var(--jz-space-16);
+  height: 3px;
+  border-radius: var(--jz-round);
+  background: linear-gradient(90deg, transparent, var(--jz-gold-ledge) 12%, var(--jz-gold-ledge) 88%, transparent);
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--jz-gold) 22%, transparent);
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------------ badges, four across */
+.yu-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--jz-space-12) var(--jz-space-8);
+  margin: 0;
+  padding: var(--jz-space-16) var(--jz-space-12);
+  list-style: none;
+}
+.yu-badge {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+  text-align: center;
+}
+.yu-badge img {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+.yu-badge[data-locked] img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.yu-badge-name {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  overflow-wrap: anywhere;
+}
+.yu-badge[data-locked] .yu-badge-name {
+  color: var(--jz-text-3);
+}
+
+/* ------------------------------------------------------------------ stars by game */
+.yu-chips {
+  display: flex;
+  gap: var(--jz-space-8);
+  margin: 0 calc(-1 * var(--jz-page-pad)) var(--jz-space-12) 0;
+  padding: 2px var(--jz-page-pad) 2px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.yu-chips::-webkit-scrollbar {
+  display: none;
+}
+.yu-chips > * {
+  flex: none;
+}
+.yu-star-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yu-star-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.yu-star-row .jz-row-title {
+  overflow: visible;
+  white-space: normal;
+}
+.yu-star-marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+
+/* ------------------------------------------------------------------ Get started */
+/* A step's line is FitText (main's #609): it shrinks to fit, then takes a second line, never an ellipsis. */
