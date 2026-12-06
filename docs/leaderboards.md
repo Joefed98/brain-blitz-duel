@@ -53,6 +53,7 @@ requests. Before the beta: 1, 2, 3, 4, 6 and 7, in that order (Joe, 3 Dec 2026).
 | 6 ([#585](https://github.com/Joefed98/brain-blitz-duel/pull/585)) | King of the Hill, weekly only, only on each game's page (the king's row leads its board; no king on the Games tiles) | "King of the Hill" | hills-check, hills-ui-check | `screenshots/stage7-pr6/` |
 | 7 ([#588](https://github.com/Joefed98/brain-blitz-duel/pull/588)) | These docs, the CLAUDE.md entries and one set of review shots of every Stage 7 screen | this section | none (docs only) | `screenshots/stage7-review/` |
 | Names ([#602](https://github.com/Joefed98/brain-blitz-duel/pull/602), on #588) | No name cut with "…" on any Stage 7 board or the rated result title: names shrink to fit, then take two lines | "Names never cut" | names-fit-check | `screenshots/stage7-names/` |
+| Card band (on #602, with #600 merged in) | Every board row of a visible account shows their 60 px card band (stage 6's `PlayerBand`) between place and score, no row box | "The card band on every row" | names-fit-check, leaderboards-ui-check, leaderboards-around-ui-check, hills-ui-check, leaderboards-daily-fit-check | `screenshots/stage7-band/` |
 | 5 (after the beta) | Per-game boards: all-time Practice bests per level, on each game's page | not built | | |
 
 PRs 2–6 are stacked drafts, each on the one before (#563 on main); they merge in order, each after its full suite.
@@ -97,6 +98,25 @@ on any name past its box, under 10 px, over two lines or ending in "…". The ra
 once made, its share label (the full name, no longer 12 characters and "…") are fitted the same way
 (`ShareResultButton` / `ChallengeShareButton` `fitLabel`, off everywhere else); the check measures both on a friend's
 result of its own.
+
+## The card band on every row (Stage 7 follow-up, 4–5 Dec 2026)
+
+Joe's decision (4 Dec 2026): the art people choose is seen on every board. Every row of a visible account, slim or full,
+on the rating, Daily, category and King of the Hill boards, shows the player's 60 px card band (stage 6's `PlayerBand`,
+#600; Joe rejected 36 and 44 px: the art read as a dark shadow): the card art showing above a strip along the bottom
+that holds the avatar ringed in the frame's metal, the name in its name colour on a soft shade under the name only, the
+tier emblem, and on your own row the "You" tag on the art. Joe's row layout (as in rooms): place on the left, the band
+across the whole middle, the score (and the Daily's time) on the right, no box round a band's row (a list holding bands
+loses its panel, its dividers and your row's fill; your place stays gold). `RowBand` in `BoardList.tsx` draws it; rows
+with no card (a failed card read) and hidden or deleted players keep the plain disc and name. Bands take more height
+than the old 46 px rows (64 px with the gap), so 16 rows scroll on a phone.
+
+Names: the band puts the tier emblem away first, then #600's `FitName` shrinks the name to 10 px on one line, and only then takes two lines, breaking once at the
+natural point nearest the middle (`nameBreakParts`: after "_", at a lower-to-upper case change, between letters and
+digits; "WarMachine | MMXXVI"), never mid-word and never "…". The boards ask for it (`PlayerBand breaks="natural"`);
+rooms keep #600's default. names-fit-check measures the band names through `[data-card-name]`. The full rows' badges
+no longer show in the row (Joe, 5 Dec 2026); they show on the card a row opens. The small top three, yesterday's
+winners and the full-card podium are unchanged.
 
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 

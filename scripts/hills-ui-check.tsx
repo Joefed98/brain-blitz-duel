@@ -119,14 +119,16 @@ setHillFunctionsForChecks({
   const rows = $$("[data-hill-panel] > [data-board-around] li");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
   const kingRow = rows[0];
-  check(!!kingRow?.matches("[data-board-row='1'][data-has-card]") && !!kingRow.querySelector("[data-nameplate='card']") && !!kingRow.querySelector("[data-hill-crown] [data-jz='level-crown']") && /King of the Hill/.test(kingRow.textContent ?? "") && /196/.test(kingRow.textContent ?? "") && /0:48/.test(kingRow.textContent ?? ""), "the king's row leads the board: their card band, a crown, \"King of the Hill\", 196, 0:48");
+  check(!!kingRow?.matches("[data-board-row='1'][data-has-card]") && !!kingRow.querySelector("[data-card-size='band']") && !!kingRow.querySelector("[data-hill-crown] [data-jz='level-crown']") && /King of the Hill/.test(kingRow.textContent ?? "") && /196/.test(kingRow.textContent ?? "") && /0:48/.test(kingRow.textContent ?? ""), "the king's row leads the board: their card band, a crown, \"King of the Hill\", 196, 0:48");
   check(rows.length === 5 && /0:48/.test(rows[0]?.textContent ?? "") && /0:53/.test(rows[1]?.textContent ?? ""), "the top 5 with their times");
   check(!!$("[data-board-colh]") && /Time/.test(text("[data-board-colh]")), "headed Place, Player, Score, Time");
   check(!!$("[data-hill-yours] li[data-me]") && /1:11/.test(text("[data-hill-yours]")), "your best, outside the top 5, under it");
-  const named = $$("[data-hill-panel] li .lb-slim-text");
-  check(named.length === 5 && named.every((el) => el.hasAttribute("data-fit-name") && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  const named = $$("[data-hill-panel] li .lb-slim-text, [data-hill-panel] li [data-card-name]");
+  check(named.length === 6 && named.every((el) => (el.hasAttribute("data-fit-name") || el.classList.contains("jzcard-fit")) && !el.hasAttribute("data-ellipsis")), "every row's name fits (shrinks), never \"…\"");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
-  const kingName = kingRow?.querySelector("[data-fit-name]");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  const kingName = kingRow?.querySelector("[data-card-name]");
   check(!!kingName && !kingName.hasAttribute("data-ellipsis") && /WarMachineMMXXVI/.test(kingName.textContent ?? ""), "the king's row fits its name (16 characters), never \"…\"");
   check(!$("[data-hill-run]"), "no run line before a hill run");
   check((text("[data-hill-panel]").match(/Ties go to the faster finish/g) ?? []).length === 1, "the tie-break written out once");

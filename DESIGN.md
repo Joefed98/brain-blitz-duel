@@ -290,13 +290,32 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
   - `MiniPlayerCard`: landscape, 40–150 px tall. It drops layers below 96 px: the Title line, signature line and
     pill go first; one pin shows from 96 px and two from 112 px. A phone fits it only up to (width − 32) × 112 / 300
     px tall.
-  - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone).
+  - `PlayerBand` (a player row's name area, Joe, 4 Dec 2026: the art people buy is seen by everyone): the card art cut
+    to the band's own shape, the frame's metal as its edge. It is `BAND_H` (60 px) tall, never under 56 or over 64:
+    the art shows clear across its top, and a 30 px strip along its bottom holds the avatar ringed in the metal, the
+    name in its name colour on a light shade under the name alone (soft edges; 4.5:1 or more on every art), and the
+    tier emblem from 180 px wide. Scores and places sit outside it. Guests, hidden players and `compact` rows (rooms of
+    11 and more) draw the chip. Its name shrinks to 10 px, then takes two lines; one that still can't fit hides the
+    avatar. `you` adds a "You" tag on the art's top-right corner, clear of the strip. Stage 7's boards can use it as it
+    is.
+  - **A player row** (Joe, 4 Dec 2026): place or medal on the left, the band across all the room up to the round
+    points and score on the right, and no box round the row (a list or lobby cell holding a band drops its panel
+    and dividers; compact rooms and all-guest lists keep theirs).
+  - `PlayerChip` (a row's name area in compact rows, and guests') and `PlayerDisc` (the avatar alone).
 - **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
   never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
 - **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
   the rules, the lit stars and the pins; the tier emblem keeps its own metal as the one second tone.
-- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off
-  except the name's ellipsis.
+- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off.
+- **Names are never cut** (Joe, 4 Dec 2026: no "…" anywhere). `FitName` (`card/FitName.tsx`) measures a name before the
+  first paint: its own size if it fits, else smaller down to 13 px (12 px on the full card), else two lines (12 px at
+  the least). A name that still cannot fit two lines (the widest 16-character usernames in the smallest places) takes
+  the room of the mini card's avatar or the chip's disc. Names over 16 characters (none the app accepts today) may go
+  to 10 px. Use it for any player name on a screen, never `truncate`.
+- **In rooms** (stage 6 PR 7, `RoomPlayer.tsx` `RoomPlate`): rows (lobby, round results, standings, the room panel,
+  the podium's lower rows) draw `PlayerBand`, and `PlayerChip` in a room of 11 or more; a tap opens the `FullCard` in a sheet, the
+  podium and the two-player final draw `MiniPlayerCard` (1st at 96 px, the rest at 56 px), and chat, awards, pings,
+  the reveal and the lineup draw `PlayerDisc`.
 - **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
 - **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
   motion and Battery saver use one crossfade instead.

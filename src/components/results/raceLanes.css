@@ -72,15 +72,13 @@
   align-items: center;
   padding-right: var(--lane-right);
 }
+/* A lane's name is never cut (stage 6 PR 7, Joe 4 Dec 2026): FitName shrinks it, then gives it two lines. */
 .race-name {
-  overflow: hidden;
   color: var(--jz-white);
   font-size: var(--jz-size-caption);
   font-weight: 600;
   line-height: 16px;
-  text-overflow: ellipsis;
   text-shadow: 0 1px 2px var(--lane-edge);
-  white-space: nowrap;
 }
 .race-lane[data-me] .race-name {
   color: var(--jz-gold);
