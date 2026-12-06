@@ -31,3 +31,19 @@ check(/queueEndLine\("voice\.cleanSweep", END_LINE_STING\.final, firstLine\);\s*
 ```
 
 moments-decisions-check pins the new `queueEndLine` / `playEndLine` call sites and the sting-then-line order; the chain's last-else shape is guarded only by the two lines above, once approved.
+
+## scripts/voice-lines-check.ts (line 285), 1 assertion
+
+Joe's N015 (a reopened reveal plays `moment.reveal.reopened` in place of the verdict and score sounds, visuals kept) makes the score sting's timer choose between `visualFx` (reopened) and `fx.onRevealScore`. The timing is unchanged (`REVEAL_SCORE_DELAY_MS + beatLand()`); only the call's text differs. The line before it (the announcer) still passes.
+
+OLD line 285:
+
+```ts
+check(/fx\.onRevealScore\(score, def\.theme\), REVEAL_SCORE_DELAY_MS \+ beatLand\(\)\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS after the score lands");
+```
+
+NEW line 285:
+
+```ts
+check(/\(reopened \? visualFx\("onRevealScore", score, def\.theme\) : fx\.onRevealScore\(score, def\.theme\)\), REVEAL_SCORE_DELAY_MS \+ beatLand\(\)\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS after the score lands");
+```
