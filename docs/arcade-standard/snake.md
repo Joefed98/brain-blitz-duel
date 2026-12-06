@@ -1,5 +1,26 @@
 # Meteor (`snake`): the arcade scoring standard, snakeRev 11 and 12
 
+## snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`snakeRev 17`** (`SNAKE_REV_OVERCHARGE`), Joe's rule for Overcharge (a new stamp per
+game, older rounds replay exactly, no score-band tuning). It is snakeRev 16's game exactly at every level (the same proved deals, rocks, wormholes and full lines),
+on exactly the seed snakeRev 16 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every core star eaten inside the window counts twice towards the core (a gold star, already worth 2, adds 2 more; `ocExtra`; the core's straight line takes the stars + those, still capped at 120, and the total at 200). Gold stars, combos, lane rides and warp stars are snakeRev 16's. The reveal's line reads "24 stars (5 in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts): the game before it, plus the window on the
+  state and the units won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `snakePreOvercharge` deals snakeRev 16 as before.
+- **Intro demo:** a demo recorded on snakeRev 15, 16 or 17 plays (the live one replays on its own stamp with no window); re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o1-check proves it.
+
 ## snakeRev 16 (D5's ladder, 23 Nov 2026): Normal's lines lowered, the levels' rocks on the field
 
 New stamp **snakeRev 16** (`SNAKE_REV_LADDER`), dealt at Normal and every level; snakeRev 15 rounds (every level) and
