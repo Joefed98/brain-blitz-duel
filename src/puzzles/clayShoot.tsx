@@ -1,3 +1,4 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
@@ -44,7 +45,10 @@ import {
   CLAY_REV_WIDE,
   type ClayState,
 } from "@/lib/arcade/clayShoot";
-import { CLAY_WAITING, CLAY_EMPTY_SHOTS_PER_POINT, CLAY_FREE_EMPTY_SHOTS, CLAY_REV } from "@/lib/arcade/clayShoot";
+import { CLAY_WAITING, CLAY_EMPTY_SHOTS_PER_POINT, CLAY_FREE_EMPTY_SHOTS, CLAY_REV, clayWorldH } from "@/lib/arcade/clayShoot";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
+import { perfectMomentName } from "@/lib/words/moments";
 import { clayDepthDetail, encodeClayRun, replayClayRun } from "@/lib/duel/clayShoot";
 import { CLAYSHOOT_TIME_MS, type ClayShootPuzzleData } from "@/lib/duel/types";
 import { playCueSlot, playSound, playTick } from "@/lib/sound";
@@ -59,6 +63,8 @@ function pitchedCue(cue: string, rate: number): void {
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { onSpeedArtLoad, preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
@@ -205,6 +211,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   useNoTouchScroll(wrap);
   // The scene beside the sky is painted once per size; it repaints when the rendered sky arrives (display only).
   const [skyReady, setSkyReady] = useState(false);
+  const [runOver, setRunOver] = useState(false);
   useEffect(() => onSpeedArtLoad("pull-sky", () => setSkyReady(true)), []);
 
   const lockedRef = useRef(locked);
@@ -273,6 +280,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           if (applied && recordInput(events.current, applied, game.inputRanges)) playTick();
+          // The dev audit's played log (auditInput.ts; scripts/shots capture drivers; never in a production build).
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, game.inputRanges); }
           state.current = game.step(state.current, inputAt(events.current, state.current.tick + 1));
           if (state.current.tick % CLAY_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(clayCheckpoint(state.current));
@@ -374,6 +383,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(s) && !submitted.current) {
         submitted.current = true;
         submitRef.current(encode());
+        setRunOver(true);
         // Presentation only, after the run is submitted: never delays or alters it.
         if (game.score(s) >= END_OF_RUN_FX_SCORE) fireClayFinale(board.current);
       }
@@ -385,11 +395,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   }, [seed, data, game]);
 
   useEffect(() => registerFxPreview("clayshoot", () => fireClayFinale(board.current)), []);
+  // Stage 12 F2: every run ends on its sky of shots: a gold shard where each clay was hit, a hollow ring where one got
+  // away, counted, with Double stamped when a double was shot.
+  // Joe's rule (5 Dec 2026): a run strong enough for Pull!'s own final burst (120+) keeps it untouched.
+  const tally = useFamilyFinish((runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS, true, OWN_END_MS["clayshoot"] ?? 0);
 
   if (!data) return null;
 
   return (
-    <div ref={wrap} data-stage-column="1" data-polish="clayshoot" className="flex min-h-0 w-full flex-1 flex-col gap-1 select-none" style={GAME_ROOT_STYLE}>
+    <div ref={wrap} data-stage-column="1" data-polish="clayshoot" className="relative flex min-h-0 w-full flex-1 flex-col gap-1 select-none" style={GAME_ROOT_STYLE}>
       {data.clayRev === CLAY_REV_DEPTH || data.clayRev === CLAY_REV_WIDE ? (
         // The Speed overhaul (15 Nov 2026): the two numbers that matter mid-shot as pills (clays hit, the hit
         // streak) with the clay pips between them, all on one 22 px row (the height the old line and pips took,
@@ -432,12 +446,62 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
       </ArcadeArenaSlot>
+      {tally ? (
+        <FinishTally
+          tone="speed"
+          picture={<ShotSky state={state.current} />}
+          head={`${hud.hits} ${hud.hits === 1 ? "clay" : "clays"}`}
+          sub={`of ${clayTotal}`}
+          moment={hud.doubles > 0 ? perfectMomentName("clayshoot") : null}
+        />
+      ) : null}
       {dev ? <p className="whitespace-pre-wrap break-all font-mono text-[10px] text-muted-foreground">{dev}</p> : null}
     </div>
   );
 }
 
+/** Pull!'s finish picture: the sky with a gold shard where each clay was hit and a hollow ring where one got away. */
+function ShotSky({ state }: { state: ClayState }) {
+  const w = CLAY_W;
+  const h = clayWorldH(state);
+  const edge = 16;
+  const marks: { x: number; y: number; hit: boolean; i: number }[] = [];
+  for (let i = 0; i < state.status.length; i++) {
+    const st = state.status[i];
+    if (st !== CLAY_HIT && st !== CLAY_MISSED) continue;
+    marks.push({
+      x: Math.min(w - edge, Math.max(edge, (state.x[i] ?? 0) / 256)),
+      y: Math.min(h - edge, Math.max(edge, (state.y[i] ?? 0) / 256)),
+      hit: st === CLAY_HIT,
+      i: marks.length,
+    });
+  }
+  return (
+    <svg data-finish-sky="" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <rect x="0" y="0" width={w} height={h} rx="14" data-finish-sky-bg="" />
+      {marks.map((m) =>
+        m.hit ? (
+          <g key={m.i} data-shot="hit" transform={`translate(${m.x} ${m.y})`} style={{ ["--fm-i" as string]: m.i }}>
+            <path d="M0 -14 L4 -4 L14 -3 L6 4 L9 14 L0 8 L-9 14 L-6 4 L-14 -3 L-4 -4 Z" />
+          </g>
+        ) : (
+          <g key={m.i} data-shot="miss" transform={`translate(${m.x} ${m.y})`} style={{ ["--fm-i" as string]: m.i }}>
+            <circle r="10" />
+          </g>
+        ),
+      )}
+    </svg>
+  );
+}
+
 /** One short summary (4 Nov 2026): the shots, the costs and the depth points are the breakdown's rows. */
+/** Stage 12's shared finish: the clays hit ("12 of 18 clays"), from the reveal's own replay. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "clayshoot") return null;
+  const result = replayClayRun(puzzle.seed, answer, puzzle.clayRev, puzzle.pullLevel);
+  return count(result.hits, result.total, "clays");
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "clayshoot") return null;
   const result = replayClayRun(puzzle.seed, myAnswer ?? "", puzzle.clayRev, puzzle.pullLevel);
@@ -482,4 +546,5 @@ export const clayShootPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

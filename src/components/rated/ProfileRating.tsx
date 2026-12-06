@@ -5,6 +5,7 @@
  * only. During placement, the placement boxes ("Placement 3 of 5") and nothing that isn't known yet; no section is
  * drawn without data (strongest categories only once a category has a rated match).
  */
+import { FitText } from "@/components/app/FitText";
 import { useNavigate } from "@tanstack/react-router";
 
 import { ProfileArt } from "@/components/profile/ProfileArt";
@@ -64,9 +65,9 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
           <Panel className="pf-bars">
             {strongest.map((c) => (
               <div key={c.pick} className="pf-bar-row" data-strongest-row={c.pick}>
-                <span className="pf-bar-name" data-one-line>
+                <FitText className="pf-bar-name" data-one-line="">
                   {pickLabel(c.pick)}
-                </span>
+                </FitText>
                 <span className="pf-bar" aria-hidden="true">
                   <span style={{ width: `${Math.max(12, Math.round(((c.rating - floor) / Math.max(1, top - floor)) * 100))}%`, background: PICK_BAR[c.pick] ?? "var(--jz-text-3)" }} />
                 </span>
@@ -92,15 +93,15 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
         <div className="pf-tiles">
           <button type="button" className="pf-tile press" data-open-tiers onClick={openTiers} aria-label={`Joulz Rating ${ratingText(s.rank.rating)}, ${s.rank.label}. See the tiers`}>
             <ProfileArt name="rating" />
-            <span className="pf-tile-value" data-joulz-rating data-one-line>
+            <FitText className="pf-tile-value" data-joulz-rating="" data-one-line="">
               {ratingText(s.rank.rating)}
-            </span>
-            <span className="pf-tile-label" data-one-line>
+            </FitText>
+            <FitText className="pf-tile-label" data-one-line="">
               Joulz Rating
-            </span>
-            <span className="pf-tile-sub" data-one-line>
+            </FitText>
+            <FitText className="pf-tile-sub" data-one-line="">
               {s.rank.label}
-            </span>
+            </FitText>
           </button>
           <SideRatingTile side="puzzles" rating={s.puzzles} />
           <SideRatingTile side="arcade" rating={s.arcade} />
@@ -132,20 +133,20 @@ function SideRatingTile({ side, rating }: { side: "puzzles" | "arcade"; rating: 
     <div className="pf-tile" data-side={side} data-side-value={figure ? "rating" : "none"}>
       <ProfileArt name={side} />
       {figure ? (
-        <span className="pf-tile-value rt-side-value" data-one-line>
+        <FitText className="pf-tile-value rt-side-value" data-one-line="">
           {ratingText(rating.rating!)}
-        </span>
+        </FitText>
       ) : (
-        <span className="pf-tile-value pf-tile-word rt-side-value" data-wrap-ok>
+        <FitText className="pf-tile-value pf-tile-word rt-side-value" data-wrap-ok="">
           Not played yet
-        </span>
+        </FitText>
       )}
-      <span className="pf-tile-label" data-one-line>
+      <FitText className="pf-tile-label" data-one-line="">
         {side === "puzzles" ? "Puzzles" : "Arcade"}
-      </span>
-      <span className="pf-tile-sub" data-one-line>
+      </FitText>
+      <FitText className="pf-tile-sub" data-one-line="">
         {matches(rating.matches)}
-      </span>
+      </FitText>
     </div>
   );
 }

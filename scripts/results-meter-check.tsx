@@ -12,7 +12,11 @@
  *  4. StageBackdrop to stage 8's spec: the six --jz-stage-* tokens in the dark, light and game-screen blocks of
  *     tokens.css; the layers in order (base, light, versus band, vignette, rated edge); warmth 0–1 easing over 450 ms,
  *     stepped in quarters under reduced motion and Battery saver, which also drops the vignette; the depth mode adds no
- *     colour of its own; the room's round results (0.25) and standings (0.3) take the spotlight and a reveal the depth.
+ *     colour of its own; the room's round results (0.25) and standings (0.3) take the spotlight and a reveal the depth;
+ *  5. the arc's colour by score (src/lib/results/arcColour.ts; answer reveal redesign, Joe, 4 Dec 2026): red to 50,
+ *     orange 51–100, yellow 101–149, green 150–174, gold from the star (175) on; one colour at a time, a 120 ms blend
+ *     between steps; the five --jz-arc-* tokens with gold as --jz-gold; the headline under 150 ("Warming up" 0–100,
+ *     "Nearly there" 101–149, changing where the colour does) from src/lib/words/tiers.ts; DESIGN.md names the glow.
  *
  *   bun scripts/results-meter-check.tsx
  */
@@ -25,6 +29,10 @@ import { ArcMeter } from "../src/components/results/ArcMeter";
 import { StoredScore } from "../src/components/duel/AnswerReveal";
 import { LiveWord, liveWordTimings } from "../src/design/components/LiveWord";
 import { backdropWarmth } from "../src/design/components/StageBackdrop";
+import { ARC_BLEND_MS, LOW_WORDS_UNDER, NEARLY_THERE_FROM, arcBlend, arcColourAt, arcStepFor, lowWordFor } from "../src/lib/results/arcColour";
+import { STAR_SCORE } from "../src/lib/practice/progressRules";
+import { RESULT_LOW_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
+import { TIERS } from "../src/lib/results/tiers";
 
 const failures: string[] = [];
 let passes = 0;
@@ -129,9 +137,40 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const route = read("src/routes/duel.$code.tsx");
   // The arc fits a room's folded reveal (room-16-check proves no scroll with 16 players at 375×667): only there, down to 88.
   const arcade = read("src/components/duel/ArcadeReveal.tsx");
-  check(/const fitArc = !practice && view === "room" && !open;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : fullArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 4.8: race lanes): rooms of RACE_LANES_FROM or more show the race
+  // lanes, which scroll in their own box, so the arc keeps its full size there.
+  check(/const fitArc = !practice && view === "room" && !open && players\.length < RACE_LANES_FROM;/.test(arcade) && /ARC_FIT_MIN = 88;/.test(arcade) && /size=\{fitArc \? arcSize : fullArc\}/.test(arcade), "the room arc fits its folded reveal (rooms, the Room view, folded), never under 88");
   check(/calc\(var\(--arc-size, 208px\) \* 0\.29\)/.test(read("src/components/results/results.css")), "the arcade number shrinks with a fitted arc, 60 px at the full one");
   check((route.match(/backdrop=\{0\.25\}/g) ?? []).length === 2 && (route.match(/backdrop=\{0\.3\}/g) ?? []).length === 1, "round results at warmth 0.25, standings at 0.3");
+}
+
+/* 5. The arc's colour by score, and the words under 150. */
+{
+  const want: Array<[number, number]> = [[0, 1], [1, 1], [50, 1], [51, 2], [100, 2], [101, 3], [149, 3], [150, 4], [174, 4], [175, 5], [199, 5], [200, 5], [214, 5]];
+  for (const [score, step] of want) check(arcStepFor(score) === step, `arc step at ${score} is ${step} (got ${arcStepFor(score)})`);
+  check(arcStepFor(null) === 1 && arcStepFor(Number.NaN) === 1, "a missing score draws red (the lowest step)");
+  check(arcStepFor(STAR_SCORE) === 5 && arcStepFor(STAR_SCORE - 1) === 4, "gold starts exactly at the star, so a gold arc always means a star");
+  check(TIERS[0].at === 150 && arcStepFor(TIERS[0].at) === 4 && arcStepFor(TIERS[0].at - 1) === 3, "green starts at the first tier (150)");
+  check(arcColourAt(30) === "var(--jz-arc-1)" && arcColourAt(80) === "var(--jz-arc-2)" && arcColourAt(130) === "var(--jz-arc-3)" && arcColourAt(160) === "var(--jz-arc-4)" && arcColourAt(190) === "var(--jz-arc-5)", "each step draws its own token");
+  check(arcBlend(1, 2, 0) === "var(--jz-arc-1)" && arcBlend(1, 2, 1) === "var(--jz-arc-2)" && arcBlend(1, 2, 2) === "var(--jz-arc-2)", "a blend starts on one step's colour and rests on the next");
+  check(arcBlend(3, 4, 0.5) === "color-mix(in srgb, var(--jz-arc-4) 50%, var(--jz-arc-3))", "mid-blend is one mixed colour (never stripes)");
+  check(ARC_BLEND_MS === 120, "the blend between steps takes 120 ms");
+  const tokens = read("src/design/tokens.css");
+  const rootBlock = tokens.slice(tokens.indexOf(":root {"), tokens.indexOf(':root[data-theme="light"] {'));
+  check(/--jz-arc-1: #FF7A70;/.test(rootBlock) && /--jz-arc-2: #FF9A3D;/.test(rootBlock) && /--jz-arc-3: #FFDF4D;/.test(rootBlock) && /--jz-arc-4: #46E38A;/.test(rootBlock), "red, orange, yellow and green tokens, as approved");
+  check(/--jz-arc-5: var\(--jz-gold\);/.test(rootBlock), "gold is --jz-gold itself");
+  check(/--jz-arc-edge: rgb\(6 8 15 \/ 0\.7\);/.test(rootBlock), "the thin dark edge under the arc");
+  check(!/--jz-arc-/.test(tokens.slice(tokens.indexOf(':root[data-theme="light"] {'))), "the light theme leaves the arc colours alone (reveals stay dark)");
+  // The words: Warming up 0–100, Nearly there 101–149, then the tier (where the colour turns yellow, then green).
+  check(RESULT_LOW_WORDS.join() === "Warming up,Nearly there", "the two low words, lowest first");
+  check(NEARLY_THERE_FROM === 101 && LOW_WORDS_UNDER === 150, "the words change at 101 and give way to the tier at 150");
+  check(lowWordFor(0) === "Warming up" && lowWordFor(100) === "Warming up" && lowWordFor(101) === "Nearly there" && lowWordFor(149) === "Nearly there" && lowWordFor(150) === null && lowWordFor(null) === "Warming up", "the low word by score");
+  check(arcStepFor(NEARLY_THERE_FROM) === 3 && arcStepFor(NEARLY_THERE_FROM - 1) === 2, "the word changes where the colour does");
+  check(RESULT_TIER_WORDS.join() === "Charged,Supercharged,Overload,Lightning", "the tier words unchanged");
+  const lowSrc = read("src/lib/results/arcColour.ts").replace(/\/\*[\s\S]*?\*\//g, "");
+  check(!/"Warming up"|"Nearly there"/.test(lowSrc), "the low words are typed only in src/lib/words/tiers.ts");
+  const design = read("DESIGN.md");
+  check(/The second named exception: the reveal arc's glow/.test(design) && /`--jz-arc-1`…`--jz-arc-5`/.test(design), "DESIGN.md names the arc's glow beside LiveWord");
 }
 
 if (failures.length) {
@@ -139,4 +178,4 @@ if (failures.length) {
   console.log(`FAIL results-meter-check: ${failures.length} of ${passes + failures.length} checks failed`);
   process.exit(1);
 }
-console.log(`PASS results-meter-check: ${passes} checks — the reveal meter, LiveWord and StageBackdrop`);
+console.log(`PASS results-meter-check: ${passes} checks — the reveal meter, LiveWord, StageBackdrop and the arc's colours`);

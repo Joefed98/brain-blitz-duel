@@ -12,13 +12,18 @@ interface TimerBarProps {
   totalMs: number;
   /** false while a puzzle is still being presented (for example sequence playback) */
   active: boolean;
+  /**
+   * The run ended before its clock ran out (an arcade crash, clear or finished course): the clock shows 0, but no
+   * "Time's up" voice or cue plays and the last-ten cue stops (4 Dec 2026, the arcade finishes audit).
+   */
+  endedEarly?: boolean;
 }
 
 /**
  * One shared, low-profile countdown for every live puzzle and arcade round.
  * Round music is never touched here: the room/practice round state owns it.
  */
-export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
+export function TimerBar({ msRemaining, totalMs, active, endedEarly = false }: TimerBarProps) {
   const reduced = useReducedMotion();
   const lastTick = useRef(-1);
   // Battery (31 Oct 2026, display only): outside an arcade play screen (whose arena draws every frame
@@ -39,7 +44,7 @@ export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
   useEffect(() => {
     // Round ended early (submit, all-active-submitted, arcade game over) or
     // the timer unmounted: cut the countdown cue immediately.
-    if (!active) {
+    if (!active || endedEarly) {
       stopWarning10();
       return;
     }
@@ -66,7 +71,7 @@ export function TimerBar({ msRemaining, totalMs, active }: TimerBarProps) {
       fx.onTimeUp();
       playVoice("voice.timesUp");
     }
-  }, [active, seconds, remaining]);
+  }, [active, endedEarly, seconds, remaining]);
   useEffect(() => () => stopWarning10(), []);
   // The look is the player's game timer (Settings → Appearance; lib/gameFrame/headerStyle.ts), in the header or larger
   // in the arena's side panel (TimerLookContext). The sounds, warnings, role and spoken label are the same in every look.

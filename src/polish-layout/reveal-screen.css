@@ -141,6 +141,20 @@
   height: 100%;
   border-radius: 2px;
   background: var(--jz-gold);
+  /* Filled from the left, one bar after another (RevealBreakdown, SEQUENCE.bars). */
+  transform-origin: left center;
+}
+/* Overcharge's doubled points (PR 4.2): its own row, named and drawn in gold metal against its part's maximum. */
+.reveal-breakdown-row[data-breakdown-kind="overcharge"] .reveal-breakdown-name,
+.reveal-breakdown-row[data-breakdown-kind="overcharge"] .reveal-breakdown-points {
+  color: var(--jz-gold-ink);
+}
+.reveal-breakdown-row[data-breakdown-kind="overcharge"] .reveal-breakdown-bar > span {
+  background: var(--jz-gold-metal);
+}
+/* The cap at 200 is no cost: the points the parts passed it by, in the quiet text colour. */
+.reveal-breakdown-row[data-breakdown-kind="cap"] .reveal-breakdown-points {
+  color: var(--reveal-text-2, var(--jz-text-2));
 }
 
 /* "See breakdown" in a room: the shared secondary Button (F3), its label in cyan (info, DESIGN.md section 2). */
@@ -407,17 +421,17 @@
 [data-note="ok"] {
   background: var(--jz-text-3);
 }
+/* Never cut (Joe's no-"…" rule, 4 Dec 2026): a legend too wide for one row takes a second. */
 .retro-summary-legend {
   display: flex;
-  height: 16px;
-  gap: 12px;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   color: var(--reveal-text-2, var(--jz-text-2));
   font-size: 12px;
   line-height: 16px;
-  white-space: nowrap;
 }
 .retro-summary-legend span {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;

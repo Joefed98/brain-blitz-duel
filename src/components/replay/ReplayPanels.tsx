@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Button, Chip, Panel } from "@/design/components";
@@ -45,9 +46,9 @@ export function ReplayFrame({
       className="jz-card relative flex w-full shrink-0 flex-col items-center gap-1 p-1.5 animate-phase-in"
     >
       <header className="flex w-full items-center gap-2 px-1">
-        <span className="min-w-0 flex-1 truncate text-left font-mono jz-text-caption font-bold uppercase tracking-widest text-primary">
+        <FitText className="min-w-0 flex-1 text-left font-mono jz-text-caption font-bold uppercase tracking-widest text-primary">
           {heading}
-        </span>
+        </FitText>
         {action}
         {onSkip && (
           <button
@@ -67,12 +68,11 @@ export function ReplayFrame({
         </div>
       ) : null}
       {caption ? (
-        <p
-          className="w-full truncate px-1 text-center font-display text-xs font-bold uppercase tracking-wide text-foreground"
-          data-replay-caption
-        >
+        <FitText as="p"
+          className="w-full px-1 text-center font-display text-xs font-bold uppercase tracking-wide text-foreground"
+          data-replay-caption="">
           {caption}
-        </p>
+        </FitText>
       ) : null}
       {footer}
     </Panel>
@@ -212,7 +212,7 @@ export function FullRunViewer({
       data-replay-viewer
     >
       <div className="flex w-full max-w-md items-center justify-between">
-        <p className="truncate font-display text-sm font-bold text-foreground">{name}’s run</p>
+        <FitText as="p" className="font-display text-sm font-bold text-foreground">{name}’s run</FitText>
         <button
           type="button"
           onClick={onClose}

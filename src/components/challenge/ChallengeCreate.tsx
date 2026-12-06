@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMemo } from "react";
 
 import { CATEGORY_ORDER, PUZZLE_CATEGORIES, STANDARD_CATEGORIES } from "@/lib/duel/categories";
@@ -72,9 +73,9 @@ export function ChallengeCreate({
           </div>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="min-w-0 truncate">
+            <FitText className="min-w-0">
               Playing as <span className="jz-name text-foreground">{name}</span>
-            </span>
+            </FitText>
             {onEditName ? (
               <button
                 type="button"
