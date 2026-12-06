@@ -62,6 +62,8 @@ import {
 } from "./breaker";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import {
   drawRetroTrail,
   pixelRect,
@@ -588,6 +590,14 @@ function paintNavy(c: CanvasRenderingContext2D, worldH: number, W = BRK_WORLD_W)
   }
   c.fillStyle = linear(c, 0, worldH - 40, 0, worldH, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.9)"]]);
   c.fillRect(0, worldH - 40, W, 40);
+}
+
+/**
+ * The play screen round the court (stage 12 N1, 5 Dec 2026; display only): Breaker's own navy night (its stars, glow
+ * and wall light) continued past the board, reflected at its edges so there is no seam. Static: painted once per size.
+ */
+export function breakerScene(W: number, H: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  return worldContinuedScene(`breaker-navy:${W}x${H}`, (c) => paintNavy(c, H, W));
 }
 
 function pixelStar(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {

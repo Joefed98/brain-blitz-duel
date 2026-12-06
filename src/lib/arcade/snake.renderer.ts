@@ -13,6 +13,8 @@ import {
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import { retroClock, retroHud, retroScreen, retroText, RETRO_BLACK, RETRO_RED, RETRO_WHITE, type RetroHudItem } from "./retro.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { FX_PARTICLE_LIMIT } from "../fx/limits";
@@ -570,6 +572,20 @@ function dashedRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
     ctx.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2);
   }
   ctx.globalAlpha = 1;
+}
+
+/**
+ * The play screen round the board (stage 12 N1, 5 Dec 2026; display only): Meteor's own deep space (its nebulae, stars
+ * and the board's soft light) continued past the world, reflected at its edges so there is no seam. Static: painted once
+ * per size (the run's rows, columns and width never change).
+ */
+export function snakeScene(state: SnakeState): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  const rows = snakeRowsOf(state);
+  const H = snakeWorldHFor(rows);
+  const W = snakeWorldWOf(state);
+  const cols = snakeColsOf(state);
+  const bx = snakeBoardXOf(state);
+  return worldContinuedScene(`meteor-space:${W}x${H}:${rows}:${cols}:${bx}`, (c) => paintSpace(c, rows, H, W, cols, bx));
 }
 
 /**
