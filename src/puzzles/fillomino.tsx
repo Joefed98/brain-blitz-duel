@@ -34,6 +34,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const PAD = Array.from({ length: FILLOMINO_MAX_N }, (_, i) => i + 1);
 
@@ -486,6 +488,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "fillomino") return null;
+  // The reveal's tally of squares right; the public half (no solution) counts the squares filled.
+  const mine = decodeFillomino(answer, puzzle);
+  const blanks = puzzle.givens.filter((g) => !g).length;
+  const solved = fillominoSolvedGrid(puzzle.size, mine);
+  const solution = puzzle.solution;
+  if (Array.isArray(solution) && solution.length === puzzle.size * puzzle.size) {
+    const right = puzzle.givens.filter((g, c) => !g && mine[c] && mine[c] === solution[c]).length;
+    return count(solved ? blanks : right, blanks, "squares right", { one: "square right" });
+  }
+  const filled = puzzle.givens.filter((g, c) => !g && mine[c]).length;
+  return count(solved ? blanks : filled, blanks, "squares filled", { one: "square filled" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "fillomino") return null;
   const hasSolution = Array.isArray(puzzle.solution) && puzzle.solution.length === puzzle.size * puzzle.size;
@@ -537,4 +555,5 @@ export const fillominoPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

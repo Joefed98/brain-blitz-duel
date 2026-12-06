@@ -24,6 +24,8 @@ import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Graduated by size, smallest (light yellow) to largest (sky blue); equal sizes share a colour. */
 const HANOI_SHADES = 9;
@@ -338,6 +340,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
  * The reveal (Logic overhaul 1, 15 Nov 2026): your posts large, the numbers behind the score (moves, the fewest
  * possible, rings on the gold post), and the shortest route as small pictures of each move (the ring, post to post).
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tower") return null;
+  // The reveal's "On gold of N".
+  const start = puzzle.start ?? [];
+  const mine = replayTower(start, puzzle.targetPeg, puzzle.discs, decodeTowerMoves(answer));
+  const onGold = (mine.moves ? mine.pegs : towerPegsFrom(start))[puzzle.targetPeg]?.length ?? 0;
+  return count(onGold, puzzle.discs, "rings on gold", { one: "ring on gold" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   // The levels' stamp (towerRev 1): the grade stores how far from done the board was left.
   const left = typeof myExtra?.["movesLeft"] === "number" ? (myExtra["movesLeft"] as number) : null;
@@ -418,4 +430,5 @@ export const towerPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

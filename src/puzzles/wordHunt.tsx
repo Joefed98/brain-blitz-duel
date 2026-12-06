@@ -4,6 +4,8 @@ import { WORDHUNT_TIME_MS, wordHuntPoints, type WordHuntPuzzleData } from "@/lib
 import { wordHuntDepth, wordHuntLongHalves } from "@/lib/duel/wordHunt";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import "@/polish-layout/polish-nov3-word.css";
 import { wordHuntCols } from "@/lib/duel/types";
 import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, type RevealChip, dropEndsMs, stageWidth } from "@/components/puzzles/WordReveal";
@@ -145,6 +147,23 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: the words found ("14 words"), the reveal's headline; an open game, so no total. The answer
+ * carries each word with its trace ("WORD:1-2-3") and rejected traces marked "!", which are not words.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "wordhunt") return null;
+  const words = new Set(
+    (answer ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0 && !entry.startsWith("!"))
+      .map((entry) => entry.split(":")[0]!.toUpperCase())
+      .filter((word) => /^[A-Z]+$/.test(word)),
+  );
+  return count(words.size, null, "words");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (overhaulReveal(props.puzzle)) return <RevealOverhaul {...props} />;
   return <RevealOlder {...props} />;
@@ -215,4 +234,5 @@ export const wordHuntPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

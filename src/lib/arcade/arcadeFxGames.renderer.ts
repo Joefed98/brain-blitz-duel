@@ -179,7 +179,7 @@ function bubSpecialPoint(s: BubState): { x: number; y: number } {
   return { x: bubCellX(row, cell % BUB_COLS), y: bubCellY(row, s.descents) };
 }
 import { SNIP_CONFIG, SNIP_COURSES, SNIP_EATEN, SNIP_H, SNIP_TALL_H, SNIP_X_LEVELS, SNIP_X_VIEW_H, snipCamera, snipWorldH, type SnipState } from "./snip";
-import { TILT_MAX_MAZES, TILT_X_H, TILT_WORLD_H, TILT_WORLD_W, type TiltState } from "./tilt";
+import { TILT_X_H, TILT_WORLD_H, TILT_WORLD_W, type TiltState } from "./tilt";
 import { btStateBalls, btWorldH, BT_BALLS, BT_H, BT_HOPPER_H, BT_TALL_H, BT_V7_BALLS, BT_V7_H, BT_W, type BtState } from "./ballTrack";
 import { wfWord, wfWorldH, WF_H, WF_H_V2, WF_PAR, WF_W, WF_WELL_Y, type WordfallState } from "./wordfall";
 import {
@@ -1445,14 +1445,15 @@ export const TILT_FX: ArcadeFxSpec<TiltState> = {
     {
       kind: "clear",
       count: (s) => s.mazes,
-      // Levels (stage 3): a level's run ends at its own maze count (Easy three).
-      when: (s) => s.mazes < (s.lvl ? s.list.length : TILT_MAX_MAZES),
+      // Levels (stage 3): a level's run ends at its own maze count (Easy three); so does every Normal run (4 Dec 2026:
+      // tiltRev 13's three mazes ended on "MAZE 3 DONE!" with no final banner).
+      when: (s) => s.mazes < s.list.length,
       label: (_s, n) => `MAZE ${n} DONE!`,
     },
     {
       kind: "final",
-      count: (s) => (s.mazes >= (s.lvl ? s.list.length : TILT_MAX_MAZES) ? 1 : 0),
-      label: (s) => (s.lvl ? `ALL ${s.list.length} MAZES!` : "ALL 4 MAZES!"),
+      count: (s) => (s.mazes >= s.list.length ? 1 : 0),
+      label: (s) => `ALL ${s.list.length} MAZES!`,
     },
     // tiltRev 2 (original rounds keep these at 0 / undefined): a bonus star, the first marble in its cup.
     { kind: "pop", count: (s) => s.stars ?? 0, at: (s) => tiltMarbleAt(s), label: () => "BONUS STAR!" },
