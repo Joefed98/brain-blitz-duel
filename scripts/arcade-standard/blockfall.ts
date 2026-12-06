@@ -28,14 +28,14 @@ function coreOnly(lines: number): BfState {
 export const entry: StdEntry = {
   type: "blockfall",
   field: "blockfallRev",
-  rev: 2,
-  before: 1,
+  rev: 4, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): Normal's play is blockfallRev 2's, the levels' 3's
+  before: 3, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     [BLOCKFALL_DEAL_V2[0]!, BLOCKFALL_DEAL_V2[1]!, BLOCKFALL_DEAL_V2[77]!, BLOCKFALL_DEAL_V2[299]!].map((seed) => {
-      const r = blockfallOracleRun(seed, 2).result;
+      const r = blockfallOracleRun(seed, 4).result; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
       return { label: `deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
   played: () => [{ label: "a turn and nothing cleared, topped out", score: blockzoneGame.score({ ...bzInit(4), acted: 1, ended: 2 }), want: 1 }],
