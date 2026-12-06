@@ -9,9 +9,14 @@ import { useEffect } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { SkeletonPage } from "@/design/components";
+import { soundCue } from "@/lib/fx/soundCues";
 
 export function RatedRoomHandOff({ matchId }: { matchId: string }) {
   const navigate = useNavigate();
+  // Lane D, N097 (5 Dec 2026): the match is over and the room hands over to the result: one sound as it does.
+  useEffect(() => {
+    soundCue("moment.rated.handOver");
+  }, [matchId]);
   useEffect(() => {
     void navigate({ to: "/rated" as never, search: { match: matchId } as never, replace: true });
   }, [matchId, navigate]);

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 945 | 988 |
+| game event | 43 | 0 | 951 | 994 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 98 | 258 |
-| UI tap | 3 | 0 | 60 | 63 |
+| UI tap | 3 | 0 | 61 | 64 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
-| room moment | 0 | 0 | 53 | 53 |
+| room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1549 | 1765 |
+| **all** | 215 | 1 | 1568 | 1784 |
 
 ## Silent and placeholder cues
 
@@ -863,6 +863,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `shared.celebrate.meterFill` | N049. The lobby's charge meter eases up on a join (ChargeMeter, celebrations on; in place of the rotating shared.celebrate.crackle1–3, which stay for the games that use them). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.meterFill` | 1000 | game event | `shared.celebrate.meterFill` |
+| `shared.celebrate.finalGo` | N059. GO of the room's final round (RoundIntro, goStrike("final")), the strike's one sound for that round. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.finalGo` | 1480 | game event | `shared.celebrate.finalGo` |
+| `shared.celebrate.go` | N061. GO of a round (RoundIntro, goStrike()), in place of the zap and the thunder (they stay for Create a room and the strikes elsewhere). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.go` | 1200 | game event | `shared.celebrate.go` |
+| `shared.celebrate.vs` | N094. The rated VS screen's slam, 750 ms in (VsScreen, goStrike("vs")), in place of the room's flash, the zap and the thunder. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.vs` | 1480 | game event | `shared.celebrate.vs` |
 | `shared.overchargeStart` | Overcharge's 2× window opens: a short rising charge. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeStart` | 600 | game event | `shared.overchargeStart` |
 | `shared.overchargeEnd` | The 2× window closes: a soft power-down. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeEnd` | 500 | game event | `shared.overchargeEnd` |
 | `shared.signature.solve` | The signature beat starts: 1.0 s after a puzzle's solve moment (verdict solved); after a non-arcade game with no finish state ends its run on 120 or more; 1.0 s after an arcade finish game reaches its finish; 1.0 s after an open arcade game ends a run of 120 or more on the phone's sim. [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.solve` | 600 | success sting | `shared.signature.solve` |
@@ -961,6 +965,18 @@ Grouped by game or screen.
 | `voice.newLeader` | standings: Voice "New leader": first place changed hands after this round (isNewLeader) [core.md] |  | 0–1 per round | recorded sound | `voice.newLeader` | 2838 | room moment | `voice.newLeader` |
 | `voice.cleanSweep` | podium, final result: Voice "Clean sweep": one player had the sole top score in every round (cleanSweepSlot), after the room's end line [core.md] |  | 0–1 per room | recorded sound | `voice.cleanSweep` | 3110 | room moment | `voice.cleanSweep` |
 | `voice.draw` | podium, final result: Voice "Draw": first place shared at the room's end (in place of voice.tie there; queued after "GG" for everyone else) [core.md] |  | 0–1 per room | recorded sound | `voice.draw` | 2802 | room moment | `voice.draw` |
+| `room.playerLeft` | N050. A player leaves or is removed from the lobby, or the host changes (the room route, beside player_joined); never for this phone's own leave. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.playerLeft` | 520 | room moment | `room.playerLeft` |
+| `room.settings.open` | N051. The host opens Room settings (RoomSettingsSheet mounts). The one pick for opening and using the sheet: the chips and switches inside keep the UI taps. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.settings.open` | 250 | room moment | `room.settings.open` |
+| `room.dropout` | N052. The dropout banner appears (DropoutBanner: everyone else has left or dropped out of a game in progress). Finish now, Disband and Leave keep the UI taps. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.dropout` | 740 | room moment | `room.dropout` |
+| `room.round.7` | N055. The title of round 7 starts (rounds 1 to 6 are room.round.1–6; the room's last round is room.finalRound). One recording for rounds 7 to 11. [moments-group2.md] |  | 1 (that round) | recorded sound | `room.round.7` | 1920 | room moment | `room.round.7` |
+| `room.round.8` | N055. The title of round 8 starts (rounds 1 to 6 are room.round.1–6; the room's last round is room.finalRound). One recording for rounds 7 to 11. [moments-group2.md] |  | 1 (that round) | recorded sound | `room.round.8` | 1920 | room moment | `room.round.8` |
+| `room.round.9` | N055. The title of round 9 starts (rounds 1 to 6 are room.round.1–6; the room's last round is room.finalRound). One recording for rounds 7 to 11. [moments-group2.md] |  | 1 (that round) | recorded sound | `room.round.9` | 1920 | room moment | `room.round.9` |
+| `room.round.10` | N055. The title of round 10 starts (rounds 1 to 6 are room.round.1–6; the room's last round is room.finalRound). One recording for rounds 7 to 11. [moments-group2.md] |  | 1 (that round) | recorded sound | `room.round.10` | 1920 | room moment | `room.round.10` |
+| `room.round.11` | N055. The title of round 11 starts (rounds 1 to 6 are room.round.1–6; the room's last round is room.finalRound). One recording for rounds 7 to 11. [moments-group2.md] |  | 1 (that round) | recorded sound | `room.round.11` | 1920 | room moment | `room.round.11` |
+| `room.ready` | N060. Another player taps Ready on the round intro: the ready count rises (not by this phone's own tap; before the countdown). The auto-start ring has no sound of its own. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.ready` | 480 | room moment | `room.ready` |
+| `room.podium.medals` | N077. The podium's medals drop bronze, silver, gold (Podium, 250 ms in, as the first begins to fall; celebrations on, none under reduced motion). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.podium.medals` | 1150 | room moment | `room.podium.medals` |
+| `room.podium.celebration` | N078. A top-three player's equipped win celebration or podium entrance plays (PodiumCelebrations, once however many scenes; none under reduced motion). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.podium.celebration` | 1220 | room moment | `room.podium.celebration` |
+| `room.scoresAreIn` | N104. The final round's "Scores are in" screen opens (ScoresAreIn; it was silent). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `room.scoresAreIn` | 1480 | room moment | `room.scoresAreIn` |
 | `room.prepare` | The Prepare to Duel screen starts (phase start): gold glow builds behind the bolt; rings pulse out from 2.0 s (on the voice line), light streaks converge from 3.8 s. [room.md] |  | 1 per room | recorded sound | `room.prepare` | 6000 | room moment | `room.prepare` |
 | `room.prepare.flash` | Prepare to Duel, 5.55 s: the gold flash as the bolt fills the screen, leading into Round 1. [room.md] |  | 1 per room | recorded sound | `room.prepare.flash` | 450 | room moment | `room.prepare.flash` |
 | `room.round.1` | Round 1 title starts: a hairline draws out under the title. [room.md] |  | 1 (that round) | recorded sound | `room.round.1` | 2850 | room moment | `room.round.1` |
@@ -2989,6 +3005,9 @@ Grouped by game or screen.
 | `moment.challenge.rivalPing` | N020: a friend challenge's rival's "finished ✓" ping (useRivalPings, the same hook). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.challenge.rivalPing` | 400 | game event | `moment.challenge.rivalPing` |
 | `moment.room.scoresAreIn` | N023: the final round's "Scores are in" screen opening (ScoresAreIn). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.room.scoresAreIn` | 1500 | game event | `moment.room.scoresAreIn` |
 | `moment.podium.celebration` | N044: the final screen's equipped celebration or podium entrance starting (PodiumCelebrations, only when someone equipped one). [moments-group1.md] |  | 5–40 (per move) | recorded sound | `moment.podium.celebration` | 1400 | success sting | `moment.podium.celebration` |
+| `moment.rated.handOver` | N097. A rated match's room hands over to the result (RatedRoomHandOff mounts). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.handOver` | 1470 | game event | `moment.rated.handOver` |
+| `moment.rated.ratingCount` | N098. The rating counts up on a rated result (RatingCountUp), once as it starts, in place of the kit's ticks and landing pop. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.ratingCount` | 1480 | game event | `moment.rated.ratingCount` |
+| `moment.rated.placement` | N099. Placement complete, the tier reveal (PlacementReveal opens). [moments-group2.md] |  | 5–40 (per move) | recorded sound | `moment.rated.placement` | 2280 | UI tap | `moment.rated.placement` |
 | `moment.ui.sheet` | N106: a sheet opens, and (a little quieter) closes, in the design Sheet (settings, chat, shop confirm, nameplate, friend options, board picker…). Not the room settings sheet or the save-progress prompt; not a close just after another effect. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.sheet` | 490 | game event | `moment.ui.sheet` |
 | `moment.ui.copied` | N107: Share's button turns to "Copied" after the clipboard fallback (ShareResultButton). [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.copied` | 260 | game event | `moment.ui.copied` |
 | `moment.ui.error` | N108: an inline error line appears: the shop's confirm, bundle and coin-pack sheets, a refused pass claim or test purchase, the sign-up flow (a wrong code, a refused name, a failed send) and Settings → Account. [moments-group3.md] |  | 5–40 (per move) | recorded sound | `moment.ui.error` | 480 | game event | `moment.ui.error` |
@@ -3049,7 +3068,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `correct` | effects | `correct` | 120 |
 | `wrong` | effects | `wrong` | 335 |
 | `lock` | effects | `lock` | 460 |
-| `round_won` | effects | `round_won` | 680 |
+| `round_won` | effects | `round_won` | 1183 |
 | `podium_fanfare` | effects | `podium_fanfare` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete` | 250 |
 | `complete` | effects | `complete` | 833 |
@@ -3221,12 +3240,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.overchargeEnd` | effects | `shared.overchargeEnd` | 800 |
 | `room.prepare` | effects | `room.prepare` | 4686 |
 | `room.prepare.flash` | effects | `room.prepare.flash` | 1000 |
-| `room.round.1` | effects | `room.round.1` | 1600 |
-| `room.round.2` | effects | `room.round.2` | 1600 |
-| `room.round.3` | effects | `room.round.3` | 1600 |
-| `room.round.4` | effects | `room.round.4` | 1600 |
-| `room.round.5` | effects | `room.round.5` | 1600 |
-| `room.round.6` | effects | `room.round.6` | 1600 |
+| `room.round.1` | effects | `room.round.1` | 1990 |
+| `room.round.2` | effects | `room.round.2` | 1990 |
+| `room.round.3` | effects | `room.round.3` | 1990 |
+| `room.round.4` | effects | `room.round.4` | 2000 |
+| `room.round.5` | effects | `room.round.5` | 2000 |
+| `room.round.6` | effects | `room.round.6` | 2000 |
 | `room.finalRound` | effects | `room.finalRound` | 2468 |
 | `room.winner` | effects | `room.winner` | 5462 |
 | `room.winner.lock` | effects | `room.winner.lock` | 732 |
@@ -4512,6 +4531,25 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.challenge.rivalPing` | effects | `moment.challenge.rivalPing` | 428 |
 | `moment.room.scoresAreIn` | effects | `moment.room.scoresAreIn` | 1480 |
 | `moment.podium.celebration` | effects | `moment.podium.celebration` | 1389 |
+| `shared.celebrate.meterFill` | effects | `shared.celebrate.meterFill` | 1000 |
+| `room.playerLeft` | effects | `room.playerLeft` | 521 |
+| `room.settings.open` | effects | `room.settings.open` | 250 |
+| `room.dropout` | effects | `room.dropout` | 739 |
+| `room.round.7` | effects | `room.round.7` | 1917 |
+| `room.round.8` | effects | `room.round.8` | 1917 |
+| `room.round.9` | effects | `room.round.9` | 1917 |
+| `room.round.10` | effects | `room.round.10` | 1917 |
+| `room.round.11` | effects | `room.round.11` | 1917 |
+| `shared.celebrate.finalGo` | effects | `shared.celebrate.finalGo` | 1480 |
+| `room.ready` | effects | `room.ready` | 477 |
+| `shared.celebrate.go` | effects | `shared.celebrate.go` | 1200 |
+| `room.podium.medals` | effects | `room.podium.medals` | 1154 |
+| `room.podium.celebration` | effects | `room.podium.celebration` | 1215 |
+| `shared.celebrate.vs` | effects | `shared.celebrate.vs` | 1480 |
+| `moment.rated.handOver` | effects | `moment.rated.handOver` | 1468 |
+| `moment.rated.ratingCount` | effects | `moment.rated.ratingCount` | 1480 |
+| `moment.rated.placement` | effects | `moment.rated.placement` | 2281 |
+| `room.scoresAreIn` | effects | `room.scoresAreIn` | 1480 |
 | `moment.ui.sheet` | effects | `moment.ui.sheet` | 488 |
 | `moment.ui.copied` | effects | `moment.ui.copied` | 255 |
 | `moment.ui.error` | effects | `moment.ui.error` | 475 |
