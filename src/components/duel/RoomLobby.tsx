@@ -17,6 +17,7 @@ import { MAX_PLAYERS, MIN_PLAYERS, type DuelPlayerRow } from "@/lib/duel/types";
 import { isSeat } from "@/lib/duel/seatKey";
 import { roomRoundCount } from "@/lib/duel/selection";
 import { levelFact, readRoomSettings, roomSettingsUnlocked, settingsFacts, type RoomSettings } from "@/lib/duel/roomSettings";
+import { formatFact } from "@/lib/duel/roomFormats/format";
 
 import { ChargeMeter } from "@/components/fx/ChargeMeter";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
@@ -305,6 +306,12 @@ export function RoomLobby({
         {levelFact(settings) ? (
           <p data-room-level-summary={settings.level} className="rs-summary -mt-2">
             Difficulty: {levelFact(settings)}
+          </p>
+        ) : null}
+        {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
+        {formatFact(settings.format) ? (
+          <p data-room-format-summary className="rs-summary -mt-2">
+            Format: {formatFact(settings.format)}
           </p>
         ) : null}
         {scoringChoice ? (

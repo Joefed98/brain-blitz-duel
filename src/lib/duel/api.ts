@@ -163,7 +163,15 @@ export async function setRoomModes(
  */
 export async function setRoomSettings(roomId: string, settings: RoomSettings, scoring?: ScoringMode): Promise<void> {
   const result = await setRoomSettingsFn({
-    data: { roomId, picks: [...settings.picks], rounds: settings.rounds, level: settings.level ?? "normal", ...(scoring ? { scoring } : {}) },
+    data: {
+      roomId,
+      picks: [...settings.picks],
+      rounds: settings.rounds,
+      level: settings.level ?? "normal",
+      // Sent only for a format other than Classic with no extras (stage 9), so today's requests are unchanged.
+      ...(settings.format ? { mode: settings.format.mode, extras: [...settings.format.extras] } : {}),
+      ...(scoring ? { scoring } : {}),
+    },
   });
   if (!result.ok) throw new DuelError(result.message);
 }
