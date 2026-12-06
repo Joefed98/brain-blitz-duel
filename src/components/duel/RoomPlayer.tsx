@@ -142,9 +142,13 @@ export function RoomPlayerName({
   after,
   you = false,
   className,
+  fit = false,
 }: {
   slot: number;
   name: string;
+  /** The name by the app's fit rule, never "…" (the desktop room panel, 6 Dec 2026). The card band and chip (RoomPlate, stage 6) already fit
+   * their names; this is for NameplateStrip callers. */
+  fit?: boolean;
   look: PlayerLook | undefined;
   /** The written name when it differs from the stored one ("Nova (you)"). */
   label?: string;

@@ -6,6 +6,8 @@
  *  2. Every active game has a gradient, and white text reads at least REVEAL_MIN_CONTRAST:1 on every stop
  *     (so on the whole gradient), as on the fallback.
  *  3. Pinball's is purple (the brief's example): its top stop's hue is violet.
+ *  3d. The reveal arc's five colours (--jz-arc-1…5, answer reveal redesign, 4 Dec 2026) each read at least 3:1 on every
+ *     stop of every game's gradient and the fallback, before the dark edge drawn under the arc.
  *  4. Every reveal screen asks for it (PhoneShell `reveal` on the room, practice, daily and challenge reveals),
  *     PhoneShell marks it and sets the stops, the CSS paints them, and the arcade reveal draws no frozen world.
  */
@@ -100,6 +102,36 @@ check(style["--reveal-top"] === REVEAL_PALETTE["pinball"]?.[0] && "--reveal-mid"
     console.log(`reveal ${name} text: worst ${worst.c.toFixed(2)}:1 (${worst.where})`);
   }
   check(/\.reveal-tray \{[^}]*background-color: color-mix\(in srgb, var\(--jz-bg\) 72%, transparent\);/.test(readFileSync("src/polish-layout/room-screens.css", "utf8")), "the reveal's board tray has a 72 % dark base");
+}
+
+// 3d. The reveal arc's colours (answer reveal redesign, Joe, 4 Dec 2026): each step's colour stands out at least 3:1
+//     (the graphics minimum) on every stop of every game's gradient and the fallback, before the dark edge under the arc.
+{
+  const tokens = readFileSync("src/design/tokens.css", "utf8");
+  const root = tokens.slice(tokens.indexOf(":root {"), tokens.indexOf(':root[data-theme="light"] {'));
+  const hexOf = (name: string): string | null => {
+    const v = new RegExp(`--${name}: ([^;]+);`).exec(root)?.[1]?.trim();
+    if (!v) return null;
+    const ref = /^var\(--([\w-]+)\)$/.exec(v);
+    return ref ? hexOf(ref[1]!) : /^#[0-9A-Fa-f]{6}$/.test(v) ? v.toUpperCase() : null;
+  };
+  const lum = (c: number[]) => 1.05 / whiteContrast(c) - 0.05;
+  for (const step of [1, 2, 3, 4, 5]) {
+    const hex = hexOf(`jz-arc-${step}`);
+    check(hex !== null, `--jz-arc-${step} is a colour in tokens.css`);
+    if (!hex) continue;
+    const colour = hexToRgb(hex);
+    let worst = { c: Infinity, where: "" };
+    for (const [where, stops] of [...ACTIVE_PUZZLE_TYPES.map((t) => [t, revealPaletteFor(t)] as const), ["fallback", REVEAL_FALLBACK] as const])
+      for (const stop of stops) {
+        const a = lum(colour), b = lum(hexToRgb(stop));
+        const c = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (c < worst.c) worst = { c, where: `${where} ${stop}` };
+      }
+    check(worst.c >= 3, `--jz-arc-${step} (${hex}) reads ${worst.c.toFixed(2)}:1 on ${worst.where}, under 3:1`);
+    console.log(`arc colour ${step} ${hex}: worst ${worst.c.toFixed(2)}:1 (${worst.where})`);
+  }
+  check(hexOf("jz-arc-5") === hexOf("jz-gold"), "the gold step is --jz-gold");
 }
 
 // 4. Wiring.
