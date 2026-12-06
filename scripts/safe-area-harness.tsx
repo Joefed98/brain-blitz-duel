@@ -531,6 +531,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   // TV's view (window.__harnessTv); unset, the server's "no answer" as before.
   tvCodeFn: async () => ({ code: "K7MQ3X" }),
   tvViewFn: async () => (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" },
+  // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
+  tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,

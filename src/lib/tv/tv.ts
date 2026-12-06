@@ -85,3 +85,15 @@ export function tvRefusalLine(reason: "code" | "ended" | "busy"): string {
   if (reason === "busy") return "Too many tries. Wait a minute, then try again.";
   return "That code isn’t right. Check it on the phone.";
 }
+
+/**
+ * The players' cards for the TV (the look pass, 5 Dec 2026): seat slot → stage 6's seat card (card art, frame, avatar,
+ * name colour, badges, tier). A seat missing here is drawn on its colour and initial, as a guest is. Asked for once and
+ * again only when the seats change (tvCardsFn), never on every poll.
+ */
+export type TvCards = Record<string, import("@/lib/identity/roomCards").RoomSeatCard>;
+
+/** The seats a card answer is for: it's asked for again when this changes (someone joins or leaves). */
+export function tvSeatKey(view: Pick<TvView, "players">): string {
+  return view.players.map((p) => `${p.slot}:${p.name}`).join("|");
+}

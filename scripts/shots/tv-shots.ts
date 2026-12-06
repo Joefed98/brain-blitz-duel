@@ -1,11 +1,13 @@
 /**
- * Review shots for the room TV (stage 3, 4 Dec 2026; src/lib/tv/): the /tv route on the safe-area harness at a TV's
- * 1920×1080 (dark: the TV is a game screen) in each moment (the entry, the lobby, a round in play with two players
- * finished, a round's results, the final round held, the podium), each view built by the server's own buildTvView from
- * a fixture room; and the phone side at 390×844, dark and light: the lobby's "⋯" menu with Show on a TV, then its sheet
- * with the code. Contact sheets to screenshots/room-tv-dec-2026/ (or --out=<dir>).
+ * Review shots for the room TV (stage 3, 4 Dec 2026; the look pass, 5 Dec 2026; src/lib/tv/): the /tv route on the
+ * safe-area harness at 1920×1080 and 1280×720 (dark: the TV is a game screen) in each moment from the lobby to the
+ * podium (the entry, the lobby, a round in play, its scores, the standings, the final round held, the winner reveal
+ * with its names landed, and 16 players playing and in the standings), each view built by the server's own buildTvView
+ * from a fixture room, the players' cards from stage 6's fixture arts (some players guests, one 16-character name);
+ * and, with --phone, the phone side at 390×844, dark and light: the lobby's "⋯" menu with Show on a TV, then its sheet.
+ * Contact sheets to screenshots/room-tv-dec-2026/ (or --out=<dir>).
  *
- *   bun scripts/shots/tv-shots.ts [--out=<dir>]
+ *   bun scripts/shots/tv-shots.ts [--out=<dir>] [--phone]
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -20,7 +22,29 @@ const args = process.argv.slice(2);
 const OUT = args.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/room-tv-dec-2026";
 const ROOM = "d0000000-0000-4000-8000-000000000001";
 const NAMES = ["Me", "Ali", "Sam", "Kit", "Jo", "Priya"];
-const MORE = ["Rowan", "Tamsin", "Bilal", "Nkechi", "Oskar", "Freya", "Dev", "Maximilian", "Lu", "Hana"];
+const MORE = ["Rowan", "Tamsin", "Bilal", "Nkechi", "Oskar", "Freya", "Dev", "Bartholomew_Smit", "Lu", "Hana"];
+const SIZES = [[1920, 1080], [1280, 720]] as const;
+const PHONE = args.includes("--phone");
+/** Stage 6's fixture cards (scripts/theme-screens.ts ROOM_IDENTITY_SCREENS), by seat slot; slots 6, 10, 15 and 16 are guests. */
+const card = (colour: number, cardArt: string, frame: string, extra: Record<string, unknown> = {}) => ({
+  card: { avatarId: "captain-joulz", colour, gem: null, cardArt, frame, nameColour: null, badges: [], title: "rookie", ...extra },
+  playerNumber: 40 + colour,
+  tier: null as string | null,
+});
+const CARDS: Record<string, unknown> = {
+  "1": { ...card(7, "card-art.neon-skyline", "frame.gold", { nameColour: "name-colour.gold-leaf" }), tier: "volt" },
+  "2": card(12, "card-art.neon-city", "frame.neon-circuit"),
+  "3": { ...card(20, "card-art.sunset", "frame.bronze"), tier: "top500" },
+  "4": { ...card(3, "card-art.galaxy", "frame.silver"), tier: "storm" },
+  "5": card(25, "card-art.neon-pulse", "frame.obsidian"),
+  "7": card(15, "card-art.aurora", "frame.diamond"),
+  "8": card(9, "card-art.lava", "frame.gold"),
+  "9": card(18, "card-art.joulz-navy", "frame.plain"),
+  "11": card(28, "card-art.sunset", "frame.silver"),
+  "12": card(5, "card-art.neon-city", "frame.bronze"),
+  "13": card(22, "card-art.aurora", "frame.plain"),
+  "14": card(30, "card-art.galaxy", "frame.gold"),
+};
 const TYPES = ["breaker", "hover", "rally", "tilt", "snake", "orbit"];
 const SCORES = [
   [104, 131, 92, 140, 77, 118],
@@ -56,13 +80,16 @@ const MOMENTS: { name: string; view: unknown }[] = [
   { name: "lobby", view: view("waiting", "starting", 0, () => 0) },
   { name: "round 3 playing", view: view("in_progress", "puzzle", 3, (s) => (s === 2 || s === 5 ? 3 : 2)) },
   { name: "round 3 results", view: view("in_progress", "result", 3, () => 3) },
+  { name: "standings after round 3", view: view("in_progress", "standings", 3, () => 3) },
   { name: "final round held", view: view("in_progress", "result", 6, () => 6) },
-  { name: "podium", view: view("in_progress", "winner_reveal", 6, () => 6) },
+  { name: "winner reveal", view: view("in_progress", "winner_reveal", 6, () => 6) },
+  { name: "16 players lobby", view: view("waiting", "starting", 0, () => 0, 16) },
   { name: "16 players playing", view: view("in_progress", "puzzle", 4, (s) => (s % 3 === 0 ? 4 : 3), 16) },
+  { name: "16 players standings", view: view("in_progress", "standings", 4, () => 4, 16) },
 ];
 
-async function tvShot(browser: Browser, origin: string, moment: (typeof MOMENTS)[number]): Promise<Buffer> {
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+async function tvShot(browser: Browser, origin: string, moment: (typeof MOMENTS)[number], w: number, h: number): Promise<Buffer> {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   await context.addInitScript(DEVICE_INIT);
   const page = await context.newPage();
   await page.addInitScript(
@@ -74,9 +101,11 @@ async function tvShot(browser: Browser, origin: string, moment: (typeof MOMENTS)
     },
     moment.view as never,
   );
+  await page.addInitScript((c) => ((window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards = c), CARDS as never);
   await page.goto(`${origin}/safe-area.html?mode=tv`, { timeout: 180_000 });
   await page.waitForSelector(moment.view ? "[data-tv-screen]" : "[data-tv-entry]", { timeout: 60_000 });
-  await page.waitForTimeout(1500);
+  // The winner reveal lands its names last (3.1 s); every other moment is still once drawn.
+  await page.waitForTimeout(moment.name === "winner reveal" ? 4500 : 2000);
   const png = await page.screenshot();
   await context.close();
   return png;
@@ -146,24 +175,36 @@ async function sheetOf(frames: { label: string; png: Buffer }[], file: string, s
   writeFileSync(file, c.toBuffer("image/jpeg", 88));
 }
 
+async function jpeg(png: Buffer): Promise<Buffer> {
+  const img = await loadImage(png);
+  const c = createCanvas(img.width, img.height);
+  c.getContext("2d").drawImage(img, 0, 0);
+  return c.toBuffer("image/jpeg", 90);
+}
+
 mkdirSync(OUT, { recursive: true });
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-tv-shots", buildId: "tv-shots" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
 try {
-  const tv: { label: string; png: Buffer }[] = [];
-  for (const m of MOMENTS) {
-    const png = await tvShot(browser, server.origin, m);
-    writeFileSync(`${OUT}/tv-1920x1080-${m.name.replace(/ /g, "-")}.png`, png);
-    tv.push({ label: `1920×1080 · ${m.name}`, png });
+  for (const [w, h] of SIZES) {
+    const tv: { label: string; png: Buffer }[] = [];
+    for (const m of MOMENTS) {
+      const png = await tvShot(browser, server.origin, m, w, h);
+      writeFileSync(`${OUT}/tv-${w}x${h}-${m.name.replace(/ /g, "-")}.jpg`, await jpeg(png));
+      tv.push({ label: `${w}×${h} · ${m.name}`, png });
+    }
+    await sheetOf(tv, `${OUT}/tv-sheet-${w}x${h}.jpg`, w === 1920 ? 0.4 : 0.6, 2);
+    console.log(`  ${w}×${h}: ${tv.length} TV frames`);
   }
-  await sheetOf(tv, `${OUT}/tv-sheet.jpg`, 0.45, 2);
-  const phone: { label: string; png: Buffer }[] = [];
-  for (const theme of ["dark", "light"]) {
-    const [menu, sheet] = await phoneShots(browser, server.origin, theme);
-    phone.push({ label: `390×844 ${theme} · lobby menu`, png: menu! }, { label: `390×844 ${theme} · the TV code`, png: sheet! });
+  if (PHONE) {
+    const phone: { label: string; png: Buffer }[] = [];
+    for (const theme of ["dark", "light"]) {
+      const [menu, sheet] = await phoneShots(browser, server.origin, theme);
+      phone.push({ label: `390×844 ${theme} · lobby menu`, png: menu! }, { label: `390×844 ${theme} · the TV code`, png: sheet! });
+    }
+    await sheetOf(phone, `${OUT}/phone-390x844.jpg`, 0.5, 4);
+    console.log(`  ${phone.length} phone frames`);
   }
-  await sheetOf(phone, `${OUT}/phone-390x844.jpg`, 0.5, 4);
-  console.log(`  ${tv.length} TV frames, ${phone.length} phone frames`);
 } finally {
   await browser.close();
   await server.close();

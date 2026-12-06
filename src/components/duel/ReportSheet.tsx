@@ -7,8 +7,10 @@
 import { useState } from "react";
 
 import { Button } from "@/design/components";
-import { NameplateFullCard, type NameplatePlayer } from "@/design/identity";
+import type { NameplatePlayer } from "@/design/identity";
 import { REPORT_REASON_LABELS, REPORT_REASONS, REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+
+import { RoomFullCard } from "./RoomPlayer";
 
 export interface ReportSheetProps {
   /** Whom it is about, as shown ("Report Ali"). */
@@ -68,11 +70,11 @@ export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProp
         onClick={(event) => event.stopPropagation()}
       >
         {player ? (
-          <div className="px-2 pt-2" data-report-card>
-            <NameplateFullCard player={player} />
+          <div className="flex justify-center px-2 pt-2" data-report-card>
+            <RoomFullCard player={player} />
           </div>
         ) : null}
-        <p className="truncate px-3 py-2 text-center font-mono text-xs uppercase text-muted-foreground">
+        <p className="break-words px-3 py-2 text-center font-mono text-xs uppercase text-muted-foreground">
           Report {name}
         </p>
         {done ? (
