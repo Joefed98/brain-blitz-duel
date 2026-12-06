@@ -11,7 +11,7 @@ import { dealRoomRounds } from "./roomDeal";
 import { resultColumns } from "@/lib/round/result";
 import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import type { ScoringMode } from "./scoringMode";
+import { roomScoringMode, type ScoringMode } from "./scoringMode";
 import { puzzleRevealMs, typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { generateRoomCode } from "./puzzles";
@@ -51,6 +51,7 @@ import {
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
 import { DUEL_START_MS, ROUND_TITLE_MS, WINNER_REVEAL_MS } from "./startPresentation";
+import { winnerRevealMsFor } from "./winnerScene";
 import {
   INACTIVE_AFTER_MISSED,
   INTRO_MS,
@@ -972,8 +973,12 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "winner_reveal") {
-      // Timer-driven only: the host cannot skip the reveal.
+      // Timer-driven only: the host cannot skip the reveal. Its length is the scene's (stage 8 PR 3: rows, podiums,
+      // the blank count, the names), worked out from the stored results exactly as every phone does.
       if (elapsed < WINNER_REVEAL_MS) return { ok: true };
+      const { data: stored } = await readRoomResults(client, room.id);
+      const revealMs = winnerRevealMsFor(players, stored ?? [], round, roomScoringMode(room));
+      if (elapsed < revealMs) return { ok: true };
       await finishAfterWinnerReveal(client, room.id, round);
       return { ok: true };
     }
@@ -983,7 +988,8 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     if (!isContinuePhase(room.phase)) return { ok: true };
     // The timer is the most a between-round screen waits; it ends early once
     // every connected active player has tapped Continue.
-    if (!betweenScreenDue(room.phase, elapsed, players, round, Date.now(), hostNext))
+    const finalRound = room.phase === "result" && round >= (room.round_count ?? TOTAL_ROUNDS);
+    if (!betweenScreenDue(room.phase, elapsed, players, round, Date.now(), hostNext, finalRound))
       return { ok: true };
     // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3): its result screen leads to the
     // winner reveal as a last round's does. Every ordinary room answers false and moves on exactly as before.
