@@ -347,10 +347,21 @@ export function MiniPlayerCard({
   const [ct, cr, cb, cl] = card ? frameContent(known.frame) : [2, 18, 2, 18];
   // The row's height, px: a two-line name never takes more.
   const rowRoom = Math.floor(height - (ct + cb) * u);
+  // A frame with a tall plate (Founding, Top 500, Championship) leaves a row shorter than the avatar (64 units) or the
+  // emblem over the pins (68): both are drawn smaller to fit it, so nothing reaches past the content box. Every other
+  // frame keeps fit 1 and its markup unchanged.
+  const fit = Math.min(1, (MINI_H - ct - cb) / 68);
   const rowStyle = useMemo(
-    () => ({ top: `calc(${ct} * var(--jzcard-u))`, right: `calc(${cr} * var(--jzcard-u))`, bottom: `calc(${cb} * var(--jzcard-u))`, left: `calc(${cl} * var(--jzcard-u))` }),
-    [ct, cr, cb, cl],
+    () => ({
+      top: `calc(${ct} * var(--jzcard-u))`,
+      right: `calc(${cr} * var(--jzcard-u))`,
+      bottom: `calc(${cb} * var(--jzcard-u))`,
+      left: `calc(${cl} * var(--jzcard-u))`,
+      ...(fit < 1 ? { ["--jzcard-fit" as string]: fit.toFixed(3) } : {}),
+    }),
+    [ct, cr, cb, cl, fit],
   );
+  const avSize = fit < 1 ? `calc(${(64 * fit).toFixed(2)} * var(--jzcard-u))` : "calc(64 * var(--jzcard-u))";
   const frameHtml = useMemo(() => ({ __html: fill(FRAMES[known.frame]!.markup, `${prefix}f-`, founder) }), [known.frame, prefix, founder]);
   if (blank) {
     return (
@@ -392,14 +403,14 @@ export function MiniPlayerCard({
       ) : (
         <span className="jzcard-base jzcard-plain-edge" />
       )}
-      <span className="jzcard-row" style={rowStyle}>
+      <span className="jzcard-row" style={rowStyle} data-fit={fit < 1 ? "" : undefined}>
         <span className="jzcard-land-av" hidden={tight || undefined}>
           {player.kind === "hidden" ? (
-            <HiddenDisc size="calc(64 * var(--jzcard-u))" />
+            <HiddenDisc size={avSize} />
           ) : player.kind === "guest" ? (
-            <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size="calc(64 * var(--jzcard-u))" />
+            <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size={avSize} />
           ) : (
-            <Ring html={avatarHtml} size="calc(64 * var(--jzcard-u))" />
+            <Ring html={avatarHtml} size={avSize} />
           )}
         </span>
         <span className="jzcard-text jzcard-land-name">

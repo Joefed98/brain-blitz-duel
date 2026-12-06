@@ -6,7 +6,7 @@
  * "after" forces the redraw on (setRedrawPreview, script only; the switches in src/config/cosmeticRedraws.ts are not
  * touched). Each pass runs in its own process, so no renderer cache carries one pass's drawing into the other.
  *
- *   bun scripts/cosmetic-redraws/game-looks-shots.ts [item…]      writes docs/design/cosmetics-redraws/gallery/game-looks/
+ *   bun scripts/cosmetic-redraws/game-looks-shots.ts [item…] [--out=<dir>]   writes docs/design/cosmetics-redraws/gallery/game-looks/
  */
 import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -17,9 +17,10 @@ import { drawFrames, type Frame, type SkinGame } from "../skins/frames";
 import { setSkinReducedMotion } from "../../src/lib/arcade/skins/motion.renderer";
 import { setRedrawPreview } from "../../src/lib/arcade/skins/redrawPreview";
 import { setSceneImageForShots } from "../../src/lib/arcade/skins/sceneImages";
+import { setSportsSpriteForShots } from "../../src/lib/arcade/sportsSprites";
 
 const ROOT = join(import.meta.dir, "../..");
-const OUT = join(ROOT, "docs/design/cosmetics-redraws/gallery/game-looks");
+const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? join(ROOT, "docs/design/cosmetics-redraws/gallery/game-looks");
 
 type Look = { skin: string | null; world: string | null; back?: string | null };
 interface Item {
@@ -82,6 +83,27 @@ async function back(back: string) {
   };
 }
 const noCloseUp = async () => {};
+// Stage 12 A4: a football close up (still and turned, as it spins in flight) and at its live size.
+async function football(art: string) {
+  return async (ctx: SKRSContext2D, w: number, h: number) => {
+    const { paintBallArt } = await import("../../src/lib/arcade/skins/ballArt");
+    ctx.fillStyle = "#2D7A3A";
+    ctx.fillRect(0, 0, w, h);
+    paintBallArt(C(ctx), art as never, w / 2, h * 0.3, 56, 0);
+    paintBallArt(C(ctx), art as never, w * 0.3, h * 0.74, 26, 0.9);
+    paintBallArt(C(ctx), art as never, w * 0.72, h * 0.74, 9, 0.4);
+  };
+}
+// …and a car's paint, from behind on the road, straight and turning.
+async function carPaint(paint: string) {
+  return async (ctx: SKRSContext2D, w: number, h: number) => {
+    const { drawRacingCarSprite } = await import("../../src/lib/arcade/racingCar.renderer");
+    ctx.fillStyle = "#2A2A30";
+    ctx.fillRect(0, 0, w, h);
+    drawRacingCarSprite(C(ctx), { cx: w / 2, contactY: h * 0.46, width: w * 0.86, yawDeg: 0, braking: false, paint: paint as never });
+    drawRacingCarSprite(C(ctx), { cx: w / 2, contactY: h * 0.92, width: w * 0.86, yawDeg: 3.3, braking: true, paint: paint as never });
+  };
+}
 
 async function items(): Promise<Item[]> {
   const golf = (n: string, art: string) => ({ id: `game-skin.crazy-golf.${n}`, game: "minigolf" as const, frame: "r2-s5-t0@2", look: { skin: `game-skin.crazy-golf.${n}`, world: null }, art });
@@ -98,6 +120,12 @@ async function items(): Promise<Item[]> {
   out.push({ id: "world-theme.apex.neon-night", game: "racing", frame: "r3-s6-t900", look: { skin: null, world: "world-theme.apex.neon-night" }, closeUp: noCloseUp });
   out.push({ id: "world-theme.crazy-golf.neon-course", game: "minigolf", frame: "r2-s9-t300@2", look: { skin: null, world: "world-theme.crazy-golf.neon-course" }, closeUp: noCloseUp });
   out.push({ id: "world-theme.curl-champ.neon-rink", game: "curling", frame: "r4-s8-t260@2", look: { skin: null, world: "world-theme.curl-champ.neon-rink" }, closeUp: noCloseUp });
+  // Stage 12 A4: the seven looks that were still drawn in code.
+  for (const n of ["comet", "retro-leather", "neon-football"])
+    out.push({ id: `game-skin.top-bins.${n}`, game: "freekick", frame: "r4-s7-t240", look: { skin: `game-skin.top-bins.${n}`, world: null }, closeUp: await football(n) });
+  for (const [n, paint] of [["racing-stripes", "stripes"], ["molten-gold", "gold"], ["neon-paint", "neon"]] as const)
+    out.push({ id: `game-skin.apex.${n}`, game: "racing", frame: "r4-s6-t900", look: { skin: `game-skin.apex.${n}`, world: null }, closeUp: await carPaint(paint) });
+  out.push({ id: "world-theme.cue-ball.neon-table", game: "pool", frame: "r4-s3-t0@2", look: { skin: null, world: "world-theme.cue-ball.neon-table" }, closeUp: noCloseUp });
   return out;
 }
 
@@ -112,6 +140,9 @@ function frameCanvas(f: Frame) {
 
 async function pass(tag: "before" | "after", only: string[]): Promise<void> {
   setSkinReducedMotion(true);
+  // Apex's rendered car, as the app draws it once loaded (both passes; the paints' own renders draw only "after").
+  const racing = join(ROOT, "public/sports/racing");
+  for (const f of readdirSync(racing).filter((n) => n.endsWith(".webp"))) setSportsSpriteForShots("racing", f.slice(0, -5), await loadImage(join(racing, f)));
   if (tag === "after") {
     setRedrawPreview("all");
     // The second pass's Blender pieces: handed straight to the loader (there is no browser Image in Bun).
@@ -155,7 +186,7 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 if (tagArg) await pass(tagArg, only);
 else {
   for (const t of ["before", "after"]) {
-    const r = spawnSync("bun", [import.meta.path, `--pass=${t}`, ...only], { stdio: "inherit" });
+    const r = spawnSync("bun", [import.meta.path, `--pass=${t}`, ...process.argv.slice(2).filter((a) => a.startsWith("--out=")), ...only], { stdio: "inherit" });
     if (r.status !== 0) process.exit(r.status ?? 1);
   }
   // Smaller files: a 256-colour palette (the pictures are for review).

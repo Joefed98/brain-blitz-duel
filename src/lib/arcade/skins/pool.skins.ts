@@ -416,6 +416,18 @@ type RoundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number
 
 /** The table under the Neon Table theme: a black table, a faint cyan grid, neon rails and glowing pockets. */
 export function paintNeonTable(ctx: CanvasRenderingContext2D, roundRect: RoundRect): void {
+  // Stage 12 A4: the table rendered in the studio from the sim's own rails and pockets (black lacquer, a cyan tube in
+  // the rail's channel, night cloth with its printed grid, gunmetal castings, pink-lit pockets;
+  // docs/design/game-art/sports/render_pool_table.py --theme=neon), behind its switch; the jaws and baulk line drawn
+  // over it as below. The painted table until the image arrives.
+  const rendered = skinRedrawn(NEON_TABLE_ITEM) ? sceneImage("pool.neon-table") : null;
+  if (rendered) {
+    ctx.fillStyle = "#05040F";
+    ctx.fillRect(0, 0, POOL_W, POOL_H);
+    ctx.drawImage(rendered, 0, 0, POOL_W, POOL_H);
+    paintNeonMarks(ctx);
+    return;
+  }
   const rl = POOL_CL - POOL_RAIL;
   const rr = POOL_CR + POOL_RAIL;
   const rt = POOL_CT - POOL_RAIL;
@@ -487,7 +499,35 @@ export function paintNeonTable(ctx: CanvasRenderingContext2D, roundRect: RoundRe
     ctx.stroke();
     ctx.restore();
   }
-  // The jaws, in cyan (where the cushions meet the pockets).
+  paintNeonJaws(ctx);
+}
+
+const NEON_TABLE_ITEM = "world-theme.cue-ball.neon-table";
+
+/** Whether the Neon Table draws its studio render (its switch), for the renderer's layer cache: repaint on arrival. */
+export function neonTableLayerKey(): string {
+  if (!skinRedrawn(NEON_TABLE_ITEM)) return "";
+  return sceneImage("pool.neon-table") ? ":nt2" : ":nt";
+}
+
+/** Over the rendered Neon Table: the baulk line and the jaws, as the painted table draws them. */
+function paintNeonMarks(ctx: CanvasRenderingContext2D): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(POOL_CL, POOL_CT, POOL_CR - POOL_CL, POOL_CB - POOL_CT);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(34,228,255,0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(POOL_CL, POOL_BAULK_Y);
+  ctx.lineTo(POOL_CR, POOL_BAULK_Y);
+  ctx.stroke();
+  ctx.restore();
+  paintNeonJaws(ctx);
+}
+
+/** The jaws, in cyan (where the cushions meet the pockets). */
+function paintNeonJaws(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = "rgba(34,228,255,0.7)";
   ctx.lineWidth = 3;
   ctx.lineCap = "round";
@@ -544,10 +584,13 @@ export function POOL_NEON_SCENE(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 // The default felt (concept C, the Sports overhaul, 15 Nov 2026): pool.renderer.ts POOL_CLOTH and POOL_CLOTH_EDGE.
 const CLOTH = ["#1B6342", "#14523A"];
 const NEON_CLOTH = ["#06242C"];
+// The studio Neon Table's night cloth (stage 12 A4), read from its render: the cloth's median and its lightest 5 %
+// (the printed grid).
+const NEON_CLOTH_V2 = ["#122127", "#25444C"];
 
 /** What each Cue Ball look must keep visible: the cue ball, the black and a spot and a stripe, on the cloth. */
 export function poolContrast(look: GameLook): ContrastPair[] {
-  const bg = look.world ? NEON_CLOTH : CLOTH;
+  const bg = look.world ? (skinRedrawn(NEON_TABLE_ITEM) ? NEON_CLOTH_V2 : NEON_CLOTH) : CLOTH;
   const out: ContrastPair[] = [];
   for (const id of [POOL_CUE, BLACK, 3, 11]) {
     const kind = poolBallKind(look, id);

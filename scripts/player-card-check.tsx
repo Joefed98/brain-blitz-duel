@@ -48,7 +48,9 @@ for (const id of Object.keys(FRAMES))
     check(!(l.title && !l.pill) && !(l.pill && !l.signature), `${id} at ${h} px drops the Title line before the pill, and the pill before the signature line`);
     check(l.pins === miniLayers(h).pins, `${id} at ${h} px keeps the pins its height allows`);
   }
-check(miniLayers(150, "frame.gold").title && miniLayers(112, "frame.s1-lightning").title, "the Gold frame at 150 px and Lightning at 112 px keep every line");
+// Changed with Joe's approval, 6 Dec 2026 (stage 12 A4: the Season 1 frames' redraws carry their plate on top, so a
+// mini card under S1 Lightning drops its Title line at every height, as the rule above says).
+check(miniLayers(150, "frame.gold").title && miniLayers(150, "frame.s1-spark").title && !miniLayers(112, "frame.s1-lightning").title && miniLayers(112, "frame.s1-lightning").pill, "the Gold frame and S1 Spark at 150 px keep every line; S1 Lightning at 112 px drops only the Title line");
 check(miniWidthFor(112) === 300 && miniWidthFor(40) === 107, "the mini card keeps the 300 × 112 shape");
 ["spark", "charge", "volt", "surge", "storm", "lightning", "top500"].forEach((t, i) => check(tierLabel(t) === `Tier ${i + 1}`, `${t} reads "Tier ${i + 1}"`));
 check(tierLabel("nope") === null, "an unknown tier has no label");

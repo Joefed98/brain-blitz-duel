@@ -179,5 +179,58 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
   Before/after stills, and clips for anything that moves.
 - **A light pass on the earlier renders** (Joe, 5 Dec 2026): Clutch, Captain's Calls and Neon Signs (emotes) and Circuit
   Trace (tile style), on the studio's light and materials so they match the rest.
+
+### A4 progress (5 Dec 2026, draft stacked on #598; nothing switched on without Joe)
+
+- **The seven game looks, rendered** (each behind a new switch, set off: `src/config/cosmeticRedraws.ts`):
+  - Top Bins' footballs (`game_looks.py football`): Comet and Neon Football on a real football's 32 panels (12
+    pentagons, 20 hexagons, sunk seams): navy with gold-foil pentagons; dark lacquer with cyan-lit pentagon seams and
+    pink hexagon seams. Retro Leather a laced hide ball in curved panels. Each is lit evenly from the camera so it turns
+    with the ball's spin; the key light is the pool balls' `pool.gloss`, laid over it unturned (`ballArt.ts`
+    `TURNED_SPRITES`). Inside the ball's draw radius, as every skin.
+  - Apex's paints (`render_sports.py paints`): each paint a real material on the rendered car at its seven yaws, cropped
+    onto the published paint mask (coverage matched at IoU 0.998–0.999). Redone after Joe's review (6 Dec 2026: the
+    first renders were duller than today's; his rule, bold colour, glow and shine): a brighter studio and the Standard
+    view, so the hues stay bold: Racing Stripes a vivid candy blue under a mirror coat with two bold white stripes lit a
+    little from within; Molten Gold a bright polished gold glowing from within, a small hot key for its highlight, slow
+    molten ripples; Neon Paint a deep indigo lacquer, a lit cyan stripe and pink neon along every edge.
+    `drawRacingCarSprite` draws the paint's own layer in place of the tinted mask (`carPaintRedrawn`). Molten Gold's
+    animated shine and sparkles are unchanged (the painted car's, as today). Switches off until Joe's word.
+  - Cue Ball's Neon Table (`render_pool_table.py --theme=neon`): built from the sim's own rails and pockets, as the
+    default table. Redone after Joe's review (6 Dec 2026: the rails read grey): violet-black lacquer rails with a cyan
+    neon frame round their outside edge (as today's), a pink tube in the channel, pink neon pocket rings, satin-black
+    castings and lit cyan sights, night cloth with its printed grid, a soft bloom of the neon on the lacquer, the
+    Standard view; the frame's corners follow the rails' round, so the layer's outline is the old one's (2 px of 2.3 M
+    differ). The baulk line and the jaws drawn over it. Switch off until Joe's word.
+  - Before/after stills: `screenshots/stage12-a4-dec-2026/game-looks-before-after.png` (one per look in `game-looks/`).
+    Joe's second review sheet of the four redone looks, close up and at their in-game size (2× pixels):
+    `screenshots/stage12-a4-dec-2026/looks-review-before-after.png` (`bun scripts/shots/a4-looks-review.ts`).
+  - **Switched on (Joe, 6 Dec 2026, as at afa6d31f2):** Racing Stripes, Molten Gold, Neon Paint and the Neon Table.
+    skins-check now reads the colours each draws from the renders (`PAINT_COLOURS_V2` in racing.skins.ts, the table's
+    cloth `NEON_CLOTH_V2` in pool.skins.ts): cars 8.75 / 7.90 / 6.91:1 on the road; on the Neon Table the cue ball
+    10.04, the black 10.45, the spot and stripe 3.02:1 against the cloth's lightest 5 % (its printed grid).
+    Polish-week notes from Joe (no change now): the pale sheen on the table's left rail; the corner pockets' outer ring
+    reading slightly grey at game size.
+  - **Crazy Golf's rendered balls** draw the same 2-unit dark rim inside the ball (Joe, 6 Dec 2026), so skins-check's
+    3:1 line describes what is drawn: watermelon 3.78, disco, neon glow and plasma 5.30:1.
+  - **Switched on (Joe, 6 Dec 2026):** the three Top Bins footballs, which now draw the source's 2-unit dark rim inside
+    the ball as the default does (skins-check's 3:1 line counts it; each 3.77:1 on the brightest pitch).
+- **The light pass, rendered** (`identity_cosmetics.py lightpass`, masters in
+  `docs/art/blender/light-pass/`, copied to public/): Clutch's plaque in true polished gold with an engraved line; Captain's Calls' glazed ceramic
+  with a highlight along the top; Neon Signs' tubes in their own colour (glass round a lit core, never white) in a
+  gunmetal box; Circuit Trace a denser board with pads, vias and chips with legs, lit evenly.
+  `screenshots/stage12-a4-dec-2026/light-pass-before-after.png` (each emote with its word, as the app draws it).
+  Swapped in (Joe, 6 Dec 2026): `emote4.*` and `tile4.circuit` in public/ in place of `emote2.*` and `tile2.circuit`.
 - **The A3 withdrawn pieces come back:** switch on Diamond Plate, Frost, Joulz Navy, Neon Skyline, Royal, Static, Top
   500 and Electric Orange, Neon Cyan, Neon Pink, Neon Red, and give each its `economy.restore_item` line.
+- **Joe's answers of 6 Dec 2026, done:**
+  - The awards: B (each award its own enamel), published in place of today's four (`publish_trophies.py --awards-only`).
+  - #596 (the celebrations with the winner's avatar, approved 4 Dec 2026) merged in; all seven switches on.
+  - The restores: `supabase/migrations/20261206120000_restore_a4_redraws.sql`, 28 lines (the seven A3 card arts, the ten
+    A2 frames, the four A3 name colours, Spotlight, Shockwave, Circuit Overload, Neon Bolt, Retro Arcade, Spark, Zap),
+    switches on; frame windows re-measured, the mini card fitted to the tall-plate frames and Neon Pulse's veil 0.80
+    (both approved by Joe).
+  - Spark and Zap redrawn bigger and brighter, with a white enamel rim (`identity_cosmetics.py boldemotes`,
+    `emote5.*`), approved by Joe.
+  - Check lines applied with Joe's approval (identity-screens-check, player-card-check, cosmetics-art-check,
+    cosmetics-motion-check); cosmetics-withdrawn-check's (72 restored, none withdrawn) waits for his yes in #660.

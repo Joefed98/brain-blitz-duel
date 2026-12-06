@@ -97,7 +97,7 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
-  "card-art.neon-pulse": { key: "np", veil: 0.74, layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
+  "card-art.neon-pulse": { key: "np", veil: 0.8, layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
   "card-art.sunset": { key: "ss", veil: 0.76, layers: ["a", "b", "c"], motion: "cycle", period: 6 },
   "card-art.grid-runner": { key: "gr", layers: ["grid", "trail"], motion: "breathe", period: 4.8, run: { layers: ["trail"], colour: "#F0FEFF", period: 3, width: 60 } },
   "card-art.neon-skyline": { key: "sk", layers: ["neon", "beacons"], motion: { neon: "flicker", beacons: "blink" }, run: { layers: ["neon"], colour: "#FFFFFF", period: 5, width: 40 } },

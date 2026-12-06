@@ -94,6 +94,11 @@
 .jzcard-mini-side .jzcard-emblem { width: calc(36 * var(--jzcard-u)); height: calc(44 * var(--jzcard-u)); }
 .jzcard-mini-pins { display: flex; gap: calc(4 * var(--jzcard-u)); }
 .jzcard-mini-pins .jzcard-pin { width: calc(20 * var(--jzcard-u)); height: calc(20 * var(--jzcard-u)); }
+/* A row shorter than the emblem over the pins (a tall-plate frame): the side column drawn smaller to fit it. */
+.jzcard-row[data-fit] .jzcard-mini-side { gap: calc(4 * var(--jzcard-u) * var(--jzcard-fit)); }
+.jzcard-row[data-fit] .jzcard-mini-side .jzcard-emblem { width: calc(36 * var(--jzcard-u) * var(--jzcard-fit)); height: calc(44 * var(--jzcard-u) * var(--jzcard-fit)); }
+.jzcard-row[data-fit] .jzcard-mini-pins { gap: calc(4 * var(--jzcard-u) * var(--jzcard-fit)); }
+.jzcard-row[data-fit] .jzcard-mini-pins .jzcard-pin { width: calc(20 * var(--jzcard-u) * var(--jzcard-fit)); height: calc(20 * var(--jzcard-u) * var(--jzcard-fit)); }
 
 /* Stage 8's blank card, then the landing. */
 .jzcard-blank-socket { display: block; flex: none; width: calc(64 * var(--jzcard-u)); height: calc(64 * var(--jzcard-u)); border-radius: 50%; background: var(--jz-card-base); box-shadow: inset 0 0 0 1px var(--jz-card-pill-edge); }
