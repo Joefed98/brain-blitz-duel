@@ -1,4 +1,4 @@
-import { pinball4Ambient, pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
+import { pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -8,7 +8,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
-import { pinball4GlowFill, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
+import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
 import { pinballGameForAny, pinCheckpointAny, PIN_REV_LADDER, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -239,7 +239,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4GlowFill : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? pinball4Ambient : pinballAmbient} playCentre>
+    <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
       <div ref={wrap} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}

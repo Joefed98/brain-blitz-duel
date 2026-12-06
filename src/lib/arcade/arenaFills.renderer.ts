@@ -9,12 +9,12 @@
  * its surroundings read as one scene with no seam (arcade-fill-check proves it).
  *
  * Painters run through ArcadeArenaSlot's scene canvas (arenaScene.renderer.ts): world units,
- * the world at (0, 0)–(worldW, worldH), the view the whole play screen. A few games
- * (ARENA_FILL_MOVING) add a slow ambient layer (ArenaAmbient): Pinball's and Rally's retro
- * lights, which only read the game's existing good moments (arenaLight, called from the
- * sound observers in gameSounds.ts), Tempo's notes, Meteor's stars, Jaywalk's walkers,
- * Roofbound's lava and Fission's reactions. With reduced motion or reduced effects those hold
- * still (lights dim, colours fixed, nothing drifting, no walkers).
+ * the world at (0, 0)–(worldW, worldH), the view the whole play screen. Roofbound (ARENA_FILL_MOVING) adds a slow ambient
+ * layer (ArenaAmbient), its lava, which holds still with reduced motion or reduced effects. Since stage 12 N1 (5 Dec
+ * 2026) the ten Retro games carry their own world past the board instead (worldContinued.renderer.ts, each renderer's
+ * scene: Hover's night, Breaker's navy, Rally's floor, Tempo's stage, Meteor's space, Fission's sky, Pinball's glow,
+ * Blockzone's cabinet; Spacewalk's and Wavefront's space here and in their renderers), quiet and still: no lamps, notes,
+ * stars or drones moving round them.
  *
  * Nothing here is imported by a sim, grader or server code, and nothing here reads or writes
  * a sim: scores, timing, inputs and replays are untouched.
@@ -23,15 +23,14 @@ import { SWING_REV_BIG, SWING_REV_LADDER, SWING_REV_SLIDE } from "./swing";
 import { jungleDeepWater, paintJungleSides } from "./swingJungle.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { SCENE_TUCK, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
-import { METEOR_BORDER_COLOURS } from "./snake.renderer";
 import { paintWavefrontSky } from "./wavefront.renderer";
 import { MINES_ART, paintMinesHexes } from "./minesweeper.renderer";
 import { paintMahjongWood } from "./mahjong.renderer";
 
 /** Games whose fill moves (slowly); everything else is painted once per size. */
-export const ARENA_FILL_MOVING = ["pinball", "rally", "beat", "snake", "cross", "flip", "burst"] as const;
+export const ARENA_FILL_MOVING = ["flip"] as const;
 /** Games whose fill also runs down their sides when the world is narrower than the screen. */
-export const ARENA_FILL_SIDES = ["skyline", "wavefront", "swing", "snake", "balltrack", "beat", "matchup", "clayshoot", "minesweeper", "mahjong", "freecell", "tripeaks", "pokersquares", "fivehands", "blockfall", "alleyroll", "ricochet", "pyramid", "golfsol", "muggins", "orbit"] as const;
+export const ARENA_FILL_SIDES = ["hover", "breaker", "rally", "cross", "burst", "pinball", "skyline", "wavefront", "swing", "snake", "balltrack", "beat", "matchup", "clayshoot", "minesweeper", "mahjong", "freecell", "tripeaks", "pokersquares", "fivehands", "blockfall", "alleyroll", "ricochet", "pyramid", "golfsol", "muggins", "orbit"] as const;
 /** Games centred on the play screen (item 23), their world's size unchanged. */
 export const ARENA_FILL_CENTRED = ["pinball", "snake", "snip", "matchup", "whack"] as const;
 
@@ -198,42 +197,6 @@ function lightRow(game: string, colours: readonly string[]): ArenaAmbient {
 
 /* ================= Per game ================= */
 
-/** 1. Hover: faint, still stars on its black night sky. */
-export function hoverFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  for (const r of around(view, false)) {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    stars(ctx, r, 101, ["#C9D6FF", "#FFFFFF", "#9FB4FF"], 520, 0.38);
-  }
-}
-
-/** 6. Breaker: the black screen runs on into a dark retro floor: a faint pixel horizon grid. */
-export function breakerFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const r = fillBelow(view);
-  if (!r) return;
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(r.x, r.y, r.w, r.h);
-  const W = view.worldW;
-  ctx.fillStyle = "#3D7BFF";
-  for (let k = 1; k < 12; k++) {
-    const y = r.y + 6 + k * k * 1.6;
-    if (y > r.y + r.h) break;
-    ctx.globalAlpha = Math.min(0.16, 0.04 + k * 0.012);
-    ctx.fillRect(r.x, Math.round(y), r.w, 1);
-  }
-  for (let k = -8; k <= 8; k++) {
-    ctx.globalAlpha = 0.07;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 + k * 14, r.y + 6);
-    ctx.lineTo(W / 2 + k * 60, r.y + r.h);
-    ctx.lineTo(W / 2 + k * 60 + 1, r.y + r.h);
-    ctx.lineTo(W / 2 + k * 14 + 1, r.y + 6);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  fillGradient(ctx, r, r.y, r.y + 10, [[0, "#000000"], [1, "#00000000"]]);
-}
-
 /** 7. Pinball: the dark table runs on under (and over) the world, with five retro lamps in its tones. */
 const PIN_LAMPS = ["#FF4FD8", "#FFD84A", "#3DFFE0", "#FFD84A", "#FF4FD8"] as const;
 export function pinballFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
@@ -250,133 +213,6 @@ export function pinballFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView)
   lampsAtRest(ctx, view, PIN_LAMPS, "#120A18");
 }
 export const pinballAmbient = lightRow("pinball", PIN_LAMPS);
-
-/**
- * 7b. Pinball's taller table (pinRev 4 and 5): its rich purple bottom edge runs on into a darker purple, with the
- * lamps in the table's own pink, gold and cyan (27 Oct 2026, Joe's phone notes, second pass).
- */
-export function pinball4Fill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const below = fillBelow(view);
-  const above = fillAbove(view);
-  if (above) fillGradient(ctx, above, above.y, above.y + above.h, [[0, "#070709"], [1, "#000000"]]);
-  if (!below) return;
-  fillGradient(ctx, below, below.y, below.y + below.h, [[0, "#0E0422"], [0.5, "#0A0318"], [1, "#0D0420"]]);
-  const glow = ctx.createRadialGradient(view.worldW / 2, below.y + below.h, 4, view.worldW / 2, below.y + below.h, view.worldW * 0.7);
-  glow.addColorStop(0, "rgba(255,79,216,0.08)");
-  glow.addColorStop(1, "rgba(255,79,216,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(below.x, below.y, below.w, below.h);
-  lampsAtRest(ctx, view, PIN_LAMPS, "#160A26");
-}
-export const pinball4Ambient = lightRow("pinball", PIN_LAMPS);
-
-/** 8. Rally: the court's dark floor runs on, with five retro lamps in Rally's tones. */
-const RALLY_LAMPS = ["#3DFFE0", "#FFD84A", "#FF6FD8", "#B49CFF", "#3DFFE0"] as const;
-export function rallyFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const r = fillBelow(view);
-  if (!r) return;
-  const tile = 26;
-  for (let y = r.y; y < r.y + r.h; y += tile)
-    for (let x = Math.floor(r.x / tile) * tile; x < r.x + r.w; x += tile) {
-      ctx.fillStyle = (Math.round(x / tile) + Math.round((y - r.y) / tile)) % 2 === 0 ? "#020507" : "#04080B";
-      ctx.fillRect(x, y, tile, tile);
-    }
-  settle(ctx, r, "#010203", 0.2, 0.7);
-  lampsAtRest(ctx, view, RALLY_LAMPS, "#06141A");
-}
-export const rallyAmbient = lightRow("rally", RALLY_LAMPS);
-
-/** 11. Tempo: the stage's dark floor runs on, the four lanes' tints and rails fading out into it, with a few small notes. */
-const BEAT_NEON = ["#3DFFE0", "#FFD84A", "#B49CFF", "#5CD0FF"] as const;
-const NOTE_GLYPHS = ["♪", "♫", "♩", "♬"] as const;
-export function beatFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  for (const r of around(view, true)) {
-    ctx.fillStyle = "#0B0A10";
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-  }
-  const below = fillBelow(view);
-  if (!below) return;
-  const lane = view.worldW / 4;
-  const fade = Math.min(below.h, 44);
-  for (let i = 0; i < 4; i++) {
-    const x = i * lane;
-    const c = BEAT_NEON[i]!;
-    fillGradient(ctx, { x, y: below.y, w: lane, h: below.h }, below.y, below.y + Math.max(fade, below.h * 0.8), [[0, `${c}10`], [1, `${c}03`]]);
-    for (const [rx, rw, a] of [[x + 2, 2, "A0"], [x + lane - 4, 2, "A0"], [x + 6, 1, "30"], [x + lane - 7, 1, "30"]] as const)
-      fillGradient(ctx, { x: Math.round(rx), y: below.y, w: rw, h: fade }, below.y, below.y + fade, [[0, `${c}${a}`], [1, `${c}00`]]);
-  }
-  // The stage's scanlines, fading out with the rails.
-  for (let y = below.y; y < below.y + fade; y += 3) {
-    ctx.fillStyle = `rgba(0,0,0,${(0.28 * (1 - (y - below.y) / fade)).toFixed(3)})`;
-    ctx.fillRect(below.x, Math.round(y), below.w, 1);
-  }
-}
-const NOTE_COLOURS = ["#2ED3B7", "#F5B82E", "#8B7BF7", "#5AA9FF", "#FF6FD8"] as const;
-export const beatAmbient: ArenaAmbient = {
-  region: "below",
-  draw(ctx, view, t, still) {
-    const r = fillBelow(view);
-    if (!r || r.h < 12) return;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const n = Math.max(3, Math.min(7, Math.round(r.w / 70)));
-    for (let i = 0; i < n; i++) {
-      const h = artHash(i, 311);
-      const drift = still ? 0 : t / 1000;
-      const x = r.x + (((h % 1000) / 1000) * r.w + drift * (4 + (h % 5))) % r.w;
-      const y = r.y + 8 + ((((h >>> 10) % 1000) / 1000) * Math.max(4, r.h - 24)) + (still ? 0 : Math.sin(drift * 0.8 + i) * 2.5);
-      // Colours swap slowly round the palette (every note offset), a 12 s cycle.
-      const k = still ? i : i + t / 12000 * NOTE_COLOURS.length;
-      const c0 = NOTE_COLOURS[Math.floor(k) % NOTE_COLOURS.length]!;
-      ctx.globalAlpha = 0.26;
-      ctx.fillStyle = c0;
-      ctx.font = `${9 + (h >>> 20) % 4}px ui-sans-serif, system-ui, sans-serif`;
-      ctx.fillText(NOTE_GLYPHS[(h >>> 16) % NOTE_GLYPHS.length]!, x, y);
-    }
-    ctx.globalAlpha = 1;
-  },
-};
-
-/** 12. Meteor: a faint starfield round the board, its stars slowly stepping through the border's colours. */
-export function snakeFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  for (const r of around(view, true)) {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-  }
-  const above = fillAbove(view);
-  if (above) fillGradient(ctx, above, above.y, above.y + Math.min(above.h, 14), [[0, "#070709"], [1, "#00000000"]]);
-}
-export const snakeAmbient: ArenaAmbient = {
-  region: "all",
-  draw(ctx, view, t) {
-    for (const [j, r] of around(view, true).entries()) {
-      const n = Math.min(120, Math.round((r.w * r.h) / 700));
-      for (let i = 0; i < n; i++) {
-        const h = artHash(i, 733 + j);
-        const x = r.x + ((h % 10007) / 10007) * r.w;
-        const y = r.y + 3 + (((h >>> 14) % 10009) / 10009) * Math.max(0, r.h - 6);
-        const k = (h >>> 3) % METEOR_BORDER_COLOURS.length;
-        // Each star steps to the next border colour every 4 s (offset per star), fading across 1 s.
-        const phase = t / 4000 + ((h >>> 9) % 100) / 100;
-        const step = Math.floor(phase);
-        const mix = Math.min(1, (phase - step) * 4);
-        const a = METEOR_BORDER_COLOURS[(k + step) % 4]!;
-        const b = METEOR_BORDER_COLOURS[(k + step + 1) % 4]!;
-        const alpha = 0.18 + ((h >>> 20) % 4) * 0.06;
-        const size = (h >>> 26) % 6 === 0 ? 2 : 1;
-        ctx.fillStyle = a;
-        ctx.globalAlpha = alpha * (t === 0 ? 1 : 1 - mix);
-        ctx.fillRect(Math.round(x), Math.round(y), size, size);
-        if (t !== 0 && mix > 0) {
-          ctx.fillStyle = b;
-          ctx.globalAlpha = alpha * mix;
-          ctx.fillRect(Math.round(x), Math.round(y), size, size);
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-  },
-};
 
 /** 2. High Rise: a dark road under the tower's base block, softly lit by street lamps. */
 export function skylineFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
@@ -613,47 +449,6 @@ export function swingFillFor(rev?: number | null, scene: () => SwingFillScene = 
   return rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER ? (ctx, view) => swingJungleFill(ctx, view, scene()) : swingFill;
 }
 
-/** 17. Fission: under the arena's floor, a dark teal ground (the floor's soft edge) that settles into the dark under the arrows. */
-export function burstFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const r = fillBelow(view);
-  if (!r) return;
-  fillGradient(ctx, r, r.y, r.y + r.h, [[0, "#0B2722"], [Math.min(0.5, 14 / r.h), "#06150F"], [Math.min(0.8, 40 / r.h), "#031012"], [1, "#020306"]]);
-}
-/** Small faint reactions under the arrows: two specks drift together and burst softly (never the game's atoms). */
-export const burstAmbient: ArenaAmbient = {
-  region: "below",
-  draw(ctx, view, t, still) {
-    const r = fillBelow(view);
-    if (!r || r.h < 16) return;
-    const cycle = 5200;
-    for (let i = 0; i < 4; i++) {
-      const h = artHash(i, 171);
-      const cx = r.x + r.w * ((i + 0.5) / 4) + (((h % 40) - 20));
-      const cy = r.y + 10 + (((h >>> 8) % 100) / 100) * Math.max(2, r.h - 24);
-      const p = still ? 0.3 : ((t + (h % cycle)) % cycle) / cycle;
-      const colour = i % 2 ? "#3DFFE0" : "#B49CFF";
-      if (p < 0.7) {
-        // Drifting together.
-        const gap = 14 * (1 - p / 0.7);
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = colour;
-        ctx.fillRect(Math.round(cx - gap) - 1, Math.round(cy) - 1, 2, 2);
-        ctx.fillRect(Math.round(cx + gap) - 1, Math.round(cy + gap * 0.3) - 1, 2, 2);
-      } else {
-        // A soft ring that fades out.
-        const q = (p - 0.7) / 0.3;
-        ctx.globalAlpha = 0.2 * (1 - q);
-        ctx.strokeStyle = colour;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 2 + q * 9, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
-  },
-};
-
 /** 20. Scrumper: the orchard grass runs on below, a deeper green, with leafy dark above a centred world. */
 export function snipFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   // snipRev 11's taller view is a hair narrower than the screen: the trunks' dark bark (#72502D) runs on beside it.
@@ -862,39 +657,6 @@ export const flipAmbient: ArenaAmbient = {
   },
 };
 
-/**
- * 13. Spacewalk (3 Nov 2026; was Jaywalk's strolling people): two or three tiny maintenance drones drift slowly over the
- * station deck below the world (never the lanes), each a grey pixel body with a blinking cyan light.
- */
-export const crossAmbient: ArenaAmbient = {
-  region: "below",
-  draw(ctx, view, t, still) {
-    if (still) return;
-    const r = fillBelow(view);
-    if (!r || r.h < 30) return;
-    const band = { top: r.y + 8, bottom: r.y + Math.max(20, r.h - 30) };
-    const span = r.w + 40;
-    for (let i = 0; i < 3; i++) {
-      const h = artHash(i, 131);
-      const dir = i % 2 ? -1 : 1;
-      const speed = 9 + (h % 6);
-      const along = ((((h % 997) / 997) * span + (speed * t) / 1000) % span + span) % span;
-      const x = Math.round(dir > 0 ? r.x - 20 + along : r.x + r.w + 20 - along);
-      const bob = Math.round(Math.sin((t / 1000) * 1.3 + i) * 1.5);
-      const y = Math.round(band.top + (((h >>> 9) % 100) / 100) * Math.max(0, band.bottom - band.top)) + bob;
-      ctx.globalAlpha = 0.6;
-      ctx.fillStyle = "#7C8798";
-      ctx.fillRect(x - 4, y, 8, 4);
-      ctx.fillStyle = "#4A5466";
-      ctx.fillRect(x - 6, y + 1, 2, 2);
-      ctx.fillRect(x + 4, y + 1, 2, 2);
-      const blink = Math.floor(t / 500 + i) % 2 === 0;
-      ctx.fillStyle = blink ? "#3DFFE0" : "rgba(61,255,224,0.3)";
-      ctx.fillRect(x - 1, y - 2, 2, 2);
-    }
-    ctx.globalAlpha = 1;
-  },
-};
 
 /** 16. Rainbow Bridge: faded clovers and gold coins in the grass under the buttons (clearly background). */
 export function inkBridgeExtras(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {

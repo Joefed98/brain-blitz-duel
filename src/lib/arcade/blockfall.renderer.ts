@@ -11,6 +11,7 @@
  * colours are our own (ice, aqua, sky, mint, violet-blue, cobalt, pale lilac), not the classic set.
  * `blockfallScene` carries the cabinet's dark glow out to the screen's edges (painted per size, never per frame).
  */
+import { worldContinuedScene } from "./worldContinued.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { fxFlash, fxSparks, fxStreak, retroEndAge, retroFx, retroRunBanked } from "./retroFx.renderer";
@@ -19,8 +20,6 @@ import { bfNearTop } from "./retroMoments";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
-import type { ArenaSceneView } from "./arenaScene.renderer";
-import { fillAbove, fillBelow, fillGradient, fillSides } from "./arenaFills.renderer";
 import { retroHud, retroMix, retroTextFloor, RETRO_FONT, RETRO_WHITE, withRetroTextFloor } from "./retro.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
@@ -329,13 +328,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   const H = BF_WORLD_H;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
-  // The cabinet: deep navy fading to black, a faint cyan haze behind the well.
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#071425");
-  bg.addColorStop(1, BF_BG);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  paintBlockzoneCabinet(ctx, W, H);
+  paintCabinetBackdrop(ctx, W, H);
 
   // HUD.
   const L = bfLayout(state.rev);
@@ -536,14 +529,22 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   ctx.restore();
 }
 
-/** The cabinet's glow carried out past the world to the screen's edges (display only, painted once per size). */
-export function blockfallScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const above = fillAbove(view);
-  if (above) fillGradient(ctx, above, above.y, above.y + above.h, [[0, "#050E1C"], [1, "#071425"]]);
-  for (const side of fillSides(view)) fillGradient(ctx, side, side.y, side.y + side.h, [[0, "#071425"], [1, BF_BG]]);
-  const below = fillBelow(view);
-  if (below) fillGradient(ctx, below, below.y, below.y + below.h, [[0, BF_BG], [0.5, "#06101E"], [1, "#040912"]]);
+/** The cabinet: deep navy fading to black, a faint cyan haze behind the well, its stars and synthwave floor. */
+function paintCabinetBackdrop(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#071425");
+  bg.addColorStop(1, BF_BG);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  paintBlockzoneCabinet(ctx, W, H);
 }
+
+/**
+ * The play screen round the cabinet (stage 12 N1, 5 Dec 2026; display only): Blockzone's own cabinet (its navy, stars
+ * and synthwave floor) continued past the world, reflected at its edges so there is no seam. Static: painted once per
+ * size.
+ */
+export const blockfallScene = worldContinuedScene(`blockzone-cabinet:${BF_WORLD_W}x${BF_WORLD_H}`, (c) => paintCabinetBackdrop(c, BF_WORLD_W, BF_WORLD_H));
 
 export function blockfallArtGame(view?: BfView, rev?: number | null, level?: Level | null): ArcadeGame<BfState, ArcadeInputEvent | null> {
   return { ...(rev === undefined ? blockfallGame : blockfallGameFor(rev, level)), draw: (ctx, state, size) => drawBlockfall(ctx, state, size, view) };

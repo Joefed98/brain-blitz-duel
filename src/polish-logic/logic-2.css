@@ -646,8 +646,33 @@
   0%, 100% { transform: none; filter: none; }
   45% { transform: scale(1.04); filter: brightness(1.25); }
 }
+/* Stage 12 F3 (Joe, 5 Dec 2026): each rectangle's border turns gold, largest first (--logic2-gold-at, by 0.36 s),
+   holds, and fades by ~0.95 s, before the beat; the rectangle's clue pops gold as its border lights. */
+[data-logic-solved] .logic2-shikaku > .logic2-pane { position: relative; }
+[data-logic-solved] .logic2-shikaku > .logic2-pane::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 7px;
+  border: 4px solid var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
+  pointer-events: none;
+  opacity: 0;
+  animation: logic2-gold-rim 580ms ease-out var(--logic2-gold-at, 0ms) both;
+}
+@keyframes logic2-gold-rim { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+[data-logic-solved] .logic2-shikaku > .shikaku-clue > span {
+  display: inline-block;
+  animation: logic2-clue-pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) var(--logic2-gold-at, 0ms) both;
+}
+@keyframes logic2-clue-pop {
+  0%, 100% { transform: none; }
+  40% { transform: scale(1.3); color: var(--jz-gold); text-shadow: 0 0 2px var(--jz-ink-gold), 0 1px 0 var(--jz-ink-gold); }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-logic-solved] .logic2-shikaku > .logic2-pane { animation: none; }
+  [data-logic-solved] .logic2-shikaku > .logic2-pane::after { animation: none; opacity: 1; }
+  [data-logic-solved] .logic2-shikaku > .shikaku-clue > span { animation: none; }
 }
 /* Trail: a fixed number reached on its own step glows gold for a moment. */
 .logic2-trail .tr-cell.tr-milestone[data-reached] {
@@ -876,4 +901,60 @@
 }
 :is(#logic-overhaul-2, html) .logic-lamps-lit > .logic-lamp-cell:not(.lightup-cell-lit) {
   background-color: color-mix(in oklab, var(--category-accent) 16%, var(--jz-surface));
+}
+
+/* Stage 12 F3 (Joe, 5 Dec 2026): Tents and Trees' solve. Each tent's lantern lights in turn (--logic2-lantern-at, all
+   started by 0.46 s): a bright gold lantern at the door and a warm gold halo round the tent; gone by ~0.95 s, before
+   the beat. Live stage only (the halo is drawn only under [data-logic-solved]). */
+.logic2-lantern-halo { display: none; }
+[data-logic-solved] .logic2-camp > .logic2-cell > .logic2-lantern-halo {
+  display: block;
+  position: absolute;
+  inset: -12%;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 66%, color-mix(in srgb, var(--jz-gold) 95%, transparent) 0 10%, color-mix(in srgb, var(--jz-gold) 55%, transparent) 30%, transparent 64%);
+  opacity: 0;
+  animation: logic2-lantern-halo 480ms ease-out var(--logic2-lantern-at, 0ms) both;
+}
+.logic2-lantern-dot {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: 18%;
+  height: 18%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--jz-gold);
+  box-shadow: 0 0 0 2px var(--jz-ink-gold), 0 0 6px 2px var(--jz-gold);
+}
+@keyframes logic2-lantern-halo {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.05); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-logic-solved] .logic2-camp > .logic2-cell > .logic2-lantern-halo { animation: none; opacity: 1; }
+}
+
+/* Stage 12 F3 (Joe, 5 Dec 2026): Loopline's solve. The loop is traced once round in bold gold on a dark edge (each
+   line at its place round the loop, --fences-loop-at, all by 0.46 s), a white-hot flash as the trace passes, then the
+   gold is held for the moment. Over the older light-up (fences.css). */
+[data-logic-solved] .logic2-fences.fences-board .fences-line:not([data-wrong]) {
+  animation: logic2-loop-trace 260ms ease-out var(--fences-loop-at, 0ms) forwards;
+}
+@keyframes logic2-loop-trace {
+  0% { stroke: var(--jz-white); stroke-width: calc(var(--fences-sw, 12) * 1.9); filter: drop-shadow(0 0 3px var(--jz-white)) drop-shadow(0 0 1px var(--jz-ink-gold)); }
+  100% { stroke: var(--jz-gold); stroke-width: calc(var(--fences-sw, 12) * 1.6); filter: drop-shadow(0 0 1px var(--jz-ink-gold)) drop-shadow(0 0 1px var(--jz-ink-gold)) drop-shadow(0 0 1px var(--jz-ink-gold)); }
+}
+[data-logic-solved] .logic2-fences.fences-board .logic2-wire-hl { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  [data-logic-solved] .logic2-fences.fences-board .fences-line:not([data-wrong]) {
+    animation: none;
+    stroke: var(--jz-gold);
+    stroke-width: calc(var(--fences-sw, 12) * 1.6);
+    filter: drop-shadow(0 0 1px var(--jz-ink-gold)) drop-shadow(0 0 1px var(--jz-ink-gold));
+  }
 }
