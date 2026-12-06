@@ -75,6 +75,9 @@
  *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 2 with main merged in): only "reveal150" re-recorded with
  *    --record-off: this branch's tier reel (data-tier-reel, the callout word) and main's #609 text fitting (jz-fit) on the
  *    same screen; every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 3, the longer room reveal): only "lobby3" and "reveal150"
+ *    re-recorded with --record-off: the lobby's estimate reads "about 12 min" (the longer reveal) and the room reveal has
+ *    slid to "Who's ahead" (its toggle pressed); every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
