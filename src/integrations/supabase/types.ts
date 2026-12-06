@@ -770,10 +770,13 @@ export type Database = {
       }
       challenges: {
         Row: {
+          challenger_score: number | null
           code: string
           created_at: string
           created_by: string
           expires_at: string
+          result_kind: string | null
+          result_ref: string | null
           room_id: string
           round_count: number
           selected_categories: string[]
@@ -782,10 +785,13 @@ export type Database = {
           source_game_index: number | null
         }
         Insert: {
+          challenger_score?: number | null
           code: string
           created_at?: string
           created_by: string
           expires_at: string
+          result_kind?: string | null
+          result_ref?: string | null
           room_id: string
           round_count: number
           selected_categories?: string[]
@@ -794,10 +800,13 @@ export type Database = {
           source_game_index?: number | null
         }
         Update: {
+          challenger_score?: number | null
           code?: string
           created_at?: string
           created_by?: string
           expires_at?: string
+          result_kind?: string | null
+          result_ref?: string | null
           room_id?: string
           round_count?: number
           selected_categories?: string[]

@@ -1,3 +1,4 @@
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -179,6 +180,8 @@ interface Graded {
   extra?: Record<string, unknown> | null;
   /** What a run on this week's hill deal did (Stage 7 PR 6); null for any other deal. */
   hill?: HillRunOutcome | null;
+  /** The counted play's id (its deal kept for a one-game challenge, stage 8 PR 8); null when it wasn't counted. */
+  playId?: number | null;
 }
 
 function useTicker(active: boolean): number {
@@ -967,6 +970,17 @@ function PracticeScreen() {
           now={now}
           onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
           onBack={() => setStage("list")}
+          // A counted play can be sent as a one-game challenge (stage 8 PR 8): its deal is kept on the server.
+          challenge={
+            typeof graded.playId === "number" ? (
+              <ChallengeAFriendButton
+                source={{ kind: "practice", ref: String(graded.playId) }}
+                type={graded.puzzle.type}
+                score={graded.score}
+                short
+              />
+            ) : undefined
+          }
           onPlayLevel={(next) => {
             // The step-up card's "Play Hard": this game's level from now on (its page shows it too), then the round.
             setGameLevel(type, next);

@@ -370,6 +370,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     challenges,
     // What the run did on its hill (null for any other deal).
     hill,
+    // The counted play (its deal kept for 15 days): the reveal's "Challenge a friend" names it (stage 8 PR 8).
+    playId: countedPlay && !example ? countedPlay.playId : null,
   };
 }
 
