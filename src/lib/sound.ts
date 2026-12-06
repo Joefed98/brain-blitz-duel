@@ -15,8 +15,7 @@
  * failure is swallowed: sound is a nicety, never a failure.
  */
 
-import { isRoomLevelSound } from "@/lib/tv/tvShow";
-import { onRoomSoundsOnTv, roomSoundsOnTv } from "@/lib/tv/tvSoundGate";
+import { isRoomLevelSound, onRoomSoundsOnTv, roomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import { SOUND_MANIFEST, type SoundId } from "./fx/manifest";
 import { NEW_GAME_SOUND_REPLACES } from "./fx/newGameSounds";
 import { WIRED_SOUND_REPLACES } from "./fx/wiredSoundReplaces";

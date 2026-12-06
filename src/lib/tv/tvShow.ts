@@ -38,13 +38,8 @@ export function tvSeenDue(
   return !Number.isFinite(seen) || nowMs - seen >= TV_SEEN_EVERY_MS;
 }
 
-/** The sounds a phone leaves to an attached TV: the room's, never a game's own (its slots, arcade and puzzle feedback, its clock). */
-const ROOM_SOUND_PREFIXES = ["room.", "crowd.", "shared.tier.", "shared.celebrate", "shared.roundResults"] as const;
-const ROOM_SOUNDS = new Set(["winner_drumroll", "winner_crash", "podium_fanfare", "round_won", "player_joined"]);
-export function isRoomLevelSound(id: string, channel: string | undefined): boolean {
-  if (channel === "music" || channel === "voice") return true;
-  return ROOM_SOUNDS.has(id) || ROOM_SOUND_PREFIXES.some((p) => id.startsWith(p));
-}
+// The room-level sound rule lives in tvSoundGate.ts (no imports), so the sound module never pulls in the TV's room code.
+export { isRoomLevelSound } from "./tvSoundGate";
 
 export type TvMoment =
   | "lobby"

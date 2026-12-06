@@ -1655,7 +1655,7 @@ export const answerSeriesFn = createServerFn({ method: "POST" })
     const b = record(input);
     return compact({
       roomId: text(b["roomId"], ID_MAX, "roomId"),
-      accept: b["accept"] === true,
+      accept: bool(b["accept"], "accept"),
       start: optional(b["start"], (x) => oneOf(x, ["counts", "level"] as const, "start")),
     });
   })

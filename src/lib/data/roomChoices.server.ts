@@ -1,6 +1,6 @@
 /**
  * A format room's choices (stage 9 PR 2: the veto; `room_choices`, `duel_secrets.format_private` and the veto RPCs,
- * supabase/migrations/20261204120000_room_veto.sql). Server only, through the service-role client: no phone reads or
+ * supabase/migrations/20261204120100_room_veto.sql). Server only, through the service-role client: no phone reads or
  * writes room_choices, and its rows are deleted when the veto closes, so who vetoed what is never kept.
  */
 import type { Db, DbError, Json } from "./db.server";
