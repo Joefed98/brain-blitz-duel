@@ -239,11 +239,12 @@ def sphere(colour, kind):
         p.inputs["IOR"].default_value = 1.5
         p.inputs["Subsurface Weight"].default_value = 0.6
         p.inputs["Subsurface Radius"].default_value = (0.5, 0.5, 0.5)
-        # The polish plan's C2.3 (Joe, 20 Nov 2026): satin candy, not polished glass, so no white glare spots: a thin,
-        # rough coat and a rougher body (the colour reads, not the reflection).
+        # The polish plan's C2.3 (Joe, 20 Nov 2026) made it satin candy (rough body, thin rough coat) so no white glare
+        # spots; stage 12 N3 (Joe, 5 Dec 2026: "brighter, with its window light back") gives the coat its gloss back so
+        # the window reads as a clear crescent, the body staying satin so the colour still reads.
         p.inputs["Roughness"].default_value = 0.38
-        p.inputs["Coat Weight"].default_value = 0.2
-        p.inputs["Coat Roughness"].default_value = 0.5
+        p.inputs["Coat Weight"].default_value = 0.6
+        p.inputs["Coat Roughness"].default_value = 0.1
     ob.data.materials.append(m)
     return ob
 
@@ -264,14 +265,19 @@ def sphere_render(name, colour, kind, gloss_only=False):
         lib.world((0, 0, 0), 0.0)
     # One soft key upper left (the crisp curve of light on the glass), a cool rim lower right, a dim top fill.
     if kind == "bubble":
-        # C2.3: one broad soft key from the upper left and a soft top fill; no window or rim softboxes.
-        lib.area_light((-1.6, 1.8, 3.0), (0, 0, 0), 260, 6.0, (1.0, 0.97, 0.92))
-        lib.area_light((0, 0, 4.0), (0, 0, 0), 60, 8.0, (1, 1, 1))
+        # C2.3: one broad soft key from the upper left and a soft top fill. Stage 12 N3 (5 Dec 2026): brighter (key 320,
+        # fill 80), with the window of light back high on the upper left and the soft rim low on the far side, each at
+        # about two thirds of the 15 Nov strength (5.0 and 1.2), so the crescent reads without the bubble going white.
+        lib.area_light((-1.6, 1.8, 3.0), (0, 0, 0), 320, 6.0, (1.0, 0.97, 0.92))
+        lib.area_light((0, 0, 4.0), (0, 0, 0), 80, 8.0, (1, 1, 1))
+        softbox((-1.3, 1.3, 1.9), (0, 0, 0), 3.4, 3.4, (1, 1, 1), size_y=1.4)
+        softbox((1.8, -1.8, 0.4), (0, 0, 0), 4.0, 0.8, (0.85, 0.95, 1.0), size_y=0.8)
     else:
         lib.area_light((-1.6, 1.8, 3.0), (0, 0, 0), 260, 0.6, (1.0, 0.97, 0.92))
         lib.area_light((2.2, -1.4, 1.2), (0, 0, 0), 120, 0.8, (0.6, 0.8, 1.0))
         lib.area_light((0, 0, 4.0), (0, 0, 0), 40, 3.0, (1, 1, 1))
-    # (C2.3, 20 Nov 2026: the bubbles' big window of light and rim softbox are gone, with the gloss overlay.)
+    # (C2.3, 20 Nov 2026, took the bubbles' window and rim softboxes away with the gloss overlay; N3 brought the two
+    # softboxes back, above, at a lower strength. The gloss overlay stays gone.)
     round_lights()
     top_camera(2.0)
     png = os.path.join(lib.TMP, f"{name}.png")

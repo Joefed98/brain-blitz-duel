@@ -335,6 +335,42 @@ ok(renderToStaticMarkup(<Badge kind="founder" player={42} />).includes("#0042"),
 // Changed with Joe's approval, 29 Nov 2026 (S5 PR C): the plate is in the approved drawing's markup or in its Blender render.
 ok(renderToStaticMarkup(<Trophy kind="championship" />).includes("CHAMPION") || renderToStaticMarkup(<Trophy kind="championship" />).includes(trophyRender("championship") ?? "\0"), "the championship trophy's plate");
 
+// Stage 12 N3 (5 Dec 2026): Roofbound's run from the A1 rig. The sheet the app asks for is the file in public (its hash),
+// every one of its eight frames' figure lies inside CAPTAIN_RUN_BOX, and the placement draws each frame inside the live
+// revisions' runner box (12 px either side across, its 28 px height), so the art never leaves the collision box.
+{
+  const { createHash } = await import("node:crypto");
+  const R = await import("../src/lib/arcade/captainRunSheet");
+  const F = await import("../src/lib/arcade/flip");
+  const bytes = readFileSync("public/identity/captain-rig/run.webp");
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+  const src = readFileSync("src/lib/arcade/captainRunSheet.ts", "utf8");
+  ok(src.includes(`RUN_SHEET_HASH = "${hash}"`), `captainRunSheet.ts asks for run.webp?v=… not the file's hash ${hash}`);
+  const img = await loadImage(bytes);
+  ok(img.width === R.CAPTAIN_RUN_FRAMES * R.CAPTAIN_RUN_FRAME_W && img.height === R.CAPTAIN_RUN_FRAME_H, `the run sheet is ${img.width}×${img.height}`);
+  const c = createCanvas(img.width, img.height);
+  const x = c.getContext("2d");
+  x.drawImage(img, 0, 0);
+  const px = x.getImageData(0, 0, img.width, img.height).data;
+  const b = R.CAPTAIN_RUN_BOX;
+  for (let f = 0; f < R.CAPTAIN_RUN_FRAMES; f++) {
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < img.height; yy++)
+      for (let xx = 0; xx < R.CAPTAIN_RUN_FRAME_W; xx++)
+        if ((px[(yy * img.width + f * R.CAPTAIN_RUN_FRAME_W + xx) * 4 + 3] ?? 0) > 0) {
+          x0 = Math.min(x0, xx); x1 = Math.max(x1, xx + 1); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy + 1);
+        }
+    ok(x1 > 0, `run frame ${f} is empty`);
+    ok(x0 >= b.x0 && x1 <= b.x1 && y0 >= b.y0 && y1 <= b.y1, `run frame ${f}'s figure (${x0}–${x1}, ${y0}–${y1}) leaves CAPTAIN_RUN_BOX`);
+    const p = R.captainRunPlacement(f, F.FLIP_RUNNER_HALF_PX, F.FLIP_RUNNER_H_PX);
+    const e = 1e-9;
+    ok(p.dx >= -F.FLIP_RUNNER_HALF_PX - e && p.dx + p.dw <= F.FLIP_RUNNER_HALF_PX + e, `run frame ${f} is drawn ${p.dx}…${p.dx + p.dw} across, outside ±${F.FLIP_RUNNER_HALF_PX}`);
+    ok(p.dy >= -F.FLIP_RUNNER_H_PX / 2 - e && p.dy + p.dh <= F.FLIP_RUNNER_H_PX / 2 + e, `run frame ${f} is drawn ${p.dy}…${p.dy + p.dh} up and down, outside the ${F.FLIP_RUNNER_H_PX} px box`);
+    ok(Math.abs(p.dy + p.dh - F.FLIP_RUNNER_H_PX / 2) < 1e-6, `run frame ${f}'s feet are not on the box's floor`);
+    ok(p.sx === f * R.CAPTAIN_RUN_FRAME_W + b.x0 && p.sw === b.x1 - b.x0, `run frame ${f}'s source rectangle`);
+  }
+}
+
 // An unchanged ArtSvg re-rendered (a room or game clock tick) changes nothing in the DOM.
 {
   const { createElement, Fragment } = await import("react");
