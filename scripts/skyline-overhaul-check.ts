@@ -701,6 +701,7 @@ section("11. Stage 3: the shared reveal: the score, then the big numbers and the
           names.push("picture");
           continue;
         } else if (child.hasAttribute("data-reveal-breakdown")) names.push(child.hasAttribute("hidden") ? "breakdown(folded)" : "breakdown");
+        else if (child.hasAttribute("data-reveal-summary") && child.getAttribute("aria-haspopup") === "dialog") names.push("see breakdown");
         else if (child.hasAttribute("data-reveal-summary")) names.push("summary");
         else if (child.hasAttribute("data-reveal-tiles")) names.push("tiles");
         else if (child.hasAttribute("data-chart-panel")) names.push("chart");
@@ -730,12 +731,17 @@ section("11. Stage 3: the shared reveal: the score, then the big numbers and the
     const seen = order(host);
     // Changed with Joe's approval, 21 Nov 2026 (the reveal template, P2): in a room the chart is the stage's Room view, straight after the run's
     // picture ("Your run"), and the summary and folded breakdown sit under the stage, shown on both views.
-    const want = practice ? ["score", "picture", "breakdown"] : ["score", "picture", "chart", "summary", "breakdown(folded)"];
+    // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): under the stage, "See breakdown" (the folded line), which
+    // opens the breakdown sheet, in practice and rooms alike.
+    const want = practice ? ["score", "picture", "see breakdown"] : ["score", "picture", "chart", "see breakdown"];
     ok(seen.join() === want.join(), `${where}: the reveal reads ${want.join(" → ")} (${seen.join(" → ")})`);
     const pic = host.querySelector("[data-reveal-run-picture] [data-skyline-run-picture]");
     ok(Boolean(pic) && pic!.querySelectorAll("[data-skyline-stat]").length === 3 && pic!.querySelectorAll("canvas").length === 1, `${where}: the three big numbers and the picture straight under the score`);
     ok(!host.querySelector("[data-reveal-tiles]"), `${where}: no stat tiles (the picture's numbers say them)`);
-    const rows = Array.from(host.querySelectorAll("[data-reveal-breakdown] li[data-line]")).map((li) => li.getAttribute("data-line"));
+    // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the rows are the sheet's, opened from its tap.
+    await act(async () => (host.querySelector("[data-reveal-summary]") as HTMLElement | null)?.click());
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    const rows = Array.from(document.querySelectorAll("[data-breakdown-sheet] [data-reveal-breakdown] li[data-line]")).map((li) => li.getAttribute("data-line"));
     ok(parts.length >= 4 && parts.every((l) => rows.includes(l)), `${where}: every stored part line is a row of the shared breakdown (${rows.length} rows for ${parts.length} parts)`);
     const above = host.querySelector("[data-reveal-column]")!.innerHTML.split("data-reveal-run-picture")[0]!;
     const loose = parts.filter((l) => above.includes(l.split(":")[0]! + ":") || above.includes(l));
@@ -755,7 +761,7 @@ section("11. Stage 3: the shared reveal: the score, then the big numbers and the
   if (flipReveal) {
     const { host, root } = await mount({ type: "flip", seed: flipSeed, flipRev: 13 }, flipRaw, flipRun.score, flipReveal, true);
     const seen = order(host);
-    ok(seen.join() === "score,picture,breakdown" && Boolean(host.querySelector("[data-reveal-run-picture] [data-run-picture='flip']")), `Roofbound's reveal reads the same: ${seen.join(" → ")}`);
+    ok(seen.join() === "score,picture,see breakdown" && Boolean(host.querySelector("[data-reveal-run-picture] [data-run-picture='flip']")), `Roofbound's reveal reads the same: ${seen.join(" → ")}`);
     await act(async () => root.unmount());
     host.remove();
   }

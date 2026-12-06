@@ -825,3 +825,63 @@
 .chart-name[style*="white-space: normal"] {
   line-height: 10px;
 }
+
+/* ---- The breakdown sheet (answer reveal PR 4, 5 Dec 2026; the canvas's FitSheet board) ------------------------------- */
+
+/* The band's score line as the sheet's tap: the line as drawn, a quiet chevron after it, a 44 px target from padding
+   its own negative margin takes back (so the band, and the board under it, keeps exactly its size). */
+.reveal-parts-tap {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  margin-block: -13px;
+  padding-block: 13px;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.reveal-parts-tap > .reveal-score-line {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.reveal-parts-chevron {
+  display: inline-flex;
+  height: 1em;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--jz-cyan);
+}
+.breakdown-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  padding: 0 var(--jz-space-16) var(--jz-space-16);
+  overflow-y: auto;
+}
+.breakdown-sheet-head > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--jz-space-8);
+}
+.breakdown-sheet-score {
+  color: var(--jz-gold-ink);
+  font-variant-numeric: tabular-nums;
+}
+.breakdown-sheet-section {
+  margin: 0 0 var(--jz-space-4);
+  font-family: var(--jz-font);
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jz-text-2);
+}
+.breakdown-sheet .reveal-breakdown-detail {
+  color: var(--jz-text-2);
+}
