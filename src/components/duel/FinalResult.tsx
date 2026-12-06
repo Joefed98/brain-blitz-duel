@@ -7,7 +7,6 @@ import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
 import type { Outcome } from "@/lib/duel/scoring";
 import { PLAYER_COLOURS, type PlayerLook, type PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
-import { haptic } from "@/lib/haptics";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { isPhotoFinish } from "@/lib/fx/roomVoices";
 import { duelMoment, sayCommentary } from "@/lib/sound/commentary";
@@ -126,8 +125,7 @@ export function FinalResult({
     else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueVoice("voice.cleanSweep");
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when neither speaks; silent until recorded.
     else if (outcome !== "draw") sayCommentary(duelMoment(breakdown, myTotal, opponentTotal), `duel|${myTotal}:${opponentTotal}`, 1400);
-    // Haptics (lib/haptics.ts): the winner's phone celebrates (the two-player final is this room's podium).
-    if (outcome === "win") haptic("celebrate");
+    // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const side = (name: string, look: PlayerLook | undefined, colour: string, total: number, from: number | undefined, you: boolean) => (

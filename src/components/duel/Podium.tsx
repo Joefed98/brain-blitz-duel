@@ -11,7 +11,6 @@ import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "@/lib/duel/ty
 import { tieMarks } from "@/lib/duel/tieDisplay";
 import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
 import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
-import { haptic } from "@/lib/haptics";
 import { playVoice, queueVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
 import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
@@ -223,8 +222,7 @@ export function Podium({
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueVoice("voice.cleanSweep");
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400);
-    // Haptics (lib/haptics.ts): the winner's phone celebrates.
-    if (won) haptic("celebrate");
+    // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const marks = tieMarks(rows.map(placedOf));

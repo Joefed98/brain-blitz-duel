@@ -5,7 +5,7 @@
  *     (11.0); every step in order; the winner's name before 2nd's; rooms of two with no rows, podium step or 3rd, rooms
  *     of three with no rows; the versus screen's fade ending exactly at DUEL_START_MS (unchanged, 6.0 s); arrivals that
  *     settle 2 px; the close finish on the voice line's rule (1–5 apart, never level);
- *  2. nothing reads winnerRevealMs yet (PR 3 wires it): the server and the room still end the reveal on WINNER_REVEAL_MS;
+ *  2. the server and the room wait the scene's length (winnerRevealMsFor, PR 3); WINNER_REVEAL_MS stays the shortest;
  *  3. the kit draws: GoldRule a decorative hairline; CardArc stage 1's Arc, unchanged, struck once; CardSlot carrying
  *     its child, its arrival on the slot (never the card's insides), a blank slot with no name, avatar or colour and a
  *     label for screen readers (stage 6's MiniPlayerCard and its blank state), a card landing on a blank of exactly
@@ -40,6 +40,8 @@ import {
 import { CardArc, CardSlot, GoldRule } from "../src/components/moments/show";
 import { PREPARE_SPEC } from "../src/lib/fx/roomMoments";
 import { versusLayout } from "../src/components/moments/show/ShowPrepare";
+import { FINAL_SCORES_IN_MS, betweenScreenDue, betweenScreenTimerMs } from "../src/lib/duel/roomFlow";
+import { sceneHapticPlan, winnerScene } from "../src/lib/duel/winnerScene";
 import { miniWidthFor } from "../src/design/identity/card";
 import { DUEL_START_MS, DUEL_START_VOICE_MS } from "../src/lib/duel/startPresentation";
 import { COMBO_WORDS, RATING_TIER_WORDS, RESULT_TIER_WORDS } from "../src/lib/words/tiers";
@@ -82,7 +84,8 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
 /* 2. Not wired yet. */
 {
   const files = ["src/lib/duel/duel.functions.ts", "src/routes/duel.$code.tsx", "src/lib/fx/roomMoments.ts", "src/components/duel/WinnerReveal.tsx"];
-  check(files.every((f) => !read(f).includes("winnerRevealMs")), "nothing reads winnerRevealMs yet (PR 3 switches the server and the room to it)");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3 wires it: the server and the room wait the scene's length).
+  check(["src/lib/duel/duel.functions.ts", "src/routes/duel.$code.tsx"].every((f) => read(f).includes("winnerRevealMsFor(")), "the server and the room wait the scene's length (winnerRevealMsFor, PR 3)");
   check(/WINNER_REVEAL_MS = 6_300;/.test(read("src/lib/duel/startPresentation.ts")), "the server's winner reveal is still 6.3 s in PR 1");
 }
 
@@ -191,6 +194,38 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
   check(/\.jz-gold-rule\.jz-show-rule-gap \{[^}]*mask-image: linear-gradient\(to right, [^;]*transparent calc\(50% - 52px\), transparent calc\(50% \+ 52px\)/.test(read("src/design/show.css")), "the rule's gap: 52 px either side of the centre, clear of the letters");
   const d = versusLayout(1440, 860, true, true);
   check(d.cardH === 150 && d.b.x - (d.a.x + miniWidthFor(150)) === 120, "computer: full-height cards facing across the middle");
+}
+
+/* 8. PR 3: the winner reveal and podium as one scene; the reveal's timing on the server and the phones. */
+{
+  check(FINAL_SCORES_IN_MS === 3_500 && betweenScreenTimerMs("result", true) === 3_500 && betweenScreenTimerMs("result") === 8_000, "the last round's results: a fixed 3.5 s (other rounds' results unchanged)");
+  const continued = [{ status: "active", last_seen_at: new Date().toISOString(), continue_round: 6, continue_phase: "result", player_slot: 1 }] as never;
+  check(!betweenScreenDue("result", 3_499, continued, 6, Date.now(), true, true) && betweenScreenDue("result", 3_500, [] as never, 6, Date.now(), false, true), "the last round's results: Continue and the host's Next don't end them early; 3.5 s does");
+  const player = (slot: number) => ({ id: `p${slot}`, player_slot: slot, display_name: `P${slot}`, user_id: `u${slot}`, status: "active", last_seen_at: new Date().toISOString() });
+  const result = (slot: number, score: number) => ({ player_slot: slot, round_number: 1, score, is_correct: true, time_ms: 1000 });
+  const lengths = [2, 3, 6, 16].map((n) => winnerScene(Array.from({ length: n }, (_, i) => player(i + 1)) as never, Array.from({ length: n }, (_, i) => result(i + 1, 1000 - i * 50)) as never, 1).ms);
+  check(JSON.stringify(lengths) === "[6300,8200,9550,10000]", `the reveal's length from stored results: 2, 3, 6, 16 players (${lengths})`);
+  const close = winnerScene([player(1), player(2), player(3)] as never, [result(1, 500), result(2, 497), result(3, 300)] as never, 1);
+  check(close.close && close.ms === 9_200, "a close finish (top two 1–5 apart) adds a second");
+  const room = read("src/routes/duel.$code.tsx");
+  const server = read("src/lib/duel/duel.functions.ts");
+  check(/winnerRevealMsFor\(players, stored \?\? \[\], round, roomScoringMode\(room\)\)/.test(server) && /due = elapsed >= winnerMs/.test(room) && /winnerRevealMsFor\(roomPlayers, results/.test(room), "the server and the room wait the same scene length");
+  check(/round >= \(duel\.round_count \?\? TOTAL_ROUNDS\)\s*\? elapsed >= FINAL_SCORES_IN_MS/.test(room) && /betweenScreenDue\(room\.phase, elapsed, players, round, Date\.now\(\), hostNext, finalRound\)/.test(server), "the phone and the server: the last round's results on their fixed time");
+  const six = winnerScene(Array.from({ length: 6 }, (_, i) => player(i + 1)) as never, Array.from({ length: 6 }, (_, i) => result(i + 1, 1000 - i * 50)) as never, 1).plan;
+  const two = winnerScene([player(1), player(2)] as never, [result(1, 900), result(2, 700)] as never, 1).plan;
+  const pats = (p: typeof six, w: boolean) => JSON.stringify(sceneHapticPlan(p, w).map((h) => h.pattern));
+  check(pats(six, true) === '["tick","celebrate","tick"]' && pats(six, false) === '["tick","tick","tick"]', "haptics: a tick per landing; celebrate alone on the winner's phone as their name drops");
+  check(pats(two, true) === '["celebrate","tick"]' && pats(two, false) === '["tick","tick"]', "haptics, two players: no 3rd");
+  check(sceneHapticPlan(six, false).every((h) => h.at > six.podiums), "haptics: nothing for the bottom rows");
+  const reveal = read("src/components/duel/WinnerReveal.tsx");
+  check(/if \(wait < 0\) continue;/.test(reveal) && /if \(sceneSkipped\(startedAt\)\) return;/.test(reveal), "haptics: none for a landing already past (a reopened room) or after a skip");
+  check(!/haptic\(/.test(read("src/components/duel/Podium.tsx")) && !/haptic\(/.test(read("src/components/duel/FinalResult.tsx")), "the podium and the two-player final no longer celebrate (the reveal does)");
+  check(/<RoomMomentFx spec=\{WINNER_SPEC\}/.test(reveal) && /useShowPrepareOn\(\) && !!scene/.test(reveal), "the switch-off reveal is today's screen");
+  const sceneSrc = read("src/components/moments/show/WinnerScene.tsx");
+  check(/blank=\{!isNamed\}/.test(sceneSrc) && /named = \{ 2: plan\.third, 1: plan\.secondName, 0: plan\.winnerName \}/.test(sceneSrc), "names last: silver and gold blank until their names drop, 3rd named as it lands");
+  check(/onClick=\{onSkip\}/.test(sceneSrc) && /return skip \? Number\.POSITIVE_INFINITY : t;/.test(sceneSrc), "a tap skips to the settled frame");
+  const rated = read("src/routes/rated.tsx");
+  check(!/setPhase\(\{ kind: "vs"/.test(rated) && /return enterRoom\(found\);/.test(rated) && /return enterRoom\(r\.match\);/.test(rated), "a 1v1 rated match goes straight to the room (its one versus is Prepare to Duel)");
 }
 
 if (failures.length) {
