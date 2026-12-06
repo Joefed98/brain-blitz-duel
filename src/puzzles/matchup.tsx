@@ -1,6 +1,6 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { FrameStill } from "@/components/puzzles/FrameStill";
-import { matchupCascadeFeel } from "@/lib/fx/gameSounds";
+import { matchupCascadeFeel, playGameFinish } from "@/lib/fx/gameSounds";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -51,8 +51,9 @@ import { directionOf, useGameKeys } from "@/lib/desktop";
 import { decodeMatchupRun, encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
 import {
   drawMatchupArt, drawMatchupArtAnimated, drawMatchupArtSelection, drawMatchupSwap,
-  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, matchupShownPoint, SIX_ZOOM,
+  matchupStepOffsets, matchupStepSound, MATCHUP_SWAP_MS, type MatchupSwapTween, matchupCellAtShown, matchupShownPoint, SIX_ZOOM, matchupShowsFinish, MATCHUP_GOAL_TICK_FROM_MS, MATCHUP_GOAL_TICK_STEP_MS,
 } from "@/lib/arcade/matchup.renderer";
+import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { playSlotOr, playSound } from "@/lib/sound";
 import type { SoundId } from "@/lib/fx/manifest";
 
@@ -70,8 +71,9 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 
 /** The run's end: the first goal ticks off this long after the buzzer, the rest this far apart. */
-const GOAL_TICK_FROM_MS = 400;
-const GOAL_TICK_STEP_MS = 180;
+// The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
+const GOAL_TICK_FROM_MS = MATCHUP_GOAL_TICK_FROM_MS;
+const GOAL_TICK_STEP_MS = MATCHUP_GOAL_TICK_STEP_MS;
 
 /** The treasure cells within three rows of home (the renderer's "↓ n" chip, drawTreasureTrail). */
 function treasuresNearHome(cells: readonly number[]): number[] {
@@ -185,6 +187,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let nearSeen = treasuresNearHome(state.current.cells);
     let overSeen = matchupGame.isOver(state.current);
     const timers: number[] = [];
+    let plaqueHold = 0;
 
     const finish = () => {
       if (submitted.current) return;
@@ -282,7 +285,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const over = matchupGame.isOver(state.current);
       if (over && !overSeen && state.current.goals) {
         const met = matchupGoalsMet(state.current);
-        for (let k = 0; k < met; k++) timers.push(window.setTimeout(() => liveCue("matchup.goalTick"), GOAL_TICK_FROM_MS + k * GOAL_TICK_STEP_MS));
+        // Stage 12 F5: the ticks follow the plaque's count, which waits for the game's own last banner (Joe's rule).
+        const wait = matchupShowsFinish(state.current) ? Math.max(0, finishPlaqueHoldMs("matchup") - FINISH_PLAQUE_MS) : 0;
+        for (let k = 0; k < met; k++) timers.push(window.setTimeout(() => liveCue("matchup.goalTick"), wait + GOAL_TICK_FROM_MS + k * GOAL_TICK_STEP_MS));
+        if (matchupShowsFinish(state.current)) timers.push(window.setTimeout(() => playGameFinish("matchup"), wait));
       }
       overSeen = over;
       reportArcadeTick(state.current.tick, matchupGame.isOver(state.current));
@@ -349,8 +355,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
 
       if (matchupGame.isOver(state.current) && !submitted.current) {
-        if (endedAt.current === null) endedAt.current = time;
-        else if (time - endedAt.current >= ARCADE_CRASH_FREEZE_MS) finish();
+        // Stage 12 F5 (5 Dec 2026): a six-goal run holds for the finish plaque, after the game's own last banner (Joe's
+        // rule), measured once at the end (display only).
+        if (endedAt.current === null) {
+          endedAt.current = time;
+          plaqueHold = matchupShowsFinish(state.current) ? finishPlaqueHoldMs("matchup") : 0;
+        } else if (time - endedAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, plaqueHold)) finish();
       }
     };
 

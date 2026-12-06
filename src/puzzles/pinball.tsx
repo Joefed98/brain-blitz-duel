@@ -1,6 +1,6 @@
-import { pinball4Ambient, pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
+import { pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -8,7 +8,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
-import { pinball4GlowFill, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
+import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
 import { pinballGameForAny, pinCheckpointAny, PIN_REV_LADDER, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -124,6 +124,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -169,9 +171,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
+          endHold = retroFinishHoldMs("pinball");
           if (!submitted.current) draftRef.current?.(encode());
         }
-        if (time - endedAt >= RETRO_PAYOFF_MS) finish();
+        if (time - endedAt >= endHold) finish();
       }
       frameTiming.end();
     };
@@ -236,7 +239,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4GlowFill : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? pinball4Ambient : pinballAmbient} playCentre>
+    <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
       <div ref={wrap} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}

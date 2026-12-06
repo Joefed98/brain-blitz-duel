@@ -28,6 +28,8 @@ import {
 import { EQUATION_STAGE_COUNT, EQUATION_TIME_MS, type EquationPuzzleData, type EquationStage, type Operator } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 
 export { evaluateLeftToRight };
 
@@ -483,6 +485,19 @@ function Stage(props: PuzzleStageProps) {
   );
 }
 
+/**
+ * Stage 12's shared finish: equations right ("2 of 4 equations"), as both reveals mark them (true, and within the try
+ * limit where there is one). Public half only (each equation's numbers and target).
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "equation") return null;
+  const tryLimit = equationTryLimit(puzzle);
+  const { body, counts: tries } = tryLimit !== null ? splitCountSuffix(answer) : { body: answer ?? "", counts: [] as number[] };
+  const parts = splitStages(body, puzzle.stages.length);
+  const right = puzzle.stages.filter((_, i) => equationVerdict(puzzle, i, parts[i] ?? "") && (tryLimit === null || (tries[i] ?? 0) <= tryLimit)).length;
+  return count(right, puzzle.stages.length, "equations");
+}
+
 function Reveal(props: PuzzleRevealProps) {
   return usesOperatorGaps(props.puzzle) ? <GapsReveal {...props} /> : <SignsReveal {...props} />;
 }
@@ -501,4 +516,5 @@ export const equationPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

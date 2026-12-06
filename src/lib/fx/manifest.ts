@@ -1414,7 +1414,8 @@ const ENTRIES = {
   "flip.speedUp": { channel: "effects", frequency: 0, ms: 390, url: "/sounds/flip.tunnelRush.mp3", volume: 0.6 },
   "chain.faster": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/speed.up.mp3" },
   "pinball.lastBall": { channel: "effects", frequency: 0, ms: 840, url: "/sounds/pinball.lastBall.mp3" },
-  "pinball.gameOver": { channel: "effects", frequency: 0, ms: 1632, url: "/sounds/pinball.gameOver.mp3" },
+  // Stage 12 F4 (4 Dec 2026): no "game over" phrase; the file is kept (keptUnusedSounds.ts).
+  "pinball.gameOver": { channel: "effects", frequency: 0, ms: 1632, url: null },
   "wavefront.danger": { channel: "effects", frequency: 0, ms: 2151, url: "/sounds/wavefront.danger.mp3", loop: true },
   "swing.dragonNear": { channel: "effects", frequency: 0, ms: 1104, url: "/sounds/swing.dragonNear.mp3" },
   "slice.fuse": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/slice.fuse.mp3" },

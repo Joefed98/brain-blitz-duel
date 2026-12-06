@@ -73,9 +73,10 @@ export const YOU_RATED = PROFILE_RATED;
 /**
  * The card each account has equipped (Joe, 5 Dec 2026: the card at the top shows what players will actually see), served
  * as A1's loadout through the harness's Customise stand-in: the long-standing account in Galaxy with the gold frame, the
- * newer account in a free card art and the plain frame. No name colour: the metal ones are gradient text, which
- * theme-check reads as transparent.
+ * newer account in a free card art and the plain frame. The long-standing account's name in Gold Leaf, painted through
+ * its background (theme-check judges it by its drawn pixels). Not Amethyst until it is redrawn brighter (it measures
+ * about 4:1). Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background).
  */
 const look = (slots: Record<string, string>) => ({ account: ACCOUNT_FIXTURE, catalogue: [], owned: Object.values(slots), slots });
-export const YOU_LOOK = look({ "card-art": "card-art.galaxy", frame: "frame.gold" });
+export const YOU_LOOK = look({ "card-art": "card-art.galaxy", frame: "frame.gold", "name-colour": "name-colour.gold-leaf" });
 export const YOU_LOOK_NEW = look({ "card-art": "card-art.circuit", frame: "frame.plain" });
