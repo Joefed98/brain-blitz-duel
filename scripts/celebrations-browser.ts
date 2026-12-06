@@ -87,6 +87,9 @@
  *    re-recorded with --record-off on the merged branch: "lobby3", "podium", "standings" and "final2" are this branch's own
  *    recording, byte for byte; "home" is main's, byte for byte; "reveal150" is this branch's "who's in" discs with main's
  *    #609 lines (the title, verdict and meta FitText, `jz-fit`, in place of the branch's FitName and `truncate`).
+ *    Changed with Joe's approval, 6 Dec 2026 (stage 6 PR 7, the lobby's "(you)"): only "lobby3" re-recorded with
+ *    --record-off: my own lobby cell's chip drops its "(you)" note (the cell already says "You, host"); every other entry
+ *    byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
