@@ -2368,7 +2368,15 @@ function paintInningsSummary(ctx: CanvasRenderingContext2D, inn: Hr5Inn, k: numb
   ctx.font = `800 14px ${UI}`;
   ctx.lineWidth = 4;
   const homers = inn.hits.filter((h) => h.out === HR5_HOMER).length;
-  const line = `${inn.hits.filter((h) => h.out >= HR5_SINGLE && h.out <= HR5_HOMER).length} HITS · ${homers} HOME RUN${homers === 1 ? "" : "S"} · BEST ${inn.best} PERFECT`;
+  // Stage 12 F6 (5 Dec 2026, the arcade finishes audit): only what the innings achieved, never a "0" (a poor run's
+  // "0 home runs · best 0 perfect" read as a list of failures).
+  const hits = inn.hits.filter((h) => h.out >= HR5_SINGLE && h.out <= HR5_HOMER).length;
+  const parts = [
+    hits > 0 ? `${hits} HIT${hits === 1 ? "" : "S"}` : "",
+    homers > 0 ? `${homers} HOME RUN${homers === 1 ? "" : "S"}` : "",
+    inn.best > 0 ? `BEST ${inn.best} PERFECT` : "",
+  ].filter((x) => x !== "");
+  const line = parts.length > 0 ? parts.join(" · ") : "ONE FULL INNINGS";
   ctx.strokeText(line, W / 2, 262);
   ctx.fillStyle = "#F3F1EC";
   ctx.fillText(line, W / 2, 262);
