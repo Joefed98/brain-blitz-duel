@@ -685,7 +685,7 @@ async function introColours() {
               shellAccent: shell ? resolve(shell, "var(--category-accent)") : "",
               title: colour(title, "color"),
               titleBox: box(title),
-              dot: colour(intro.querySelector(".game-frame-dot"), "backgroundColor"),
+              dot: intro.querySelector(".game-frame-dot") ? colour(intro.querySelector(".game-frame-dot"), "backgroundColor") : colour(intro.querySelector("[data-intro-motif]"), "color"), // Changed with Joe's approval, 6 Dec 2026 (stage 12 PR 1: the motif in the dot's place)
               labels,
               short: intro.querySelector("[data-intro-short]") !== null, // Changed with Joe's approval, 22 Nov 2026
               labelBoxes: [...intro.querySelectorAll(".round-instructions:not([data-intro-short]) > div > p:first-child")].map(box), // Changed with Joe's approval, 22 Nov 2026
