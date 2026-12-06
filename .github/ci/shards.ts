@@ -594,6 +594,9 @@ export const SHARDS: Record<string, string[]> = {
     // brain-profile-check (stage 10 PR 10.6, 5 Dec 2026, ~10 s): You's brain profile, its rules, radar and bars, and the
     // hourly median snapshot on a local PostgreSQL through the server-function harness (as the plan placed it).
     "brain-profile-check.tsx",
+    // rival-line-check (stage 10 PR 10.7, 5 Dec 2026, ~10 s): Home's rival line, its rules and words, the reserved slot,
+    // and who may be named on a local PostgreSQL through the server-function harness (as the plan placed it).
+    "rival-line-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

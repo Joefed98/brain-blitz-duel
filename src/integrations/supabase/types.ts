@@ -2990,6 +2990,8 @@ export type Database = {
       retired_game_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       game_retirement_sync: { Args: { p_retired: string[]; p_star_total: number }; Returns: boolean }
       brain_profile_refresh: { Args: { p_families?: Json | null }; Returns: Json }
+      rival_blocked: { Args: { p_viewer: string; p_players: string[] }; Returns: string[] }
+      daily_friend_nudge: { Args: { p_viewer: string; p_kind: string; p_day: string }; Returns: { player_id: string; username: string; total: number }[] }
       economy_public_cards: {
         Args: { p_user_ids: string[] }
         Returns: {
