@@ -454,12 +454,13 @@
 }
 .rt-frame-who {
   max-width: 56px;
-  overflow: hidden;
   font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
   color: var(--jz-text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+/* Never "…" (Joe's rule, 4 Dec 2026): a name too long at 10 px (FitText) takes two 11 px lines. */
+.rt-frame-who[data-fit-wrap] {
+  line-height: 11px;
 }
 .rt-frame-value {
   min-width: 34px;
