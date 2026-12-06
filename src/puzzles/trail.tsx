@@ -20,6 +20,8 @@ import { TRAIL_TIME_MS, type TrailPuzzleData } from "@/lib/duel/types";
 import { playCorrect } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGoalProgress } from "@/components/duel/GameFrame";
 import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
@@ -60,20 +62,26 @@ const TR_CSS = `
 .tr-seg { transform-box: fill-box; transform-origin: 0% 50%; }
 .tr-draw { animation: tr-draw 190ms ease-out both; }
 @keyframes tr-draw { from { transform: scaleX(0); } to { transform: none; } }
-.tr-glow { pointer-events: none; animation: tr-glow-out 1150ms linear both; }
+.tr-glow { pointer-events: none; animation: tr-glow-out 950ms linear both; }
+@keyframes tr-head { 0% { opacity: 0; transform: scaleX(0); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 .tr-step { position: relative; }
-.tr-lit .tr-step::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 2px #ffd56e, 0 0 10px 2px rgba(255,196,72,.65); opacity: 0; animation: tr-rim 1000ms ease-out var(--tr-delay, 0ms) both; }
-@keyframes tr-rim { 0% { opacity: 0; } 15% { opacity: 1; } 60% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes tr-glow-out { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+.tr-lit .tr-step::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 3px var(--jz-gold), 0 0 0 5px var(--jz-ink-gold); opacity: 0; animation: tr-rim calc(950ms - var(--tr-delay, 0ms)) ease-out var(--tr-delay, 0ms) both; }
+@keyframes tr-rim { 0% { opacity: 0; } 6% { opacity: 1; box-shadow: 0 0 0 3px var(--jz-white), 0 0 0 5px var(--jz-ink-gold), 0 0 12px 4px var(--jz-white); } 22% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tr-glow-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 .tr-glow .tr-seg { animation: tr-glow-in 150ms ease-out both; }
 @keyframes tr-glow-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+.tr-glow .tr-head { animation: tr-head 200ms ease-out both; }
 .game-column [data-polish="trail"] > .tr-spacer { flex: 1 1 0 !important; min-height: 0; margin: 0 !important; }
 .tr-label { color: #d9d2c4; }
 @media (prefers-reduced-motion: reduce) {
   .tr-pop, .tr-draw, .tr-glow, .tr-glow .tr-seg { animation: none; }
+  .tr-glow .tr-head { display: none; }
   .tr-lit .tr-step::after { animation: none; opacity: .8; }
 }
 `;
+
+/** Stage 12 F3: the white-hot head reaches the end of the path by this long after the solve (ms). */
+export const TRAIL_RUN_MS = 560;
 
 /** A capsule from a to b (cell-centre coordinates), drawn as a rect rotated about a. */
 function Capsule({ a, b, width, className, fill, delay }: { a: { x: number; y: number }; b: { x: number; y: number }; width: number; className: string; fill: string; delay?: number }) {
@@ -143,6 +151,7 @@ export function Grid({
     [size, cell, cellH],
   );
   const layer: CSSProperties = { display: "grid", gridTemplateColumns: `repeat(${size}, ${cell}px)`, gap };
+  const trStep = segments.length > 1 ? Math.min(16, TRAIL_RUN_MS / segments.length) : 0;
   return (
     <div className={`relative logic2-trail${glow ? " tr-lit" : ""}`} data-logic2="trail" style={{ ...TRAIL_ART, width: span, height: spanH }}>
       <PolishStyle id="trail" css={TR_CSS} />
@@ -152,10 +161,15 @@ export function Grid({
         {segments.map((s) => <Capsule key={`t${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.3} className={draw} fill="#ead39c" />)}
       </svg>
       {/* Completion glow runs along the footpath, under the stones, so every number stays readable. */}
+      {/* (trStep: each segment's start, so the whole path is lit by TRAIL_RUN_MS.) */}
       {glow && (
         <svg aria-hidden className="tr-glow pointer-events-none absolute inset-0" width={span} height={spanH}>
-          {segments.map((s) => <Capsule key={`h${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.62} className="tr-seg" fill="rgba(255,196,72,.45)" delay={s.i * 16} />)}
-          {segments.map((s) => <Capsule key={`c${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(4, cell * 0.2)} className="tr-seg" fill="#ffe7a3" delay={s.i * 16} />)}
+          {segments.map((s) => <Capsule key={`h${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.62} className="tr-seg" fill="rgba(255,196,72,.45)" delay={s.i * trStep} />)}
+          {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): a white-hot head runs the path from 1 to the end (all by
+              0.56 s), leaving a brighter gold line on a dark edge behind it; gone by ~0.95 s, before the beat. */}
+          {segments.map((s) => <Capsule key={`e${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(7, cell * 0.34)} className="tr-seg tr-gold-edge" fill="var(--jz-ink-gold)" delay={s.i * trStep} />)}
+          {segments.map((s) => <Capsule key={`c${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(5, cell * 0.24)} className="tr-seg tr-gold" fill="var(--jz-gold)" delay={s.i * trStep} />)}
+          {segments.map((s) => <Capsule key={`w${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(8, cell * 0.4)} className="tr-seg tr-head" fill="var(--jz-white)" delay={s.i * trStep} />)}
         </svg>
       )}
       <div className="relative" style={layer}>
@@ -173,7 +187,7 @@ export function Grid({
               {g != null ? g : step === undefined && ghostOf.has(c) ? (
                 <span className="logic2-trail-ghost" data-missed="" style={{ width: discPx, height: discPx }}>{ghostOf.get(c)}</span>
               ) : step !== undefined ? (
-                <span key={`${c}:${step}`} className={`tr-step ${animate ? "tr-pop" : ""} ${wrong ? "tr-wrong" : ""} ${isEnd ? "tr-end" : ""}`} style={{ width: discPx, height: discPx, ["--tr-delay" as string]: `${(step - 1) * 16}ms` }}>{step}</span>
+                <span key={`${c}:${step}`} className={`tr-step ${animate ? "tr-pop" : ""} ${wrong ? "tr-wrong" : ""} ${isEnd ? "tr-end" : ""}`} style={{ width: discPx, height: discPx, ["--tr-delay" as string]: `${Math.round((step - 1) * Math.min(16, TRAIL_RUN_MS / Math.max(1, segments.length)))}ms` }}>{step}</span>
               ) : ""}
             </div>
           );
@@ -460,6 +474,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "trail") return null;
+  // The reveal's tally of path squares right; the public half (no solution) counts the squares placed.
+  const mine = trDecode(answer, puzzle.givens.length);
+  const toPlace = puzzle.givens.filter((g) => g === null).length;
+  const solution = puzzle.solution ?? [];
+  if (solution.length) return count(trComplete(puzzle.givens, mine) ? toPlace : trCorrectTiles(puzzle.givens, mine, solution), toPlace, "squares right", { one: "square right" });
+  const placed = mine.filter((c, i) => c >= 0 && i < puzzle.givens.length && puzzle.givens[c] == null).length;
+  return count(trComplete(puzzle.givens, mine) ? toPlace : placed, toPlace, "squares placed", { one: "square placed" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const [dev, setDev] = useState(false);
   useEffect(() => setDev(devDiagnosticsOn()), []);
@@ -545,4 +571,5 @@ export const trailPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

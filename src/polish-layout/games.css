@@ -316,12 +316,8 @@
   overflow-wrap: anywhere;
 }
 .gm-hero-goal {
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .gm-hero-play {
   flex: 0 0 auto;
@@ -418,16 +414,21 @@
   text-transform: none;
 }
 .gm-page-sub {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0 var(--jz-space-4);
   color: var(--cat, var(--jz-text-2));
   font: var(--jz-type-caption);
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  white-space: nowrap;
+}
+.gm-page-sub.jz-fit {
+  overflow-wrap: normal;
+}
+/* Too wide at its own size: tighter letters while it shrinks, so it reaches the 10 px floor before it splits. */
+.gm-page-sub[data-fit-tight] {
+  letter-spacing: 0;
+}
+.gm-page-sub > .gm-tag-mark {
+  margin-left: var(--jz-space-4);
 }
 .gm-tag-mark .of-mark {
   color: var(--jz-text-2);
@@ -739,13 +740,10 @@
   min-height: 52px;
 }
 .gm-sub-title {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .gm-icon-btn {
   display: inline-flex;

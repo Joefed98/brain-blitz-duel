@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { Link } from "@tanstack/react-router";
 
 import { useAccount } from "@/lib/account/accountApi";
@@ -23,7 +24,7 @@ export function PassHomeCard({ eligible }: { eligible: boolean }) {
   return (
     <Link to="/shop" search={{ part: "pass" }} className="pass-home press" data-pass-home={v.level}>
       <span className="pass-home-top">
-        <span className="pass-home-title">{v.season.test ? "Test season" : `Season pass · ${v.season.name}`}</span>
+        <FitText className="pass-home-title">{v.season.test ? "Test season" : `Season pass · ${v.season.name}`}</FitText>
         <span className="pass-home-level">Level {v.level}</span>
       </span>
       <span className="pass-bar" aria-hidden="true">

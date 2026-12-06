@@ -35,6 +35,8 @@ import { minesweeperSounds } from "@/lib/fx/cardSounds";
 import { RevealFacts } from "./logicReveal";
 import { ArcadeRunSummary } from "@/components/duel/ArcadeRunSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { canvasRatio } from "@/lib/battery";
 
 /** A press held this long flags the square instead of revealing it (ms). */
@@ -229,6 +231,14 @@ export function minesweeperLine(r: { revealed: number; opening: number; hits: nu
  * (ArcadeRunSummary: mines hit in red, flags on mines ringed gold, wrong flags struck through), and the numbers behind
  * the score: safe squares found beyond the opening, mines hit, flags right.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "minesweeper") return null;
+  // The reveal's "Safe found of N": safe squares beyond the opening.
+  const result = replayMinesweeperRun(puzzle.seed, answer, puzzle.minesRev);
+  return count(result.revealed - result.opening, minesSafeFor(puzzle.minesRev) - result.opening, "safe squares", { one: "safe square" });
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "minesweeper") return null;
   const result = replayMinesweeperRun(puzzle.seed, myAnswer ?? "", puzzle.minesRev);
@@ -264,6 +274,7 @@ export const minesweeperPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 
 export { MINES_CELL };
