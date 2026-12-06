@@ -126,21 +126,30 @@ TMPDIR=/tmp bun scripts/migrate.ts --local || fail "the migrations did not apply
 
 step "Build (vite build, nitro cloudflare-module)"
 ref="${S_SUPABASE_URL#https://}"; ref="${ref%%.*}"
+build_log="$(mktemp)"
 build_once() {
   VITE_SUPABASE_URL="$S_SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$S_SUPABASE_PUBLISHABLE_KEY" \
-    VITE_SUPABASE_PROJECT_ID="$ref" bun run build
+    VITE_SUPABASE_PROJECT_ID="$ref" bun run build 2>&1 | tee "$build_log"
+  return "${PIPESTATUS[0]}"
 }
 # Tailwind's native scanner has aborted (SIGABRT) on a laptop now and then; one thread was enough to get past it
-# (4 Dec 2026). So a build that dies with SIGABRT (exit 134, or 6) is tried once more with RAYON_NUM_THREADS=1;
-# any other failure fails at once.
+# (4 Dec 2026). So a build that dies with SIGABRT (exit 134, or 6) is tried once more with RAYON_NUM_THREADS=1.
+# Bun itself has crashed with a segmentation fault mid-build when the laptop was short of memory, and passed on a
+# second try (6 Dec 2026); so a build that dies with SIGSEGV (exit 139 or 11, or any failure whose output says
+# "Segmentation fault", Bun's crash report) is tried once more as it is.
+# Any other failure fails at once, and each kind of crash gets one retry only.
 build_rc=0
 build_once || build_rc=$?
 if [ "$build_rc" = 134 ] || [ "$build_rc" = 6 ]; then
   echo "The build aborted (SIGABRT, exit $build_rc); trying once more with RAYON_NUM_THREADS=1."
   RAYON_NUM_THREADS=1 build_once || fail "the build (aborted, then failed again with RAYON_NUM_THREADS=1)"
+elif [ "$build_rc" = 139 ] || [ "$build_rc" = 11 ] || grep -q "Segmentation fault" "$build_log"; then
+  echo "The build crashed (SIGSEGV, exit $build_rc); trying once more."
+  build_once || fail "the build (crashed with SIGSEGV, then failed again)"
 elif [ "$build_rc" != 0 ]; then
   fail "the build"
 fi
+rm -f "$build_log"
 [ -f .output/server/index.mjs ] || fail "no .output/server/index.mjs"
 [ -f .wrangler/deploy/config.json ] || fail "no .wrangler/deploy/config.json"
 
