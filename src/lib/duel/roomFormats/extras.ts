@@ -41,6 +41,11 @@ export interface MysteryState {
   wheel?: PuzzleType[];
   /** The round's game, once revealed. */
   game?: PuzzleType;
+  /**
+   * A 1v1 draft's decider (stage 9 PR 5): round 3, its wheel the two games the draft left (set at the draft's close, both
+   * already public), spun only if the match is still open after game 2.
+   */
+  decider?: boolean;
 }
 
 /** 10 s to choose (question 6). */

@@ -151,6 +151,35 @@ async function namesWhole(page: Page): Promise<void> {
   if (bad.length) throw new Error(`names not whole: ${bad.join("; ")}`);
 }
 
+/**
+ * PR 5: a room of two's draft. Me (slot 1) and the long-named player (slot 2); the pool of six, `banned` / `picked`
+ * so far, the room's fill marked in `filled`; the phase begun `offsetMs` from now.
+ */
+const POOL = ["matchup", "strikeout", "freecell", "skyline", "kakuro", "reaction"] as PuzzleType[];
+const DRAFT_SETTINGS = ["word", "pattern", "logic", "retro", "action", "rounds:6", "groups:2", "extra:draft"];
+const draftRoom =
+  (phase: "draft" | "draft_reveal" | "mystery_reveal", draft: Record<string, unknown>, offsetMs: number, extra?: Record<string, unknown>) => () => {
+    const r = room("in_progress", phase, { players: 2, settings: DRAFT_SETTINGS })();
+    const at = new Date(Date.now() + offsetMs).toISOString();
+    for (const p of r.players) Object.assign(p, { status: "active", last_seen_at: new Date(Date.now() + 60_000).toISOString() });
+    longName(r);
+    const picked = (draft["picked"] as PuzzleType[] | undefined) ?? [];
+    const closed = picked.length === 2;
+    Object.assign(r.duel, {
+      format_state: { draft: { pool: POOL, banned: [], picked: [], seats: [1, 2], filled: [], ...draft }, ...extra },
+      current_round: phase === "mystery_reveal" ? 3 : 1,
+      round_order: closed ? [...picked, phase === "mystery_reveal" ? "kakuro" : "mystery"] : POOL,
+      round_count: closed ? 3 : 6,
+      puzzles_public: [],
+      phase_started_at: at,
+      round_started_at: at,
+    });
+    return r;
+  };
+/** Two bans in (the second the room's: the other player's 15 s ran out), my pick to make. */
+const DRAFT_BANS = { banned: ["strikeout", "skyline"], filled: [false, true] };
+const DRAFT_DONE = { ...DRAFT_BANS, picked: ["freecell", "matchup"], filled: [false, true, false, false], left: ["kakuro", "reaction"] };
+
 /** The reveals held just after the wheel stops (the check-only clock). */
 const STOPPED = { __DUELZ_VETO_AT__: WHEEL_SPIN_MS + 400 };
 
@@ -338,6 +367,67 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     go: async (page) => {
       await page.locator("[data-knockout-watcher]").waitFor({ timeout: 10_000 });
       await namesWhole(page);
+    },
+  },
+  {
+    name: "room formats: settings sheet, the 1v1 draft",
+    mode: "room",
+    room: room("waiting", "starting", { players: 2 }),
+    globals: FORMATS_ON,
+    sizes: ALL_SIZES,
+    go: openFormat(async (page) => {
+      await page.locator("[data-room-extra='draft']").click();
+    }),
+  },
+  {
+    // My pick after two bans (the second the room's, the other player's time having run out): a game chosen.
+    name: "room formats: draft, my pick",
+    mode: "room",
+    room: draftRoom("draft", DRAFT_BANS, 12_000),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-draft-game='freecell']").click();
+      await page.locator("[data-draft-choose]").getByText("Pick Free Cell").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
+    },
+  },
+  {
+    name: "room formats: draft, the other player's turn",
+    mode: "room",
+    room: draftRoom("draft", { ...DRAFT_BANS, picked: ["freecell"], filled: [false, true, false] }, 12_000),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-draft-turn]").getByText("is picking", { exact: false }).waitFor({ timeout: 10_000 });
+      await namesWhole(page);
+    },
+  },
+  {
+    name: "room formats: draft, the lineup",
+    plain: true,
+    mode: "room",
+    room: draftRoom("draft_reveal", DRAFT_DONE, -60_000),
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-draft-reveal] [data-decider][data-landed]").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
+    },
+  },
+  {
+    name: "room formats: draft, the decider's wheel",
+    // A show moment: the wheel stands on the stage backdrop, not in a card.
+    plain: true,
+    mode: "room",
+    room: draftRoom("mystery_reveal", DRAFT_DONE, 0, {
+      mystery: { round: 3, revealed: true, decider: true, game: "kakuro", wheel: ["kakuro", "reaction"] },
+    }),
+    globals: STOPPED,
+    sizes: ALL_SIZES,
+    go: async (page) => {
+      await page.locator("[data-format-wheel][data-stopped]").waitFor({ timeout: 15_000 });
+      const title = page.locator("[data-format-reveal='decider'] [data-wheel-result] .xf-show-title");
+      await title.waitFor({ timeout: 10_000 });
+      const name = (await title.locator(".jz-liveword-text").textContent())?.trim();
+      if (name !== "Kakuro") throw new Error(`the decider's wheel title reads "${name}", not "Kakuro"`);
     },
   },
 ];
