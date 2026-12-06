@@ -169,6 +169,18 @@ export function paintBallArt(ctx: CanvasRenderingContext2D, art: BallArt, x: num
         ctx.drawImage(light, x - r, y - r, r * 2, r * 2);
       } else ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
       ctx.restore();
+      if (light) {
+        // The footballs keep the source's 2-unit dark rim (of 30), inside the circle, so the ball reads on the
+        // bright pitch as the default does (skins-check counts it: freekickContrast's #06080F).
+        const lw = Math.max(r / 15, 0.5);
+        ctx.save();
+        ctx.strokeStyle = "#06080F";
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(x, y, r - lw / 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       return;
     }
     paintBallArtV2(ctx, art, x, y, r, spin);

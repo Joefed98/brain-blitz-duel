@@ -170,9 +170,9 @@ function pixelWord(text: string, colour: string, size: number): string {
 export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
   "reaction.spark": [{ svg: svgOf(76, 76, imgOf("emote3.spark", 76, 76)), label: "Spark" }],
   "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote3.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
-  "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote2.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
+  "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote4.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
   "reaction.captains-calls": CALLS.map((t, i) => ({
-    svg: svgOf(CALL_W[i]!, 46, imgOf(`emote2.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
+    svg: svgOf(CALL_W[i]!, 46, imgOf(`emote4.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
     label: t,
   })),
   "reaction.retro-arcade": [
@@ -186,7 +186,7 @@ export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
     ).map(([t, c, size]) => ({ svg: svgOf(60, 60, imgOf("emote3.arcade", 60, 60) + pixelWord(t, c, size) + SCANLINES), label: t })),
   ],
   "reaction.neon-signs": SIGNS.map((t, i) => ({
-    svg: svgOf(SIGN_W[i]!, 40, imgOf(`emote2.sign-${i}`, SIGN_W[i]!, 40) + word(t, SIGN_W[i]! / 2, 20, SIGN_W[i]! - 22, SIGN_INK[i]!, 14, "#06080F")),
+    svg: svgOf(SIGN_W[i]!, 40, imgOf(`emote4.sign-${i}`, SIGN_W[i]!, 40) + word(t, SIGN_W[i]! / 2, 20, SIGN_W[i]! - 22, SIGN_INK[i]!, 14, "#06080F")),
     label: t,
   })),
 };
@@ -245,7 +245,7 @@ export const V2_TILE_STYLES: Record<string, { back: string; front: string; sampl
   "tile-style.circuit-trace": {
     back:
       `<defs><clipPath id="{{p}}r2tc"><rect x="3" y="3" width="84" height="84" rx="18"></rect></clipPath></defs>` +
-      `<image href="${IMG("tile2.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
+      `<image href="${IMG("tile4.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="#06080F" fill-opacity="0.1"></rect>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="none" stroke="#3B6B5E" stroke-width="2"></rect>`,
     front: `<rect x="3" y="3" width="84" height="40" rx="18" fill="#FFFFFF" opacity="0.05"></rect>`,
@@ -276,10 +276,10 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "emote3.spark",
   "emote3.arcade",
   "emote3.zap",
-  "emote2.clutch",
-  ...[0, 1, 2, 3].flatMap((i) => [`emote2.bubble-${i}`, `emote2.sign-${i}`]),
+  "emote4.clutch",
+  ...[0, 1, 2, 3].flatMap((i) => [`emote4.bubble-${i}`, `emote4.sign-${i}`]),
   "cel3.spotlight",
   "cel3.shockwave",
   "cel3.circuit",
-  "tile2.circuit",
+  "tile4.circuit",
 ];
