@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 import { useState } from "react";
 
@@ -72,7 +73,7 @@ export function PassScreen() {
   return (
     <div className="pass-screen" data-pass-screen={view.season.id}>
       <header className="pass-head">
-        <h2 className="pass-season-name">{view.season.test ? "Test season" : view.season.name}</h2>
+        <FitText as="h2" className="pass-season-name">{view.season.test ? "Test season" : view.season.name}</FitText>
         <p className="pass-kicker">
           <span className="pass-title">{view.season.test ? "Testers only" : "Season 1 pass"}</span>
           {days ? " · " : null}
@@ -196,8 +197,9 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
     >
       <RewardArt cell={cell} name={name} />
       <span className="pass-cell-text">
-        <span className="pass-cell-title">{cell.title}</span>
-        <span className="pass-cell-meta">
+        {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): each line shrinks to 10 px, then takes two lines. */}
+        <FitText className="pass-cell-title">{cell.title}</FitText>
+        <FitText className="pass-cell-meta">
           {cell.rarity ? (
             <>
               <span className="pass-cell-rarity">{cell.rarity[0]!.toUpperCase() + cell.rarity.slice(1)}</span>
@@ -205,7 +207,7 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
             </>
           ) : null}
           <span className="pass-cell-detail">{cell.detail}</span>
-        </span>
+        </FitText>
       </span>
       {cell.state === "claimed" ? (
         <span className="pass-cell-mark" aria-label="Claimed">

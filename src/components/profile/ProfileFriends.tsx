@@ -5,6 +5,7 @@
  * yet gets one row to add a friend; a guest's row opens the save-your-progress sheet (friends need an account). The
  * list's rules are the server's: only the account's own friends, blocked players never.
  */
+import { FitText } from "@/components/app/FitText";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -95,9 +96,9 @@ export function ProfileFriends() {
                   <FriendBadge card={f} size={56} />
                   {isOnline(f.status) ? <span className="pf-friend-dot" aria-hidden="true" /> : null}
                 </span>
-                <span className="pf-friend-name" data-ellipsis>
+                <FitText className="pf-friend-name">
                   {f.username}
-                </span>
+                </FitText>
               </button>
             </li>
           ))}

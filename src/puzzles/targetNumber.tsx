@@ -36,6 +36,8 @@ import { StageProgress } from "@/components/puzzles/StageProgress";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf, usesTargetRounds } from "@/lib/duel/targetRounds";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 
@@ -647,6 +649,24 @@ function TargetStage({
   );
 }
 
+/**
+ * Stage 12's shared finish: a round of targets counts the targets hit ("2 of 3 targets"); one target says how close
+ * the nearest number came ("4 away from 714"), or "1 of 1 target" on the target. Public half only (the tiles and target).
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "target") return null;
+  if (usesTargetRounds(puzzle)) {
+    const rounds = targetRoundsOf(puzzle);
+    const parts = splitTargetRounds(answer ?? "", rounds.length);
+    const hit = rounds.filter((r, i) => replayTargetSteps(r.tiles, r.target, decodeSteps(parts[i] ?? "")).distance === 0).length;
+    return count(hit, rounds.length, "targets");
+  }
+  const replay = replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(answer ?? ""));
+  if (replay.distance === 0) return count(1, 1, "targets");
+  if (replay.steps.length === 0 || replay.distance === null) return { text: "No steps made" };
+  return { text: `${replay.distance} away from ${puzzle.target}` };
+}
+
 function Reveal(props: PuzzleRevealProps) {
   if (props.puzzle.type !== "target") return null;
   // D2 (22 Nov 2026): a round of targets in a row shows each target's reveal in turn.
@@ -811,4 +831,5 @@ export const targetNumberPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

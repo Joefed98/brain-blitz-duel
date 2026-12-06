@@ -4,6 +4,9 @@ import type { CheckWord, PuzzleStageProps } from "@/puzzles/types";
 import { fx } from "@/lib/fx";
 import type { GameTheme } from "@/lib/fx/theme";
 import { setSignatureGame } from "@/lib/fx/signature";
+import { noteFinishFigure } from "@/lib/fx/finishMoment";
+import { safeAchieved, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleType } from "@/lib/duel/types";
 import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
@@ -52,6 +55,8 @@ export interface SignatureGameInfo {
   arcade: boolean;
   /** The arcade run length; null for every other game. */
   runMs: number | null;
+  /** Stage 12's shared finish: the game's figure for an answer (its definition's `achieved`). */
+  achieved?: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined;
 }
 
 /** Submission is not correctness: only a stored/server verdict may claim a win. */
@@ -80,14 +85,33 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     useEffect(() => resetInputTypes(), []);
     // The signature beat's common finish point (arcadeFeedback) reads the game on screen.
     useEffect(() => (signature ? setSignatureGame(signature) : undefined), []);
+    // A round that ends with no draft at all (nothing touched) still has a figure: the empty answer's. (The stage's own
+    // effects run first and may already have sent a draft; that one stands.)
+    useEffect(() => {
+      if (lastDraft.current === "") noteFigure("");
+    }, []);
+    // Stage 12's shared finish: the figure for the answer as it stands, worked out only when a finish asks for it.
+    const noteFigure = useCallback((answer: string) => {
+      if (!signature || signature.arcade) return;
+      const puzzle = latest.current.puzzle;
+      noteFinishFigure(
+        signature.type,
+        () => safeAchieved(signature.achieved, puzzle, answer),
+        (sent) => safeAchieved(signature.achieved, latest.current.puzzle, sent),
+      );
+    }, []);
     const draft = useCallback((answer: string) => {
+      noteFigure(answer);
       if (!arcade && answer !== lastDraft.current && !latest.current.locked) {
         lastDraft.current = answer;
         fx.onMove(undefined, theme);
       }
       latest.current.onDraftAnswer?.(timeline(answer));
     }, [timeline]);
-    const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => latest.current.onSubmit(timeline(answer), meta), [timeline]);
+    const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => {
+      noteFigure(answer);
+      latest.current.onSubmit(timeline(answer), meta);
+    }, [timeline]);
     const word = useCallback<CheckWord>(async (...args) => {
       const check = latest.current.checkWord;
       if (!check) return { valid: false, points: 0, word: args[0] };

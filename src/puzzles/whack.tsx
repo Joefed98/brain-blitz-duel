@@ -1,3 +1,4 @@
+import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -50,6 +51,11 @@ import { gridCellAt } from "@/components/puzzles/GridDrag";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
+import { perfectMomentName } from "@/lib/words/moments";
+import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
@@ -113,6 +119,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
   const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0 });
+  // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
+  const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
 
   /** End-of-run finale over the board (presentation only; never delays the submit). */
@@ -199,6 +207,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, whackGame.inputRanges);
+          // The dev audit's played log (auditInput.ts; scripts/shots capture drivers; never in a production build).
+          { const audit = auditEventAt(state.current.tick + 1); if (audit) recordInput(events.current, audit, whackGame.inputRanges); }
           state.current = whackGame.step(
             state.current,
             inputAt(events.current, state.current.tick + 1),
@@ -314,6 +324,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (whackGame.isOver(state.current) && !submitted.current) {
         submitted.current = true;
         submitRef.current(encode());
+        setRunOver(true);
         if (whackGame.score(state.current) >= END_OF_RUN_FX_SCORE) fireFinale();
       }
       frameTiming.end();
@@ -323,11 +334,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, data]);
 
+  // Joe's rule (5 Dec 2026): a run strong enough for Bonk's own finale (120+) keeps it untouched; the tally fills the rest.
+  const tally = useFamilyFinish((runOver || locked) && whackGame.score(state.current) < END_OF_RUN_FX_SCORE, "whack", RUN_FINISH_MS, true, OWN_END_MS["whack"] ?? 0);
+
   if (!data) return null;
   const total = state.current.schedule.total;
 
   return (
-    <div ref={wrap} data-stage-column="2" data-polish="whack" className="flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
+    <div ref={wrap} data-stage-column="2" data-polish="whack" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
       <Banner red={hud.red} flash={hud.flash} />
       {(data.whackRev ?? 0) >= 3 ? (
         // whackRev 3: the same one line, with the gold combo's multiplier and the diamonds taken.
@@ -373,8 +387,27 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </div>
       </div>
       </ArcadeArenaSlot>
+      {tally ? (
+        <FinishTally
+          tone="speed"
+          marks={[
+            ...Array.from({ length: Math.min(40, hud.hits) }, () => "gold" as const),
+            ...Array.from({ length: Math.min(8, hud.diamonds) }, () => "diamond" as const),
+          ]}
+          head={`${hud.hits} ${hud.hits === 1 ? "hit" : "hits"}`}
+          sub={hud.diamonds > 0 ? `${hud.diamonds} ${hud.diamonds === 1 ? "diamond" : "diamonds"}` : `of ${total}`}
+          moment={hud.diamonds > 0 ? perfectMomentName("whack") : null}
+        />
+      ) : null}
     </div>
   );
+}
+
+/** Stage 12's shared finish: the right targets bonked ("42 of 64 hits"), from the reveal's own replay. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "whack") return null;
+  const result = replayWhackRun(puzzle.seed, answer, puzzle.whackRev, puzzle.bonkLevel);
+  return count(result.hits, result.totalTargets, "hits");
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
@@ -432,4 +465,5 @@ export const whackPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

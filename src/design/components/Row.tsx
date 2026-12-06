@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { forwardRef, type ReactNode, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes } from "react";
 
 /**
@@ -36,16 +37,13 @@ export const Row = forwardRef<HTMLElement, RowProps>(function Row(props, ref) {
   );
 });
 
-/** A row's two lines (title over sub), each one line with an ellipsis. */
+/** A row's two lines (title over sub), each never cut (Joe's no-"…" rule, 4 Dec 2026): FitText shrinks it to 10 px,
+ * then lets it take a second line. */
 export function RowText({ title, sub }: { title?: ReactNode; sub?: ReactNode }) {
   return (
     <span className="jz-row-text">
-      {title !== undefined ? <span className="jz-row-title">{title}</span> : null}
-      {sub !== undefined ? (
-        <span data-ellipsis className="jz-row-sub">
-          {sub}
-        </span>
-      ) : null}
+      {title !== undefined ? <FitText className="jz-row-title">{title}</FitText> : null}
+      {sub !== undefined ? <FitText className="jz-row-sub">{sub}</FitText> : null}
     </span>
   );
 }

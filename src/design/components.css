@@ -311,10 +311,7 @@
   .jz-mode-label {
     min-width: 0;
     flex: 1;
-    overflow: hidden;
     font: var(--jz-type-body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-mode-detail {
     flex: none;
@@ -356,11 +353,8 @@
   }
   .jz-stat-label {
     max-width: 100%;
-    overflow: hidden;
     color: var(--jz-text-2);
     font: var(--jz-type-caption);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------------ Panel and Row */
@@ -430,25 +424,20 @@
     gap: 2px;
   }
   /* Names and list titles step down a level; the row's key number keeps the white (DESIGN.md, text emphasis). */
+  /* Never cut: FitText (.jz-fit) shrinks each line, then lets it take a second. */
   .jz-row-title {
-    overflow: hidden;
     color: var(--jz-text-2);
     font-size: var(--jz-size-label);
     font-weight: 700;
     line-height: var(--jz-line-label);
     letter-spacing: normal;
-    text-overflow: ellipsis;
     text-transform: none;
-    white-space: nowrap;
   }
   .jz-row-sub {
-    overflow: hidden;
     color: var(--jz-text-3);
     font-size: var(--jz-size-caption);
     font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------------ SectionHeader */
@@ -1049,10 +1038,7 @@
   }
   .jz-plate-name {
     min-width: 0;
-    overflow: hidden;
     font-weight: var(--jz-weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-plate[data-kind="strip"] {
     min-height: 44px;

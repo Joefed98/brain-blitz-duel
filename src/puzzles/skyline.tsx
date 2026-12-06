@@ -1,4 +1,5 @@
 import { useGameKeys } from "@/lib/desktop";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -147,6 +148,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    let plaqueHold = 0;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -213,8 +215,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // Stage 2 (15 Nov 2026): the end's pull-back and floor count are held SKYLINE_END_HOLD_MS before the submit (the
       // drafts already carry the finished run, so a reveal that arrives first submits the same answer).
       if (skylineGame.isOver(state.current) && !submitted.current) {
-        if (missedAt.current === null) missedAt.current = time;
-        else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0)) finish();
+        // Stage 12 F5: the plaque waits for the game's own last banner (Joe's rule), so the hold is measured once, at the end.
+        if (missedAt.current === null) {
+          missedAt.current = time;
+          plaqueHold = finishPlaqueHoldMs("skyline");
+        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };

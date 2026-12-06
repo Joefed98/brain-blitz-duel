@@ -3,7 +3,7 @@
  * order (scripts/cards-board-oracles.ts) tapped through the canvas, so the frame shows a real run; Minesweeper also
  * flags a mine with the Flag switch. The "full" reveal swaps in the whole oracle run (a 200) for the breakdown lines.
  */
-import type { Driver, DriverCtx } from "../driver";
+import { isPracticeGrade, type Driver, type DriverCtx } from "../driver";
 import { encodeOracle, mahjongOracle, minesOracle } from "../../cards-board-oracles";
 import { minesBoard, minesCellX, minesCellY, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, MINES_HIDDEN, minesweeperGame } from "../../../src/lib/arcade/minesweeper";
 import { mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "../../../src/lib/arcade/mahjong";
@@ -40,6 +40,15 @@ export const minesweeperDriver: Driver = {
     await ctx.wait(250);
   },
   answer: (puzzle) => encodeOracle(puzzle.seed, minesOracle(puzzle.seed, 1, 20), "minesweeper"),
+  // The solve (stage 12, 4 Dec 2026): the deal's own proof played through the dev audit hook (ArcadeCanvasStage reads
+  // it), a reveal every 20 ticks on the dealt revision, so the board clears and its finish plays; it resolves when the
+  // cleared run is sent to be graded.
+  solveFromStart: true,
+  audit: (puzzle, part) =>
+    part === "solve" ? { events: minesOracle(puzzle.seed, 30, 20, Number(puzzle.minesRev) || 1).map((e) => ({ ...e, d: e.d ?? 0 })) } : null,
+  solve: async ({ page }) => {
+    await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 180_000 });
+  },
 };
 
 export const mahjongDriver: Driver = {

@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { Button, Icon } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
 import { formatCoins } from "@/lib/shop/packs";
@@ -41,15 +42,15 @@ export function ItemCard({
         </button>
       </div>
       {/* The rarity is the name's colour (P3, 22 Nov 2026; mockup shop-e-phone), and its word leads the kind line. */}
-      <h3 className="shop-tile-name" data-rarity={item.rarity}>
+      <FitText as="h3" className="shop-tile-name" data-rarity={item.rarity}>
         {item.name}
-      </h3>
-      <p className="shop-tile-meta">
+      </FitText>
+      <FitText as="p" className="shop-tile-meta">
         <span className="shop-rarity-word" data-rarity={item.rarity}>
           {RARITY_NAMES[item.rarity]}
         </span>
         <span className="shop-tile-kind"> {item.label.toLocaleLowerCase("en-GB")}</span>
-      </p>
+      </FitText>
       {item.owned ? (
         <span className="shop-owned" data-shop-owned>
           <Icon name="check" size={18} />
