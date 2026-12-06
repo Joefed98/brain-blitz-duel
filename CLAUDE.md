@@ -2167,6 +2167,11 @@ outside the repo.
   (**not applied until merged**). Events `leaderboard_viewed`,
   `daily_board_viewed`. leaderboards-check (~30 s, shard `e`, PostgreSQL: the real engine, the cron run twice),
   leaderboards-ui-check (~2 s, happy-dom); the screens in theme-check and no-wrap-check (`LEADERBOARD_SCREENS`). **The nameplate** (12 Nov 2026, `docs/nameplate.md`): the one way to draw a player in a row, `NameplateStrip` / `NameplateSheet` / `useNameplateSheet` / `nameplateOpens` in `@/design/identity` (a `NameplatePlayer`: `card`, `plain` colour and initial, `hidden` a plain neutral disc and "Hidden player", nothing to open), fed by `nameplatesFor` (`src/lib/identity/nameplates.server.ts`, on `publicCardsFor` and `cardBadgesFor`) in the list's own call; W4b's tournament boards and W4c's brackets use it.
+- **Stage 7, leaderboards and tiers** (30 Nov – 4 Dec 2026; `docs/leaderboards.md` "Stage 7 at a glance": what each PR
+  did, its checks and shots, and what's left): before the beta PRs 1–4, 6 and 7 (the entries below); PR 5, per-game
+  boards, after it. Every Stage 7 screen, dark and light at 375×667 and 390×844: `screenshots/stage7-review/`. Left
+  over: StageBackdrop behind the boards (a small swap; the promotion already uses it), the hill's analytics event and
+  `hill.crowned` sound.
 - **Boards open on you** (Stage 7 PR 1, 1 Dec 2026, `docs/leaderboards.md` "Opening on you"; no gameplay, scoring,
   stamp, rating or deal change): rating boards open on your row with 5 above and 5 below and the gap ("13 to pass
   8th"), a small top 3 above, slim 46 px rows (stage 6's `PlayerDisc` in `RowChip`; today's background until stage 4's
