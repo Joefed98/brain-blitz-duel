@@ -96,6 +96,17 @@ const BACKS = FINALS.map(familyOf);
  * PR 4: a knockout room of seven over four rounds (2, 2, 1 and 1 out). `out` the drops so far; the room otherwise as the
  * shared fixture draws it (round scores from `scores`).
  */
+/** A name at the 16-character limit (GUEST_NAME_MAX), wide letters, for slot 2 on PR 4's and PR 5's screens. */
+const NAME16 = "Maximilian Wolfe";
+/** This phone's player (slot 1), also at the limit. */
+const MY_NAME16 = "Isabella Fitzroy";
+if (NAME16.length !== 16 || MY_NAME16.length !== 16) throw new Error("the long names must be 16 characters");
+const longName = (r: { players: { player_slot: number; display_name?: string }[] }) => {
+  for (const p of r.players) {
+    if (p.player_slot === 1) p.display_name = MY_NAME16;
+    if (p.player_slot === 2) p.display_name = NAME16;
+  }
+};
 const KO_SETTINGS = ["word", "pattern", "logic", "retro", "action", "rounds:4", "groups:2", "format:knockout"];
 const koRoom =
   (phase: string, rounds: number, out: { slot: number; round: number }[], scores?: (slot: number, round: number) => number, then?: (r: ReturnType<ReturnType<typeof room>>) => void) =>
@@ -103,6 +114,7 @@ const koRoom =
     const r = room("in_progress", phase, { players: 7, rounds, settings: KO_SETTINGS, ...(scores ? { scores } : {}) })();
     for (const p of r.players) Object.assign(p, { status: "active", last_seen_at: new Date(Date.now() + 60_000).toISOString() });
     Object.assign(r.duel, { format_state: { knockout: { out } } });
+    longName(r);
     then?.(r);
     return r;
   };
@@ -114,6 +126,31 @@ const KO_OUT_BEFORE = [
   { slot: 5, round: 2 },
   { slot: 4, round: 2 },
 ];
+
+/**
+ * Joe's rule (6 Dec 2026): no "…" on these screens. Every fitted name ([data-fit-names]) is whole: nothing clipped,
+ * never under 10 px, at most two lines.
+ */
+async function namesWhole(page: Page): Promise<void> {
+  const bad = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const root of document.querySelectorAll("[data-fit-names]"))
+      for (const el of root.querySelectorAll<HTMLElement>(".nameplate-name, .pcard-name, [data-fit]")) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 1) continue;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const lines = new Set([...range.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.round(x.top / 4)));
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        if (el.scrollWidth > el.clientWidth + 1 || range.getBoundingClientRect().width > r.width + 1)
+          out.push(`"${el.textContent}" is cut off`);
+        if (size < 10) out.push(`"${el.textContent}" is ${size}px`);
+        if (lines.size > 2) out.push(`"${el.textContent}" runs to ${lines.size} lines`);
+      }
+    return out;
+  });
+  if (bad.length) throw new Error(`names not whole: ${bad.join("; ")}`);
+}
 
 /** The reveals held just after the wheel stops (the check-only clock). */
 const STOPPED = { __DUELZ_VETO_AT__: WHEEL_SPIN_MS + 400 };
@@ -279,8 +316,9 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     go: async (page) => {
       await page.locator("[data-knockout-standings]").waitFor({ timeout: 10_000 });
       const tie = (await page.locator("[data-knockout-tie]").textContent())?.trim();
-      if (tie !== "Sam and Another long player name were level on 90 points. Sam used less time and stays.")
+      if (tie !== `Sam and ${NAME16} were level on 90 points. Sam used less time and stays.`)
         throw new Error(`the knockout tie line reads "${tie}"`);
+      await namesWhole(page);
     },
   },
   {
@@ -295,6 +333,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-knockout-watcher]").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
 ];

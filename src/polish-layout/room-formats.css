@@ -565,3 +565,19 @@
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
 }
+
+/*
+ * Names always whole on the format rooms' screens (Joe, 6 Dec 2026: no "…"): useFitNames (src/lib/fitNames.ts)
+ * shrinks a name to fit, down to 10 px, else draws it on two lines ([data-fit-wrap]).
+ */
+[data-fit-names] .nameplate-name,
+[data-fit-names] .pcard-name,
+[data-fit-names] [data-fit] {
+  text-overflow: clip;
+}
+[data-fit-names] [data-fit-wrap] {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
