@@ -28,6 +28,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 
 import { RoomFooter } from "../RoomFooter";
+import { FitText } from "./FitText";
 import { FormatWheel } from "./FormatWheel";
 
 function Head({ title, sub }: { title: string; sub: string }) {
@@ -152,9 +153,7 @@ export function UnderdogPick({
                 <span className="xf-back-mark" aria-hidden="true">
                   ?
                 </span>
-                <span className="xf-back-cat">
-                  {familyLabel(cat)}
-                </span>
+                <FitText className="xf-back-cat" text={familyLabel(cat)} />
               </div>
             ))}
           </div>
@@ -193,7 +192,7 @@ export function UnderdogPick({
           >
             <GameIcon type={type} size={36} />
             <span className="vt-text">
-              <span className="vt-name">{puzzleName(type)}</span>
+              <FitText className="vt-name" text={puzzleName(type)} />
               <span className="xf-cat">{categoryOf(type)}</span>
             </span>
           </button>

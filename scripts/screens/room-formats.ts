@@ -128,14 +128,13 @@ const KO_OUT_BEFORE = [
 ];
 
 /**
- * Joe's rule (6 Dec 2026): no "…" on these screens. Every fitted name ([data-fit-names]) is whole: nothing clipped,
- * never under 10 px, at most two lines.
+ * Joe's rule (6 Dec 2026): no "…" on these screens. Every fitted name or label ([data-fit-names]' names, [data-fit]) is
+ * whole: nothing clipped, never under 10 px, at most two lines.
  */
 async function namesWhole(page: Page): Promise<void> {
   const bad = await page.evaluate(() => {
     const out: string[] = [];
-    for (const root of document.querySelectorAll("[data-fit-names]"))
-      for (const el of root.querySelectorAll<HTMLElement>(".nameplate-name, .pcard-name, [data-fit]")) {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-fit-names] .nameplate-name, [data-fit-names] .pcard-name, [data-fit]")) {
         const r = el.getBoundingClientRect();
         if (r.width < 1) continue;
         const range = document.createRange();
@@ -146,7 +145,7 @@ async function namesWhole(page: Page): Promise<void> {
           out.push(`"${el.textContent}" is cut off`);
         if (size < 10) out.push(`"${el.textContent}" is ${size}px`);
         if (lines.size > 2) out.push(`"${el.textContent}" runs to ${lines.size} lines`);
-      }
+    }
     return out;
   });
   if (bad.length) throw new Error(`names not whole: ${bad.join("; ")}`);
@@ -226,6 +225,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     go: async (page) => {
       await page.locator("[data-veto-game='sudoku']").click();
       await page.getByText("Your veto", { exact: true }).waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -237,6 +237,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
       await page.locator("[data-veto-game='reaction']").click();
       await page.locator("[data-veto-lock]").click();
       await page.getByText("Locked in", { exact: true }).waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -257,6 +258,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-veto-outcome]").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -294,6 +296,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     go: async (page) => {
       await page.locator("[data-underdog-game='racing']").click();
       await page.locator("[data-underdog-choose]").getByText("Choose Apex").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -303,6 +306,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-underdog-wait]").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
