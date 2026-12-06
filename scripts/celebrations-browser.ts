@@ -106,6 +106,10 @@
  *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 3, the longer room reveal): only "lobby3" and "reveal150"
  *    re-recorded with --record-off: the lobby's estimate reads "about 12 min" (the longer reveal) and the room reveal has
  *    slid to "Who's ahead" (its toggle pressed); every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (routine: batch merge of #587, #600 and stage 3 re-recordings): "final2",
+ *    "lobby3", "podium", "reveal150" and "standings" re-recorded with --record-off on the full-suite batch (both sides'
+ *    changes together, no word new to either side); "standings" also gains the next-round card ("Final round · Box Six ·
+ *    Logic") from #665's room fixture, whose round order now covers round_count (Joe, 6 Dec 2026); "home" byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
