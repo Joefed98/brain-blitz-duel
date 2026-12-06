@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
@@ -476,6 +476,78 @@ export function AroundList({
         ))}
       </ol>
     </div>
+  );
+}
+
+/**
+ * A category board's head (Stage 7, PR 4; Joe's gallery, 30 Nov 2026): a band in the category's own colour (its
+ * `--category-*` token, fading into the page: one colour, never a rainbow), "Logic · this season", and, where `lead` is
+ * given, the #1 player's full card with "1st in Logic · 1,912" under it, a tap opening it like any row. A hidden #1 shows
+ * "Hidden player" on a plain strip and no card. Shown above the board opened on you in place of the small top 3; on the
+ * top view (the full-card podium below) it carries the colour and title only, so nobody is drawn twice.
+ */
+export function CategoryLead({
+  category,
+  label,
+  periodLabel,
+  lead,
+  onOpen,
+}: {
+  category: string;
+  label: string;
+  periodLabel: string;
+  /** The board's #1 (the opened-on-you read's first top row); null for the title band alone. */
+  lead: BoardRow | null;
+  onOpen?: ((row: BoardRow) => void) | undefined;
+}) {
+  const style = { "--lb-cat": `var(--category-${category})` } as CSSProperties;
+  const first = lead && lead.rank === 1 ? lead : null;
+  const name = first ? rowName(first) : "";
+  const caption = first ? `1st in ${label} · ${first.value.toLocaleString("en-GB")}` : "";
+  const card =
+    first && first.card && canOpenCard(first) ? (
+      <PlayerCard
+        look={nameplateLook(first.card)}
+        name={first.name!}
+        playerNumber={first.playerNumber}
+        title={titleName(first.card.title)}
+        badges={first.card.badges}
+        label={`${name}’s card`}
+      />
+    ) : first ? (
+      <span className="lb-podium-plain" data-hidden-player={first.hidden ? "" : undefined}>
+        <NameplateStrip player={rowNameplate(first)} label={name} />
+      </span>
+    ) : null;
+  return (
+    <section className="lb-catlead" style={style} data-category-lead={category} aria-label={`${label} board`}>
+      <p className="lb-catlead-title">
+        <span className="lb-catlead-dot" aria-hidden="true" />
+        {`${label} · ${periodLabel.toLowerCase()}`}
+      </p>
+      {first ? (
+        <div className="lb-catlead-first" data-category-first data-hidden-player={first.hidden ? "" : undefined}>
+          {onOpen && canOpenCard(first) ? (
+            <button
+              type="button"
+              className="lb-podium-card press"
+              data-names=""
+              data-skin-off=""
+              onClick={() => onOpen(first)}
+              aria-label={`1st in ${label}, ${name}. Open card`}
+              data-open-card
+            >
+              {card}
+            </button>
+          ) : (
+            <div className="lb-podium-card">{card}</div>
+          )}
+          <p className="lb-catlead-caption" data-category-caption>
+            {caption}
+          </p>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
