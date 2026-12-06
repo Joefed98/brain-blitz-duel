@@ -19,6 +19,8 @@ import { RATED_CATEGORIES, type RatedCategory } from "@/lib/data/ratings";
 import {
   CATEGORY_BOARD_LABEL,
   DAILY_KIND_LABEL,
+  DAILY_VIEWS,
+  DAILY_VIEW_LABEL,
   MAIN_BOARDS,
   MAIN_BOARD_LABEL,
   PERIOD_LABEL,
@@ -32,9 +34,11 @@ import {
   type BoardRow,
   type BoardScope,
   type BoardVisibility,
+  type DailyAroundPage,
   type DailyBoardKind,
   type DailyBoardPage,
   type DailyBoardScope,
+  type DailyView,
   type MainBoard,
   type RatingBoard,
   type RatingBoardPage,
@@ -42,7 +46,7 @@ import {
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
-import { AroundList, BoardList, BoardPodium, CardSheet, TopThree, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -501,37 +505,72 @@ export function DailyBoardScreen({
   /** The URL follows the kind and day shown. */
   onKindDay?: (kind: DailyBoardKind, day: string) => void;
 }) {
-  const [kind, setKind] = useState<DailyBoardKind>(initialKind);
-  const [day, setDay] = useState<string>(initialDay ?? today);
-  const [scope, setScope] = useState<DailyBoardScope>("top100");
+  const [kind, setKindState] = useState<DailyBoardKind>(initialKind);
+  const [day, setDayState] = useState<string>(initialDay ?? today);
+  // Stage 7, PR 2 (Joe, 30 Nov 2026): the board opens on you once you're placed ("Around you"); with no counted row of
+  // your own, or no such read, it opens on the top 100 instead. Only a tap on a chip chooses a view for good; a new
+  // kind or day opens on you again.
+  const [view, setViewState] = useState<DailyView>("around");
+  const auto = useRef(true);
   const [page, setPage] = useState<DailyBoardPage | null>(null);
+  const [around, setAround] = useState<DailyAroundPage | null>(null);
   const [openCard, openRow, closeCard] = useOpenCard();
+  const [winnersOpen, setWinnersOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const ask = useRef(0);
+
+  const choose = (v: DailyView) => {
+    auto.current = false;
+    setViewState(v);
+  };
+  const setKind = (k: DailyBoardKind) => {
+    auto.current = true;
+    setViewState("around");
+    setKindState(k);
+  };
+  const setDay = (d: string) => {
+    auto.current = true;
+    setViewState("around");
+    setDayState(d);
+  };
 
   useEffect(() => {
     const n = ++ask.current;
     setPage(null);
+    setAround(null);
     setFailed(null);
     onKindDay?.(kind, day);
-    if (scope === "friends" && !isAccount) return;
-    void leaderboardsApi.daily({ kind, day, scope }).then((a) => {
+    if (view === "friends" && !isAccount) return;
+    if (view === "around") {
+      void leaderboardsApi.dailyAround({ kind, day }).then((a) => {
+        if (n !== ask.current) return;
+        if (a.ok && (a.page.me || !auto.current)) setAround(a.page);
+        else if (auto.current) setViewState("top100");
+        else setFailed(a.ok ? null : a.message);
+      });
+      return;
+    }
+    void leaderboardsApi.daily({ kind, day, scope: view }).then((a) => {
       if (n !== ask.current) return;
       if (a.ok) setPage(a.page);
       else setFailed(a.message);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, day, scope, isAccount]);
+  }, [kind, day, view, isAccount]);
 
-  const me = page?.me ?? null;
-  const players = page?.players ?? 0;
-  const meLine = dailyMeLine(page?.meReason);
+  const shown = view === "around" ? around : page;
+  const me = shown?.me ?? null;
+  const players = shown?.players ?? 0;
+  const meLine = dailyMeLine(shown?.meReason);
+  const yesterday = shown?.yesterday ?? null;
+  const status = shown?.final ? "Final" : day === today ? "Closes at midnight" : "Updating";
   return (
     <div
       className="lb-page"
       data-leaderboards-screen="daily"
       data-daily-kind={kind}
       data-daily-day={day}
+      data-daily-view={view}
     >
       <Head title="Daily leaderboard" onBack={onBack} />
       <Segmented
@@ -549,8 +588,8 @@ export function DailyBoardScreen({
         <Button
           variant="icon"
           aria-label="Previous day"
-          disabled={!page?.prevDay}
-          onClick={() => page?.prevDay && setDay(page.prevDay)}
+          disabled={!shown?.prevDay}
+          onClick={() => shown?.prevDay && setDay(shown.prevDay)}
           data-day-prev
         >
           <Icon name="back" size={22} />
@@ -559,15 +598,17 @@ export function DailyBoardScreen({
         <Button
           variant="icon"
           aria-label="Next day"
-          disabled={!page?.nextDay}
-          onClick={() => page?.nextDay && setDay(page.nextDay)}
+          disabled={!shown?.nextDay}
+          onClick={() => shown?.nextDay && setDay(shown.nextDay)}
           data-day-next
         >
           <Icon name="chevron-right" size={22} />
         </Button>
       </div>
 
-      {page?.exists && scope === "top100" ? (
+      {yesterday ? <YesterdayStrip yesterday={yesterday} onOpen={openRow} onOpenAll={() => setWinnersOpen(true)} /> : null}
+
+      {page?.exists && view === "top100" ? (
         <div className="lb-summary" data-daily-summary>
           <div className="lb-summary-main">
             {me ? (
@@ -584,22 +625,17 @@ export function DailyBoardScreen({
           </p>
         </div>
       ) : null}
-      {meLine && scope === "top100" ? <Notice text={meLine} /> : null}
+      {meLine && view !== "friends" ? <Notice text={meLine} /> : null}
 
       <div className="lb-chips" role="group" aria-label="Who">
-        <Chip selected={scope === "top100"} onClick={() => setScope("top100")} data-scope="top100">
-          Top 100
-        </Chip>
-        <Chip
-          selected={scope === "friends"}
-          onClick={() => setScope("friends")}
-          data-scope="friends"
-        >
-          Friends
-        </Chip>
+        {DAILY_VIEWS.map((v) => (
+          <Chip key={v} selected={view === v} onClick={() => choose(v)} data-scope={v}>
+            {DAILY_VIEW_LABEL[v]}
+          </Chip>
+        ))}
       </div>
 
-      {scope === "friends" && !isAccount ? (
+      {view === "friends" && !isAccount ? (
         <EmptyState
           layout="card"
           heading={2}
@@ -608,41 +644,64 @@ export function DailyBoardScreen({
         />
       ) : failed ? (
         <Notice text={failed} />
-      ) : !page ? (
+      ) : !shown ? (
         <SkeletonPage label="Loading the board" rows={6} />
-      ) : !page.exists ? (
+      ) : !shown.exists ? (
         <EmptyState
           layout="card"
           heading={2}
           title="No board for this day"
           body="Every player gets the same Daily. Play today’s to be on its board."
         />
-      ) : !page.open ? (
+      ) : !shown.open ? (
         <EmptyState
           layout="card"
           heading={2}
           title="Finish today’s Daily first"
           body="The board opens once you’ve played, or at midnight."
         />
-      ) : (page.rows ?? []).length === 0 ? (
+      ) : view === "around" && around ? (
+        around.me && (around.rows ?? []).length > 0 ? (
+          <>
+            <TopThree rows={around.top ?? []} onOpen={openRow} />
+            <div className="lb-meta lb-meta-row" data-board-meta>
+              <span>{`${ordinal(around.me.rank).replace(String(around.me.rank), around.me.rank.toLocaleString("en-GB"))} of ${players.toLocaleString("en-GB")} · ${topShare(around.me.rank, players)}`}</span>
+              <span>{status}</span>
+            </div>
+            <ColumnHead variant="slim" />
+            <AroundList
+              rows={around.rows ?? []}
+              gap={around.gap}
+              showTime
+              label={`${DAILY_KIND_LABEL[kind]}, ${dayHeading(day, today)}, around your place`}
+              onOpen={openRow}
+            />
+          </>
+        ) : (
+          <EmptyState
+            layout="card"
+            heading={2}
+            title="You’re not on this board"
+            body="Finish this Daily with an account to get your place. The top 100 shows everyone."
+          />
+        )
+      ) : (page?.rows ?? []).length === 0 ? (
         <EmptyState
           layout="card"
           heading={2}
           title="Nobody on the board yet"
           body="Accounts that finish this Daily show here."
         />
-      ) : (
+      ) : page ? (
         <>
           <BoardPodium rows={page.rows ?? []} showTime onOpen={openRow} />
-          <div className="lb-board-head" aria-hidden="true">
-            <span>Player</span>
-            <span>Time, score</span>
-          </div>
+          <ColumnHead variant="full" />
           <BoardList
             label={`${DAILY_KIND_LABEL[kind]}, ${dayHeading(day, today)}`}
             rows={page.rows ?? []}
-            me={scope === "top100" ? me : null}
+            me={view === "top100" ? me : null}
             showTime
+            timeLast
             footer={
               me && !(page.rows ?? []).some((r) => r.isMe) ? (
                 <p className="lb-gap" aria-hidden="true">
@@ -653,8 +712,9 @@ export function DailyBoardScreen({
             onOpen={openRow}
           />
         </>
-      )}
+      ) : null}
       <CardSheet row={openCard} onClose={closeCard} />
+      <WinnersSheet yesterday={winnersOpen ? yesterday : null} onClose={() => setWinnersOpen(false)} />
       <p className="lb-foot">Every player gets the same Daily. Ties go to the faster time.</p>
     </div>
   );

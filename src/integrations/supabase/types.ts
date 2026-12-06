@@ -3059,6 +3059,14 @@ export type Database = {
         Args: { p_viewer: string; p_kind: string; p_day: string; p_scope: string; p_now?: string }
         Returns: Json
       }
+      daily_board_around: {
+        Args: { p_viewer: string; p_kind: string; p_day: string; p_span?: number; p_now?: string }
+        Returns: Json
+      }
+      daily_board_yesterday: {
+        Args: { p_viewer: string; p_kind: string; p_day: string; p_now?: string }
+        Returns: Json
+      }
       daily_board_badge_facts: {
         Args: { p_user: string; p_champion_field: number; p_top100_field: number }
         Returns: Json

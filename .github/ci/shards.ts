@@ -43,6 +43,8 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train: 890 theme-check and 1,130 no-wrap-check draws), back to about 30 draws a part; were 24 parts / 4 jobs and 30 / 6.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 30 parts / 5 jobs → 48 / 8 on the puzzle
   // train's combined screens (1,411 draws: about 29 a part and 176 a job, as on main before).
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts for Stage 7 PR 2's Daily screens
+  // (1,935 draws took every part to 40–41; 56 parts give about 35 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts on #579's merge (4 Dec 2026:
   // 1,921 draws took part 1 to 41; 56 parts give about 34 a part), jobs unchanged.
   "theme-check.tsx": { parts: 56, jobs: 8, prefix: "play-theme", ceiling: 40 },
@@ -561,6 +563,11 @@ export const SHARDS: Record<string, string[]> = {
     // happy-dom) the screen.
     "leaderboards-around-check.ts",
     "leaderboards-around-ui-check.tsx",
+    // leaderboards-daily-around-check (Stage 7 PR 2, 3 Dec 2026, ~8 s): a Daily board opened on you and yesterday's
+    // winner for 24 hours on a local PostgreSQL through the server-function harness; leaderboards-daily-around-ui-check
+    // (~2 s, happy-dom) the screen.
+    "leaderboards-daily-around-check.ts",
+    "leaderboards-daily-around-ui-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.
