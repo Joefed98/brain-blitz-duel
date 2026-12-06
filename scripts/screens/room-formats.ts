@@ -388,6 +388,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     go: async (page) => {
       await page.locator("[data-draft-game='freecell']").click();
       await page.locator("[data-draft-choose]").getByText("Pick Free Cell").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -397,6 +398,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-draft-turn]").getByText("is picking", { exact: false }).waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {
@@ -407,6 +409,7 @@ export const ROOM_FORMAT_SCREENS = (): ThemeScreen[] => [
     sizes: ALL_SIZES,
     go: async (page) => {
       await page.locator("[data-draft-reveal] [data-decider][data-landed]").waitFor({ timeout: 10_000 });
+      await namesWhole(page);
     },
   },
   {

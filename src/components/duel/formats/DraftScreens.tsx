@@ -32,6 +32,7 @@ import { useFitNames } from "@/lib/fitNames";
 import { useReducedMotion } from "@/lib/motion";
 
 import { RoomFooter } from "../RoomFooter";
+import { FitText } from "./FitText";
 
 /** A seat's short name on these screens: "You" for this phone, else the player's name. */
 type NameOf = (slot: number) => string;
@@ -150,7 +151,7 @@ export function DraftScreen({
             <>
               <GameIcon type={type} size={36} />
               <span className="vt-text">
-                <span className="vt-name">{puzzleName(type)}</span>
+                <FitText className="vt-name" text={puzzleName(type)} />
                 {tag ? (
                   <span className="df-tag" data-mark={mark!.action} data-one-line>
                     {mark!.action === "ban" ? "✕ " : ""}
