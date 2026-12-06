@@ -30,13 +30,30 @@
     font-weight: 750;
     color: var(--jz-text-2);
   }
+  /* The end column (Joe, 5 Dec 2026: the band fills the whole middle): one fixed width on every row, so every band is the
+     same width and runs up to it; its contents stacked and right-aligned (the LIVE tag over the score). */
   .live-standings-end {
     display: inline-flex;
+    width: 4rem;
     flex-shrink: 0;
-    align-items: center;
-    gap: var(--jz-space-8);
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
     margin-left: auto;
-    white-space: nowrap;
+    text-align: right;
+    line-height: 1.15;
+  }
+  /* "Hidden till the end" takes two lines in the column rather than pushing the band. */
+  .live-standings-end.rs-meta {
+    white-space: normal;
+  }
+  /* The left cell (the finished tick), the same width on every row so the bands line up. */
+  .live-standings-start {
+    display: inline-flex;
+    width: 1.5rem;
+    flex-shrink: 0;
+    justify-content: center;
   }
   .live-standings-tick {
     font-weight: 800;
@@ -177,7 +194,9 @@
     /* A 44px target even in a compact room's 36px rows (11 players or more). */
     min-height: 44px;
     min-width: 0;
+    flex: 1 1 0;
     align-items: center;
+    gap: 10px;
     text-align: left;
   }
 }
