@@ -16,7 +16,7 @@ import { wavDealSeedV16 } from "./wavefrontDealV16.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
-import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT } from "@/lib/arcade/cross";
+import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
 import { INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkBigDealSeed } from "./inkBigDeal.server";
@@ -42,15 +42,15 @@ import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, S
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE } from "@/lib/arcade/burst";
 import { BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
-import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER } from "@/lib/arcade/pinball";
+import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
 import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
 import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE } from "@/lib/arcade/wavefront";
 import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST } from "@/lib/arcade/orbit";
-import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER } from "@/lib/arcade/rally";
+import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
-import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES } from "@/lib/arcade/beat";
+import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
@@ -333,8 +333,11 @@ export function generateCross(level?: Level): CrossPuzzleData {
   // crossRev 14 (D5, 23 Nov 2026): the levels only, each crossing at exactly its level's density, dealt only on seeds
   // where every crossing is proved passable at it and the proof walker scores 200 (crossLevelDeals.server.ts). Normal
   // stays crossRev 13, dealt as before.
-  if (level && level !== "normal" && !dealPinned("preRetro")) return { type: "cross", seed: crossLevelDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_DENSE };
-  return { type: "cross", seed: arcadeSeed(), crossRev: dealPinned("preRetro") ? CROSS_REV_KEEP : CROSS_REV_LIGHT };
+  // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and crossRev 14's levels on the same deals, with
+  // one seeded 8 s window of double rows and crossings (crossPreOvercharge: crossRev 13 and 14 as rooms dealt them before).
+  const oc = !dealPinned("crossPreOvercharge");
+  if (level && level !== "normal" && !dealPinned("preRetro")) return { type: "cross", seed: crossLevelDealSeed(level, arcadeSeed()), crossRev: oc ? CROSS_REV_OVERCHARGE : CROSS_REV_DENSE };
+  return { type: "cross", seed: arcadeSeed(), crossRev: dealPinned("preRetro") ? CROSS_REV_KEEP : oc ? CROSS_REV_OVERCHARGE : CROSS_REV_LIGHT };
 }
 
 export function generateDual(): DualPuzzleData {
@@ -386,7 +389,9 @@ export function generatePinball(level?: Level): PinballPuzzleData {
   // pinRev 9 (D5's ladder, 23 Nov 2026; docs/arcade-standard/pinball.md "pinRev 9"): Normal pinRev 8's play on the refitted
   // lines and each level its flippers' length, every one dealt only on the seeds (the skill shot's lanes) whose
   // human-limited flawless run scores 200 there (pinballLevelDeals.server.ts). pinballPreLadder: pinRev 8 as before.
-  return { type: "pinball", seed: pinballLevelDealSeed(level, arcadeSeed()), pinRev: PIN_REV_LADDER };
+  // pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's play on the same proved seeds, with one seeded 8 s window of
+  // double table points (pinballPreOvercharge: pinRev 9 as rooms dealt it before).
+  return { type: "pinball", seed: pinballLevelDealSeed(level, arcadeSeed()), pinRev: dealPinned("pinballPreOvercharge") ? PIN_REV_LADDER : PIN_REV_OVERCHARGE };
 }
 
 /**
@@ -461,7 +466,9 @@ export function generateRally(level?: Level): RallyPuzzleData {
   // written for rallyRev 13 pin rallyPreLadder.
   if (dealPinned("preRetro")) return { type: "rally", seed: arcadeSeed(), rallyRev: RALLY_REV_STD };
   if (dealPinned("rallyPreLadder")) return { type: "rally", seed: arcadeSeed(), rallyRev: RALLY_REV_LIVES };
-  return { type: "rally", seed: rallyLevelDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_LADDER };
+  // rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): rallyRev 14's play on the same proved seeds, with one seeded 8 s
+  // window of double gold-ball hits (rallyPreOvercharge: rallyRev 14 as rooms dealt it before).
+  return { type: "rally", seed: rallyLevelDealSeed(level, arcadeSeed()), rallyRev: dealPinned("rallyPreOvercharge") ? RALLY_REV_LADDER : RALLY_REV_OVERCHARGE };
 }
 
 export function generateSteady(): SteadyPuzzleData {
@@ -499,7 +506,9 @@ export function generateBeat(level?: Level): BeatPuzzleData {
   // flawless player held to the human limits at exactly 200). Checks written for beatRev 12 pin beatPreLanes.
   if (dealPinned("preRetro")) return { type: "beat", seed: arcadeSeed(), beatRev: BEAT_REV_STD };
   if (dealPinned("beatPreLanes")) return { type: "beat", seed: arcadeSeed(), beatRev: BEAT_REV_FLOOR };
-  return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: BEAT_REV_LANES };
+  // beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026): beatRev 13's play on the same proved seeds, with one seeded 8 s window
+  // in which judged notes count twice towards accuracy (beatPreOvercharge: beatRev 13 as rooms dealt it before).
+  return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: dealPinned("beatPreOvercharge") ? BEAT_REV_LANES : BEAT_REV_OVERCHARGE };
 }
 
 /**

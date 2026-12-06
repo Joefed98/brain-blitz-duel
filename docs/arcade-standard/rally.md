@@ -1,5 +1,26 @@
 # Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026)
 
+## rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`rallyRev 15`** (`RALLY_REV_OVERCHARGE`), Joe's rule for Overcharge (a new
+stamp per game, older rounds replay exactly, no score-band tuning). It is rallyRev 14's game exactly at every level (the same proved seeds, paddles, bumpers, lives and lines), on exactly the seed rallyRev 14 dealt,
+with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every gold-ball hit inside the window counts twice towards Gold-ball hits (`ocExtra`; the core's straight line takes hits + those, still full at 19 at Normal and capped at 130, and the total at 200). Pink pads, gold targets and spin shots are rallyRev 14's. The reveal's line reads "14 gold-ball hits (3 in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts, O1's): the game before it, plus the window
+  on the state and the gold-ball hits won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `rallyPreOvercharge` deals rallyRev 14 as before.
+- **Intro demo:** a demo recorded on rallyRev 13, 14 or 15 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o2-check proves it.
+
 ## rallyRev 14 (D5's ladder, 23 Nov 2026): spin shots measured, Normal's lines lowered, the levels' paddles
 
 New stamp **rallyRev 14** (`RALLY_REV_LADDER`), dealt at Normal and every level; rallyRev 13 rounds (every level) and

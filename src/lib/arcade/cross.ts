@@ -24,6 +24,7 @@ import {
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { roundMaxFor } from "../duel/roundMax";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
 
@@ -221,7 +222,7 @@ export function crossRowsOf(state: { wide?: number }): number {
 }
 /** The world height for a stored crossRev (reveals, intros and the arena slot). */
 export function crossWorldHFor(rev?: number | null): number {
-  return rev === CROSS_REV_EXPAND || rev === CROSS_REV_STD || rev === CROSS_REV_FLOW || rev === CROSS_REV_KEEP || rev === CROSS_REV_LIGHT || rev === CROSS_REV_DENSE ? CROSS_X_WORLD_H : CROSS_WORLD_H;
+  return rev === CROSS_REV_EXPAND || rev === CROSS_REV_STD || rev === CROSS_REV_FLOW || rev === CROSS_REV_KEEP || rev === CROSS_REV_LIGHT || rev === CROSS_REV_DENSE || rev === CROSS_REV_OVERCHARGE ? CROSS_X_WORLD_H : CROSS_WORLD_H;
 }
 /** The streak multiplier a crossing completed as the `streak`-th in a row without a hit pays. */
 export function crossMultiplierFor(streak: number): number {
@@ -802,6 +803,9 @@ export interface CrossState extends BandFields {
   light?: number;
   /** crossRev 14 only (D5, 23 Nov 2026; the levels): 1 = every crossing at exactly its level's density (outside the checksum). */
   dense?: number;
+  /** crossRev 15 (Overcharge, stage 12 O2): the run's seeded window and the rows and crossings it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 function init(seed: number): CrossState {
@@ -1118,6 +1122,13 @@ export function crossCheckpoint(state: CrossState): CrossCheckpoint {
       checksum = Math.imul(checksum, 0x01000193) >>> 0;
     }
   }
+  // crossRev 15 (Overcharge, stage 12 O2) folds its window and extra in last, so every earlier checksum is unchanged.
+  if (state.oc) {
+    for (const value of [state.oc.from, state.ocExtra ?? 0]) {
+      checksum ^= value | 0;
+      checksum = Math.imul(checksum, 0x01000193) >>> 0;
+    }
+  }
   return { ...snapshot, checksum };
 }
 
@@ -1329,6 +1340,7 @@ const crossRev3Game: ArcadeGame<CrossState, ArcadeInputEvent | null> = {
 
 /** Takes puzzle.crossRev (2 or 3); anything else is the original traffic. */
 export function crossGameFor(rev?: number | null, level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+  if (rev === CROSS_REV_OVERCHARGE) return crossOverchargeFor(level);
   if (rev === CROSS_REV_DENSE) return crossDenseFor(level);
   if (rev === CROSS_REV_LIGHT) return crossLightFor(level);
   if (rev === CROSS_REV_KEEP) return crossKeepGame;
@@ -1663,8 +1675,9 @@ export const CROSS_FLOW_STD: StdSpec = {
 export const CROSS_V11_BAND_CURVE = bandCurve([0, CROSS_V11_CORE_FULL], [0, CROSS_V11_CORE_MAX]);
 
 /** crossRev 11's breakdown on the standard. */
-export function crossFlowScore(state: Pick<CrossState, "crossings" | "reached" | "wide" | "streakPts" | "closeCalls" | "lives" | "keep" | "lv">): StdBreakdown {
-  const units = crossTotalLanes(state) + 2 * state.crossings;
+export function crossFlowScore(state: Pick<CrossState, "crossings" | "reached" | "wide" | "streakPts" | "closeCalls" | "lives" | "keep" | "lv" | "oc" | "ocExtra">): StdBreakdown {
+  // crossRev 15: the rows and crossings made in the Overcharge window count once more (ocExtra), under the same full line.
+  const units = crossTotalLanes(state) + 2 * state.crossings + ocExtraOf(state);
   const core = stdLine(CROSS_V11_CORE_MAX, units, state.lv?.fullAt ?? CROSS_V11_CORE_FULL);
   const lives = crossLivesOf(state);
   const lost = clampInt(lives - state.lives, 0, lives);
@@ -1688,7 +1701,7 @@ function crossFlowParts(state: CrossState): BandParts {
   const score = crossFlowScore(state);
   const charged = state.keep ? stdLivesCharged(lost, state.lives <= 0) : lost;
   const hitText = !lost ? undefined : !state.keep ? `${lost} hit${lost === 1 ? "" : "s"}` : `${charged} hit${charged === 1 ? "" : "s"} before the last${score.penalty < crossHitCostOf(state) * charged ? " (at most half the rows and crossings points)" : ""}`;
-  const parts = stdBandParts(state.keep ? CROSS_KEEP_STD : CROSS_FLOW_STD, score, units, `${lanes} rows · ${state.crossings} crossings`, false, hitText);
+  const parts = stdBandParts(state.oc ? CROSS_OC_STD : state.keep ? CROSS_KEEP_STD : CROSS_FLOW_STD, score, units, `${lanes} rows · ${state.crossings} crossings${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`, false, hitText);
   const named: string[] = [];
   const pStreak = score.features["streak"] ?? 0;
   const pClose = score.features["close"] ?? 0;
@@ -1900,6 +1913,29 @@ function crossDenseFor(level?: Level | null): ArcadeGame<CrossState, ArcadeInput
   if (!game) {
     game = crossDenseGameOf(CROSS_LEVELS_V14[level], `14:${level}`);
     crossDenseByLevel.set(level, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (crossRev 15, stage 12 O2, 4 Dec 2026) ================= */
+
+/**
+ * crossRev 15 (docs/arcade-standard/cross.md "crossRev 15"): crossRev 13's Normal and crossRev 14's levels exactly, on the
+ * same deals, with one seeded 8 s window (overcharge.ts) in which every row crossed and crossing made counts twice towards
+ * Rows and crossings (its full line and cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum
+ * last; `rev` stays the game's own (13 or 14), as its play reads it.
+ */
+export const CROSS_REV_OVERCHARGE = 15;
+export const CROSS_OC_STD: StdSpec = { ...CROSS_FLOW_STD, rev: CROSS_REV_OVERCHARGE };
+
+const crossOverchargeByLevel = new Map<string, ArcadeGame<CrossState, ArcadeInputEvent | null>>();
+/** crossRev 15 at a level (Normal when none): crossRev 13's Normal or crossRev 14's level, with Overcharge. */
+function crossOverchargeFor(level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = crossOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(key === "normal" ? crossLightGame : crossDenseFor(level), (s) => crossTotalLanes(s) + 2 * s.crossings);
+    crossOverchargeByLevel.set(key, game);
   }
   return game;
 }
