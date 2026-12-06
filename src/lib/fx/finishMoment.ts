@@ -62,6 +62,26 @@ export function finishRecentlyPlayed(type: string, now = Date.now()): boolean {
   return shown !== null && shown.type === type && now - shown.at < FINISH_DEDUPE_MS;
 }
 
+/**
+ * A game whose stage plays its own family finish (stage 12, F1–F3) claims the round's finish moment for `ms`: the shared
+ * overlay steps aside (one finish a round) and the reveal waits for the game's finish as it would for the shared one.
+ * Display only. Returns false when this round's finish has already played.
+ */
+export function claimFinishMoment(type: string, ms: number): boolean {
+  if (finishRecentlyPlayed(type)) return false;
+  const at = Date.now();
+  shown = { type, at, until: at + Math.max(0, ms) };
+  const cue = finishCueFor(type);
+  // Display and sound only: a cue that can't be dispatched (a test DOM whose window takes another realm's events) must
+  // never break the stage that claimed the finish.
+  try {
+    if (cue) soundCue(cue);
+  } catch {
+    /* the finish still shows */
+  }
+  return true;
+}
+
 /** Checks only: forget the last finish, as if the page had just loaded. */
 /**
  * Joe's rule (5 Dec 2026): a family finish (F1–F3) on a solve waits until the game's own moment and the signature beat
@@ -77,6 +97,27 @@ export function holdForFamilyFinish(type: string, until: number): void {
 
 export function familyHoldUntil(type: string, now = Date.now()): number | null {
   return familyHold && familyHold.type === type && familyHold.until > now ? familyHold.until : null;
+}
+
+/**
+ * Stage 12 F2: a puzzle whose own finish waits for the server's verdict (Bomb Defusal's visible defuse) hears it here:
+ * useSignatureVerdict announces each round's verdict once as it lands, while the board is still up. Display only.
+ */
+export const FINISH_VERDICT_EVENT = "duelz-finish-verdict";
+
+export interface FinishVerdictDetail {
+  type: string;
+  isCorrect: boolean;
+}
+
+export function announceFinishVerdict(detail: FinishVerdictDetail): void {
+  if (typeof window === "undefined") return;
+  try {
+    const Ev = (window as unknown as { CustomEvent?: typeof CustomEvent }).CustomEvent ?? CustomEvent;
+    window.dispatchEvent(new Ev<FinishVerdictDetail>(FINISH_VERDICT_EVENT, { detail }));
+  } catch {
+    /* display only: a stage simply shows no verdict-led finish */
+  }
 }
 
 export function resetFinishMoment(): void {
