@@ -509,7 +509,8 @@ try {
       });
     });
     await o.page.waitForTimeout(300);
-    check((await o.log()).some((e) => e.kind === "sound:crackle"), "lobby: a join does not crackle");
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N049, the lobby meter sounds meterFill):
+    check((await o.log()).some((e) => e.kind === "sound:meterFill"), "lobby: a join does not crackle");
     check((await o.page.getAttribute("[data-charge-meter]", "data-charge-meter")) === "4" && (await o.page.evaluate(() => document.querySelector("[data-charge-meter]")?.previousElementSibling?.textContent)) === `Players4 of ${MAX_PLAYERS}`, "lobby: the meter or its line after a join");
     await o.close();
   }
@@ -607,7 +608,8 @@ try {
     await g.page.waitForTimeout(4200);
     const log = await g.log();
     const strike = log.find((e) => e.kind === "strike");
-    check(!!strike && log.some((e) => e.kind === "sound:zap"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N061, GO sounds one go):
+    check(!!strike && log.some((e) => e.kind === "sound:go"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
     check(log.filter((e) => e.kind === "strike").length === 1, "GO: more than one strike");
     if (strike) check(Math.abs(strike.at - goAt) < 4200, "GO: the strike is not on GO");
     await fire(g.page, `C.goStrike();`);

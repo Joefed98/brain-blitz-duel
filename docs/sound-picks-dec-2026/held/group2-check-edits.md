@@ -1,3 +1,5 @@
+Sections 1 and 2 APPLIED with Joe's approval, 6 Dec 2026. Section 3 (offline-media-refresh-check line 165) stays HELD (not approved yet).
+
 # Group 2: check edits held for Joe
 
 Wiring Joe's picks for N049 (the lobby meter's fill), N061 (GO) and N068 (Time's up) makes six existing check lines fail. None
