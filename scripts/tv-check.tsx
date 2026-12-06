@@ -412,7 +412,8 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   const prepareHtml = draw({ current_round: 1, phase: "starting" });
   check(/data-tv-full="prepare" data-seats="3"/.test(prepareHtml) && /data-show="lineup"/.test(prepareHtml) && /data-tv-moment="prepare"/.test(prepareHtml), "Prepare to Duel: stage 8's lineup over the whole screen");
   const revealHtml = draw({ current_round: 2, phase: "reveal" });
-  check(/data-tv-reveal=""/.test(revealHtml) && /Time’s up/.test(revealHtml) && !/data-tv-round-score/.test(revealHtml), "time's up: who finished, no scores yet");
+  // Changed with Joe's approval, 6 Dec 2026 (stage 12's rule, no "Game over" style headline: the TV's reveal says "At the buzzer").
+  check(/data-tv-reveal=""/.test(revealHtml) && /At the buzzer/.test(revealHtml) && !/data-tv-round-score/.test(revealHtml), "time's up: who finished, no scores yet");
   const roundHtml = draw({ current_round: 2, phase: "result" });
   check((roundHtml.match(/--rail-share:/g) ?? []).length === 3, "the round's scores on their 0–200 rails");
   const stHtml = draw({ current_round: 2, phase: "standings" });
