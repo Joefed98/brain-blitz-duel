@@ -16,6 +16,7 @@ import { cardPlayerFromNameplate, PlayerCardSheet, PlayerDisc, PlayerPlate } fro
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { ukTime } from "@/lib/publicSchedule";
+import { playCueSlot } from "@/lib/sound";
 import { KIND_LABEL, placeLabel, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
 import { countdown, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
@@ -363,6 +364,8 @@ export function TournamentEventScreen({
     try {
       const out = await b.enter(ev.id, o.entry);
       if (!out.ok) setMessage(out.message);
+      // N129 (Lane D, group 3): entered. (A prize paid shows as the trophy moment, which has its own sound.)
+      else playCueSlot("moment.tournament.entered");
       refresh();
     } catch {
       setMessage("Couldn’t reach us. Give it another go.");

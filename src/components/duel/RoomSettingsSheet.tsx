@@ -121,6 +121,7 @@ export function RoomSettingsSheet({
       closeLabel="Close room settings"
       skin="room"
       onClose={onClose}
+      quiet
       data={{ "data-room-settings-sheet": "" }}
       className="rss-sheet"
       footer={

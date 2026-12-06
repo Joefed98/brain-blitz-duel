@@ -45,6 +45,7 @@ import {
 import { friendsApi, type FriendCard, type FriendProfile, type Overview, type SearchHit } from "@/lib/friends/friendsApi";
 import type { CardLook } from "@/design/identity";
 import { REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+import { playCueSlot } from "@/lib/sound";
 
 /** How many offline friends show before "Show all". */
 const OFFLINE_FIRST = 3;
@@ -121,13 +122,16 @@ function FriendWho({ card, sub, tone, wrap = false, dot }: { card: Pick<FriendCa
 }
 
 /** A short message strip (sent, accepted, refused), cleared after a few seconds. */
-function useNotice(): [string | null, (text: string | null, tone?: "info" | "error") => void, "info" | "error"] {
+function useNotice(): [string | null, (text: string | null, tone?: "info" | "error" | "good") => void, "info" | "error"] {
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const show = (text: string | null, tone: "info" | "error" = "info") => {
+  // `good` is an info notice with a sound of its own (N109, Lane D group 3): request sent, you are friends, unblocked,
+  // a new link made. The error tone has the Toast's error sound; the other info notices stay silent.
+  const show = (text: string | null, tone: "info" | "error" | "good" = "info") => {
     window.clearTimeout(timer.current);
-    setNotice(text ? { text, tone } : null);
+    setNotice(text ? { text, tone: tone === "error" ? "error" : "info" } : null);
+    if (text && tone === "good") playCueSlot("moment.friends.notice");
     if (text) timer.current = window.setTimeout(() => setNotice(null), 4000);
   };
   return [notice?.text ?? null, show, notice?.tone ?? "info"];
@@ -189,7 +193,7 @@ export function FriendsList({
     const answer = await friendsApi.respond(requestId, accept);
     setBusy(null);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    if (answer.outcome === "accepted") setNotice(`You and ${name} are friends`);
+    if (answer.outcome === "accepted") setNotice(`You and ${name} are friends`, "good");
     await load();
   };
 
@@ -208,7 +212,7 @@ export function FriendsList({
     const answer = await friendsApi.unblock(id);
     setBusy(null);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    setNotice(`${name} unblocked`);
+    setNotice(`${name} unblocked`, "good");
     await load();
   };
 
@@ -491,7 +495,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
     if (!answer.ok) return setNotice(messageOf(answer), "error");
     const relation = answer.outcome === "sent" ? "requested" : "friends";
     setResults((rows) => rows?.map((r) => (r.id === hit.id ? { ...r, relation } : r)) ?? rows);
-    setNotice(answer.outcome === "sent" ? `Request sent to ${hit.username}` : `You and ${hit.username} are friends`);
+    setNotice(answer.outcome === "sent" ? `Request sent to ${hit.username}` : `You and ${hit.username} are friends`, "good");
   };
 
   const copy = async () => {
@@ -521,7 +525,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
     const answer = await friendsApi.myLink(true);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
     setLink(answer.link);
-    setNotice("New link made. The old one no longer works.");
+    setNotice("New link made. The old one no longer works.", "good");
   };
 
   return (
@@ -645,12 +649,12 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerId]);
 
-  const act = async (run: () => Promise<{ ok: true } | FriendsRefusal>, done: string) => {
+  const act = async (run: () => Promise<{ ok: true } | FriendsRefusal>, done: string, good = false) => {
     setBusy(true);
     const answer = await run();
     setBusy(false);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    setNotice(done);
+    setNotice(done, good ? "good" : "info");
     await load();
   };
 
@@ -727,7 +731,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
         </div>
       ) : relation === "incoming" && profile.requestId ? (
         <div className="fr-actions">
-          <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, true), `You and ${name} are friends`)}>
+          <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, true), `You and ${name} are friends`, true)}>
             Accept
           </Button>
           <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, false), "Request declined")}>
@@ -735,7 +739,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
           </Button>
         </div>
       ) : relation === "none" ? (
-        <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.request(card.id), `Request sent to ${name}`)} data-friend-profile-add>
+        <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.request(card.id), `Request sent to ${name}`, true)} data-friend-profile-add>
           Add friend
         </Button>
       ) : relation === "requested" ? (
@@ -743,7 +747,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
           Requested
         </Button>
       ) : relation === "blocked" ? (
-        <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.unblock(card.id), `${name} unblocked`)} data-friend-unblock>
+        <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.unblock(card.id), `${name} unblocked`, true)} data-friend-unblock>
           Unblock {name}
         </Button>
       ) : null}

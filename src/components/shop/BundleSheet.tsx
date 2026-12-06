@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Icon, Sheet } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
 import { formatCoins } from "@/lib/shop/packs";
+import { useCueWhen } from "@/lib/sound/momentCue";
 import type { ShopBundleView, ShopCard, ShopSetView } from "@/lib/shop/types";
 
 import { ShopArt } from "./ShopArt";
@@ -40,6 +41,8 @@ export function BundleSheet({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N108 (Lane D, group 3): the refusal appearing.
+  useCueWhen(error, "moment.ui.error");
   const short = bundle.price !== null && balance < bundle.price;
   const unowned = bundle.items.filter((i) => !i.owned).length;
   const buy = async () => {

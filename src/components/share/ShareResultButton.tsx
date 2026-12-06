@@ -14,6 +14,7 @@ import {
 import { noteShareFinish, sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
 import type { DuelPlayerRow, DuelRow, RoundResultRow } from "@/lib/duel/types";
 import { Button } from "@/design/components";
+import { playCueSlot } from "@/lib/sound";
 
 import { ShareSheet, type ShareFormat } from "./ShareSheet";
 
@@ -106,6 +107,8 @@ export function ShareResultButton({
         if (outcome === "shared") setSheet(false);
         return;
       }
+      // N107 (Lane D, group 3): the "Copied" moment's sound, once, as the label turns.
+      playCueSlot("moment.ui.copied");
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), COPIED_MS);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EmptyState, SectionHeader, Skeleton } from "@/design/components";
 import { buyBundle, buyItem, loadShop, newRequestId, setWish, testPack } from "@/lib/shop/shopApi";
+import { playCueSlot } from "@/lib/sound";
 import { markShopOpened } from "@/lib/shop/shopStatus";
 import { formatCoins, type CoinPack } from "@/lib/shop/packs";
 import type { ShopCard, ShopClosed, ShopSetView, ShopView } from "@/lib/shop/types";
@@ -95,6 +96,9 @@ export function ShopFront({ section }: { section: Section }) {
     }
     setSaid(`${pending.item.name} is yours.`);
     await reload();
+    // N124 (Lane D, group 3): an item bought, once, as the card turns to owned and the confirm sheet closes (which then
+    // stays quiet: Sheet skips its close sound when an effect has just started).
+    playCueSlot("moment.shop.itemBought");
     return null;
   };
 
@@ -105,6 +109,8 @@ export function ShopFront({ section }: { section: Section }) {
       void reload();
       return result.message;
     }
+    // N125: a bundle bought.
+    playCueSlot("moment.shop.bundleBought");
     setSaid(`${open?.bundle?.name ?? "The bundle"} is yours.`);
     setBundleOpen(false);
     await reload();
@@ -116,6 +122,7 @@ export function ShopFront({ section }: { section: Section }) {
     if (!result.ok) return result.message;
     setSaid(`${formatCoins(pack.coins)} test coins added.`);
     await reload();
+    playCueSlot("moment.shop.coinPack");
     return null;
   };
 
