@@ -13,6 +13,7 @@
 import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
 import { v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
+import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
@@ -237,6 +238,14 @@ export function buildCardPieces(): {
     frames[id] = { markup: v2FrameMarkup(id, d), style: { overflow: "visible" } };
     images.add(id);
     css[id] = v2FrameCss(d);
+  }
+  // The third pass (stage 12 A2: every frame on the studio, v3/frames.ts) in place of the second pass's for the same
+  // items; Bronze, Silver and Obsidian keep the second pass's renders.
+  for (const [id, d] of Object.entries(V3_FRAMES)) {
+    frames[id] = { markup: v3FrameMarkup(id, d), style: { overflow: "visible" } };
+    images.delete(id);
+    images.add(v3FramePiece(id));
+    css[id] = v3FrameCss(d);
   }
   for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };
   return { cardArts, frames, names, css, images: [...images].sort() };

@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { GameIcon } from "@/components/app/GameIcon";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import type { QueuedRun } from "@/lib/offline/queue";
@@ -54,9 +55,9 @@ export function OfflineRuns({ runs, now }: { runs: readonly QueuedRun[]; now: nu
         {shown.map((run) => (
           <div key={run.id} data-offline-run={run.type} data-run-id={run.id} className="jz-row">
             <GameIcon type={run.type} size={36} />
-            <span data-ellipsis className="jz-row-title min-w-0 flex-1">
+            <FitText className="jz-row-title min-w-0 flex-1">
               {PUZZLE_REGISTRY[run.type]?.name ?? run.type}
-            </span>
+            </FitText>
             <RunScore run={run} />
           </div>
         ))}

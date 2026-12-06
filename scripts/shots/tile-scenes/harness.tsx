@@ -15,7 +15,7 @@ import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { puzzleDef } from "@/lib/duel/catalogue";
 
 import { TILE, type SceneSet, type TileScene } from "./scene";
-import { ART_FADE, CAT_GLOW, OWN_WORLD, cropOf, isV5, liftOf, spotOf, tileVariant } from "./v5";
+import { ART_FADE, CAT_GLOW, cropOf, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -78,7 +78,7 @@ function V5Box({ type, scene }: { type: string; scene: TileScene }) {
   const lift = liftOf(type);
   const [x, y, r] = spotOf(type);
   const cat = puzzleDef(type as never).category;
-  const own = OWN_WORLD.has(type);
+  const own = ownWorld(type);
   const crop = cropOf(type);
   const fade = tileVariant() === "raw" ? "none" : ART_FADE;
   return (

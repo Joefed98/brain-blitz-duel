@@ -235,6 +235,10 @@
 .game-icon[data-cat][data-tile="v5"] {
   border: 0;
 }
+/* T2: an arcade v5 tile keeps its group (data-group) but draws the same frame, so Retro's border glow goes too. */
+.game-icon[data-cat][data-tile="v5"][data-group] {
+  box-shadow: var(--jz-shadow-tile);
+}
 .game-icon[data-tile="v5"]::after {
   content: "";
   position: absolute;

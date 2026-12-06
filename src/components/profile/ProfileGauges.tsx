@@ -4,6 +4,7 @@
  * the middle and two quiet lines under it. Presentation only: every figure is passed in from what Profile already
  * reads (the server's rated win count, the account's star total, the Daily record).
  */
+import { FitText } from "@/components/app/FitText";
 import type { ReactNode } from "react";
 
 /** One ring: `share` 0–1 of the ring filled, in `tone` (a CSS colour from the tokens). */
@@ -48,16 +49,16 @@ export function Gauge({
     <>
       <span className="pf-gauge-dial">
         {ring}
-        <span className="pf-gauge-figure" data-one-line>
+        <FitText className="pf-gauge-figure" data-one-line="">
           {figure}
-        </span>
+        </FitText>
       </span>
-      <span className="pf-gauge-label" data-one-line>
+      <FitText className="pf-gauge-label" data-one-line="">
         {label}
-      </span>
-      <span className="pf-gauge-sub" data-one-line>
+      </FitText>
+      <FitText className="pf-gauge-sub" data-one-line="">
         {sub}
-      </span>
+      </FitText>
     </>
   );
   return onClick ? (
