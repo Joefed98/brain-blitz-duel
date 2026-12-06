@@ -3122,6 +3122,53 @@ outside the repo.
   over `RACE_RETURN_MS` (600 ms), with reduced motion in place. Practice and the Daily (no strip): the text in the same centred place. The
   header stays 52 px. header-overcharge-check (~2 s, happy-dom); shots `bun scripts/shots/oc-header-shots.ts`
   (`screenshots/overcharge-header-dec-2026/`).
+- **Stage 10: the tab pages** (3–6 Dec 2026; plan on `claude/great-davinci-3ua1s7`, `docs/stage10-tab-pages/README.md`,
+  gallery https://claude.ai/artifact/PJUgdLRR5HpZbezvw9Tu1V; ten PRs; DESIGN.md section 8 "Tab pages" has the patterns
+  and section 2 Joe's named colour exceptions). The tabs are Home, Games, Compete (id `tournaments`), Shop and You
+  (Profile). No gameplay, scoring, stamp or timing change in any of them.
+  - *10.1 Home's today's three* (#561): Daily Puzzle, Daily Arcade and Featured (the game of the day) as three equal
+    cards, each keeping the dailies' glow, a cyan tick when done today, the streak flame on the Today line (Featured never
+    lights or breaks it); rules `src/lib/home/todayThree.ts`; `featuredTodayFn` (`src/lib/home/featuredToday.functions.ts`)
+    answers whether the caller has a counted play of today's game; the Daily Puzzle art is a rendered jigsaw of the logo
+    (`scripts/home-jigsaw/jigsaw.py`, cut by `scripts/home-art.ts`). home-today-check; screens `scripts/screens/home-s10.ts`.
+  - *10.2 Home's adaptive hero* (#565): one 244 px banner with one gold button, the first state that applies
+    (`src/lib/home/heroPriority.ts`: your room playing, a friend's challenge, a live event you've entered, ranked play,
+    pick up where you left off, new here), drawn from its last state from the first frame and moving only once every
+    source above it has answered (6 s at most); never the game of the day (Featured has it); the shared last-room lookup
+    `src/lib/home/lastRoom.ts`. home-hero-check; screens `home-s10-hero.ts`.
+  - *10.3 Games' moods* (#593): Game of the week as the hero (`src/lib/games/gameOfTheWeek.ts`, the same for everyone from
+    the UK week), Close to a star and Not tried yet (`personalShelves.ts`), eight mood shelves holding every active game
+    once (`moods.ts`; **a new game needs a mood**), All with the Puzzles | Arcade switch by category or group; the game of
+    the day skips the week's game. games-moods-check.
+  - *10.4 Compete* (#603): the standing (`src/components/compete/StandingPanel.tsx`: the rated ladder where rated play is
+    open, else a calm panel with today's best Daily place), the tier's wash (`compete.css`, `washTier` in
+    `src/lib/compete/strip.ts`; every line in the panel at 4.5:1 or more), the Tournaments strip (`TournamentsStrip.tsx`)
+    or one calm "Tournaments open soon" card, then stage 7's boards untouched. compete-strip-check.
+  - *10.5 You* (#621): the card at page width with a quiet Customise, the lit trophy shelf, badges four across with the
+    nearest unearned filling the row (`src/components/you/YouBadges.tsx`, rules `src/lib/you/you.ts`), stars by game by
+    family (`YouStars.tsx`). you-page-check.
+  - *10.6 the brain profile* (#628): Brain profile (puzzle families) and Game profile (arcade groups) as a radar and
+    compare bars in family colours, unscored families faint; your scores worked out on the phone from practice progress,
+    the UK medians from an hourly snapshot (`supabase/migrations/20261205120000_brain_profile.sql`, `brainMediansFn`, only
+    medians with 20+ players; Worker task `you:brain-profile`). brain-profile-check.
+  - *10.7 Home's rival line* (#643): one line naming a friend just ahead, else a near player, through the boards' own reads
+    and privacy (never a non-friend under-18, an opted-out, blocked or deleting account, or a guest); today's Daily while
+    `RATED_PLAY_FOR_EVERYONE` is off, the Joulz Rating once on; the nudge shows the friend's score
+    (`20261205130000_rival_line.sql`, `src/lib/home/rival.server.ts`). rival-line-check.
+  - *10.8 the Shop* (#657): this week's set (every item shown, its items' total struck through: the only struck-through
+    price, shop-pages-check), Today's four, a Legendary shelf and one sideways shelf per kind holding every item on sale
+    (`src/lib/shop/shelves.ts`: sellable, not withdrawn, not for a retired game), the themed sets; **every shelf item is
+    buyable any day** (Joe's question 21; `buyItem` refuses anything else as `not_for_sale`); any card opens try-on first
+    (`TryOn.tsx`: card art, frames, name colours and finishes on your own card, anything else large). The podium try-on
+    waits for stage 8 PR 3. shop-tryon-check, shop-check's "shelves" section.
+  - *10.9 the game page as a poster* (#662): the game's stage 12 scene photographed five times larger
+    (`public/posters/<type>.webp`, 1,040 px, `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts`, `posterArt.data.ts`;
+    **re-run it after re-exporting a tile**) edge to edge at the top as the page's shared element (`PosterArt`), its motif,
+    family, seconds and name over a dark fade (`data-skin-off`: dark in either theme; Back and "?" sit over it from
+    outside, so they keep the pressed sink); under it a light wash of the game's family colour (`--gm-wash`), Best and
+    Stars, the four levels as pips, the level line in words, How to play, Challenges, and one gold Play, sticky at the
+    foot. Posters are not in the offline download (`keepPublicFile`); with no signal the tile shows. game-page-poster-check.
+  - *10.10*: these docs. Each PR's frames are in `screenshots/stage10-*-dec-2026/`.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
