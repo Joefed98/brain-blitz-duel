@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -442,9 +443,9 @@ function DailyScreen() {
               </div>
             ) : state.state === "play" ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="min-w-0 truncate">
+                <FitText className="min-w-0">
                   Playing as <span className="jz-name text-foreground">{accountName ?? name}</span>
-                </span>
+                </FitText>
                 {accountName ? null : <button
                   type="button"
                   onClick={() => setEditingName(true)}

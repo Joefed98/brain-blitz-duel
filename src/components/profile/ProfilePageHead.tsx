@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import type { ReactNode } from "react";
 
 import { Button, Icon } from "@/design/components";
@@ -13,7 +14,7 @@ export function ProfilePageHead({ title, onBack, right }: { title: string; onBac
         <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
           <Icon name="back" size={22} />
         </Button>
-        <h1 data-ellipsis>{title}</h1>
+        <FitText as="h1">{title}</FitText>
       </span>
       {right ?? null}
     </header>

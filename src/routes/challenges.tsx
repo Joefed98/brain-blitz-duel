@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
@@ -104,7 +105,7 @@ function ChallengesScreen() {
           >
             <Icon name="back" size={24} />
           </button>
-          <h1 className="gm-sub-title">Challenges</h1>
+          <FitText as="h1" className="gm-sub-title">Challenges</FitText>
           <span aria-hidden="true" className="gm-icon-btn-space" />
         </header>
         <section aria-label="Your challenges" className="gm-ch-summary">

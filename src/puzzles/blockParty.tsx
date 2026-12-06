@@ -10,6 +10,8 @@ import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
 import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Fixed intro example — never randomised. */
 const EXAMPLE_BLOCKERS = [3, 7, 12, 16, 21, 28, 33];
@@ -169,6 +171,13 @@ const BP_REVEAL_VIEWS = [
 ] as const;
 const BP_YOURS_ONLY = [{ id: "yours", label: "Yours" }] as const;
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "blockparty") return null;
+  // The reveal's "Pieces placed".
+  return count(blockRevealFacts(puzzle, answer, null).placements.length, blockGeometry(puzzle).pieces.length, "pieces placed", { one: "piece placed" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
   // Solution and Yours on the template's views control (the polish plan's G4, 27 Nov 2026), one board at a time at the
   // stage's size.
@@ -245,4 +254,5 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

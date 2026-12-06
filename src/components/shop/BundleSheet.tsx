@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useState } from "react";
 
 import { Button, Icon, Sheet } from "@/design/components";
@@ -89,11 +90,11 @@ export function BundleSheet({
           <li key={item.id} className="shop-bundle-row" data-shop-bundle-item={item.id}>
             <ShopArt id={item.id} className="shop-bundle-thumb" />
             <span className="shop-bundle-row-text">
-              <span className="shop-bundle-row-name">{item.name}</span>
-              <span className="shop-bundle-row-kind">
+              <FitText className="shop-bundle-row-name">{item.name}</FitText>
+              <FitText className="shop-bundle-row-kind">
                 <RarityDiamond rarity={item.rarity} />
                 {item.label}
-              </span>
+              </FitText>
             </span>
             {item.owned ? (
               <span className="shop-owned">
