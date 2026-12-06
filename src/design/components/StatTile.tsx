@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import type { HTMLAttributes, ReactNode } from "react";
 
 /**
@@ -20,7 +21,7 @@ export function StatTile({
         </span>
       ) : null}
       <span className="jz-stat-value">{value}</span>
-      <span className="jz-stat-label">{label}</span>
+      <FitText className="jz-stat-label">{label}</FitText>
     </div>
   );
 }

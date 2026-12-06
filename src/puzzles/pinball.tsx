@@ -1,6 +1,6 @@
 import { pinball4Ambient, pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -124,6 +124,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -169,9 +171,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
+          endHold = retroFinishHoldMs("pinball");
           if (!submitted.current) draftRef.current?.(encode());
         }
-        if (time - endedAt >= RETRO_PAYOFF_MS) finish();
+        if (time - endedAt >= endHold) finish();
       }
       frameTiming.end();
     };

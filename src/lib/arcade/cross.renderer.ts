@@ -1,7 +1,7 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawStarLayers } from "./retroSpace.renderer";
 import { retroTextFloor, withRetroTextFloor } from "./retro.renderer";
-import { fxFlash, fxPuff, fxStreak, retroFx } from "./retroFx.renderer";
+import { fxFlash, fxPuff, fxStreak, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { crossFxFor } from "./arcadeFxGames.renderer";
@@ -48,6 +48,7 @@ import {
   crossPlayerR,
   CROSS_WORLD_W,
   type CrossState,
+  CROSS_RUN_TICKS,
 } from "./cross";
 import { artHash, reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -1191,6 +1192,24 @@ function drawCrossArtWorld(ctx: CanvasRenderingContext2D, state: CrossState, siz
   if (state.dead && crashIndicator) {
     ctx.fillStyle = "rgba(255, 77, 77, 0.22)";
     ctx.fillRect(0, 0, CROSS_WORLD_W, worldH);
+  }
+  // Stage 12 F4: every run ends on the Retro marquee over the station deck, the crossings (and close calls) counting
+  // up: the tally `cross.tally` already plays, now drawn, timed with it (after a hit's beat). Live stage only.
+  if (crashIndicator) {
+    retroRunBanked(
+      ctx,
+      ctx,
+      "cross",
+      state.dead || state.tick >= CROSS_RUN_TICKS,
+      state.tick,
+      CROSS_WORLD_W,
+      worldH,
+      [
+        { label: "CROSSINGS", value: state.crossings },
+        ...(state.closeCalls !== undefined ? [{ label: "CLOSE CALLS", value: state.closeCalls }] : []),
+      ],
+      { accent: CROSS_PLAYER, delayMs: state.dead ? 300 : 0 },
+    );
   }
   ctx.restore();
 }

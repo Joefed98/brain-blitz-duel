@@ -14,6 +14,8 @@ import "@/polish-layout/polish-nov3-pattern.css";
 import { UNBLOCK_COLS, UNBLOCK_TIME_MS, unblockCols, type UnblockPuzzleData, type UnblockVehicle } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** Fixed intro example — never randomised. */
 const EXAMPLE_VEHICLES: UnblockVehicle[] = [
@@ -178,6 +180,19 @@ const UNBLOCK_REVEAL_VIEWS = [
   { id: "solution", label: "Solution" },
   { id: "yours", label: "Yours" },
 ] as const;
+
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "unblock") return null;
+  // The cars cleared out of the gold car's lane (the reveal's "still in the gold car's way"), from the grader's replay.
+  const start = (puzzle.vehicles ?? []).map((vehicle) => ({ ...vehicle }));
+  const n = unblockCols(puzzle);
+  const before = laneBlockers(start, n).length;
+  const replay = safeReplay(start, answer, n);
+  const left = replay ? laneBlockers(replay.vehicles, n).length : before;
+  const of = Math.max(1, before);
+  return count(replay?.solved ? of : before - left, of, "cars cleared", { one: "car cleared" });
+}
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, scoreParts, myExtra }: PuzzleRevealProps) {
   const solution = decodeMoves(puzzle.type === "unblock" ? (puzzle.solution ?? "") : "");
@@ -359,4 +374,5 @@ export const unblockPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

@@ -43,6 +43,8 @@ import {
 } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** pipesRev 5 (the Pattern overhaul): a press this long turns the tile anticlockwise. */
 export const PIPES_LONG_PRESS_MS = 380;
@@ -552,6 +554,15 @@ function TurnsBar({ turns, par }: { turns: number; par: number }) {
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "pipes") return null;
+  // The reveal's "Joined": tiles joined to the source.
+  const view = pipesRevealView(puzzle, answer, null);
+  const cells = pipesDims(puzzle).cells;
+  return count(view.solved ? cells : view.connected.size, cells, "tiles joined", { one: "tile joined" });
+}
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: PuzzleRevealProps) {
   // The solve's payoff: the reveal's win moment, once (the template plays the effects kit's win; the polish plan's G4,
   // 27 Nov 2026: a callback, so the board never reaches outside its own reveal).
@@ -663,4 +674,5 @@ export const pipesPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

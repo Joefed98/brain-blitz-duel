@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
@@ -302,9 +303,9 @@ function HeroCard({
           <span className="gm-hero-name" data-wrap-ok="">
             {softBreaks(name)}
           </span>
-          <span className="gm-hero-goal" data-wrap-ok="">
+          <FitText className="gm-hero-goal" data-wrap-ok="">
             {PUZZLE_INSTRUCTIONS[type]?.goal ?? tag.label}
-          </span>
+          </FitText>
           <Stars levels={levelStarsOf(progress, type)} size="m" label={false} />
         </span>
       </button>

@@ -1,12 +1,15 @@
 /**
- * Screenshot drivers for the four grid puzzles (1 Nov 2026): Fences, Fillomino, Bridges and Kakuro. Each seeds half the
- * solution for the mid-play frame and all but one item for the solve, then plays the last item through the real UI.
+ * Screenshot drivers for the grid puzzles: Fences, Fillomino, Bridges and Kakuro (1 Nov 2026), and Shikaku and
+ * Lamplighter (stage 12, 4 Dec 2026: their Logic 2 boards are size × height, a row taller than wide, so the old
+ * square-grid taps of logic.ts landed in the wrong rows). Each seeds half the solution for the mid-play frame and all
+ * but one item for the solve, then plays the last item through the real UI.
  */
 import type { Page } from "playwright";
 
 import { bridgePairs } from "../../../src/lib/duel/bridges";
 import { edgeDots, fencesEdgeCount, FENCES_LINE } from "../../../src/lib/duel/fences";
-import type { Driver, FullPuzzle } from "../driver";
+import { lightUpHeightOf } from "../../../src/lib/duel/lightUp";
+import { STAGE, type Driver, type FullPuzzle } from "../driver";
 
 const half = <T,>(items: readonly T[]) => items.slice(0, Math.max(1, Math.floor(items.length / 2)));
 
@@ -108,4 +111,51 @@ const kakuro: Driver = {
   solveShotsMs: [120, 450, 850],
 };
 
-export const GRID_DRIVERS: Record<string, Driver> = { fences, fillomino, bridges, kakuro };
+/** Centre of a board's nth square (both boards draw one child per square, in order, before anything else). */
+async function squareCentre(page: Page, board: string, cell: number) {
+  const box = await page.locator(`${STAGE} ${board} > :nth-child(${cell + 1})`).first().boundingBox();
+  if (!box) throw new Error(`no square ${cell} in ${board}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/* Shikaku: rectangles from the solution; the last one drawn by a drag corner to corner. */
+type Rect = { r0: number; c0: number; r1: number; c1: number };
+const SHIKAKU_BOARD = "[data-logic2='shikaku']";
+const shikaku: Driver = {
+  board: SHIKAKU_BOARD,
+  seedMid: (p) => ({ shikakuRects: half(p.solution as Rect[]) }),
+  seedNearSolved: (p) => ({ shikakuRects: (p.solution as Rect[]).slice(0, -1) }),
+  solve: async ({ page, puzzle }) => {
+    const size = puzzle.size as number;
+    const r = (puzzle.solution as Rect[]).at(-1)!;
+    const a = await squareCentre(page, SHIKAKU_BOARD, r.r0 * size + r.c0);
+    const b = await squareCentre(page, SHIKAKU_BOARD, r.r1 * size + r.c1);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 });
+    await page.mouse.move(b.x, b.y, { steps: 3 });
+    await page.mouse.up();
+  },
+  solveShotsMs: [120, 450, 850],
+};
+
+/* Lamplighter: lamps (mark 1) on the solution's squares; the last lamp by a tap. */
+const LIGHTUP_BOARD = "[data-logic2='lightup']";
+const lampMarks = (p: FullPuzzle, lamps: readonly number[]) => {
+  const on = new Set(lamps);
+  return Array.from({ length: (p.size as number) * lightUpHeightOf(p) }, (_, cell) => (on.has(cell) ? 1 : 0));
+};
+const lightup: Driver = {
+  board: LIGHTUP_BOARD,
+  seedMid: (p) => ({ lightUpMarks: lampMarks(p, half(p.solution as number[])) }),
+  seedNearSolved: (p) => ({ lightUpMarks: lampMarks(p, (p.solution as number[]).slice(0, -1)) }),
+  solve: async ({ page, puzzle }) => {
+    const at = await squareCentre(page, LIGHTUP_BOARD, (puzzle.solution as number[]).at(-1)!);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.up();
+  },
+  solveShotsMs: [120, 450, 850],
+};
+
+export const GRID_DRIVERS: Record<string, Driver> = { fences, fillomino, bridges, kakuro, shikaku, lightup };

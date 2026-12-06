@@ -33,6 +33,8 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const SHIKAKU_ART = logicArtVars(["logic-cell", "shikaku-pane-sapphire", "shikaku-pane-emerald", "shikaku-pane-amber", "shikaku-pane-ruby"]);
 
@@ -332,6 +334,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   );
 }
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "shikaku") return null;
+  // The reveal's "Squares covered" by accepted rectangles.
+  const height = shikakuHeightOf(puzzle);
+  const mine = acceptedRects(decodeShikaku(answer, puzzle.size, height), puzzle.clues, puzzle.size);
+  const covered = mine.reduce((sum, r) => sum + (r.r1 - r.r0 + 1) * (r.c1 - r.c0 + 1), 0);
+  const cells = puzzle.size * height;
+  return count(covered, cells, cells >= 100 ? "squares boxed" : "squares covered", { one: "square covered" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "shikaku") return null;
   const height = shikakuHeightOf(puzzle);
@@ -380,4 +393,5 @@ export const shikakuPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

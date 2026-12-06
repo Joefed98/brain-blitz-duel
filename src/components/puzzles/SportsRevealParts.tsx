@@ -4,6 +4,7 @@
  * The effects are #422's kit (docs/design/game-fx/README.md): the numbers count up (`FxCountUp`, silent: the arcade
  * reveal's own score counts with sound) and the run's marks land in turn (`useLandInTurn`, the kit's "drop").
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { FxCountUp } from "@/components/fx/GameFx";
@@ -36,9 +37,9 @@ export function RevealStats({ stats }: { stats: readonly RevealStat[] }) {
               s.value
             )}
           </span>
-          <span className="truncate font-bold" style={{ fontSize: 12, color: "var(--jz-text-2)", maxWidth: "100%" }}>
+          <FitText className="font-bold" style={{ fontSize: 12, color: "var(--jz-text-2)", maxWidth: "100%" }}>
             {s.label}
-          </span>
+          </FitText>
         </div>
       ))}
     </div>
