@@ -606,15 +606,16 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   submitAnswer,
   practiceGenerateFn,
   practiceGradeFn,
-  // The Games session (14 Nov 2026): the account's practice progress for the catalogue and a game's page
-  // (window.__harnessProgress; none: the server's "no answer", as before).
-  getMyPracticeProgressFn: async () => (window as unknown as { __harnessProgress?: unknown }).__harnessProgress ?? null,
+  // The account's practice progress, ONE lookup (stage 10 PR 10.3, 4 Dec 2026: two keys of this name stood here and
+  // the later, Profile's, was the one served, so window.__harnessProgress never reached the page): the Games session's
+  // window.__harnessProgress (14 Nov 2026: the catalogue and a game's page), else Profile's window.__harnessProfile
+  // progress (phase 2 step 3: the star total and the gem); none: the server's "no answer", as before.
+  getMyPracticeProgressFn: async () =>
+    (window as unknown as { __harnessProgress?: unknown }).__harnessProgress ?? profileFixture()?.progress ?? null,
   supabase: SUPABASE,
   fetchDuelByCode,
   fetchPlayers,
   DuelError: class DuelError extends Error {},
-  // Profile (phase 2 step 3): window.__harnessProfile's practice progress (the star total and the gem); null otherwise.
-  getMyPracticeProgressFn: async () => profileFixture()?.progress ?? null,
 };
 
 H.chat = (message) => {

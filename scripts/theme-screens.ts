@@ -872,7 +872,7 @@ export const THEME_SCREENS: ThemeScreen[] = [
       // Changed with Joe's approval, 22 Nov 2026 (P2, the Games page's Shelves · All): the Games page has no Puzzles | Arcade switch or category tiles,
       // so the screen scrolls to the Retro shelf (the name is kept: the shot tools ask for it). Was the Arcade side
       // pressed, then the Retro tile.
-      await page.locator("[data-games-shelf='retro']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 22 Nov 2026
+      await page.locator("[data-games-shelf='reflex']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Pure reflex, the Retro and Action games' mood. Was the Retro shelf.
       await page.waitForTimeout(400);
     },
   },
