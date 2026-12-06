@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { mahjongFill } from "@/lib/arcade/arenaFills.renderer";
@@ -127,7 +128,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldW={MAHJONG_WORLD_W}
         worldH={MAHJONG_WORLD_H}
         game={game}
-        endHoldMs={(state: MahjongState) => (state.clearedTick > 0 ? CARDS_CLEAR_HOLD_MS : 0)}
+        endHoldMs={(state: MahjongState) => (state.clearedTick > 0 ? CARDS_CLEAR_HOLD_MS : finishPlaqueHoldMs("mahjong"))}
         sounds={sounds.current}
         checkpoint={mahjongCheckpoint}
         interval={MAHJONG_CHECKPOINT_INTERVAL}
