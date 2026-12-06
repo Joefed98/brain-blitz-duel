@@ -66,6 +66,9 @@
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
  *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, player cards in rooms, names never cut): "podium",
  *    "standings", "final2", "lobby3" and "reveal150" re-recorded with --record-off: rows draw stage 6's chip (in place of
  *    the nameplate strip), the podium mini cards, the reveal's "who's in" discs, the final screen's title breaks words
@@ -76,9 +79,14 @@
  *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): "lobby3", "podium" and "standings"
  *    re-recorded with --record-off: my own row's "You" tag on the band (no "(you)" span beside a band) and the band
  *    across the row; "final2", "reveal150" and "home" byte-identical.
- *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
- *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
- *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (merging main into stage 6 PR 7 for #597's chip fix): main's copy taken,
+ *    then re-recorded with --record-off on the merged branch: "lobby3", "podium", "reveal150" and "standings" are this
+ *    branch's own recording again, byte for byte; "final2" is this branch's plus main's one change (the three Gemstone
+ *    round icons draw the v5 tile, data-tile="v5" and --gi-spot); "home" is main's, byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (merging main d9ceebcf0 into stage 6 PR 7): main's copy taken, then
+ *    re-recorded with --record-off on the merged branch: "lobby3", "podium", "standings" and "final2" are this branch's own
+ *    recording, byte for byte; "home" is main's, byte for byte; "reveal150" is this branch's "who's in" discs with main's
+ *    #609 lines (the title, verdict and meta FitText, `jz-fit`, in place of the branch's FitName and `truncate`).
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
