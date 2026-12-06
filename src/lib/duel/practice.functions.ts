@@ -343,6 +343,8 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     progress: progress as PracticeRunProgress | null,
     // The challenges this run completed ({ id, coins, paid }); the phone shows its small moment from these alone.
     challenges,
+    // The counted play (its deal kept for 15 days): the reveal's "Challenge a friend" names it (stage 8 PR 8).
+    playId: countedPlay && !example ? countedPlay.playId : null,
   };
 }
 

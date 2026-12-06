@@ -22,6 +22,7 @@ import {
   decodeMazePath,
   encodeMazePath,
   mazeOpen,
+  mazeRoute,
   verifyMazePath,
 } from "@/lib/duel/maze";
 import { useStageState } from "@/lib/duel/stageState";
@@ -46,6 +47,10 @@ import { mazeStandard } from "@/lib/duel/standard/attention";
 
 import { playMazeTrace } from "./labyrinthArt";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const GOLD = "var(--primary)";
 
@@ -515,6 +520,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     touch(next);
   };
 
+  // Stage 12 F2: after the route traces gold, ON PAR is stamped on the board when the solve is within par.
+  // Joe's rule (5 Dec 2026): the route's own gold trace plays first, in full.
+  const onPar = useFamilyFinish(solved && par !== null && walked <= par, "maze", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
+
   if (!isMaze) return null;
 
   return (
@@ -535,9 +544,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
         }
       />
 
-      <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 flex-1 items-center justify-center">
+      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center">
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
         <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} overlay={keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : undefined} />
+        {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "On par"} sub={`${walked} steps`} /> : null}
       </div>
 
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
@@ -551,6 +561,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
       </div>
     </div>
   );
+}
+
+/**
+ * Stage 12's shared finish: how far along the route ("45% of the way", the reveal's How far), or the exit reached; on
+ * the public half (no stored route) measured on the maze's own shortest route.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "maze") return null;
+  const cols = mazeColsOf(puzzle);
+  const keys = mazeKeysOf(puzzle);
+  const trail = decodeMazeTrail(answer, puzzle.start, cols, puzzle.cells.length);
+  const walk = usesMazeDepth(puzzle) ? (keys.length ? mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols, keys) : mazeTrailWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols)) : null;
+  const mine = walk ? mazeTrailRoute(walk) : decodeMazePath(answer);
+  const route = puzzle.solution ?? mazeRoute(puzzle.cells, puzzle.start, puzzle.exit, cols);
+  const verdict = verifyMazePath(puzzle.cells, puzzle.start, puzzle.exit, route, mine, cols);
+  const allKeys = !keys.length || mazeKeysTaken(walk ?? mine, keys).length === keys.length;
+  if (verdict.solved && allKeys) return { text: "Reached the exit" };
+  return { text: `${verdict.walked <= 1 ? 0 : Math.min(99, Math.round(verdict.progress * 100))}% of the way` };
 }
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleRevealProps) {
@@ -639,4 +667,5 @@ export const mazeDashPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

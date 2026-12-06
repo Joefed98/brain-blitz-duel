@@ -1,4 +1,4 @@
-import { beatAmbient, beatFill } from "@/lib/arcade/arenaFills.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { beatWorldH, BEAT_REV_FLOOR } from "@/lib/arcade/beat";
@@ -64,7 +64,7 @@ const TRACK_TICKS = Math.floor(((SOUND_MANIFEST.music_beat.ms / 1000) - 2.5) * T
 import { decodeBeatRun, encodeBeatRun, replayBeatRun } from "@/lib/duel/beat";
 import type { BeatPuzzleData } from "@/lib/duel/types";
 import { beatTrackLoops, beatTrackReady, playBeatStep, stopBeatTrack, syncBeatTrack } from "@/lib/sound";
-import { beatArtGame } from "@/lib/arcade/beat.renderer";
+import { beatArtGame, beatScene, beatStageLanes } from "@/lib/arcade/beat.renderer";
 import { beatSounds } from "@/lib/fx/gameSounds";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -122,6 +122,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const swipeStarts = useRef(new Map<number, { x: number; done: boolean }>());
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
+  // Stage 12 N1: the lanes the stage shows, so the fill round it repaints only when they change.
+  const [stageLanes, setStageLanes] = useState(4);
+  const lanesRef = useRef(4);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -151,6 +154,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     checkpoints.current = [];
     pending.current = [];
     submitted.current = false;
+    lanesRef.current = beatStageLanes(state.current);
+    setStageLanes(lanesRef.current);
     forceRedraw((n) => n + 1);
   }, [seed]);
 
@@ -173,12 +178,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       { count: (s) => Math.trunc((s.maxStreak ?? 0) / 10), sound: "ding", volume: 0.6 },
     ]);
 
+    let endedAt: number | null = null;
     const finish = () => {
       if (submitted.current) return;
       submitted.current = true;
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -228,6 +236,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         ((beatGame.runTicks - state.current.tick) / TICKS_PER_SECOND) * 1000,
       );
 
+      const shownLanes = beatStageLanes(state.current);
+      if (shownLanes !== lanesRef.current) {
+        lanesRef.current = shownLanes;
+        setStageLanes(shownLanes);
+      }
       reportArcadeTick(state.current.tick, beatGame.isOver(state.current));
       feedback(state.current, beatGame.isOver(state.current));
       sounds.frame(state.current, !beatGame.isOver(state.current) && !lockedRef.current);
@@ -245,7 +258,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         draftRef.current?.(encode());
       }
 
-      if (beatGame.isOver(state.current) && !submitted.current) finish();
+      // Stage 12 F4: the run's answer is fixed at the chart's end (sent as the draft at once) and submitted once its
+      // finish has played (the RUN BANKED marquee, or FULL COMBO!; RETRO_PAYOFF_MS; display only).
+      if (beatGame.isOver(state.current) && !submitted.current) {
+        if (endedAt === null) {
+          endedAt = time;
+          endHold = retroFinishHoldMs("beat");
+          draftRef.current?.(encode());
+        } else if (time - endedAt >= endHold) finish();
+      }
       frameTiming.end();
     };
 
@@ -327,7 +348,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatFill} ambient={beatAmbient}>
+    <ArcadeArenaSlot width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"

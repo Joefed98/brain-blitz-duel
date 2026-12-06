@@ -33,6 +33,8 @@ import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 function Board({
   walls,
@@ -274,6 +276,14 @@ function storedNumber(extra: Record<string, unknown> | null | undefined, key: st
  * numbers (par, the player's pushes, crates home, the gold crate, time left) come from the stored grade; the replay only
  * stands in on a row stored without them. Any stamp reads the same stored fields.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "push") return null;
+  // The reveal's "Home": crates on their marks, from the grader's replay.
+  const mine = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushMoves(answer));
+  return count(cratesOnTargets(mine.state.crates, puzzle.targets), puzzle.targets.length, "crates home", { one: "crate home" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: PuzzleRevealProps) {
   const isPush = puzzle.type === "push";
   // Stage 2: the solve's payoff, the reveal's win moment, once (the template plays the effects kit's win; the polish
@@ -452,4 +462,5 @@ export const pushPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
