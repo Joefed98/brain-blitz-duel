@@ -11,6 +11,7 @@
  *   Invite to room (when the viewer is in a lobby), the head-to-head from rooms and challenges both played.
  * - FriendOptions (FR4): remove (silent), block (both ways; not told), report (wave 1's reasons and thank-you).
  */
+import { FitText } from "@/components/app/FitText";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -55,7 +56,7 @@ function Head({ title, onBack, right }: { title: string; onBack: () => void; rig
         <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
           <Icon name="back" size={22} />
         </Button>
-        <h1 data-ellipsis>{title}</h1>
+        <FitText as="h1">{title}</FitText>
       </span>
       {right ?? null}
     </header>
@@ -90,9 +91,10 @@ type SubTone = "cyan" | "red" | undefined;
  */
 function FriendWho({ card, sub, tone, wrap = false, dot }: { card: Pick<FriendCard, "username" | "colour" | "look" | "playerNumber">; sub?: string | null; tone?: SubTone; wrap?: boolean; dot?: React.ReactNode }) {
   const subLine = sub ? (
-    <span className={`fr-sub${wrap ? " fr-sub-wrap" : ""}`} data-tone={tone} {...(wrap ? { "data-wrap-ok": "" } : {})}>
+    // Main's text fitting (no "…", 5 Dec 2026): the line by the app's fit rule.
+    <FitText className={`fr-sub${wrap ? " fr-sub-wrap" : ""}`} data-tone={tone} {...(wrap ? { "data-wrap-ok": "" } : {})}>
       {sub}
-    </span>
+    </FitText>
   ) : null;
   if (card.look)
     return (
@@ -111,7 +113,7 @@ function FriendWho({ card, sub, tone, wrap = false, dot }: { card: Pick<FriendCa
         {dot}
       </span>
       <span className="fr-who-text">
-        <span className="fr-name" data-ellipsis>{card.username}</span>
+        <FitText className="fr-name">{card.username}</FitText>
         {subLine}
       </span>
     </>
@@ -587,10 +589,10 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
 
       <Panel pad className="fr-invite" data-friend-invite-link>
         <h2 className="fr-invite-title">Your invite</h2>
-        <p className="fr-sub">Send your link to friends. When they open it, they’ll ask to add you.</p>
-        <p className="fr-link" data-ellipsis>
+        <FitText as="p" className="fr-sub">Send your link to friends. When they open it, they’ll ask to add you.</FitText>
+        <FitText as="p" className="fr-link">
           {link ?? "…"}
-        </p>
+        </FitText>
         <div className="fr-invite-actions">
           <Button variant="secondary" size={48} onClick={() => void copy()} disabled={!link} data-friend-copy>
             <Icon name="link" size={20} /> Copy link
@@ -601,7 +603,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
         </div>
         {confirmReset ? (
           <div className="fr-reset-confirm">
-            <p className="fr-sub">A new link stops the old one working. Requests already sent stay.</p>
+            <FitText as="p" className="fr-sub">A new link stops the old one working. Requests already sent stay.</FitText>
             <div className="fr-invite-actions">
               <Button variant="quiet" size={44} onClick={() => setConfirmReset(false)}>
                 Keep it
@@ -708,7 +710,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
             onClick={() => void navigate({ to: "/challenge", search: { friend: card.id, friendName: name } as never })}
             data-friend-challenge-start
           >
-            <span className="fr-btn-label" data-ellipsis>Challenge {name}</span>
+            <FitText className="fr-btn-label">Challenge {name}</FitText>
           </Button>
           {profile.myRoom ? (
             <Button
@@ -771,13 +773,13 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
   return (
     <Panel pad className="fr-h2h" data-head-to-head={`${h2h.wins}-${h2h.losses}-${h2h.draws}`}>
       <div className="fr-h2h-head">
-        <h2 data-names>You v {name}</h2>
-        <span className="fr-sub">{h2h.matches === 1 ? "1 match" : `${h2h.matches} matches`}</span>
+        <FitText as="h2" data-names="">You v {name}</FitText>
+        <FitText className="fr-sub">{h2h.matches === 1 ? "1 match" : `${h2h.matches} matches`}</FitText>
       </div>
       {h2h.matches === 0 ? (
-        <p className="fr-sub" data-head-to-head-empty>
+        <FitText as="p" className="fr-sub" data-head-to-head-empty="">
           Play {name} in a room or a challenge and your record shows here.
-        </p>
+        </FitText>
       ) : (
         <>
           <div className="fr-h2h-score">
@@ -788,12 +790,12 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
             <span aria-hidden="true">–</span>
             <span>
               <strong>{h2h.losses}</strong>
-              <small data-ellipsis>{name}</small>
+              <FitText as="small">{name}</FitText>
             </span>
           </div>
-          {h2h.draws ? <p className="fr-sub">{h2h.draws === 1 ? "1 draw" : `${h2h.draws} draws`}</p> : null}
+          {h2h.draws ? <FitText as="p" className="fr-sub">{h2h.draws === 1 ? "1 draw" : `${h2h.draws} draws`}</FitText> : null}
           <div className="fr-h2h-last">
-            <span className="fr-sub">Last {h2h.last.length}</span>
+            <FitText className="fr-sub">Last {h2h.last.length}</FitText>
             <span className="fr-h2h-chips">
               {h2h.last.map((r, i) => (
                 <span key={i} className="fr-h2h-chip" data-result={r} aria-label={r === "win" ? "Won" : r === "loss" ? "Lost" : "Drew"}>
@@ -803,9 +805,9 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
             </span>
           </div>
           {best && bestName ? (
-            <p className="fr-sub" data-head-to-head-best={best.game}>
+            <FitText as="p" className="fr-sub" data-head-to-head-best={best.game}>
               Your best against {name}: <strong>{bestName}</strong>, won {best.wins} of {best.played}
-            </p>
+            </FitText>
           ) : null}
         </>
       )}
@@ -857,7 +859,7 @@ export function FriendOptions({
         <ReportReasons onPick={report} />
       ) : step === "remove" ? (
         <div className="fr-confirm">
-          <p className="fr-sub">Remove {name} from your friends? They aren’t told.</p>
+          <FitText as="p" className="fr-sub">Remove {name} from your friends? They aren’t told.</FitText>
           <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.remove(playerId), `${name} removed`)} data-friend-remove-confirm>
             Remove friend
           </Button>
@@ -867,7 +869,7 @@ export function FriendOptions({
         </div>
       ) : step === "block" ? (
         <div className="fr-confirm">
-          <p className="fr-sub">Block {name}? You stop being friends, and neither of you can add, invite or challenge the other, or see the other’s status. They’re not told.</p>
+          <FitText as="p" className="fr-sub">Block {name}? You stop being friends, and neither of you can add, invite or challenge the other, or see the other’s status. They’re not told.</FitText>
           <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.block(playerId), `${name} blocked`)} className="fr-danger" data-friend-block-confirm>
             Block {name}
           </Button>
@@ -884,7 +886,7 @@ export function FriendOptions({
             <Row as="button" className="fr-danger" leading={<Icon name="lock" size={22} tone="red" />} title={`Block ${name}`} onClick={() => setStep("block")} data-friend-block />
             <Row as="button" className="fr-danger" leading={<Icon name="info" size={22} tone="red" />} title={`Report ${name}`} onClick={() => setStep("report")} data-friend-report />
           </Panel>
-          <p className="fr-sub fr-sheet-foot">Blocking hides you from each other and stops challenges and invites. They’re not told.</p>
+          <FitText as="p" className="fr-sub fr-sheet-foot">Blocking hides you from each other and stops challenges and invites. They’re not told.</FitText>
         </>
       )}
     </Sheet>

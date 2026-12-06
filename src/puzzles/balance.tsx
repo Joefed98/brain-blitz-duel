@@ -38,6 +38,9 @@ import type { BalancePuzzleData, BalanceScale } from "@/lib/duel/types";
 import { playLock } from "@/lib/sound";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishSteps, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -189,6 +192,9 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       <ellipse cx={cx} cy={H - 1.5} rx={baseW + 8} ry={big ? 4 : 2.5} fill="#000" opacity="0.4"/>
       {/* The Number overhaul's rendered pieces (public/number/balance): the iron column, the brass foot on its plinth. */}
       <image href={numberArt("balance", "column")} x={cx - standW - 3} y={top - 2} width={standW * 2 + 6} height={H - baseH - top + 4} preserveAspectRatio="none"/>
+      {/* The solve, made to show (Joe, 5 Dec 2026; display only): the post flashes solid gold on a dark edge. */}
+      {showControls && solving ? <rect className="bal-post-flash" x={cx - standW - 1} y={top} width={standW * 2 + 2} height={H - baseH - top} rx={standW}
+        fill="var(--jz-gold)" stroke="var(--jz-ink-gold)" strokeWidth="2"/> : null}
       <image href={numberArt("balance", "foot")} x={cx - baseW} y={H - baseH - (big ? 8 : 5)} width={baseW * 2} height={baseH + (big ? 8 : 5)} preserveAspectRatio="none"/>
       <g className="bal-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${cx}px ${beamY}px`, transition: TILT_EASE }}>
         <image className="bal-beam-rect" href={numberArt("balance", "beam")} x="0" y={beamY - barH / 2 - 1} width={width} height={barH + 2} preserveAspectRatio="none"/>
@@ -215,6 +221,8 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       style={{ left: cx - 7, top: beamY - 7 }} /> : null}
     {Array.from({ length: pegs }, (_, peg) => {
       const item = onPeg.get(peg), available = selected != null && !item;
+      // The solve's pulse runs along the hung weights left to right (Joe, 5 Dec 2026).
+      const turn = item ? [...onPeg.keys()].filter((p) => p < peg).length : 0;
       return <div key={peg} className="absolute flex flex-col items-center" style={{ top: beamY - 32, left: peg * spacing, width: spacing, transform: `translateY(${offset(peg)}px)`, transition: TILT_EASE }}>
         {showControls ? <Button type="button" variant="ghost" onClick={() => { if (available) onPlace?.(peg); else if (!item && selected == null) onEmptyNotch?.(); }}
           aria-label={`Place at distance ${pegDistance(peg, pegs)} on the ${pegIsLeft(peg, pegs) ? 'left' : 'right'}`} aria-disabled={!available}
@@ -222,7 +230,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
           <span className={available ? 'bal-notch-label bal-notch-active' : 'bal-notch-label'} style={{ width: labelW }}>{pegDistance(peg, pegs)}</span>
         </Button> : <div className="flex h-11 w-full items-center justify-center font-mono text-sm"><span className="bal-notch-label" style={{ width: labelW }}>{pegDistance(peg, pegs)}</span></div>}
         {item && <div key={item.fixed ? 'f' : `t${item.tray}`} data-reveal-mark={!item.fixed && item.tray !== undefined && marks?.has(item.tray) ? "moved" : undefined} data-bell-tray={!item.fixed ? item.tray : undefined} className={`flex flex-col items-center ${showControls && !item.fixed && !kitFx ? 'bal-drop' : ''}`}
-          style={edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : undefined}>
+          style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
           {rod > 0 ? <span className="bal-rod" aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
           <svg className="bal-hook" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0V3.2a2.1 2.1 0 1 1-2.1 2.1" fill="none" stroke="#D9A940" strokeWidth="1.6" strokeLinecap="round"/></svg>
           {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill}/></Button>}
@@ -344,6 +352,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   // Set by the move that balances the last scale (never on a restore), to start the completion effect.
   const [solvedHere, setSolvedHere] = useState(false);
   const solveFx = useSolveFx(solvedHere, "balance.solve", 1100);
+  // Stage 12 F1, Joe's rule (5 Dec 2026): the scales' own level effect and the signature beat play first and in full;
+  // the row of level scales lands after them (the reveal holds for it).
+  const levelRow = useFamilyFinish(solvedHere, "balance", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
   const lastTap = useRef<{ tray: number; time: number } | null>(null);
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);
@@ -573,6 +584,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
             </div>
             <StageStatus holding={holding} />
             {solveFx && <ScalesLevelFx reduced={reduced} count={total} />}
+            {levelRow ? <FinishSteps kind="scale" count={total} line={`${total} of ${total} scales level`} /> : null}
             {/* The Number overhaul's stage moment: a balanced scale lifts and slides away (balance.stageClear); out of
                 hangs it greys and slides away; the next scale slides in. */}
             <NumberStage type="balance" index={current} exit={exit === "clear" ? "clear" : null}
@@ -642,6 +654,28 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
 const revealBeamHeight = (stageHeight: number) => Math.round(Math.min(250, Math.max(130, stageHeight * 0.42)));
 
 /**
+ * An answer's hangs and which scales count as balanced, as the reveal draws them: limited rounds credit each scale on its
+ * own (hung within its limit); stored rounds count scales in order. Needs only the public half.
+ */
+function balancedScales(data: BalancePuzzleData, answer: string | null | undefined) {
+  const scales = data.scales;
+  const placements = decodeBalance(answer ?? "", scales);
+  const placeLimits = balancePlaceLimits(data);
+  const hangs = placeLimits ? splitCountSuffix(answer).counts : [];
+  const solvedInOrder = balanceSolvedCount(scales, placements);
+  const okAt = placeLimits
+    ? balanceScalesSolved(scales, placements).map((ok, s) => ok && (hangs[s] ?? 0) <= (placeLimits[s] ?? 0))
+    : scales.map((_, s) => s < solvedInOrder);
+  return { placements, placeLimits, hangs, okAt };
+}
+
+/** Stage 12's shared finish: scales balanced ("2 of 4 scales"), the reveal's own count. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "balance") return null;
+  return count(balancedScales(puzzle, answer).okAt.filter(Boolean).length, balanceScaleCount(puzzle), "scales");
+}
+
+/**
  * The answer reveal (the Number overhaul, 15 Nov 2026): one scale at a time, drawn large with its rendered art, on
  * numbered tabs marked balanced, not balanced or nothing hung (opening on the first not balanced). A scale not
  * balanced switches between your weights (the balance under the beam, the weights left on the tray) and a balanced
@@ -652,14 +686,11 @@ const revealBeamHeight = (stageHeight: number) => Math.round(Math.min(250, Math.
 function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining }: PuzzleRevealProps) {
   const data = puzzle.type === "balance" ? puzzle : null;
   const scales = data?.scales ?? [];
-  const placements = data ? decodeBalance(myAnswer ?? "", scales) : [];
-  const placeLimits = data ? balancePlaceLimits(data) : null;
-  const hangs = placeLimits ? splitCountSuffix(myAnswer).counts : [];
-  // Limited rounds credit each scale on its own (hung within its limit); stored rounds count scales in order.
-  const solvedInOrder = data ? balanceSolvedCount(scales, placements) : 0;
-  const okAt = placeLimits
-    ? balanceScalesSolved(scales, placements).map((ok, s) => ok && (hangs[s] ?? 0) <= (placeLimits[s] ?? 0))
-    : scales.map((_, s) => s < solvedInOrder);
+  const mineAll = data ? balancedScales(data, myAnswer) : null;
+  const placements = mineAll?.placements ?? [];
+  const placeLimits = mineAll?.placeLimits ?? null;
+  const hangs = mineAll?.hangs ?? [];
+  const okAt = mineAll?.okAt ?? [];
   const marks = balanceRevealMarks(placements, okAt);
   const [index, setIndex] = useRevealBoard(marks);
   const stage = useRef<HTMLDivElement | null>(null);
@@ -752,6 +783,7 @@ export const balancePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };
 
 const SCALE_WORDS = ["no", "one", "two", "three", "four", "five", "six"] as const;

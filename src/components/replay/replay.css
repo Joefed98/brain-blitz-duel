@@ -22,9 +22,7 @@
   white-space: nowrap;
 }
 .replay-broadcast-line {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 1 auto;
   color: var(--jz-text);
 }
 /* Half speed: a plain marker, not gold (gold means act, you or first place). */
@@ -45,9 +43,8 @@
   font-variant-numeric: tabular-nums;
 }
 .replay-broadcast-game {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  overflow-wrap: normal;
 }
 .replay-broadcast-score {
   color: var(--jz-text);

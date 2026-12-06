@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
  * An event page (wave 4, W4b; docs/mockups/wave-4/07 and 08): what it is, when, who's in, the fixed prizes, how it
@@ -611,9 +612,9 @@ export function PlatePodium({ rows, onOpen }: { rows: readonly PodiumRow[]; onOp
           <>
             <PodiumFace player={r.plate} />
             {/* The name alone (your own card is ringed in gold; "(you)" stays in its accessible name). */}
-            <span className="tn-pod-name" data-ellipsis="">
+            <FitText className="tn-pod-name">
               {name}
-            </span>
+            </FitText>
             <span className="tn-pod-foot">
               <Medal place={r.place} />
               <span className="tn-pod-value">{r.value}</span>

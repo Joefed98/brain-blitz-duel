@@ -30,6 +30,7 @@ export function registerDefinition(
       type,
       arcade: definition.category === "arcade",
       runMs: definition.category === "arcade" ? definition.timeLimitMs - ARCADE_PHASE_SLACK_MS : null,
+      achieved: definition.achieved,
     }),
     instructions: PUZZLE_INSTRUCTIONS[type],
     retired: info.retired,

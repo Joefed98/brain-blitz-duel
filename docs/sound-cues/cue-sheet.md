@@ -24,10 +24,10 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
-| fail sting | 1 | 0 | 76 | 77 |
+| fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 229 | 1 | 1511 | 1741 |
+| **all** | 231 | 1 | 1509 | 1741 |
 
 ## Silent and placeholder cues
 
@@ -461,14 +461,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `blockfall.signature` | Blockzone: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blockfall.signature` |
-| `blockfall.finish` | Blockzone: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockfall.finish` |
+| `blockfall.finish` | Blockzone: The RUN BANKED marquee opens on a run with no lines (stage 12 F4; otherwise blockfall.linesCount plays) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockfall.finish` |
 
 ### Breaker
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `breaker.signature` | Breaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `breaker.signature` |
-| `breaker.finish` | Breaker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `breaker.finish` |
+| `breaker.finish` | Breaker: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `breaker.finish` |
 
 ### Coral Pop
 
@@ -510,8 +510,9 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `burst.gameOver` | No longer played: the last life lost plays burst.lifeLost, then the RUN BANKED marquee's finish [retro-finish-dec-2026.md] |  | 5–40 (per move) | silent | none | 260 | fail sting | `burst.gameOver` |
 | `burst.signature` | Fission: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `burst.signature` |
-| `burst.finish` | Fission: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `burst.finish` |
+| `burst.finish` | Fission: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `burst.finish` |
 
 ### Five Hands
 
@@ -566,7 +567,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `hover.signature` | Hover: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `hover.signature` |
-| `hover.finish` | Hover: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `hover.finish` |
+| `hover.finish` | Hover: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `hover.finish` |
 
 ### Iron Wall
 
@@ -588,7 +589,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `snake.signature` | Meteor: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `snake.signature` |
-| `snake.finish` | Meteor: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `snake.finish` |
+| `snake.finish` | Meteor: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `snake.finish` |
 
 ### Moon Climb
 
@@ -613,6 +614,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `pinball.gameOver` | No longer played: the last drain plays pinball.ballLost, then the counter roll (Joe's file kept, keptUnusedSounds.ts) [retro-finish-dec-2026.md] |  | 5–40 (per move) | silent | none | 1600 | fail sting | `pinball.gameOver` |
 | `pinball.multiballStart` | No longer played: multiball plays the zap once a ball (Joe's file kept) [sounds-bring-back.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `pinball.multiballStart` |
 | `pinball.signature` | Pinball: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pinball.signature` |
 | `pinball.finish` | Pinball: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pinball.finish` |
@@ -629,7 +631,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `rally.signature` | Rally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `rally.signature` |
-| `rally.finish` | Rally: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rally.finish` |
+| `rally.finish` | Rally: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `rally.finish` |
 
 ### Roofbound
 
@@ -685,7 +687,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `beat.backing` | Tempo: The synthesised 120 BPM backing beat, one step per eighth note (no slot); since sound batch 4 only until music_beat has decoded, or if it fails [core.md] |  | loop | synthesised placeholder | none | loop | ambience | none |
 | `beat.signature` | Tempo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `beat.signature` |
-| `beat.finish` | Tempo: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
+| `beat.finish` | Tempo: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
 
 ### Thirteen
 
@@ -714,7 +716,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `wavefront.signature` | Wavefront: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wavefront.signature` |
-| `wavefront.finish` | Wavefront: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
+| `wavefront.finish` | Wavefront: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
 
 ### card
 
@@ -2141,7 +2143,7 @@ Grouped by game or screen.
 | `music.minigolf` | Crazy Golf: music_minigolf |  | loop | recorded sound | `music_minigolf` | 52200 | music | `music_minigolf` |
 | `minigolf.aim` | Crazy Golf: The aim meter ticks, rising with the pull (in place of the synthesised tone) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.aim` | 50 | UI tap | `minigolf.aim` |
 | `minigolf.flag` | Crazy Golf: A holed ball: the flagstick lifted [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.flag` | 400 | game event | `minigolf.flag` |
-| `minigolf.confetti` | Crazy Golf: A birdie or better: the party popper (in place of minigolf.flag) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.confetti` | 600 | game event | `minigolf.confetti` |
+| `minigolf.confetti` | Crazy Golf: Not played since 4 Dec 2026 (Joe: the party popper removed; a birdie lifts the flag, minigolf.flag) [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `minigolf.confetti` | 600 | game event | `minigolf.confetti` |
 
 ### Cue Ball
 
@@ -2197,7 +2199,6 @@ Grouped by game or screen.
 | `burst.overheadHum` | An atom skims within 6 px over the ship (burstOverhead; at most one per 400 ms) [arcade-effects.md] | A white ring shimmers over the ship | 0–20 | recorded sound | `burst.overheadHum` | 300 | game event | `burst.overheadHum` |
 | `burst.lifeIconBreak` | A life is lost (beside burst.lifeLost) [arcade-effects.md] | The ship breaks into red shards | 0–3 | recorded sound | `burst.lifeIconBreak` | 200 | game event | `burst.lifeIconBreak` |
 | `burst.start` | Fission: The run starts [arcade.md] |  | 1 | recorded sound | `burst.start` | 120 | game event | `burst.start` |
-| `burst.gameOver` | Fission: The run ends on the last life [arcade.md] |  | 0–1 | recorded sound | `burst.gameOver` | 260 | fail sting | `burst.gameOver` |
 | `burst.lifeLost` | Fission: A life is lost [arcade.md] |  | 0–3 | recorded sound | `arc_lose_life` (shared) | 220 | fail sting | `burst.lifeLost` |
 | `burst.hit` | Fission: An atom is split or destroyed (at most one per 50 ms, three at once) [arcade.md] |  | 30–100 | recorded sound | `arc_retro_hit` (shared) | 120 | game event | `burst.hit` |
 | `burst.powerUp` | Fission: A shield or burst power-up is caught [arcade.md] |  | 1–5 | recorded sound | `arc_retro_pickup` (shared) | 100 | game event | `burst.powerUp` |
@@ -2569,14 +2570,13 @@ Grouped by game or screen.
 | `pinball.spinnerRip` | 8 or more spinner turns in one frame [arcade-effects.md] | SPINNER! text and a bulb ripple at the spinner | 0–5 | recorded sound | `pinball.spinnerRip` | 500 | game event | `pinball.spinnerRip` |
 | `pinball.bankReset` | A dropped target bank pops back up [arcade-effects.md] | All four drop targets reappear | 1–5 | recorded sound | `arc_latch` (shared) | 250 | game event | `pinball.bankReset` |
 | `pinball.lastBall` | The last ball is launched [arcade-effects.md] | BALL 3/3 in the HUD | 0–1 | recorded sound | `pinball.lastBall` | 800 | game event | `pinball.lastBall` |
-| `pinball.gameOver` | Every ball drained before time (its file stands in for pinball.ballLost on that drain) [arcade-effects.md] | GAME OVER, the table lights go out | 0–1 | recorded sound | `pinball.gameOver` | 1500 | fail sting | `pinball.gameOver` |
 | `pinball.joulz` | J-O-U-L-Z completed (pinRev 4+; its file stands in for pinball.bankComplete on that frame; 1 Nov 2026) [arcade-effects.md] | JOULZ in gold, large and centred, and the border flashing gold three times (0.15 s on, 0.15 s off) | 0–4 | recorded sound | `pinball.joulz` | 1200 | game event | `pinball.joulz` |
 | `pinball.ballLocked` | A ball locked (pinRev 4+) [arcade-effects.md] | The lock flares gold, "BALL n LOCKED" over it | 0–6 | recorded sound | `pinball.ballLocked` | 500 | game event | `pinball.ballLocked` |
 | `pinball.multiballEnd` | Multiball ends: the last extra ball drains with the main ball still in play (pinRev 4+) [arcade-effects.md] | The lock's lights settle | 0–3 | recorded sound | `pinball.multiballEnd` | 600 | game event | `pinball.multiballEnd` |
 | `pinball.counterRoll` | The run ends (stage 3) [arcade-effects.md] | TABLE TOTAL rolls up digit by digit like a mechanical counter | 0–1 | recorded sound | `pinball.counterRoll` | 1500 | game event | `pinball.counterRoll` |
 | `pinball.outlaneSave` | A ball that fell into an outlane's mouth climbs back out (pinRev 8, the sim's outSaves) [arcade-effects.md] | Gold sparks at the post, SAVED! | 0–1 | recorded sound | `pinball.outlaneSave` | 400 | game event | `pinball.outlaneSave` |
 | `pinball.start` | Pinball: The run starts [arcade.md] |  | 1 | recorded sound | `pinball.start` | 120 | game event | `pinball.start` |
-| `pinball.ballLost` | Pinball: A ball drains (left out on the last drain before time once pinball.gameOver has a file) [arcade.md] |  | 1–3 | recorded sound | `pinball.ballLost` | 260 | fail sting | `pinball.ballLost` |
+| `pinball.ballLost` | Pinball: A ball drains (the last one too: since 4 Dec 2026, stage 12 F4, no "game over" phrase follows) [arcade.md] |  | 1–3 | recorded sound | `pinball.ballLost` | 260 | fail sting | `pinball.ballLost` |
 | `pinball.launch` | Pinball: A ball is launched into play [arcade.md] |  | 1–4 | recorded sound | `pinball.launch` | 80 | game event | `pinball.launch` |
 | `pinball.bumperHit` | Pinball: A pop bumper is hit [arcade.md] |  | 20–80 | recorded sound | `pinball.bumperHit` | 120 | game event | `pinball.bumperHit` |
 | `pinball.sling` | Pinball: A slingshot kicks [arcade.md] |  | 10–40 | recorded sound | `pinball.sling` | 50 | game event | `pinball.sling` |
@@ -3796,7 +3796,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bubble.line` | effects | `bubble.line` | 600 |
 | `bubble.jokerLand` | effects | `bubble.jokerLand` | 680 |
 | `burst.start` | effects | `burst.start` | 475 |
-| `burst.gameOver` | effects | `burst.gameOver` | 886 |
 | `burst.freezeCaught` | effects | `burst.freezeCaught` | 487 |
 | `swing.starTaken` | effects | `swing.starTaken` | 184 |
 | `swing.dragon` | effects | `swing.dragon` | 604 |
@@ -4134,7 +4133,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `flip.speedUp` | effects | `flip.speedUp` | 390 |
 | `chain.faster` | effects | `chain.faster` | 528 |
 | `pinball.lastBall` | effects | `pinball.lastBall` | 840 |
-| `pinball.gameOver` | effects | `pinball.gameOver` | 1632 |
 | `wavefront.danger` | effects | `wavefront.danger` | 2151 |
 | `swing.dragonNear` | effects | `swing.dragonNear` | 1104 |
 | `slice.fuse` | effects | `slice.fuse` | 648 |
