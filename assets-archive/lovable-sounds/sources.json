@@ -778,32 +778,6 @@
   }
  },
  {
-  "assetId": "fe5aa506-e10b-4fa2-a3ca-0c87133312aa",
-  "lovableUrl": "/__l5e/assets-v1/fe5aa506-e10b-4fa2-a3ca-0c87133312aa/finalRound.mp3",
-  "assetJson": "src/assets/music/finalRound.mp3.asset.json",
-  "size": 26018,
-  "sha256": "33ed4712b281e1466362145ee01cbd68284575953ac4225acdca2178d52c4935",
-  "keptAs": "public/sounds/finalRound.mp3",
-  "levelled": {
-   "size": 26018,
-   "sha256": "36e1f06f00b3a2dc0f47b4f0b337c6a8e695a8a6752a951d49367c141d428529",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "486cb4ac-232c-4035-a5eb-2938a412dc05",
-  "lovableUrl": "/__l5e/assets-v1/486cb4ac-232c-4035-a5eb-2938a412dc05/gg.mp3",
-  "assetJson": "src/assets/music/gg.mp3.asset.json",
-  "size": 16613,
-  "sha256": "36644bc26f796c6c041403ac8c3d6b31a739be481fb64879228a2a05cd20ca1a",
-  "keptAs": "public/sounds/gg.mp3",
-  "levelled": {
-   "size": 16613,
-   "sha256": "84ffc48a7dc29f923ce3aefcbe97a046f1ffb194084471725d84a291a164f2d2",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
   "assetId": "fc97519a-f5d0-4aa0-bf43-2e6839ff3bc9",
   "lovableUrl": "/__l5e/assets-v1/fc97519a-f5d0-4aa0-bf43-2e6839ff3bc9/music_attention_1.mp3",
   "assetJson": "src/assets/music/music_attention_1.mp3.asset.json",
@@ -1311,19 +1285,6 @@
   }
  },
  {
-  "assetId": "0af392b8-a2fc-4612-9eea-1afc3233fe00",
-  "lovableUrl": "/__l5e/assets-v1/0af392b8-a2fc-4612-9eea-1afc3233fe00/prepareToDuel.mp3",
-  "assetJson": "src/assets/music/prepareToDuel.mp3.asset.json",
-  "size": 34795,
-  "sha256": "f9a633aad72d00c1a6579bc84c3729924fadece4135011665ba22fc88800fe7a",
-  "keptAs": "public/sounds/prepareToDuel.mp3",
-  "levelled": {
-   "size": 34795,
-   "sha256": "df553cd846d3c25336e57ce88a9bed02f9515882c470caa1baba7e65a6a141d0",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
   "assetId": "4af2b9bb-87e5-4477-a2ae-0ac78aea2d7d",
   "lovableUrl": "/__l5e/assets-v1/4af2b9bb-87e5-4477-a2ae-0ac78aea2d7d/pz_bomb_explode.mp3",
   "assetJson": "src/assets/sounds/pz_bomb_explode.mp3.asset.json",
@@ -1467,123 +1428,6 @@
   }
  },
  {
-  "assetId": "c5cf8b8a-45e5-421a-b9bd-b573330b523e",
-  "lovableUrl": "/__l5e/assets-v1/c5cf8b8a-45e5-421a-b9bd-b573330b523e/round1.mp3",
-  "assetJson": "src/assets/music/round1.mp3.asset.json",
-  "size": 16300,
-  "sha256": "d4fdf28ca90e3c7c7d0cd80cfef1c5b855c57d77fdac13c6d8765d16e15fc11b",
-  "keptAs": "public/sounds/round1.mp3",
-  "levelled": {
-   "size": 16300,
-   "sha256": "863282937dc20b49bbd6af653c89388f9832ec0dbf396578637ee76546b792be",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "38655cdb-4eef-451e-a4b4-43134f963009",
-  "lovableUrl": "/__l5e/assets-v1/38655cdb-4eef-451e-a4b4-43134f963009/round2.mp3",
-  "assetJson": "src/assets/music/round2.mp3.asset.json",
-  "size": 19121,
-  "sha256": "001cde086f43541083614a007e2757f504b5d7c78bcd649dccb3ab7c5c0d57d3",
-  "keptAs": "public/sounds/round2.mp3",
-  "levelled": {
-   "size": 19121,
-   "sha256": "fa0bc555ddad04678518b49d2332e5d10b4a6fc7dc67f1a52812a6a793eb75e4",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "83bb215c-2438-4d36-913f-895a67ab1881",
-  "lovableUrl": "/__l5e/assets-v1/83bb215c-2438-4d36-913f-895a67ab1881/round3.mp3",
-  "assetJson": "src/assets/music/round3.mp3.asset.json",
-  "size": 17554,
-  "sha256": "8d178eefebefc505d4390908712a41ed8f79e962c353474c74ade73a90db62a3",
-  "keptAs": "public/sounds/round3.mp3",
-  "levelled": {
-   "size": 17554,
-   "sha256": "0f11d0be40cd6ffeca8086da42b368ddab05352e442939a47a8d0031e52c0a01",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "45f683cc-ce74-474a-9c4d-124f8b373e5e",
-  "lovableUrl": "/__l5e/assets-v1/45f683cc-ce74-474a-9c4d-124f8b373e5e/round4.mp3",
-  "assetJson": "src/assets/music/round4.mp3.asset.json",
-  "size": 16927,
-  "sha256": "6a88516fc37d7ae1949c6002564b2e9e617b84c6f6a7e6ec2b7f88d1b8972290",
-  "keptAs": "public/sounds/round4.mp3",
-  "levelled": {
-   "size": 16927,
-   "sha256": "5cff7d030f6a7591a248fea03b4e6153ccdca623b4dd8765d431a9aed830a0cf",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "4f041b40-3195-4946-bd70-988dfa1a57df",
-  "lovableUrl": "/__l5e/assets-v1/4f041b40-3195-4946-bd70-988dfa1a57df/round5.mp3",
-  "assetJson": "src/assets/music/round5.mp3.asset.json",
-  "size": 19748,
-  "sha256": "d86aaca831a901fdef0e423da8eb08951ba13e445ced0cec75e4fdd559f45eee",
-  "keptAs": "public/sounds/round5.mp3",
-  "levelled": {
-   "size": 19748,
-   "sha256": "3badca56e3097ea0a48a4f82b3958375aa0af923277f2d38b915a7fed6e81fcc",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "7893893b-3eb6-48ac-a295-05d9ee588f4a",
-  "lovableUrl": "/__l5e/assets-v1/7893893b-3eb6-48ac-a295-05d9ee588f4a/round6.mp3",
-  "assetJson": "src/assets/music/round6.mp3.asset.json",
-  "size": 19435,
-  "sha256": "77ca7352beff4a5120a27233442aca1ccdea1fbc75a7af998ec9c7ca894b29eb",
-  "keptAs": "public/sounds/round6.mp3",
-  "levelled": {
-   "size": 19435,
-   "sha256": "8cca4676d7bf6ad8781e508574dbb893fe8f2c55a868f7e419a1c8121133b43b",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "442784a2-9cdd-43e0-b1a1-99bf0cff16c6",
-  "lovableUrl": "/__l5e/assets-v1/442784a2-9cdd-43e0-b1a1-99bf0cff16c6/round7.mp3",
-  "assetJson": "src/assets/music/round7.mp3.asset.json",
-  "size": 21315,
-  "sha256": "615ffcd1bee13f01ac1f9b95a70161ef66123c153b8cb985b3b444234db976ed",
-  "keptAs": "public/sounds/round7.mp3",
-  "levelled": {
-   "size": 21315,
-   "sha256": "a6d90867ee7e95c5f7e81016ad93493d622ace00c415d9743b6ddf4e9f48505a",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "fc411939-97f0-4713-acf1-937810c59bac",
-  "lovableUrl": "/__l5e/assets-v1/fc411939-97f0-4713-acf1-937810c59bac/roundLost.mp3",
-  "assetJson": "src/assets/music/roundLost.mp3.asset.json",
-  "size": 22256,
-  "sha256": "37fb22c844ebac064f2877dc7ef7899a76cd3e9cae23d6e5282bdf7677665eb1",
-  "keptAs": "public/sounds/roundLost.mp3",
-  "levelled": {
-   "size": 22256,
-   "sha256": "c22a24f2b5b446f32c05813dbd7386a04219427f806d8987993512ae7447bdfb",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "54a44813-95a4-4d93-8cb4-4ee2410f8947",
-  "lovableUrl": "/__l5e/assets-v1/54a44813-95a4-4d93-8cb4-4ee2410f8947/roundTaken.mp3",
-  "assetJson": "src/assets/music/roundTaken.mp3.asset.json",
-  "size": 22256,
-  "sha256": "0fad214b8e159ec25a7f7dc37d37a9159010dddadd390b257308b6e8684be70b",
-  "keptAs": "public/sounds/roundTaken.mp3",
-  "levelled": {
-   "size": 22256,
-   "sha256": "30dbf8e6063da3e71da0cd24fe00222eb686489f7155526104f3d878e916dd50",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
   "assetId": "52da2759-6f1b-46d3-aa76-97cb1f69684d",
   "lovableUrl": "/__l5e/assets-v1/52da2759-6f1b-46d3-aa76-97cb1f69684d/tick.mp3",
   "assetJson": "src/assets/sounds/tick.mp3.asset.json",
@@ -1593,19 +1437,6 @@
   "levelled": {
    "size": 1253,
    "sha256": "c889099037f8d9760ae9eb76b11665b569c3ac8e111cf97c27f3ee91b8f5e14a",
-   "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
-  }
- },
- {
-  "assetId": "930389c9-c7c4-41e1-840e-1dc154740351",
-  "lovableUrl": "/__l5e/assets-v1/930389c9-c7c4-41e1-840e-1dc154740351/winnerIs.mp3",
-  "assetJson": "src/assets/music/winnerIs.mp3.asset.json",
-  "size": 23510,
-  "sha256": "acaba7f05ba9aee8c7193def7486494078b7edec1e0c83612ac334c144baa7e8",
-  "keptAs": "public/sounds/winnerIs.mp3",
-  "levelled": {
-   "size": 23510,
-   "sha256": "3b9ae3aa9b8aedf3f3934b72d40da88c2ab7f715471ac7c740958a647df13dcb",
    "by": "scripts/sound-audit-nov-2026/fix.py (audio audit fixes, 8 Nov 2026; docs/audit-nov-2026/audio-fixes.md)"
   }
  }
