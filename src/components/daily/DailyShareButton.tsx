@@ -14,15 +14,18 @@ export function DailyShareButton({
   total,
   className,
   record = sendShareEvent,
+  variant,
 }: {
   kind: DailyKind;
   total: number;
   className?: string;
   record?: ShareRecorder;
+  variant?: "gold" | "secondary";
 }) {
   return (
     <ShareResultButton
       className={className}
+      variant={variant}
       linkPrefix=""
       input={{
         title: `${APP_NAME} daily`,

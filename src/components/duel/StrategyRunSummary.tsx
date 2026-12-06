@@ -187,8 +187,22 @@ function GemstoneSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answe
 
 // ------------------------------------------------------------------ Coral Pop
 
+/**
+ * The reef's share cleared, as the reveal shows it (display only; Joe, 5 Dec 2026): on the standard's runs it is read
+ * from the stored "Bubbles cleared: 8 of 86 bubbles" row, so "% of the reef" agrees with that row on every stamp (the
+ * stored axis kept the net shrink, 0 % when the reef grew); a cleared reef is 100 %, and older runs keep the axis.
+ */
+export function bubbleReefShown(reveal: ArcadeRevealData): number {
+  if (reveal.axis.value >= 100) return 100;
+  for (const line of reveal.lines) {
+    const m = /^Bubbles cleared: (\d+) of (\d+) bubbles/.exec(line);
+    if (m && Number(m[2]) > 0) return Math.max(0, Math.min(100, Math.round((100 * Number(m[1])) / Number(m[2]))));
+  }
+  return reveal.axis.value;
+}
+
 function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
-  const pct = reveal.axis.value;
+  const pct = bubbleReefShown(reveal);
   return (
     <div className="srs-stack" data-strategy-summary="bubble">
       <div className="srs-line">

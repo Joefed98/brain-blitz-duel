@@ -673,11 +673,11 @@ export interface RoundRevealData {
    */
   partial?: boolean;
   /**
-   * Reveal phase, arcade rounds: where each other player's run ended on the
-   * reveal track (the reveal's progress axis) and their stored score, used only to
-   * place their marker on the reveal's chart (never drawn); never their answer.
+   * Reveal phase: each other player's stored score, used only to place their marker on the reveal's chart or race lanes
+   * (never drawn); never their answer. Arcade rounds also carry where each run ended on the reveal track (the reveal's
+   * progress axis); puzzle rounds (stage 4 PR 4.8) carry the score alone. None in a room's final round.
    */
-  progress?: { playerSlot: number; axis: { value: number; max: number | null; label: string }; score?: number }[];
+  progress?: { playerSlot: number; axis?: { value: number; max: number | null; label: string }; score?: number }[];
   /**
    * Reveal phase, caller has no answer in yet: no answer detail at all (only
    * the public puzzle), so it can't be sent as a late answer. Fetch again once

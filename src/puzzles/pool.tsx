@@ -8,6 +8,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
@@ -39,7 +40,7 @@ import {
   POOL_W,
   type PoolState,
 } from "@/lib/arcade/pool";
-import { drawPool, drawPoolHud, drawPoolPowerPanel, poolBallColour, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
+import { drawPool, drawPoolFinish, drawPoolHud, poolShowsFinish, drawPoolPowerPanel, poolBallColour, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { poolSounds } from "@/lib/fx/gameSounds";
@@ -274,6 +275,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         setArcadeTextTurn(turned ? -Math.PI / 2 : 0);
         withArcadeFx(POOL_FX, (c, st: PoolState) => drawPool(c, st, view, turned, lookRef.current))(ctx, s, { width: POOL_W, height: POOL_H });
         setArcadeTextTurn(0);
+        if (poolShowsFinish(s)) drawPoolFinish(ctx, s, turned);
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,6 +405,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldW={POOL_W}
         worldH={POOL_H}
         game={game}
+        endHoldMs={() => finishPlaqueHoldMs("pool")}
         sounds={poolSounds}
         checkpoint={poolCheckpoint}
         interval={SPORTS_CHECKPOINT_INTERVAL}

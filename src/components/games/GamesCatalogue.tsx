@@ -1,7 +1,8 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
-import { Button, GameTile, Icon, Input, Segmented, Stars } from "@/design/components";
+import { Button, GameTile, Icon, Input, Segmented, Stars, softBreaks } from "@/design/components";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import { gameOfTheDayAt } from "@/lib/duel/gameOfTheDay";
 import { PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
@@ -298,12 +299,13 @@ function HeroCard({
         </span>
         <span className="gm-hero-text">
           <span className="gm-hero-kicker">Game of the day</span>
+          {/* A long one-word name breaks with a hyphen rather than running under Play (Joe's review of T1). */}
           <span className="gm-hero-name" data-wrap-ok="">
-            {name}
+            {softBreaks(name)}
           </span>
-          <span className="gm-hero-goal" data-wrap-ok="">
+          <FitText className="gm-hero-goal" data-wrap-ok="">
             {PUZZLE_INSTRUCTIONS[type]?.goal ?? tag.label}
-          </span>
+          </FitText>
           <Stars levels={levelStarsOf(progress, type)} size="m" label={false} />
         </span>
       </button>

@@ -37,7 +37,10 @@ const shell = read("src/components/duel/PhoneShell.tsx");
   const at = (needle: string) => html.indexOf(needle);
   check(at("data-frame-cat-line") > -1 && at("data-frame-cat-line") < at("data-frame-motif") && at("data-frame-motif") < at("data-frame-name"), "the category line stands before the motif, the motif before the name");
   check(/aria-hidden="true"/.test(html.slice(at("data-frame-cat-line") - 10, at("data-frame-motif"))), "the category line is decoration (no label)");
-  check(/width="14"[^>]*height="14"|height="14"[^>]*width="14"/.test(html), "the motif is 14 x 14");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 12 PR 1: motifs): GameMotif is drawn at 16 x 16 with a -1 px margin,
+  // so it occupies the header's 14 px slot (16 - 2).
+  check(/width="16"[^>]*height="16"|height="16"[^>]*width="16"/.test(html) && /game-frame-motif-svg/.test(html), "the motif is drawn at 16 x 16");
+  check(/margin:\s*-1px/.test(rule(css, ".game-frame-motif-svg")), "the motif's -1 px margin keeps it to the 14 px slot");
   const line = rule(css, ".game-frame-cat-line");
   check(/width:\s*2px/.test(line) && /height:\s*14px/.test(line) && /background:\s*var\(--category-accent\)/.test(line) && /margin-right:\s*-2px/.test(line), "the category line is 2 x 14 px in --category-accent, 4 px from the motif (the 6 px gap less 2)");
   check(/gap:\s*6px/.test(rule(css, ".game-frame-label")), "the label's flex gap is 6 px");

@@ -18,6 +18,8 @@ import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 const DIGITS = [1, 2, 3, 4, 5, 6];
 
@@ -35,6 +37,18 @@ function boxEdges(cell: number): string {
 }
 
 /** The 6x6 grid, with thicker lines around every 2x3 box. */
+
+/** Stage 12 F3: how far apart (ms) the solve's gold flash steps from one box to the next, out from the last cell placed. */
+export const BOX_WAVE_STEP_MS = 150;
+function boxWaveMs(cell: number, placed: number | null, cols: number): number {
+  const boxRows = SUDOKU_BOX_ROWS;
+  const boxCols = SUDOKU_BOX_COLS;
+  const at = (c: number) => [Math.floor(Math.floor(c / cols) / boxRows), Math.floor((c % cols) / boxCols)] as const;
+  const [r, c] = at(cell);
+  const [pr, pc] = placed === null ? [0, 0] : at(placed);
+  return Math.max(Math.abs(r - pr), Math.abs(c - pc)) * BOX_WAVE_STEP_MS;
+}
+
 export function SudokuGrid({
   values,
   tones,
@@ -102,6 +116,10 @@ export function SudokuGrid({
               "--logic-box": sudokuBox(cell),
               // The solve's gold runs out from the last cell placed (Logic overhaul 1).
               "--logic-dist": placed === null || placed === undefined ? row + col : Math.max(Math.abs(row - Math.floor(placed / cols)), Math.abs(col - (placed % cols))),
+              // Stage 12 F3 (Joe, 5 Dec 2026; display only): the solve flashes each box gold in a wave out from the box
+              // of the last cell placed (CSS under [data-logic-solved]); a box's start, all by 0.45 s. The live board
+              // only (it passes `placed`): the reveal and intro grids keep their markup.
+              ...(placed !== undefined ? { "--logic-box-at": `${boxWaveMs(cell, placed, cols)}ms` } : {}),
             } as CSSProperties}
             // 7 Nov 2026 (accessibility audit #16): the label said only "Cell N" and replaced the digit.
             aria-label={`Row ${row + 1} column ${col + 1}, ${value ? value : marks.length ? `notes ${marks.join(" ")}` : "empty"}${tone === "given" ? ", given" : tone === "wrong" ? ", wrong" : tone === "missed" ? ", missed" : ""}${clash ? ", clashes" : ""}`}
@@ -410,6 +428,17 @@ export function sudokuRevealCells(givens: readonly number[], solution: readonly 
  * Solution: the finished grid, the cells you missed or got wrong ringed. Yours: your grid, wrong digits in red, empty
  * cells empty. Under it, the numbers behind the score: right, wrong and empty among your cells.
  */
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "sudoku") return null;
+  // The reveal's "Right of N"; the public half (the buzzer) counts the squares filled.
+  const mine = decodeSudoku(answer);
+  const blanks = puzzle.givens.filter((given) => !given).length;
+  if (puzzle.solution?.length) return count(sudokuRevealCells(puzzle.givens, puzzle.solution, mine).correct, blanks, "squares right", { one: "square right" });
+  const filled = puzzle.givens.filter((given, cell) => !given && (mine[cell] ?? 0)).length;
+  return count(filled, blanks, "squares filled", { one: "square filled" });
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "sudoku") return null;
   const solution = puzzle.solution ?? puzzle.givens;
@@ -467,4 +496,5 @@ export const miniSudokuPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

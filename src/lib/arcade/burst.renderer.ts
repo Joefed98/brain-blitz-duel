@@ -1,4 +1,6 @@
 import { successFrame, SUCCESS_ACCENTS, SUCCESS_PARTICLES, SUCCESS_TICKS } from "./success.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { burstFxFor } from "./arcadeFxGames.renderer";
@@ -50,7 +52,7 @@ import {
 
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { reducedMotion } from "./art.renderer";
-import { fxPuff, fxRing, fxShards, fxSparks, retroFx } from "./retroFx.renderer";
+import { fxPuff, fxRing, fxShards, fxSparks, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { burstOverhead } from "./retroMoments";
 import { FX_PARTICLE_LIMIT } from "@/lib/fx/limits";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -371,6 +373,24 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BurstState, lifeFlash: 
   const livesX = slim ? 12 + Math.ceil(Number.isFinite(waveW) && waveW > 0 ? waveW : waveText.length * 11) + 10 : 12;
   const livesY = slim ? 3 : 26;
   for (let i = 0; i < burstLivesOf(state); i++) sprite(ctx, SHIP_ROWS, livesX + i * 14, livesY, 0.75, i < state.lives ? SHIP : "rgba(255,216,74,0.2)");
+  // Stage 12 F4: every run that isn't complete (the lives gone, the buzzer) banks it under the Retro marquee, the wave
+  // reached and the atoms popped counting up, in place of the old game-over sting; a complete run keeps FLAWLESS! and
+  // its gold flash. Display only.
+  retroRunBanked(
+    ctx,
+    key,
+    "burst",
+    // Not on a complete run, nor where the success layer says FLAWLESS! (its own condition, BURST_FX).
+    state.ended !== 0 && !state.done && !(state.ended === 1 && state.lives === burstLivesOf(state) && state.cleared >= 4),
+    state.tick,
+    BURST_WORLD_W,
+    burstFloorY(state),
+    [
+      { label: "WAVE", value: Math.max(1, state.wave), suffix: state.std ? ` OF ${BURST_V10_WAVES}` : "" },
+      { label: "ATOMS", value: state.hits },
+    ],
+    { accent: CLEAN, delayMs: state.ended === 2 ? 200 : 0 },
+  );
 }
 
 /**
@@ -409,6 +429,34 @@ function beamHalo(ctx: CanvasRenderingContext2D, x: number, top: number, height:
   ctx.globalAlpha = 0.45;
   ctx.drawImage(layer as CanvasImageSource, x - 8, top, 16, height);
   ctx.globalAlpha = 1;
+}
+
+/**
+ * The play screen round the arena (stage 12 N1, 5 Dec 2026; display only): Fission's own sky (its green glows and
+ * stars, settling to black at the floor and the sides) continued past the world, reflected at its edges so there is no
+ * seam. Static: painted once per size.
+ */
+const burstScenes = new Map<number, (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void>();
+export function burstScene(floorY: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  let scene = burstScenes.get(floorY);
+  if (!scene) {
+    const sky = worldContinuedScene(`fission-space:${floorY}`, (c) => paintSpace(c, floorY));
+    scene = (ctx, view) => {
+      sky(ctx, view);
+      // Under the floor the ground's own dark teal (the floor's soft edge) settles into the continued sky, so the floor
+      // stays a soft edge and never a line between two blacks.
+      const h = view.bottom - view.worldH;
+      if (h <= 0.01) return;
+      const g = ctx.createLinearGradient(0, view.worldH, 0, view.worldH + Math.min(h, 56));
+      g.addColorStop(0, "#0B2722");
+      g.addColorStop(0.3, "rgba(6,21,15,0.85)");
+      g.addColorStop(1, "rgba(6,21,15,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(view.left, view.worldH - 1, view.right - view.left, Math.min(h, 56) + 1);
+    };
+    burstScenes.set(floorY, scene);
+  }
+  return scene;
 }
 
 /**
