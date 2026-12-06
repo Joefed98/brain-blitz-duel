@@ -57,7 +57,7 @@ export async function setPhase(
  */
 export async function leaveBetweenRoundScreen(
   client: Db,
-  room: Pick<DuelRow, "id" | "phase" | "round_count"> & Partial<Pick<DuelRow, "tournament_history">>,
+  room: Pick<DuelRow, "id" | "phase" | "round_count"> & Partial<Pick<DuelRow, "tournament_history" | "format_state">>,
   round: number,
 ): Promise<void> {
   const lastRound = round >= (room.round_count ?? TOTAL_ROUNDS);
@@ -95,6 +95,11 @@ export async function leaveBetweenRoundScreen(
   }
 
   const startedAt = nowIso();
+  // A format room (stage 9 PR 3) may step into the underdog's pick or the Mystery reveal instead of the next title.
+  if (room.format_state) {
+    const { formatStepFromStandings } = await import("./roomFormats/extras.server");
+    if (await formatStepFromStandings(client, room.id, round, startedAt)) return;
+  }
   await startNextRound(client, room.id, round, startedAt);
 }
 

@@ -4,10 +4,11 @@
 
 - **Done:** plan and gallery v1 (1 Dec 2026). PR 1, room formats' rules and stored setting
   (`claude/stage9-pr1-room-formats`, #606, ready for review; switched off by `ROOM_FORMATS_ON`). PR 2, the veto flow, as a
-  draft on `claude/stage9-pr2-veto` (built on PR 1's branch; full-suite batch, not to be merged on its own).
-- **Next:** PR 3 (underdog's pick and the Mystery round, reusing PR 2's `FormatWheel`), PR 4 (knockout), PR 5 (draft),
-  then PR 6 (the commentator, on main, client only).
-- **Current head:** see `git log -1` on `claude/stage9-pr2-veto`.
+  draft on `claude/stage9-pr2-veto` (built on PR 1's branch; full-suite batch, not to be merged on its own). PR 3, the
+  underdog's pick and the Mystery round, as a draft on `claude/stage9-pr3-underdog-mystery` (#642, built on PR 2's branch;
+  full-suite batch).
+- **Next:** PR 4 (knockout), PR 5 (draft), then PR 6 (the commentator, on main, client only), each on Joe's word.
+- **Current head:** see `git log -1` on `claude/stage9-pr3-underdog-mystery`.
 
 ### Joe's answers (4 Dec 2026)
 
