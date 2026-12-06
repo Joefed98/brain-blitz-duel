@@ -9,8 +9,9 @@
   full-suite batch).
   PR 4, knockout rooms (#655), and PR 5, the 1v1 draft (#659), as drafts stacked on PR 3; PRs 2–5 go in one full-suite
   batch.
-- **Paused (Joe, 6 Dec 2026: usage is low, merging first):** PR 6, the commentator, starts once PRs 2–5 and #631 are on
-  main. A first build is pushed on `claude/stage9-pr6-commentator` (no PR yet). The Weekend Cup (below) is a plan only.
+- **Paused (Joe, 6 Dec 2026: usage is low, merging first):** PR 6, the commentator, and the Weekend Cup resume after
+  Sunday's batch (PRs 2–5) merges; PR 6 also needs #631 on main. A first build of PR 6 is pushed on
+  `claude/stage9-pr6-commentator` (no PR yet). The Weekend Cup (below) is a plan only, with Joe's answers.
 - **Current head:** see `git log -1` on `claude/stage9-pr5-draft`.
 
 ### Joe's answers (4 Dec 2026)
@@ -54,8 +55,8 @@
 
 - **What players see:**
   - A Weekend Cup card on Tournaments, from Friday 6 pm to Sunday 10 pm UK, naming the weekend's category.
-  - The cup plays as Score Attack does: enter, play the rounds at any time in the window, one attempt, one board, and the
-    final places 30 minutes after the close.
+  - The cup plays as Score Attack does: enter free, play its 6 rounds at any time in the window, one attempt, one board,
+    and the final places 30 minutes after the close.
   - The event page, board, nameplates, prizes and flagged-run rules are today's Score Attack screens and rules.
 - **What changes:**
   - A new tournament kind, `weekend_cup`, so the daily Score Attack's rules stay as they are. Its event id is
@@ -83,11 +84,12 @@
   - **Full suite: yes** (a migration and a server change).
 - **Size:** small to medium, about one session. It is roughly 600–900 lines with checks, mostly the schedule, the kind's
   plumbing and the checks; no new screens beyond a card and the event page's title.
-- **For Joe to decide:**
-  - Entry: free (recommended for the beta, to draw players in) or Score Attack's 50 coins or a ticket.
-  - Rounds: 5, as Score Attack, or more for a weekend.
-  - Whether the cup gives Score Attack Champion and the tournament badges.
-  - Whether the daily Score Attack stays on alongside it.
+- **Joe's answers (6 Dec 2026):**
+  - Entry is free for the beta (no coins or ticket; nothing to refund).
+  - 6 rounds.
+  - It counts towards the general tournament badges, but not Score Attack Champion.
+  - The daily Score Attack stays on beside it.
+- **When:** after Sunday's full-suite batch (PRs 2–5) merges, with PR 6.
 
 ### PR 1's split, changed from the plan
 
