@@ -492,9 +492,16 @@ console.warn = (...args: unknown[]) => warns.push(args);
 // entries, those filled through git (public/sounds) and named cues pointed at another entry's
 // recording; each gets a test file here and is unset again below. The base recordings copied from
 // Lovable's asset store (sources.json) are not slots, as when they were served from /__l5e/.
-const fromLovable = new Set(
-  sources.filter((s) => s.keptAs.startsWith("public/")).map((s) => s.keptAs.slice("public".length)),
-);
+// Joe's picks (5 Dec 2026, Lane D) replaced sixteen of those base effects, so they left sources.json and the .asset.json
+// files; they stay base recordings here (the shared sounds that cues fall back to, never slots with a test file).
+const PICKED_BASE_EFFECTS = [
+  "complete", "countdown_step", "lock", "move", "player_joined", "podium_fanfare", "reveal_score", "round_start",
+  "stage_complete", "warning_10", "warning_5", "warning_tick", "warning_tick_final", "wrong", "winner_crash", "winner_drumroll",
+].map((n) => `/sounds/${n}.mp3`);
+const fromLovable = new Set([
+  ...sources.filter((s) => s.keptAs.startsWith("public/")).map((s) => s.keptAs.slice("public".length)),
+  ...PICKED_BASE_EFFECTS,
+]);
 const sharesFile = (id: string) =>
   ids.some((other) => other !== id && manifest[other]!.url === manifest[id]!.url);
 const slotIds = ids.filter((id) => {
