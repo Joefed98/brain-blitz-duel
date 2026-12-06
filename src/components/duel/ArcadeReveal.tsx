@@ -36,7 +36,7 @@ import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
 import { BreakdownSheet } from "@/components/results/BreakdownSheet";
-import { useRevealWide } from "@/lib/results/revealLayout";
+import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
@@ -414,23 +414,24 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // the full arc (their column scrolls by design). A resize starts again from the full size.
   // The score band (answer reveal redesign, 4 Dec 2026): the band arc, 150 px on a short phone and 164 on a taller one.
   const shortPhone = useShortPhone();
-  // Computer and tablet (PR 5): the band across the top, the picture the column's full width; on a computer the parts
-  // open in place. (The 200 px arc here waits for Joe: results-meter-check pins the band arc's size expression.)
+  // Computer and tablet (PR 5): the band across the top with the 200 px arc (bandArc; fullArc is the phone's), the
+  // picture the column's full width; on a computer the parts open in place.
   const { wide, partsInPlace } = useRevealWide();
   const fullArc = shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
+  const bandArc = wide ? WIDE_ARC : fullArc;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
   const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
-  const [arcSize, setArcSize] = useState(fullArc);
+  const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const again = () => setArcSize(fullArc);
+    const again = () => setArcSize(bandArc);
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [fullArc]);
+  }, [bandArc]);
   useLayoutEffect(() => {
     if (!fitArc) {
-      if (arcSize !== fullArc) setArcSize(fullArc);
+      if (arcSize !== bandArc) setArcSize(bandArc);
       return;
     }
     const column = frameRef.current?.querySelector<HTMLElement>("[data-reveal-column]");
@@ -479,7 +480,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
           {/* The hero's reserved lane (3 Nov 2026): the celebration hero runs along the band's foot, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
           <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />
-          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc}>
+          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : bandArc}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">
                 <WaitingLine label="Scoring…" />
