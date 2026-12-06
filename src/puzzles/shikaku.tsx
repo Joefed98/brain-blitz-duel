@@ -95,6 +95,17 @@ export function shikakuFills(rects: readonly ShikakuRect[], colours = FILLS.leng
   return out;
 }
 
+/** Stage 12 F3: when each rectangle's gold border starts (ms after the solve), largest first, spread over 0.36 s. */
+export const SHIKAKU_GOLD_SPREAD_MS = 360;
+export function shikakuGoldTimes(rects: readonly ShikakuRect[]): number[] {
+  const area = (r: ShikakuRect) => (r.r1 - r.r0 + 1) * (r.c1 - r.c0 + 1);
+  const order = rects.map((r, i) => ({ i, a: area(r), at: r.r0 * 1000 + r.c0 })).sort((x, y) => y.a - x.a || x.at - y.at);
+  const step = order.length > 1 ? Math.min(40, SHIKAKU_GOLD_SPREAD_MS / (order.length - 1)) : 0;
+  const out = new Array<number>(rects.length).fill(0);
+  order.forEach((o, rank) => (out[o.i] = Math.round(rank * step)));
+  return out;
+}
+
 export function Board({
   size,
   rows = size,
@@ -122,6 +133,13 @@ export function Board({
   bad?: ShikakuRect | null | undefined;
 }) {
   const clueAt = new Map(clues.map((clue) => [clue.cell, clue.n]));
+  // Stage 12 F3 (Joe, 5 Dec 2026; display only): on the solve each rectangle's border turns gold, largest first, and
+  // its clue pops (CSS under [data-logic-solved]); these are each rectangle's start times, all by 0.36 s.
+  const goldAt = shikakuGoldTimes(rects);
+  const goldAtCell = new Map<number, number>();
+  rects.forEach((r, i) => {
+    for (let row = r.r0; row <= r.r1; row++) for (let col = r.c0; col <= r.c1; col++) goldAtCell.set(row * size + col, goldAt[i] ?? 0);
+  });
   // The Logic overhaul (15 Nov 2026): main's fills (touching rectangles never alike) drawn as four jewel panes.
   const fills = shikakuFills(rects);
   const place = (r: ShikakuRect) => ({
@@ -165,6 +183,7 @@ export function Board({
             zIndex: 1,
             "--logic-i": Math.min(i, 17),
             "--logic2-diag": r.r0 + r.c0,
+            "--logic2-gold-at": `${goldAt[i] ?? 0}ms`,
             "--logic-hue": Math.round((i * 137.5 + 20) % 360),
           } as CSSProperties}
         />
@@ -190,8 +209,9 @@ export function Board({
           key={`n${cell}`}
           className="shikaku-clue logic-glass-clue logic2-num pointer-events-none flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden text-center leading-none"
           style={{ gridRow: Math.floor(cell / size) + 1, gridColumn: (cell % size) + 1, zIndex: 3,
+            "--logic2-gold-at": `${goldAtCell.get(cell) ?? 0}ms`,
             fontSize: small ? `clamp(${n >= 10 ? 12 : 13}px, calc((100cqw - ${size - 1}px) / ${size} * ${n >= 10 ? 0.62 : 0.88}), 22px)` : undefined,
-          }}
+          } as CSSProperties}
         >
           <span className={`whitespace-nowrap ${small ? "leading-none" : "text-xl leading-none"} ${small && n >= 10 ? "tracking-[-0.08em]" : ""}`}>{n}</span>
         </span>

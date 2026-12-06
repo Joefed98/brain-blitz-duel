@@ -1,4 +1,6 @@
 import { successFrame, SUCCESS_ACCENTS, SUCCESS_PARTICLES, SUCCESS_TICKS } from "./success.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { burstFxFor } from "./arcadeFxGames.renderer";
@@ -427,6 +429,34 @@ function beamHalo(ctx: CanvasRenderingContext2D, x: number, top: number, height:
   ctx.globalAlpha = 0.45;
   ctx.drawImage(layer as CanvasImageSource, x - 8, top, 16, height);
   ctx.globalAlpha = 1;
+}
+
+/**
+ * The play screen round the arena (stage 12 N1, 5 Dec 2026; display only): Fission's own sky (its green glows and
+ * stars, settling to black at the floor and the sides) continued past the world, reflected at its edges so there is no
+ * seam. Static: painted once per size.
+ */
+const burstScenes = new Map<number, (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void>();
+export function burstScene(floorY: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  let scene = burstScenes.get(floorY);
+  if (!scene) {
+    const sky = worldContinuedScene(`fission-space:${floorY}`, (c) => paintSpace(c, floorY));
+    scene = (ctx, view) => {
+      sky(ctx, view);
+      // Under the floor the ground's own dark teal (the floor's soft edge) settles into the continued sky, so the floor
+      // stays a soft edge and never a line between two blacks.
+      const h = view.bottom - view.worldH;
+      if (h <= 0.01) return;
+      const g = ctx.createLinearGradient(0, view.worldH, 0, view.worldH + Math.min(h, 56));
+      g.addColorStop(0, "#0B2722");
+      g.addColorStop(0.3, "rgba(6,21,15,0.85)");
+      g.addColorStop(1, "rgba(6,21,15,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(view.left, view.worldH - 1, view.right - view.left, Math.min(h, 56) + 1);
+    };
+    burstScenes.set(floorY, scene);
+  }
+  return scene;
 }
 
 /**

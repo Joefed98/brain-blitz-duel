@@ -1,6 +1,9 @@
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
+import { holdForFamilyFinish } from "@/lib/fx/finishMoment";
+import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
@@ -321,6 +324,19 @@ function Stage({
   // bomb off at once and sends the steps made (the server grades the same list). No Reset.
   const instant = isBomb && !!puzzle.bombInstant;
   const [blown, setBlown] = useState(false);
+  // Stage 12 F2: a visible defuse once the server says so (the timer freezes green, the panel lights in turn, the
+  // casing's screws spin out), with Clean cut stamped when no Reset was needed.
+  const resets = useRef(0);
+  const defused = useLandedVerdict("bomb") === true && submitted.current && !blown;
+  // Joe's rule (5 Dec 2026): the defuse shows once the signature beat is over, BEAT_CLEAR_MS after the press (the
+  // verdict lands somewhere inside that), and the beat's hold is stretched to its end at the press itself, before the
+  // verdict's hold is worked out.
+  const pressedAt = useRef<number | null>(null);
+  const afterPress = defused && pressedAt.current !== null ? Math.max(0, pressedAt.current + BEAT_CLEAR_MS - Date.now()) : 0;
+  const finale = useFamilyFinish(defused, "bomb", SOLVE_FINISH_MS, false, afterPress);
+  // Joe's rule (5 Dec 2026): Expert's instant blow-up is the round's own moment: it holds the round's finish, so the
+  // shared Final tally never plays over the explosion.
+  useFamilyFinish(blown, "bomb", OWN_MOMENT_MS);
   const live = useMoveSync(checkMoves, "bomb", (view) => {
     if (view.live || submitted.current) return;
     submitted.current = true;
@@ -361,6 +377,7 @@ function Stage({
     if (locked || submitted.current || !isBomb) return;
     if (now < phaseStartedAt + (puzzle.timeLimitMs ?? BOMB_TIME_MS) - 400) return;
     submitted.current = true;
+    pressedAt.current = Date.now();
     onSubmit(encodeBombActions(actions));
   }, [now, phaseStartedAt, actions, locked, isBomb, onSubmit]);
 
@@ -371,6 +388,8 @@ function Stage({
     // The panel freezes at the press; whether it is defused is the server's verdict.
     setFrozenAt(Date.now());
     soundCue("bomb.defuse");
+    pressedAt.current = Date.now();
+    holdForFamilyFinish("bomb", pressedAt.current + BEAT_CLEAR_MS + SOLVE_FINISH_MS);
     onSubmit(encodeBombActions(actions));
   };
 
@@ -386,7 +405,10 @@ function Stage({
     } else if (button) act(pressAction(button.label));
     else if (key === "Enter") {
       if (!(locked || !actions.length)) defuse();
-    } else if (!instant && !(locked || !actions.length || submitted.current)) setActions([]);
+    } else if (!instant && !(locked || !actions.length || submitted.current)) {
+      resets.current += 1;
+      setActions([]);
+    }
     return true;
   });
 
@@ -401,7 +423,7 @@ function Stage({
   const last = actions.at(-1);
 
   return (
-    <div data-stage-column="2" data-logic-stage="bomb" data-bomb-blown={blown ? "" : undefined} data-bomb-instant={instant ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-stage-column="2" data-logic-stage="bomb" data-bomb-blown={blown ? "" : undefined} data-bomb-instant={instant ? "" : undefined} data-bomb-defused={finale ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
       <div data-game-arena="logic">
         {/* The Attention overhaul: a clean matte card, each clue numbered on its own pip, names as coloured chips. */}
         <ol className="logic-bomb-rules bomb-clues w-full shrink-0 rounded-xl p-2" data-bomb-clues="">
@@ -432,6 +454,7 @@ function Stage({
           />
         </div>
       </div>
+      {finale ? <FinishStamp text={resets.current === 0 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${actions.length} steps`} /> : null}
 
       <div data-game-controls="actions" className="flex shrink-0 items-center justify-between">
         {inFrame ? null : (
@@ -454,6 +477,7 @@ function Stage({
           type="button"
           disabled={locked || !actions.length || submitted.current}
           onClick={() => {
+            resets.current += 1;
             setActions([]);
           }}
           data-attn-action="secondary"
