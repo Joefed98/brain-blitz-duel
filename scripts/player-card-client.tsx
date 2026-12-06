@@ -7,7 +7,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { CardInBox, FullCard, MiniPlayerCard, paintCard, PlayerBand, PlayerChip, PlayerDisc } from "../src/design/identity/card";
+import { CardInBox, FullCard, MiniPlayerCard, OpenedCard, paintCard, PlayerBand, PlayerChip, PlayerDisc } from "../src/design/identity/card";
 import type { CardSpec } from "./player-card-spec";
 
 /** Every canvas's paint, so the page is ready only once each has finished (stage 6 PR 9). */
@@ -59,6 +59,8 @@ function draw(spec: CardSpec, key: number): ReactNode {
       );
     case "paint":
       return <Painted key={key} spec={spec} />;
+    case "opened":
+      return <OpenedCard key={key} player={spec.player} width={spec.width} sound={false} />;
     case "html":
       return <div key={key} className={spec.className} dangerouslySetInnerHTML={{ __html: spec.html }} />;
     case "group":

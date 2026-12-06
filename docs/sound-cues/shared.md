@@ -87,3 +87,17 @@ until Joe's recording (`url: null`).
 | Cue | Trigger | Length |
 |---|---|---|
 | `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. | 0.5 s |
+
+## The player card (stage 6 PR 8, 5 Dec 2026)
+
+The full card opening from a row, a chip or a podium card (`OpenedCard` in `src/design/identity/card/PlayerPlate.tsx`),
+and the card's moments that stage 6 PRs 5 and 6 bring. Silent until Joe's recordings (`url: null`).
+
+| Cue | Trigger | Length |
+|---|---|---|
+| `card.open` | A player's full card opens (a sheet, a friend's profile): a soft card-on-felt slide with a faint metal tick. | 0.45 s |
+| `card.close` | The card's sheet closes. | 0.3 s |
+| `card.mastery` | A new mastery title writes in on the card (PR 5): a low two-note bell. | 0.9 s |
+| `card.pin` | A pin drops into the showcase (PR 6): an enamel pin click. | 0.25 s |
+| `card.star` | A star lights on the card's constellation (PR 5): one soft chime. | 0.5 s |
+| `card.crown` | The Expert crown is set (PR 5): a brass chord. | 0.8 s |

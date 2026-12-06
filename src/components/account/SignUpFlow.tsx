@@ -27,6 +27,8 @@ import { APP_NAME } from "@/lib/brand";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { rememberedLook } from "@/lib/duel/playerLook";
 import { USERNAME_MAX } from "@/lib/names/username";
+import { lookFromLoadout } from "@/lib/identity/cardLook";
+import { OpenedCard } from "@/design/identity/card";
 
 import {
   AccountHead,
@@ -662,11 +664,8 @@ export function SignUpFlow({
             {done.username}
           </h1>
         </div>
-        <PlayerCard
-          username={done.username}
-          colour={done.colour}
-          sub={done.founding ? "Founding Player" : "New player"}
-        />
+        {/* The new card opening (stage 6 PR 8): Captain Joulz in their colour on the default card, with their number. */}
+        <OpenedCard player={{ kind: "card", name: done.username, look: lookFromLoadout(null, done.colour), playerNumber: done.playerNumber ?? null, title: "Rookie" }} />
         <Panel>
           <Row
             data-account-number

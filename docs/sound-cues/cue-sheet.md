@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 51 | 0 | 913 | 964 |
+| game event | 57 | 0 | 913 | 970 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 228 | 1 | 1510 | 1739 |
+| **all** | 234 | 1 | 1510 | 1745 |
 
 ## Silent and placeholder cues
 
@@ -717,6 +717,17 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `wavefront.signature` | Wavefront: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wavefront.signature` |
 | `wavefront.finish` | Wavefront: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
+
+### card
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `card.open` | A player's full card opens (a sheet, a friend's profile): a soft card-on-felt slide with a faint metal tick. [shared.md] |  | 5–40 (per move) | silent | none | 450 | game event | `card.open` |
+| `card.close` | The card's sheet closes. [shared.md] |  | 5–40 (per move) | silent | none | 300 | game event | `card.close` |
+| `card.mastery` | A new mastery title writes in on the card (PR 5): a low two-note bell. [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `card.mastery` |
+| `card.pin` | A pin drops into the showcase (PR 6): an enamel pin click. [shared.md] |  | 5–40 (per move) | silent | none | 250 | game event | `card.pin` |
+| `card.star` | A star lights on the card's constellation (PR 5): one soft chime. [shared.md] |  | 5–40 (per move) | silent | none | 500 | game event | `card.star` |
+| `card.crown` | The Expert crown is set (PR 5): a brass chord. [shared.md] |  | 5–40 (per move) | silent | none | 800 | game event | `card.crown` |
 
 ### rated
 

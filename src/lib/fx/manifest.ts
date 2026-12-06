@@ -223,6 +223,14 @@ const ENTRIES = {
   "rated.demote": { channel: "effects", frequency: 0, ms: 700, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
   "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
+  // The player card (stage 6 PR 8): its open and close, and the moments PRs 5 and 6 bring (a mastery title, a pin, a
+  // star, a crown). Silent until Joe's recordings (docs/sound-cues/shared.md "The player card").
+  "card.open": { channel: "effects", frequency: 0, ms: 450, url: null },
+  "card.close": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "card.mastery": { channel: "effects", frequency: 0, ms: 900, url: null },
+  "card.pin": { channel: "effects", frequency: 0, ms: 250, url: null },
+  "card.star": { channel: "effects", frequency: 0, ms: 500, url: null },
+  "card.crown": { channel: "effects", frequency: 0, ms: 800, url: null },
   // The Daily grid (stage 8 PR 11, DailyGrid.tsx): a star tile's bar reaching 175+; silent until Joe's file is set.
   "show.daily.star": { channel: "effects", frequency: 0, ms: 500, url: null },
   // The UI sounds (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).

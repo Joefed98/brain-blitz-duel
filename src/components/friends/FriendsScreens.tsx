@@ -32,7 +32,7 @@ import {
   SwitchKnob,
   Toast,
 } from "@/design/components";
-import { MiniCard, PlayerCard } from "@/design/identity";
+import { OpenedCard, PlayerBand, PlayerDisc, type CardPlayer } from "@/design/identity/card";
 import { isLiveType, puzzleName } from "@/lib/duel/catalogue";
 import {
   FRIENDS_MESSAGES,
@@ -68,13 +68,56 @@ function cardLookOf(look: FriendLook): CardLook {
   return { cardArt: look.cardArt, frame: look.frame, nameColour: look.nameColour, avatar: look.avatar };
 }
 
+/** A friend's full card as stage 6's card pieces take it (the look, number, title and showcase the server sent). */
+function friendCardPlayer(name: string, look: CardLook, playerNumber: number | null | undefined, title: string | null, pins: readonly string[] | undefined): CardPlayer {
+  return { kind: "card", name, look, playerNumber: playerNumber ?? null, title, signature: null, rank: null, pins: pins ?? [] };
+}
+
 /**
- * A listed player: their mini card (card art, frame, avatar in its colour) whenever the server sent their look; the
+ * A listed player: their ringed avatar (card art, frame, avatar in its colour) whenever the server sent their look; the
  * colour and initial only when it couldn't be read.
  */
 export function FriendBadge({ card, size = 44 }: { card: Pick<FriendCard, "username" | "colour" | "look">; size?: number }) {
-  if (card.look) return <MiniCard look={cardLookOf(card.look)} size={size} />;
+  if (card.look) return <PlayerDisc player={{ kind: "card", name: card.username, look: cardLookOf(card.look) }} size={size} />;
   return <PlayerBadge look={{ colour: card.colour, icon: null }} name={card.username} size={size} className="fr-badge" />;
+}
+
+type SubTone = "cyan" | "red" | undefined;
+
+/**
+ * A listed player's name area (Joe's rule, 5 Dec 2026: rows show the card art band). With their look: the card band
+ * (art edge to edge, avatar and name along the bottom, as rooms), the online dot on its top-left corner and the status
+ * line under it. Without it (the look couldn't be read): their colour and initial beside the name, as before.
+ */
+function FriendWho({ card, sub, tone, wrap = false, dot }: { card: Pick<FriendCard, "username" | "colour" | "look" | "playerNumber">; sub?: string | null; tone?: SubTone; wrap?: boolean; dot?: React.ReactNode }) {
+  const subLine = sub ? (
+    // Main's text fitting (no "…", 5 Dec 2026): the line by the app's fit rule.
+    <FitText className={`fr-sub${wrap ? " fr-sub-wrap" : ""}`} data-tone={tone} {...(wrap ? { "data-wrap-ok": "" } : {})}>
+      {sub}
+    </FitText>
+  ) : null;
+  if (card.look)
+    return (
+      <span className="fr-plate" data-friend-plate="">
+        <span className="fr-plate-band">
+          <PlayerBand player={friendCardPlayer(card.username, cardLookOf(card.look), card.playerNumber, null, undefined)} />
+          {dot}
+        </span>
+        {subLine}
+      </span>
+    );
+  return (
+    <>
+      <span className="fr-badge-wrap">
+        <FriendBadge card={card} />
+        {dot}
+      </span>
+      <span className="fr-who-text">
+        <FitText className="fr-name">{card.username}</FitText>
+        {subLine}
+      </span>
+    </>
+  );
 }
 
 /** A short message strip (sent, accepted, refused), cleared after a few seconds. */
@@ -223,11 +266,7 @@ export function FriendsList({
                 {overview.incoming.map((r) => (
                   <div key={r.requestId} className="fr-request" data-friend-request={r.requestId}>
                     <button type="button" className="fr-request-who press" onClick={() => onOpen(r.id)}>
-                      <FriendBadge card={r} />
-                      <span className="fr-who-text">
-                        <FitText className="fr-name">{r.username}</FitText>
-                        <FitText className="fr-sub fr-sub-wrap" data-wrap-ok="">{r.via === "link" ? "Used your invite link" : "Found you by username"}</FitText>
-                      </span>
+                      <FriendWho card={r} sub={r.via === "link" ? "Used your invite link" : "Found you by username"} wrap />
                     </button>
                     <span className="fr-request-actions">
                       <Button
@@ -262,14 +301,16 @@ export function FriendsList({
               <SectionHeader title="Invites" />
               <Panel>
                 {overview.invites.map((i) => (
-                  <Row key={`room-${i.id}`} icon="44" leading={<FriendBadge card={i} />} title={i.username} sub={`Invited you to room ${i.code}`} data-friend-invite={i.code}>
+                  <Row key={`room-${i.id}`} icon="44" data-friend-invite={i.code}>
+                    <FriendWho card={i} sub={`Invited you to room ${i.code}`} />
                     <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/duel/$code", params: { code: i.code } })}>
                       Join
                     </Button>
                   </Row>
                 ))}
                 {overview.challenges.map((c) => (
-                  <Row key={`ch-${c.code}`} icon="44" leading={<FriendBadge card={c} />} title={c.username} sub="Challenged you" data-friend-challenge={c.code}>
+                  <Row key={`ch-${c.code}`} icon="44" data-friend-challenge={c.code}>
+                    <FriendWho card={c} sub="Challenged you" />
                     <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/challenge", search: { code: c.code } as never })}>
                       Play
                     </Button>
@@ -375,18 +416,12 @@ function FriendRow({
   return (
     <Row icon="44" data-friend={friend.id} data-friend-status={kind}>
       <button type="button" className="fr-row-open press" onClick={() => onOpen(friend.id)} aria-label={`${friend.username}’s profile`}>
-        <span className="fr-badge-wrap">
-          <FriendBadge card={friend} />
-          {isOnline(status) ? <span className="fr-dot" data-tone={kind === "playing" ? "red" : "cyan"} aria-hidden="true" /> : null}
-        </span>
-        <span className="fr-who-text">
-          <FitText className="fr-name">{friend.username}</FitText>
-          {line ? (
-            <FitText className="fr-sub" data-tone={kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined}>
-              {line}
-            </FitText>
-          ) : null}
-        </span>
+        <FriendWho
+          card={friend}
+          sub={line}
+          tone={kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined}
+          dot={isOnline(status) ? <span className="fr-dot" data-tone={kind === "playing" ? "red" : "cyan"} aria-hidden="true" /> : undefined}
+        />
       </button>
       {room ? (
         <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/duel/$code", params: { code: room } })} data-friend-join={room}>
@@ -520,19 +555,19 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
               {results.map((hit) => (
                 <Row key={hit.id} icon="44" data-friend-result={hit.id} data-relation={hit.relation}>
                   <button type="button" className="fr-row-open press" onClick={() => onOpen(hit.id)}>
-                    <FriendBadge card={hit} />
-                    <span className="fr-who-text">
-                      <FitText className="fr-name">{hit.username}</FitText>
-                      <FitText className="fr-sub" data-tone={hit.relation === "requested" ? "cyan" : undefined}>
-                        {hit.relation === "friends"
+                    <FriendWho
+                      card={hit}
+                      tone={hit.relation === "requested" ? "cyan" : undefined}
+                      sub={
+                        hit.relation === "friends"
                           ? "Already friends"
                           : hit.relation === "requested"
                             ? "Request sent"
                             : hit.relation === "incoming"
                               ? "Asked to be your friend"
-                              : `Player #${String(hit.playerNumber).padStart(4, "0")}`}
-                      </FitText>
-                    </span>
+                              : `Player #${String(hit.playerNumber).padStart(4, "0")}`
+                      }
+                    />
                   </button>
                   {hit.relation === "requested" ? (
                     <Button variant="secondary" size={44} disabled>
@@ -658,13 +693,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
       />
       <Notice text={notice} tone={tone} />
       {relation === "blocked" ? null : (
-        <PlayerCard
-          look={cardLook}
-          name={name}
-          playerNumber={card.playerNumber}
-          title={card.look ? titleName(card.look.title) : null}
-          badges={card.look?.badges}
-        />
+        <OpenedCard player={friendCardPlayer(name, cardLook, card.playerNumber, card.look ? titleName(card.look.title) : null, card.look?.badges)} />
       )}
       {status && statusText(status, Date.now()) ? (
         <p className="fr-status" data-tone={status.kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined} data-friend-profile-status={status.kind}>
@@ -878,13 +907,7 @@ export function InviteLanding({
   return (
     <div className="fr-page" data-friends-screen="invite">
       {owner?.look ? (
-        <PlayerCard
-          look={cardLookOf(owner.look)}
-          name={owner.username}
-          playerNumber={owner.playerNumber}
-          title={titleName(owner.look.title)}
-          badges={owner.look.badges}
-        />
+        <OpenedCard player={friendCardPlayer(owner.username, cardLookOf(owner.look), owner.playerNumber, titleName(owner.look.title), owner.look.badges)} />
       ) : null}
       {owner ? (
         <EmptyState
