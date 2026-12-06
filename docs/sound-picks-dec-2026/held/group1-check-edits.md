@@ -1,3 +1,5 @@
+Section 1 (finished-pings-check) APPLIED with Joe's approval, 6 Dec 2026. Section 2 (offline-media-refresh-check line 165) stays HELD (not approved yet).
+
 # Group 1: check edits held for Joe
 
 Two existing checks fail on this branch because of what the wiring did. Neither was edited (Joe's rule of 5 Dec 2026); each needs
