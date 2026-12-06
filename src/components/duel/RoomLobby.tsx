@@ -362,7 +362,8 @@ export function RoomLobby({
               <>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="rs-name rs-plate">
-                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} you={isMe} />
+                    {/* The cell says "You" under the name, so the chip adds no "(you)" (6 Dec 2026: it squeezed the name in a desktop cell). */}
+                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} you={isMe} youNote={false} />
                   </span>
                   {sub ? (
                     <span className="rs-sub jz-text-caption leading-tight" data-wrap-ok="" data-host-label={isHostRow && !isMe ? "" : undefined}>

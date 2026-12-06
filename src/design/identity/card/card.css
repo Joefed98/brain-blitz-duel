@@ -125,7 +125,7 @@
 .jzcard-chip-name[data-hidden] { color: var(--jz-text-2); }
 .jzcard-chip-sig { white-space: nowrap; font-weight: 600; font-size: 13px; line-height: 16px; color: var(--jz-text-2); }
 .jzcard-chip .jzcard-emblem { width: 16px; height: 20px; }
-.jzcard-guest-tag { flex: none; align-self: flex-start; margin-top: 2px; padding: 0 6px; border: 1px solid var(--jz-line); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--jz-text-3); }
+.jzcard-guest-tag { flex: none; align-self: flex-start; white-space: nowrap; margin-top: 2px; padding: 0 6px; border: 1px solid var(--jz-line); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--jz-text-3); }
 
 /* The band (Joe, 4 Dec 2026): a player row's name area as a strip of their card. Dark in every theme, like the card. */
 .jzcard-band { position: relative; display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; isolation: isolate; border-radius: 10px; background: var(--jz-card-base); color: var(--jz-card-ink); font-family: var(--jz-font); }
