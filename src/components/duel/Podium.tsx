@@ -14,8 +14,9 @@ import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
 import { haptic } from "@/lib/haptics";
 import { prefersReducedMotion } from "@/lib/motion";
 import { soundCue } from "@/lib/fx/soundCues";
-import { playVoice, queueVoice } from "@/lib/sound";
+import { playVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
+import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
 import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
 import { fx } from "@/lib/fx";
 import {
@@ -111,7 +112,7 @@ function Plinth({
               durationMs={COUNT_UP_MS}
               quiet
               skip={skip}
-              countSound={celebrate}
+              countSound={celebrate ? "moment.podium.countUp" : false}
               className="jz-score pod-total tabular-nums"
             />
           </>
@@ -223,14 +224,17 @@ export function Podium({
     cued.current = true;
     fx.onPodium();
     // The winner hears "you win" (a shared first place "draw", 3 Nov 2026); everyone else "GG".
-    playVoice(sharedFirst ? "voice.draw" : won ? "voice.youWin" : "gg");
+    // Joe's decision of 6 Dec 2026 (N075): the end lines (draw, photo finish, clean sweep) have a sting just before them.
+    const firstLine = sharedFirst ? "voice.draw" : won ? "voice.youWin" : "gg";
+    if (sharedFirst) playEndLine("voice.draw", END_LINE_STING.podium);
+    else playVoice(firstLine);
     // The room's end lines (roomVoices.ts), after that one: a shared first place is a draw for
     // everyone watching too; else the top two's totals 1–5 apart are a photo finish (only here, at the
     // room's end, Joe's decision); else one player taking every round is a clean sweep.
     const firstShared = rows.filter((r) => r.position === 1).length > 1;
-    if (firstShared && !sharedFirst) queueVoice("voice.draw");
-    else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueVoice("voice.photoFinish");
-    else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueVoice("voice.cleanSweep");
+    if (firstShared && !sharedFirst) queueEndLine("voice.draw", END_LINE_STING.podium, firstLine);
+    else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueEndLine("voice.photoFinish", END_LINE_STING.podium, firstLine);
+    else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400);
     // Haptics (lib/haptics.ts): the winner's phone celebrates.
@@ -317,7 +321,7 @@ export function Podium({
                   durationMs={COUNT_UP_MS}
                   quiet
                   skip={skipped}
-                  countSound={celebrate}
+                  countSound={celebrate ? "moment.podium.countUp" : false}
                   className="jz-score rs-total"
                 />
                 <Icon name="chevron-down" size={20} tone="text-3" className={`shrink-0 transition-transform ${open === row.slot ? "rotate-180" : ""}`} />

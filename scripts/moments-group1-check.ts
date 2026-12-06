@@ -153,7 +153,7 @@ for (const [slot, n] of Object.entries(NEW)) {
 
 const REPLACED: Record<string, { n: string; file: string }> = {
   "shared.celebrate.heroGrand": { n: "N013", file: "shared.celebrate.heroGrand.mp3" },
-  time_up: { n: "N018", file: "time_up.mp3" },
+  time_up: { n: "N166", file: "time_up.mp3" },
   "shared.slowmo": { n: "N025", file: "shared.slowmo.mp3" },
   "shared.highlight.end": { n: "N027", file: "shared.highlight.end.mp3" },
   "shared.replay.open": { n: "N029", file: "shared.replay.open.mp3" },

@@ -62,8 +62,8 @@ const PICKED: Record<string, [string, number]> = {
   "cards.hint": ["/sounds/cards.hint.mp3", 800],
   "reaction.done": ["/sounds/reaction.done.mp3", 1000],
   "clayshoot.finalBurst": ["/sounds/clayshoot.finalBurst.mp3", 1198],
-  // Lane D stack, 6 Dec 2026 (temporary until Joe decides, S/stack/collisions.md): time_up is group 1's N018 file (1125 ms), the lower branch; this group's N166 file is displaced.
-  time_up: ["/sounds/time_up.mp3", 1125],
+  // Joe decided on 6 Dec 2026: time_up is his N166 pick (1200 ms); N018 and N068 are superseded.
+  time_up: ["/sounds/time_up.mp3", 1200],
   "wordsmith.finish": ["/sounds/moment.finish.word-a.mp3", 1000],
   "letterwheel.finish": ["/sounds/moment.finish.word-a.mp3", 1000],
   "tilegrid.finish": ["/sounds/moment.finish.word-b.mp3", 1000],

@@ -8,7 +8,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import { soundCue } from "@/lib/fx/soundCues";
-import { cueDurationMs, playRoundWon, playVoice } from "@/lib/sound";
+import { cueDurationMs, playCueSlot, playRoundWon, playVoice } from "@/lib/sound";
 import {
   VERDICT_TONE,
   summaryWithoutTime,
@@ -122,6 +122,10 @@ export function RoundResult({
     soundCue("shared.roundResults");
     playVoice(theyWon ? "roundLost" : "voice.tie", cueDurationMs("shared.roundResults"));
   }, [iWon, theyWon]);
+  // Joe's decision of 6 Dec 2026 (N024): the scores' count-up sound, on top of the screen's own sting, once as the results open.
+  useEffect(() => {
+    playCueSlot("moment.round.scoresCount");
+  }, []);
 
   // The bars fill by scale (fx-bar, polish-layout/game-fx.css), never by width: no layout animation.
   const bar = (score: number) => ({ ["--fx-bar" as string]: Math.max(0, Math.min(1, score / roundMaxFor(gameType))).toFixed(3) });
