@@ -1,3 +1,5 @@
+APPLIED with Joe's approval, 6 Dec 2026 (committed on this branch: crowd-beds-check deleted, final-round-check and moments-final-check edited as below).
+
 # Held: check edits for the crowd removal (Joe's rule, 5 Dec 2026)
 
 HELD: these edits to existing checks need Joe's yes before they are applied. The draft PR leaves every file under `scripts/` untouched, so the three checks below are red in it, and only because they test the removed code (`src/lib/sound/crowd.ts`, `src/lib/sound/useCrowdBed.ts`, the `crowd.*` slots).
