@@ -6,6 +6,7 @@
  *   ratingBoardFn({ board, scope, period, offset })   a rating board page (Joulz Rating, Puzzles, Arcade, a category)
  *   aroundBoardFn({ board, scope, period })           a rating board opened on you: 5 above, 5 below, the top 3, the gap
  *   dailyTopBoardFn({ kind, day, scope })                a Daily top 100 (or friends), today's or an earlier day's
+ *   dailyAroundBoardFn({ kind, day })                 a Daily board opened on you: 5 above, 5 below, the top 3, the gap
  *   boardVisibilityFn()                               "Show me on leaderboards" (accounts)
  *   setBoardVisibilityFn({ show })                    true, false, or null for the default
  *
@@ -72,6 +73,20 @@ export const dailyTopBoardFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { client, boards } = await setup();
     return boards.dailyBoard(client, context.userId, data);
+  });
+
+export const dailyAroundBoardFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { kind: string; day?: string }) => {
+    const body = record(input);
+    return {
+      kind: text(body["kind"], WORD_MAX, "kind"),
+      day: optional(body["day"], (v) => text(v, WORD_MAX, "day")),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const { client, boards } = await setup();
+    return boards.dailyAroundBoard(client, context.userId, data);
   });
 
 export const boardVisibilityFn = createServerFn({ method: "POST" })

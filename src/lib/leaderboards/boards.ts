@@ -31,6 +31,13 @@ export const DAILY_BOARD_KINDS = ["puzzle", "arcade"] as const;
 export type DailyBoardKind = (typeof DAILY_BOARD_KINDS)[number];
 export const DAILY_BOARD_SCOPES = ["top100", "friends"] as const;
 export type DailyBoardScope = (typeof DAILY_BOARD_SCOPES)[number];
+/**
+ * The Daily board's three views, in the order the chips show them (Stage 7, PR 2; Joe, 30 Nov 2026): Friends, the top
+ * 100, and the board opened on you ("Around you"), which it opens on once you're placed.
+ */
+export const DAILY_VIEWS = ["friends", "top100", "around"] as const;
+export type DailyView = (typeof DAILY_VIEWS)[number];
+export const DAILY_VIEW_LABEL: Record<DailyView, string> = { friends: "Friends", top100: "Top 100", around: "Around you" };
 
 /** async_rooms.kind for each Daily. */
 export const DAILY_ROOM_KIND: Record<DailyBoardKind, "daily_puzzle" | "daily_arcade"> = {
@@ -197,6 +204,30 @@ export interface DailyBoardPage {
   meReason?: DailyMeReason | null;
   prevDay: string | null;
   nextDay: string | null;
+  /** Yesterday's winner, kept on the board for 24 hours after their board froze (Stage 7, PR 2); null outside them. */
+  yesterday?: DailyYesterday | null;
+}
+
+/**
+ * The same Daily's previous day's winner (Stage 7, PR 2): every row ranked 1st on that board (a tie on score and time
+ * shares 1st; up to 3, in board order), shown from the moment the board froze (30 minutes after its day closed) for 24
+ * hours. A hidden player is "Hidden player", never their name.
+ */
+export interface DailyYesterday {
+  day: string;
+  frozenAt: string;
+  winners: BoardRow[];
+}
+
+/**
+ * A Daily board opened on you (Stage 7, PR 2): your row with the rows just above and below on the whole board, the
+ * board's first three and the gap to the next place; `rows` is empty while you have no counted row (then `meReason`
+ * says why). The board's own rules as the top 100: the rows show only once you've finished that day's Daily or the day
+ * has closed.
+ */
+export interface DailyAroundPage extends DailyBoardPage {
+  top?: BoardRow[];
+  gap?: BoardGap | null;
 }
 
 export interface BoardVisibility {
@@ -234,6 +265,28 @@ export function ordinal(n: number): string {
 export function boardTime(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** "Yesterday’s winner" or, on a shared 1st, "Yesterday’s joint winners". */
+export function yesterdayHeading(y: DailyYesterday): string {
+  return y.winners.length > 1 ? "Yesterday’s joint winners" : "Yesterday’s winner";
+}
+
+/** The winners' names: "Juniper", "Juniper and Fen", "Juniper, Fen and Ivy" (a hidden player as "Hidden player"). */
+export function yesterdayNames(y: DailyYesterday): string {
+  const names = y.winners.map((r) => (r.isMe ? (r.name ? `${r.name} (you)` : "You") : r.deleted ? "Deleted player" : r.hidden || !r.name ? "Hidden player" : r.name));
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * Joint winners when their names don't fit (Joe, 4 Dec 2026): "Juniper and 2 others" ("and 1 other"); the first name as
+ * yesterdayNames writes it. One winner: their name.
+ */
+export function yesterdayNamesShort(y: DailyYesterday): string {
+  const one = yesterdayNames({ ...y, winners: y.winners.slice(0, 1) });
+  const others = y.winners.length - 1;
+  return others <= 0 ? one : `${one} and ${others} ${others === 1 ? "other" : "others"}`;
 }
 
 /** "top 18%" (at least 1 %), from a place on a board of `players`. */
