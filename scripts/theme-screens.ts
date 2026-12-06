@@ -164,7 +164,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
     : opts.arcadePuzzle ?? (arcadeType === "matchup" ? ARCADE : (splitPuzzle(withSeededRandom(41, () => generatePuzzle(arcadeType as never))).pub as PuzzleData));
   // Both harness additions (the Number overhaul's `puzzle`, the Word overhaul's `puzzleType`; puzzle train combine).
   const puzzleRound = opts.puzzle?.pub ?? (opts.puzzleType ? (withSeededRandom(41, () => generatePuzzle(opts.puzzleType as never, { bankSeed: 41 })) as PuzzleData) : PUZZLE);
-  const order = Array.from({ length: rounds }, (_, i) =>
+  const order = Array.from({ length: status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds }, (_, i) => // Changed with Joe's approval, 6 Dec 2026 (the order covers round_count, as a real room's does)
     opts.arcade || i % 2 ? arcadeType : puzzleRound.type,
   );
   return {
