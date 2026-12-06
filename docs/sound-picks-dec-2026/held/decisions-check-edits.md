@@ -1,5 +1,7 @@
 # Existing check lines the decisions wiring turns red (6 Dec 2026)
 
+APPLIED with Joe's approval, 6 Dec 2026: all three lines below are committed on this branch.
+
 Left red on purpose, per the brief: no existing check line was changed. Joe or the captain approves the NEW lines below.
 
 ## scripts/commentary-check.tsx (lines 223 and 224), 2 assertions
