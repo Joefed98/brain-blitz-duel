@@ -1156,8 +1156,8 @@ function DuelScreen() {
           rounds: duel.round_count ?? TOTAL_ROUNDS,
           picks: picksLine(readRoomSettings(duel.selected_categories).settings.picks),
           firstGame: roundType,
-          ratedMatchId,
           seriesLine: seriesPlaying ? seriesGameLine(seriesPlaying, duel.tournament_history?.length ?? 0) : null,
+          ratedMatchId,
         }}
       />
     );
