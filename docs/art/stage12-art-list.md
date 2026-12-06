@@ -28,6 +28,12 @@ branch). Each line is Joe's word; a later PR does what its section says, and tic
 
 - Redraw all seven celebrations with the winner's own avatar disc on the plinth; Captain Joulz may cheer beside it
   where it fits. They switch on again only once Joe has seen them.
+- Done (4 Dec 2026, branch `claude/stage12-celebrations-avatar`): the winner's avatar on a gold medallion mount on
+  the drum (`avatar_mount()` in `celebrations.py`, solved from each scene's camera to the app's avatar box x 102,
+  y 56, 36 x 36), Captain Joulz beside it on the floor, cheering (Gold Rush: the crown in his hands). All seven switches
+  stay off until Joe has seen them; with the four live ones switched on, cosmetics-art-check passes 575 of 575.
+- Approved by Joe (4 Dec 2026): all seven switches on. A switch changes only the drawing: Spotlight, Shockwave and
+  Circuit Overload stay withdrawn (never sold or given) until A4's `economy.restore_item` lines.
 - The run sheet (`public/identity/captain-rig/run.webp`) goes to N3 (Roofbound's runner).
 
 ## A4 carries, in addition to its plan row
