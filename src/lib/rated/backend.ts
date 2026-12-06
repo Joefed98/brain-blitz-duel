@@ -251,6 +251,8 @@ export interface RatedBackend {
   /** The rated match a room is (W3b's ratedRoomFn), for one of its players; null for an ordinary room. */
   roomMatch(roomId: string): Promise<{ matchId: string; format: RatedFormat } | null>;
   opponentScore(matchId: string): Promise<OpponentScoreView | null>;
+  /** A recorded run's ghost track for the current game (stage 3 PR 4); null when there is none to show. */
+  opponentGhost?(matchId: string): Promise<{ round: number; track: readonly (readonly [number, number, number])[] } | null>;
   /** Display only: this player's live score in the current game, shown to a live opponent. */
   progress(matchId: string, round: number, score: number): Promise<void>;
   /**

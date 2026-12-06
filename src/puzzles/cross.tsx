@@ -1,5 +1,7 @@
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { useGameKeys, directionOf } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -75,6 +77,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   // Lazily initialised: init proves every crossing's traffic, far too slow to run on every render.
   const state = useRef<CrossState>(null as unknown as CrossState);
+  // Stage 3 PR 4: this run as the other players' ghost, while a room's live feed asks (display only).
+  useLiveGhostPublisher(() => (state.current ? COURSE_GHOSTS.cross.read(state.current) : null));
   if (!state.current) state.current = crossGame.init(seed);
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => crossGame.score(state.current));
