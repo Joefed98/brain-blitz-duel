@@ -547,3 +547,11 @@ offline-media-refresh-check (25 assertions): all pass. No browser test was run.
 | winner_crash.mp3 | to target -16.5; true peak over 0 | 48k st 192 | 2480 | +1.4 → -6.1 | -8.9 → -16.4 | -54 / -47 → -62 / -55 |  | 930 → 930 |
 | winner_drumroll.mp3 | mono (side -34.5 dB) | 48k st 192 → 44.1k mo 96 | 4000 | -2.2 → -2.3 | -19.3 → -19.4 | -70 / -55 → -70 / -55 |  | 1500 → 750 |
 | wrong.mp3 | to target -17.5; true peak over 0 | 48k st 96 | 250 | +2.8 → -7.2 | -7.5 → -17.5 | -41 / -49 → -51 / -60 |  | 94 → 94 |
+
+## Tempo's note, louder (stage 12 N1, 5 Dec 2026)
+
+Joe's game notes: Tempo's note hit (`beat.note8bit.mp3`, slot `beat.note`, volume 0.8) read too quiet over its own track.
+It had been levelled to the short-effect target (−22.7 LUFS); `fix.py` now gives it the longest effects' target instead
+(`TARGET_OVERRIDE = {"beat.note8bit": -16.5}`), the same pipeline otherwise (gain, the 8 ms floor fade, a −1 dBFS true
+peak at most). Measured with `measure.py`: −25.7 → −16.6 LUFS as the file (about 9 dB louder), true peak −1.3 dBFS,
+still 140 ms; the manifest is unchanged. sound-manifest-check and mp3-gapless-check pass.
