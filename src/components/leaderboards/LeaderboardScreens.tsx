@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import {
   Button,
@@ -46,7 +46,7 @@ import {
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
-import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, CardSheet, CategoryLead, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -204,6 +204,8 @@ export function RatingBoardsScreen({
   const [more, setMore] = useState(false);
   const [openCard, openRow, closeCard] = useOpenCard();
   const ask = useRef(0);
+  /** A category board (Stage 7, PR 4): its own colour and its #1's card at the head. */
+  const category = (RATED_CATEGORIES as readonly string[]).includes(board) ? (board as RatedCategory) : null;
   const pick = (choice: BoardChoice) => {
     if (choice === "daily") return onDaily?.();
     setBoard(choice);
@@ -254,6 +256,15 @@ export function RatingBoardsScreen({
         <BoardOptions board={board} attr="data-board" onPick={pick} />
       </nav>
       <BoardPickerButton board={board} onPick={pick} />
+      {category ? (
+        <CategoryLead
+          category={category}
+          label={CATEGORY_BOARD_LABEL[category]}
+          periodLabel={PERIOD_LABEL[period]}
+          lead={view === "you" && around && around.reason !== "no_country" ? (around.top[0] ?? null) : null}
+          onOpen={openRow}
+        />
+      ) : null}
       <div className="lb-filters">
         <div className="lb-chips" role="group" aria-label="Who">
           {SCOPE_ORDER.map((s) => (
@@ -299,7 +310,7 @@ export function RatingBoardsScreen({
         <Notice text={failed} />
       ) : view === "you" && around && around.reason !== "no_country" ? (
         <>
-          <TopThree rows={around.top} onOpen={openRow} />
+          {category ? null : <TopThree rows={around.top} onOpen={openRow} />}
           <p className="lb-meta" data-board-meta>
             {aroundMeta(scope, period, around.total)}
           </p>
@@ -452,7 +463,10 @@ export function CategoryBoards({
           </Chip>
         ))}
       </div>
-      <p className="lb-category-title">{`Top ${CATEGORY_BOARD_LABEL[category]} players`}</p>
+      <p className="lb-category-title" style={{ "--lb-cat": `var(--category-${category})` } as CSSProperties} data-category-colour={category}>
+        <span className="lb-catlead-dot" aria-hidden="true" />
+        {`Top ${CATEGORY_BOARD_LABEL[category]} players`}
+      </p>
       {failed ? (
         <Notice text={failed} />
       ) : !page ? (

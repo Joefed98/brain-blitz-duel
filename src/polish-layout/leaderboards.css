@@ -726,3 +726,57 @@ button.lb-yest-in {
   color: var(--jz-text-3);
   font-weight: var(--jz-weight-medium);
 }
+
+/* ------------------------------------------------------------------ category boards (Stage 7, PR 4, 4 Dec 2026)
+   Each category board in its own colour: a band of the category's --category-* token fading into the page behind the
+   title and the #1 player's card (CategoryLead). Text sits on the solid surface the band fades from. */
+.lb-catlead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-sm);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lb-cat) 22%, var(--jz-surface)) 0%,
+    color-mix(in srgb, var(--lb-cat) 8%, transparent) 70%,
+    transparent 100%
+  );
+}
+.lb-catlead-title,
+.lb-category-title {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.lb-catlead-title {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: 18px;
+}
+.lb-catlead-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--lb-cat);
+}
+.lb-catlead-first {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.lb-catlead-caption {
+  margin: 0;
+  padding: 0 var(--jz-space-4);
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

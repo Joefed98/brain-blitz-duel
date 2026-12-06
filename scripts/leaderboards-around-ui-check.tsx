@@ -12,6 +12,7 @@
  *  5. Friends, starting small: with few friends, you and an "Add friends" panel that goes to the Friends screen; with
  *     none, the empty board and the panel; the scope never changes on its own.
  *  6. The styles: tokens only, 46 px rows, the gold edge on your row, the text never under the caption size.
+ *  7. Category boards (PR 4): the band in the category's token, #1's card heading it once, a hidden #1 with no card.
  *
  *   bun scripts/leaderboards-around-ui-check.tsx
  */
@@ -260,6 +261,52 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   check(!/animation|@keyframes|sparkle|rainbow/i.test(stage7), "no animation, sparkle or rainbow");
   const list = fs.readFileSync("src/components/leaderboards/BoardList.tsx", "utf8");
   check(/function RowChip\(/.test(list) && (list.match(/<RowChip /g) ?? []).length >= 2 && /<PlayerDisc /.test(list), "one chip function for every slim row and the top 3, drawing stage 6's PlayerDisc");
+}
+
+/* ------------------------------------------------------------------ 7. category boards (Stage 7 PR 4, appended 4 Dec 2026) */
+{
+  mode = {};
+  install();
+  let root = await mount(screen({ initial: { board: "logic", scope: "global" } }));
+  const lead = $('[data-category-lead="logic"]');
+  check(!!lead && (lead.getAttribute("style") ?? "").includes("var(--category-logic)"), "a category board's band takes the category's own token (--category-logic)");
+  check((lead?.querySelector(".lb-catlead-title")?.textContent ?? "") === "Logic · this season", `the band's title reads "Logic · this season" (${lead?.querySelector(".lb-catlead-title")?.textContent})`);
+  check(!!lead?.querySelector("[data-category-first] [data-player-card]") && (lead?.querySelector("[data-category-caption]")?.textContent ?? "") === "1st in Logic · 1,412", `the #1 player's card heads it with "1st in Logic · 1,412" (${lead?.querySelector("[data-category-caption]")?.textContent})`);
+  check(!$("[data-board-top3]") && $$("[data-board-around] li").length === 11, "opened on you: the card replaces the small top 3, so #1 shows once");
+  await click(lead?.querySelector("[data-category-first] [data-open-card]") as HTMLElement | null);
+  check(!!$("[data-card-sheet] [data-player-card]"), "a tap on #1's card opens it");
+  root.unmount();
+  const realAround = functions.aroundBoardFn as unknown as (a: { data: Record<string, unknown> }) => Promise<{ ok: true; page: { top: Row[] } }>;
+  setLeaderboardFunctionsForChecks({
+    ...functions,
+    aroundBoardFn: (async (a: { data: Record<string, unknown> }) => {
+      const answer = await realAround(a);
+      return { ...answer, page: { ...answer.page, top: [row(1, 1412, null), ...answer.page.top.slice(1)] } };
+    }) as never,
+  });
+  root = await mount(screen({ initial: { board: "logic", scope: "global" } }));
+  const hidden = $("[data-category-first]");
+  check(!!hidden && hidden.hasAttribute("data-hidden-player") && (hidden.textContent ?? "").includes("Hidden player") && !hidden.querySelector("[data-player-card]") && !hidden.querySelector("[data-open-card]"), "a hidden #1: \"Hidden player\", no card and nothing to open");
+  root.unmount();
+  install();
+  root = await mount(screen({ initial: { scope: "global" } }));
+  check(!$("[data-category-lead]") && !!$("[data-board-top3]"), "the main boards keep the small top 3 and no category band");
+  root.unmount();
+  mode = { noMe: true };
+  install();
+  root = await mount(screen({ initial: { board: "sports", scope: "global" } }));
+  check(!!$('[data-category-lead="sports"]') && !$("[data-category-first]") && $$("[data-board-podium] > li").length === 3, "the top view: the band's title only, the podium shows #1");
+  root.unmount();
+  mode = {};
+  install();
+  root = await mount(React.createElement(screens.CategoryBoards, { isAccount: true, initial: "retro" }));
+  const title = $("[data-category-colour]");
+  check(title?.getAttribute("data-category-colour") === "retro" && (title.getAttribute("style") ?? "").includes("var(--category-retro)"), "Profile's category boards title takes the category's colour");
+  root.unmount();
+  const fs = await import("node:fs");
+  const css = fs.readFileSync("src/polish-layout/leaderboards.css", "utf8");
+  const pr4 = css.slice(css.indexOf("Stage 7, PR 4"));
+  check(/\.lb-catlead \{[^}]*var\(--lb-cat\)/.test(pr4) && !/conic-gradient|hue-rotate/.test(pr4), "the band is one colour fading into the page, never a rainbow");
 }
 
 console.log(`leaderboards-around-ui-check: ${checks - failures.length} passed, ${failures.length} failed`);

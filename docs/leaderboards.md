@@ -128,6 +128,25 @@ Display, device storage and sound slots only; no rating, tier rule or server cha
 
 Checks: rated-screens-check's last section; screens `scripts/screens/rated-s7.ts`.
 
+## Category boards (Stage 7, PR 4, 4 Dec 2026)
+
+Each of the eleven category boards (`RATED_CATEGORIES`: Word … Strategy) is drawn in its own colour and headed by its
+1st player (`CategoryLead` in `src/components/leaderboards/BoardList.tsx`):
+
+- A band in the category's own `--category-*` token (set as `--lb-cat`), solid at the top and fading into the page:
+  one colour, never a rainbow. Its title reads "Logic · this season" (or "· all-time peak").
+- Opened on you, the band holds the 1st player's full card (stage 6's `PlayerCard`) and "1st in Logic · 1,912"; a tap
+  opens the card sheet. The card takes the small top 3's place, so 1st shows once. A hidden 1st is "Hidden player" on a
+  plain disc, with no card and nothing to open.
+- "Top of the board" keeps the full-card podium under the band's title only (the podium already shows 1st).
+- The main boards (Joulz Rating, Puzzles, Arcade) are unchanged.
+- Profile's category boards title takes the same colour square.
+- The phone's board picker sheet scrolls inside its 92 dvh (`.jz-sheet .lb-options`), so every category board can be
+  reached on a 390 × 844 screen (before, Sports, Cards & Board, Action and Strategy sat below it).
+- The page has no StageBackdrop yet (stage 4's backdrop isn't on the leaderboards page), so the tint is in the band.
+
+Checks: leaderboards-around-ui-check section 7; screens `scripts/screens/leaderboards-s7-category.ts`.
+
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)
 
 A player's card, avatar and frame show wherever they appear:
