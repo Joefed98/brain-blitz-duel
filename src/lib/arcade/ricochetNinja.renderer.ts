@@ -18,6 +18,7 @@ import { artHash, reducedMotion } from "./art.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   KATANA_HALF,
   KATANA_LEN,
@@ -60,6 +61,7 @@ import {
   MOON_LEDGE_HW,
   MOON_REV,
   MOON_SCROLLS,
+  MOON_SKY,
   MOON_SKY_R,
   moonSkyAt,
   moonFullM,
@@ -1917,6 +1919,30 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   }
   drawHud(ctx, s);
   if (moon) drawMoonFxOver(ctx, moon, fxEvents, cam);
+  // Stage 12 F5 (5 Dec 2026, the arcade finishes audit: Moon Climb ended on its last frame): the family plaque over
+  // the moon, the metres climbed counting up, the rides and scrolls under it (the stage holds FINISH_PLAQUE_MS).
+  if (moon && s.ended) drawMoonFinish(ctx, moon);
+}
+
+function drawMoonFinish(ctx: CanvasRenderingContext2D, s: MoonState): void {
+  const m = ninjaMetres(s);
+  drawFinishPlaque(
+    ctx,
+    NINJA_WORLD_W,
+    NINJA_WORLD_H,
+    finishPlaqueAge(ctx, s.tick, "ricochet"),
+    {
+      count: { value: m, after: " m" },
+      line: "CLIMBED",
+      chips: [
+        { label: "Lantern rides", value: s.rides, suffix: ` / ${MOON_SKY}` },
+        { label: "Scrolls", value: s.scrolls, suffix: ` / ${MOON_SCROLLS}` },
+        { label: "Best flow", value: s.bestStreak },
+      ],
+      accent: NINJA_GOLD,
+    },
+    { still: reducedMotion(), cy: NINJA_WORLD_H * 0.38 },
+  );
 }
 
 const isMoon = (s: NinjaState): s is MoonState => isMoonState(s);

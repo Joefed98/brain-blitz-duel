@@ -170,7 +170,8 @@ const hookSrc = readFileSync("src/lib/duel/useRoomChat.ts", "utf8");
 check(!/playBlip|playCue|soundCue/.test(hookSrc), "useRoomChat plays a sound itself (it would sound during rounds)");
 check(/unreadCount\(/.test(hookSrc), "useRoomChat does not count unread through unreadCount");
 const routeSrc = readFileSync("src/routes/duel.$code.tsx", "utf8");
-check(/showRoundChatDot\(chat\.unread, chatAvailable\)/.test(routeSrc) && /\{chatDot\}/.test(routeSrc), "the live round's header does not show the chat dot");
+// Changed with Joe's approval, 4 Dec 2026 (stage 3 PR 5: no chat dot for a player still playing).
+check(/showRoundChatDot\(chat\.unread, chatAvailable\) && !chatHeld \?/.test(routeSrc) && /\{chatDot\}/.test(routeSrc), "the round's header does not show the chat dot, or shows it to a player still playing");
 
 // The toast leaves after CHAT_TOAST_MS.
 const later = msg("f", "u2", "gg");

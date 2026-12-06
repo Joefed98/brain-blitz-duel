@@ -1,0 +1,161 @@
+/*
+ * The Daily's results grid (stage 8 PR 11, DailyGrid.tsx; plan v5, "as approved in v2"). Tokens only.
+ * Timeline: the total counts up (FxCountUp), tiles rise 14 px in turn (320 ms + 80 ms a tile, 360 ms), each bar charges
+ * to its score (620 ms + 80 ms a tile, 600 ms), the buttons settle at 1,100 ms. Every animation ends in place, so
+ * reduced motion (styles.css: animations jump to their end) draws the whole grid at its values at once.
+ */
+.jz-daily-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+.jz-daily-grid[data-three] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 560px) {
+  .jz-daily-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.jz-daily-cell {
+  min-width: 0;
+  animation: jz-daily-rise 360ms var(--jz-ease) both;
+  animation-delay: calc(320ms + var(--i, 0) * 80ms);
+}
+.jz-daily-tile {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-12);
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  text-align: left;
+}
+/* The open tile: its category's edge (over the skin card's transparent one). */
+.jz-daily-cell .jz-daily-tile.jz-card[aria-expanded="true"] {
+  border-color: var(--daily-cat);
+}
+.jz-daily-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+/* The game's name: never cut (FitText shrinks it to 10 px, then two lines). */
+.jz-daily-game {
+  flex: 1 1 auto;
+  color: var(--jz-text-2);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 1.2;
+}
+/* A game's name takes its second line at a space or hyphen ("Colour / Flood"), never mid-word. */
+.jz-daily-game.jz-fit {
+  overflow-wrap: normal;
+}
+.jz-daily-score-row {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--jz-space-4);
+}
+/* Three across (the Daily Arcade): a little less padding and a smaller score, so 200 and its star fit at 320 px. */
+.jz-daily-grid[data-three] .jz-daily-tile {
+  padding: var(--jz-space-12) var(--jz-space-8);
+}
+.jz-daily-grid[data-three] .jz-daily-score {
+  font-size: 24px;
+}
+.jz-daily-score {
+  font-size: 28px;
+  font-weight: var(--jz-weight-black);
+  line-height: 1;
+}
+/* "Missed" is a word, not a figure: smaller, so it fits a three-across tile. */
+.jz-daily-score[data-missed] {
+  font-size: 20px;
+  line-height: 28px;
+}
+.jz-daily-star {
+  color: var(--jz-gold-ink);
+  font-size: 18px;
+  line-height: 1;
+}
+/* The bar to 200 with the tile's open / close chevron at its end. */
+.jz-daily-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.jz-daily-bar {
+  display: block;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-line);
+}
+.jz-daily-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--daily-cat);
+  transform: scaleX(var(--daily-fill, 0));
+  transform-origin: left center;
+  animation: jz-daily-charge 600ms var(--jz-ease-out) both;
+  animation-delay: calc(620ms + var(--i, 0) * 80ms);
+}
+.jz-daily-cell[data-star] .jz-daily-bar-fill {
+  background: var(--jz-gold);
+}
+.jz-daily-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: var(--jz-space-8) var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.jz-daily-streak {
+  color: var(--jz-text-2);
+  font-size: 14px;
+}
+/* The buttons settle once the grid has. */
+[data-daily-actions] {
+  animation: jz-daily-settle 300ms var(--jz-ease) both;
+  animation-delay: 1100ms;
+}
+@keyframes jz-daily-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes jz-daily-charge {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(var(--daily-fill, 0));
+  }
+}
+@keyframes jz-daily-settle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

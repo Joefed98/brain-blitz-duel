@@ -12,7 +12,10 @@ import { flushSync } from "react-dom";
 
 import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 
+import { puzzleDef } from "@/lib/duel/catalogue";
+
 import { TILE, type SceneSet, type TileScene } from "./scene";
+import { ART_FADE, CAT_GLOW, cropOf, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -36,19 +39,18 @@ export const ALL_SCENES: SceneSet = {
   ...SPORTS_SCENES,
 };
 
-function CanvasBox({ scene }: { scene: Extract<TileScene, { kind: "canvas" }> }) {
+function CanvasBox({ scene, k = 2 }: { scene: Extract<TileScene, { kind: "canvas" }>; k?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current;
     const c = canvas?.getContext("2d");
     if (!canvas || !c) return;
-    const k = 2;
     canvas.width = TILE * k;
     canvas.height = TILE * k;
     c.setTransform(k, 0, 0, k, 0, 0);
     c.imageSmoothingEnabled = true;
     scene.paint(c, k);
-  }, [scene]);
+  }, [scene, k]);
   return <canvas ref={ref} style={{ position: "relative", width: TILE, height: TILE, display: "block" }} />;
 }
 
@@ -66,6 +68,49 @@ function BackgroundBox({ type }: { type: string }) {
     paintTileBackground(c, bg);
   }, [type]);
   return <canvas ref={ref} style={{ position: "absolute", inset: 0, width: TILE, height: TILE, display: "block" }} />;
+}
+
+/**
+ * A v5 tile (v5.ts): the category's lit field (or the game's own world), the scene cropped as a poster with soft
+ * contact shadows and the grade, then the spotlight and vignette. Canvas scenes paint at the zoomed resolution.
+ */
+function V5Box({ type, scene }: { type: string; scene: TileScene }) {
+  const lift = liftOf(type);
+  const [x, y, r] = spotOf(type);
+  const cat = puzzleDef(type as never).category;
+  const own = ownWorld(type);
+  const crop = cropOf(type);
+  const fade = tileVariant() === "raw" ? "none" : ART_FADE;
+  return (
+    <>
+      {own ? <BackgroundBox type={type} /> : <div style={{ position: "absolute", inset: 0, background: CAT_GLOW[cat] }} />}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade }}>
+        <div
+          data-v5-scene={type}
+          style={{
+            position: "absolute",
+            inset: 0,
+            transform: crop.transform,
+            transformOrigin: "0 0",
+            // The scene's own width only (a board drawn wider shows no part-columns at the tile's sides).
+            clipPath: crop.clip,
+            filter: `drop-shadow(0 6px 7px rgba(0,0,0,.42)) drop-shadow(0 1.5px 2px rgba(0,0,0,.35)) ${lift.grade}`,
+          }}
+        >
+          {lift.hero ? <style>{lift.hero.replaceAll("&", `[data-v5-scene="${type}"]`)}</style> : null}
+          {scene.kind === "canvas" ? <CanvasBox scene={scene} k={Math.max(2, Math.ceil(4 * crop.zoom) / 2)} /> : <div style={{ position: "absolute", inset: 0 }}>{scene.render()}</div>}
+        </div>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `radial-gradient(circle at ${x}px ${y}px, rgba(255,246,228,.16) 0, transparent ${r}px), radial-gradient(circle at ${x}px ${y}px, transparent ${r * 0.45}px, rgba(0,0,0,.2) ${r * 1.2}px, rgba(0,0,0,.55) ${r * 2.2}px)`,
+        }}
+      />
+    </>
+  );
 }
 
 /** Mounts the scenes for `types` (all when empty); resolves with the types mounted once art and fonts have loaded. */
@@ -124,11 +169,13 @@ export async function mountScenes(types: string[]): Promise<string[]> {
               data-tile-scene={type}
               style={{ position: "relative", width: TILE, height: TILE, overflow: "hidden", background: "#000", contain: "strict" }}
             >
-              <BackgroundBox type={type} />
-              {scene.kind === "canvas" ? (
-                <CanvasBox scene={scene} />
+              {isV5(type) ? (
+                <V5Box type={type} scene={scene} />
               ) : (
-                <div style={{ position: "absolute", inset: 0 }}>{scene.render()}</div>
+                <>
+                  <BackgroundBox type={type} />
+                  {scene.kind === "canvas" ? <CanvasBox scene={scene} /> : <div style={{ position: "absolute", inset: 0 }}>{scene.render()}</div>}
+                </>
               )}
             </div>
           );

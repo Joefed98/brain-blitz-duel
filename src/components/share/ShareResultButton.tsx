@@ -43,6 +43,7 @@ export function ShareResultButton({
   className = "",
   label = "Share",
   linkPrefix,
+  variant = "secondary",
 }: {
   input: ShareResultInput;
   onTap?: (method: "native" | "copy") => void;
@@ -51,6 +52,8 @@ export function ShareResultButton({
   label?: string;
   /** What goes before the link in the text (shareText's "Play: " when absent). */
   linkPrefix?: string;
+  /** The button's face: secondary everywhere but the Daily's results grid, where Share is the gold action. */
+  variant?: "gold" | "secondary" | undefined;
 }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -67,7 +70,7 @@ export function ShareResultButton({
   };
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       data-share-button
       data-share-image={input.image ? "ready" : "none"}
       onClick={onClick}

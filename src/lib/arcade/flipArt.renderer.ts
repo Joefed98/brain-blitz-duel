@@ -4,7 +4,7 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { flipFxFor } from "./arcadeFxGames.renderer";
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { FLIP_CRASH_FLASH_TICKS, FLIP_FLOW_BREAK_MIN, FLIP_FLOW_BREAK_TICKS, FLIP_FLOW_POP_TICKS, FLIP_NEAR_GLINT_TICKS, FLIP_PUFF_TICKS, FLIP_RING_TICKS, flipCrashTick, flipFlowCountShown, flipFlowPopAge, flipIsDouble, flipLandingPuff, flipNearMissShown, flipTakeoffTick } from "./flipFx";
+import { FLIP_CRASH_FLASH_TICKS, FLIP_FLOW_BREAK_MIN, FLIP_FLOW_BREAK_TICKS, FLIP_FLOW_COUNT_MS, FLIP_FLOW_POP_TICKS, FLIP_NEAR_GLINT_TICKS, FLIP_PUFF_TICKS, FLIP_RING_TICKS, flipCrashTick, flipFlowCountShown, flipFlowPopAge, flipIsDouble, flipLandingPuff, flipNearMissShown, flipTakeoffTick } from "./flipFx";
 /** Lava-tube artwork only. Never mutates the simulation or changes its geometry. */
 import type { CanvasSize } from "./engine";
 import {
@@ -2053,6 +2053,26 @@ function drawFlowRunnerFx(ctx: CanvasRenderingContext2D, state: FlipState, y: nu
     ctx.strokeText(String(shown), FLIP_WORLD_W / 2, midY + 36);
     ctx.fillStyle = GOLD;
     ctx.fillText(String(shown), FLIP_WORLD_W / 2, midY + 36);
+    // Stage 12 F5 (5 Dec 2026, the arcade finishes audit: SURVIVED! keeps its card, with a second number): the perfect
+    // landings, once the flow count has landed (at once under reduced motion).
+    if (state.sweetGot !== undefined) {
+      let got = 0;
+      for (let b = state.sweetGot; b; b &= b - 1) got++;
+      const since = now - mem.endAt - FLIP_FLOW_COUNT_MS;
+      const a = still ? 1 : Math.max(0, Math.min(1, since / 220));
+      if (a > 0) {
+        ctx.globalAlpha = a;
+        const lift = still ? 0 : 8 * (1 - a);
+        const text = `${got} PERFECT ${got === 1 ? "LANDING" : "LANDINGS"}`;
+        ctx.font = `800 17px ${ARCADE_FX_DISPLAY_FONT}`;
+        ctx.lineWidth = 4;
+        // Below the shared finish beat's logo, which lands over the count (Joe's rule: neither covers the other).
+        ctx.strokeText(text, FLIP_WORLD_W / 2, midY + 118 + lift);
+        ctx.fillStyle = GOLD_LIGHT;
+        ctx.fillText(text, FLIP_WORLD_W / 2, midY + 118 + lift);
+        ctx.globalAlpha = 1;
+      }
+    }
   }
   ctx.restore();
 }

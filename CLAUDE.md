@@ -3094,6 +3094,25 @@ outside the repo.
   any player string (the room panel says "All rounds played", Pinball's lost-every-ball line "RUN BANKED").
   game-motifs-check and game-identity-check (~2 s each, no browser). On tiles (T1) the motif goes in the name row, right
   of the name (Joe, 4 Dec 2026; `docs/design/game-motifs/tile-mockup/`).
+- **Stage 12 T1: the v5 tiles and the tile frame** (4 Dec 2026; presentation only, no stamps; `docs/design/tiles-v5/`):
+  the 51 games in a puzzle category redrawn to Joe's approved v5 style by one light rig in the tile pipeline
+  (`scripts/shots/tile-scenes/v5.ts`, used by `bun scripts/shots/tile-scenes.ts`: the category's lit field, or the game's
+  own world for Bonk, Tenfall and Pull!; a window onto each scene (Joe's choice C, 4 Dec 2026) from a whole row of pieces
+  down to just above the stars (px 63), its last row of letters or numbers ending there and plain board running on,
+  fading into the band (`cut` ends a scene before its next row of glyphs), clipped to the scene's width; contact shadows; a grade; a spotlight and vignette;
+  per-game `hero` CSS, Gridlock's champagne car). Each v5 tile's small-crop centre is written to `TILE_V5_SPOTS`
+  (`tileScenes.data.ts`); GameIcon draws a v5 tile (`data-tile="v5"`) with the fine light edge and no coloured border,
+  and below 100 px its art alone, 1.3×. GameTile's card is the live v5 frame: the band (a dark gradient over the bottom 60 % the picture fades into), the stars
+  above the name, the name in Archivo wdth 125 / 800 capitals with the game's motif just after its last word (bright
+  family colour in either theme), fitted by `TILE_NAME_STEPS` (one line down to 80 %, then two balanced lines, then two
+  a little narrower; never three, never under 10 px, never clipped or "..."), long words breaking at
+  `TILE_NAME_BREAKS` (a drawn hyphen; **a new game whose name has a word of 9+ letters needs a line there**,
+  tile-frame-check). The Games page's game of the day breaks the same words (`softBreaks`). Stage 12 T2 (4 Dec 2026): the 32
+  arcade tiles drawn the same way on their own worlds (`ownWorld`), Breaker in its own bricks, High Rise warmly lit, Cue
+  Ball at a slight angle (`rotate`); an arcade v5 tile keeps its group (`data-group`) but draws the shared frame (no group
+  border or glow). tile-frame-check (~1 s); contact sheet
+  `bun scripts/shots/tile-v5-sheet.ts`, app shots `bun scripts/shots/tiles-v5-shots.ts`.
+  **Re-run tile-scenes.ts after changing a puzzle's look or the rig.**
 - **Overcharge in the game header** (Joe, 4 Dec 2026; display only, no stamp): during the 8 s window "Double points · 6s"
   stands centred in the space the race strip leaves (the round line's slot, under the name), at the score's size
   (`--jz-size-heading`, Archivo 800, fitted down to the slot on one line) in gold (`--jz-gold-ink`) (`HeaderLine`,

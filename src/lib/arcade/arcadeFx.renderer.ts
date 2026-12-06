@@ -672,6 +672,22 @@ interface Memory {
 
 const memories = new WeakMap<object, Map<string, Memory>>();
 
+/** Per game: when (the layer's clock, ms) the latest of its own moments (a banner, a big border flash, a miss's flash)
+ *  ends. Stage 12 (5 Dec 2026, Joe's rule): a game's own moment plays first and in full; a new finish waits for it. */
+const momentUntil = new Map<string, number>();
+/** Notes a game's own moment lasting until `until` (the layer's clock). Display only. */
+export function arcadeFxNoteMoment(game: string, until: number): void {
+  momentUntil.set(game, Math.max(momentUntil.get(game) ?? 0, until));
+}
+/** When the game's latest own moment ends, on the layer's clock (0: none yet). */
+export function arcadeFxMomentUntil(game: string): number {
+  return momentUntil.get(game) ?? 0;
+}
+/** The shared success layer's clock (ms). */
+export function arcadeFxNow(): number {
+  return clock();
+}
+
 let clock: () => number = () =>
   typeof performance !== "undefined" && typeof performance.now === "function"
     ? performance.now()
@@ -810,6 +826,8 @@ function spawn<S>(
   const seed = (m.seed = (m.seed + 1) | 0);
   const big = event.kind === "clear" || event.kind === "final";
   const textColours = arcadeFxTextColours(spec.game);
+  // Every banner but the small "+n" pop is the game's own moment (arcadeFxMomentUntil).
+  if (event.kind !== "pop") arcadeFxNoteMoment(spec.game, now + t.popLife);
 
   const n = event.textOnly ? 0 : still ? Math.min(3, t.particles) : t.particles;
   for (let i = 0; i < n; i++) {
@@ -948,6 +966,7 @@ function spawn<S>(
     if (!(current?.strong && !strong && now - m.bulbsAt < m.bulbsMs / 2)) {
       m.bulbsAt = now;
       m.bulbsMs = ms;
+      if (event.kind !== "pop") arcadeFxNoteMoment(spec.game, now + ms);
       const clip = visibleFrame(spec, spec.clip ?? { x: 0, y: 0, w: spec.width, h: spec.height });
       m.bulbs = { pattern: b.pattern, colours: b.colours, heat, step: Math.max(0, Math.floor(count)), strong, origin: borderAlong(clip, point), level: Math.max(0, Math.min(1, b.level ?? 1)) };
     }
@@ -1173,6 +1192,8 @@ function observe<S extends { tick: number }>(
       if (after <= before) return;
       if (miss.when && !miss.when(state)) return;
       spawnMiss(m!, miss.at?.(state, (m!.last as S | null) ?? null), now);
+      // A miss's red pulse and puff (a crash, a hit, a life lost) is the game's own moment too.
+      arcadeFxNoteMoment(spec.game, now + Math.max(ARCADE_FX_MISS_MS, ARCADE_FX_PUFF_MS));
     });
   }
   feelRunEnd(ctx, m, spec.game, now, still);

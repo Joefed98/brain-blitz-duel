@@ -1,5 +1,6 @@
 import { directionOf } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
@@ -85,7 +86,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       game={swingArtGameFor(data?.swingRev, puzzleLevel(puzzle))}
       sounds={swingSounds}
       // Stage 2: the end banner and the stretches tallying are seen before the answer goes (the jungle only).
-      endHoldMs={(s: SwingState) => (s.slide ? SWING_END_HOLD_MS : 0)}
+      endHoldMs={(s: SwingState) => (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
       checkpoint={swingCheckpoint}
       interval={SWING_CHECKPOINT_INTERVAL}
       encodeRun={encodeSwingRun}

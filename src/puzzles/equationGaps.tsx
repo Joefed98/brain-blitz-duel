@@ -4,6 +4,7 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { Button } from "@/components/ui/button";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
+import { BEAT_CLEAR_MS, FinishSteps, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { useGameKeys } from "@/lib/desktop";
 import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -174,6 +175,9 @@ export function GapsStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = 
   const [cracked, setCracked] = useState<number | null>(null);
   const [finale, setFinale] = useState<string[] | null>(null);
   const finaleOn = useSolveFx(finale !== null, "equation.solve", 1200);
+  // Stage 12 F1, Joe's rule (5 Dec 2026): the finale and the signature beat play first and in full; the four results
+  // land after them, the last one striking (the reveal holds for it).
+  const resultsRow = useFamilyFinish(finale !== null, "equation", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
 
   const current = data?.stages[Math.min(stage, total - 1)];
   const slots = current ? gapSlots(current) : [];
@@ -463,6 +467,9 @@ export function GapsStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = 
             ))}
           </div>
         )}
+        {resultsRow && data ? (
+          <FinishSteps kind="result" count={data.stages.length} labels={data.stages.map((st) => `= ${st.target}`)} line={`${data.stages.length} of ${data.stages.length} equations`} />
+        ) : null}
       </div>
       {column ? <div className="opg-spacer" aria-hidden /> : null}
 

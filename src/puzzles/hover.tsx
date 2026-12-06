@@ -2,7 +2,7 @@ import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { hoverGapTop, hoverWorldH } from "@/lib/arcade/hover";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -39,7 +39,7 @@ import {
 } from "@/lib/arcade/hover";
 import { decodeHoverRun, encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { HOVER_CRASH_FREEZE_MS, type HoverPuzzleData } from "@/lib/duel/types";
-import { hoverArtGame, hoverNightFill } from "@/lib/arcade/hover.renderer";
+import { hoverArtGame, hoverNightFill, hoverSkyIndex } from "@/lib/arcade/hover.renderer";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { playSound } from "@/lib/sound";
 
@@ -95,6 +95,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const crashedAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // Stage 12 N1: the sky's gate colour, so the fill round the course repaints only when the nebula changes (every 7 gates).
+  const [skyIdx, setSkyIdx] = useState(0);
+  const skyRef = useRef(0);
 
   // Callbacks and the lock live in refs so the loop is never torn down and
   // restarted mid-run: a restart used to reset the accumulator and drop the
@@ -135,6 +138,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     pending.current = 0;
     submitted.current = false;
     crashedAt.current = null;
+    skyRef.current = 0;
+    setSkyIdx(0);
     forceRedraw((n) => n + 1);
   }, [seed]);
 
@@ -157,6 +162,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -192,6 +199,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }
       }
 
+      const sky = hoverSkyIndex(state.current);
+      if (sky !== skyRef.current) {
+        skyRef.current = sky;
+        setSkyIdx(sky);
+      }
       reportArcadeTick(state.current.tick, hoverGame.isOver(state.current));
       feedback(state.current, hoverGame.isOver(state.current));
       sounds.frame(state.current, !hoverGame.isOver(state.current) && !lockedRef.current);
@@ -221,9 +233,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
       if (hoverGame.isOver(state.current) && !submitted.current) {
         if (state.current.crashed) {
+          // Stage 12 F4: a crash's answer is fixed now (sent as the draft at once) and submitted once the crash beat and
+          // the RUN BANKED marquee have played (RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
-          } else if (time - crashedAt.current >= HOVER_CRASH_FREEZE_MS) {
+            endHold = retroFinishHoldMs("hover");
+            draftRef.current?.(encode());
+          } else if (time - crashedAt.current >= Math.max(HOVER_CRASH_FREEZE_MS, endHold)) {
             finish();
           }
         } else {
@@ -231,8 +247,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // the fly-off has played (stage 3 of the Retro overhaul, RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
+            endHold = retroFinishHoldMs("hover");
             draftRef.current?.(encode());
-          } else if (time - crashedAt.current >= RETRO_PAYOFF_MS) {
+          } else if (time - crashedAt.current >= endHold) {
             finish();
           }
         }
@@ -274,7 +291,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill}>
+    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)} sceneKey={skyIdx}>
       <div ref={wrap} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}

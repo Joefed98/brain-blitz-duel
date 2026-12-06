@@ -79,7 +79,15 @@ export interface TopsyBoardProps {
   missed?: boolean;
   /** The board was just cleared (or the round solved): the holes light in turn. */
   cleared?: boolean;
+  /**
+   * Stage 12 F3 (Joe, 5 Dec 2026; display only): the round's solve. Once the last ball's roll ends, every ball home
+   * rings gold at once, then the pockets glow, and the last ball home bursts; done by ~0.95 s, before the beat.
+   */
+  finale?: boolean;
 }
+
+/** Stage 12 F3: the finale waits for the last ball's roll, at most this long (ms). */
+export const TOPSY_FINALE_WAIT_MS = 320;
 
 /** Roll time per square: every ball rolls at the same constant speed, so balls in a line keep their spacing. */
 const ROLL_MS_PER_CELL = 45;
@@ -203,7 +211,7 @@ export function dropTopsyBallHome(wrap: Element | null | undefined, rollMs: numb
 /** The board's measured grid and its art grid share one template, so the art always sits on the measured squares. */
 const gridStyle = { gridTemplateColumns: `repeat(${TOPSY_SIZE}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${TOPSY_SIZE}, minmax(0, 1fr))` };
 
-export function TopsyBoardView({ board, state, size, live = false, cleared = false, missed = false }: TopsyBoardProps) {
+export function TopsyBoardView({ board, state, size, live = false, cleared = false, missed = false, finale = false }: TopsyBoardProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const rollMs = useRollDurations(board, state.balls);
@@ -214,14 +222,20 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
   // A ball arriving home (live board only): it drops into its cup as its roll ends. A board that mounts with balls
   // already home (a reload, the next board, a still board) plays nothing.
   const seen = useRef(state.balls);
+  // The ball that came home last, and its roll (Stage 12 F3's finale bursts on it once its roll ends).
+  const lastHome = useRef<{ ball: number; ms: number } | null>(null);
   useLayoutEffect(() => {
     const before = seen.current;
     seen.current = state.balls;
     if (!live || before === state.balls) return;
+    let arrived: { ball: number; ms: number } | null = null;
     state.balls.forEach((cell, i) => {
       if (cell !== TOPSY_HOME || before[i] === TOPSY_HOME) return;
+      // Of the balls this tilt brings home, the one whose roll ends last.
+      if (!arrived || (rollMs[i] ?? 0) >= arrived.ms) arrived = { ball: i, ms: rollMs[i] ?? 0 };
       dropTopsyBallHome(rootRef.current?.querySelector(`[data-topsy-hole="${i}"] [data-topsy-sunk]`), rollMs[i] ?? 0);
     });
+    if (arrived) lastHome.current = arrived;
   }, [state.balls, live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -229,7 +243,14 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
       ref={rootRef}
       className={`gravity-board grav-tray topsy-tray relative shrink-0${cleared ? " is-solving" : ""}`}
       data-topsy-board=""
-      style={{ width: size ?? "100%", height: size ?? "auto", aspectRatio: "1 / 1", ["--grav-cols" as string]: TOPSY_SIZE }}
+      data-topsy-finale={finale && live ? "" : undefined}
+      style={{
+        width: size ?? "100%",
+        height: size ?? "auto",
+        aspectRatio: "1 / 1",
+        ["--grav-cols" as string]: TOPSY_SIZE,
+        ...(finale && live ? { ["--topsy-fin-at" as string]: `${Math.min(TOPSY_FINALE_WAIT_MS, lastHome.current?.ms ?? 0)}ms` } : {}),
+      }}
     >
       {/* The measure box: an empty grid in exactly the art grid's place. It never moves (the effects animate only the
           art layers below), so the squares useGridMetrics measures, and every ball's place, never change with a lean. */}
@@ -260,6 +281,12 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
                           </span>
                         ) : null}
                         <BallMark index={hole} />
+                        {finale && live && state.balls[hole] === TOPSY_HOME ? (
+                          <>
+                            <span className="topsy-gold-ring" data-topsy-gold="" aria-hidden="true" />
+                            {lastHome.current?.ball === hole ? <span className="topsy-gold-burst" data-topsy-burst="" aria-hidden="true" /> : null}
+                          </>
+                        ) : null}
                       </span>
                     ) : null}
                     {star >= 0 ? <span aria-label="Star" className={`topsy-star${state.starMask & (1 << star) ? " is-taken" : ""}`} /> : null}
@@ -541,6 +568,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             state={state}
             live
             cleared={solving || Boolean(boardResult?.cleared)}
+            finale={solving}
             size={Math.max(0, Math.floor(Math.min(boardSpace.width, boardSpace.height - TOPSY_HEAD_PX)))}
           />
         ) : null}
