@@ -9,6 +9,8 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { reducedMotion } from "../art.renderer";
 import { CARD_FONT, drawChip, drawSlot } from "./cards.renderer";
 import { CardLayer, CardMotion, drawRealCard, drawRealFelt } from "./realArt.renderer";
 import { arcPoint, drawOutline, drawSparks, FxTimeline } from "./cardsFx.renderer";
@@ -126,6 +128,30 @@ export const TRIPEAKS_FX: ArcadeFxSpec<TpState> = {
 
 export function drawTripeaks(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize, view?: TpView): void {
   arcadeFx(ctx, TRIPEAKS_FX, state, () => drawTripeaksWorld(ctx, state, size, view), size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && tripeaksShowsFinish(state)) drawTripeaksFinish(ctx, state, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer or the stock ends ends on the family plaque (a clear keeps CLEARED!). */
+export const tripeaksShowsFinish = (state: TpState): boolean => state.ended === 2 || state.ended === 3;
+
+/** The plaque: peak cards cleared counting up out of 28, the longest run and peak tops under it (display only). */
+function drawTripeaksFinish(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize): void {
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.finishTick || state.tick, "tripeaks"),
+    {
+      count: { value: state.clearedCount, after: ` / ${TP_CARDS}` },
+      line: "CARDS CLEARED",
+      chips: [
+        { label: "Longest run", value: state.bestRun },
+        { label: "Peak tops", value: state.peaks, suffix: " / 3" },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize, view?: TpView): void {

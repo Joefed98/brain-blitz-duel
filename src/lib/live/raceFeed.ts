@@ -20,6 +20,7 @@ import { liveHz, STALE_MS } from "./budget";
 import { liveDark } from "./finalRound";
 import { createLiveChannel, type ChannelOpener, type LiveChannel, type LiveClock } from "./liveChannel";
 import { decodePacket, newerThan, type LivePacket, type PacketContext } from "./packet";
+import { setLiveSeats, type LiveSeats } from "./liveSeats";
 import { liveTopic } from "./topics";
 
 export interface RaceSeat {
@@ -55,6 +56,8 @@ export interface RaceFeedDeps {
   wantScore(): () => void;
   /** Where the racers go (Lane A's store by default). */
   publish?(racers: readonly RaceStripRacer[] | null): void;
+  /** Where the rivals' readings go for the live standings (liveSeats.ts by default; stage 3 PR 5). */
+  publishSeats?(seats: LiveSeats | null): void;
 }
 
 /** How often the strip is redrawn and this phone's packet offered to the channel (the channel sends at the room's rate). */
@@ -82,9 +85,30 @@ export function raceRacers(
   return out;
 }
 
+/** The rivals heard within STALE_MS, for the live standings (none when `dark`; `hidden` in the hidden finish). Pure. */
+export function liveSeatsOf(
+  input: Pick<RaceFeedInput, "me" | "seats">,
+  heard: ReadonlyMap<string, { packet: LivePacket; at: number }>,
+  nowMs: number,
+  dark: boolean,
+  hidden: boolean,
+): LiveSeats | null {
+  if (dark) return null;
+  if (hidden) return { readings: [], hidden: true };
+  const readings = [];
+  for (const seat of input.seats) {
+    if (seat.key === input.me.key) continue;
+    const got = heard.get(seat.key);
+    if (!got || nowMs - got.at >= STALE_MS) continue;
+    readings.push({ key: seat.key, ...(got.packet.sc !== undefined ? { sc: got.packet.sc } : {}), ...(got.packet.pr !== undefined ? { pr: got.packet.pr } : {}) });
+  }
+  return { readings, hidden: false };
+}
+
 /** Starts feeding the strip for one round. Returns the stop (clears the strip). */
 export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => void {
   const publish = deps.publish ?? ((racers) => setRaceStripFeed(racers ? { racers } : null));
+  const publishSeats = deps.publishSeats ?? setLiveSeats;
   const dark = liveDark(input.round, input.roundCount);
   const release = deps.wantScore();
   const heard = new Map<string, { packet: LivePacket; at: number }>();
@@ -129,6 +153,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     }
     if (channel && score !== null) channel.send({ k: input.me.key, t: deps.serverNow(), sc: score });
     publish(raceRacers(input, score, heard, deps.clock.now(), dark || hushed));
+    publishSeats(liveSeatsOf(input, heard, deps.clock.now(), dark, hushed));
     timer = deps.clock.setTimeout(tick, RACE_TICK_MS);
   };
   tick();
@@ -141,5 +166,6 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     heard.clear();
     release();
     publish(null);
+    publishSeats(null);
   };
 }

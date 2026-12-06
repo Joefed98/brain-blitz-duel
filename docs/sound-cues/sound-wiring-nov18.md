@@ -48,7 +48,7 @@ The Logic puzzles' new slots (Box Six, Polypotions, Hanoi, Colour Flood, Safe Cr
 | `skyline.endCount` | High Rise | The end: the floors count up | 2.5 s |
 | `minigolf.aim` | Crazy Golf | The aim meter ticks, rising with the pull (in place of the synthesised tone) | 0.05 s |
 | `minigolf.flag` | Crazy Golf | A holed ball: the flagstick lifted | 0.4 s |
-| `minigolf.confetti` | Crazy Golf | A birdie or better: the party popper (in place of `minigolf.flag`) | 0.6 s |
+| `minigolf.confetti` | Crazy Golf | Not played since 4 Dec 2026 (Joe: the party popper removed; a birdie lifts the flag, `minigolf.flag`) | 0.6 s |
 
 ## The announcer
 

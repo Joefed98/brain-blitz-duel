@@ -2,11 +2,20 @@
  * The ten Word games (from the Word polish captures, #45): a few honest inputs for
  * mid-play, the completion effect through the dev `duelz-dev-word-finish` event on the
  * board as it stands, and a full answer for the "full" reveal.
+ *
+ * Stage 12 (4 Dec 2026): every game but Letterfall also gets a real solve. The finish games are seeded one move short
+ * through their stage state (Interlock, Slider, Lookout, Roundabout, Cryptogrid, Swapword) and finished with one real
+ * input, or (Strikeout) solved word by word from the start; the open games (Nucleus, Forage) enter real words worth
+ * 120+ and wait for the clock, when the finish plays. Each solve resolves when the stage hands its answer to practice's
+ * grade call, the moment the finish starts.
  */
 import type { Page } from "playwright";
 
-import { wordAnswer } from "../word-answers";
-import type { Driver, FullPuzzle } from "../driver";
+// The dictionary is already loaded by the examples (generate.server), so a static import costs nothing.
+import { isWord, wordsFrom } from "../../../src/lib/duel/dictionary.server";
+import { lwJarDrops } from "../../../src/lib/duel/letterWheel";
+import { swapwordSwaps, wordAnswer, wordSlideLine } from "../word-answers";
+import { isPracticeGrade, STAGE, type Driver, type FullPuzzle } from "../driver";
 
 /** The drawn play area of each game (union of matches). */
 const BOARD: Record<string, string> = {
@@ -191,15 +200,261 @@ async function midPlay(page: Page, game: string, puzzle: FullPuzzle) {
   await page.waitForTimeout(500);
 }
 
+
+/** Runs `input`, then waits for the stage's answer to reach practice's grade call (the moment its finish starts). */
+async function untilGraded(page: Page, input: () => Promise<void>, timeout = 60_000) {
+  const graded = page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout });
+  await input();
+  await graded;
+}
+
+/** The pointer down at a point, moved to another in small steps, and up. */
+async function swipe(page: Page, from: [number, number], to: [number, number]) {
+  await page.mouse.move(from[0], from[1]);
+  await page.mouse.down();
+  await page.mouse.move(to[0], to[1], { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Spells a word on Roundabout's wheel (the letters in their dealt order round the circle) and submits it. */
+async function spellOnWheel(page: Page, letters: string, word: string) {
+  const box = await page.locator("[data-lw-wheel]").first().boundingBox();
+  if (!box) throw new Error("letterwheel: no wheel");
+  const used: number[] = [];
+  for (const ch of word) {
+    const i = [...letters].findIndex((l, k) => l === ch && !used.includes(k));
+    if (i < 0) throw new Error(`letterwheel: no ${ch} left for ${word}`);
+    used.push(i);
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / letters.length;
+    await page.mouse.click(box.x + (box.width * (50 + 36 * Math.cos(a))) / 100, box.y + (box.height * (50 + 36 * Math.sin(a))) / 100);
+    await page.waitForTimeout(120);
+  }
+  await page.getByRole("button", { name: "Submit" }).click();
+}
+
+/** Stage-state values one move short of the solve (the games whose stage restores its board from them). */
+function nearSolved(game: string, puzzle: FullPuzzle): Record<string, unknown> | undefined {
+  const p = puzzle as FullPuzzle & Record<string, never>;
+  switch (game) {
+    case "tilegrid": {
+      // Every tray tile on its square of the dealt crossword; Done is the solving input.
+      const tray = [...(p.tray as string[])];
+      const taken = new Set<number>();
+      const placed = (p.solution as string[]).map((letter) => {
+        if (!letter) return null;
+        const tile = tray.findIndex((l, k) => l === letter && !taken.has(k));
+        taken.add(tile);
+        return tile;
+      });
+      return { placed };
+    }
+    case "wordslide":
+      return { slideTokens: wordSlideLine(puzzle).slice(0, -1) };
+    case "wordsearch": {
+      // Every word but the last and the bonus found; dragging out the last one ends the round.
+      const placements = (p.placements as { word: string; cells: number[] }[]).slice(0, -1);
+      const bonus = p.bonus as { word: string; cells: number[] } | undefined;
+      return {
+        wsSelections: [...placements.map((pl) => [...pl.cells]), ...(bonus ? [[...bonus.cells]] : [])],
+        wsFound: placements.map((pl) => ({ word: pl.word, cells: [...pl.cells] })),
+        wsBonus: bonus ? { word: bonus.word, cells: [...bonus.cells] } : null,
+      };
+    }
+    case "letterwheel": {
+      // Every crossword word in its slot but the last one (traced on the wheel in the solve).
+      // The bonus jar filled with real words not in the crossword (its points are part of a perfect run).
+      const words = p.words as string[];
+      const last = LETTERWHEEL_LAST(words);
+      const bonus = letterwheelBonus(p.letters as string, words, (p.jarSize as number | undefined) ?? 30);
+      return {
+        lwFilled: words.map((w, i) => (i === last ? null : w)),
+        lwLog: [...bonus, ...words.filter((_, i) => i !== last)],
+        lwMisses: 0,
+        lwBonus: bonus,
+      };
+    }
+    case "codeword": {
+      // Every number decoded but the last one, which is selected; its letter is the solving input.
+      const given = new Set((p.givens as { n: number }[]).map((g) => g.n));
+      const sol = p.solution as string;
+      const open = [...sol].flatMap((letter, i) => (given.has(i + 1) ? [] : [{ n: i + 1, letter }]));
+      const last = open.at(-1)!;
+      return { cwActions: open.slice(0, -1), cwSelected: last.n, cwSolved: false };
+    }
+    case "swapword":
+      return { swSwaps: swapwordSwaps(puzzle).slice(0, -1), swMarks: null, swResult: { solved: false, over: false } };
+    default:
+      return undefined;
+  }
+}
+
+/** Real words from Roundabout's wheel that are not crossword words, enough to fill a jar of `size` drops. */
+function letterwheelBonus(letters: string, words: readonly string[], size: number): string[] {
+  const slots = new Set(words);
+  const out: string[] = [];
+  let drops = 0;
+  for (const w of wordsFrom(letters, 3, true).map((x) => x.toUpperCase())) {
+    if (drops >= size) break;
+    if (slots.has(w) || out.includes(w) || !isWord(w)) continue;
+    out.push(w);
+    drops += lwJarDrops(w);
+  }
+  return out;
+}
+
+/** Roundabout's word left for the solve: its shortest (fewest taps). */
+function LETTERWHEEL_LAST(words: readonly string[]): number {
+  let at = 0;
+  words.forEach((w, i) => {
+    if (w.length < words[at]!.length) at = i;
+  });
+  return at;
+}
+
+/** Real inputs that finish the example (after nearSolved's seed, or from the start where the game has none). */
+async function solve(page: Page, game: string, puzzle: FullPuzzle) {
+  const p = puzzle as FullPuzzle & Record<string, never>;
+  switch (game) {
+    case "tilegrid":
+      await untilGraded(page, () => page.getByRole("button", { name: "Done", exact: true }).click());
+      return;
+    case "wordslide": {
+      const last = wordSlideLine(puzzle).at(-1)!;
+      const m = /^([rc])(\d)([+-])$/.exec(last)!;
+      const size = Math.round(Math.sqrt((p.grid as string[]).length));
+      const index = Number(m[2]);
+      const mid = Math.floor(size / 2);
+      const cell = m[1] === "r" ? index * size + mid : mid * size + index;
+      const c = await centre(page, `[data-game-stage] [data-cell="${cell}"]`);
+      if (!c) throw new Error("wordslide: no cell");
+      const d = m[3] === "+" ? 60 : -60;
+      await untilGraded(page, () => swipe(page, c, m[1] === "r" ? [c[0] + d, c[1]] : [c[0], c[1] + d]));
+      return;
+    }
+    case "wordsearch": {
+      const cells = (p.placements as { cells: number[] }[]).at(-1)!.cells;
+      const from = await centre(page, "[data-game-stage] [data-play-area] > div", cells[0]!);
+      const to = await centre(page, "[data-game-stage] [data-play-area] > div", cells.at(-1)!);
+      if (!from || !to) throw new Error("wordsearch: no cells");
+      await untilGraded(page, () => swipe(page, from, to));
+      return;
+    }
+    case "letterwheel": {
+      const words = p.words as string[];
+      await untilGraded(page, () => spellOnWheel(page, p.letters as string, words[LETTERWHEEL_LAST(words)]!));
+      return;
+    }
+    case "codeword": {
+      const sol = p.solution as string;
+      const given = new Set((p.givens as { n: number }[]).map((g) => g.n));
+      const lastN = [...sol].map((_, i) => i + 1).filter((n) => !given.has(n)).at(-1)!;
+      await untilGraded(page, () => page.locator(`[data-game-stage] [data-key="${sol[lastN - 1]}"]`).first().click());
+      return;
+    }
+    case "swapword": {
+      const [a, b] = swapwordSwaps(puzzle).at(-1)!;
+      // The starting marks arrive from the server first (a tile marked home can't be picked up).
+      await page.waitForTimeout(1200);
+      await tap(page, `[data-game-stage] [data-sw-tile="${a}"]`);
+      await untilGraded(page, () => tap(page, `[data-game-stage] [data-sw-tile="${b}"]`));
+      return;
+    }
+    case "strikeout": {
+      // Every word solved early with Solve (its hidden letters typed), from the start; the last Solve finishes.
+      const words = p.words as string[];
+      const givens = p.givens as string[];
+      for (let w = 0; w < words.length; w++) {
+        const word = words[w]!.toUpperCase();
+        const given = givens[w]!;
+        await page.getByRole("button", { name: "Solve" }).click();
+        await page.waitForTimeout(160);
+        for (let i = 0; i < word.length; i++) if (given[i] === "_") await tap(page, `[data-game-stage] [data-key="${word[i]}"]`);
+        const submit = () => page.getByRole("button", { name: "Solve" }).click();
+        if (w < words.length - 1) {
+          await submit();
+          // The server's view moves on to the next word before the next Solve.
+          await page.waitForFunction(
+            (next) => document.querySelectorAll(`[data-so-solved="${next}"]`).length > 0,
+            w,
+            { timeout: 30_000 },
+          );
+          await page.waitForTimeout(400);
+        } else await untilGraded(page, submit);
+      }
+      return;
+    }
+    case "wordsmith": {
+      // Every word of the example (the counted and the bonus ones, far past 120), then the run ends with the clock.
+      const letters = p.letters as string[];
+      const stage = page.locator(STAGE);
+      const enter = stage.getByRole("button", { name: "Enter", exact: true });
+      const shuffle = stage.getByRole("button", { name: "Shuffle letters" });
+      const clear = stage.getByRole("button", { name: "Clear", exact: true });
+      for (const { word } of p.words as { word: string }[]) {
+        // Up to two tries a word: a tap that lands as the ring turns (the pangram's spin) spells something else.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const used: number[] = [];
+          for (const ch of word) {
+            const i = letters.findIndex((l, k) => l === ch && !used.includes(k));
+            if (i < 0) break;
+            used.push(i);
+            await tap(page, `${STAGE} [data-wordsmith-tile="${i}"]`);
+          }
+          await enter.click();
+          // The check comes back (Shuffle enabled again) before the next word.
+          await page.waitForFunction((el) => !(el as HTMLButtonElement).disabled, await shuffle.elementHandle(), { timeout: 30_000 });
+          await page.waitForTimeout(150);
+          if (await enter.isDisabled()) break;
+          // Refused (the tiles stay): clear them and spell it again once the ring is still.
+          await clear.click();
+          await page.waitForTimeout(1000);
+        }
+        // The pangram spins the ring for 0.9 s: wait for it to stop before the next taps.
+        await page.waitForTimeout(word.length >= letters.length ? 1100 : 0);
+      }
+      await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 150_000 });
+      return;
+    }
+    case "wordhunt": {
+      // The longest words, traced and submitted, then the run ends with the clock.
+      const words = (p.words as { word: string; path: number[] }[]).slice(0, WORDHUNT_WORDS);
+      for (const { path } of words) {
+        for (const cell of path) {
+          const c = await centre(page, "[data-game-stage] [data-cell]", cell);
+          if (c) await page.mouse.click(c[0], c[1]);
+          await page.waitForTimeout(70);
+        }
+        await page.getByRole("button", { name: "Submit" }).click();
+        await page.waitForTimeout(350);
+      }
+      await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 150_000 });
+      return;
+    }
+  }
+}
+
+/** Forage words traced in the solve (the board's longest; well past a 120 run). */
+const WORDHUNT_WORDS = 14;
+
+/** Games solved by real inputs from the deal (no stage state to seed, or a run that is all inputs). */
+const FROM_START = new Set(["strikeout", "wordsmith", "wordhunt"]);
+const SOLVED = new Set(["wordsmith", "wordhunt", "tilegrid", "wordslide", "wordsearch", "letterwheel", "strikeout", "codeword", "swapword"]);
+
 function wordDriver(game: string): Driver {
-  return {
-    board: BOARD[game],
+  const driver: Driver = {
+    board: BOARD[game]!,
     partial: ({ page, puzzle }) => midPlay(page, game, puzzle),
     fx: async ({ page }) => {
       await page.evaluate(() => window.dispatchEvent(new CustomEvent("duelz-dev-word-finish")));
     },
     answer: (puzzle) => wordAnswer(puzzle),
   };
+  if (!SOLVED.has(game)) return driver;
+  if (FROM_START.has(game)) driver.solveFromStart = true;
+  else driver.seedNearSolved = (puzzle) => nearSolved(game, puzzle) ?? {};
+  driver.solve = ({ page, puzzle }) => solve(page, game, puzzle);
+  driver.solveShotsMs = [150, 500, 900];
+  return driver;
 }
 
 export const WORD_DRIVERS = Object.fromEntries(
