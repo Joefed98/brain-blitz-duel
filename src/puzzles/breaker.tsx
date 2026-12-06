@@ -49,6 +49,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still (brkRev 9; text brkRev 11): the wall with its gold bricks behind armour, a shot up a cleared lane (combos pay nothing since brkRev 11). */
 /**
@@ -89,6 +90,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => game.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof brkCheckpoint>[]>([]);
   /** The latest finger position, and the last one the sim was told about. */

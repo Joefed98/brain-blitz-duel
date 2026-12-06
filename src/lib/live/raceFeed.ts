@@ -27,6 +27,8 @@ import { GhostBook, type GhostNow } from "./ghosts";
 import type { GhostReading } from "./liveGhost";
 import { decodePacket, newerThan, PROGRESS_MAX, type LivePacket, type PacketContext } from "./packet";
 import { setLiveSeats, type LiveSeats } from "./liveSeats";
+import { readFollowing, setWatchedBy } from "./follow/state";
+import { FOLLOW_LINGER_MS } from "./budget";
 import { liveTopic } from "./topics";
 
 export interface RaceSeat {
@@ -74,6 +76,10 @@ export interface RaceFeedDeps {
   publish?(racers: readonly RaceStripRacer[] | null): void;
   /** Where the rivals' readings go for the live standings (liveSeats.ts by default; stage 3 PR 5). */
   publishSeats?(seats: LiveSeats | null): void;
+  /** The seat this phone follows, sent in its packet (follow/state.ts by default; stage 3 PR 8). */
+  readFollowing?(): number | null;
+  /** Where the seats following this phone go, for its Follow stream (follow/state.ts by default; stage 3 PR 8). */
+  publishWatchers?(seats: readonly string[]): void;
 }
 
 /** How often the strip is redrawn and this phone's packet offered to the channel (the channel sends at the room's rate). */
@@ -123,10 +129,28 @@ export function liveSeatsOf(
   return { readings, hidden: false };
 }
 
+/**
+ * The seats following `mySeat` (stage 3 PR 8): those whose latest packet names it (`f`), heard within FOLLOW_LINGER_MS, so
+ * the stream runs on for a moment after the last watcher goes. None when `dark` or in the hidden finish. Pure.
+ */
+export function watchersOf(
+  mySeat: string,
+  heard: ReadonlyMap<string, { packet: LivePacket; at: number }>,
+  nowMs: number,
+  dark: boolean,
+): string[] {
+  if (dark) return [];
+  const out: string[] = [];
+  for (const [seat, got] of heard) if (String(got.packet.f) === mySeat && nowMs - got.at < FOLLOW_LINGER_MS) out.push(seat);
+  return out.sort();
+}
+
 /** Starts feeding the strip for one round. Returns the stop (clears the strip). */
 export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => void {
   const publish = deps.publish ?? ((racers) => setRaceStripFeed(racers ? { racers } : null));
   const publishSeats = deps.publishSeats ?? setLiveSeats;
+  const readFollow = deps.readFollowing ?? readFollowing;
+  const publishWatchers = deps.publishWatchers ?? setWatchedBy;
   const dark = liveDark(input.round, input.roundCount);
   const release = deps.wantScore();
   const heard = new Map<string, { packet: LivePacket; at: number }>();
@@ -191,8 +215,12 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
         packet.gy = ghost.gy;
         if (ghost.pr !== undefined) packet.pr = ghost.pr;
       }
+      // Stage 3 PR 8: the seat this phone follows travels in its packet, so that seat streams its inputs.
+      const following = readFollow();
+      if (following !== null && String(following) !== input.me.key) packet.f = following;
       channel.send(packet);
     }
+    publishWatchers(watchersOf(input.me.key, heard, deps.clock.now(), dark || hushed));
     publish(raceRacers(input, score, heard, deps.clock.now(), dark || hushed, ghost?.pr ?? null));
     publishSeats(liveSeatsOf(input, heard, deps.clock.now(), dark, hushed));
     timer = deps.clock.setTimeout(tick, RACE_TICK_MS);
@@ -211,5 +239,6 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     release();
     publish(null);
     publishSeats(null);
+    publishWatchers([]);
   };
 }
