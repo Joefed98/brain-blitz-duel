@@ -26,7 +26,6 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { FitName, PlayerCard } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { cueHasFile, loadSoundGroup, playCueSlot } from "@/lib/sound";
-import { soundCue } from "@/lib/fx/soundCues";
 import { celebrationsOn, goStrike } from "@/lib/fx/celebrations";
 import type { RatedMatch, RatedPlayer, RatedResult, SearchProgress } from "@/lib/rated/backend";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";

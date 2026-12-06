@@ -5,7 +5,6 @@ import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
 
-import { FitName } from "@/design/identity/card/FitName";
 
 import { PlayerBadge } from "./PlayerBadge";
 import { FitText } from "@/components/app/FitText";

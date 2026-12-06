@@ -128,12 +128,9 @@ const ENTRIES = {
   round10: { channel: "voice", frequency: 0, ms: 2587, url: "/sounds/round10.mp3" },
   round11: { channel: "voice", frequency: 0, ms: 2661, url: "/sounds/round11.mp3" },
   // Winner reveal; frequency 0 = silent (no beep) if a file is missing.
-  winnerIs: { channel: "voice", frequency: 0, ms: 1883, url: "/sounds/winnerIs.mp3" },
   winner_drumroll: { channel: "effects", frequency: 0, ms: 3817, url: "/sounds/winner_drumroll.mp3" },
   winner_crash: { channel: "effects", frequency: 0, ms: 2151, url: "/sounds/winner_crash.mp3" },
   winnerIs: { channel: "voice", frequency: 0, ms: 1871, url: "/sounds/winnerIs.mp3" },
-  winner_drumroll: { channel: "effects", frequency: 0, ms: 4000, url: "/sounds/winner_drumroll.mp3" },
-  winner_crash: { channel: "effects", frequency: 0, ms: 2480, url: "/sounds/winner_crash.mp3" },
   lobby_loop: { channel: "music", frequency: 0, ms: 0, url: "/sounds/lobby_loop.mp3" },
   music_bubble: { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_bubble.mp3" },
   // Gemstone: an energetic 150 BPM chiptune bed (Joe's phone notes, 28 Oct 2026; scripts/chiptune-sounds.ts) in place of the Oct 7 track.
@@ -228,7 +225,6 @@ const ENTRIES = {
   // The tier word's reel (Joe, 5 Dec 2026, TierReel.tsx): a soft tick per word as it rolls; silent until Joe's file is set.
   "shared.tier.reel": { channel: "effects", frequency: 0, ms: 120, url: null },
   // Race lanes (stage 4 PR 4.8): my dot landing last on the reveal's lanes; silent until Joe's file is set.
-  "shared.lanes.land": { channel: "effects", frequency: 0, ms: 400, url: null },
   // The player card (stage 6 PR 8): its open and close, and the moments PRs 5 and 6 bring (a mastery title, a pin, a
   // star, a crown). Silent until Joe's recordings (docs/sound-cues/shared.md "The player card").
   "card.open": { channel: "effects", frequency: 0, ms: 450, url: null },

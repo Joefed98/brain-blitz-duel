@@ -28,8 +28,6 @@ import {
   stopSound,
   type VoiceId,
 } from "@/lib/sound";
-import { crowdSwell } from "@/lib/sound/crowd";
-import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import type { TvView } from "@/lib/tv/tv";
 import { TV_BEDS, type TvMoment } from "@/lib/tv/tvShow";
@@ -44,7 +42,7 @@ export interface TvWinnerBeats {
 
 /**
  * Every room sound, played from the TV (the TV as the show, 5 Dec 2026; tvShow.ts): the screen beds, the round's music
- * on the room's own clock, the crowd bed, the voice lines on each moment's own timings (the same constants the room's
+ * on the room's own clock, the voice lines on each moment's own timings (the same constants the room's
  * screens use), the winner reveal's drumroll and crash, the tier sting for the round's top score, and the closing lines.
  * The room moments' named cues (room.prepare, room.round.N, room.finalRound) are played by the moment components
  * themselves (ShowPrepare, RoomMomentFx), as on the phones. Nothing plays until the TV's Sound on unlocks audio.
@@ -82,7 +80,6 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
     "left-tv",
   );
   useFinalRoundSound(on && final);
-  useCrowdBed({ on: on && (playing || view.status === "finished"), big: final || view.status === "finished", live: moment === "live" });
 
   // The moments' voice lines and stings, each once per showing, on the phase's own clock.
   const sawWinner = useRef(false);
@@ -113,7 +110,6 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
       if (first !== null && before !== null && first !== before && leader.current !== first) at(600, () => queueVoice("voice.newLeader"), 2_000);
       leader.current = first;
     }
-    if (moment === "held") at(0, () => crowdSwell());
     if (moment === "winner") {
       sawWinner.current = true;
       at(WINNER_VOICE_MS, () => playVoice("winnerIs"));
@@ -153,9 +149,6 @@ export const TV_SOUND_CUES = [
   "standings_loop",
   "music_winner",
   "podium_loop",
-  "crowd.murmur",
-  "crowd.big",
-  "crowd.swell",
   "room.prepare",
   "room.prepare.flash",
   "room.round.N",
