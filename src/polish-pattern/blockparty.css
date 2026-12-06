@@ -110,7 +110,17 @@
   100% { transform: scale(1); }
 }
 
+/* Stage 12 F3 (Joe, 5 Dec 2026): each piece's rim turns gold in a sweep from the top left (bpRimDelay, 0-300 ms),
+   holds, and fades by ~0.95 s, before the signature beat. A dark edge under the gold keeps it clear on every colour. */
+.bp-piece-rim { opacity: 0; pointer-events: none; animation: bp-rim 640ms ease-out both; }
+.bp-piece-rim path { fill: none; stroke-linejoin: round; }
+.bp-piece-rim-edge { stroke: var(--jz-ink-gold); stroke-width: 13; }
+.bp-piece-rim-gold { stroke: var(--jz-gold); stroke-width: 7; }
+@keyframes bp-rim { 0% { opacity: 0; } 18% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  /* The rims show at once, still, for the moment (the celebrate flag), then go with it. */
+  .bp-piece-rim { animation: none; opacity: 1; }
   .bp-glyph-turn, .bp-glyph-flip, .bp-piece-lock, .bp-drop-flash, .bp-peg-glint { animation: none; }
   /* No flash or glints (the kit's 120 ms crossfade on the piece shows the drop). */
   .bp-drop-flash, .bp-peg-glint { display: none; }

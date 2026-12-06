@@ -21,6 +21,7 @@ import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { Emblem, type Tier } from "@/design/art";
 import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
+import { FitText } from "@/components/app/FitText";
 import { ratingText, tierColour, type RankView } from "@/lib/rated/tierDisplay";
 
 import { avatarKey, avatarMarkup, DEFAULT_AVATAR } from "./avatars";
@@ -355,10 +356,13 @@ export function CardStrip({
   playerNumber = null,
   tier = null,
   badges = NO_BADGES,
+  fitName = false,
 }: {
   look: CardLook;
   name: string;
   label?: string;
+  /** The name by the app's fit rule (FitText: smaller to 10 px, then two lines; never "…"): the desktop room panel. */
+  fitName?: boolean;
   /** For the Founding frame's number. */
   playerNumber?: number | null;
   /** W3a's shown tier id ("volt", "top500"…): its emblem after the name. */
@@ -396,7 +400,11 @@ export function CardStrip({
         <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
         <span className="pcard-row">
           <span className="pcard-av" dangerouslySetInnerHTML={avatarHtml} />
-          {nameStyle ? (
+          {fitName ? (
+            <FitText data-card-name="" {...(nameStyle ? {} : { "data-plain": "" })} className={`pcard-name${nameStyle ? ` ${nameStyle.className}` : ""}`} style={nameStyle?.style}>
+              {name}
+            </FitText>
+          ) : nameStyle ? (
             <span data-card-name="" data-ellipsis="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
               {name}
             </span>
