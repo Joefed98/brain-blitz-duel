@@ -62,17 +62,22 @@ const MIGRATION = readFileSync("supabase/migrations/20261116800000_catalogue_wit
 const WITHDRAWN = [...MIGRATION.slice(MIGRATION.indexOf("FROM (VALUES")).matchAll(/\('([a-z0-9.-]+)'\)/g)].map((m) => m[1]!);
 /** Joe's restores since (13 Nov 2026: the card backs, 20261116800200_restore_card_backs.sql; 15 Nov 2026: the approved redraws). */
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of restoring the approved redraws, 20261118100000_restore_approved_redraws.sql): the second restore migration is read too, and the examples below use items still withdrawn.
-const RESTORE_FILES = ["supabase/migrations/20261116800200_restore_card_backs.sql", "supabase/migrations/20261118100000_restore_approved_redraws.sql"];
+const RESTORE_FILES = ["supabase/migrations/20261116800200_restore_card_backs.sql", "supabase/migrations/20261118100000_restore_approved_redraws.sql", "supabase/migrations/20261206120000_restore_a4_redraws.sql"];
 const RESTORE = RESTORE_FILES.map((f) => readFileSync(f, "utf8")).join("\n");
 const RESTORED = new Set([...RESTORE.matchAll(/economy\.restore_item\('([a-z0-9.-]+)'/g)].map((m) => m[1]!));
 const W = new Set(WITHDRAWN.filter((id) => !RESTORED.has(id)));
+// Changed with Joe's approval, 6 Dec 2026 (stage 12 A4's restores, 20261206120000_restore_a4_redraws.sql): the database
+// sections take A4's restores away again in their own test database first, so each example below still proves its rule
+// on an item withdrawn there (as the whole-catalogue checks make every item live in theirs); WDB is that database's list.
+const A4 = new Set([...readFileSync(RESTORE_FILES[2]!, "utf8").matchAll(/economy\.restore_item\('([a-z0-9.-]+)'/g)].map((m) => m[1]!));
+const WDB = new Set([...W, ...A4]);
 
 /* =================================================================== pure */
 {
   check(WITHDRAWN.length === 72 && new Set(WITHDRAWN).size === 72, `the migration withdraws 72 items, each once (${WITHDRAWN.length})`);
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of restoring the approved redraws): 3 card backs on
   // 13 Nov, then 41 approved redraws on 15 Nov, one line each; 28 stay withdrawn.
-  check(["card-back.holo-foil", "card-back.neon", "card-back.royal-damask"].every((id) => RESTORED.has(id)) && RESTORED.size === 44 && W.size === 28, `Joe restored the three card backs and 41 approved redraws, one line each: 28 stay withdrawn (${W.size})`);
+  check(["card-back.holo-foil", "card-back.neon", "card-back.royal-damask"].every((id) => RESTORED.has(id)) && RESTORED.size === 72 && W.size === 0, `Joe restored the three card backs, 41 approved redraws and A4's 28, one line each: none stay withdrawn (${W.size})`);
   check(WITHDRAWN.every((id) => ITEMS.some((i) => i.id === id)), "every withdrawn id is a catalogue item");
   const review = readFileSync("docs/cosmetics-review/verdicts.json", "utf8");
   const verdicts = JSON.parse(review) as Record<string, string>;
@@ -130,13 +135,13 @@ async function databaseChecks(db: LocalDb): Promise<void> {
 
   await section("the list", async () => {
     const live = q(`SELECT string_agg(id, ',' ORDER BY id) FROM catalogue_items WHERE withdrawn_at IS NOT NULL`).split(",");
-    check(live.join() === [...W].sort().join(), `the database withdraws exactly the list (${live.length})`);
+    check(live.join() === [...WDB].sort().join(), `the database withdraws exactly the list (${live.length})`);
     const shopIds = q(`SELECT string_agg(id, ',' ORDER BY id) FROM catalogue_shop`).split(",");
-    const keepShop = ITEMS.filter((i) => i.source === "shop" && !W.has(i.id)).map((i) => i.id).sort();
+    const keepShop = ITEMS.filter((i) => i.source === "shop" && !WDB.has(i.id)).map((i) => i.id).sort();
     check(shopIds.join() === keepShop.join(), `the shop query is the shop items not withdrawn (${shopIds.length})`);
     economy.forgetCatalogueCache();
     const cat = await economy.catalogue(admin, NOW);
-    check(cat.length === ITEMS.length && cat.filter((i) => i.withdrawn).length === W.size, "the server's catalogue marks them withdrawn (every item still listed)");
+    check(cat.length === ITEMS.length && cat.filter((i) => i.withdrawn).length === WDB.size, "the server's catalogue marks them withdrawn (every item still listed)");
   });
 
   await section("owners keep them", async () => {
@@ -150,7 +155,7 @@ async function databaseChecks(db: LocalDb): Promise<void> {
 
   await section("never given", async () => {
     q(`SELECT public.create_profile('${BOB}', 'Bob_New', 4::smallint, DATE '1990-01-01', 'GB')`);
-    const starters = ITEMS.filter((i) => i.source === "free-starter" && !W.has(i.id)).map((i) => i.id).sort();
+    const starters = ITEMS.filter((i) => i.source === "free-starter" && !WDB.has(i.id)).map((i) => i.id).sort();
     check(q(`SELECT string_agg(item_id, ',' ORDER BY item_id) FROM inventory_items WHERE user_id = '${BOB}'`) === starters.join(), `a new account's starters: those not withdrawn (${starters.join(", ")})`);
     for (const how of ["pass", "earned", "starter"])
       check(q(`SELECT economy.add_item('${BOB}', 'frame.s1-spark', '${how}')`) === "withdrawn" && !owns(BOB, "frame.s1-spark"), `a '${how}' grant of a withdrawn item answers withdrawn and gives nothing`);
@@ -166,17 +171,17 @@ async function databaseChecks(db: LocalDb): Promise<void> {
     q(`SELECT shop.add_tester('Ana_Owner', 'check')`);
     q(`SELECT economy.grant_coins('Ana_Owner', 20000, 'check')`);
     const pool = shop.poolOf(await shop.shopItems(admin));
-    check(pool.every((p) => !W.has(p.id)) && pool.length === ITEMS.filter((i) => i.source === "shop" && !W.has(i.id)).length, "the daily shop's pool leaves them out");
+    check(pool.every((p) => !WDB.has(p.id)) && pool.length === ITEMS.filter((i) => i.source === "shop" && !WDB.has(i.id)).length, "the daily shop's pool leaves them out");
     const { pickShopDays } = await import("../src/lib/shop/dailyShop");
     const days = pickShopDays("2026-11-16", "2027-01-14", pool, []);
-    check(days.every((d) => d.items.every((id) => !W.has(id)) && Object.values(d.backups).flat().every((id) => !W.has(id))), "60 days of picks never show a withdrawn item");
+    check(days.every((d) => d.items.every((id) => !WDB.has(id)) && Object.values(d.backups).flat().every((id) => !WDB.has(id))), "60 days of picks never show a withdrawn item");
     // A day recorded before the withdrawal: Royal and Lava in it. The view shows backups in their place.
     const today = "2026-11-18";
     const recorded = pickShopDays(today, today, pool, [])[0]!;
     const day = { ...recorded, items: ["card-art.royal", recorded.items[1], recorded.items[2], recorded.items[3]] as typeof recorded.items };
     q(`INSERT INTO shop_days (day, items, rarities, backups) VALUES ('${today}', ARRAY['${day.items.join("','")}'], ARRAY['${day.rarities.join("','")}'], '${JSON.stringify(day.backups)}'::jsonb)`);
     const view = await shop.shopViewFor(admin, ANA, NOW, "daily");
-    check(view.open === true && view.today.length === 4 && view.today.every((c) => !W.has(c.id)), `a recorded day's withdrawn pick shows a backup in its place (${view.open ? view.today.map((c) => c.id).join(", ") : "closed"})`);
+    check(view.open === true && view.today.length === 4 && view.today.every((c) => !WDB.has(c.id)), `a recorded day's withdrawn pick shows a backup in its place (${view.open ? view.today.map((c) => c.id).join(", ") : "closed"})`);
     check(view.open === true && view.bundle?.id === "card-table" && view.bundle.items.map((i) => i.id).join() === "card-back.holo-foil,card-back.royal-damask,card-art.aurora,card-art.crimson,card-art.emerald" && view.bundle.price === 5500, "Card Table's week (Proposal A, its backs restored): on sale for 5,500");
     // A week whose bundle still holds a withdrawn item: no bundle, nothing recorded, buying refused (no partial bundles).
     const later = Date.parse("2026-11-25T12:00:00Z"); // week 3, Black and Gold (Obsidian, Shockwave withdrawn)
@@ -237,7 +242,7 @@ async function databaseChecks(db: LocalDb): Promise<void> {
     q(`SELECT economy.restore_item('card-art.royal', 'check')`);
     check(q(`SELECT count(*) FROM catalogue_shop WHERE id = 'card-art.royal'`) === "1", "restored: back in the shop query (one line)");
     check(q(`SELECT economy.withdraw_item('card-art.royal', 'check: again')`) === "withdrawn" && q(`SELECT count(*) FROM catalogue_shop WHERE id = 'card-art.royal'`) === "0", "economy.withdraw_item takes one away (one line)");
-    check(Number(q(`SELECT count(*) FROM economy.admin_log WHERE action IN ('restore_item', 'withdraw_item')`)) === 6 + RESTORED.size, "every restore and withdrawal is logged (the migrations' restores too)");
+    check(Number(q(`SELECT count(*) FROM economy.admin_log WHERE action IN ('restore_item', 'withdraw_item')`)) === 6 + RESTORED.size + A4.size, "every restore and withdrawal is logged (the migrations' restores and the scenario's withdrawals too)");
     check(/note/.test(refused(`SELECT economy.restore_item('card-art.lava', '')`)), "a note is required");
     for (const role of ["anon", "authenticated", "service_role"])
       check(/permission denied/.test(refused(`SET LOCAL ROLE ${role}; SELECT economy.restore_item('card-art.lava', 'x')`)) && /permission denied/.test(refused(`SET LOCAL ROLE ${role}; SELECT economy.withdraw_item('card-art.lava', 'x')`)), `${role} can't reach Joe's withdraw and restore`);
@@ -280,6 +285,7 @@ if (!postgresBin()) {
 try {
   db = startLocalDb("cosmetics-withdrawn-check-");
   check(db.failed === null, `all migrations apply in order${db.failed ? ` (${db.failed.file}: ${db.failed.error})` : ""}`);
+  for (const id of A4) db.psql(`SELECT economy.withdraw_item('${id}', 'check: the scenario before A4')`);
   rest = await startRestServer(db.socketDir);
   process.env["SUPABASE_URL"] = rest.url;
   process.env["SUPABASE_PUBLISHABLE_KEY"] = ANON_KEY;

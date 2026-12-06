@@ -25,6 +25,18 @@ export function racingCarPaint(look: GameLook): CarPaint | null {
   return null;
 }
 
+/** The catalogue item each paint belongs to. */
+const PAINT_ITEMS: Readonly<Record<CarPaint, string>> = {
+  stripes: "game-skin.apex.racing-stripes",
+  gold: "game-skin.apex.molten-gold",
+  neon: "game-skin.apex.neon-paint",
+};
+
+/** Whether a paint draws its studio render on the rendered car (stage 12 A4; its item's switch). */
+export function carPaintRedrawn(paint: CarPaint): boolean {
+  return skinRedrawn(PAINT_ITEMS[paint]);
+}
+
 /** The Neon Night's surface colours (the same keys as the renderer's day palette). */
 export const NEON_NIGHT_COL = {
   grassA: "#0B0818",
@@ -285,10 +297,19 @@ export function carGoldSparkles(ctx: CanvasRenderingContext2D, cx: number, top: 
   ctx.restore();
 }
 
+const PAINT_COLOURS_V2: Readonly<Record<string, readonly string[]>> = {
+  stripes: ["#2441F8", "#FFFFFF"],
+  gold: ["#B3721D", "#FFF879"],
+  neon: ["#342662", "#2FFDFD", "#BC52A6"],
+};
+
 /** What each Apex look must keep visible: your car on the road. */
 export function racingContrast(look: GameLook): ContrastPair[] {
   const paint = racingCarPaint(look);
-  const colours = paint === "stripes" ? ["#2050D8", "#FFFFFF"] : paint === "gold" ? ["#F2C14E", "#FFF3C4"] : paint === "neon" ? ["#FF3DCB", "#22E4FF"] : ["#7A6670", "#E3B341", "#B3202A"];
+  // The studio paints (stage 12 A4), read from their renders (public/sports/racing/paint-<paint>-3.webp): body, then
+  // stripe / highlight / neon.
+  const redrawn = paint && carPaintRedrawn(paint) ? PAINT_COLOURS_V2[paint] : undefined;
+  const colours = redrawn ? [...redrawn] : paint === "stripes" ? ["#2050D8", "#FFFFFF"] : paint === "gold" ? ["#F2C14E", "#FFF3C4"] : paint === "neon" ? ["#FF3DCB", "#22E4FF"] : ["#7A6670", "#E3B341", "#B3202A"];
   const backgrounds = look.world ? [NEON_NIGHT_COL.roadA, NEON_NIGHT_COL.roadB] : ["#4B4A52", "#47464E"];
   return [{ object: "car", colours, backgrounds }];
 }

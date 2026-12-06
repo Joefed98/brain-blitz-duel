@@ -25,7 +25,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { avatarMarkup } from "../src/design/identity/avatars";
-import { ANIMATED_COSMETICS, BOARD_WRAPPERS, CELEBRATIONS, COSMETICS_MOTION_CSS, REACTIONS, TILE_STYLES } from "../src/design/identity/cosmeticsArt.data";
+import { redrawnArtOn } from "../src/config/cosmeticRedraws";
+// Changed with Joe's approval, 4 Dec 2026 (live art motion styles): the check takes the CSS the app injects (liveArt).
+import { ANIMATED_COSMETICS, BOARD_WRAPPERS, CELEBRATIONS, REACTIONS, TILE_STYLES } from "../src/design/identity/cosmeticsArt.data";
+import { COSMETICS_MOTION_CSS } from "../src/design/identity/liveArt";
 import { celebrationScene } from "../src/design/identity/cosmetics";
 import { GameIcon } from "../src/components/app/GameIcon";
 import { PodiumCelebrations } from "../src/components/duel/PodiumCelebrations";
@@ -89,6 +92,12 @@ try {
   /* 1. the stills */
   let n = 0;
   for (const r of items) {
+    // Changed with Joe's approval, 6 Dec 2026 (stage 12 A4): an accessory the app draws as its approved studio redraw
+    // (its switch on: the Neon Bolt) no longer looks like its wave-2 still; it is held to drawing that redraw instead.
+    if (r.kind === "avatar-accessory" && redrawnArtOn(r.id)) {
+      check(drawing(r, n++).includes("/cosmetics/redrawn/"), `${r.id}: draws its approved studio redraw`);
+      continue;
+    }
     const png = await loadImage(readFileSync(join("docs/art/wave-2", r.png)));
     const context = await browser.newContext({ viewport: { width: png.width / 2, height: png.height / 2 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     await serve(context);
