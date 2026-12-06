@@ -506,6 +506,7 @@
  * .game-screen: intros, live rounds, reveals), a game's own art inside a page ([data-skin-off]: reveal boards,
  * replays) and the player card (.pcard: its approved art is drawn for a dark card) take the dark values again, with the aliases rebuilt on them; while one is up the page edge is the dark
  * edge too.
+ * The answer reveal's tier word (.feel-callout-host, 5 Dec 2026) is the combo callout's own word, so it takes them too.
  */
 :root[data-theme="light"]:has(.game-screen) {
   --screen-edge: #070709;
@@ -524,7 +525,7 @@
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
 }
-:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) {
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) {
   /* Game screens keep the bright motif colours (stage 12). */
   --jz-motif-word: var(--category-word);
   --jz-motif-number: var(--category-number);
@@ -591,4 +592,7 @@
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
   --screen-edge: #070709;
+  /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
+     combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */
+  --jz-heat: var(--jz-level-hard);
 }

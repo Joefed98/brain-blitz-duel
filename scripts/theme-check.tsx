@@ -441,7 +441,10 @@ function themeProbe(families: { head: string; body: string; mono: string; app: s
 
 // The wordmark's gold last letter is painted through its text (background-clip: text): with the text
 // hidden its gradient would still be drawn, so it is dropped too and the letter is judged in its gold.
+// Changed with Joe's request, 5 Dec 2026 (the tier word's in-game look): the combo callout's word paints its face through
+// its letters (a gradient clipped to the text on ::after), which is the text, so it is hidden with the text too.
 const HIDE_TEXT = `[data-skin] *, [data-skin] { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important; }
+[data-skin] .feel-callout-word::after { visibility: hidden !important; }
 [data-skin] svg, [data-skin] canvas, [data-skin] img, [data-player-badge], .game-icon { visibility: hidden !important; }
 .ap-wordmark-last, [data-theme-clip] { background: none !important; } /* Changed with Joe's approval, 5 Dec 2026 (card name colours painted through their background). */
 * { transition: none !important; animation-play-state: paused !important; }`;
