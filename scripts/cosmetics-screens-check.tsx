@@ -328,7 +328,15 @@ view.root.unmount();
     check(inSearch, `${shown}: a search for a held-back game's own name doesn't find it`); // Changed with Joe's approval, 22 Nov 2026
     await act(async () => setQuery(""));
     const want = catalogueGames().filter((t) => !held.includes(t)); // Changed with Joe's approval, 22 Nov 2026
-    check(JSON.stringify([...tiles()].sort()) === JSON.stringify([...want].sort()), `${shown}: every other game is on the page once (${tiles().length})`); // Changed with Joe's approval, 22 Nov 2026
+    // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, All's Puzzles | Arcade switch): All shows one side at a time, so its tiles are gathered on both sides (Puzzles, then Arcade). Was tiles() on the one page.
+    let onPage = tiles(); // Changed with Joe's approval, 4 Dec 2026
+    if (shown === "all") { // Changed with Joe's approval, 4 Dec 2026
+      await act(async () => void $('[data-games-side-option="puzzles"]')?.click()); // Changed with Joe's approval, 4 Dec 2026
+      const puzzles = tiles(); // Changed with Joe's approval, 4 Dec 2026
+      await act(async () => void $('[data-games-side-option="arcade"]')?.click()); // Changed with Joe's approval, 4 Dec 2026
+      onPage = [...puzzles, ...tiles()]; // Changed with Joe's approval, 4 Dec 2026
+    } // Changed with Joe's approval, 4 Dec 2026
+    check(JSON.stringify([...onPage].sort()) === JSON.stringify([...want].sort()), `${shown}: every other game is on the page once (${onPage.length})`); // Changed with Joe's approval, 4 Dec 2026
     view.root.unmount();
   }
 // Changed with Joe's approval, 22 Nov 2026: lines removed here
