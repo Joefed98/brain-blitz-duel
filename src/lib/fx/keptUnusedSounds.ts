@@ -87,6 +87,8 @@ export const KEPT_UNUSED_SOUNDS: readonly KeptUnusedSound[] = [
   // over" rule; the counter roll and the RUN BANKED marquee end the run instead.
   { ...kept("pinball.gameOver.mp3"), note: "Stage 12 F4, 4 Dec 2026: no game-over phrase at a Retro finish" },
   { ...kept("burst.gameOver.mp3"), note: "Stage 12 F4, 4 Dec 2026: no game-over phrase at a Retro finish" },
+  // Lane D moments, group 1 (5 Dec 2026): the full-run player's open sound is now Joe's pick (N029, shared.replay.open.mp3).
+  { ...kept("ui.sheet.open.mp3"), note: "Lane D, 5 Dec 2026: shared.replay.open plays Joe's pick N029 instead" },
 ];
 
 /** Each listed file's URL (`/sounds/<file>`). */

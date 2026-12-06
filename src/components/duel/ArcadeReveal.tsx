@@ -513,7 +513,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
                 className={`reveal-band-word${settledTier ? " reveal-band-tier" : ""}`}
               />
             ) : null}
-            {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
+            {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} quiet={practice && celebration !== "full"} /> : null}
             {arcLine ? (
               <p data-arc-line="" className="arc-meter-line">
                 {arcLine}

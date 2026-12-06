@@ -1,7 +1,10 @@
+import { useEffect } from "react";
+
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { MetaChips } from "@/components/app/MetaChips";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
+import { playCueSlot } from "@/lib/sound";
 
 import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
 import { LeftTag } from "./LeftTag";
@@ -17,7 +20,8 @@ import "@/components/results/results.css";
  * tier and bolts, and for everyone else only a finished tick, never a score, place or margin. Rows are in seat order
  * with mine first, so nothing hints at the winner. No Continue button: the room's own timer moves it on (stage 8
  * builds its fixed 3.5 s), and the rows rise in (8 px, 40 ms apart, 320 ms each, all still by 1.2 s), then the frame
- * holds with nothing moving, so stage 8's winner reveal starts from it. Display only.
+ * holds with nothing moving, so stage 8's winner reveal starts from it. Display only; its one sound
+ * (moment.room.scoresAreIn, lane D, N023) plays as the screen opens.
  */
 export function ScoresAreIn({
   roundTitle,
@@ -37,6 +41,9 @@ export function ScoresAreIn({
   finished?: ReadonlySet<number> | undefined;
 }) {
   const enter = useMomentEnter("rise");
+  useEffect(() => {
+    playCueSlot("moment.room.scoresAreIn");
+  }, []);
   const plateOf = useRoomNameplate();
   const mine = rows.filter((row) => row.slot === mySlot);
   const others = rows.filter((row) => row.slot !== mySlot).sort((a, b) => a.slot - b.slot);
