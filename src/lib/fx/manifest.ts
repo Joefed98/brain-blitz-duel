@@ -1444,7 +1444,6 @@ const ENTRIES = {
   "balltrack.countdown": { channel: "effects", frequency: 0, ms: 251, url: "/sounds/countdown_step.mp3" },
   "matchup.select": { channel: "effects", frequency: 0, ms: 80, url: "/sounds/gem.pick.mp3", volume: 0.6 },
   "whack.emptyTap": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/whack.emptyTap.mp3" },
-  "shared.reject": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/ui.nope.mp3" },
   "clayshoot.escape": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/clayshoot.escape.mp3" },
   "chain.reverse": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/signals.ruleChange.mp3" },
   // Sound batch 6 (31 Oct 2026, docs/sound-cues/batch6-mapping.csv): the Sports and Cards & Board games' own recordings.

@@ -23,11 +23,11 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
-| fail sting | 3 | 0 | 74 | 77 |
+| fail sting | 3 | 0 | 73 | 76 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1521 | 1737 |
+| **all** | 215 | 1 | 1520 | 1736 |
 
 ## Silent and placeholder cues
 
@@ -873,7 +873,6 @@ Grouped by game or screen.
 | `shared.roundResults` | The room's Round results screen appears (RoundResult, RoundResultsTable, once on mount): every player but the round's top scorer, who hears round_won instead (never both). In a two-player room the loser's "round lost" or the tie's "tie" voice line follows it. Sound batch 4 (room.roundResults.mp3). [shared.md] |  | 5–40 (per move) | recorded sound | `shared.roundResults` | 900 | game event | `shared.roundResults` |
 | `shared.help.open` | An in-game "?" help sheet opens. [shared.md] |  | 0–2 | recorded sound | `shared.help.open` | 150 | UI tap | `shared.help.open` |
 | `shared.help.close` | An in-game "?" help sheet closes (close button, tap outside or Escape). [shared.md] |  | 0–2 | recorded sound | `shared.help.close` | 150 | UI tap | `shared.help.close` |
-| `shared.reject` | Not played since 15 Nov 2026 (the November game reviews, [review-nov-2026.md](review-nov-2026.md)): every shake puzzleReject() paints (Operator, Chroma Lines, Labyrinth, Lamplighter, Counterweight, Slider, Heave, Cryptogrid, and every game's own animate-shake: Shikaku, Tents, Trail, Gridlock, Tessellate…) now sounds the quiet wrong once (playRejectWrong); the slot keeps its file for the other cues that share ui.nope.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.reject` | 200 | fail sting | `shared.reject` |
 | `shared.celebrate.zap` | Create a room (the Play tab's button) and GO (goStrike, with the thunder). sfx_joulz_zap.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.zap` | 380 | game event | `shared.celebrate.zap` |
 | `shared.celebrate.chime` | A spark burst: practice's New best!, the podium's "You win!" on the winner's phone, the lobby meter filling up. sfx_spark_chime.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.chime` | 600 | game event | `shared.celebrate.chime` |
 | `shared.celebrate.crackle1` | A lobby join (the charge meter rising): the three crackles rotate 1, 2, 3, so the same one never plays twice in a row. sfx_meter_crackle_1.mp3. [shared.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.crackle1` | 450 | game event | `shared.celebrate.crackle1` |
@@ -982,7 +981,7 @@ Grouped by game or screen.
 | `music.home` | Home / join (/), and since 1 Nov 2026 the app-wide home bed: Play, Practice's list, Tournaments, Profile and the settings sheet: music_home (music_menu.mp3) |  | loop | recorded sound | `music_home` | 60000 | music | `music_home` |
 | `music.practice` | Practice game list (/practice): music_home (the home bed carries on; the slot is not started since 1 Nov 2026) |  | loop | recorded sound | `music_practice` | 60000 | music | `music_practice` |
 | `music.lobby` | Room lobby: lobby_loop (crossfades the home bed out over 400 ms; leaving the lobby for a tab page crossfades it out and the home bed resumes where it was) |  | loop | recorded sound | `lobby_loop` | loop | music | `lobby_loop` |
-| `music.prepare` | Prepare to Duel: none (stopped for the voice line) |  | loop | recorded sound | `music_prepare` | 6000 | music | `music_prepare` |
+| `music.prepare` | Prepare to Duel: none (stopped for the voice line); never ducked by an effect or voice (UNDUCKED_TRACKS, 5 Dec 2026) |  | loop | recorded sound | `music_prepare` | 6000 | music | `music_prepare` |
 | `music.roundTitle` | Round title: none (stopped for the voice line) |  | loop | recorded sound | `music_round_title` | 3000 | music | `music_round_title` |
 | `music.intro` | Round intro (rooms and practice): intro_loop |  | loop | recorded sound | `intro_loop` | loop | music | `intro_loop` |
 | `music.reveal` | Answer reveal (rooms and practice): none (stopped as the score lands) |  | loop | recorded sound | `music_reveal` | 8000 | music | `music_reveal` |
@@ -4174,7 +4173,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `balltrack.countdown` | effects | `balltrack.countdown` | 251 |
 | `matchup.select` | effects | `matchup.select` | 80 |
 | `whack.emptyTap` | effects | `whack.emptyTap` | 68 |
-| `shared.reject` | effects | `shared.reject` | 528 |
 | `clayshoot.escape` | effects | `clayshoot.escape` | 388 |
 | `chain.reverse` | effects | `chain.reverse` | 528 |
 | `minigolf.stone` | effects | `minigolf.stone` | 300 |
