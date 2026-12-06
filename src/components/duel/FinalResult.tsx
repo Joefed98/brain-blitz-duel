@@ -23,7 +23,9 @@ import { Dots } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
+import { FitText } from "@/components/app/FitText";
 import { RoomFooter } from "./RoomFooter";
+import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
 import { Button } from "@/design/components";
 import { FitName } from "@/design/identity/card/FitName";
 
@@ -60,6 +62,8 @@ interface FinalResultProps {
   share?: ReactNode;
   /** "Challenge a friend" (RoomChallengeButton), its own row under Play again and Share. */
   challenge?: ReactNode;
+  /** The friendly best of 3 (stage 8 PR 10, SeriesPanel): its panel above the footer and its action in Play again's place. */
+  series?: SeriesPanelInput | null;
   /** Wave 2 E2: the winner's equipped win celebration (PodiumCelebrations), under the heading; nothing when none. */
   celebrations?: ReactNode;
   /** Where this game's Joules start (the Season pass's results line, wave 2 D2; null: none). */
@@ -89,12 +93,16 @@ export function FinalResult({
   onPlayAgain,
   isHost,
   playOfTheGame,
-  share,
+  share: roomShare,
   challenge,
+  series,
   celebrations,
   joulesSinceMs = null,
 }: FinalResultProps) {
   const enter = useMomentEnter("fade");
+  const seriesParts = useSeriesPanel(series);
+  // One Share (Joe, 4 Dec 2026): a won best of 3 shares its series card in the room's Share's place.
+  const share = seriesParts.share ?? roomShare;
   // Large and in white, not all caps (Polish batch R): "You win!", "Priya wins", "Draw".
   const headline = outcome === "win" ? "You win!" : outcome === "loss" ? `${opponentName} wins` : "Draw";
   const myColour = colourOf(myLook);
@@ -129,26 +137,29 @@ export function FinalResult({
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const side = (name: string, look: PlayerLook | undefined, colour: string, total: number, from: number | undefined, you: boolean) => (
-    <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+    // One side's parts in the scores grid (room-screens.css .jz-final-scores): badge, name, score and bar each in their
+    // own row, so both sides' scores share a row and the dash sits in its middle (4 Dec 2026: it sat low before).
+    <div className="jz-final-side" data-side={you ? "mine" : "theirs"}>
       {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
-      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="mb-1" /> : null}
-      <p className="flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
-        <FitName text={name} min={12} className="jz-name min-w-0 flex-1 text-center font-semibold" />
+      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="jz-final-badge mb-1" /> : null}
+      <p className="jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
+        <FitText min={11} className="jz-name font-semibold">{name}</FitText>
         {you ? <span className="rs-you shrink-0">(you)</span> : null}
       </p>
       {/* Each player's total underlined in their own colour. */}
-      <p style={hold(total)} className="jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
+      <p style={hold(total)} className="jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
         <AnimatedScore value={total} {...countUp(total, from)} />
       </p>
-      <span aria-hidden="true" className="mt-2 block h-[3px] w-14 rounded-full" style={{ background: colour }} />
+      <span aria-hidden="true" className="jz-final-bar mt-2 block w-14 rounded-full" style={{ background: colour }} />
     </div>
   );
 
   return (
     <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
-      <h1 data-names className="relative break-words text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
+      {/* Never cut (Joe, 4 Dec 2026): a long name shrinks, then takes two lines. */}
+      <FitText as="h1" min={20} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
         {headline}
-      </h1>
+      </FitText>
       {celebrations}
       {note && (
         <p data-forfeit-note className="-mt-3 text-center text-sm text-foreground/80">
@@ -166,17 +177,17 @@ export function FinalResult({
           ]}
         />
       ) : null}
-      <div className="flex items-start justify-center gap-3">
+      <div className="jz-final-scores">
         {placings ? (
           <>
             {side(myName, myLook, myColour, placings.mine, placings.lastMine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, placings.theirs, placings.lastTheirs, false)}
           </>
         ) : (
           <>
             {side(myName, myLook, myColour, myTotal, last?.mine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, opponentTotal, last?.theirs, false)}
           </>
         )}
@@ -221,10 +232,14 @@ export function FinalResult({
       {/* SEND FEEDBACK (the beta's form; nothing while TALLY_URL is empty). */}
       <FeedbackLink small />
 
+      {seriesParts.panel}
+
       {/* The room footer: chat, Share (secondary) and Play again (gold, the host's). Leave is in the "⋯" menu. */}
       <RoomFooter className="mt-auto">
         <div data-podium-actions className="flex min-w-0 flex-1 items-center gap-2">
-          {isHost ? (
+          {seriesParts.action ? (
+            seriesParts.action
+          ) : isHost ? (
             <Button
               variant="gold"
               size={52}

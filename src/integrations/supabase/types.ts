@@ -1109,6 +1109,7 @@ export type Database = {
           round_started_at: string | null
           scoring_mode: string
           selected_categories: Json
+          series: Json | null
           start_claimed_at: string | null
           status: string
           tournament_history: Json
@@ -1135,6 +1136,7 @@ export type Database = {
           round_started_at?: string | null
           scoring_mode?: string
           selected_categories?: Json
+          series?: Json | null
           start_claimed_at?: string | null
           status?: string
           tournament_history?: Json
@@ -1161,6 +1163,7 @@ export type Database = {
           round_started_at?: string | null
           scoring_mode?: string
           selected_categories?: Json
+          series?: Json | null
           start_claimed_at?: string | null
           status?: string
           tournament_history?: Json

@@ -750,6 +750,27 @@ button.cz-gem {
   min-width: 0;
   max-width: 100%;
 }
+/* The two-player final's nameplates (FitText): shrink, then two lines; never "…" (Joe, 4 Dec 2026). */
+.nameplate-name.jz-fit {
+  flex: 1 1 auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+/* The two-player final's chips: the badge above the name, so a 16-character name fits the chip's width. */
+.room-podium-cards[data-pair] .room-podium-plain {
+  justify-content: center;
+}
+.room-podium-cards[data-pair] .room-podium-plain .nameplate {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+  width: 100%;
+  text-align: center;
+}
+.room-podium-cards[data-pair] .room-podium-plain .nameplate-name.jz-fit {
+  flex: 0 0 auto;
+  width: 100%;
+}
 /* The full card's name never ends in "…" (Joe, 4 Dec 2026): PlayerCard's useFitCardName shrinks it to 10 px, then two
    lines; the generated card CSS's ellipsis stays for the strip's own name only. */
 .pcard:not(.pcard-strip) .pcard-name {

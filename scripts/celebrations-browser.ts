@@ -76,9 +76,13 @@
  *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): "lobby3", "podium" and "standings"
  *    re-recorded with --record-off: my own row's "You" tag on the band (no "(you)" span beside a band) and the band
  *    across the row; "final2", "reveal150" and "home" byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10): only "final2" re-recorded with --record-off: the two-player
+ *    final gains the best of 3 choice (data-series-panel) and its main button reads Rematch.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10: the two-player final's scores in one grid, the dash centred).
  *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
  *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
  *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (routine: main's FitText, NameplateStrip and v5 tile reaching final2 after merging main): only "final2" re-recorded with --record-off; every other entry byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.

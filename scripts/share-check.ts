@@ -929,8 +929,9 @@ else {
           if ((await button.count()) !== 1) continue;
           const geo = await page.evaluate(() => {
             const b = document.querySelector("[data-share-button]") as HTMLElement;
+            // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10: the two-player final's Rematch).
             const again = [...document.querySelectorAll("button")].find((x) =>
-              /play again/i.test(x.textContent ?? ""),
+              /play again|rematch/i.test(x.textContent ?? ""),
             );
             const r = b.getBoundingClientRect();
             const a = again?.getBoundingClientRect();

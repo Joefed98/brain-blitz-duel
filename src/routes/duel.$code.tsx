@@ -139,6 +139,7 @@ import {
   totalScoreThrough,
   type Standing,
 } from "@/lib/duel/scoring";
+import { readSeries, seriesGameLine } from "@/lib/duel/series";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
 import { hasScoringColumn, roomScoringMode } from "@/lib/duel/scoringMode";
 import { useDuel } from "@/lib/duel/useDuel";
@@ -489,6 +490,9 @@ function DuelScreen() {
 
   const mySlot = me?.player_slot ?? 0;
   const opponentSlot = opponent?.player_slot ?? (mySlot === 1 ? 2 : 1);
+  // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
+  const storedSeries = readSeries(duel?.series);
+  const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
   const myResult = resultFor(results, mySlot, round);
   const opponentResult = resultFor(results, opponentSlot, round);
 
@@ -1050,6 +1054,7 @@ function DuelScreen() {
           picks: picksLine(readRoomSettings(duel.selected_categories).settings.picks),
           firstGame: roundType,
           ratedMatchId,
+          seriesLine: seriesPlaying ? seriesGameLine(seriesPlaying, duel.tournament_history?.length ?? 0) : null,
         }}
       />
     );
@@ -1298,6 +1303,32 @@ function DuelScreen() {
             joulesSinceMs={firstOwnResultMs(results, mySlot)}
             share={<RoomShareButton duel={duel} players={players} results={results} me={me} />}
             challenge={forfeit ? null : <Suspense fallback={null}><RoomChallengeButton duelId={duel.id} total={totalScore(results, mySlot)} rounds={duel.round_count ?? TOTAL_ROUNDS} /></Suspense>}
+            series={
+              ratedMatchId || roomPlayers.length !== 2
+                ? null
+                : {
+                    roomId: duel.id,
+                    roomCode: duel.room_code,
+                    series: storedSeries,
+                    game: duel.tournament_history?.length ?? 0,
+                    winner: (() => {
+                      if (forfeit) return forfeit.winner.player_slot;
+                      const o = duelOutcome(results, mySlot, opponentSlot, tieRounds, scoringMode, duel.round_count ?? TOTAL_ROUNDS);
+                      return o === "win" ? mySlot : o === "loss" ? opponentSlot : null;
+                    })(),
+                    now,
+                    mySlot,
+                    themSlot: opponentSlot,
+                    myName: me.display_name,
+                    themName: rivalName,
+                    myLook: looks.get(mySlot),
+                    themLook: looks.get(opponentSlot),
+                    bothHere: roomPlayers.every((p) => p.status !== "left"),
+                    isHost: canPlayAgain,
+                    busy: rematchBusy,
+                    onPlayAgain: () => void handlePlayAgain(),
+                  }
+            }
             celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode)).filter((e) => e.place === 1).map((e) => ({ ...e, cosmetics: { ...e.cosmetics, entrance: null } }))} />}
           />
           </RoomChatSlot.Provider>

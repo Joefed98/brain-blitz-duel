@@ -14,6 +14,9 @@ import {
 
 import {
   advancePhaseFn,
+  answerSeriesFn,
+  nextSeriesGameFn,
+  offerSeriesFn,
   checkWordFn,
   checkMovesFn,
   createRoomFn,
@@ -37,6 +40,7 @@ import {
   type SubmitExtra,
 } from "./duel.functions";
 import type { MovesView } from "./moves";
+import type { SeriesStart } from "./series";
 import { OwnAnswers, ROOM_RESULT_COLUMNS, type RoomResultRow } from "./roomResults";
 import type { LinkRoomState } from "./roomLink";
 import { ensureSession } from "./session";
@@ -293,6 +297,23 @@ export type RoomPreview =
 export async function fetchRoomPreview(roomCode: string): Promise<RoomPreview> {
   await ensureSession();
   return (await roomPreviewFn({ data: { roomCode }, fetch: fetchFor(POLICIES.read) })) as RoomPreview;
+}
+
+/**
+ * The friendly best of 3 (stage 8 PR 10, series.ts): offer it, answer an offer, or carry on to the next game. Each gives
+ * back null on success or the server's line to show.
+ */
+export async function offerSeries(roomId: string, start?: SeriesStart): Promise<string | null> {
+  const r = await offerSeriesFn({ data: start ? { roomId, start } : { roomId } });
+  return r.ok ? null : r.message;
+}
+export async function answerSeries(roomId: string, accept: boolean, start?: SeriesStart): Promise<string | null> {
+  const r = await answerSeriesFn({ data: start ? { roomId, accept, start } : { roomId, accept } });
+  return r.ok ? null : r.message;
+}
+export async function nextSeriesGame(roomId: string): Promise<string | null> {
+  const r = await nextSeriesGameFn({ data: { roomId } });
+  return r.ok ? null : r.message;
 }
 
 /** Host only: resets this room for another tournament. */
