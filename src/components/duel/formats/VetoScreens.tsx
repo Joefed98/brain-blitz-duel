@@ -28,6 +28,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 
 import { RoomFooter } from "../RoomFooter";
+import { FitText } from "./FitText";
 import { FormatWheel } from "./FormatWheel";
 
 /** The screen's title (no room code: nobody can join a room once it has started; Joe's review of #612). */
@@ -56,7 +57,7 @@ function Tile({
     <>
       <GameIcon type={type} size={36} />
       <span className="vt-text">
-        <span className="vt-name">{puzzleName(type)}</span>
+        <FitText className="vt-name" text={puzzleName(type)} />
         {children}
       </span>
     </>

@@ -16,7 +16,9 @@
  *   game's puzzle;
  * - Play again's return to waiting clears the format state;
  * - the underdog's pick (PR 3): last place chooses from three held options in 10 s (else the wheel's seeded fallback),
- *   the choice becomes the final round; the Mystery round's game is masked in the round order until its reveal.
+ *   the choice becomes the final round; the Mystery round's game is masked in the round order until its reveal;
+ * - knockout rooms (PR 4): the drop after each round (a tie on the line goes to time used), written once; a knocked-out
+ *   player's answer refused and never waited for; final places from the shared ranking with the round out first.
  *
  * Needs the PostgreSQL 16 binaries (fails on CI without them, a NOTE locally). No browser.
  */
@@ -347,6 +349,66 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     const fb = fsOf(y)!["underdog"];
     check(phaseOf(y) === "in_progress:5:underdog_reveal" && fb?.by === "wheel" && finals(y).includes(fb.chosen), `fallback: the wheel chooses one of the three (${JSON.stringify(fb)})`);
     check(order(y).split(",")[4] === fb?.chosen, "fallback: the wheel's game becomes round 5");
+  }
+
+  // ── 9. Knockout rooms (stage 9 PR 4): the drop after each round, a tie on the line, watchers, final places.
+  {
+    const { standings } = await import("../src/lib/duel/scoring");
+    const { roomKnockout, knockoutStateOf } = await import("../src/lib/duel/roomFormats/knockout");
+    const { NEXT_ROUND_AUTO_MS } = await import("../src/lib/duel/types");
+    const KO = { picks: ["word", "pattern", "logic", "retro", "action"], rounds: 5, mode: "knockout", extras: [] as string[] };
+    const ko = await vetoRoom();
+    const set = await call(duel.setRoomSettingsFn, { roomId: ko, ...KO }, tok.ali);
+    check(set.ok === true, `knockout: stored (${JSON.stringify(set)})`);
+    check((await call(duel.startRoomFn, { roomId: ko }, tok.ali)).ok === true, "knockout: start ok");
+    check(phaseOf(ko) === "in_progress:1:starting", `knockout: opens on Prepare to Duel (${phaseOf(ko)})`);
+    check(q(`SELECT round_count FROM public.duels WHERE id = '${ko}'`) === "2", "knockout: three players play two rounds (one out each)");
+    const stateKo = () => knockoutStateOf(JSON.parse(q(`SELECT format_state::text FROM public.duels WHERE id = '${ko}'`)));
+    check(JSON.stringify(stateKo()) === JSON.stringify({ out: [] }), "knockout: nobody out at the start");
+    const slot = (user: string) => Number(q(`SELECT player_slot FROM public.duel_players WHERE duel_id = '${ko}' AND user_id = '${user}'`));
+    const result = (user: string, round: number, score: number, msLeft: number) =>
+      q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct, ms_remaining) VALUES ('${ko}', ${slot(user)}, ${round}, ${score}, true, ${msLeft})`);
+    const toResult = (round: number) =>
+      q(`UPDATE public.duels SET current_round = ${round}, phase = 'result', phase_started_at = now() - interval '${NEXT_ROUND_AUTO_MS + 1_000} milliseconds' WHERE id = '${ko}'`);
+
+    // Round 1: Bo and Cy level on 80 at the line; Cy used more time, so Cy goes out.
+    result(ALI, 1, 120, 30_000);
+    result(BO, 1, 80, 20_000);
+    result(CY, 1, 80, 5_000);
+    toResult(1);
+    await call(duel.advancePhaseFn, { roomId: ko }, tok.bo);
+    check(phaseOf(ko) === "in_progress:1:standings", `knockout: the results lead to the standings (${phaseOf(ko)})`);
+    check(JSON.stringify(stateKo()?.out) === JSON.stringify([{ slot: slot(CY), round: 1 }]), `knockout: a tie on the line goes to time used: the slower one is out (${JSON.stringify(stateKo()?.out)})`);
+    toResult(1);
+    await call(duel.advancePhaseFn, { roomId: ko }, tok.bo);
+    check(stateKo()?.out.length === 1, "knockout: the drop is written once a round");
+
+    // Round 2: Cy watches. Their answer is refused; the room waits only for Ali and Bo.
+    q(`UPDATE public.duels SET current_round = 2, phase = 'puzzle', phase_started_at = now(), round_started_at = now() WHERE id = '${ko}'`);
+    const watch = await call(duel.submitAnswerFn, { duelId: ko, roomId: ko, roundNumber: 2, answer: "", msRemaining: 0 }, tok.cy);
+    check(watch.ok === false && /knockout/.test(watch.message ?? ""), `knockout: a knocked-out player's answer is refused (${JSON.stringify(watch)})`);
+    result(ALI, 2, 100, 20_000);
+    q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct, ms_remaining) VALUES ('${ko}', ${slot(BO)}, 2, 0, false, 0)`);
+    await call(duel.advancePhaseFn, { roomId: ko }, tok.ali);
+    check(phaseOf(ko) === "in_progress:2:reveal", `knockout: everyone still in answered closes the round (${phaseOf(ko)})`);
+
+    // The last round: Bo out, Ali the last one standing; the winner reveal follows.
+    toResult(2);
+    await call(duel.advancePhaseFn, { roomId: ko }, tok.ali);
+    check(JSON.stringify(stateKo()?.out.map((o) => [o.round])) === JSON.stringify([[1], [2]]) && stateKo()?.out[1]?.slot === slot(BO), "knockout: the last round leaves one player");
+    check(phaseOf(ko) === "in_progress:2:winner_reveal", `knockout: then the winner reveal (${phaseOf(ko)})`);
+
+    // Final places come from the shared ranking with the round out first: Bo (out in round 2) above Cy (round 1),
+    // though both total 80 and Cy used less time, which would put Cy above Bo in a classic room.
+    const room = JSON.parse(q(`SELECT row_to_json(d)::text FROM public.duels d WHERE id = '${ko}'`));
+    const players = JSON.parse(q(`SELECT json_agg(p)::text FROM public.duel_players p WHERE duel_id = '${ko}'`));
+    const rows = JSON.parse(q(`SELECT json_agg(r)::text FROM public.round_results r WHERE duel_id = '${ko}'`));
+    const table = standings(players, rows, 2, undefined, undefined, "total", roomKnockout(room));
+    const place = (user: string) => table.find((t) => t.slot === slot(user))?.position;
+    check(place(ALI) === 1 && place(BO) === 2 && place(CY) === 3, `knockout: final places by the round out (${table.map((t) => `${t.slot}:${t.position}`)})`);
+    const classic = standings(players, rows, 2, undefined, undefined, "total");
+    check((classic.find((t) => t.slot === slot(CY))?.position ?? 0) < (classic.find((t) => t.slot === slot(BO))?.position ?? 0), "knockout: (a classic room would rank Cy above Bo on time)");
+    check(table.find((t) => t.slot === slot(CY))?.outRound === 1 && table.find((t) => t.slot === slot(ALI))?.outRound === undefined, "knockout: each row carries the round out");
   }
 
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);

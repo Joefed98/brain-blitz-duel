@@ -1,5 +1,5 @@
 /**
- * The formats' server half (stage 9 PRs 2–3): what a format room deals at its start, and the veto's close. Called from startRoomFn
+ * The formats' server half (stage 9 PRs 2–4): what a format room deals at its start, and the veto's close. Called from startRoomFn
  * and advancePhaseFn (duel.functions.ts); every write goes through the data layer (src/lib/data/roomChoices.server.ts).
  * Room formats are switched off (ROOM_FORMATS_ON), so `formatStartFor` answers null for every live room, which then
  * starts exactly as before.
@@ -13,6 +13,7 @@ import type { PuzzleType } from "../types";
 import { dealFormat } from "./deal";
 import { UNDERDOG_OPTIONS, formatAtStart, roomFormatsOn } from "./format";
 import { familyOf, type MysteryState, type UnderdogState } from "./extras";
+import type { KnockoutState } from "./knockout";
 import { vetoOutcome } from "./rules";
 import type { FormatState, VetoState } from "./veto";
 
@@ -32,8 +33,8 @@ export interface FormatStart {
 }
 
 /**
- * A format room's start: null for any other room (no format, formats off, or nothing of PRs 2–3's to play), which then
- * starts exactly as before. Until PRs 4 and 5 land, knockout and the draft are left out of the deal.
+ * A format room's start: null for any other room (no format, formats off, or nothing of PRs 2–4's to play), which then
+ * starts exactly as before. Until PR 5 lands, the draft is left out of the deal.
  */
 export function formatStartFor(
   settings: RoomSettings,
@@ -42,8 +43,9 @@ export function formatStartFor(
   if (!roomFormatsOn()) return null;
   const atStart = formatAtStart(roomFormatOf(settings), options.players);
   const extras = atStart.extras.filter((e) => e === "veto" || e === "underdog" || e === "mystery");
-  if (!extras.length) return null;
-  const deal = dealFormat(settings, { mode: "classic", extras }, options);
+  const knockout = atStart.mode === "knockout";
+  if (!extras.length && !knockout) return null;
+  const deal = dealFormat(settings, { mode: atStart.mode, extras }, options);
   const finals = deal.finalOptions && deal.finalOptions.length === UNDERDOG_OPTIONS ? deal.finalOptions : null;
   const before = finals ? deal.rounds - 1 : deal.rounds;
   const shown = deal.vetoShown;
@@ -54,6 +56,7 @@ export function formatStartFor(
     ...(veto ? { veto } : {}),
     ...(finals ? { underdog: { backs: finals.map(familyOf) } satisfies UnderdogState } : {}),
     ...(deal.mystery ? { mystery: { round: deal.mystery } satisfies MysteryState } : {}),
+    ...(knockout ? { knockout: { out: [] } satisfies KnockoutState } : {}),
   };
   if (!Object.keys(formatState).length) return null;
   return {

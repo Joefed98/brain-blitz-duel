@@ -11,6 +11,7 @@
  * scores are never changed. A forfeited game is recorded by
  * recordForfeitInHistory (roomPhase.server.ts) instead.
  */
+import { roomKnockout } from "./roomFormats/knockout";
 import type { Db } from "@/lib/data/db.server";
 import { readRoomHistory, writeRoomHistory } from "@/lib/data/rooms.server";
 
@@ -39,7 +40,7 @@ export interface TieWinnerRecord {
  * Null for rooms played before the tie-break stamp, or with no one left in it.
  */
 export function tieWinnerRecord(
-  room: Pick<DuelRow, "puzzles_public" | "round_count" | "tournament_history" | "scoring_mode">,
+  room: Pick<DuelRow, "puzzles_public" | "round_count" | "tournament_history" | "scoring_mode"> & { format_state?: unknown },
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
 ): TieWinnerRecord | null {
@@ -53,6 +54,8 @@ export function tieWinnerRecord(
     tie,
     // A Placings room's winner is the most placing points (scoringMode.ts), as its podium shows.
     roomScoringMode(room),
+    // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
+    roomKnockout(room),
   );
   const top = table[0];
   if (!top) return null;
