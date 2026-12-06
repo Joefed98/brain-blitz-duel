@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 919 | 962 |
+| game event | 43 | 0 | 916 | 959 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
 | UI tap | 3 | 0 | 60 | 63 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 53 | 53 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 215 | 1 | 1520 | 1736 |
+| **all** | 215 | 1 | 1517 | 1733 |
 
 ## Silent and placeholder cues
 
@@ -2974,14 +2974,6 @@ Grouped by game or screen.
 | `cards.hintIdle` |  [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `cards.hintIdle` | 200 | game event | `cards.hintIdle` |
 | `cards.deadEnd` |  [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `cards.deadEnd` | 300 | fail sting | `cards.deadEnd` |
 
-### crowd
-
-| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
-|---|---|---|---|---|---|---|---|---|
-| `crowd.murmur` | The room is under way (started or finished): a loop under every screen of it, from Prepare to Duel to the podium; half level during a live puzzle phase. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.murmur` | 6000 | game event | `crowd.murmur` |
-| `crowd.big` | Layered over the murmur in a rated match, in the final round and once the room has finished. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.big` | 6000 | game event | `crowd.big` |
-| `crowd.swell` | The final round is announced (room.finalRound) and the podium's fanfare lands (podium_fanfare); at most once in 4 s, only while the bed is on and audible. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.swell` | 2200 | game event | `crowd.swell` |
-
 ### show
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3185,9 +3177,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.ui.error` | effects | `shared.ui.error` | 480 |
 | `brand.logo` | effects | `brand.logo` | 1480 |
 | `brand.chime` | effects | `brand.chime` | 795 |
-| `crowd.murmur` | effects | `crowd.murmur` | 8000 |
-| `crowd.big` | effects | `crowd.big` | 8000 |
-| `crowd.swell` | effects | `crowd.swell` | 2200 |
 | `music_final_round` | music | `music.finalRound` | loop |
 | `shared.help.open` | effects | `shared.help.open` | 542 |
 | `shared.help.close` | effects | `shared.help.close` | 599 |

@@ -230,10 +230,6 @@ const ENTRIES = {
   "brand.chime": { channel: "effects", frequency: 0, ms: 795, url: "/sounds/brand.chime.mp3", volume: 0.8, gapMs: 1000 },
   // The commentator's lines (Lane D, 29 Nov 2026; docs/sound-cues/commentary.md): voice slots with no file yet, silent until Joe's recordings.
   ...COMMENTARY_SLOTS,
-  // The crowd beds (Lane D, 29 Nov 2026; docs/sound-cues/crowd.md): placeholders Joe replaces (docs/sound-cues/joe-sound-list.md).
-  "crowd.murmur": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.murmur.mp3", loop: true },
-  "crowd.big": { channel: "effects", frequency: 0, ms: 8000, url: "/sounds/crowd.big.mp3", loop: true },
-  "crowd.swell": { channel: "effects", frequency: 0, ms: 2200, url: "/sounds/crowd.swell.mp3", volume: 0.6, gapMs: 4000 },
   // The final round's bed (Lane D, 30 Nov 2026; docs/sound-cues/final-round.md): a faster, busier loop that plays in place of the game's own round bed. A placeholder Joe replaces.
   music_final_round: { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_final_round.mp3" },
   "shared.help.open": { channel: "effects", frequency: 0, ms: 542, url: "/sounds/shared.help.open.mp3", volume: 0.52 },
