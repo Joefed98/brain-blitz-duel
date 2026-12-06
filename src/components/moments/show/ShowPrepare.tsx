@@ -53,6 +53,27 @@ export interface ShowPrepareProps {
   ratedMatchId?: string | null;
   /** A friendly best of 3's game ("Game 2 of 3", stage 8 PR 10): the versus screen's head line names it. */
   seriesLine?: string | null;
+  /**
+   * The room TV (5 Dec 2026): the screen is read from across a room, so the cards are sized to fill it (tvVersusCardH,
+   * tvLineupLayout) and its lines are drawn at a TV's size (tv.css, `data-tv`). Phones and computers never pass it.
+   */
+  tv?: boolean;
+}
+
+/** The room TV's versus cards: as tall as the screen allows with VS between them (at most 42 % of its height). */
+export function tvVersusCardH(w: number, h: number): number {
+  const byWidth = Math.floor(((w * 0.9 - 260) / 2) * (150 / miniWidthFor(150)));
+  return Math.max(150, Math.min(Math.round(h * 0.42), byWidth));
+}
+
+/** The room TV's lineup: columns for the room's size and cards as large as fit the screen with its lines above and below. */
+export function tvLineupLayout(players: number, w: number, h: number): { cols: number; cardH: number } {
+  const cols = players <= 4 ? 2 : players <= 9 ? 3 : 4;
+  const rows = Math.ceil(players / cols);
+  const gap = 16;
+  const byH = Math.floor((h * 0.6 - (rows - 1) * gap) / rows);
+  const byW = Math.floor(((w * 0.88 - (cols - 1) * gap) / cols) * (150 / miniWidthFor(150)));
+  return { cols, cardH: Math.max(72, Math.min(byH, byW)) };
 }
 
 /** The screen's box in CSS pixels (inside the safe area), measured before paint and on resize. */
@@ -98,7 +119,7 @@ export function ShowPrepare(props: ShowPrepareProps) {
 
 /* ------------------------------------------------------------------ versus (rooms of two, rated duels) */
 
-function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, ratedMatchId, seriesLine }: ShowPrepareProps) {
+function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, ratedMatchId, seriesLine, tv = false }: ShowPrepareProps) {
   const elapsed = useMomentElapsed(startedAt);
   const now = useTicking(startedAt);
   useRoomMomentCues(SHOW_VERSUS_SPEC, startedAt);
@@ -131,9 +152,9 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   const stakes = match?.stakes ?? null;
   const bottom = rated ? `Game 1 starts in ${gameStartsInSeconds(now)} s` : `Round 1 of ${rounds} next`;
 
-  const view = box ? versusLayout(box.w, box.h, rated, desktop) : null;
+  const view = box ? versusLayout(box.w, box.h, rated, desktop, tv) : null;
   return (
-    <div className="jz-show-screen" data-show="versus" data-rated={rated ? "" : undefined} aria-label="Duel starting">
+    <div className="jz-show-screen" data-show="versus" data-rated={rated ? "" : undefined} data-tv={tv ? "" : undefined} aria-label="Duel starting">
       <div className="jz-show-stage">
         <StageBackdrop mode="versus" a={me.colour} b={them.colour} {...(category ? { category } : {})} wide={desktop} rated={rated} />
       </div>
@@ -183,22 +204,24 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
  * screen, the rule and VS between them; on a computer the two face each other across the middle at the card's full
  * 150 px height.
  */
-export function versusLayout(w: number, h: number, rated: boolean, desktop: boolean) {
-  if (desktop && w > 700) {
-    const cardH = 150;
+export function versusLayout(w: number, h: number, rated: boolean, desktop: boolean, tv = false) {
+  if ((desktop && w > 700) || tv) {
+    // The TV (5 Dec 2026): the same face-to-face layout, its cards sized to the screen and VS's gap with them.
+    const cardH = tv ? tvVersusCardH(w, h) : 150;
     const cw = miniWidthFor(cardH);
+    const half = tv ? Math.round(cardH * 0.45) : 60;
     const y = Math.round((h - cardH) / 2);
-    const ax = Math.round(w / 2 - 60 - cw);
-    const bx = Math.round(w / 2 + 60);
+    const ax = Math.round(w / 2 - half - cw);
+    const bx = Math.round(w / 2 + half);
     return {
-      headY: 40,
+      headY: tv ? Math.round(h * 0.07) : 40,
       cardH,
       a: { x: ax, y },
       b: { x: bx, y },
       under: { a: { x: ax + 16, y: y + cardH + 14 }, b: { left: bx, width: cw - 16, top: y + cardH + 14, textAlign: "right" as const } },
       arc: { from: { x: ax + cw, y: y + cardH / 2 }, to: { x: bx, y: y + cardH / 2 } },
-      rule: { left: ax, width: bx + cw - ax, top: y - 40 },
-      vs: { x: Math.round(w / 2), y: Math.round(y + cardH / 2 - 26) },
+      rule: { left: ax, width: bx + cw - ax, top: y - (tv ? Math.round(cardH * 0.18) : 40) },
+      vs: { x: Math.round(w / 2), y: Math.round(y + cardH / 2 - (tv ? 60 : 26)) },
       /* The rule runs above the cards here, clear of VS. */
       ruleGap: false,
     };
@@ -230,17 +253,19 @@ export function versusLayout(w: number, h: number, rated: boolean, desktop: bool
 
 /* ------------------------------------------------------------------ the lineup (three or more) */
 
-function ShowLineup({ startedAt, seats, roomCode, rounds, firstGame }: ShowPrepareProps) {
+function ShowLineup({ startedAt, seats, roomCode, rounds, firstGame, tv = false }: ShowPrepareProps) {
   const elapsed = useMomentElapsed(startedAt);
   const now = useTicking(startedAt);
   useRoomMomentCues(SHOW_LINEUP_SPEC, startedAt);
   const mode = useLayoutMode();
   const wide = mode !== "phone";
-  const h = lineupCardHeight(seats.length, wide);
+  const fit = tv && typeof window !== "undefined" ? tvLineupLayout(seats.length, window.innerWidth, window.innerHeight) : null;
+  const h = fit?.cardH ?? lineupCardHeight(seats.length, wide);
+  const cols = fit?.cols ?? (wide ? 3 : 2);
   const at = (ms: number) => ms - elapsed;
   const line = (ms: number) => ({ "--show-delay": `${at(ms)}ms` }) as CSSProperties;
   return (
-    <div className="jz-show-screen" data-show="lineup" aria-label="Duel starting">
+    <div className="jz-show-screen" data-show="lineup" data-tv={tv ? "" : undefined} aria-label="Duel starting">
       <div className="jz-show-stage">
         <StageBackdrop
           mode="versus"
@@ -249,7 +274,7 @@ function ShowLineup({ startedAt, seats, roomCode, rounds, firstGame }: ShowPrepa
           wide={wide}
         />
       </div>
-      <div className="jz-show-safe jz-show-lineup" style={{ "--lineup-cols": wide ? 3 : 2, "--lineup-card-w": `${miniWidthFor(h)}px` } as CSSProperties}>
+      <div className="jz-show-safe jz-show-lineup" style={{ "--lineup-cols": cols, "--lineup-card-w": `${miniWidthFor(h)}px` } as CSSProperties}>
         <div className="jz-show-line jz-show-lineup-head" style={line(LINEUP.headAt)}>
           <p className="jz-show-head1" data-one-line>Room {roomCode}</p>
           <p className="jz-show-title" data-one-line>

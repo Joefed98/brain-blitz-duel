@@ -1,16 +1,17 @@
 /**
  * The room TV's server functions (stage 3, 4 Dec 2026; tv.ts, tv.server.ts):
  *  - tvCodeFn({ roomId }): a seated player's TV code for their room (made once, the same code after);
- *  - tvViewFn({ code }): the TV's read-only view of the room, polled every TV_POLL_MS; rate limited per device and per
- *    network, so codes can't be guessed;
- *  - tvCardsFn({ code }): the players' cards (the look pass, 5 Dec 2026), asked for when the seats change.
+ *  - tvViewFn({ code, sound }): the TV's read-only view of the room, polled every TV_POLL_MS; rate limited per device and
+ *    per network, so codes can't be guessed; `sound` (the TV's Sound on) is noted, so the room's phones know (tvShow.ts);
+ *  - tvCardsFn({ code }): the players' cards (the look pass, 5 Dec 2026), asked for when the seats change;
+ *  - tvReplayFn({ code, round }): the round winner's replay for the results moment, under the results screen's rule.
  */
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isUuid } from "@/lib/duel/dbError";
 import { ID_MAX } from "@/lib/duel/inputLimits";
-import { record, text } from "@/lib/validate";
+import { bool, optional, record, text, whole } from "@/lib/validate";
 import { normaliseTvCode, TV_NO_CODE, type TvAnswer, type TvCards } from "./tv";
 
 export const tvCodeFn = createServerFn({ method: "POST" })
@@ -32,7 +33,10 @@ export const tvCodeFn = createServerFn({ method: "POST" })
 
 export const tvViewFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { code: string }) => ({ code: text(record(input)["code"], 16, "code") }))
+  .inputValidator((input: { code: string; sound?: boolean }) => {
+    const b = record(input);
+    return { code: text(b["code"], 16, "code"), sound: optional(b["sound"], (v) => bool(v, "sound")) ?? false };
+  })
   .handler(async ({ data, context }): Promise<TvAnswer> => {
     const code = normaliseTvCode(data.code);
     if (!code) return TV_NO_CODE;
@@ -43,7 +47,7 @@ export const tvViewFn = createServerFn({ method: "POST" })
       return { ok: false, reason: "busy" };
     const { tvViewFor } = await import("./tv.server");
     try {
-      return await tvViewFor(client, code, Date.now());
+      return await tvViewFor(client, code, Date.now(), data.sound, context.userId);
     } catch {
       return TV_NO_CODE;
     }
@@ -64,5 +68,26 @@ export const tvCardsFn = createServerFn({ method: "POST" })
       return await tvCardsFor(client, code, Date.now());
     } catch {
       return {};
+    }
+  });
+
+export const tvReplayFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { code: string; round: number }) => {
+    const b = record(input);
+    return { code: text(b["code"], 16, "code"), round: whole(b["round"], 1, 99, "round") };
+  })
+  .handler(async ({ data, context }) => {
+    const code = normaliseTvCode(data.code);
+    if (!code) return null;
+    const { adminDb } = await import("@/lib/data/db.server");
+    const client = await adminDb();
+    const { IP_TV_VIEW_LIMIT, PUBLIC_CARD_LIMIT, withinIpRateLimit, withinRateLimit } = await import("@/lib/duel/rateLimit.server");
+    if (!(await withinRateLimit(client, context.userId, PUBLIC_CARD_LIMIT)) || !(await withinIpRateLimit(IP_TV_VIEW_LIMIT, client))) return null;
+    const { tvReplayFor } = await import("./tv.server");
+    try {
+      return await tvReplayFor(client, code, data.round, Date.now());
+    } catch {
+      return null;
     }
   });

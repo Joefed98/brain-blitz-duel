@@ -1256,7 +1256,10 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!seen) return { ok: true as const };
     // Keyed by each player's public id for the phone (Security C1b): never an account id.
     const { seenForPhone } = await import("./presence.server");
-    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen) };
+    // The TV as the show (5 Dec 2026): a TV attached with its sound on takes the room's own sounds (tvShow.ts).
+    const { tvAttachedFor } = await import("@/lib/tv/tv.server");
+    const tv = await tvAttachedFor(client, data.roomId, Date.now()).catch(() => false);
+    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv };
   });
 
 /**

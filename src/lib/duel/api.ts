@@ -3,6 +3,7 @@ import { inputTypeField } from "@/lib/inputType";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
+import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
   readOwnAnswers,
   readRoomById,
@@ -232,7 +233,9 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
  * or none for a device that isn't one of the room's players.
  */
 export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
-  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string> };
+  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean };
+  // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
+  setRoomSoundsOnTv(reply?.tv === true);
   return reply?.seen ?? null;
 }
 

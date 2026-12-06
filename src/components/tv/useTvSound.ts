@@ -1,0 +1,182 @@
+import { useEffect, useRef } from "react";
+
+import { celebrationSound } from "@/lib/fx/celebrations";
+import { roundMusicFor } from "@/lib/fx/theme";
+import { puzzleInfo } from "@/lib/duel/catalogue";
+import {
+  DUEL_START_MS,
+  DUEL_START_VOICE_MS,
+  ROUND_TITLE_VOICE_CUTOFF_MS,
+  ROUND_TITLE_VOICE_MS,
+  WINNER_ROLL_END_MS,
+  WINNER_ROLL_MS,
+  WINNER_VOICE_MS,
+} from "@/lib/duel/startPresentation";
+import type { PuzzleType } from "@/lib/duel/types";
+import { useRoundMusic } from "@/lib/duel/useRoundMusic";
+import { topTier } from "@/lib/results/tiers";
+import {
+  holdMusicBed,
+  playCueSlot,
+  playSound,
+  playVoice,
+  queueVoice,
+  releaseRoomMusic,
+  screenMusic,
+  startMusic,
+  stopMusic,
+  stopSound,
+  type VoiceId,
+} from "@/lib/sound";
+import { crowdSwell } from "@/lib/sound/crowd";
+import { useCrowdBed } from "@/lib/sound/useCrowdBed";
+import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
+import type { TvView } from "@/lib/tv/tv";
+import { TV_BEDS, type TvMoment } from "@/lib/tv/tvShow";
+
+/** A moment's sound plays only if the TV is there for it (a TV opened late, or reloaded, never replays one). */
+const LATE_MS = 1_000;
+
+/** When the TV's podium names land, and the winner's crash with them (tvLayout's scene, stage 8's timings). */
+export interface TvWinnerBeats {
+  winnerName: number;
+}
+
+/**
+ * Every room sound, played from the TV (the TV as the show, 5 Dec 2026; tvShow.ts): the screen beds, the round's music
+ * on the room's own clock, the crowd bed, the voice lines on each moment's own timings (the same constants the room's
+ * screens use), the winner reveal's drumroll and crash, the tier sting for the round's top score, and the closing lines.
+ * The room moments' named cues (room.prepare, room.round.N, room.finalRound) are played by the moment components
+ * themselves (ShowPrepare, RoomMomentFx), as on the phones. Nothing plays until the TV's Sound on unlocks audio.
+ */
+export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () => number, winner: TvWinnerBeats): void {
+  const playing = view.status === "in_progress";
+  const final = playing && view.roundCount > 0 && view.round >= view.roundCount;
+  const started = view.phaseStartedAtMs;
+  const left =
+    moment === "live" && view.timeLimitMs !== null && started !== null ? Math.max(0, view.timeLimitMs - (now() - started)) : null;
+
+  // Beds: the room's screen beds, the intro's, and the round's own music while it runs.
+  useEffect(() => {
+    if (!on) return;
+    const bed = TV_BEDS[moment];
+    if (bed === "intro_loop") {
+      holdMusicBed("intro_loop");
+      startMusic("intro_loop");
+      return;
+    }
+    const track = bed?.startsWith("music_") ? screenMusic(bed as never) : (bed as never);
+    if (track) startMusic(track);
+    else if (moment !== "live") stopMusic(0);
+  }, [on, moment]);
+  useEffect(() => () => releaseRoomMusic(), []);
+  const type = view.game?.type as PuzzleType | undefined;
+  useRoundMusic(
+    {
+      key: on && playing ? `${view.roomCode}:${view.round}` : "",
+      track: type ? roundMusicFor(type, puzzleInfo(type).category) : null,
+      on: on && moment === "live" && (left ?? 0) > 0,
+      remainingMs: left,
+      reason: moment === "live" ? "timer" : "reveal",
+    },
+    "left-tv",
+  );
+  useFinalRoundSound(on && final);
+  useCrowdBed({ on: on && (playing || view.status === "finished"), big: final || view.status === "finished", live: moment === "live" });
+
+  // The moments' voice lines and stings, each once per showing, on the phase's own clock.
+  const sawWinner = useRef(false);
+  const leader = useRef<number | null>(null);
+  useEffect(() => {
+    if (!on || started === null) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const at = (ms: number, fn: () => void, lateMs = LATE_MS) => {
+      const due = started + ms - now();
+      if (due < -lateMs) return;
+      timers.push(setTimeout(fn, Math.max(0, due)));
+    };
+    if (moment === "prepare") at(DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"));
+    if (moment === "title") {
+      const voice: VoiceId | null = final ? "finalRound" : view.round >= 1 && view.round <= 11 ? (`round${view.round}` as VoiceId) : null;
+      if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), ROUND_TITLE_VOICE_CUTOFF_MS - ROUND_TITLE_VOICE_MS);
+    }
+    if (moment === "reveal") at(0, () => playVoice("voice.timesUp"));
+    if (moment === "round" && view.roundScores?.length) {
+      at(0, () => playCueSlot("shared.roundResults"));
+      // The round's top score: its tier sting (shared.tier.*) as the scores finish counting up.
+      const tier = topTier(view.roundScores[0]!.score);
+      if (tier) at(1_400, () => playCueSlot(`shared.tier.${tier.word.toLowerCase()}`), 2_000);
+    }
+    if (moment === "standings") {
+      const first = view.standings.find((s) => s.position === 1)?.slot ?? null;
+      const before = view.previousStandings.find((s) => s.position === 1)?.slot ?? null;
+      if (first !== null && before !== null && first !== before && leader.current !== first) at(600, () => queueVoice("voice.newLeader"), 2_000);
+      leader.current = first;
+    }
+    if (moment === "held") at(0, () => crowdSwell());
+    if (moment === "winner") {
+      sawWinner.current = true;
+      at(WINNER_VOICE_MS, () => playVoice("winnerIs"));
+      at(WINNER_ROLL_MS, () => playSound("winner_drumroll"));
+      const cut = Math.min(WINNER_ROLL_END_MS, winner.winnerName);
+      timers.push(setTimeout(() => stopSound("winner_drumroll"), Math.max(0, started + cut - now())));
+      at(winner.winnerName, () => {
+        playSound("winner_crash");
+        celebrationSound("victory");
+      });
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [on, moment, started, view.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The finish: the fanfare and the room's closing line, only for a TV that watched the winner reveal.
+  useEffect(() => {
+    if (!on || moment !== "podium" || !sawWinner.current) return;
+    sawWinner.current = false;
+    playSound("podium_fanfare");
+    const end = view.ending;
+    if (end?.sharedFirst) queueVoice("voice.draw", 400);
+    else if (end?.photoFinish) queueVoice("voice.photoFinish", 400);
+    else if (end?.cleanSweep) queueVoice("voice.cleanSweep", 400);
+    else queueVoice("gg", 400);
+  }, [on, moment]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Every cue the TV plays (the sound session is redoing many of them): for the PR's list and tv-check. */
+export const TV_SOUND_CUES = [
+  "lobby_loop",
+  "music_prepare",
+  "music_round_title",
+  "intro_loop",
+  "music_<category or game> (roundMusicFor)",
+  "music_final_round",
+  "music_reveal",
+  "standings_loop",
+  "music_winner",
+  "podium_loop",
+  "crowd.murmur",
+  "crowd.big",
+  "crowd.swell",
+  "room.prepare",
+  "room.prepare.flash",
+  "room.round.N",
+  "room.finalRound",
+  "prepareToDuel",
+  "round1–round11",
+  "finalRound",
+  "voice.timesUp",
+  "shared.roundResults",
+  "shared.tier.charged",
+  "shared.tier.supercharged",
+  "shared.tier.overload",
+  "shared.tier.lightning",
+  "voice.newLeader",
+  "winnerIs",
+  "winner_drumroll",
+  "winner_crash",
+  "shared.celebrate.victory",
+  "podium_fanfare",
+  "voice.draw",
+  "voice.photoFinish",
+  "voice.cleanSweep",
+  "gg",
+] as const;
