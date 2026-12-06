@@ -174,7 +174,7 @@ export const BT_SETTING_LOOK = [
  * The sky, the far land, the field, the road's lanes and the wall for a setting, over any extent (world units). `laneX`
  * is the road's lanes at the wall (the three-lane road by default; bastionRev 5's four-lane road, paintFourLaneBackdrop).
  */
-function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X): void {
+function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, laneX: readonly number[] = BT2_LANE_X, skyline = false): void {
   // Iron Wall's view (bastionView.ts): the horizon at HY and every depth scale s drawn as btViewS(s).
   const wx = e.x1 - e.x0;
   const look = BT_SETTING_LOOK[setting];
@@ -201,9 +201,12 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
     paintHills(ctx, e, look.ridge, 26, 130, 1.3, "255,140,90");
     paintPeaks(ctx, e, look.ridgeNear, [0, 14, 30, 20, 40, 12, 34, 8, 26, 18, 36, 10], 22, "255,120,70");
   }
-  // Stage 12 N3 (Joe, 5 Dec 2026): distant walls and a ruined fort line on the skyline, every setting (off the road).
-  paintDistantWall(ctx, e, setting);
-  paintFortLine(ctx, e, setting);
+  // Stage 12 N3 (Joe, 5 Dec 2026): distant walls and a ruined fort line on the skyline, every setting (off the road), on
+  // bastionRev 5+ only: older stamps' frames, the scene without a stamp and the tile draw as before (bastion-ladder-check).
+  if (skyline) {
+    paintDistantWall(ctx, e, setting);
+    paintFortLine(ctx, e, setting);
+  }
   // The field: earth, a little darker toward the wall.
   const field = ctx.createLinearGradient(0, HY, 0, BT2_WALL_Y);
   field.addColorStop(0, look.field[0]);
@@ -211,7 +214,7 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
   ctx.fillStyle = field;
   ctx.fillRect(e.x0, HY, wx, BT2_WALL_Y - HY + 1);
   paintFieldGrain(ctx, e, setting);
-  paintDunes(ctx, e, setting);
+  if (skyline) paintDunes(ctx, e, setting);
   // Dark hollows on the ground (fixed places), smaller toward the horizon.
   ctx.fillStyle = "rgba(40,32,24,0.45)";
   for (let i = 0; i < 26; i++) {
@@ -241,14 +244,14 @@ function paintBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSett
  * tyre lane either side of each lane's centre and three dashed dividers between them, through the same perspective and
  * view (bastionView.ts), so every tank still sits on its own lane and is drawn on its rectangles.
  */
-function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0): void {
-  paintBackdrop(ctx, e, setting, bastionLaneXs(4));
+function paintFourLaneBackdrop(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting = 0, skyline = false): void {
+  paintBackdrop(ctx, e, setting, bastionLaneXs(4), skyline);
 }
 
 /** The backdrop a state's road needs: the three-lane road, or bastionRev 5's four lanes (Hard and Expert). */
-function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4): void {
-  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting);
-  else paintBackdrop(ctx, e, setting);
+function paintBackdropFor(ctx: CanvasRenderingContext2D, e: Extent, setting: BtSetting, lanes: 3 | 4, skyline: boolean): void {
+  if (lanes === 4) paintFourLaneBackdrop(ctx, e, setting, skyline);
+  else paintBackdrop(ctx, e, setting, BT2_LANE_X, skyline);
 }
 
 /** Each setting's far masonry (walls and forts on the skyline) and the light catching its tops. */
@@ -2257,8 +2260,11 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
   // bastionRev 5's Hard and Expert: the four-lane road (its own layers; the three-lane road's keys are unchanged).
   const lanes = bastionLanesOf(state);
   const road = lanes === 4 ? ":4" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}`, (c) => paintBackdropFor(c, world, set.from, lanes));
-  deviceLayer(ctx, `bastion-set:${set.to}${road}`, (c) => paintBackdropFor(c, world, set.to, lanes), set.mix);
+  // Stage 12 N3's skyline (forts, walls, dunes) on bastionRev 5+ only; older stamps keep their layers' keys and pixels.
+  const sky = state.rev >= BASTION_REV_LADDER;
+  const skyKey = sky ? ":sky" : "";
+  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky));
+  deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky), set.mix);
   tankFog = BT_SETTING_LOOK[set.mix < 0.5 ? set.from : set.to].fog;
   const plan = bastionPlanOf(state);
   const weakPct = bastionWeakPctOf(state);
@@ -2719,8 +2725,11 @@ export function bastionScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
   // The road under the world as the world draws it (bastionRev 5's four lanes on Hard and Expert).
   const lanes = state?.rev !== undefined ? bastionLanesOf(state as Pick<BastionTankState, "rev" | "lvl">) : 3;
   const road = lanes === 4 ? ":4" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}`, (c) => paintBackdropFor(c, e, set.from, lanes));
-  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}`, (c) => paintBackdropFor(c, e, set.to, lanes), set.mix);
+  // The skyline as the world draws it (bastionRev 5+); a scene with no stamp draws without it.
+  const sky = (state?.rev ?? 0) >= BASTION_REV_LADDER;
+  const skyKey = sky ? ":sky" : "";
+  if (set.mix < 1) deviceLayer(ctx, `bastion-scene:${set.from}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.from, lanes, sky));
+  deviceLayer(ctx, `bastion-scene:${set.to}:${ext}${road}${skyKey}`, (c) => paintBackdropFor(c, e, set.to, lanes, sky), set.mix);
   if (view.bottom > H) {
     const g = ctx.createLinearGradient(0, H, 0, view.bottom);
     g.addColorStop(0, "rgba(8,6,10,0)");
