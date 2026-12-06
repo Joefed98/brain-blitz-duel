@@ -77,6 +77,26 @@ export function miniLayers(heightPx: number, frame = "frame.plain", nameLines: 1
 
 export const miniWidthFor = (heightPx: number): number => Math.round((heightPx * MINI_W) / MINI_H);
 
+/** Which card a box holds (stage 6 PR 9, stage 8's hand-off), and its size in px. */
+export type CardFit = { size: "full" | "mini"; width: number; height: number } | { size: "none"; width: 0; height: 0 };
+
+/**
+ * The card a box holds: of the full card (portrait, at least FULL_MIN_PX wide, up to FULL_MAX_PX) and the mini card
+ * (landscape, 40 px tall at the least, up to MINI_MAX_PX), the one that fits and covers more of the box; none where
+ * neither fits (a box under 40 px tall or 107 px wide: a chip or disc belongs there). `unbounded` lifts the screens'
+ * upper limits (a share canvas may hold a larger card; paintCard lays it out at the largest screen size, then scales it).
+ * `size` asks for one card; it is still refused where that card can't fit.
+ */
+export function cardForBox(width: number, height: number, opts: { unbounded?: boolean; size?: "full" | "mini" | undefined } = {}): CardFit {
+  // Half a pixel of slack: a card drawn at a rounded size (miniWidthFor) still fits the box it was measured for.
+  const fullW = Math.floor(Math.min(width, ((height + 0.5) * FULL_W) / FULL_H, opts.unbounded ? Infinity : FULL_MAX_PX));
+  const full: CardFit | null = opts.size !== "mini" && fullW >= FULL_MIN_PX ? { size: "full", width: fullW, height: Math.min(Math.floor(height), Math.round((fullW * FULL_H) / FULL_W)) } : null;
+  const miniH = Math.floor(Math.min(height, ((width + 0.5) * MINI_H) / MINI_W, opts.unbounded ? Infinity : MINI_MAX_PX));
+  const mini: CardFit | null = opts.size !== "full" && miniH >= MINI_MIN_PX ? { size: "mini", width: Math.min(Math.floor(width), Math.round((miniH * MINI_W) / MINI_H)), height: miniH } : null;
+  if (full && mini) return full.width * full.height >= mini.width * mini.height ? full : mini;
+  return full ?? mini ?? { size: "none", width: 0, height: 0 };
+}
+
 /** The tier pill's label while the tier names are under review (Joe, 30 Nov 2026): "Tier 1" … "Tier 7". */
 export const TIER_ORDER = ["spark", "charge", "volt", "surge", "storm", "lightning", "top500"] as const;
 export function tierLabel(tier: string): string | null {

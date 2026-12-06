@@ -7,5 +7,10 @@ export type CardSpec =
   | { kind: "chip"; player: CardPlayer; width: number; signature?: boolean }
   | { kind: "disc"; player: CardPlayer; size: number }
   | { kind: "band"; player: CardPlayer; width: number; height?: number }
+  // Stage 6 PR 9 (stage 8's hand-off): a card fitted to a box, and the same card painted on a canvas (paintCard). The
+  // canvas is the box plus `margin` px each side, so a check can see anything painted outside it; `scale` is its pixels
+  // per CSS px (the share canvas paints at 1080 wide).
+  | { kind: "box"; player: CardPlayer; width: number; height: number; size?: "full" | "mini"; blank?: boolean; id?: string }
+  | { kind: "paint"; player: CardPlayer; width: number; height: number; size?: "full" | "mini"; blank?: boolean; scale?: number; margin?: number; id?: string }
   | { kind: "html"; html: string; className?: string }
   | { kind: "group"; className: string; items: CardSpec[] };

@@ -99,10 +99,10 @@
 .jzcard-blank-socket { display: block; flex: none; width: calc(64 * var(--jzcard-u)); height: calc(64 * var(--jzcard-u)); border-radius: 50%; background: var(--jz-card-base); box-shadow: inset 0 0 0 1px var(--jz-card-pill-edge); }
 .jzcard-blank-bar { display: block; width: 70%; height: calc(9 * var(--jzcard-u)); margin: calc(3 * var(--jzcard-u)) 0; border-radius: 999px; background: var(--jz-card-socket); }
 .jzcard-blank-bar[data-short] { width: 42%; opacity: 0.7; }
-/* The full-size blank (the room TV's winner reveal, 5 Dec 2026): the socket and bars centred down the card. */
-.jzcard-full-blank { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(14 * var(--jzcard-u)); }
-.jzcard-full-blank .jzcard-blank-socket { width: calc(118 * var(--jzcard-u)); height: calc(118 * var(--jzcard-u)); }
-.jzcard-full-blank .jzcard-blank-bar { width: 62%; height: calc(14 * var(--jzcard-u)); }
+/* The full card's blank (stage 6 PR 9): the socket where the avatar lands, two bars where the name and title land. */
+.jzcard-full-socket { width: calc(112 * var(--jzcard-u)); height: calc(112 * var(--jzcard-u)); }
+.jzcard-full-blank { top: calc(264 * var(--jzcard-u)); flex-direction: column; }
+.jzcard-full-blank .jzcard-blank-bar { margin: calc(5 * var(--jzcard-u)) auto; }
 .jzcard-landing .jzcard-land-art { animation: jzcard-fade-in 420ms var(--jz-ease) both; }
 .jzcard-landing .jzcard-land-av { animation: jzcard-drop 380ms var(--jz-ease) both; }
 .jzcard-landing .jzcard-land-name { animation: jzcard-name 340ms var(--jz-ease) 140ms both; }
@@ -161,3 +161,6 @@
 .jzcard-band-you { position: absolute; top: 5px; right: 7px; flex: none; padding: 0 8px; border: 1px solid var(--jzcard-acc); border-radius: 999px; background: color-mix(in srgb, var(--jz-card-scrim) 92%, transparent); color: var(--jz-card-ink); font-size: 12px; font-weight: 800; line-height: 18px; white-space: nowrap; }
 .jzcard-band .jzcard-emblem { position: relative; width: 22px; height: 28px; }
 .jzcard-band-edge { position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--jzcard-acc), inset 0 0 0 3px var(--jzcard-acc-soft); }
+
+/* CardInBox (stage 6 PR 9): a card fitted to a box, centred in it. */
+.jzcard-box { display: flex; align-items: center; justify-content: center; min-width: 0; }

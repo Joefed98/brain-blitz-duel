@@ -5,10 +5,31 @@
  * two frames are done.
  */
 import { createRoot } from "react-dom/client";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
-import { FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc } from "../src/design/identity/card";
+import { CardInBox, FullCard, MiniPlayerCard, paintCard, PlayerBand, PlayerChip, PlayerDisc } from "../src/design/identity/card";
 import type { CardSpec } from "./player-card-spec";
+
+/** Every canvas's paint, so the page is ready only once each has finished (stage 6 PR 9). */
+const PAINTS: Promise<unknown>[] = [];
+
+function Painted({ spec }: { spec: Extract<CardSpec, { kind: "paint" }> }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const scale = spec.scale ?? 1;
+  const margin = spec.margin ?? 0;
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d")!;
+    const done = paintCard(ctx, spec.player, { x: margin * scale, y: margin * scale, w: spec.width * scale, h: spec.height * scale }, { blank: spec.blank, size: spec.size }).then((painted) => {
+      canvas.setAttribute("data-painted", JSON.stringify(painted));
+    });
+    PAINTS.push(done);
+  }, [spec, scale, margin]);
+  const w = spec.width + 2 * margin;
+  const h = spec.height + 2 * margin;
+  return <canvas ref={ref} width={Math.round(w * scale)} height={Math.round(h * scale)} style={{ width: w, height: h, display: "block" }} data-paint={spec.id ?? ""} />;
+}
 
 function draw(spec: CardSpec, key: number): ReactNode {
   switch (spec.kind) {
@@ -30,6 +51,14 @@ function draw(spec: CardSpec, key: number): ReactNode {
           <PlayerBand player={spec.player} {...(spec.height ? { height: spec.height } : {})} />
         </span>
       );
+    case "box":
+      return (
+        <span key={key} data-box-id={spec.id ?? ""} style={{ display: "inline-flex" }}>
+          <CardInBox player={spec.player} width={spec.width} height={spec.height} size={spec.size} blank={spec.blank} />
+        </span>
+      );
+    case "paint":
+      return <Painted key={key} spec={spec} />;
     case "html":
       return <div key={key} className={spec.className} dangerouslySetInnerHTML={{ __html: spec.html }} />;
     case "group":
@@ -44,5 +73,5 @@ function draw(spec: CardSpec, key: number): ReactNode {
 const specs = (window as unknown as { __SPEC: CardSpec[] }).__SPEC;
 createRoot(document.getElementById("root")!).render(<>{specs.map(draw)}</>);
 void document.fonts.ready.then(() =>
-  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.setAttribute("data-ready", "")))),
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => void Promise.all(PAINTS).then(() => document.documentElement.setAttribute("data-ready", ""))))),
 );

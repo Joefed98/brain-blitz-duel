@@ -207,21 +207,24 @@ function accessibleName(player: CardPlayer): string {
 
 /* ---------------------------------------------------------------- the full card */
 
-export function FullCard({ player, width = 300, blank = false, className }: { player: CardPlayer; width?: number; /** Stage 8's blank card at the full size (the room TV's winner reveal, 5 Dec 2026): the plain outline, an empty socket and two quiet bars. */ blank?: boolean; className?: string }) {
+export function FullCard({ player, width = 300, blank = false, className }: { player: CardPlayer; width?: number; /** Stage 8's blank card, full size (stage 6 PR 9): no name, avatar or player colour. */ blank?: boolean; className?: string }) {
   const { prefix, known, avatarHtml, tone } = useCardBits(player, "pf");
   const u = width / FULL_W;
   const style = useMemo(() => ({ ["--jzcard-u" as string]: `${u}px`, ["--pc-u" as string]: `${u}px`, width: `${width}px`, height: `${(FULL_H * u).toFixed(2)}px` }), [u, width]);
-  if (blank)
+  if (blank) {
     return (
       <div className={`jzcard jzcard-full${className ? ` ${className}` : ""}`} style={style} data-tone="neutral" data-card-size="full" data-card-blank="" role="img" aria-label="Player card, not yet revealed" data-skin-off="">
         <span className="jzcard-base jzcard-plain-edge" />
-        <span className="jzcard-full-blank">
-          <span className="jzcard-blank-socket" />
+        <span className="jzcard-full-avatar">
+          <span className="jzcard-blank-socket jzcard-full-socket" />
+        </span>
+        <span className="jzcard-line jzcard-full-blank">
           <span className="jzcard-blank-bar" />
           <span className="jzcard-blank-bar" data-short="" />
         </span>
       </div>
     );
+  }
   const founder = playerNumberLabel(player.playerNumber ?? 0);
   const plain = player.kind !== "card";
   const I = FULL_WINDOW_INSET;
