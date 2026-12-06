@@ -1,5 +1,24 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
+## bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`bastionRev 6`** (`BASTION_REV_OC`), Joe's rule for Overcharge (a new stamp
+per game, older rounds replay exactly, no score-band tuning). It is bastionRev 5's game exactly at every level (the same plans, waves, lanes, drones and reload rules), on exactly the proved seed bastionRev 5 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every hit point of armour destroyed inside the window counts twice towards Armour (`ocExtra`; the core's straight line takes the hit points + those, still full at each level's `hpFull` and capped at 110, and the total at 200). Weak spots, fast reloads, drones and Base intact are as before. The state's own `rev` stays 5. The reveal's line reads "52 of 57 hit points · 27 of 30 tanks (8 more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (`src/lib/arcade/overcharge.ts`, O1's): bastionRev 5's game at the level, plus the window on the state and the hit points destroyed inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `bastionPreOvercharge` deals bastionRev 5 (at every level) as before.
+- **Intro demo:** a demo recorded on bastionRev 5 or 6 (Normal; a bastionRev 4 Normal demo still plays) plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o3-check proves it.
+
 ## Levels (D5, 23 Nov 2026): bastionRev 5, the ladder
 
 The polish plan's difficulty session D5 (docs/polish-plan-final/difficulty-spec.md "### Iron Wall"; Joe approved the

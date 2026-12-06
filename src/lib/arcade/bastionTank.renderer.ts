@@ -87,6 +87,8 @@ import {
   bastionLevelGames,
   bastionLevelOf,
   bastionLadderGames,
+  bastionOcGames,
+  BASTION_REV_OC,
   bastionLadderLevelOf,
   bastionLaneXs,
   bastionLanesOf,
@@ -2511,7 +2513,15 @@ const bastionLadderArtGames = {
   expert: { ...bastionLadderGames.expert, draw: drawBastionTankArt },
 };
 /** The art game for a stored stamp (and, on bastionRev 4 and 5, the puzzle's stored level). */
+/** bastionRev 6's games with the art, one a level (Overcharge, stage 12 O3, 4 Dec 2026). */
+const bastionOcArtGames = {
+  easy: { ...bastionOcGames.easy, draw: drawBastionTankArt },
+  normal: { ...bastionOcGames.normal, draw: drawBastionTankArt },
+  hard: { ...bastionOcGames.hard, draw: drawBastionTankArt },
+  expert: { ...bastionOcGames.expert, draw: drawBastionTankArt },
+};
 export function bastionTankArtGameFor(rev?: number | null, level?: unknown) {
+  if ((rev ?? 0) >= BASTION_REV_OC) return bastionOcArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return bastionLadderArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return bastionLevelArtGames[bastionLevelOf(level)];
   return (rev ?? 0) >= BASTION_REV_IRON ? bastionIronArtGame : bastionTankArtGame;

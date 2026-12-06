@@ -57,7 +57,7 @@ import { pearlCutPoints } from "../src/lib/arcade/matchupPearl.renderer";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { tiltLevelGameV13, TILT_LEVELS_V13, TILT_REV_BIG, TILT_REV_THREE, type TiltLevel } from "../src/lib/arcade/tilt";
 import { TILT_DEAL_LEVELS_V13 } from "../src/lib/duel/tiltDealLevelsV13.server";
-import { btTraysAt, makeBallTrackGame, BT_COLOUR_FIVE, BT_D6_LEVELS, BT_D6_NORMAL_FULL, BT_PALETTE, BT_REV_D6, BT_REV_STD, type BtCourse } from "../src/lib/arcade/ballTrack";
+import { btTraysAt, makeBallTrackGame, BT_COLOUR_FIVE, BT_D6_LEVELS, BT_D6_NORMAL_FULL, BT_PALETTE, BT_REV_D6, BT_REV_OC, BT_REV_STD, type BtCourse } from "../src/lib/arcade/ballTrack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): BT_REV_OC
 import { btStarPath } from "../src/lib/arcade/ballTrackColours.renderer";
 import { btD6LevelDeal } from "../src/lib/duel/ballTrackLevelsD6.server";
 import { decodeInputEvents } from "../src/lib/arcade/engine";
@@ -219,14 +219,14 @@ console.log("3. Ball Tracker btRev 9: the marble colours and their cups");
     check(witness.length === lists[l].length && proved === lists[l].length, `balltrack ${l}: every course's witness replays to 200 on btRev 9 (${proved} of ${lists[l].length})`);
     for (let n = 0; n < 4; n++) {
       const p = dealAt("balltrack", l, n);
-      check(p.btRev === BT_REV_D6 && p.level === l && lists[l].some((c) => JSON.stringify(c) === JSON.stringify(p.course)), `balltrack ${l} ${n}: btRev 9, a proved course, level ${l}`);
+      check(p.btRev === BT_REV_OC && p.level === l && lists[l].some((c) => JSON.stringify(c) === JSON.stringify(p.course)), `balltrack ${l} ${n}: btRev 10 (btRev 9's play with Overcharge), a proved course, level ${l}`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     }
     check(puzzleTimeLimitMs(dealAt("balltrack", l, 0)) <= MAX_ROUND_CLOCK_MS + 3000, `balltrack ${l}: the dealt clock is within 120 s`);
   }
   // Normal: btRev 9 on btRev 8's bank courses (4 colours), btRev 8's play exactly, on Normal's own figures.
   for (let n = 0; n < 4; n++) {
     const p = dealAt("balltrack", "normal", n);
-    check(p.btRev === BT_REV_D6 && !("level" in p) && !p.course.full && new Set(p.course.balls).size === 4, `balltrack normal ${n}: btRev 9 on a bank course of 4 colours, no level`);
+    check(p.btRev === BT_REV_OC && !("level" in p) && !p.course.full && new Set(p.course.balls).size === 4, `balltrack normal ${n}: btRev 10 (btRev 9's play with Overcharge) on a bank course of 4 colours, no level`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     const a = makeBallTrackGame(p.course, BT_REV_STD).init(p.seed) as any;
     const b = makeBallTrackGame(p.course, BT_REV_D6).init(p.seed) as any;
     check(JSON.stringify({ ...b, d6: undefined }) === JSON.stringify({ ...a, d6: undefined }) && JSON.stringify(b.d6) === JSON.stringify(BT_D6_NORMAL_FULL), `balltrack normal ${n}: btRev 9 starts as btRev 8 but for Normal's figures`);
@@ -239,7 +239,7 @@ console.log("3. Ball Tracker btRev 9: the marble colours and their cups");
     check(g.score(s) === 200 && g.score({ ...s, home: 27 }) < 200, "balltrack normal: 28 home, 5 gold, 18 combos and 28 boosted score exactly 200, one marble fewer less");
   }
   pinned(pinPreBalltrackD6, () => check(dealAt("balltrack", "normal", 0).btRev === BT_REV_STD && LEVELS.every((l) => dealAt("balltrack", l, 0).btRev === BT_REV_STD), "balltrackPreD6: Ball Tracker deals btRev 8, Normal and the levels before"));
-  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("balltrack", l, 0).btRev === BT_REV_STD) && dealAt("balltrack", "normal", 0).btRev === BT_REV_D6, "d6PreLevels: Ball Tracker's levels deal btRev 8's courses, Normal btRev 9"));
+  pinned(pinPreD6Levels, () => check(LEVELS.every((l) => dealAt("balltrack", l, 0).btRev === BT_REV_STD) && dealAt("balltrack", "normal", 0).btRev === BT_REV_OC, "d6PreLevels: Ball Tracker's levels deal btRev 8's courses, Normal btRev 10")); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The fifth colour: a purple star, its own path (ten points), no other colour's.
   {
     const pts: [string, number, number][] = [];
