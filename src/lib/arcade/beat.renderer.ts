@@ -1,6 +1,8 @@
 import { fxShards, fxSparks, fxStreak, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { beatFxFor } from "./arcadeFxGames.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
@@ -63,7 +65,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BeatState): void {
   const BEAT_WORLD_H = beatWorldH(state);
   const BEAT_HIT_LINE_Y = beatHitLineY(state);
   // beatRev 9: four lanes, then five from its fifth-lane section (the stage switches in the break before it).
-  const LANES = state.exp ? beatLanesAt(state, state.tick + BEAT_V9_BREAK) : BEAT_LANES;
+  const LANES = beatStageLanes(state);
   const laneW = BEAT_WORLD_W / LANES;
   const laneX = (lane: number) => beatLaneXOf(lane, LANES);
   const noteLanes = (tick: number) => (state.exp ? beatLanesAt(state, tick) : BEAT_LANES);
@@ -382,6 +384,20 @@ function paintStage(c: CanvasRenderingContext2D, BEAT_WORLD_H: number, BEAT_LANE
 }
 
 const stages = new WeakMap<CanvasRenderingContext2D, { key: string; layer: ArtCanvas | null }>();
+/** The lanes the stage is drawn with on this tick (the lanes ahead on beatRev 9+, four before). */
+export function beatStageLanes(state: BeatState): number {
+  return state.exp ? beatLanesAt(state, state.tick + BEAT_V9_BREAK) : BEAT_LANES;
+}
+
+/**
+ * The play screen round the stage (stage 12 N1, 5 Dec 2026; display only): Tempo's own stage (its synthwave sky, lanes,
+ * rails, floor grid and glass floor) continued past the board, reflected at its edges so there is no seam, at the lanes
+ * the stage shows (the stage's sceneKey): repainted only when the lane count changes.
+ */
+export function beatScene(H: number, lanes: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  return worldContinuedScene(`beat-stage:${H}:${lanes}`, (c) => paintStage(c, H, lanes));
+}
+
 function drawStage(ctx: CanvasRenderingContext2D, BEAT_WORLD_H: number, lanes = BEAT_LANES): void {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const sx = Math.min(3, Math.max(1, t ? Math.abs(t.a) : 1));

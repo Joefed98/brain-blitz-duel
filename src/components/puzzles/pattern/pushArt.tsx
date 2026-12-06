@@ -249,7 +249,7 @@ export function WarehouseBoard({
           data-gold-home={gold?.crate === index && cell === gold.target ? "" : undefined}
           data-push-missed={missed?.crates.includes(index) ? "" : undefined}
           data-push-stuck={stuck?.includes(index) ? "" : undefined}
-          style={pieceStyle(cell, cols, rows)}
+          style={solveFx ? ({ ...pieceStyle(cell, cols, rows), "--crate": Math.min(index, 6) } as CSSProperties) : pieceStyle(cell, cols, rows)}
         >
           <div ref={(node) => void (crateNodes.current[index] = node)} className="push-piece-inner">
             <CrateArt home={targets.includes(cell)} gold={gold?.crate === index} />

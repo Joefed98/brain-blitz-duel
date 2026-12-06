@@ -10,7 +10,8 @@
  *    lowering the pixel ratio), and puzzle screens' animation frames capped at 30 a second (arcade stays
  *    at 60; Speed puzzles are never capped, since their stimulus timing is what they measure);
  *  - the arena frame gate (`arenaFrame`): an arcade loop's next frame. Once its run is over or its stage
- *    is locked (a room's "Waiting for other players") for PARK_AFTER_MS, the loop draws once a second
+ *    is locked (a room's "Waiting for other players") for PARK_AFTER_MS, the loop draws once a second (every
+ *    parked loop on one shared tick, in one animation frame)
  *    instead of 60 times; while the page is hidden it draws nothing and resumes on return, exactly where
  *    a browser's own requestAnimationFrame would. A loop never steps its sim while over or locked, so
  *    parking changes no tick, input, draft or answer.
@@ -119,7 +120,28 @@ export const PARKED_FRAME_MS = 1000;
 
 let arenaLocked = false;
 /** Each live loop's parking: since when it has been over or locked (-1: playing). */
-const parking = new WeakMap<FrameRequestCallback, { since: number; timer: ReturnType<typeof setTimeout> | null }>();
+const parking = new WeakMap<FrameRequestCallback, { since: number }>();
+/**
+ * Parked loops waiting for the next parked tick. Every parked loop shares one tick, run in one animation frame
+ * (5 Dec 2026, battery-check's parked room: the stage's loop and the final round's embers each parked on their own
+ * timer, two wake-ups a second on a screen meant to draw once a second).
+ */
+const parked = new Set<FrameRequestCallback>();
+let parkedTimer: ReturnType<typeof setTimeout> | null = null;
+
+function parkForTick(loop: FrameRequestCallback): void {
+  parked.add(loop);
+  if (parkedTimer) return;
+  parkedTimer = setTimeout(() => {
+    parkedTimer = null;
+    const loops = [...parked];
+    parked.clear();
+    if (loops.length === 0) return;
+    requestAnimationFrame((time) => {
+      for (const loop of loops) if (!stopped.has(loop)) loop(time);
+    });
+  }, PARKED_FRAME_MS);
+}
 /** Loops stopped by cancelArenaFrame: a frame already scheduled for one never runs it. */
 const stopped = new WeakSet<FrameRequestCallback>();
 /** Loops waiting for the page to be visible again. */
@@ -157,7 +179,7 @@ export function arenaFrame(loop: FrameRequestCallback): number {
   if (typeof window === "undefined" || stopped.has(loop)) return 0;
   bindGate();
   let park = parking.get(loop);
-  if (!park) parking.set(loop, (park = { since: -1, timer: null }));
+  if (!park) parking.set(loop, (park = { since: -1 }));
   if (pageHidden()) {
     waiting.add(loop);
     return 0;
@@ -168,11 +190,7 @@ export function arenaFrame(loop: FrameRequestCallback): number {
     if (park.since < 0) park.since = now;
   } else park.since = -1;
   if (park.since >= 0 && now - park.since >= PARK_AFTER_MS) {
-    const state = park;
-    state.timer = setTimeout(() => {
-      state.timer = null;
-      frameFor(loop);
-    }, PARKED_FRAME_MS);
+    parkForTick(loop);
     return 0;
   }
   return requestAnimationFrame(loop);
@@ -183,8 +201,7 @@ export function cancelArenaFrame(loop: FrameRequestCallback, frame: number): voi
   if (frame) cancelAnimationFrame(frame);
   stopped.add(loop);
   waiting.delete(loop);
-  const park = parking.get(loop);
-  if (park?.timer) clearTimeout(park.timer);
+  parked.delete(loop);
 }
 
 /* ------------------------------------------------- puzzle frame cap (saver only) */
