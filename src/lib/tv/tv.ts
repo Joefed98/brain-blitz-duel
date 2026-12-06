@@ -1,0 +1,87 @@
+/**
+ * The room TV (stage 3, 4 Dec 2026; docs/live/README.md "The room TV"): a TV or second screen in the same place as a room
+ * shows the room for everyone in it. A seated player makes a TV code (tvCodeFn); the TV opens joulz.uk/tv, enters it and
+ * polls tvViewFn, which answers this view, built on the server under the room's own rules (tv.server.ts). Display only:
+ * nothing here is read by a sim, a grader, a deal, a ranking or a timer. Shared rules and the view's shape; pure.
+ */
+import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+
+export const TV_CODE_LENGTH = 6;
+const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$`);
+/** A code is good for 12 hours from its making (one evening's games, Play again included). */
+export const TV_CODE_TTL_MS = 12 * 60 * 60 * 1000;
+/** How often the TV asks for the room (ms). */
+export const TV_POLL_MS = 2000;
+/** Where the TV is opened. */
+export const TV_PATH = "/tv";
+
+/** A typed code as the server reads it: capitals, spaces and dashes dropped; null when it can't be a code. */
+export function normaliseTvCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const code = raw.toUpperCase().replace(/[\s-]/g, "");
+  return TV_CODE_RE.test(code) ? code : null;
+}
+
+/** "ABC DEF": the code as shown, in two halves. */
+export function tvCodeShown(code: string): string {
+  return code.length === TV_CODE_LENGTH ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export interface TvPlayer {
+  slot: number;
+  name: string;
+  colour: number | null;
+  icon: string | null;
+  /** Their answer for the current round is stored (`submitted_round`; never a score). */
+  finished: boolean;
+  /** Missed rounds in a row (status inactive). */
+  away: boolean;
+}
+
+export interface TvStanding {
+  slot: number;
+  name: string;
+  /** The room's total (or placing points) through the last round everyone may read. */
+  total: number;
+  position: number;
+}
+
+export interface TvRoundScore {
+  slot: number;
+  name: string;
+  score: number;
+}
+
+export interface TvView {
+  ok: true;
+  roomCode: string;
+  status: "waiting" | "countdown" | "in_progress" | "finished";
+  phase: string;
+  round: number;
+  roundCount: number;
+  /** The current round's game, once its round has begun (never a later round's). */
+  game: { type: string; name: string } | null;
+  /** The phase's start and the round's clock, server ms, for the timer; serverNow to line the TV's clock up. */
+  phaseStartedAtMs: number | null;
+  timeLimitMs: number | null;
+  serverNowMs: number;
+  players: TvPlayer[];
+  /** Standings through `standingsThrough` (0: none yet). */
+  standings: TvStanding[];
+  standingsThrough: number;
+  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal). */
+  roundScores: TvRoundScore[] | null;
+  /** The final round's results are held (its results screen, before the winner reveal). */
+  finalHeld: boolean;
+}
+
+export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };
+
+export const TV_NO_CODE: TvAnswer = { ok: false, reason: "code" };
+
+/** The line the TV shows for a refusal. */
+export function tvRefusalLine(reason: "code" | "ended" | "busy"): string {
+  if (reason === "ended") return "That room has closed. Ask for a new TV code.";
+  if (reason === "busy") return "Too many tries. Wait a minute, then try again.";
+  return "That code isn’t right. Check it on the phone.";
+}
