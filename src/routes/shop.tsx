@@ -41,7 +41,7 @@ export const Route = createFileRoute("/shop")({
 export type { Section as ShopSection };
 
 export const SOON: Record<Part | Section, { title: string; body: string }> = {
-  featured: { title: "Opening soon", body: "This week’s bundle and featured items will show here." },
+  featured: { title: "Opening soon", body: "This week’s set and featured items will show here." },
   daily: { title: "Opening soon", body: "New items every day at midnight, once the shop opens." },
   coins: { title: "Opening soon", body: "Coin packs will be here when the shop opens." },
   shop: { title: "Opening soon", body: "" },
