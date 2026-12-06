@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 912 | 960 |
+| game event | 51 | 0 | 913 | 964 |
 | room moment | 1 | 0 | 52 | 53 |
 | music | 10 | 0 | 106 | 116 |
 | success sting | 160 | 0 | 96 | 256 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 225 | 1 | 1509 | 1735 |
+| **all** | 228 | 1 | 1510 | 1739 |
 
 ## Silent and placeholder cues
 
@@ -717,6 +717,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `wavefront.signature` | Wavefront: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `wavefront.signature` |
 | `wavefront.finish` | Wavefront: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `wavefront.finish` |
+
+### rated
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `rated.promote` |
+| `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `rated.promoteSweep` |
+| `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `rated.demote` |
 
 ### show
 
@@ -2982,6 +2990,12 @@ Grouped by game or screen.
 | `crowd.big` | Layered over the murmur in a rated match, in the final round and once the room has finished. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.big` | 6000 | game event | `crowd.big` |
 | `crowd.swell` | The final round is announced (room.finalRound) and the podium's fanfare lands (podium_fanfare); at most once in 4 s, only while the bed is on and audible. [crowd.md] |  | 5–40 (per move) | recorded sound | `crowd.swell` | 2200 | game event | `crowd.swell` |
 
+### rated
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `rated.divisionUp` | A division up within a tier: the quiet "Up from …" line on the result. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.divisionUp` | 500 | game event | `rated.divisionUp` |
+
 ### voice
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3170,6 +3184,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.celebrate.heroDance` | effects | `shared.celebrate.heroDance` | 1200 |
 | `shared.celebrate.heroGrand` | effects | `shared.celebrate.heroGrand` | 1993 |
 | `shared.celebrate.firework` | effects | `shared.celebrate.firework` | 450 |
+| `rated.divisionUp` | effects | `rated.divisionUp` | 486 |
 | `shared.ui.tap` | effects | `shared.ui.tap` | 60 |
 | `shared.ui.on` | effects | `shared.ui.on` | 110 |
 | `shared.ui.off` | effects | `shared.ui.off` | 110 |

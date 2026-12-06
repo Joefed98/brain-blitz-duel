@@ -58,6 +58,18 @@ for the top tier only, the puzzle reveal's opening beat). Silent until Joe's rec
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. | 0.9 s |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. | 1.2 s |
 
+## Rating tier moments (Stage 7 PR 3, 4 Dec 2026)
+
+The rated result's tier moments (`src/components/rated/TierMoment.tsx`, `RatedMatchScreens.tsx`), from W3a's tier
+before and after the match. Silent until Joe's recordings, except a division up, which plays the moment card's file.
+
+| Cue | Trigger | Length | Until recorded |
+|---|---|---|---|
+| `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. | about 1.2 s | silent |
+| `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). | about 0.9 s | silent |
+| `rated.divisionUp` | A division up within a tier: the quiet "Up from …" line on the result. | about 0.5 s | `shared.momentcard.mp3` |
+| `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. | about 0.7 s | silent |
+
 ## Race lanes (stage 4 PR 4.8, 3 Dec 2026)
 
 The reveal's race lanes (`src/components/results/RaceLanes.tsx`, rooms of 3 or more): the dots run in together and

@@ -18,7 +18,7 @@ import type { CardLook } from "@/design/identity";
 import type { RatingKey, TierLadderRung } from "@/lib/data/ratings";
 import type { RatedChoice, RatedFormat } from "@/lib/rated/matchmaking";
 
-import type { RankView } from "./tierDisplay";
+import type { RankView, TierMove } from "./tierDisplay";
 
 /* ------------------------------------------------------------------ what can be picked */
 
@@ -205,6 +205,11 @@ export interface RatedResult {
    * for a match played out.
    */
   ending: { kind: "forfeit"; leaverNames: string[]; youLeft: boolean } | null;
+  /**
+   * How this match moved the tier (Stage 7 PR 3): W3a's `tier.before` against `tier.after` (tierDisplay's tierMove);
+   * null in placement, when nothing moved or the tier and division are unchanged.
+   */
+  tierMove?: TierMove | null;
 }
 
 export type Refused = { ok: false; message: string };

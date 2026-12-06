@@ -22,6 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
+import { soundCue } from "@/lib/fx/soundCues";
 import { PlayerCard } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { loadSoundGroup, playCueSlot } from "@/lib/sound";
@@ -38,13 +39,14 @@ import {
   rematchSecondsLeft,
   wonLostText,
 } from "@/lib/rated/rules";
-import { changeText, divisionBar, PLACEMENT_MATCHES, ratingText } from "@/lib/rated/tierDisplay";
+import { changeText, demotionLines, divisionBar, lastGraceLine, PLACEMENT_MATCHES, ratingText, upFromLine } from "@/lib/rated/tierDisplay";
 import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
+import { TierMoment } from "./TierMoment";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
 export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
@@ -247,6 +249,16 @@ export function MatchResult({
   const them = match.them.username;
   const rematchLeft = rematchSecondsLeft(result.rematchUntil, nowMs);
   const nextPlacement = placing && result.placementResults!.length < PLACEMENT_MATCHES ? result.placementResults!.length + 1 : null;
+  // Stage 7 PR 3: how this match moved the tier (W3a's before and after), once placed.
+  const move = !placing && result.rating ? (result.tierMove ?? null) : null;
+  const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
+  const moveSound = useRef(false);
+  useEffect(() => {
+    if (moveSound.current || !move) return;
+    moveSound.current = true;
+    if (move.kind === "divisionUp") soundCue("rated.divisionUp");
+    else if (move.kind === "demoted") soundCue("rated.demote");
+  }, [move]);
 
   return (
     <div className="rt-screen rt-result" data-rated-screen={placing ? "placement-result" : "result"} data-outcome={result.outcome}>
@@ -302,6 +314,16 @@ export function MatchResult({
             <Change value={result.rating.change} big />
           </div>
           <DivisionBarView rank={result.rating.after} />
+          {move && (move.kind === "promoted" || move.kind === "divisionUp") ? (
+            <p className="rt-tier-line" data-tier-move={move.kind}>
+              {upFromLine(move)}
+            </p>
+          ) : null}
+          {graceLine ? (
+            <p className="rt-grace-line" data-grace-last>
+              {graceLine}
+            </p>
+          ) : null}
           {result.rating.puzzles || result.rating.arcade ? (
             <div className="rt-rating-sides" data-side-changes>
               {result.rating.puzzles ? (
@@ -320,6 +342,8 @@ export function MatchResult({
           ) : null}
         </Panel>
       ) : null}
+
+      {move?.kind === "demoted" && result.rating ? <KindDemotion rank={result.rating.after} lines={demotionLines(move, result.rating.after.rating)} /> : null}
 
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
@@ -399,7 +423,26 @@ export function MatchResult({
           </Button>
         ) : null}
       </div>
+      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} /> : null}
     </div>
+  );
+}
+
+/**
+ * The kind demotion (Stage 7 PR 3): no red and never "demoted". Where you are, how close the way back is, and that your
+ * season peak stays; the tier's own emblem beside it.
+ */
+function KindDemotion({ rank, lines }: { rank: NonNullable<RatedResult["rating"]>["after"]; lines: { title: string; body: string } }) {
+  return (
+    <Panel pad className="rt-kind" data-tier-move="demoted">
+      <RankEmblem rank={rank} size={44} />
+      <span className="rt-kind-text">
+        <span className="rt-kind-title" data-one-line>
+          {lines.title}
+        </span>
+        <span className="rt-kind-body">{lines.body}</span>
+      </span>
+    </Panel>
   );
 }
 

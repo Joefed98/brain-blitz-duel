@@ -46,7 +46,7 @@ import {
 } from "@/lib/leaderboards/boards";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
 
-import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, useOpenCard } from "./BoardList";
+import { AroundList, BoardList, BoardPodium, CardSheet, ColumnHead, TopThree, WinnersSheet, YesterdayStrip, podiumCount, useOpenCard } from "./BoardList";
 
 /** The country chip's short name ("UK" for GB). */
 export function countryLabel(code: string | null | undefined): string {
@@ -695,10 +695,12 @@ export function DailyBoardScreen({
       ) : page ? (
         <>
           <BoardPodium rows={page.rows ?? []} showTime onOpen={openRow} />
-          <ColumnHead variant="full" />
+          {/* The podium's three are drawn once (Joe, 4 Dec 2026): the rows start after them. */}
+          {(page.rows ?? []).length > podiumCount(page.rows ?? []) ? <ColumnHead variant="full" /> : null}
           <BoardList
             label={`${DAILY_KIND_LABEL[kind]}, ${dayHeading(day, today)}`}
             rows={page.rows ?? []}
+            skip={podiumCount(page.rows ?? [])}
             me={view === "top100" ? me : null}
             showTime
             timeLast
