@@ -21,6 +21,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { BEAT, beatAllowed, beatGlide, type BeatConditions } from "../src/lib/results/openingBeat";
 import { SEQUENCE, sequencePlan, tierAt, valueAt } from "../src/lib/results/timings";
+import { REEL_STOPS, reelIndexFor } from "../src/lib/results/reel";
 import { TIERS, topTier } from "../src/lib/results/tiers";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, type ThemeScreen } from "./theme-screens";
@@ -261,11 +262,12 @@ try {
         await page.waitForTimeout(60);
         const seen = await page.evaluate(() => ({
           number: Number(document.querySelector("[data-reveal-score]")?.textContent?.trim()),
-          word: document.querySelector("[data-reveal-tier]")?.textContent?.trim() || null,
+          // Changed with Joe's request, 5 Dec 2026 (#626, the tier word's reel): the word on show is the reel's own.
+          word: document.querySelector("[data-reveal-tier]")?.getAttribute("data-reel-word") ?? null,
         }));
-        const want = { number: valueAt(plan, at), word: tierAt(plan, at)?.tier.word ?? null };
+        const want = { number: valueAt(plan, at), word: REEL_STOPS[reelIndexFor(valueAt(plan, at))]!.word };
         check(near(seen.number, want.number, 1), `Gemstone at ${at} ms: the number is the table's (${seen.number}, want ${want.number})`);
-        check((seen.word ?? "").startsWith(want.word ?? "") && (want.word !== null || seen.word === null), `Gemstone at ${at} ms: the tier word is the table's (${seen.word}, want ${want.word})`);
+        check(seen.word === want.word && (at < plan.tiers[0]!.at || seen.word === tierAt(plan, at)?.tier.word), `Gemstone at ${at} ms: the tier word is the table's (${seen.word}, want ${want.word})`);
       }
     } finally {
       await context.close();

@@ -271,6 +271,22 @@ export function puzzleRevealMs(puzzle: PuzzleData | undefined): number {
   return puzzleInfo(puzzle.type).revealMs ?? REVEAL_MS;
 }
 
+/**
+ * A room's reveal phase (Joe, 5 Dec 2026: neither view should feel quick). The room reveal opens on "Your run" and
+ * slides to "Room" (the race lanes) 3 s after the score lands (ROOM_SLIDE_AFTER_LAND_MS); Room then has at least 5 s.
+ * The score lands at 1.0–2.0 s on the arcade reveal (2.02 s at 200) and at 0.55 s on the puzzle reveal, so: arcade
+ * 10.5 s, every other game 9 s. Rooms only (rated and tournament match rooms are rooms): practice has no countdown,
+ * and the Daily, friend challenges and async rooms keep puzzleRevealMs.
+ */
+export const ROOM_REVEAL_ARCADE_MS = 10_500;
+export const ROOM_REVEAL_PUZZLE_MS = 9_000;
+
+/** How long a room's reveal phase lasts for this puzzle. */
+export function roomRevealMs(puzzle: PuzzleData | undefined): number {
+  if (!puzzle) return ROOM_REVEAL_PUZZLE_MS;
+  return puzzleInfo(puzzle.type).category === "arcade" ? ROOM_REVEAL_ARCADE_MS : ROOM_REVEAL_PUZZLE_MS;
+}
+
 /** Preparation time before a puzzle's clock starts (0 for every type today; no definition sets prepMs). */
 export function puzzlePrepMs(puzzle: PuzzleData | undefined): number {
   if (!puzzle) return 0;

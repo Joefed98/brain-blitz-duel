@@ -48,6 +48,8 @@ import { mazeStandard } from "@/lib/duel/standard/attention";
 import { playMazeTrace } from "./labyrinthArt";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 
 const GOLD = "var(--primary)";
@@ -518,6 +520,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     touch(next);
   };
 
+  // Stage 12 F2: after the route traces gold, ON PAR is stamped on the board when the solve is within par.
+  // Joe's rule (5 Dec 2026): the route's own gold trace plays first, in full.
+  const onPar = useFamilyFinish(solved && par !== null && walked <= par, "maze", SOLVE_FINISH_MS, false, BEAT_CLEAR_MS);
+
   if (!isMaze) return null;
 
   return (
@@ -538,9 +544,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
         }
       />
 
-      <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 flex-1 items-center justify-center">
+      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center">
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
         <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} overlay={keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : undefined} />
+        {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "On par"} sub={`${walked} steps`} /> : null}
       </div>
 
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
