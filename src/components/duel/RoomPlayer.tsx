@@ -102,14 +102,14 @@ export function RoomFullCard({ player }: { player: NameplatePlayer | null | unde
  * colour behind the avatar and name); a guest's or hidden player's plain colour and initial; and in a room's compact
  * view (11 players and more) the chip. `size` is the avatar's px.
  */
-export function RoomPlate({ player, label, signature = false, size, compact, you = false }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number; compact?: boolean; you?: boolean }) {
+export function RoomPlate({ player, label, signature = false, size, compact, you = false, youNote = true }: { player: NameplatePlayer; label?: string; signature?: boolean; size?: number; compact?: boolean; you?: boolean; /** The chip's "(you)" note; off where the row already says "You" (the lobby cell). */ youNote?: boolean }) {
   const ctx = useContext(RoomCardsContext);
   const small = compact ?? isCompactRoom(ctx?.seats ?? 0);
   const card = cardPlayerFromNameplate(player);
   const shown = player.kind === "hidden" ? undefined : label;
   // My own row (Joe, 4 Dec 2026: a clear "you" marker): a "You" tag on the band, "(you)" after the chip's name.
   if (card.kind === "card" && !small) return <PlayerBand player={card} label={shown} you={you} />;
-  const after = you ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : undefined;
+  const after = you && youNote ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : undefined;
   return <PlayerChip player={card} label={shown} signature={signature} after={after} {...(size ? { size } : {})} />;
 }
 
@@ -141,13 +141,12 @@ export function RoomPlayerName({
   label,
   after,
   you = false,
+  youNote = true,
   className,
-  fit = false,
 }: {
   slot: number;
   name: string;
-  /** The name by the app's fit rule, never "…" (the desktop room panel, 6 Dec 2026). The card band and chip (RoomPlate, stage 6) already fit
-   * their names; this is for NameplateStrip callers. */
+  /** The desktop room panel's fit rule (6 Dec 2026). Stage 6's band and chip always fit the name (never "…"), so it changes nothing here. */
   fit?: boolean;
   look: PlayerLook | undefined;
   /** The written name when it differs from the stored one ("Nova (you)"). */
@@ -155,11 +154,13 @@ export function RoomPlayerName({
   after?: ReactNode;
   /** This player's own row (its "you" marker is drawn by the plate). */
   you?: boolean;
+  /** The chip's "(you)" note; off where the row already says "you" (the desktop room panel). */
+  youNote?: boolean;
   className?: string;
 }) {
   const ctx = useContext(RoomCardsContext);
   const player = roomNameplate(name, look, ctx?.seatOf(slot));
-  const strip = <RoomPlate player={player} you={you} {...(label ? { label } : {})} />;
+  const strip = <RoomPlate player={player} you={you} youNote={youNote} {...(label ? { label } : {})} />;
   const cls = `room-player${className ? ` ${className}` : ""}`;
   if (ctx && nameplateOpens(player))
     return (
