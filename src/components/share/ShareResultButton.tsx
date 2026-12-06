@@ -1,4 +1,5 @@
 import { useRoomHiddenOutside } from "@/components/duel/RoomPlayer";
+import { FitName } from "@/design/identity";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { APP_URL } from "@/config/appUrl";
@@ -43,6 +44,7 @@ export function ShareResultButton({
   className = "",
   label = "Share",
   linkPrefix,
+  fitLabel = false,
   variant = "secondary",
 }: {
   input: ShareResultInput;
@@ -52,6 +54,8 @@ export function ShareResultButton({
   label?: string;
   /** What goes before the link in the text (shareText's "Play: " when absent). */
   linkPrefix?: string;
+  /** A label with a player's name in it, drawn whole and shrunk to fit, never "…" (FitName; the rated "Challenge Sam"). */
+  fitLabel?: boolean;
   /** The button's face: secondary everywhere but the Daily's results grid, where Share is the gold action. */
   variant?: "gold" | "secondary" | undefined;
 }) {
@@ -77,7 +81,13 @@ export function ShareResultButton({
       className={`min-w-0 flex-1 ${className}`}
     >
       <ShareGlyph />
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      {fitLabel ? (
+        <span aria-live="polite" className="jz-fit-live">
+          <FitName className="jz-fit-label" text={copied ? "Copied" : label} />
+        </span>
+      ) : (
+        <span aria-live="polite">{copied ? "Copied" : label}</span>
+      )}
     </Button>
   );
 }
