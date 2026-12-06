@@ -295,6 +295,10 @@ function playAndRemove(el: Element, frames: Keyframe[], ms: number, easing: stri
   }
 }
 
+/** Stage 12 F3: the solve's lines in turn (ms): at most `stagger` apart and `spread` from first to last, each drawn
+ * in `draw`; everything gone by `total` (before the signature beat at 1.0 s). */
+export const FLOW_SOLVE_MS = { stagger: 70, spread: 480, draw: 260, total: 960 } as const;
+
 /** Timings of the board's own effects by the kit's variant (reduced: the 120 ms crossfade, no movement). */
 export const FLOW_FX_MS = {
   retract: { full: 240, lite: 160, reduced: 120 },
@@ -402,21 +406,69 @@ function useFlowTubeFx({
     if (!top) return;
     const sheen = document.createElementNS(SVG_NS, "g");
     sheen.setAttribute("data-flow-solve-light", "");
-    for (const tube of tubes) {
-      if (tube.points.length < 2) continue;
-      sheen.appendChild(tubeCopy(tube.points, [{ stroke: shadeHex(tubeBody(tube.colour), 0.6), width: width * 0.5 }]));
-    }
+    // Stage 12 F3 (Joe, 5 Dec 2026; display only): each line lights in turn from dot to dot, a bright head running
+    // along it as a gold line on a dark edge comes up behind, then every line pulses together (the kit's win on the
+    // whole sheen); done by ~0.95 s, before the beat. One group a line; transform and opacity only.
+    const lines = tubes.filter((tube) => tube.points.length >= 2);
+    const variant = gameFxVariant("win");
+    const still = variant === "reduced";
+    const total = FLOW_SOLVE_MS.total;
+    const stagger = lines.length > 1 ? Math.min(FLOW_SOLVE_MS.stagger, FLOW_SOLVE_MS.spread / (lines.length - 1)) : 0;
+    const out = (still ? 0.85 : 0.9) as number;
+    lines.forEach((tube, i) => {
+      const line = document.createElementNS(SVG_NS, "g");
+      line.setAttribute("data-flow-solve-line", String(i));
+      const d = pathData(tube.points);
+      for (const [colour, w] of [["var(--jz-ink-gold)", width * 0.9], ["var(--jz-gold)", width * 0.62]] as const) {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        path.style.stroke = colour;
+        path.style.strokeWidth = String(w);
+        line.appendChild(path);
+      }
+      sheen.appendChild(line);
+      const start = still ? 0 : (i * stagger) / total;
+      const lit = still ? 0 : Math.min(out - 0.01, (i * stagger + FLOW_SOLVE_MS.draw) / total);
+      playAndRemove(
+        line,
+        still
+          ? [{ opacity: 1 }, { opacity: 1, offset: out }, { opacity: 0 }]
+          : [
+              { opacity: 0, offset: 0 },
+              { opacity: 0, offset: start },
+              { opacity: 1, offset: lit },
+              { opacity: 1, offset: out },
+              { opacity: 0, offset: 1 },
+            ],
+        total,
+        "linear",
+      );
+      if (still) return;
+      const head = document.createElementNS(SVG_NS, "circle");
+      head.setAttribute("r", String(Math.max(2, width * 0.36)));
+      head.setAttribute("data-flow-solve-head", String(i));
+      head.style.fill = "var(--jz-white)";
+      head.style.stroke = "var(--jz-ink-gold)";
+      head.style.strokeWidth = String(Math.max(1, width * 0.1));
+      line.appendChild(head);
+      const pts = tube.points;
+      const lengths = [0];
+      for (let k = 1; k < pts.length; k++) lengths.push(lengths[k - 1]! + Math.hypot(pts[k]!.x - pts[k - 1]!.x, pts[k]!.y - pts[k - 1]!.y));
+      const length = lengths[lengths.length - 1] || 1;
+      const at = (pt: Pt) => `translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
+      const frames: Keyframe[] = [{ offset: 0, transform: at(pts[0]!), opacity: 0 }];
+      if (start > 0) frames.push({ offset: start, transform: at(pts[0]!), opacity: 0 });
+      pts.forEach((pt, k) => frames.push({ offset: start + (lit - start) * (lengths[k]! / length), transform: at(pt), opacity: k === pts.length - 1 ? 0 : 1 }));
+      frames.push({ offset: 1, transform: at(pts[pts.length - 1]!), opacity: 0 });
+      playAndRemove(head, frames, total, "linear");
+    });
     const svg = top.ownerSVGElement;
     const box = svg?.getBoundingClientRect();
     sheen.style.transformBox = "view-box";
     sheen.style.transformOrigin = box ? `${box.width / 2}px ${box.height / 2}px` : "50% 50%";
     top.appendChild(sheen);
-    const variant = gameFxVariant("win");
-    const fade = variant === "reduced" ? FLOW_FX_MS.solveFade.reduced : variant === "full" ? FLOW_FX_MS.solveFade.full : FLOW_FX_MS.solveFade.lite;
-    const win = gameFx("win", sheen, { silent: true });
-    const out = () => playAndRemove(sheen, [{ opacity: 1 }, { opacity: 0 }], fade, "ease-out");
-    if (win) win.finished.then(out, () => sheen.remove());
-    else out();
+    gameFx("win", sheen, { silent: true });
+    window.setTimeout(() => sheen.remove(), total + 20);
   }, [solveFx, live, tubes, width, fxTop]);
 }
 

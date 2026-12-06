@@ -4,12 +4,11 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { brkWorldH, brkWorldW } from "@/lib/arcade/breaker";
 import { auditEventAt } from "@/lib/arcade/auditInput";
-import { breakerFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
-import { breakerArtGameFor } from "@/lib/arcade/breaker.renderer";
+import { breakerArtGameFor, breakerScene } from "@/lib/arcade/breaker.renderer";
 import { breakerSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
@@ -345,7 +344,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerFill}>
+    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerScene(BRK_WORLD_W, BRK_WORLD_H)}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
