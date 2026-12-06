@@ -36,6 +36,8 @@ import { NUMLINE_TIME_MS, type NumlinePuzzleData, type NumlineStageData } from "
 import { useReducedMotion } from "@/lib/motion";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleData } from "@/lib/duel/types";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { horizontalOf, useGameKeys } from "@/lib/desktop";
 import { GoalLineContext } from "@/components/duel/GameFrame";
@@ -975,6 +977,15 @@ export function numlineOffText(row: Pick<NumlineRevealRow, "placement" | "error"
 }
 
 /**
+ * Stage 12's shared finish: numbers placed on the lines ("Placed 12 of 15 numbers"), the count the grade calls a finish;
+ * the true spots aren't needed, so it reads the same on the public half.
+ */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "numline") return null;
+  return count(decodeNumline(answer).length, puzzle.stages.length * NUMLINE_ITEMS, "numbers", { verb: "Placed" });
+}
+
+/**
  * The reveal (the Number overhaul, 15 Nov 2026): one line at a time with numbered tabs (each marked all close, not
  * all close or not reached), opening on the first not all close; the line drawn large, each true spot a numbered gold
  * tick above the rule and each of your markers a numbered pin below it, joined by a line (gold when close, red when
@@ -1111,4 +1122,5 @@ export const numlinePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

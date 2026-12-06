@@ -145,6 +145,8 @@ export function RoomPlayerName({
 }: {
   slot: number;
   name: string;
+  /** The desktop room panel's fit rule (6 Dec 2026). Stage 6's band and chip always fit the name (never "…"), so it changes nothing here. */
+  fit?: boolean;
   look: PlayerLook | undefined;
   /** The written name when it differs from the stored one ("Nova (you)"). */
   label?: string;
