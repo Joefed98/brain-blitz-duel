@@ -209,6 +209,8 @@ const SITES: [string, string, string][] = [
 ];
 for (const [n, path, text] of SITES) check(src(path).includes(text), `${n}: ${path} has ${text}`);
 check(!/navigator\.vibrate|haptic\(/.test(src("src/lib/fx/endLines.ts") + src("src/components/rated/RatedBetween.tsx") + src("src/lib/feel/overcharge.ts")), "no new haptic call in the files this adds or touches for sound only");
+check(src("src/components/duel/PodiumCelebrations.tsx").includes('soundCue("room.podium.celebration")') && !src("src/components/duel/PodiumCelebrations.tsx").includes("moment.podium.celebration"), "the podium celebration strip plays N078's slot only (Joe, 6 Dec 2026), N044 stays unwired");
+check(src("src/components/duel/ScoresAreIn.tsx").includes('playCueSlot("moment.room.scoresAreIn")') && src("src/components/duel/RoundIntro.tsx").includes("goStrike") && !src("src/lib/fx/celebrations.ts").includes("moment.go.strike"), "Scores are in (N023) and GO (N061) stay as the stack has them (Joe, 6 Dec 2026)");
 // One sound a moment: the podium's and the final's old per-number sounds are not also played when the slot's own file is there.
 check(/const ticking = countSound === true \|\| \(typeof countSound === "string" && !own\)/.test(src("src/components/duel/AnimatedScore.tsx")), "N076 / N081: the ticks and ding play only when the slot's file isn't there");
 check(/silent: silent \|\| own/.test(src("src/components/fx/GameFx.tsx")), "N116 / N043: the kit's ticks and pop go quiet when the slot plays");

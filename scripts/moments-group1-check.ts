@@ -190,7 +190,7 @@ const SITES: [string, string, string][] = [
   ["N019", "src/components/duel/FinishedPings.tsx", 'cue = "moment.room.finishedPing"'],
   ["N020", "src/components/async/rivals.tsx", '"moment.challenge.rivalPing"'],
   ["N023", "src/components/duel/ScoresAreIn.tsx", 'playCueSlot("moment.room.scoresAreIn")'],
-  ["N044", "src/components/duel/PodiumCelebrations.tsx", 'playCueSlot("moment.podium.celebration")'],
+  // Joe, 6 Dec 2026: the podium celebration plays group 2's N078 (room.podium.celebration), so N044's slot and file stay defined and unwired.
 ];
 for (const [n, path, text] of SITES) check(src(path).includes(text), `${n}: ${path} has ${text}`);
 check(/quiet=\{practice && celebration !== "full"\}/.test(src("src/components/duel/ArcadeReveal.tsx")), "N016: practice's New best keeps its own chime (the headline is quiet there)");
