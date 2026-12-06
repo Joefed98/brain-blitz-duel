@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import type { ReactNode } from "react";
 
 import { LeftTag } from "@/components/duel/LeftTag";
@@ -38,9 +39,9 @@ export function Nameplate({
     <span data-jz="nameplate" data-kind={kind} className={`jz-plate${className ? ` ${className}` : ""}`}>
       <PlayerBadge look={look} name={name} size={disc ?? DISC[kind]} />
       <span className="flex min-w-0 items-baseline gap-1">
-        <span data-ellipsis className="jz-plate-name rs-name jz-name">
+        <FitText className="jz-plate-name rs-name jz-name">
           {name}
-        </span>
+        </FitText>
         {you ? <span className="rs-you jz-plate-you shrink-0">(you)</span> : null}
         {left ? <LeftTag /> : null}
       </span>

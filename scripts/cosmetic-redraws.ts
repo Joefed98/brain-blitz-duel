@@ -50,6 +50,8 @@ const text =
   `export const REDRAWN_CELEBRATIONS: Record<string, { svg: string; sample: string }> = ${j(cos.celebrations)};\n\n` +
   `/** Redrawn tile styles (as TILE_STYLES). */\n` +
   `export const REDRAWN_TILE_STYLES: Record<string, { back: string; front: string; sample: string }> = ${j(cos.tiles)};\n\n` +
+  `/** Redrawn avatar special editions (as SPECIAL_EDITIONS: the avatar's svg). */\n` +
+  `export const REDRAWN_SPECIAL_EDITIONS: Record<string, string> = ${j(cos.specials)};\n\n` +
   `/** Each redrawn cosmetic's motion (scoped to .jzc; every rule stops under prefers-reduced-motion). */\n` +
   `export const REDRAWN_COSMETICS_CSS: Record<string, string> = ${j(cos.css)};\n\n` +
   `/** Every 3D piece the redraws draw (public/cosmetics/redrawn/<piece>.webp). */\n` +

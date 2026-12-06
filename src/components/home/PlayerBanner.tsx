@@ -30,6 +30,8 @@
  * tierDisplay.ts draws them. "+N this week" is the server's: the Joulz Rating change over the rated matches finished
  * since Monday 00:00 UK (useWeekChange), shown only when there is one.
  */
+import { FitText } from "@/components/app/FitText";
+import { GameMotif } from "@/design/components/GameMotif";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
@@ -327,9 +329,9 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
       <section aria-label="Your rating" className="hp-banner jz-cut-lg" data-hp-banner="placed">
         <div className="hp-banner-top">
           <div className="hp-banner-text">
-            <p data-ellipsis className="hp-banner-eyebrow">
+            <FitText as="p" className="hp-banner-eyebrow">
               {hero.label}
-            </p>
+            </FitText>
             <p className="hp-banner-rating" data-hp-rating>
               <span className="sr-only">Joulz Rating </span>
               {ratingText(hero.rating)}
@@ -350,7 +352,7 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
           <span style={{ transform: `scaleX(${hero.fraction})` }} />
         </div>
         <div className="hp-banner-line">
-          <span data-ellipsis>{hero.next}</span>
+          <FitText>{hero.next}</FitText>
           {week !== null ? (
             <span className={week > 0 ? "hp-banner-up" : "hp-banner-down"} data-hp-week-change={week}>
               {week > 0 ? "▲" : "▼"} {Math.abs(week)} this week
@@ -395,16 +397,16 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
           <div className="hp-banner-text">
             <p className="hp-banner-eyebrow hp-banner-live">
               <LiveTag />
-              <span data-ellipsis>
+              <FitText>
                 Round {hero.round} of {hero.rounds}
-              </span>
+              </FitText>
             </p>
-            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+            <FitText as="h2" className="hp-banner-title hp-banner-title-s" data-wrap-ok="">
               Your room is playing
-            </h2>
-            <p data-ellipsis className="hp-banner-sub">
+            </FitText>
+            <FitText as="p" className="hp-banner-sub">
               <span className="hp-code">{hero.code}</span>, {hero.players} {hero.players === 1 ? "player" : "players"}
-            </p>
+            </FitText>
           </div>
           <HomeArt name="rooms" width={64} className="hp-banner-art" />
         </div>
@@ -419,12 +421,12 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
         <div className="hp-banner-top">
           <div className="hp-banner-text">
             <p className="hp-banner-eyebrow">Your turn</p>
-            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+            <FitText as="h2" className="hp-banner-title hp-banner-title-s" data-wrap-ok="">
               {hero.from.username} challenged you
-            </h2>
-            <p data-ellipsis className="hp-banner-sub">
+            </FitText>
+            <FitText as="p" className="hp-banner-sub">
               {closesIn(hero.expiresAt, now)}
-            </p>
+            </FitText>
           </div>
           <span className="hp-banner-face">
             {look ? <MiniCard look={look} size={64} /> : <PlayerBadge look={{ colour: hero.from.colour, icon: null }} name={hero.from.username} size={64} />}
@@ -444,14 +446,14 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
                 eyebrow cut "Lunchtime Arena"). */}
             <p className="hp-banner-eyebrow hp-banner-live">
               <LiveTag />
-              <span data-ellipsis>You’re in</span>
+              <FitText>You’re in</FitText>
             </p>
-            <h2 className="hp-banner-title hp-banner-title-s" data-wrap-ok>
+            <FitText as="h2" className="hp-banner-title hp-banner-title-s" data-wrap-ok="">
               {hero.title}
-            </h2>
-            <p data-ellipsis className="hp-banner-sub">
+            </FitText>
+            <FitText as="p" className="hp-banner-sub">
               {leftIn(hero.endsAt, now)}
-            </p>
+            </FitText>
           </div>
           {KIND_ART[hero.kind as TournamentKind] ? <TournamentArt name={KIND_ART[hero.kind as TournamentKind]} size={64} className="hp-banner-art" /> : null}
         </div>
@@ -467,12 +469,12 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
         <div className="hp-banner-top">
           <div className="hp-banner-text">
             <p className="hp-banner-eyebrow">{back ? "Last played" : "New here"}</p>
-            <h2 className="hp-banner-title hp-banner-game" data-wrap-ok>
+            <FitText as="h2" className="hp-banner-title hp-banner-game" data-wrap-ok="">
               {puzzleName(hero.type)}
-            </h2>
-            <p data-ellipsis className="hp-banner-sub" data-hp-best={best ?? undefined}>
+            </FitText>
+            <FitText as="p" className="hp-banner-sub" data-hp-best={best ?? undefined}>
               {best !== null ? `Your best ${best}` : back ? "No best yet" : "A quick first game"}
-            </p>
+            </FitText>
           </div>
           <span className="hp-banner-tile">
             <GameIcon type={hero.type} size={96} />
@@ -489,9 +491,11 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
         <div className="hp-banner-text">
           <p className="hp-banner-eyebrow">Game of the day</p>
           <h2 className="hp-banner-title">Play now</h2>
-          <p data-ellipsis className="hp-banner-sub">
+          <FitText as="p" className="hp-banner-sub">
+            {/* Stage 12: the featured game's motif before its name, inside the line. */}
+            {game ? <GameMotif type={game} size={16} data-hp-motif="" style={{ display: "inline-block", verticalAlign: "-0.15em", marginRight: 6 }} /> : null}
             {game ? puzzleName(game) : " "}
-          </p>
+          </FitText>
         </div>
         <span className="hp-banner-tile">{game ? <GameIcon type={game} size={96} /> : null}</span>
       </div>
@@ -529,7 +533,7 @@ export function RatingChips({ hero }: { hero: CachedHero | null }) {
           aria-label={`${c.label} rating ${c.value === null ? "not played" : ratingText(c.value)}: open Compete`}
         >
           <HomeArt name={c.art} width={24} />
-          <span className="hp-chip-label">{c.label}</span>
+          <FitText className="hp-chip-label">{c.label}</FitText>
           <span className="hp-chip-value">{c.value === null ? "–" : ratingText(c.value)}</span>
         </button>
       ))}

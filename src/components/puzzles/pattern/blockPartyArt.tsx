@@ -232,6 +232,10 @@ function PlacedPiece({
 }) {
   const n = useContext(BlockColsContext);
   const cells = useMemo(() => placement.cells.map((cell) => rowCol(cell, n)), [placement.cells, n]);
+  // Stage 12 F3 (Joe, 5 Dec 2026; display only): on the solve every piece's rim turns gold in a sweep from the top
+  // left, each piece pulsing as its rim lights; done by ~0.95 s, before the signature beat.
+  const rim = useMemo(() => (delay !== undefined ? pieceOutline(cells, GAP) : null), [delay, cells]);
+  const rimDelay = delay !== undefined ? bpRimDelay(cells, n) : undefined;
   // The outer group is the piece's own element for the effects kit (pick-up, drop, a refused move: stage 2); the
   // inner one carries the completion pulse, so the two never fight over one transform.
   return (
@@ -241,9 +245,22 @@ function PlacedPiece({
         style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}
       >
         <PieceArt cells={cells} piece={placement.piece} />
+        {rim ? (
+          <g className="bp-piece-rim" data-bp-rim={placement.piece} style={{ animationDelay: `${rimDelay}ms` }}>
+            <path className="bp-piece-rim-edge" d={rim} />
+            <path className="bp-piece-rim-gold" d={rim} />
+          </g>
+        ) : null}
       </g>
     </g>
   );
+}
+
+/** Stage 12 F3: when a piece's gold rim lights (ms after the solve), by its top-left square, from 0 to 300 ms. */
+export const BP_RIM_SWEEP_MS = 300;
+export function bpRimDelay(cells: readonly Pt[], n: number = N): number {
+  const at = Math.min(...cells.map(([r, c]) => r + c));
+  return Math.round((at / Math.max(1, 2 * (n - 1))) * BP_RIM_SWEEP_MS);
 }
 
 /**

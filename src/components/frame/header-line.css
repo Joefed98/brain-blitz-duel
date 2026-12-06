@@ -55,6 +55,10 @@
   object-fit: cover;
   box-shadow: 0 0 0 1px var(--jz-line);
 }
+/* Stage 12: the game's own motif, 16 px drawn in the 14 px slot (a -1 px margin each side), in its family colour. */
+.game-frame-motif-svg {
+  margin: -1px;
+}
 .game-frame-label-text {
   min-width: 0;
   overflow: hidden;
