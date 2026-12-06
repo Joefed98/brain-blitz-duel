@@ -55,7 +55,7 @@ export const LINE_MAX = 28;
 const LINE_SHARE = 0.6;
 /** Edge lines kept on purpose (item 25): Meteor's pulsing border. */
 const BORDER_KEPT = new Set(["snake"]);
-// Changed with Joe's approval, PENDING (stage 12, Pinball's edge): a table's own collision wall standing inside the 8 px
+// Changed with Joe's approval, 6 Dec 2026 (stage 12, Pinball's edge): a table's own collision wall standing inside the 8 px
 // line window is the game, not a frame. Pinball's shooter-lane outer wall is at world x P4_LANE_OUTER (382), 8 world px
 // from its right edge; only that edge's line test skips the rows within 1.5 px of where the wall is drawn. The seam test
 // and every other row and edge are unchanged.

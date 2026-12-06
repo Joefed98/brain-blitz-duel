@@ -20,7 +20,7 @@ Outside the world the screen is #070709 on main: Pinball's sides aren't filled u
 The line is inside the world and is a collision wall: moving or dimming it would change the drawn game (and moving it
 would need a new stamp). No fill can touch it. So nothing in the app changes in this PR.
 
-## Held for Joe: the check-line change (proposal PR, `claude/stage12-pinball-edge-proposal`)
+## The check-line change (approved by Joe, 6 Dec 2026; was proposal PR #646)
 
 Only Pinball's right edge, and only the line test's rows within 1.5 px of where the wall is drawn (k 7 and 8 at the app
 size); the seam test, rows −2 to 6 (where a real edge line shows) and every other edge and game are unchanged. Passes
@@ -30,7 +30,7 @@ size); the seam test, rows −2 to 6 (where a real edge line shows) and every ot
 @@ imports
 +import { P4_LANE_OUTER, P4_WORLD_W } from "../src/lib/arcade/pinball4";
 @@ after `const BORDER_KEPT = new Set(["snake"]);`
-+// Changed with Joe's approval, PENDING (stage 12, Pinball's edge): a table's own collision wall standing inside the 8 px
++// Changed with Joe's approval, 6 Dec 2026 (stage 12, Pinball's edge): a table's own collision wall standing inside the 8 px
 +// line window is the game, not a frame. Pinball's shooter-lane outer wall is at world x P4_LANE_OUTER (382), 8 world px
 +// from its right edge; only that edge's line test skips the rows within 1.5 px of where the wall is drawn. The seam test
 +// and every other row and edge are unchanged.
@@ -50,4 +50,4 @@ size); the seam test, rows −2 to 6 (where a real edge line shows) and every ot
 +          if (m.W - w.right > 3) for (const p of edgeProblems(pixels, w, "right", m.covered, border, wallAt("right"))) mine.push(`${where}: ${p}`);
 ```
 
-On Joe's yes: "PENDING" becomes the date, and the proposal is fast-forwarded into this PR.
+Approved by Joe on 6 Dec 2026 exactly as shown; folded into this PR (the marker reads "Changed with Joe's approval, 6 Dec 2026").
