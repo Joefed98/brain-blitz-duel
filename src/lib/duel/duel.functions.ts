@@ -607,7 +607,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   let puzzles: PuzzleData[];
   // The room's level as the host set it (analytics' room_started; each round carries the level it was dealt at).
   let roomLevel: Level = NORMAL;
-  let vetoStart: import("./roomFormats/veto.server").VetoStart | null = null;
+  let formatStart: import("./roomFormats/veto.server").FormatStart | null = null;
   try {
     const { buildRoomPuzzles } = await import("./generate.server");
     const { drawUnblockRow } = await import("./unblock.server");
@@ -629,12 +629,13 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
     const { newRoomSeed } = await import("./selection");
     const roomSeed = newRoomSeed();
-    // A veto room (stage 9 PR 2; formats are switched off, so none today) builds its 8 shown games and opens on the
-    // veto; every other room deals exactly as before.
-    const { vetoStartFor } = await import("./roomFormats/veto.server");
-    vetoStart = stored.legacy ? null : vetoStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
-    const dealt = vetoStart
-      ? vetoStart.shown
+    // A format room (stage 9 PRs 2–3; formats are switched off, so none today) builds its held rounds (or the veto's 8
+    // shown games) and the underdog's three options, and may open on the veto; every other room deals exactly as
+    // before.
+    const { formatStartFor } = await import("./roomFormats/veto.server");
+    formatStart = stored.legacy ? null : formatStartFor(stored.settings, { seed: roomSeed, players: players.length, recent });
+    const dealt = formatStart
+      ? formatStart.build
       : stored.legacy
         ? undefined
         : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
@@ -659,6 +660,19 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     return { ok: false as const, message: "Couldn’t deal the rounds. Give it another go." };
   }
 
+  // The underdog's options (stage 9 PR 3) stay out of the held rounds: their halves wait in format_private.
+  const heldCount = formatStart ? formatStart.held : puzzles.length;
+  const finals = puzzles.slice(heldCount).map(splitPuzzle);
+  puzzles = puzzles.slice(0, heldCount);
+  roundOrder = roundOrder.slice(0, heldCount);
+  const formatPrivate = formatStart
+    ? {
+        seed: formatStart.seed,
+        ...(finals.length
+          ? { final: { types: finals.map((f) => f.pub.type), pub: finals.map((f) => f.pub), priv: finals.map((f) => f.priv) } }
+          : {}),
+      }
+    : null;
   const split = puzzles.map(splitPuzzle);
   const startedAt = nowIso();
   // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
@@ -671,11 +685,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     puzzlesPrivate: JSON.parse(JSON.stringify(split.map((s) => s.priv))),
     startedAt,
     minPlayers: MIN_PLAYERS,
-    phase: vetoStart ? "veto" : "starting",
+    phase: formatStart ? formatStart.phase : "starting",
     selectedCategories: claim.selected_categories,
-    ...(vetoStart
-      ? { formatState: asJson(vetoStart.formatState), formatPrivate: asJson(vetoStart.formatPrivate) }
-      : {}),
+    ...(formatStart ? { formatState: asJson(formatStart.formatState), formatPrivate: asJson(formatPrivate) } : {}),
   });
   if (startError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);
@@ -690,7 +702,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   }
   const dealt = outcome === "started";
 
-  if (dealt && !vetoStart) {
+  if (dealt && formatStart?.phase !== "veto") {
     // Beta recording (G1 archive): each round's effective limit and stamps, best-effort. A veto room records its
     // rounds when the veto closes (advancePhaseFn), once they are known.
     const { puzzleTimeLimitMs } = await import("./catalogue");
@@ -713,10 +725,15 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       playerId: context.userId,
       mode: "room",
       roomId: room.id,
-      props: { players: players.length, rounds: roundOrder.length, game_index: gameIndexOf(room), level: roomLevel },
+      props: {
+        players: players.length,
+        rounds: roundOrder.length + (formatStart?.formatState.underdog ? 1 : 0),
+        game_index: gameIndexOf(room),
+        level: roomLevel,
+      },
     });
   }
-  if (dealt && vetoStart) {
+  if (dealt && formatStart?.phase === "veto") {
     await recordRoomEvent(client, {
       duel_id: room.id,
       game_index: gameIndexOf(room),
@@ -731,7 +748,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       roomId: room.id,
       props: {
         players: players.length,
-        rounds: roundOrder.length - (vetoStart.formatState.veto?.drops ?? 0),
+        rounds: roundOrder.length - (formatStart.formatState.veto?.drops ?? 0) + (formatStart.formatState.underdog ? 1 : 0),
         game_index: gameIndexOf(room),
         level: roomLevel,
         veto: true,
@@ -993,6 +1010,25 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       if (elapsed < revealMs) return { ok: true };
       const startAt = new Date(phaseStart + revealMs).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "veto_reveal", stamp, "starting", startAt);
+      if (error) throw dbError(error, "duel");
+      return { ok: true };
+    }
+
+    // The underdog's pick and the Mystery reveal (stage 9 PR 3): the 10 s pick closes on the wheel's fallback; each
+    // wheel's reveal runs its fixed length, then the round's title as usual.
+    if (room.phase === "underdog") {
+      const { underdogDue } = await import("./roomFormats/extras");
+      if (!underdogDue(elapsed)) return { ok: true };
+      const { closeUnderdog } = await import("./roomFormats/extras.server");
+      await closeUnderdog(client, room.id, null, nowIso());
+      return { ok: true };
+    }
+
+    if (room.phase === "underdog_reveal" || room.phase === "mystery_reveal") {
+      const { WHEEL_REVEAL_MS } = await import("./roomFormats/extras");
+      if (elapsed < WHEEL_REVEAL_MS) return { ok: true };
+      const titleAt = new Date(phaseStart + WHEEL_REVEAL_MS).toISOString();
+      const { error } = await moveTimedPhase(client, room.id, round, room.phase, stamp, "round_title", titleAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
     }
@@ -1288,6 +1324,51 @@ export const castVetoFn = createServerFn({ method: "POST" })
     if (cast === "locked") return { ok: false as const, message: "Your veto is locked in." };
     if (cast !== "ok") return { ok: false as const, message: "That game isn’t in the veto." };
     return { ok: true as const };
+  });
+
+/**
+ * The underdog's pick (stage 9 PR 3): only last place, only during the 10 s (and the cast grace), only one of the three
+ * dealt options. The pick closes at once; the wheel's reveal shows it to everyone.
+ */
+export const pickUnderdogFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; game: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId"), game: text(b["game"], SHORT_MAX, "game") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { ok: false as const, message: "You’ve left this room." };
+    const room = await getRoom(client, data.roomId);
+    const { UNDERDOG_GRACE_MS, UNDERDOG_MS, underdogStateOf } = await import("./roomFormats/extras");
+    const underdog = underdogStateOf(room.format_state);
+    const stamp = room.phase_started_at ?? room.round_started_at;
+    const elapsed = stamp ? Date.now() - Date.parse(stamp) : 0;
+    if (room.phase !== "underdog" || !underdog || elapsed > UNDERDOG_MS + UNDERDOG_GRACE_MS)
+      return { ok: false as const, message: "The pick has closed." };
+    if (underdog.chooser !== player.player_slot) return { ok: false as const, message: "Only last place chooses." };
+    const { closeUnderdog, underdogOptionsFor } = await import("./roomFormats/extras.server");
+    const options = await underdogOptionsFor(client, room, player.player_slot);
+    if (!options?.includes(data.game as PuzzleType)) return { ok: false as const, message: "That game isn’t one of the three." };
+    await closeUnderdog(client, room.id, data.game, nowIso());
+    return { ok: true as const };
+  });
+
+/** The underdog's three options, for last place's phone only (stage 9 PR 3); null for anyone else. */
+export const underdogOptionsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => {
+    const b = record(input);
+    return { roomId: text(b["roomId"], ID_MAX, "roomId") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    if (playerHasLeft(player)) return { options: null };
+    const room = await getRoom(client, data.roomId);
+    const { underdogOptionsFor } = await import("./roomFormats/extras.server");
+    return { options: await underdogOptionsFor(client, room, player.player_slot) };
   });
 
 /**

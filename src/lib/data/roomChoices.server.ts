@@ -65,3 +65,38 @@ export async function closeRoomVeto(
   });
   return { data: (data as boolean | null) ?? null, error };
 }
+
+/**
+ * A round's standings into the underdog's pick or the Mystery reveal (room_format_step), with the format's new state;
+ * guarded on the round and the standings. True when this call moved the room.
+ */
+export async function roomFormatStep(
+  client: Db,
+  input: { roomId: string; round: number; phase: "underdog" | "mystery_reveal"; formatState: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("room_format_step", {
+    p_room_id: input.roomId,
+    p_round: input.round,
+    p_phase: input.phase,
+    p_format_state: input.formatState,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}
+
+/**
+ * The underdog's pick in one transaction (close_room_underdog): the chosen option (its place among the dealt three)
+ * joins the rounds and the reveal begins. False when it had already been chosen.
+ */
+export async function closeRoomUnderdog(
+  client: Db,
+  input: { roomId: string; index: number; result: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("close_room_underdog", {
+    p_room_id: input.roomId,
+    p_index: input.index,
+    p_result: input.result,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}

@@ -3105,6 +3105,14 @@ export type Database = {
         Args: { p_choice: string; p_lock: boolean; p_room_id: string; p_user_id: string; p_window_ms: number }
         Returns: string
       }
+      close_room_underdog: {
+        Args: { p_at: string; p_index: number; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
+      room_format_step: {
+        Args: { p_at: string; p_format_state: Json; p_phase: string; p_room_id: string; p_round: number }
+        Returns: boolean
+      }
       close_room_veto: {
         Args: { p_at: string; p_keep: number[]; p_result: Json; p_room_id: string }
         Returns: boolean

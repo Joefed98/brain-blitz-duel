@@ -528,6 +528,8 @@ async function roomCardsFn() {
 }
 
 const IMPLEMENTATIONS: Record<string, unknown> = {
+  // Stage 9 PR 3 (5 Dec 2026, a harness addition): the underdog's three options for the chooser (window.__harnessUnderdogOptions).
+  underdogOptions: async () => (window as unknown as { __harnessUnderdogOptions?: unknown }).__harnessUnderdogOptions ?? null,
   // Home and Play (phase 2 step 3): today's Daily play counts (window.__harnessDailyCounts); null when unset.
   dailyPlayedTodayFn: async () => (window as unknown as { __harnessDailyCounts?: unknown }).__harnessDailyCounts ?? null,
   // Stage 10 PR 10.1 (3 Dec 2026, a harness addition): Home's Featured card, played today or not (window.__harnessFeaturedToday); null when unset.

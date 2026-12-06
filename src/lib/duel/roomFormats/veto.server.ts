@@ -1,45 +1,68 @@
 /**
- * The veto's server half (stage 9 PR 2): what a veto room deals at its start, and its close. Called from startRoomFn
+ * The formats' server half (stage 9 PRs 2–3): what a format room deals at its start, and the veto's close. Called from startRoomFn
  * and advancePhaseFn (duel.functions.ts); every write goes through the data layer (src/lib/data/roomChoices.server.ts).
- * Room formats are switched off (ROOM_FORMATS_ON), so `vetoStartFor` answers null for every live room, which then starts
- * exactly as before.
- *
- * Until PRs 3 and 4 land, a veto room plays Classic with the veto alone: knockout and the underdog's pick are left out
- * of its deal (and a room of two with the draft is a draft room, PR 5, so it has no veto).
+ * Room formats are switched off (ROOM_FORMATS_ON), so `formatStartFor` answers null for every live room, which then
+ * starts exactly as before.
  */
 import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { closeRoomVeto, readFormatPrivate, readRoomVetoes } from "@/lib/data/roomChoices.server";
-import { clampRounds, roomFormatOf, type RoomSettings } from "../roomSettings";
+import { roomFormatOf, type RoomSettings } from "../roomSettings";
 import type { RecentRounds } from "../selection";
 import type { PuzzleType } from "../types";
 import { dealFormat } from "./deal";
-import { formatAtStart, hasExtra, roomFormatsOn } from "./format";
+import { UNDERDOG_OPTIONS, formatAtStart, roomFormatsOn } from "./format";
+import { familyOf, type MysteryState, type UnderdogState } from "./extras";
 import { vetoOutcome } from "./rules";
 import type { FormatState, VetoState } from "./veto";
 
-export interface VetoStart {
-  /** The games built and shown (the room's round order during the veto). */
-  shown: PuzzleType[];
+export interface FormatStart {
+  /**
+   * The games to build, in order: the held rounds (or the veto's shown games), then the underdog's three options, whose
+   * halves stay in duel_secrets.format_private until the pick.
+   */
+  build: PuzzleType[];
+  /** How many of `build` are held rounds (the rest are the underdog's options). */
+  held: number;
+  /** The phase the room opens on: the veto, or Prepare to Duel. */
+  phase: "veto" | "starting";
   formatState: FormatState;
-  /** duel_secrets.format_private: the seed the tie wheel draws on. */
-  formatPrivate: { seed: number };
+  /** The seed the format's ties, fallbacks and wheels draw on (duel_secrets.format_private). */
+  seed: number;
 }
 
-/** A veto room's start (null for any other room: no format, formats off, no veto, or nothing that would drop). */
-export function vetoStartFor(
+/**
+ * A format room's start: null for any other room (no format, formats off, or nothing of PRs 2–3's to play), which then
+ * starts exactly as before. Until PRs 4 and 5 land, knockout and the draft are left out of the deal.
+ */
+export function formatStartFor(
   settings: RoomSettings,
   options: { seed: number; players: number; recent?: RecentRounds },
-): VetoStart | null {
+): FormatStart | null {
   if (!roomFormatsOn()) return null;
-  const played = formatAtStart(roomFormatOf(settings), options.players);
-  if (!hasExtra(played, "veto")) return null;
-  const deal = dealFormat(settings, { mode: "classic", extras: ["veto"] }, options);
-  const shown = deal.vetoShown ?? [];
-  const drops = shown.length - clampRounds(settings.rounds, settings.picks);
-  if (drops < 1) return null;
-  const veto: VetoState = { shown, drops, locked: 0 };
-  return { shown, formatState: { veto }, formatPrivate: { seed: options.seed >>> 0 } };
+  const atStart = formatAtStart(roomFormatOf(settings), options.players);
+  const extras = atStart.extras.filter((e) => e === "veto" || e === "underdog" || e === "mystery");
+  if (!extras.length) return null;
+  const deal = dealFormat(settings, { mode: "classic", extras }, options);
+  const finals = deal.finalOptions && deal.finalOptions.length === UNDERDOG_OPTIONS ? deal.finalOptions : null;
+  const before = finals ? deal.rounds - 1 : deal.rounds;
+  const shown = deal.vetoShown;
+  const drops = shown ? shown.length - before : 0;
+  const veto: VetoState | null = shown && drops >= 1 ? { shown, drops, locked: 0 } : null;
+  const held = veto ? veto.shown : (deal.roundsBefore ?? shown?.slice(0, before) ?? []);
+  const formatState: FormatState = {
+    ...(veto ? { veto } : {}),
+    ...(finals ? { underdog: { backs: finals.map(familyOf) } satisfies UnderdogState } : {}),
+    ...(deal.mystery ? { mystery: { round: deal.mystery } satisfies MysteryState } : {}),
+  };
+  if (!Object.keys(formatState).length) return null;
+  return {
+    build: [...held, ...(finals ?? [])],
+    held: held.length,
+    phase: veto ? "veto" : "starting",
+    formatState,
+    seed: options.seed >>> 0,
+  };
 }
 
 /**

@@ -31,6 +31,8 @@ export interface VetoState {
 /** A room's format state (`duels.format_state`; null for every room without a format). */
 export interface FormatState {
   veto?: VetoState;
+  underdog?: import("./extras").UnderdogState;
+  mystery?: import("./extras").MysteryState;
 }
 
 /** The veto's window: everyone vetoes at once for 15 s (question 4). */

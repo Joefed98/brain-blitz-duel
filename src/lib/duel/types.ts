@@ -531,10 +531,16 @@ export type PuzzleData =
   | AlleyRollPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
-/** "veto" and "veto_reveal" come before "starting" in a veto room (stage 9 PR 2, roomFormats/veto.ts). */
+/**
+ * "veto" and "veto_reveal" come before "starting" in a veto room (stage 9 PR 2, roomFormats/veto.ts); "underdog" and
+ * "underdog_reveal" before the final round's title, "mystery_reveal" before the Mystery round's (PR 3, extras.ts).
+ */
 export type DuelPhase =
   | "veto"
   | "veto_reveal"
+  | "underdog"
+  | "underdog_reveal"
+  | "mystery_reveal"
   | "starting"
   | "round_title"
   | "intro"
