@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -65,9 +66,9 @@ export function AvatarButton({
       >
         <MyMiniCard guestLook={look} guestName={name || "You"} size={size} />
         {showName ? (
-          <span data-ellipsis className="dk-rail-name">
+          <FitText className="dk-rail-name">
             {shown}
-          </span>
+          </FitText>
         ) : null}
       </a>
     </>

@@ -9,8 +9,8 @@ on every tile; T2 redraws the 32 arcade tiles.
 `bun scripts/shots/tile-scenes.ts [types…]` draws each game's tile scene (its own board components and CSS, or its
 renderer's painters) and, for the v5 tiles, the rig in `scripts/shots/tile-scenes/v5.ts`:
 
-- **The field:** the category colour, deep, with a soft glow behind the board (`CAT_GLOW`). Bonk, Tenfall and Pull!
-  keep their own worlds (`OWN_WORLD`), as arcade games do.
+- **The field:** the category colour, deep, with a soft glow behind the board (`CAT_GLOW`). Every arcade game (T2, 4
+  Dec 2026) and Bonk, Tenfall and Pull! (`OWN_WORLD`) keep their own world (`ownWorld`, the scene's backgrounds.ts).
 - **The poster crop** (Joe's choice C, 4 Dec 2026, from the A / B / C comparison `tiles-v5-compare-*.webp`): a
   window onto each scene (`top`, `bottom` or `zoom`, `cx`, `clipX` in scene px) fills the tile from px 4 down to just
   above the stars (px 63, `CONTENT_END`; a two-line name's stars start at 63.4 on a 104 px tile), starting on a whole row of pieces so nothing is cut along the top edge (only
@@ -25,6 +25,12 @@ renderer's painters) and, for the v5 tiles, the rig in `scripts/shots/tile-scene
 - **The grade:** a colour-and-contrast lift.
 - **The light:** a soft spotlight on the art's area and a gentle vignette.
 - **The hero:** per game where the scene needs it (`hero`): Gridlock's car in deep champagne gold (v5 note 1).
+- **The arcade tiles (T2):** the same rules as the puzzles (C): a whole row at the top, nothing readable (card indices,
+  ball numbers, Mahjong's character) under the stars, name or motif; pictures (ships, cars, stones) may sit behind the
+  band. A scene drawn from its own top edge starts at `top: 4` (zoom 1), so no strip of background shows above it. The
+  v5 notes: Breaker in its own brick rows (its renderer's colours), High Rise warmly lit (a gentler `grade`), Cue Ball
+  at a slight angle (`rotate: -5`). GameIcon draws an arcade v5 tile with the shared frame: it keeps its group
+  (`data-group`) but no group border or Retro glow.
 
 The plan named a Blender script for the rig. The approved v5 renders were lit in the browser over the games' own art,
 so T1 keeps that: the same light on the real pieces, rebuilt byte for byte each run, no second art pipeline. The small
@@ -54,6 +60,10 @@ art alone, 1.3×, its top row 2 px from the tile's top.
 - `tiles-v5-dark.webp`, `tiles-v5-light.webp`: every puzzle tile, the previous image (B, 161625fe) at 104 px, then C in the
   frame at 160 and 104 px, the names fitted by the card's own rules (the tool prints each name's fit and the band's
   clearance) (`bun scripts/shots/tile-v5-sheet.ts --before=<dir of today's tiles> --out=docs/design/tiles-v5`).
+- `tiles-v5-arcade-dark.webp`, `tiles-v5-arcade-light.webp` (T2): every arcade tile, the previous one at 104 px, then
+  the v5 one in the frame at 160 and 104 px (`tile-v5-sheet.ts <arcade ids> --before=<dir> --name=tiles-v5-arcade`).
+- `app-arcade/`: the Games page at the Retro, Sports and Cards & Board families, the same sizes and views
+  (`tiles-v5-shots.ts --out=docs/design/tiles-v5/app-arcade --at=retro,sports,cards`).
 - `app/`: the Games page at 375×667 and 390×844, dark and light, Shelves (132 px tiles) and All (104 px), the first
   screen and the Logic family (`bun scripts/shots/tiles-v5-shots.ts --out=docs/design/tiles-v5/app`).
 

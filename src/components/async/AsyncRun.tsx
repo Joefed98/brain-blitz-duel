@@ -14,7 +14,7 @@ import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { useCrashContext } from "@/lib/useCrashContext";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import { asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
   asyncAttempt,
@@ -48,6 +48,7 @@ import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "
 import { roundMusicFor } from "@/lib/fx/theme";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { holdMusicBed, loadGameSounds, loadSoundGroup, playLock, releaseRoomMusic, stopWarning10, unlockAudio } from "@/lib/sound";
 import type { SubmitMeta } from "@/puzzles/types";
 import type { ChallengeRoundBoard } from "@/lib/duel/challenge";
@@ -300,6 +301,8 @@ export function AsyncRun({
       return;
     }
     if (server < window_.timeoutAt || sender.claimed(sendKey)) return;
+    // Stage 12's shared finish: "At the buzzer" over the board as the draft goes.
+    playTimeoutFinish(step.puzzle.type, drafts.current(stateKey), sendKey);
     noteSignatureSubmit(step.puzzle.type);
     sender.send(
       sendKey,
@@ -603,6 +606,7 @@ export function AsyncRun({
             <TimerBar
               msRemaining={sent ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (sent && msRemaining > 250)}
               active={clockActive && !sent}
             />
           ) : undefined

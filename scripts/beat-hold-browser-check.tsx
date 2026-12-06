@@ -13,8 +13,9 @@
  *   reveal shows (practice) or the board dims as before (room);
  * - no-finish run of 120+ (Ballpark, 130): the same hold; in the room the run
  *   ends at the buzzer (msRemaining 0, the timeout path);
- * - unsolved (Box Six, graded wrong): no hold: the reveal (practice) or the dim
- *   and Locked card (room) follow the verdict at once, as before;
+ * - unsolved (Box Six, graded wrong): no beat; the reveal (practice) or the dim
+ *   and Locked card (room) follow once the 1.15 s Final tally has played (stage 12's
+ *   shared finish; changed with Joe's approval, 4 Dec 2026);
  * - practice, a tap during the hold goes to the reveal at once.
  * Every case also proves the submission left at the solve moment with the time
  * the screen measures there (phase start + prep + limit − solve time).
@@ -45,6 +46,7 @@ import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { SIGNATURE_DELAY_MS, SIGNATURE_HOLD_MAX_MS, SIGNATURE_MS } from "../src/lib/fx/signature";
+import { FINISH_MS } from "../src/lib/fx/finishMoment";
 import { gotoRetried, warmUp } from "./browser-load";
 
 const failures: string[] = [];
@@ -550,6 +552,24 @@ function notHeld(tag: string, mode: "practice" | "room", run: Run) {
     );
 }
 
+// Changed with Joe's approval, 4 Dec 2026 (stage 12 puzzle finish: unsolved rounds wait for the 1.15 s Final tally).
+/** Stage 12's shared finish: an unsolved round plays the Final tally (FINISH_MS) over the board, then reveals / dims. */
+function finishHeld(tag: string, mode: "practice" | "room", run: Run) {
+  submittedAtSolve(tag, run);
+  const verdict = run.verdictAt === null ? null : run.verdictAt - run.solveAt;
+  ok(verdict !== null, `${tag}: verdict landed`);
+  ok(
+    run.releasedAt !== null && verdict !== null && Math.abs(run.releasedAt - (verdict + FINISH_MS)) <= SLACK,
+    `${tag}: ${mode === "practice" ? "reveal" : "dim"} once the finish has played, ${FINISH_MS} ms after the verdict (${run.releasedAt} ms, verdict at ${verdict} ms)`,
+  );
+  ok(!run.samples.some((s) => s.beat), `${tag}: no beat`);
+  if (mode === "room")
+    ok(
+      run.samples.filter((s) => run.releasedAt !== null && s.t > run.releasedAt + SLACK).every((s) => s.dim && s.locked),
+      `${tag}: dimmed with the Locked card after the finish`,
+    );
+}
+
 const report: string[] = [];
 try {
   for (const mode of ["practice", "room"] as const) {
@@ -565,7 +585,8 @@ try {
     report.push(`${mode} Ballpark ${NO_FINISH_SCORE}: released at ${held(`${mode} no-finish ${NO_FINISH_SCORE}`, mode, run)} ms`);
 
     const unsolved = await play({ mode, puzzle: SOLVE, verdict: { isCorrect: false, score: 60 } });
-    notHeld(`${mode} unsolved`, mode, unsolved);
+    // Changed with Joe's approval, 4 Dec 2026 (stage 12 puzzle finish: unsolved rounds wait for the 1.15 s Final tally).
+    finishHeld(`${mode} unsolved`, mode, unsolved);
     report.push(`${mode} unsolved: released at ${unsolved.releasedAt} ms (verdict ${unsolved.verdictAt! - unsolved.solveAt} ms)`);
   }
   const tap = await play({
@@ -601,6 +622,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: beat hold in Chromium (390 × 700, real practice and room screens): solve and Ballpark ${NO_FINISH_SCORE} held until the beat ends (≤ 2 s) with the beat over the bright board, then reveal / dim + Locked as before; unsolved rounds released straight after the verdict; a tap skips the practice wait; every submission at the solve moment with its time unchanged`,
+  `PASS: beat hold in Chromium (390 × 700, real practice and room screens): solve and Ballpark ${NO_FINISH_SCORE} held until the beat ends (≤ 2 s) with the beat over the bright board, then reveal / dim + Locked as before; unsolved rounds released once the 1.15 s Final tally has played; a tap skips the practice wait; every submission at the solve moment with its time unchanged`,
 );
 process.exit(0);

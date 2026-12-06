@@ -284,6 +284,16 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
+     takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
+     the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
+     (reveal-palette-check), and the arc draws on a thin dark edge anyway. Reveals stay dark in either theme. */
+  --jz-arc-1: #FF7A70;
+  --jz-arc-2: #FF9A3D;
+  --jz-arc-3: #FFDF4D;
+  --jz-arc-4: #46E38A;
+  --jz-arc-5: var(--jz-gold);
+  --jz-arc-edge: rgb(6 8 15 / 0.7);
 
   /* ------------------------------------------------ game art inside a page (S1, 27 Nov 2026; values unchanged) */
   /* A game's own art inside a skinned screen ([data-skin-off]: a reveal board, a replay) draws on the page tokens it
