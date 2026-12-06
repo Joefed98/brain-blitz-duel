@@ -26,6 +26,9 @@ export function LiveStandings({
   msLeft,
   looks,
   chatButton,
+  tray,
+  floats,
+  reactionsLine,
 }: {
   players: readonly LiveStandingPlayer[];
   round: number;
@@ -35,6 +38,10 @@ export function LiveStandings({
   msLeft: number | null;
   looks: ReadonlyMap<number, PlayerLook>;
   chatButton?: ReactNode;
+  /** Stage 3 PR 6: the reaction tray, the reactions rising over the rows, and "3 reactions while you played". */
+  tray?: ReactNode;
+  floats?: ReactNode;
+  reactionsLine?: string | null;
 }) {
   const seats = useSyncExternalStore(subscribeLiveSeats, readLiveSeats, NONE);
   const rows = liveStandingRows({ players, round, mySlot, myScore, seats });
@@ -57,13 +64,20 @@ export function LiveStandings({
           ) : null}
         </span>
       </header>
+      {reactionsLine ? (
+        <p data-live-reactions-line className="live-standings-note">
+          {reactionsLine}
+        </p>
+      ) : null}
       <h2 className="live-standings-title">Standings this round</h2>
+      <div className="live-standings-rows">
       <ul data-live-rows className="rs-list rs-scroll relative min-h-0 shrink">
         {flip.displayRows.map((row) => (
           <li
             key={row.slot}
             ref={flip.rowRef(row.slot)}
             data-live-row={row.state}
+            data-live-slot={row.slot}
             data-you={row.state === "you" ? "" : undefined}
             style={row.state === "you" ? youStyle(looks.get(row.slot)) : undefined}
             className="rs-row room-row"
@@ -73,11 +87,14 @@ export function LiveStandings({
           </li>
         ))}
       </ul>
+      {floats}
+      </div>
       {playing.length > 0 ? (
         <p data-live-note className="live-standings-note">
           {playing.length === 1 ? "They" : "Players still playing"} won’t see chat until they finish.
         </p>
       ) : null}
+      {tray}
       {chatButton ? <footer className="live-standings-foot">{chatButton}</footer> : null}
     </div>
   );

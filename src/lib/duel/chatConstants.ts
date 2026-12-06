@@ -13,6 +13,9 @@ export const MESSAGE_HISTORY_LIMIT = 1000;
 /** How long a reaction bubble stays on screen. */
 export const REACTION_LIFETIME_MS = 1_500;
 
+/** Stage 3 PR 6: a reaction sent in a round by a player still playing it (the server refuses it). */
+export const WATCH_REACTION_PLAYING = "Reactions open when you finish the round.";
+
 export const ROOM_EMOJI = ["👍", "😂", "😮", "🔥", "😭", "🎉"] as const;
 export type RoomEmoji = (typeof ROOM_EMOJI)[number];
 
