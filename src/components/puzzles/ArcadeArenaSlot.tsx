@@ -166,6 +166,8 @@ export function ArcadeArenaSlot({ width, height, centre = false, playCentre = fa
         bottom: (s.height - oy) / scale,
         scale,
         boxTop: (b.top - w.top) / scale,
+        // A world cut at its foot (the HUD band): the box ends above the world's bottom, and the fill below starts at the box's.
+        ...(w.bottom > b.bottom + 0.5 ? { boxBottom: (b.bottom - w.top) / scale } : null),
       };
       ctx.save();
       // The header row stays the screen edge's black unless the game's scene runs under it (Gemstone).
