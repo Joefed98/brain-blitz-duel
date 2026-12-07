@@ -387,3 +387,57 @@ export function engineLines(type: string, lines: readonly string[]): string[] {
   }
   return out;
 }
+
+/* ---- The folded line and the puzzle's parts (answer reveal PR 4, the breakdown sheet, 5 Dec 2026). ---- */
+
+/** A part's name inside a sentence: lower case, unless it is a name written in capitals ("J-O-U-L-Z", "Overcharge" stays). */
+function inLine(name: string): string {
+  if (name === "Overcharge" || /^[A-Z0-9-]{2,}$/.test(name) || /^[A-Z][A-Z]/.test(name)) return name;
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/**
+ * The reveal's folded line in plain words, read from the same rows the breakdown sheet draws (so the two always
+ * agree): each part by its own name and points ("Gems 100 + treasure 24 + goals 36"), Overcharge as its own term,
+ * penalties subtracted with what they were for ("− 10 for 2 out of bounds"), and the cap written out (", capped at 200"). Never "Core", never "of N",
+ * never "bonuses". A run with no part rows reads its first two rows as plain sentences (summaryText's rule).
+ */
+export function foldedLine(rows: readonly BreakdownRow[]): string {
+  const terms = rows.filter((r) => (r.kind === "part" || r.kind === "overcharge" || r.kind === "adjust") && r.points !== null);
+  if (!rows.some((r) => r.kind === "part")) return rows.filter((r) => r.kind !== "total").map(rowText).slice(0, 2).join(", ");
+  let out = "";
+  terms.forEach((row, i) => {
+    const pts = row.points!;
+    const name = row.name;
+    if (i === 0) out = `${name} ${pts}`;
+    else if (pts < 0) out += row.detail ? ` − ${Math.abs(pts)} for ${row.detail}` : ` − ${inLine(name)} ${Math.abs(pts)}`;
+    else if (row.kind === "adjust" && row.name === "At least 1 for playing") out += ` + 1 for playing`;
+    else out += ` + ${inLine(name)} ${pts}`;
+  });
+  const cap = rows.find((r) => r.kind === "cap");
+  if (cap) out += `, ${inLine(cap.name)}`;
+  return out;
+}
+
+/** A puzzle's stored parts as sheet rows (storedScoreParts): what the stored line "150 + 22 speed + 4 par" says. */
+export function puzzlePartRows(
+  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string },
+  score: number,
+  finishMax: number | null,
+): BreakdownRow[] {
+  const rows: BreakdownRow[] = [];
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (parts.kind === "partial") rows.push({ line: "", kind: "part", name: "Progress", detail: null, points: parts.base, max: null });
+  else {
+    rows.push({ line: "", kind: "part", name: "Finish", detail: null, points: parts.base, max: finishMax !== null && parts.base <= finishMax ? finishMax : null });
+    if (parts.efficiency !== undefined) rows.push({ line: "", kind: "part", name: cap((parts.measure ?? "efficiency").replace(/ \+ /g, " and ")), detail: null, points: parts.efficiency, max: null });
+    if (parts.speed !== undefined) rows.push({ line: "", kind: "part", name: "Speed", detail: null, points: parts.speed, max: null });
+  }
+  const sum = rows.reduce((a, r) => a + (r.points ?? 0), 0);
+  if (sum !== score) {
+    const capped = sum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
+    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : "Rounding", detail: null, points: score - sum, max: null });
+  }
+  rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: BREAKDOWN_CAP });
+  return rows;
+}

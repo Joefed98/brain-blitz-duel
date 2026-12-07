@@ -1,5 +1,25 @@
 # Summit (`tripeaks`) on the arcade scoring standard (tripeaksRev 3, 7 Nov 2026; tripeaksRev 2, 3 Nov 2026; tripeaksRev 1, 30 Oct 2026)
 
+## tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`tripeaksRev 5`** (`TP_REV_OC`) at every level: tripeaksRev 4's deals
+and play exactly (the state keeps `rev` 4), with one **Overcharge** window a run:
+
+- **The window:** 8 seconds from the puzzle's seed (`ocWindow`, overcharge.ts), inside 25 %–65 % of the level's run, the
+  same for every player.
+- **Scoring:** every peak card cleared inside the window counts twice towards Cards (`ocExtra`; the same line, full at 28
+  and capped at 105, less any hint cost). Peak tops, longest run, clear, stock par and speed are as before. The reveal's
+  line reads "22 / 28 cleared (5 more in Overcharge)".
+- **Easy's Undo** puts cards back, so the window counts the most cards cleared (`ocHigh`, `withOverchargeHigh`): a card
+  undone and cleared again inside it counts once.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`; the game header's "Double points · Ns". The "?" help has a help-only Overcharge line.
+- **States** add `oc`, `ocExtra` and `ocHigh`, last in the checksum. The pin `tripeaksPreOvercharge` deals tripeaksRev 4.
+- **Intro demo:** a demo recorded on tripeaksRev 4 or 5 plays.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o4-check proves it.
+
 ## The stuck end (15 Nov 2026, display only, every revision)
 
 When the stock is gone and no face-up card plays, the run ends (`ended = 3`, unchanged). Summit has no Undo or Reset,

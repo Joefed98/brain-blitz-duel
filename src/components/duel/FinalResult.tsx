@@ -7,8 +7,8 @@ import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
 import type { Outcome } from "@/lib/duel/scoring";
 import { PLAYER_COLOURS, type PlayerLook, type PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
-import { haptic } from "@/lib/haptics";
-import { playVoice, queueVoice } from "@/lib/sound";
+import { playVoice } from "@/lib/sound";
+import { END_LINE_STING, queueEndLine } from "@/lib/fx/endLines";
 import { isPhotoFinish } from "@/lib/fx/roomVoices";
 import { duelMoment, sayCommentary } from "@/lib/sound/commentary";
 import { fx } from "@/lib/fx";
@@ -24,8 +24,11 @@ import { Dots } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
+import { FitText } from "@/components/app/FitText";
 import { RoomFooter } from "./RoomFooter";
+import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
 import { Button } from "@/design/components";
+import { FitName } from "@/design/identity/card/FitName";
 
 interface FinalResultProps {
   outcome: Outcome;
@@ -60,6 +63,8 @@ interface FinalResultProps {
   share?: ReactNode;
   /** "Challenge a friend" (RoomChallengeButton), its own row under Play again and Share. */
   challenge?: ReactNode;
+  /** The friendly best of 3 (stage 8 PR 10, SeriesPanel): its panel above the footer and its action in Play again's place. */
+  series?: SeriesPanelInput | null;
   /** Wave 2 E2: the winner's equipped win celebration (PodiumCelebrations), under the heading; nothing when none. */
   celebrations?: ReactNode;
   /** Where this game's Joules start (the Season pass's results line, wave 2 D2; null: none). */
@@ -89,12 +94,16 @@ export function FinalResult({
   onPlayAgain,
   isHost,
   playOfTheGame,
-  share,
+  share: roomShare,
   challenge,
+  series,
   celebrations,
   joulesSinceMs = null,
 }: FinalResultProps) {
   const enter = useMomentEnter("fade");
+  const seriesParts = useSeriesPanel(series);
+  // One Share (Joe, 4 Dec 2026): a won best of 3 shares its series card in the room's Share's place.
+  const share = seriesParts.share ?? roomShare;
   // Large and in white, not all caps (Polish batch R): "You win!", "Priya wins", "Draw".
   const headline = outcome === "win" ? "You win!" : outcome === "loss" ? `${opponentName} wins` : "Draw";
   const myColour = colourOf(myLook);
@@ -109,7 +118,7 @@ export function FinalResult({
   const skipped = useTapToSkip(celebrate);
   const last = breakdown[breakdown.length - 1];
   const countUp = (total: number, round: number | undefined) =>
-    celebrate ? { from: Math.max(0, total - (round ?? 0)), durationMs: COUNT_UP_MS, quiet: true, skip: skipped, countSound: true } : {};
+    celebrate ? { from: Math.max(0, total - (round ?? 0)), durationMs: COUNT_UP_MS, quiet: true, skip: skipped, countSound: "moment.final.countUp" } : {};
   // Counting, a total's box keeps its final width, so the centred pair never shifts sideways.
   const hold = (total: number) => (celebrate ? { minWidth: `${String(total).length}ch` } : undefined);
 
@@ -118,38 +127,42 @@ export function FinalResult({
     cued.current = true;
     // No music on the final screen — just the one cue.
     fx.onPodium();
-    playVoice(outcome === "win" ? "voice.youWin" : outcome === "draw" ? "voice.draw" : "gg");
+    const firstLine = outcome === "win" ? "voice.youWin" : outcome === "draw" ? "voice.draw" : "gg";
+    playVoice(firstLine);
     // The room's end (3 Nov 2026, roomVoices.ts): totals 1–5 apart are a photo finish; else one player taking every
     // round outright is a clean sweep.
-    if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueVoice("voice.photoFinish");
-    else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueVoice("voice.cleanSweep");
+    // Joe's decision of 6 Dec 2026 (N080): a sting just before each of the two lines.
+    if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueEndLine("voice.photoFinish", END_LINE_STING.final, firstLine);
+    else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueEndLine("voice.cleanSweep", END_LINE_STING.final, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when neither speaks; silent until recorded.
     else if (outcome !== "draw") sayCommentary(duelMoment(breakdown, myTotal, opponentTotal), `duel|${myTotal}:${opponentTotal}`, 1400);
-    // Haptics (lib/haptics.ts): the winner's phone celebrates (the two-player final is this room's podium).
-    if (outcome === "win") haptic("celebrate");
+    // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const side = (name: string, look: PlayerLook | undefined, colour: string, total: number, from: number | undefined, you: boolean) => (
-    <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+    // One side's parts in the scores grid (room-screens.css .jz-final-scores): badge, name, score and bar each in their
+    // own row, so both sides' scores share a row and the dash sits in its middle (4 Dec 2026: it sat low before).
+    <div className="jz-final-side" data-side={you ? "mine" : "theirs"}>
       {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
-      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="mb-1" /> : null}
-      <p className="flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
-        <span className="jz-name truncate font-semibold">{name}</span>
+      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="jz-final-badge mb-1" /> : null}
+      <p className="jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
+        <FitText min={11} className="jz-name font-semibold">{name}</FitText>
         {you ? <span className="rs-you shrink-0">(you)</span> : null}
       </p>
       {/* Each player's total underlined in their own colour. */}
-      <p style={hold(total)} className="jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
+      <p style={hold(total)} className="jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
         <AnimatedScore value={total} {...countUp(total, from)} />
       </p>
-      <span aria-hidden="true" className="mt-2 block h-[3px] w-14 rounded-full" style={{ background: colour }} />
+      <span aria-hidden="true" className="jz-final-bar mt-2 block w-14 rounded-full" style={{ background: colour }} />
     </div>
   );
 
   return (
     <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
-      <h1 data-names className="relative truncate text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
+      {/* Never cut (Joe, 4 Dec 2026): a long name shrinks, then takes two lines. */}
+      <FitText as="h1" min={20} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
         {headline}
-      </h1>
+      </FitText>
       {celebrations}
       {note && (
         <p data-forfeit-note className="-mt-3 text-center text-sm text-foreground/80">
@@ -167,17 +180,17 @@ export function FinalResult({
           ]}
         />
       ) : null}
-      <div className="flex items-start justify-center gap-3">
+      <div className="jz-final-scores">
         {placings ? (
           <>
             {side(myName, myLook, myColour, placings.mine, placings.lastMine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, placings.theirs, placings.lastTheirs, false)}
           </>
         ) : (
           <>
             {side(myName, myLook, myColour, myTotal, last?.mine, true)}
-            <span className="pt-14 text-2xl text-muted-foreground">–</span>
+            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
             {side(opponentName, opponentLook, theirColour, opponentTotal, last?.theirs, false)}
           </>
         )}
@@ -198,7 +211,7 @@ export function FinalResult({
               style={{ animationDelay: `${240 + i * 110}ms` }}
             >
               {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={34} /> : <span className="h-[34px] w-[34px]" />}
-              <span className="rs-name min-w-0 flex-1 jz-text-caption">{puzzleName(type)}</span>
+              <span className="rs-name min-w-0 flex-1 jz-text-caption" data-wrap-ok="">{puzzleName(type)}</span>
               {/* The winning score bright, the losing one grey. */}
               <span className="jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums">
                 <span className={row.mine >= row.theirs ? "text-foreground" : "jz-em-detail"}>{row.mine}</span>
@@ -222,10 +235,14 @@ export function FinalResult({
       {/* SEND FEEDBACK (the beta's form; nothing while TALLY_URL is empty). */}
       <FeedbackLink small />
 
+      {seriesParts.panel}
+
       {/* The room footer: chat, Share (secondary) and Play again (gold, the host's). Leave is in the "⋯" menu. */}
       <RoomFooter className="mt-auto">
         <div data-podium-actions className="flex min-w-0 flex-1 items-center gap-2">
-          {isHost ? (
+          {seriesParts.action ? (
+            seriesParts.action
+          ) : isHost ? (
             <Button
               variant="gold"
               size={52}

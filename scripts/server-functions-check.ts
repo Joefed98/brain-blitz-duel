@@ -21,6 +21,9 @@
  * - the daily: status, start (one attempt per device), board;
  * - async rooms: attempt, round start, submit (input_type written), reveal, until finished;
  * - a friend challenge: create, play, info from a friend's device, start, roster, round board, final board;
+ * - a one-game challenge (stage 8 PR 8): made from a room round (once, by its own player, never from a flagged run), a
+ *   guest opening its link and playing with no sign-up, one attempt per device, challenging back, a Daily round only
+ *   once its day closes;
  * - recordInputType's failures are logged and returned, never swallowed, and never fail a submission.
  *
  * Needs the PostgreSQL 16 binaries (preinstalled on GitHub's ubuntu runners). Without them it fails on CI and
@@ -885,6 +888,49 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     );
   });
 
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+  // One-game challenges (stage 8 PR 8): any graded result becomes a challenge to play the same deal (here a room round,
+  // before Play again clears the room's results); "one-game link" below has a guest open it and play with no sign-up.
+  let oneGame: { code: string; roomId: string; score: string } | null = null;
+  await section("one-game challenge", async () => {
+    const ref = `${roomId}:0:1`;
+    const made = await call(challenge.challengeFromResultFn, { kind: "room", ref, displayName: "Ali" }, tok.ali);
+    check(
+      made.ok === true && made.created === true && /^[A-Z0-9]{6}$/.test(made.code),
+      `one-game: a player makes a challenge from their own room round (${JSON.stringify(made).slice(0, 160)})`,
+    );
+    if (!made.ok) return;
+    const stored = q(
+      `SELECT c.source || ',' || c.result_kind || ',' || c.round_count || ',' || c.challenger_score FROM public.challenges c WHERE c.code = '${made.code}'`,
+    );
+    const theirs = q(
+      `SELECT r.score FROM public.round_results r JOIN public.duel_players p ON p.duel_id = r.duel_id AND p.player_slot = r.player_slot WHERE r.duel_id = '${roomId}' AND r.round_number = 1 AND p.user_id = '${ALI}'`,
+    );
+    check(stored === `result,room,1,${theirs}`, `one-game: one round, the challenger's stored score fixed (${stored}; stored ${theirs})`);
+    check(
+      q(`SELECT count(*) || ',' || count(finished_at) FROM public.async_attempts WHERE room_id = '${made.roomId}'`) === "1,1" &&
+        q(`SELECT score FROM public.async_results WHERE room_id = '${made.roomId}'`) === theirs,
+      "one-game: the challenger's result copied as their finished attempt, never regraded",
+    );
+    check(
+      q(`SELECT (puzzles_public->0->>'type') = (SELECT round_order->>0 FROM public.duels WHERE id = '${roomId}') FROM public.async_rooms WHERE id = '${made.roomId}'`) === "t",
+      "one-game: the same game as the room's round",
+    );
+    const again = await call(challenge.challengeFromResultFn, { kind: "room", ref, displayName: "Ali" }, tok.ali);
+    check(again.ok === true && again.created === false && again.code === made.code, "one-game: a second ask gets the same challenge");
+    // The check's other bot sends runs the server replay flags (extra.flagged): never a challenge.
+    const flaggedRun = q(
+      `SELECT r.extra->>'flagged' FROM public.round_results r JOIN public.duel_players p ON p.duel_id = r.duel_id AND p.player_slot = r.player_slot WHERE r.duel_id = '${roomId}' AND r.round_number = 1 AND p.user_id = '${BO}'`,
+    );
+    const flagged = await call(challenge.challengeFromResultFn, { kind: "room", ref, displayName: "Bo" }, tok.bo);
+    check(flaggedRun !== "true" || flagged.ok === false, "one-game: a run the server flagged is refused");
+    const outsider = await call(challenge.challengeFromResultFn, { kind: "room", ref, displayName: "Dee" }, tok.dee);
+    check(outsider.ok === false, "one-game: a device outside the room is refused");
+    const malformed = await call(challenge.challengeFromResultFn, { kind: "room", ref: "not-a-ref", displayName: "Ali" }, tok.ali);
+    check(malformed.ok === false, "one-game: a malformed result is refused");
+    oneGame = { code: made.code, roomId: made.roomId, score: theirs };
+  });
+
   await section("play again", async () => {
     const notHost = await call(duel.rematchFn, { roomId }, tok.bo);
     check(notHost.ok === false, "play again: a non-host is refused");
@@ -1226,6 +1272,62 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
       Array.isArray(list) ? list.length >= 1 : !!list,
       "challenge: the creator's list includes it",
     );
+  });
+
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+  await section("one-game link", async () => {
+    if (!oneGame) return check(false, "one-game link: no challenge was made from the room round");
+    const made = oneGame as { code: string; roomId: string; score: string };
+    const theirs = made.score;
+    // Cy has no account (an anonymous guest): opens the link, plays at once with a generated name, no sign-up.
+    const info = await call(challenge.oneGameInfoFn, { code: made.code, opened: true }, tok.cy);
+    check(
+      info.found === true && info.state === "play" && info.isCreator === false && String(info.score) === theirs &&
+        info.challenger?.name === "Ali",
+      `one-game: a guest opens the link (${JSON.stringify(info).slice(0, 200)})`,
+    );
+    check(
+      info.found === true && Object.keys(info).sort().join(",") === "challenger,code,expiresAt,found,isCreator,level,myScore,roomId,score,state,type",
+      `one-game: the link sends the game and the score, never the deal (${Object.keys(info).sort().join(",")})`,
+    );
+    const started = await call(challenge.startChallengeFn, { code: made.code, displayName: "Cy" }, tok.cy);
+    check(started.ok === true && started.roomId === made.roomId, "one-game: the guest starts it with no sign-up");
+    const played = await playAsync(made.roomId, tok.cy, "one-game guest");
+    if (!played) return;
+    const done = await call(challenge.oneGameInfoFn, { code: made.code }, tok.cy);
+    check(
+      done.found === true && done.state === "done" && done.myScore !== null,
+      `one-game: the guest's result is stored (${JSON.stringify(done).slice(0, 160)})`,
+    );
+    const twice = await call(challenge.startChallengeFn, { code: made.code, displayName: "Cy" }, tok.cy);
+    check(twice.ok === true && twice.created === false, "one-game: one attempt per device");
+    check(
+      q(`SELECT count(*) FROM public.async_attempts WHERE room_id = '${made.roomId}' AND user_id = '${CY}'`) === "1",
+      "one-game: one attempt row for the guest",
+    );
+
+    // Challenge them back: a player's own result on a one-game challenge, as a new challenge. The guest's empty run here
+    // is one the server replay flags, so it is refused; the challenger's own copied result makes one.
+    const flaggedBack = await call(challenge.challengeFromResultFn, { kind: "challenge", ref: made.roomId, displayName: "Cy" }, tok.cy);
+    check(
+      q(`SELECT extra->>'flagged' FROM public.async_results WHERE room_id = '${made.roomId}' AND user_id = '${CY}'`) !== "true" || flaggedBack.ok === false,
+      "one-game: a flagged run can't be sent back",
+    );
+    const back = await call(challenge.challengeFromResultFn, { kind: "challenge", ref: made.roomId, displayName: "Ali" }, tok.ali);
+    check(back.ok === true && back.created === true && back.code !== made.code, "one-game: a finished player's result on it becomes a new challenge");
+    const friendRoom = q(`SELECT room_id FROM public.challenges WHERE source = 'play' LIMIT 1`);
+    const notOne = await call(challenge.challengeFromResultFn, { kind: "challenge", ref: friendRoom, displayName: "Bo" }, tok.bo);
+    check(notOne.ok === false, "one-game: a friend challenge's set isn't a challenge-back source");
+
+    // A Daily round: only once the day has closed.
+    const dailyRoom = q(`SELECT a.room_id FROM public.async_attempts a JOIN public.async_rooms r ON r.id = a.room_id WHERE r.kind = 'daily_puzzle' AND a.user_id = '${ALI}'`);
+    const early = await call(challenge.challengeFromResultFn, { kind: "daily", ref: `${dailyRoom}:1`, displayName: "Ali" }, tok.ali);
+    check(early.ok === false, "one-game: today's Daily isn't a challenge until the day closes");
+    q(`UPDATE public.async_rooms SET opens_at = now() - interval '2 days', closes_at = now() - interval '1 minute' WHERE id = '${dailyRoom}'`);
+    const late = await call(challenge.challengeFromResultFn, { kind: "daily", ref: `${dailyRoom}:1`, displayName: "Ali" }, tok.ali);
+    check(late.ok === true && late.created === true, `one-game: a closed Daily round becomes a challenge (${JSON.stringify(late).slice(0, 160)})`);
+    const notFound = await call(challenge.oneGameInfoFn, { code: q(`SELECT code FROM public.challenges WHERE room_id = '${friendRoom}'`) }, tok.cy);
+    check(notFound.found === false, "one-game: a friend challenge's code isn't a one-game link");
   });
 
   /* --------------------------------------------- recordInputType's failures */

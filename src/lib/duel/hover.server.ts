@@ -4,7 +4,7 @@
  * each time it starts a round.
  */
 
-import { HOVER_REV_FIT, HOVER_REV_SHIELD, HOVER_REV_STANDARD } from "@/lib/arcade/hover";
+import { HOVER_REV_FIT, HOVER_REV_OVERCHARGE, HOVER_REV_SHIELD, HOVER_REV_STANDARD } from "@/lib/arcade/hover";
 import type { Level } from "@/lib/levels/levels";
 import { dealPinned } from "./dealEra";
 import { hoverLevelDealSeed } from "./hoverLevelDeals.server";
@@ -25,5 +25,7 @@ export function generateHover(level?: Level): HoverPuzzleData {
   // on the seeds whose proof run, the flawless player held to the human limits, scores exactly 200
   // (hoverLevelDeals.server.ts); hoverPreFit: hoverRev 11 as rooms dealt it before.
   if (dealPinned("hoverPreFit")) return { type: "hover", seed: hoverSeed(), hoverRev: HOVER_REV_SHIELD };
-  return { type: "hover", seed: hoverLevelDealSeed(level ?? "normal", hoverSeed()), hoverRev: HOVER_REV_FIT };
+  // hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026): hoverRev 12's play on the same proved seeds, with one seeded 8 s
+  // window of double barriers (hoverPreOvercharge: hoverRev 12 as rooms dealt it before).
+  return { type: "hover", seed: hoverLevelDealSeed(level ?? "normal", hoverSeed()), hoverRev: dealPinned("hoverPreOvercharge") ? HOVER_REV_FIT : HOVER_REV_OVERCHARGE };
 }

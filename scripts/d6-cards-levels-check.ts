@@ -30,6 +30,12 @@ import * as FH from "../src/lib/arcade/cards/fiveHands";
 import { encodeFiveHandsRun, encodeFreecellRun, encodeTripeaksRun } from "../src/lib/duel/cards";
 import { FH_LEVEL_DECKS } from "../src/lib/duel/fiveHandsLevelDecks.server";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): D6's level proofs are for mahjongRev 3, tripeaksRev 4 and pyramidRev 4, so their Overcharge eras are pinned (each new
+// stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
+import { setDealPin } from "../src/lib/duel/dealEra";
+setDealPin("mahjongPreOvercharge", true);
+setDealPin("tripeaksPreOvercharge", true);
+setDealPin("pyramidPreOvercharge", true);
 import * as MJ from "../src/lib/arcade/mahjong";
 import { encodeMahjongRun } from "../src/lib/duel/mahjong";
 import { MAHJONG_EXPERT_DEALS, MAHJONG_HARD_DEALS } from "../src/lib/duel/mahjongExpertDeals.server";

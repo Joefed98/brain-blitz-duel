@@ -1,0 +1,249 @@
+/**
+ * The room TV's server side (stage 3, 4 Dec 2026; tv.ts). A seated player makes the room's one TV code; the TV reads a
+ * view of the room built here with the service role under the room's own rules:
+ *  - never an answer, an extra, an account id or a public id: names, colours and icons as the room shows them;
+ *  - the current round's game only once its round has begun (its intro, as the phones receive it);
+ *  - who has finished from `submitted_round` (no score);
+ *  - a round's scores and the standings only through rounds every player may read (replayRoundClosed, so the final
+ *    round's results wait for the winner reveal: finalRoundHeld).
+ */
+import type { Db } from "@/lib/data/db.server";
+import { deleteTvCodeForRoom, insertTvCode, noteTvSeen, readTvCode, readTvCodeForRoom } from "@/lib/data/tv.server";
+import { readRoom } from "@/lib/data/rooms.server";
+import { readPlayers } from "@/lib/data/players.server";
+import { readRoomResults } from "@/lib/data/results.server";
+import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+import { puzzleInfo, puzzleName, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import { standings } from "@/lib/duel/scoring";
+import { roomScoringMode } from "@/lib/duel/scoringMode";
+import { roomTieRounds } from "@/lib/duel/tieBreak";
+import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
+import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
+import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
+import { tvSeenDue, tvSounding } from "./tvShow";
+import { isPhotoFinish, cleanSweepSlot } from "@/lib/fx/roomVoices";
+import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
+import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { liveScoreMax } from "@/lib/live/packet";
+import { liveTopic } from "@/lib/live/topics";
+
+const msOf = (iso: string | null | undefined): number | null => {
+  const ms = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isFinite(ms) ? ms : null;
+};
+
+function newCode(): string {
+  const bytes = new Uint8Array(TV_CODE_LENGTH);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => CHALLENGE_CODE_ALPHABET[b % CHALLENGE_CODE_ALPHABET.length]).join("");
+}
+
+const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
+
+/** Whether the room has a TV attached with its sound on (the heartbeat's `tv`): the phones then leave the room's sounds to it. */
+export async function tvAttachedFor(client: Db, roomId: string, nowMs: number): Promise<boolean> {
+  const { data, error } = await readTvCodeForRoom(client, roomId);
+  return !error && tvSounding(data, nowMs);
+}
+
+/** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
+export async function tvCodeFor(client: Db, roomId: string, userId: string, nowMs: number): Promise<{ code: string } | null> {
+  const { data: room } = await readRoom(client, roomId);
+  if (!room || !live(room)) return null;
+  const { data: players } = await readPlayers(client, roomId);
+  const me = (players ?? []).find((p) => p.user_id === userId);
+  if (!me || me.status === "left") return null;
+  const { data: existing } = await readTvCodeForRoom(client, roomId);
+  if (existing) {
+    const made = msOf(existing.created_at);
+    if (made !== null && nowMs - made < TV_CODE_TTL_MS) return { code: existing.code };
+    // An old code: replaced with a new one.
+    await deleteTvCodeForRoom(client, roomId);
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data } = await insertTvCode(client, { code: newCode(), duel_id: roomId, created_by: userId });
+    if (data) return { code: data.code };
+    const { data: raced } = await readTvCodeForRoom(client, roomId);
+    if (raced) return { code: raced.code };
+  }
+  return null;
+}
+
+/**
+ * The TV's view of the room a code opens, or a refusal. Each poll is noted with the TV's sound (at most every
+ * TV_SEEN_EVERY_MS), which is how the room's phones learn a TV is attached (tvAttachedFor).
+ */
+export async function tvViewFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<TvAnswer> {
+  const { data: row } = await readTvCode(client, code);
+  if (!row) return { ok: false, reason: "code" };
+  const made = msOf(row.created_at);
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return { ok: false, reason: "ended" };
+  const { data: room } = await readRoom(client, row.duel_id);
+  if (!room || !live(room)) return { ok: false, reason: "ended" };
+  if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
+  const { data: playerRows } = await readPlayers(client, room.id);
+  const players = (playerRows ?? []).filter((p) => p.status !== "left");
+  const { data: resultRows } = await readRoomResults(client, room.id);
+  // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
+  const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
+  return buildTvView(room, players, resultRows ?? [], nowMs, match);
+}
+
+async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
+  const { isRatedRoom } = await import("@/lib/rated/rated.server");
+  const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+  try {
+    return (await isRatedRoom(client, roomId)) || (await isTournamentRoom(client, roomId));
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The round whose rivals' live scores the room's race strip shows (duel.$code.tsx's raceInput): the puzzle phase of an
+ * arcade game that publishes its live score, in any round but the last (the final round is dark). Null otherwise.
+ */
+export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "phase_started_at">): {
+  topic: string;
+  scoreMax: number;
+  startMs: number;
+  endMs: number;
+} | null {
+  if (room.status !== "in_progress" || room.phase !== "puzzle") return null;
+  const round = room.current_round;
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const puzzle = pubs[round - 1];
+  const start = msOf(room.phase_started_at);
+  if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
+  const topic = liveTopic(room.id, round, round >= room.round_count);
+  return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) } : null;
+}
+
+/** The view itself, from rows the server read (pure; tv-check proves it never carries what the room keeps back). */
+export function buildTvView(
+  room: DuelRow,
+  players: readonly DuelPlayerRow[],
+  results: readonly RoundResultRow[],
+  nowMs: number,
+  /** A rated or tournament room: no live scores on the TV. */
+  match = false,
+): TvView {
+  const status = room.status as TvView["status"];
+  const playing = status === "in_progress";
+  const round = playing || status === "finished" ? room.current_round : 0;
+  const roundCount = room.round_count;
+  // The current round's game once its round has begun (its intro on, as the phones receive it).
+  const begun = playing && !["starting", "round_title"].includes(room.phase);
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const puzzle = round >= 1 && (begun || status === "finished") ? pubs[round - 1] : undefined;
+  const order = Array.isArray(room.round_order) ? room.round_order : [];
+  const titled = playing && round >= 1 && room.phase !== "starting" ? (puzzle?.type ?? order[round - 1] ?? pubs[round - 1]?.type) : undefined;
+  // Every round's results every player may read: standings through the last of them, scores for the current one.
+  let through = 0;
+  for (let r = 1; r <= Math.max(round, 0); r++) if (replayRoundClosed(room, r)) through = r;
+  const tableThrough = (n: number) =>
+    n >= 1 ? standings([...players], results.filter((r) => r.round_number <= n), n, new Map(), roomTieRounds(pubs), roomScoringMode(room)) : [];
+  const table = tableThrough(through);
+  // The table before the last open round, for the TV's count-up and slide (the show, 5 Dec 2026).
+  const before = tableThrough(through - 1);
+  const finalOpen = through >= 1 && through >= roundCount;
+  const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
+  const roundOpen = round >= 1 && replayRoundClosed(room, round);
+  return {
+    ok: true,
+    roomCode: room.room_code,
+    status,
+    phase: room.phase,
+    round,
+    roundCount,
+    game: puzzle ? { type: puzzle.type, name: puzzleName(puzzle.type) } : null,
+    // The round's category from its round title on (the phones' title names it; the game itself waits for the intro).
+    category: titled ? puzzleInfo(titled).category : null,
+    phaseStartedAtMs: msOf(room.phase_started_at),
+    timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
+    serverNowMs: nowMs,
+    players: players
+      .slice()
+      .sort((a, b) => a.player_slot - b.player_slot)
+      .map((p) => ({
+        slot: p.player_slot,
+        name: nameOf.get(p.player_slot) ?? "Player",
+        colour: typeof p.colour === "number" ? p.colour : null,
+        icon: typeof p.icon === "string" ? p.icon : null,
+        finished: playing && p.submitted_round === round,
+        away: p.status === "inactive",
+      })),
+    standings: table.map((s) => ({ slot: s.slot, name: s.name, total: s.points ?? s.total, position: s.position })),
+    standingsThrough: through,
+    previousStandings: before.map((s) => ({ slot: s.slot, total: s.points ?? s.total, position: s.position })),
+    picks: picksLine(readRoomSettings(room.selected_categories).settings.picks),
+    ending: finalOpen
+      ? {
+          photoFinish: isPhotoFinish(table.map((s) => s.points ?? s.total)),
+          cleanSweep: cleanSweepSlot(results.filter((r) => r.round_number <= through), roundCount) !== null,
+          sharedFirst: table.filter((s) => s.position === 1).length > 1,
+        }
+      : null,
+    roundScores: roundOpen
+      ? results
+          .filter((r) => r.round_number === round && nameOf.has(r.player_slot))
+          .map((r) => ({ slot: r.player_slot, name: nameOf.get(r.player_slot)!, score: r.score }))
+          .sort((a, b) => b.score - a.score || a.slot - b.slot)
+      : null,
+    finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
+    live: match ? null : tvLiveRound(room),
+  };
+}
+
+/**
+ * The cards of the room a code opens (the look pass, 5 Dec 2026), keyed by seat slot: the room's own card read
+ * (roomCardsFor, one batched read, read as a player still seated there, the code's maker first), so the TV shows each
+ * player as their room-mates see them. Seats the room keeps hidden outside it (an under-18 by default, an adult who opted
+ * out, an account waiting for deletion) get no card here: the TV is a screen anyone in the room can see, so they are
+ * drawn on their colour and initial. Never an account or public id. Empty for a refused code or a failed read.
+ */
+export async function tvCardsFor(client: Db, code: string, nowMs: number): Promise<TvCards> {
+  const { data: row } = await readTvCode(client, code);
+  if (!row) return {};
+  const made = msOf(row.created_at);
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return {};
+  const { data: room } = await readRoom(client, row.duel_id);
+  if (!room || !live(room)) return {};
+  const { data: playerRows } = await readPlayers(client, room.id);
+  const seated = (playerRows ?? []).filter((p) => p.status !== "left" && p.user_id);
+  const reader = seated.find((p) => p.user_id === row.created_by) ?? seated[0];
+  if (!reader?.user_id) return {};
+  const { roomCardsFor } = await import("@/lib/identity/roomCards.server");
+  const answer = await roomCardsFor(client, room.id, reader.user_id, nowMs).catch(() => null);
+  if (!answer) return {};
+  const hidden = new Set(answer.hiddenOutside);
+  const out: TvCards = {};
+  for (const p of seated) {
+    const card = answer.cards[p.id];
+    if (card && !hidden.has(p.id)) out[String(p.player_slot)] = card;
+  }
+  return out;
+}
+
+/** The room a code opens, or null (a wrong, old or closed code). */
+async function roomOfCode(client: Db, code: string, nowMs: number): Promise<DuelRow | null> {
+  const { data: row } = await readTvCode(client, code);
+  if (!row) return null;
+  const made = msOf(row.created_at);
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return null;
+  const { data: room } = await readRoom(client, row.duel_id);
+  return room && live(room) ? room : null;
+}
+
+/**
+ * The round winner's replay for the TV's results moment (Joe, 5 Dec 2026: finished players' replays only at the round's
+ * results, never while anyone is still playing): the results screen's own replay under its own rule (replayRoundClosed),
+ * for the room's current round only. Null for a refused code, another round or a round still open.
+ */
+export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number) {
+  const room = await roomOfCode(client, code, nowMs);
+  if (!room || room.current_round !== round) return null;
+  const { loadRoundReplayForTv } = await import("@/lib/replay/replay.server");
+  const answer = await loadRoundReplayForTv(client, room, round);
+  return answer.ok ? answer.data : null;
+}

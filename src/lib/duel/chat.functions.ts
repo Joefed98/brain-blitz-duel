@@ -16,6 +16,7 @@ import {
   MESSAGE_MIN_GAP_MS,
   REACTION_MIN_GAP_MS,
   ROOM_EMOJI,
+  WATCH_REACTION_PLAYING,
 } from "./chatConstants";
 
 /** The longest reaction code a phone may send (an emoji, or a reaction pack's emote code such as `reaction.banter#2`). */
@@ -189,15 +190,44 @@ export const sendReactionFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const approved = await approveReaction(context.supabase, data.roomId, context.userId, data.emoji);
     if (!approved.ok) return approved;
-    const { broadcastRoomReaction } = await import("@/lib/data/chat.server");
-    const { error } = await broadcastRoomReaction(await admin(), data.roomId, {
+    const { broadcastRoomReaction, sendWatchReaction } = await import("@/lib/data/chat.server");
+    const payload = {
       emoji: data.emoji,
       playerId: approved.sender.public_id ?? null,
       name: approved.sender.display_name,
       slot: approved.sender.player_slot,
-    });
+    };
+    // Stage 3 PR 6: in a round's puzzle phase only players who have finished react, on the round's watch topic, so
+    // players still playing never receive them. Outside it, the chat topic as before.
+    const watch = await sendWatchReaction(await admin(), data.roomId, approved.sender.player_slot, payload);
+    if (watch.error || watch.data === null) return { ok: false as const, message: "That reaction didn’t send." };
+    if (watch.data === "playing") return { ok: false as const, message: WATCH_REACTION_PLAYING };
+    if (watch.data === "watch") return { ok: true as const };
+    const { error } = await broadcastRoomReaction(await admin(), data.roomId, payload);
     if (error) return { ok: false as const, message: "That reaction didn’t send." };
     return { ok: true as const };
+  });
+
+/**
+ * Stage 3 PR 6: how many reactions were sent in this round while the caller played, asked once as they finish. Only
+ * for a player whose own result for the round is stored (the watch topic's rule); anyone else is answered 0.
+ */
+export const watchReactionsSentFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const body = record(input);
+    return { roomId: uuid(body["roomId"], "roomId"), round: whole(body["round"], 1, COUNT_MAX, "round") };
+  })
+  .handler(async ({ data, context }) => {
+    const sender = (await senderRow(context.supabase, data.roomId, context.userId)) as ReactionSender | null;
+    if (!sender || sender.status === "left") return { sent: 0 };
+    const supabaseAdmin = await admin();
+    const { readStoredResultId } = await import("@/lib/data/results.server");
+    const { data: own } = await readStoredResultId(supabaseAdmin, data.roomId, sender.player_slot, data.round);
+    if (!own) return { sent: 0 };
+    const { readWatchReactionsSent } = await import("@/lib/data/chat.server");
+    const { data: sent } = await readWatchReactionsSent(supabaseAdmin, data.roomId, data.round);
+    return { sent: Math.max(0, sent) };
   });
 
 /**

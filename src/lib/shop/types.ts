@@ -10,6 +10,8 @@ export interface ShopCard {
   name: string;
   /** "Card art", "Top Bins skin"… */
   label: string;
+  /** The catalogue kind ("frame", "game-skin"…): its shelf and whether try-on draws it on the card (stage 10 PR 10.8). */
+  kind?: string;
   rarity: ShopRarity;
   /** Coins, full price. */
   price: number;
@@ -42,6 +44,32 @@ export interface ShopView {
   bundle: ShopBundleView | null;
   /** Every wishlisted item id (shop items only). */
   wishlist: string[];
+  /**
+   * Stage 10 PR 10.8 (question 21, Joe, 3 Dec 2026): every item on sale, any day, on its kind's shelf (shelves.ts);
+   * the Legendaries again at the top; the themed sets whose every item is on sale (each sold as a set in its own week).
+   * Absent from an older server's answer: the front then draws Today and the set alone.
+   */
+  shelves?: ShopShelf[];
+  legendary?: ShopCard[];
+  sets?: ShopSetView[];
+}
+
+export interface ShopShelf {
+  id: string;
+  title: string;
+  items: ShopCard[];
+}
+
+/** A themed set from another week: its items (each on sale on its own) and what it costs in its own week. */
+export interface ShopSetView {
+  id: string;
+  name: string;
+  blurb: string;
+  items: ShopCard[];
+  /** The set's price in its own week. */
+  price: number;
+  /** The items' separate prices together. */
+  full: number;
 }
 
 export type ShopClosed = { open: false; reason: "guest" | "not_tester" | "busy" };
@@ -50,6 +78,7 @@ export type BuyRefusal =
   | "guest"
   | "not_tester"
   | "not_today"
+  | "not_for_sale"
   | "owned"
   | "insufficient"
   | "busy"
@@ -96,6 +125,7 @@ export const BUY_MESSAGES: Readonly<Record<BuyRefusal, string>> = {
   guest: "Make an account to buy items.",
   not_tester: "The shop isn’t open yet.",
   not_today: "That item isn’t in the shop today.",
+  not_for_sale: "That item isn’t on sale.",
   owned: "You already own that.",
   insufficient: "Not enough coins.",
   busy: "That’s a lot of taps. Give it a minute.",

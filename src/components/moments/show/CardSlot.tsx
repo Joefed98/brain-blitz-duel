@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from "react";
 
-import { MiniPlayerCard, miniWidthFor, type CardPlayer } from "@/design/identity/card";
+import { FullCard, MiniPlayerCard, miniWidthFor, type CardPlayer } from "@/design/identity/card";
+import { FULL_H, FULL_W } from "@/design/identity/card/rules";
 
 /**
  * CardSlot (stage 8 PR 1): where a player card stands in a show moment, and how it arrives. The card is stage 6's
@@ -30,6 +31,11 @@ export type CardSlotProps = {
   nameDrop?: boolean;
   play?: boolean;
   label?: string;
+  /**
+   * Stage 6's full card at this width in place of the mini card (the room TV's winner, 5 Dec 2026): the same blank, landing
+   * and arrival, the slot the full card's portrait shape. `height` is then ignored.
+   */
+  full?: number;
   className?: string;
   style?: CSSProperties;
 };
@@ -37,10 +43,16 @@ export type CardSlotProps = {
 /** The blank card names nobody: no name, avatar or colour reaches it. */
 const NOBODY: CardPlayer = { kind: "guest", name: "" };
 
-export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, blank = false, nameDrop = false, play = true, label, className, style }: CardSlotProps) {
+export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, blank = false, nameDrop = false, play = true, label, full, className, style }: CardSlotProps) {
   const box = useMemo(
-    () => ({ "--show-delay": `${delayMs}ms`, width: `${miniWidthFor(height)}px`, height: `${height}px`, ...style }) as CSSProperties,
-    [delayMs, height, style],
+    () =>
+      ({
+        "--show-delay": `${delayMs}ms`,
+        width: `${full ?? miniWidthFor(height)}px`,
+        height: `${full ? Math.round((full * FULL_H) / FULL_W) : height}px`,
+        ...style,
+      }) as CSSProperties,
+    [delayMs, height, full, style],
   );
   return (
     <div
@@ -53,12 +65,12 @@ export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, bl
     >
       {blank || nameDrop ? (
         <div className="jz-card-slot-blank" role={blank && label ? "img" : undefined} aria-label={blank && label ? label : undefined} aria-hidden={blank ? undefined : true}>
-          <MiniPlayerCard player={NOBODY} height={height} blank />
+          {full ? <FullCard player={NOBODY} width={full} blank /> : <MiniPlayerCard player={NOBODY} height={height} blank />}
         </div>
       ) : null}
       {blank || !player ? null : (
-        <div className="jz-card-slot-card">
-          <MiniPlayerCard player={player} height={height} landing={nameDrop && play} />
+        <div className="jz-card-slot-card" data-full-landing={full && nameDrop && play ? "" : undefined}>
+          {full ? <FullCard player={player} width={full} /> : <MiniPlayerCard player={player} height={height} landing={nameDrop && play} />}
         </div>
       )}
     </div>

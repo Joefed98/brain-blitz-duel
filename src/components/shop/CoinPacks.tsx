@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button, SectionHeader, Sheet } from "@/design/components";
+import { useCueWhen } from "@/lib/sound/momentCue";
 import { COIN_PACKS, formatCoins, formatPounds, PACK_AGE_MESSAGE, type CoinPack } from "@/lib/shop/packs";
 
 import { KitArt } from "./KitArt";
@@ -24,6 +25,8 @@ export function CoinPacks({
   const [pack, setPack] = useState<CoinPack | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N108 (Lane D, group 3): the refusal appearing.
+  useCueWhen(error, "moment.ui.error");
   const buy = async () => {
     if (!pack || busy) return;
     setBusy(true);
@@ -74,7 +77,7 @@ export function CoinPacks({
                 Cancel
               </Button>
               <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-test-buy>
-                {busy ? "Adding…" : "Test purchase"}
+                {busy ? "Adding" : "Test purchase"}
               </Button>
             </div>
           }

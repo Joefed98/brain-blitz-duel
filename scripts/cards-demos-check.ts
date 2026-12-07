@@ -22,6 +22,12 @@ import { PY_REV } from "../src/lib/arcade/cards/pyramid";
 import { CARDS_DEMO_GAMES, CARDS_DEMOS_FILE, exampleDeal, type CardsDemo } from "./cards-demos-record";
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): the demos were re-recorded on today's stamps (Free Cell freecellRev 6, Summit tripeaksRev 4, Five Hands fiveHandsRev 4), so the check deals today's game, no pin.
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): Mahjong's, Summit's and Thirteen's demos stay on mahjongRev 2, tripeaksRev 4 and pyramidRev 4 until the final
+// pass re-records them (each new stamp plays the one before it exactly, with one Overcharge window), so their Overcharge eras are pinned.
+import { setDealPin } from "../src/lib/duel/dealEra";
+setDealPin("mahjongPreOvercharge", true);
+setDealPin("tripeaksPreOvercharge", true);
+setDealPin("pyramidPreOvercharge", true);
 
 let passed = 0;
 const failures: string[] = [];

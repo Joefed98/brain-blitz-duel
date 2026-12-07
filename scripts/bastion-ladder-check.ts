@@ -63,6 +63,7 @@ import {
   BASTION_REV_LADDER,
   BASTION_REV_LEVELS,
   BASTION_STD_SPEC_V5,
+  BASTION_STD_SPEC_V6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BT2_FAR,
   BT2_HP,
   BT2_INPUT_AIM,
@@ -98,6 +99,11 @@ import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { modeLevel } from "../src/lib/levels/modes";
 import { BastionPicture, bastionWords } from "../src/lib/levels/pictures/retro-action/bastion";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for bastionRev 5, whose deals and play bastionRev 6 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name bastionRev 6.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("bastionPreOvercharge", true);
+}
 import { HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { artDigests, BASTION_LADDER_ART, holdArtClock } from "./bastion-ladder-art-record";
 import { bastionDealSource, BASTION_DEAL_FILE, BASTION_DEAL_KEEP, buildBastionDeal, proveBastionRun } from "./bastion-ladder-deal";
@@ -301,7 +307,8 @@ section("5. the parts, the spec and the help");
     ok(gradeAnswer(p, encodeOn(p, one).raw, 0).score >= 1, `${level}: one aim and nothing more scores at least 1`);
     ok(bastionStdSpecFor(5, level) === BASTION_STD_SPEC_V5[level] && BASTION_STD_SPEC_V5[level].parts.reduce((a, x) => a + x.max, 0) === 200, `${level}: the spec's parts sum to 200`);
   }
-  ok(LIVE_BANDS.bastion.rev === 5 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V5.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V5.normal, "LIVE_BANDS and the standard follow bastionRev 5's Normal");
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts with Overcharge (BASTION_STD_SPEC_V6 is BASTION_STD_SPEC_V5 with its own stamp).
+  ok(LIVE_BANDS.bastion.rev === 6 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V6.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V6.normal && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 6's Normal, bastionRev 5's parts");
   const help = liveStdHelp("bastion", "Four hits on the base end the run.");
   ok(/all of it at 28 hits/.test(help) && !/full at/.test(help), `the "?" help states Normal's 28-hit line in plain words (${help.slice(0, 160)}…)`);
 }
@@ -455,7 +462,7 @@ section("8. the four-lane road: new art beside the old, tanks on their rectangle
 
 /* 9. Practice bests. */
 section("9. practice bests start fresh");
-ok(/bastionRev=5\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=5 (${PRACTICE_STAMPS["bastion"]})`);
+ok(/bastionRev=6\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=6 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 void bastionLadderSettings;
 
 console.log(

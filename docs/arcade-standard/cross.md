@@ -1,5 +1,26 @@
 # Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026)
 
+## crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`crossRev 15`** (`CROSS_REV_OVERCHARGE`), Joe's rule for Overcharge (a new
+stamp per game, older rounds replay exactly, no score-band tuning). It is crossRev 13's Normal and crossRev 14's levels exactly (the same seeds: Normal any seed as before, each level its proved deal; the same walker, traffic, streak, close calls and hit rules), on exactly the seed crossRev 13 (Normal) and crossRev 14 (levels) dealt,
+with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every row crossed and every crossing made inside the window counts twice towards Rows and crossings (`ocExtra`; the core's straight line takes the units + those, still full at 76 at Normal and capped at 150, and the total at 200). The no-stop streak, close calls and hit costs are as before. The state's own `rev` stays 13 or 14, as the play reads it. The reveal's line reads "38 rows · 4 crossings (9 more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts, O1's): the game before it, plus the window
+  on the state and the rows and crossings won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `crossPreOvercharge` deals crossRev 13 (Normal) and crossRev 14 (levels) as before.
+- **Intro demo:** a demo recorded on crossRev 13 or 15 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o2-check proves it.
+
 ## Levels (D5, 23 Nov 2026): crossRev 14, the traffic from the first crossing
 
 Normal is unchanged: rooms, the Daily and rated play deal **crossRev 13** at Normal exactly as before (its realistic elite

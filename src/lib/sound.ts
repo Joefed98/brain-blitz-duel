@@ -15,6 +15,7 @@
  * failure is swallowed: sound is a nicety, never a failure.
  */
 
+import { isRoomLevelSound, onRoomSoundsOnTv, roomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import { SOUND_MANIFEST, type SoundId } from "./fx/manifest";
 import { NEW_GAME_SOUND_REPLACES } from "./fx/newGameSounds";
 import { WIRED_SOUND_REPLACES } from "./fx/wiredSoundReplaces";
@@ -104,7 +105,7 @@ export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
   if (/^voice\./.test(id)) return "voice";
-  if (/^(room\.|crowd\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
+  if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
@@ -714,6 +715,8 @@ export const effectNow = effectClock;
  */
 export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): number {
   if (demoHushed()) return 0;
+  // The room's TV plays the room's own sounds (tvShow.ts): this phone keeps its game's.
+  if (tvTakes(cue)) return 0;
   // One sound a moment: a game's own cue just played for this moment (see holdMomentSounds).
   if (momentHeld(cue)) return 0;
   // A wrong move sounds once: the game's own `wrong` just after the shake's (playRejectWrong) is left out.
@@ -882,7 +885,7 @@ export function stopWarning10(): void {
  * it should play; it starts once the file is decoded and stops when muted.
  */
 export function ensureLoop(id: SoundId, volume = 0.3, fadeInMs = 400): void {
-  if (isMuted() || demoHushed()) {
+  if (isMuted() || demoHushed() || tvTakes(id)) {
     stopLoop(id, 120);
     return;
   }
@@ -932,8 +935,8 @@ export function stopLoop(id: SoundId, fadeMs = 300): void {
 }
 
 /**
- * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: the crowd bed steps up for a final and
- * down under a live round (Lane D, src/lib/sound/crowd.ts). Does nothing for a loop that isn't playing.
+ * Moves a running loop's level (0–1, on top of its manifest level) over `rampMs`: a loop's level steps up or
+ * down while it plays. Does nothing for a loop that isn't playing.
  */
 export function setLoopLevel(id: SoundId, volume: number, rampMs = 800): void {
   const loop = loops.get(id);
@@ -952,8 +955,12 @@ export function loopPlaying(id: SoundId): boolean {
   return loops.has(id);
 }
 
+/** Beds that effects and voices never duck: Prepare to Duel's six seconds are cut so their hit lands on the screen's flash (Joe, 5 Dec 2026). */
+const UNDUCKED_TRACKS: readonly Track[] = ["music_prepare"];
+
 function duckMusic(durationMs: number): void {
   if (!ctx || !musicGain || !currentTrack || isMusicMuted()) return;
+  if (UNDUCKED_TRACKS.includes(currentTrack.name)) return;
   const time = ctx.currentTime;
   const gain = musicGain.gain;
   gain.cancelScheduledValues(time);
@@ -1640,6 +1647,8 @@ interface MusicOptions {
  */
 export function startMusic(name: Track, options: MusicOptions = {}): void {
   if (name === "tension_loop") return;
+  // A room with its TV's sound on: the music is the TV's (tvShow.ts).
+  if (roomSoundsOnTv()) return;
   if (currentTrack?.name === name) return;
   // Remembered so an interruption (call, app switch) can restart it on resume.
   desiredTrack = { name, options };
@@ -2087,6 +2096,7 @@ function applyRoundPlan(): void {
 
 function startRoundTrack(id: SoundId): void {
   if (SOUND_MANIFEST[id]?.channel !== "music") return;
+  if (roomSoundsOnTv()) return;
   if (!ctx || !masterGain) {
     // No audio yet (before the first tap): remember it for when audio unlocks.
     pendingRoundMusic = id;
@@ -2162,3 +2172,29 @@ function haltRoundMusic(reason: string): void {
   flushRoundLog(track.id, reason);
   releaseRoundBuffer(track.id);
 }
+
+/* ------------------------------------------------------------ the room TV */
+
+/**
+ * The TV as the show (5 Dec 2026, src/lib/tv/tvShow.ts): while this phone's room has a TV attached with its sound on, the
+ * room's own sounds (music, voice lines, the crowd, room moments' stings, the tier stings) play from the TV, and this
+ * phone keeps only its own game's sounds. When the TV takes over, whatever room sound is playing here fades out.
+ */
+function tvTakes(id: string): boolean {
+  return roomSoundsOnTv() && isRoomLevelSound(id, (SOUND_MANIFEST[id as SoundId] as { channel?: string } | undefined)?.channel);
+}
+onRoomSoundsOnTv((on) => {
+  if (!on) return;
+  stopMusic();
+  haltRoundMusic("tv");
+  for (const id of [...loops.keys()]) if (tvTakes(id)) stopLoop(id as SoundId, 300);
+  for (const [id, source] of [...playingEffects]) {
+    if (!tvTakes(id)) continue;
+    try {
+      source.stop();
+    } catch {
+      /* finished */
+    }
+    playingEffects.delete(id);
+  }
+});

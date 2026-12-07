@@ -494,6 +494,10 @@ if (BROWSER) {
             await pinned(page, where);
             await common(page, where, 16);
           } else if (screen.name.startsWith("answer reveal")) {
+            // Joe's room reveal flow (5 Dec 2026): the reveal opens on "Your run" and slides to "Room" by itself about 3 s
+            // after the score lands; everything below is the Room view, so wait for it to arrive first.
+            await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-chart-panel]', { timeout: 10_000 });
+            await page.waitForTimeout(500);
             // 1 Nov 2026 (Joe: the breakdown squashed the chart): the breakdown is one line until tapped; the chart
             // keeps its full height and the reveal does not scroll. Then, opened, everything below holds as before.
             const folded = await page.evaluate(() => {
@@ -514,7 +518,9 @@ if (BROWSER) {
             check(folded.summary === "closed", `${where}: the breakdown isn't one folded line (${folded.summary})`);
             // 3 Nov 2026 (Joe's audit): the folded line is the fixture's first line in plain words ("12 / 40" reads "12 of 40"),
             // with a clear "See breakdown" under it.
-            check(folded.summaryText.startsWith("Core 112 of 150") && folded.summaryText.endsWith("See breakdown"), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line, then "See breakdown")`);
+            // Changed with Joe's request, 5 Dec 2026 (#626 review: "Core" is SCORE_JARGON): the fixture's "Core" line reads with
+            // the game's own first part name (Gemstone: "Gems cleared"), and no jargon word anywhere on the bar.
+            check(folded.summaryText.startsWith("Gems cleared 112 of 150") && folded.summaryText.endsWith("See breakdown") && !/\bcore\b/i.test(folded.summaryText), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line under the game's part name, then "See breakdown")`);
             check(folded.summaryH >= 44, `${where}: the breakdown's tap target is ${folded.summaryH}px tall`);
             check(!folded.tilesShown, `${where}: the parts card shows before the breakdown is opened`);
             check(!folded.scrolls, `${where}: the folded reveal scrolls (${folded.heights})`);
@@ -531,6 +537,8 @@ if (BROWSER) {
                 panelBottom: panel?.bottom ?? null,
                 bodyBottom: body?.bottom ?? null,
                 tilesTop: tiles?.top ?? null,
+                // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the tap opens the breakdown sheet.
+                sheet: !!document.querySelector("[data-breakdown-sheet] [data-reveal-breakdown]"),
                 markers: markers.length,
                 you: !!document.querySelector("[data-chart-you]"),
                 hidden: document.querySelector("[data-chart-hidden]")?.getAttribute("data-chart-hidden") ?? null,
@@ -555,7 +563,9 @@ if (BROWSER) {
             check(r.lanes === 16 && r.myLane && r.markers === 0, `${where}: ${r.lanes} race lanes (mine ${r.myLane}, ${r.markers} snake markers), want all 16 and mine`);
             check(!r.laneDigits, `${where}: the lanes show a number`);
             check(!r.digits.length, `${where}: the chart shows a number (${r.digits.slice(0, 3).join(" | ")})`);
-            check(r.panelBottom !== null && r.tilesTop !== null && r.panelBottom <= r.tilesTop + 0.5, `${where}: the chart panel (bottom ${r.panelBottom}) overlaps the parts card (top ${r.tilesTop})`);
+            // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the parts card is the sheet's "Your run" now, drawn
+            // over the reveal, so nothing sits under the chart to overlap it.
+            check(r.panelBottom !== null && r.tilesTop === null && r.sheet, `${where}: the breakdown doesn't open its sheet over a whole chart panel (bottom ${r.panelBottom}, a card under it at ${r.tilesTop}, sheet ${r.sheet})`);
             check(r.lanesBottom !== null && r.panelBottom !== null && r.lanesBottom <= r.panelBottom + 0.5, `${where}: the lanes (bottom ${r.lanesBottom}) run out of their panel (bottom ${r.panelBottom})`);
             check(r.markersInPanel, `${where}: a chart marker outside its panel`);
             await common(page, where, 0); // Changed with Joe's approval, 4 Dec 2026: the lanes draw names, not badges.

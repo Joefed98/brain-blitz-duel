@@ -3,13 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { finishedThisRound, newFinishers, pingText, PING_SHOW_MS, type FinishedPing } from "@/lib/duel/finishedPings";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { DuelPlayerRow } from "@/lib/duel/types";
+import { playCueSlot } from "@/lib/sound";
 
-import { PlayerBadge } from "./PlayerBadge";
+import { FitName } from "@/design/identity/card/FitName";
+
+import { RoomMiniCard } from "./RoomPlayer";
 
 /**
  * The pings to show now for a room round (finishedPings.ts): new finishers appear, players who
  * finish while a ping is up join it, and it clears PING_SHOW_MS after the last one joined.
- * `roundKey` names the round (a new key starts afresh); `active` is false outside the live round.
+ * `roundKey` names the round (a new key starts afresh); `active` is false outside the live round. `cue` is the sound of a new
+ * finisher's ping (lane D, N019 in a room, N020 for a friend challenge's rivals): once for the finishers that join together.
  */
 export function useFinishedPings(
   players: readonly DuelPlayerRow[],
@@ -17,6 +21,7 @@ export function useFinishedPings(
   mySlot: number,
   active: boolean,
   roundKey: string,
+  cue = "moment.room.finishedPing",
 ): FinishedPing[] {
   const [shown, setShown] = useState<FinishedPing[]>([]);
   const announced = useRef<{ key: string; slots: Set<number> }>({ key: "", slots: new Set() });
@@ -34,6 +39,7 @@ export function useFinishedPings(
     const next = newFinishers(fresh, announced.current.slots);
     if (!next.length) return;
     for (const p of next) announced.current.slots.add(p.slot);
+    playCueSlot(cue);
     setShown((current) => [...current, ...next]);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setShown([]), PING_SHOW_MS);
@@ -47,7 +53,7 @@ export function useFinishedPings(
  * The slim "Sam finished ✓" strip, laid over a header area it is given (absolute, never moving
  * anything): the room's score strip on puzzle screens, the arcade header's score and round label on
  * arcade play screens; never the play area, the timer or any control. Badges are the players' own
- * colours and icons (PlayerBadge), always beside their names. Silent; display only.
+ * colours and icons (PlayerBadge), always beside their names. The sound is the hook's (useFinishedPings); display only.
  */
 export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly FinishedPing[]; looks: PlayerLooks; lines?: 1 | 2 }) {
   if (!pings.length) return null;
@@ -60,13 +66,13 @@ export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly
     >
       <span className="flex shrink-0 items-center -space-x-1.5">
         {pings.slice(0, 3).map((p) => (
-          <PlayerBadge key={p.slot} look={looks.get(p.slot)} name={p.name} size={18} className="ring-2 ring-card" />
+          <span key={p.slot} className="inline-flex rounded-full ring-2 ring-card"><RoomMiniCard slot={p.slot} look={looks.get(p.slot)} name={p.name} size={18} /></span>
         ))}
       </span>
-      <span
-        className={`min-w-0 font-display text-xs font-semibold leading-tight text-foreground ${lines === 1 ? "truncate" : "line-clamp-2 break-words"}`}
-      >
-        {pingText(pings)} <span className="text-primary">✓</span>
+      {/* Never cut (stage 6 PR 7, Joe 4 Dec 2026): the line shrinks, then (where the strip has room) takes two lines. */}
+      <span className="flex min-w-0 flex-1 items-center gap-1 font-display text-xs font-semibold leading-tight text-foreground">
+        <FitName text={pingText(pings)} min={11} twoLines={lines === 2} twoLineMin={11} className="min-w-0" />
+        <span className="shrink-0 text-primary">✓</span>
       </span>
     </div>
   );

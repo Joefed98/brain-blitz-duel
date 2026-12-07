@@ -10,6 +10,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleType } from "@/lib/duel/types";
 import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
+import { correctOr, playMoment } from "@/lib/fx/moments/group4Play";
 
 /**
  * The scoring standard's draft timelines (standard/timeline.ts), one per round (stateKey), kept outside the
@@ -66,6 +67,8 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     const latest = useRef(props);
     latest.current = props;
     const lastDraft = useRef("");
+    // Joe's decision of 6 Dec 2026 (N140): the round's very first move sounds a special sound on top of the ordinary tick.
+    const firstMove = useRef(false);
     // The scoring standard's timeline: each draft with its round-clock time, appended to what is handed on.
     const timed = !arcade && standardTimesParts(props.puzzle);
     const timeline = useCallback(
@@ -105,6 +108,10 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
       if (!arcade && answer !== lastDraft.current && !latest.current.locked) {
         lastDraft.current = answer;
         fx.onMove(undefined, theme);
+        if (!firstMove.current) {
+          firstMove.current = true;
+          playMoment("moment.puzzle.firstMove");
+        }
       }
       latest.current.onDraftAnswer?.(timeline(answer));
     }, [timeline]);
@@ -118,7 +125,8 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
       const result = await check(...args);
       // One verdict per player-triggered check; background validation stays silent.
       if (!latest.current.locked && !silent) {
-        if (result.valid) fx.onCorrect(undefined, theme);
+        // Joe's pick for a valid word (Lane D moments, group 4, N144): its own sound in place of the generic `correct` once decoded.
+        if (result.valid) correctOr("moment.word.valid", () => fx.onCorrect(undefined, theme), theme);
         else fx.onWrong(undefined, theme);
       }
       return result;

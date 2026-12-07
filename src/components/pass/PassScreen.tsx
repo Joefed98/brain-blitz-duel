@@ -8,6 +8,7 @@ import { useAccount } from "@/lib/account/accountApi";
 import { Button, EmptyState, Icon, SectionHeader, Skeleton } from "@/design/components";
 import { KitArt } from "@/components/shop/KitArt";
 import { claimReward, testPremium, usePass } from "@/lib/pass/passApi";
+import { playCueSlot } from "@/lib/sound";
 import type { PassCell, PassView, PassWeekly } from "@/lib/pass/types";
 
 import { JoulesBolt } from "./JoulesBolt";
@@ -61,6 +62,8 @@ export function PassScreen() {
     const out = await claimReward(cell.track, cell.level);
     setBusy(null);
     setSaid(out.ok ? `${cell.title}: claimed.` : out.message);
+    // N108 (Lane D, group 3): a refused claim's message appearing (a claim that works has the kit's win moment).
+    if (!out.ok) playCueSlot("moment.ui.error");
     if (out.ok) setClaimed(`${cell.track}:${cell.level}`);
   };
   const buyTest = async () => {
@@ -68,6 +71,8 @@ export function PassScreen() {
     const out = await testPremium();
     setBusy(null);
     setSaid(out.ok ? "Test purchase: the premium track is unlocked (no payment)." : out.message);
+    // N121 (Lane D, group 3): the premium track unlocking; a refusal is N108's error line.
+    playCueSlot(out.ok ? "moment.pass.premium" : "moment.ui.error");
   };
 
   return (

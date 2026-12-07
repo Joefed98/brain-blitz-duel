@@ -10,8 +10,10 @@ import {
   readRoomSettings,
   roomSettingsUnlocked,
   validateRoomSettings,
+  withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
+import { roomFormatsOn } from "./roomFormats/format";
 import { isScoringMode, readScoringMode, type ScoringMode } from "./scoringMode";
 import { dbError } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
@@ -98,5 +100,7 @@ export async function rememberedScoring(
  * categories read as settings (Arcade as its five groups, its 6 or 7 rounds), the defaults for a first room.
  */
 export function rememberedSettings(previous: unknown): string[] {
-  return encodeRoomSettings(readRoomSettings(previous ?? null).settings);
+  const settings = readRoomSettings(previous ?? null).settings;
+  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse.
+  return encodeRoomSettings(roomFormatsOn() ? settings : withRoomFormat(settings, undefined));
 }

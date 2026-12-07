@@ -1,0 +1,156 @@
+/**
+ * brag-check (stage 8 PR 6; Joe's plan v5): the bragging line and the share-card family (src/lib/share/brag.ts,
+ * src/lib/share/cards/). No browser: the cards are drawn on @napi-rs/canvas with every fillText captured.
+ *
+ *  1. Each rule's own example, and the order (the first rule that applies wins): beat a friend or a challenger by a
+ *     margin worth saying (1–5, or any win over a named challenger), a new best, a tier 3 or 4 result, a weekly top
+ *     500 / top 10 %, a room podium place naming who you beat next, a Daily streak of 3+ or a star, otherwise the
+ *     result.
+ *  2. Every one of the six cards (challenge, room, back, weekly, daily, series) draws at 1080 × 1350 with its bragging
+ *     line first (the highest line under the wordmark), the one wordmark (WORDMARK_TEXT, through wordmark.ts), the
+ *     result as its big line, the challenge line and link at its foot, a hidden player sharing no card, and no text
+ *     outside the card.
+ *  3. The Daily: a square per 40 points (gold full, orange half, black none), one row a game, the share text exactly
+ *     as the plan's chat shows it, with nothing of a game but its score; the link on its own line.
+ *  4. The room card's data: the bragging line names who the sharer beat next, the foot "Can you beat N?" and the
+ *     room's link without its query.
+ *
+ *   bun scripts/brag-check.ts
+ */
+import { createCanvas } from "@napi-rs/canvas";
+
+import { WORDMARK_TEXT } from "../src/components/brand/wordmark";
+import { bragLine, bragRule } from "../src/lib/share/brag";
+import { CARD_H, CARD_W, drawShareCard, SHARE_CARD_KINDS, type ShareCard } from "../src/lib/share/cards";
+import { dailyGridText, dailySquares } from "../src/lib/share/cards/daily";
+import { shortLink } from "../src/lib/share/cards/frame";
+import { dailyShareCard, dailyShareGrid } from "../src/lib/share/dailyShare";
+import { shareText } from "../src/lib/share/shareResult";
+
+const failures: string[] = [];
+let passed = 0;
+function check(ok: boolean, message: string): void {
+  if (ok) passed += 1;
+  else failures.push(message);
+}
+
+/* ------------------------------------------------------------ 1. the rules, each with its example */
+const rules: [number, string, Parameters<typeof bragLine>[0]][] = [
+  [1, "Beat Sam by 2", { beat: { name: "Sam", by: 2 }, newBest: { game: "Breaker", score: 188 } }],
+  [1, "Beat Sam by 40", { beat: { name: "Sam", by: 40, challenger: true } }],
+  [2, "New best on Breaker: 188", { beat: { name: "Sam", by: 40 }, newBest: { game: "Breaker", score: 188 }, game: { game: "Breaker", score: 194 } }],
+  [3, "Tier 4 on Breaker", { game: { game: "Breaker", score: 200 }, weekly: { rank: 12 } }],
+  [3, "Tier 3 on Gemstone", { game: { game: "Gemstone", score: 194 } }],
+  [4, "Top 500 this week", { game: { game: "Breaker", score: 189 }, weekly: { rank: 412 } }],
+  [4, "Top 10 % this week", { weekly: { rank: 900, topPercent: 8 } }],
+  [5, "Beat Priya by 78", { podium: { place: 2, next: { name: "Priya", by: 78 } }, daily: { streak: 12 } }],
+  [6, "Day 12 streak", { podium: { place: 4, next: { name: "Max", by: 9 } }, daily: { streak: 12 } }],
+  [6, "A star on Labyrinth", { daily: { streak: 2, best: { game: "Labyrinth", score: 186 } } }],
+  [7, "189 on Gemstone", { game: { game: "Gemstone", score: 189 } }],
+  [7, "963 in Room KQ7D", { beat: { name: "Max", by: 9 }, fallback: "963 in Room KQ7D" }],
+];
+for (const [rule, line, facts] of rules) {
+  const got = bragRule(facts);
+  check(got.rule === rule && got.line === line, `rule ${rule}: "${line}" (got rule ${got.rule}: "${got.line}")`);
+}
+check(bragLine({ beat: { name: "Sam", by: 6 } }) === "", "a margin of 6 over a friend isn't worth saying (stage 4's 1–5)");
+check(bragLine({ beat: { name: "Sam", by: 0, challenger: true }, fallback: "x" }) === "x", "a draw with a challenger isn't a win");
+check(bragLine({ podium: { place: 1, next: null }, fallback: "700 in Room ABCD" }) === "700 in Room ABCD", "first with nobody below: the result itself");
+
+/* ------------------------------------------------------------ 2. the six cards */
+const P = { name: "Mo", colour: "#8A65F0", sub: "Rookie" };
+const CARDS: Record<ShareCard["kind"], ShareCard> = {
+  challenge: { kind: "challenge", brag: "Tier 3 on Gemstone", player: P, gameName: "Gemstone", games: ["matchup"], score: 194, detail: "out of 200", foot: "Tap to play · joulz.uk/challenge" },
+  room: {
+    kind: "room",
+    brag: "Beat Priya by 78",
+    player: P,
+    place: 2,
+    players: 6,
+    total: 963,
+    roomLine: "Room KQ7D · 6 rounds",
+    top: [
+      { place: 1, name: "Nova", total: 1041 },
+      { place: 2, name: "Mo", total: 963 },
+      { place: 3, name: "Priya", total: 885 },
+    ],
+    games: ["reaction", "sudoku", "matchup", "flip", "hover", "cross"],
+    foot: "Can you beat 963? joulz.uk/duel/KQ7D",
+  },
+  back: { kind: "back", brag: "Beat Sam by 5", player: P, them: "Sam", mine: 199, theirs: 194, on: "on Gemstone", foot: "Your turn, Sam · joulz.uk/challenge" },
+  weekly: { kind: "weekly", brag: "Top 500 this week", player: P, rank: 412, rating: 1642, tier: "surge", ratingLine: "Joulz Rating · up 86 this week", foot: "Play me · joulz.uk" },
+  daily: { kind: "daily", brag: "Day 12 streak", title: "Daily Puzzle", total: 730, dayLine: "Sunday 30 November", rows: [138, 121, 96, 186, 72, 117].map((score, i) => ({ type: ["whack", "gravity", "maze", "flood", "measure", "tilegrid"][i]!, score })), foot: "Can you beat 730? joulz.uk/daily" },
+  series: { kind: "series", brag: "Won the best of 3", player: P, them: "Sam", games: [true, false, true], foot: "Rematch me · joulz.uk" },
+};
+const BIG: Record<ShareCard["kind"], string> = {
+  challenge: "I scored 194 on Gemstone.",
+  room: "2nd of 6 · 963",
+  back: "199 to 194 on Gemstone.",
+  weekly: "#412 · 1,642",
+  daily: "Daily Puzzle · 730",
+  series: "2–1 against Sam",
+};
+check(SHARE_CARD_KINDS.length === 6 && SHARE_CARD_KINDS.every((k) => k in CARDS), `six card kinds (${SHARE_CARD_KINDS.join(", ")})`);
+check(CARD_W === 1080 && CARD_H === 1350, `cards are 1080 × 1350 (${CARD_W} × ${CARD_H})`);
+for (const kind of SHARE_CARD_KINDS) {
+  for (const hidden of [false, true]) {
+    const card = { ...CARDS[kind], ...("player" in CARDS[kind] ? { player: hidden ? null : P } : {}) } as ShareCard;
+    if (hidden && !("player" in card)) continue;
+    const canvas = createCanvas(CARD_W, CARD_H);
+    const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+    const drawn: { text: string; x: number; y: number }[] = [];
+    const real = ctx.fillText.bind(ctx);
+    ctx.fillText = ((text: string, x: number, y: number) => {
+      const t = ctx.getTransform();
+      drawn.push({ text: String(text), x: t.a * x + t.c * y + t.e, y: t.b * x + t.d * y + t.f });
+      real(text, x, y);
+    }) as typeof ctx.fillText;
+    let error = "";
+    try {
+      drawShareCard(ctx, card);
+    } catch (e) {
+      error = String(e);
+    }
+    const where = `${kind}${hidden ? " (hidden player)" : ""}`;
+    check(!error, `${where}: draws (${error})`);
+    const texts = drawn.map((d) => d.text);
+    check(texts[0] === WORDMARK_TEXT, `${where}: the one wordmark first (${texts[0]})`);
+    const brag = drawn.find((d) => d.text === card.brag);
+    const below = drawn.filter((d) => d.text !== WORDMARK_TEXT && d !== brag);
+    check(!!brag && below.every((d) => d.y > brag.y), `${where}: the bragging line is the first line under the wordmark`);
+    check(texts.includes(BIG[kind]), `${where}: the big line "${BIG[kind]}" (${texts.join(" | ")})`);
+    check(texts.includes(card.foot), `${where}: the foot "${card.foot}"`);
+    check(drawn.every((d) => d.x >= 40 && d.x <= CARD_W - 40 && d.y >= 40 && d.y <= CARD_H - 40), `${where}: every line inside the frame`);
+    // The player card draws the sharer's name once more than the rest of the card does (the room's podium names them too).
+    const mo = texts.filter((t) => t === "Mo").length;
+    // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the "Your turn" panels name both players).
+    const onPodium = kind === "room" || (kind === "back" && !hidden) ? 1 : 0;
+    check(kind === "daily" || mo === onPodium + (hidden ? 0 : 1), `${where}: the player card ${hidden ? "left out" : "drawn"} (${mo} × "Mo")`);
+  }
+}
+
+/* ------------------------------------------------------------ 3. the Daily */
+check(JSON.stringify([0, 19, 20, 39, 40, 60, 199, 200].map(dailySquares)) === JSON.stringify([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [2, 0, 0, 0, 0], [2, 1, 0, 0, 0], [2, 2, 2, 2, 1], [2, 2, 2, 2, 2]]), "a square per 40 points: full, half from 20, none");
+const rounds = [138, 121, 96, 186, 72, 117].map((score, i) => ({ type: ["whack", "gravity", "maze", "flood", "measure", "tilegrid"][i]!, score }));
+const grid = dailyGridText(rounds);
+check(grid.split("\n").length === 6 && grid.split("\n")[0] === "🟨🟨🟨⬛⬛" && grid.split("\n")[3] === "🟨🟨🟨🟨🟧", `the grid's rows (${JSON.stringify(grid)})`);
+const text = dailyShareGrid({ kind: "puzzle", total: 730, rounds, streak: 12, day: "2026-11-30" });
+const want = `Joulz Daily Puzzle 30 Nov · 730\nDay 12 streak\n\n${grid}\n\nCan you beat 730?`;
+check(text === want, `the Daily's share text:\n${text}\n---\n${want}`);
+check(shareText([text], "https://joulz.uk/daily?kind=puzzle&ref=daily", "\n").endsWith("Can you beat 730?\nhttps://joulz.uk/daily?kind=puzzle&ref=daily"), "the link on its own line after the grid");
+check(shareText(["a"], "L") === "a Play: L" && shareText(["a"], "L", "") === "a L", "other shares' text unchanged");
+const names = ["Bonk", "Topsy-Turvy", "Labyrinth", "Colour Flood", "Brimful", "Interlock", "whack", "gravity"];
+check(!names.some((n) => text.includes(n)), "the Daily's text names no game");
+const dcard = dailyShareCard({ kind: "puzzle", total: 730, rounds, streak: 1, day: "2026-11-30", link: "https://joulz.uk/daily?kind=puzzle&ref=daily" });
+check(dcard.brag === "A star on Colour Flood" && dcard.dayLine === "Monday 30 November" && dcard.foot === "Can you beat 730? joulz.uk/daily", `the Daily card's lines (${dcard.brag} / ${dcard.dayLine} / ${dcard.foot})`);
+
+/* ------------------------------------------------------------ 4. links on the card */
+check(shortLink("https://joulz.uk/duel/KQ7D?ref=share") === "joulz.uk/duel/KQ7D", "the card's link drops the query");
+check(shortLink("https://joulz.uk/") === "joulz.uk", "the home link is the host");
+
+if (failures.length) {
+  for (const f of failures) console.log(`  FAIL ${f}`);
+  console.log(`FAIL brag-check: ${failures.length} of ${passed + failures.length} checks failed`);
+  process.exit(1);
+}
+console.log(`PASS brag-check: ${passed} checks`);

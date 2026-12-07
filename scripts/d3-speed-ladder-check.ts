@@ -21,7 +21,11 @@ import { readFileSync } from "node:fs";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): setDealPin
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): D3's proofs are for Bonk whackRev 5 and Pull! clayRev 11, so their Overcharge eras are pinned (whackRev 6 and
+// clayRev 12 play them exactly with one Overcharge window; overcharge-o4-check proves it).
+setDealPin("whackPreOvercharge", true);
+setDealPin("clayPreOvercharge", true);
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { D3_SPEED_DEALS } from "../src/lib/duel/d3SpeedDeals.server";
 import { dealAt } from "./level-tune";

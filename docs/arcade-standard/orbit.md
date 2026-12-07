@@ -1,5 +1,26 @@
 # Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
 
+## orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`orbitRev 18`** (`ORBIT_REV_OC`), Joe's rule for Overcharge (a new stamp
+per game, older rounds replay exactly, no score-band tuning). It is orbitRev 17's game exactly at every level (the same ladder-bank courses, belts, black holes, features, grace and lost flight), on exactly the course and seed orbitRev 17 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the puzzle seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every planet reached inside the window counts twice towards Planets (`ocExtra`, in sixteenths of a planet: 16 a planet, the whole course on reaching the sun; the partial `reach` toward the next planet is not counted again, as it can fall back; the core's straight line takes the sixteenths + those, capped at 130, and the total at 200). Speed, stardust, slingshots, asteroid fields and perfect orbits are as before. The reveal's line reads "24 / 40 planets (3 planets more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (`src/lib/arcade/overcharge.ts`, O1's) rule, inside Orbit's one shared step: the start (`orbitStartForPuzzle`, orbitRev 17's start plus the window from the puzzle's own seed) carries the window, and the step counts the planets reached inside it once more (`orbitOcUnits`, which never falls); a state with no window steps exactly as before.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `orbitPreOvercharge` deals orbitRev 17 as before.
+- **Intro demo:** a demo recorded on orbitRev 17 or 18 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o3-check proves it.
+
+## What a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
+
 Joe's note: "the Orbit crash when nothing visible was hit". The sim judged every slip correctly; three things on screen
 were wrong (`scripts/orbit-crash-causes.ts` counts each slip's cause on today's deal; `scripts/orbit-crash-frames.ts`
 draws the frame before a belt crash with the sim's belt outlined):

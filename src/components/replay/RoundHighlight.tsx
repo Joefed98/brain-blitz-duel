@@ -111,17 +111,21 @@ export function RoundHighlightView({
   players,
   msLeft,
   broadcast = false,
+  px: fixedPx,
 }: {
   round: ReplayRound;
   players: number;
   msLeft?: number;
+  /** The moment area's height, px, in place of the phone's own (the room TV, 5 Dec 2026, which has the room). */
+  px?: number;
   /**
    * A room's round results (stage 4 PR 4.6): the instant replay, the winner's run with the deciding move at ½×, the
    * REPLAY tag and corner bug, ending on the stored score. Off (the Daily's own replays): today's highlight exactly.
    */
   broadcast?: boolean;
 }) {
-  const px = useHighlightPx(players);
+  const phonePx = useHighlightPx(players);
+  const px = fixedPx ?? phonePx;
   const secondsLeft = useSecondsLeft(msLeft);
   // A stale-version reload starting on this screen ends whatever the panel was playing.
   const updating = useAppUpdateStatus() === "updating";

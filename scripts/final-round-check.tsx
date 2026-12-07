@@ -2,7 +2,8 @@
  * final-round-check (Lane D, 30 Nov 2026; docs/sound-cues/final-round.md): the final round's sound, in happy-dom with a stand-in
  * audio context.
  *
- *  1. The file: music_final_round is a music-channel slot with a mono 44.1 kHz gapless-tagged MP3 under 400 KB, 12.6 s, that
+ *  1. The file: music_final_round is a music-channel slot with a stereo 44.1 kHz gapless-tagged MP3 under 1.5 MB, 58 s (Joe's
+ *     bed, 5 Dec 2026), that
  *     repeats with no audible join (decoded with ffmpeg); it is faster and busier than the library's beds (more onsets a
  *     second than every other round bed); the gallery's figures match; docs/sound-cues/final-round.md and the running
  *     brief (joe-sound-list.md) name it.
@@ -11,12 +12,10 @@
  *  3. The engine: with the final flag on a round's music plays music_final_round as a loop in place of the game's own bed,
  *     on the music channel with the music slider and mute applied; with it off the game's own bed plays; preparing a bed
  *     loads the final file; a round under way keeps its bed when the flag changes; Tempo's round stays silent.
- *  4. The crowd: in the final round both beds play at their final levels, the big layer on whatever the room says, a live
- *     puzzle keeps three quarters; nothing when the bed isn't audible (music muted or at zero, effects muted) or isn't on;
- *     off again returns the old levels.
- *  5. The hook: useFinalRoundSound sets both flags from its one argument, before passive effects, and clears them on unmount.
- *  6. The wiring: the room route and the Daily's run each mount it once with a final-round derivation and the Daily brings
- *     its own crowd bed; neither file reads a score for it.
+ *  4. (The crowd was removed on 5 Dec 2026, Joe's rule. Changed with Joe's approval, 6 Dec 2026: Lane D crowd removal.)
+ *  5. The hook: useFinalRoundSound sets the flag from its one argument, before passive effects, and clears it on unmount.
+ *  6. The wiring: the room route and the Daily's run each mount it once with a final-round derivation; neither file reads a
+ *     score for it.
  *
  *   bun scripts/final-round-check.tsx
  */
@@ -125,7 +124,6 @@ const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
 const { readMp3Gapless } = await import("../src/lib/mp3Gapless");
 const sound = await import("../src/lib/sound");
 const settings = await import("../src/lib/soundSettings");
-const crowd = await import("../src/lib/sound/crowd");
 const finalRound = await import("../src/lib/sound/finalRound");
 const { useFinalRoundSound } = await import("../src/lib/sound/useFinalRoundSound");
 const { roundMusicFor } = await import("../src/lib/fx/theme");
@@ -145,10 +143,10 @@ if (entry && existsSync(file)) {
   let at = 0;
   while (at < bytes.length - 4 && !(bytes[at] === 0xff && (bytes[at + 1]! & 0xe0) === 0xe0)) at++;
   check(!!tag && tag.sampleRate === 44100, "a tagged 44.1 kHz MP3");
-  check(bytes[at + 3]! >> 6 === 3, "mono");
-  check(statSync(file).size <= 400_000, `${statSync(file).size} B, over 400 KB`);
+  check(bytes[at + 3]! >> 6 !== 3, "stereo (Joe's bed, as the other music beds)");
+  check(statSync(file).size <= 1_500_000, `${statSync(file).size} B, over 1.5 MB`);
   const exactMs = tag ? ((tag.frames * tag.frameSamples - tag.delay - tag.padding) / tag.sampleRate) * 1000 : 0;
-  check(Math.abs(exactMs - 12632) <= 30, `the loop is ${Math.round(exactMs)} ms, not about 12.6 s`);
+  check(Math.abs(exactMs - 58000) <= 30, `the loop is ${Math.round(exactMs)} ms, not about 58 s`);
   const gallery = LANE_D_SOUNDS.find((s) => s.slot === SLOT);
   check(!!gallery && gallery.group === "Final round" && gallery.file === `${SLOT}.mp3` && gallery.bytes === statSync(file).size && Math.abs(gallery.ms - exactMs) <= 30, "the gallery's figures match the file");
 
@@ -165,11 +163,8 @@ if (entry && existsSync(file)) {
   };
   const edge = Math.round(0.5 * 44100);
   check(rms(0, edge) >= 0.6 * rms(0, x.length) && rms(x.length - edge, x.length) >= 0.6 * rms(0, x.length), "the loop's two ends are as loud as its middle (no fade at the join)");
-  // Faster than the library's beds: 32 beats at the generator's tempo fill the loop exactly, and that tempo is 140 BPM or more.
-  const maker = readFileSync("scripts/sound-lane-d/make-final.ts", "utf8");
-  const bpm = Number(/const BPM = (\d+);/.exec(maker)?.[1] ?? 0);
-  const beats = Number(/const BEATS = (\d+);/.exec(maker)?.[1] ?? 0);
-  check(bpm >= 140 && beats > 0 && Math.abs((beats * 60000) / bpm - exactMs) <= 40, `the loop is ${beats} beats at ${bpm} BPM, a fast bed filling ${Math.round(exactMs)} ms exactly`);
+  // (Until 5 Dec 2026 a check here proved the synthesised bed's 32 beats at 152 BPM from scripts/sound-lane-d/make-final.ts;
+  // the file is now Joe's recording, so there is no generator to read its tempo from.)
 }
 const doc = readFileSync("docs/sound-cues/final-round.md", "utf8");
 const joeList = readFileSync("docs/sound-cues/joe-sound-list.md", "utf8");
@@ -257,51 +252,7 @@ sound.prepareRoundMusic(GAME);
 await settle();
 check(fetched.includes(`/sounds/${GAME}.mp3`) && !fetched.includes(`/sounds/${SLOT}.mp3`), "otherwise it loads the game's own bed");
 
-/* ------------------------------------------------------------------ 4. the crowd */
-const L = crowd.CROWD_LEVELS;
-const F = crowd.CROWD_FINAL_LEVELS;
-check(F.murmur > L.murmur && F.big > L.big, "the final levels are above the ordinary ones");
-check(crowd.FINAL_LIVE_FACTOR > crowd.LIVE_FACTOR, "a live puzzle keeps more of the crowd in the final round");
-check(F.murmur + F.big <= 0.95, "both final beds together stay below the music");
-const S = (on: boolean, big: boolean, live: boolean) => ({ on, big, live, final: true });
-check(crowd.crowdLevel("murmur", S(true, false, false), true) === F.murmur, "final: the murmur at its final level");
-check(crowd.crowdLevel("big", S(true, false, false), true) === F.big, "final: the big layer on whatever the room says");
-check(crowd.crowdLevel("big", S(true, true, true), true) === F.big * crowd.FINAL_LIVE_FACTOR, "final, live: three quarters, not half");
-check(crowd.crowdLevel("murmur", S(false, true, false), true) === 0, "final but the bed isn't on: nothing");
-check(crowd.crowdLevel("big", S(true, true, false), false) === 0, "final but not audible: nothing");
-check(crowd.crowdLevel("big", { on: true, big: false, live: false }, true) === 0, "not the final round: the big layer stays off as before");
-
-const calls: string[] = [];
-let audible = true;
-crowd.setCrowdDriver({
-  audible: () => audible,
-  start: (slot, level) => calls.push(`start ${slot} ${level.toFixed(3)}`),
-  level: (slot, level) => calls.push(`level ${slot} ${level.toFixed(3)}`),
-  stop: (slot) => calls.push(`stop ${slot}`),
-  swell: () => calls.push("swell"),
-});
-crowd.applyCrowd({ on: true, big: false, live: false });
-calls.length = 0;
-crowd.setCrowdFinal(true);
-check(calls.includes(`start crowd.murmur ${F.murmur.toFixed(3)}`) && calls.includes(`start crowd.big ${F.big.toFixed(3)}`), "the final flag brings both beds up at the final levels");
-calls.length = 0;
-crowd.applyCrowd({ on: true, big: false, live: true });
-check(calls.includes(`level crowd.big ${(F.big * crowd.FINAL_LIVE_FACTOR).toFixed(3)}`), "a live puzzle keeps three quarters of them");
-calls.length = 0;
-audible = false;
-crowd.applyCrowd();
-check(calls.includes("stop crowd.murmur") && calls.includes("stop crowd.big"), "music or effects muted: both beds stop, in the final round too");
-audible = true;
-calls.length = 0;
-crowd.applyCrowd({ on: false, big: false, live: false });
-check(calls.includes("stop crowd.murmur") && calls.includes("stop crowd.big"), "the bed off (not in a room): nothing plays even in the final round");
-crowd.applyCrowd({ on: true, big: false, live: false });
-calls.length = 0;
-crowd.setCrowdFinal(false);
-check(calls.includes(`level crowd.murmur ${L.murmur.toFixed(3)}`) && calls.includes("stop crowd.big"), "the flag off: the old levels return and the big layer drops away");
-crowd.setCrowdDriver(null);
-crowd.resetCrowd();
-
+// Changed with Joe's approval, 6 Dec 2026 (Lane D crowd removal: section 4, the crowd, is deleted with the crowd module).
 /* ------------------------------------------------------------------ 5. the hook */
 const React = await import("react");
 const { createRoot } = await import("react-dom/client");
@@ -340,8 +291,7 @@ check((route.match(/useFinalRoundSound\(/g) ?? []).length === 1, "the room route
 check(/useFinalRoundSound\(finalNow\)/.test(route) && /const finalNow =\s*duel\?\.status === "in_progress" &&\s*isFinalRound\(round, duel\.round_count \?\? TOTAL_ROUNDS\)/.test(route), "the room route's final round is lane B's signal (the final round, in progress, title to reveal)");
 // Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook).
 check((run.match(/useFinalRoundSound\(/g) ?? []).length === 1 && /useFinalRoundSound\(finalNow\)/.test(run) && /roundCount > 0 && isFinalRound\(stepRound, roundCount\)/.test(run), "the Daily's run mounts it once with lane B's signal on its round count");
-// Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook).
-check(/useCrowdBed\(\{ on: finalNow, big: finalNow/.test(run), "the Daily's final round brings its own crowd bed");
+// Changed with Joe's approval, 6 Dec 2026 (Lane D crowd removal: the Daily's own crowd-bed check is deleted).
 // Changed with Joe's approval, 30 Nov 2026 (lane B PR 4: one signal feeds the hook): the lines that decide it are the hook's and the signal's `finalNow` in each file.
 const lines = [route, run].flatMap((s) => s.split("\n").filter((l) => /useFinalRoundSound\(|finalNow =/.test(l) && !l.includes("import")));
 check(lines.length === 4 && !lines.some((l) => /score|result|standing|rank|leader/i.test(l)), "the final-round flag reads no score, result or standing");

@@ -129,6 +129,20 @@ const MATCHMAKING_TASKS = {
   },
 };
 
+/**
+ * You's brain profile (stage 10 PR 10.6): the hourly UK median snapshot, on rated play's hourly trigger (one Cron
+ * Trigger runs both). Kept in step with BRAIN_PROFILE_CRONS (src/lib/you/tasks/brainProfileTask.server.ts;
+ * brain-profile-check compares).
+ */
+const BRAIN_PROFILE_TASKS = {
+  tasks: {
+    "you:brain-profile": { handler: fileURLToPath(new URL("./src/lib/you/tasks/brainProfile.task.ts", import.meta.url)) },
+  },
+  scheduledTasks: {
+    "23 * * * *": ["you:brain-profile"],
+  },
+};
+
 type TaskSet = { experimental?: { tasks: boolean }; tasks: Record<string, { handler: string }>; scheduledTasks: Record<string, string[]> };
 /** Every task set's tasks and schedules in one nitro option (a later set adds to, never replaces, an earlier one's). */
 function nitroTasks(...sets: TaskSet[]) {
@@ -156,8 +170,9 @@ const SERVER_BUILD = Object.assign(
   { minify: true },
   { cloudflare: { wrangler: { observability: WORKER_OBSERVABILITY } } },
   // Every set of Cron Triggers (B2's push tasks, W3a's rated standings, W3b's practice-deal purge, W4a's leaderboard
-  // refresh, W4b's tournaments tick; the last two on the push sweep's */5), merged so none replaces another.
-  withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS),
+  // refresh, W4b's tournaments tick; the last two on the push sweep's */5; stage 10's brain profile on the rated
+  // standings' hourly trigger), merged so none replaces another.
+  withTasks(withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS), BRAIN_PROFILE_TASKS),
 ) as NitroOptions & { minify: boolean };
 
 export default defineConfig({

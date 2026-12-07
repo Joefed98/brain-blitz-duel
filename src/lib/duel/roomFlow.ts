@@ -72,8 +72,15 @@ export function allContinued(
   return waiting.length > 0 && waiting.every((p) => hasContinued(p, round, phase));
 }
 
-/** How long a between-round screen waits at most. */
-export function betweenScreenTimerMs(phase: ContinuePhase): number {
+/**
+ * The last round's results ("Scores are in", stage 8 PR 3): a fixed 3.5 s with no Continue and no host Next, so every
+ * phone leaves for the winner reveal together.
+ */
+export const FINAL_SCORES_IN_MS = 3_500;
+
+/** How long a between-round screen waits at most (the last round's results: exactly FINAL_SCORES_IN_MS). */
+export function betweenScreenTimerMs(phase: ContinuePhase, finalRound = false): number {
+  if (phase === "result" && finalRound) return FINAL_SCORES_IN_MS;
   return phase === "result" ? NEXT_ROUND_AUTO_MS : STANDINGS_MS;
 }
 
@@ -89,7 +96,10 @@ export function betweenScreenDue(
   round: number,
   now: number,
   hostNext = false,
+  finalRound = false,
 ): boolean {
+  // The last round's results wait their fixed time: Continue and the host's Next don't end them early.
+  if (phase === "result" && finalRound) return elapsedMs >= FINAL_SCORES_IN_MS;
   return (
     hostNext || elapsedMs >= betweenScreenTimerMs(phase) || allContinued(players, round, phase, now)
   );

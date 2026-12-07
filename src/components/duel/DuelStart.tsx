@@ -16,6 +16,7 @@ import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import type { CSSProperties } from "react";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { ShowPrepare, useShowPrepareOn, type ShowPrepareProps } from "@/components/moments/show";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** A player in the Prepare to Duel lineup: their seat, name and room look (their card when they have one). */
 export interface LineupPlayer {
@@ -139,7 +140,7 @@ function DuelLineup({ players, startedAt }: { players: readonly LineupPlayer[]; 
           style={{ ...at(LINEUP_IN_MS + i * LINEUP_STAGGER_MS), "--i": i } as CSSProperties}
         >
           <RoomMiniCard slot={p.slot} name={p.name} look={p.look} size={size} />
-          {named ? <span className="duel-lineup-name">{p.name}</span> : null}
+          {named ? <FitName text={p.name} min={12} className="duel-lineup-name" /> : null}
         </div>
       ))}
       {duel ? (

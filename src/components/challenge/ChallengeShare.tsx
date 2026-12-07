@@ -7,8 +7,12 @@ import { challengeLink, challengeShareLines } from "@/lib/duel/challenge";
 import { challengeFromRoom, challengeStatus } from "@/lib/duel/challengeApi";
 import { noteMyChallenge } from "@/lib/duel/challengeRecord";
 import type { StoredPuzzleType } from "@/lib/duel/types";
-import { resultCardFile } from "@/lib/share/resultCard";
-import type { RoomShareData, RoomShareTop } from "@/lib/share/roomShare";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import { bragLine } from "@/lib/share/brag";
+import type { ShareCard } from "@/lib/share/cards";
+import { shortLink, type SharePlayer } from "@/lib/share/cards/frame";
+import type { RoomShareTop } from "@/lib/share/roomShare";
+import type { PuzzleType } from "@/lib/duel/types";
 import { APP_URL } from "@/config/appUrl";
 import { sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
 import { Button, Icon } from "@/design/components";
@@ -35,36 +39,46 @@ export function useChallengesAvailable(): boolean {
   return useChallengeStatus() === true;
 }
 
-/** The results card for a challenge (the room's card, "CHALLENGE <code>" at its foot), drawn when the screen opens. */
-function useChallengeCard(
-  card: Omit<RoomShareData, "link" | "duelId" | "gameIndex" | "title" | "lines"> | null,
-  link: string,
-): File | null {
-  const [image, setImage] = useState<File | null>(null);
-  const key = JSON.stringify(card);
-  useEffect(() => {
-    if (!card) return;
-    let live = true;
-    void (async () => {
-      try {
-        const { gameIconImages } = await import("@/components/share/gameIconImages");
-        const icons = await gameIconImages(card.games);
-        const file = await resultCardFile(
-          { ...card, title: "", lines: [], link, duelId: "", gameIndex: 0 },
-          icons,
-        );
-        if (live) setImage(file);
-      } catch {
-        /* text and link only */
-      }
-    })();
-    return () => {
-      live = false;
+/**
+ * A challenge's share card (stage 8 PR 6): after beating someone on the board, the card after playing a challenge
+ * ("Beat Sam by 5 · Your turn, Sam."); else the challenge card ("I scored 612 in a 6-round challenge. Can you beat
+ * me?"), one game's tile and score for a challenge of one round.
+ */
+export function challengeCard(input: {
+  link: string;
+  kind: "invite" | "result";
+  total: number;
+  rounds: number;
+  place: number | null;
+  games: readonly string[];
+  top: readonly RoomShareTop[];
+  player: SharePlayer | null;
+}): ShareCard {
+  const short = shortLink(input.link);
+  const single = input.rounds === 1 && input.games[0] ? gameDisplayName(input.games[0] as PuzzleType) : null;
+  const below = input.kind === "result" && input.place ? input.top.find((t) => t.place > input.place! && t.total < input.total) : undefined;
+  if (below)
+    return {
+      kind: "back",
+      brag: bragLine({ beat: { name: below.name, by: input.total - below.total, challenger: true } }),
+      player: input.player,
+      them: below.name,
+      mine: input.total,
+      theirs: below.total,
+      on: single ? `on ${single}` : `in a ${input.rounds}-round challenge`,
+      games: [...input.games],
+      foot: `Your turn, ${below.name} · ${short}`,
     };
-    // Redrawn only when what the card shows changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return image;
+  return {
+    kind: "challenge",
+    brag: bragLine({ game: single ? { game: single, score: input.total } : null, fallback: `${input.total} in a ${input.rounds}-round challenge` }),
+    player: input.player,
+    gameName: single,
+    games: [...input.games],
+    score: input.total,
+    detail: single ? "out of 200" : `${input.rounds} rounds`,
+    foot: `Tap to play · ${short}`,
+  };
 }
 
 /**
@@ -80,7 +94,9 @@ export function ChallengeShareButton({
   players = 1,
   top = [],
   games = [],
+  player = null,
   label = "Share",
+  fitLabel = false,
   className,
   record = sendShareEvent,
 }: {
@@ -92,29 +108,31 @@ export function ChallengeShareButton({
   players?: number;
   top?: RoomShareTop[];
   games?: StoredPuzzleType[];
+  /** The sharer's player card (null: none drawn). */
+  player?: SharePlayer | null;
   label?: string;
+  /** ShareResultButton's `fitLabel`: a label with a player's name, shrunk to fit, never "…". */
+  fitLabel?: boolean;
   className?: string;
   record?: ShareRecorder;
 }) {
   const link = challengeLink(APP_URL, code);
   const card = useMemo(
-    () =>
-      kind === "result"
-        ? { place, total, players, rounds, top, games, roomCode: code, codeLabel: "CHALLENGE" }
-        : null,
-    [kind, place, total, players, rounds, top, games, code],
+    () => challengeCard({ link, kind, total, rounds, place, games, top, player }),
+    [link, kind, total, rounds, place, games, top, player],
   );
-  const image = useChallengeCard(card, link);
   return (
     <ShareResultButton
       className={className}
       label={label}
+      fitLabel={fitLabel}
       input={{
         title: `${APP_NAME} challenge`,
         lines: challengeShareLines({ kind, total, rounds, place, players }),
         link,
-        image,
       }}
+      card={card}
+      cardName={code}
       onTap={(method) => {
         noteMyChallenge(code);
         // Beta: every Share tap with its source (share_events; a result share carries its place).

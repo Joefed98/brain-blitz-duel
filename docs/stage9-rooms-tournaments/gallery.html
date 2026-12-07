@@ -1,0 +1,631 @@
+<title>Stage 9 rooms and tournaments</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review for Joe, calm and exact
+   IDEA a broadcast production bible: phone screens laid out like a run sheet, each with its notes
+   PICTURE the phone mock-ups themselves, drawn with the real Joulz tokens
+   COLOUR fixed Joulz dark: navy-black ground, champagne gold for act/you/first, cyan for live
+   TYPE Archivo only, wide and heavy for titles and scores
+   LAYOUT title band, then rows of phones with notes beside; plan tables full width; phones wrap on narrow screens */
+:root{color-scheme:dark;--bg:#06080F;--raised:#0B0F1C;--s1:#0F1424;--s2:#1E2640;--s3:#26376B;--line:#1E2640;--t1:#EEF2FF;--t2:#B5C6DD;--t3:#8F9BBF;--gold:#E2C07A;--ledge:#A8843E;--cyan:#22E4FF;--cpanel:#112A3A;--red:#FF3B5C;--win:#16C35B;--loss:#E5243F;--joules:#C6FF3D;--p1:#E2C07A;--p2:#D3DCEF;--p3:#E2AB76;--metal:linear-gradient(165deg,#FBEDC4 0%,#E6C67E 34%,#D2AC5E 68%,#EED79C 100%);--word:#4D8CFF;--number:#3DDC84;--speed:#FF8A3D;--attention:#FF6BD6;--pattern:#B26BFF;--logic:#2ED3B7;--arcade:#FF4D4D;--retro:#36E2F5;--sports:#4CC24A;--cards:#FF5C93;--strategy:#8E80FF;--f-arena:#FF8A5B;--f-attack:#8FA8FF;--flame:#F28C38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:115%;margin:0 0 12px}
+h2{font-size:28px;line-height:1.1;font-weight:800;font-stretch:115%;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:20px;line-height:1.3;font-weight:800;margin:0 0 6px}
+p{margin:0 0 12px;color:var(--t2);max-width:70ch}
+.lede{font-size:18px;color:var(--t2)}
+.meta{color:var(--t3);font-size:14px}
+.top{background:var(--raised);border-bottom:1px solid var(--line);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+.topgrid{display:grid;gap:24px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:16px;overflow:hidden}
+.facts div{background:var(--s1);padding:14px 16px}
+.facts b{display:block;font-size:28px;font-stretch:120%;font-weight:800;font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--t3)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav.toc a{color:var(--t1);text-decoration:none;background:var(--s2);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+nav.toc a:hover{background:var(--s3)}
+section{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 24px;margin-top:24px}
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+figcaption h3{font-size:17px}
+figcaption p{font-size:14px;margin:0 0 6px}
+figcaption ul{margin:0;padding-left:18px;color:var(--t3);font-size:13px}
+.ph{width:300px;height:620px;background:var(--bg);border:1px solid #2A3352;border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:13px;box-shadow:0 0 0 6px #0B0F1C}
+.ph.wide{width:100%;max-width:620px;height:420px;border-radius:18px}
+.sb{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;color:var(--t2);font-weight:700}
+.hd{display:flex;align-items:center;gap:8px;padding:6px 14px 8px;flex:none}
+.hd .ttl{font-weight:800;font-stretch:115%;font-size:17px}
+.hd .r{margin-left:auto;color:var(--t3);font-size:12px;font-weight:600}
+.code{letter-spacing:.12em;text-transform:uppercase;color:var(--t2);font-weight:800}
+.body{flex:1;padding:4px 14px 10px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.ft{flex:none;background:var(--raised);border-top:1px solid var(--line);padding:10px 14px 16px;display:flex;gap:8px;align-items:center}
+.btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#06080F;background:var(--gold);box-shadow:0 4px 0 var(--ledge);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn2{height:44px;padding:0 14px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--t1);background:var(--s2);border-radius:12px;box-shadow:0 4px 0 #03050A}
+.btn.off{background:var(--s2);color:var(--t3);box-shadow:none}
+.panel{background:var(--s1);border-radius:16px;padding:10px 12px}
+.cyanp{background:var(--cpanel)}
+.lbl{color:var(--t3);font-size:12px;font-weight:600}
+.big{font-size:22px;font-weight:800;font-stretch:115%;line-height:1.1}
+.score{font-weight:800;font-stretch:120%;font-variant-numeric:tabular-nums}
+.av{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#06080F}
+.prow{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;background:var(--s1);border-radius:12px}
+.prow .nm{color:var(--t2);font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow.me{outline:1.5px solid var(--gold)}
+.prow.out{opacity:.55}
+.pl{width:22px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.tile{background:var(--s1);border-radius:12px;padding:7px;display:flex;flex-direction:column;gap:5px;position:relative}
+.art{height:38px;border-radius:9px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,#0F1424),#0B0F1C 80%);position:relative;overflow:hidden}
+.art i{position:absolute;inset:auto 8px 8px auto;width:18px;height:18px;border-radius:4px;background:var(--c);opacity:.85;transform:rotate(45deg)}
+.art b{position:absolute;left:8px;top:8px;width:22px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--c) 70%,white)}
+.gname{font-weight:700;color:var(--t2);font-size:12px;display:flex;gap:6px;align-items:center}
+.dia{width:7px;height:7px;transform:rotate(45deg);background:var(--c);flex:none}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.veto{outline:2px solid var(--red)}
+.veto::after{content:"Vetoed";position:absolute;top:6px;right:6px;background:var(--red);color:#06080F;font-weight:800;font-size:10px;padding:2px 6px;border-radius:6px}
+.gone{opacity:.38}
+.tally{display:flex;gap:3px;margin-top:2px}
+.tally s{width:8px;height:8px;border-radius:2px;background:var(--red);text-decoration:none}
+.tally s.e{background:var(--s2)}
+.bar{height:6px;border-radius:3px;background:var(--s2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--cyan)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;background:var(--s2);font-size:12px;font-weight:700;color:var(--t2);white-space:nowrap}
+.live{background:var(--red);color:#06080F;font-weight:800;font-size:10px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+.next{background:var(--cyan)}
+.cap{position:absolute;left:12px;right:12px;bottom:84px;background:rgba(11,15,28,.96);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:15px;font-weight:700}
+.wave{display:flex;gap:2px;align-items:center;flex:none}
+.wave i{width:3px;border-radius:2px;background:var(--t3)}
+.note{background:var(--s1);border-radius:16px;padding:16px 18px}
+.note h3{font-size:17px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}
+.scroll{overflow-x:auto;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--t3);font-weight:600;font-size:13px}
+td{color:var(--t2)}
+td b{color:var(--t1)}
+.yes{color:var(--gold);font-weight:800;white-space:nowrap}
+.no{color:var(--t3);white-space:nowrap}
+.q{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.q .n{font-weight:800;font-stretch:120%;color:var(--t3);font-variant-numeric:tabular-nums}
+.q b{color:var(--t1)}
+.q .rec{color:var(--t2);font-size:15px;margin-top:4px}
+.q .rec::before{content:"Recommend: ";color:var(--cyan);font-weight:700}
+.guide{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:6px;font-size:11px}
+.guide .d{color:var(--t3);font-weight:700;display:flex;align-items:center}
+.guide .h{color:var(--t3);font-weight:600;text-align:center}
+.slot{border-radius:8px;padding:5px 6px;background:var(--s1);border-top:3px solid var(--fc);color:var(--t2);font-weight:700;line-height:1.2}
+.slot small{display:block;color:var(--t3);font-weight:600}
+.slot.empty{background:transparent;border-top-color:transparent}
+.slot.on{outline:1.5px solid var(--cyan)}
+.fi{width:26px;height:26px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--fc) 18%,#0F1424);color:var(--fc)}
+.fi svg{width:16px;height:16px}
+.ticker{display:flex;align-items:center;gap:8px;background:var(--cpanel);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--t1);white-space:nowrap;overflow:hidden}
+.flame{color:var(--flame);display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:12px}
+.round-tabs{display:flex;gap:6px}
+.round-tabs span{flex:1;text-align:center;padding:6px 0;border-radius:10px;background:var(--s1);color:var(--t3);font-weight:700;font-size:12px}
+.round-tabs span.on{background:var(--s3);color:var(--t1)}
+.match{background:var(--s1);border-radius:10px;padding:6px 8px;display:grid;gap:4px}
+.match div{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--t2)}
+.match .w{color:var(--t1)}
+.match .sc{margin-left:auto;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--t3)}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px}
+.pr{font-weight:800;font-stretch:115%;color:var(--t1);white-space:nowrap}
+@media(max-width:900px){.topgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.ph{width:100%;max-width:300px}}
+@media(prefers-reduced-motion:no-preference){.flick{animation:flick 2.4s infinite}@keyframes flick{0%,100%{opacity:1}48%{opacity:1}50%{opacity:.55}52%{opacity:1}}}
+</style>
+
+<header class="band top">
+ <div class="wrap topgrid">
+  <div>
+   <p class="meta">Stage 9 plan, version 1, 1 Dec 2026. From main e295fed3. For Joe’s review: nothing is built until you approve it.</p>
+   <h1>Rooms and tournaments</h1>
+   <p class="lede">Five new ways to play a room (veto, the underdog’s pick, the Mystery round, knockout, the 1v1 draft), a commentator who names the moment, and a tournaments section that reads like a TV guide on the way in and a broadcast once the event is live.</p>
+   <p>Every screen below is drawn with the real tokens (gold #E2C07A, cyan #22E4FF, navy-black #06080F, Archivo). Phones are drawn 300 wide for review, so sizes are approximate. Player cards are shown as colour discs where stage 6’s mini card will sit once it lands.</p>
+   <nav class="toc">
+    <a href="#rooms">Room formats</a><a href="#commentator">Commentator</a><a href="#tournaments">Tournaments</a><a href="#rules">How each rule works</a><a href="#prs">The PRs</a><a href="#questions">Open questions</a>
+   </nav>
+  </div>
+  <div class="facts">
+   <div><b>12</b><span>PRs, 7 touching server or data</span></div>
+   <div><b>19</b><span>screens in this gallery</span></div>
+   <div><b>0</b><span>boards made smaller</span></div>
+   <div><b>21</b><span>open questions, each with a recommendation</span></div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="rooms"><div class="wrap">
+ <h2>Room formats</h2>
+ <p>All of these happen between rounds, on screens that today show results or standings. None of them adds a row to a game screen, so no board gets smaller. Every choice a player makes is stored on the server and every option is dealt from the room seed before anyone sees it, so the room stays identical for every player.</p>
+
+ <div class="row">
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Room settings</span><span class="r">✕</span></div>
+    <div class="body">
+     <div class="lbl">Format</div>
+     <div style="display:flex;background:#06080F;border-radius:12px;padding:3px;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)">
+      <span style="flex:1;text-align:center;padding:8px;border-radius:9px;background:#EEF2FF;color:#06080F;font-weight:800">Classic</span>
+      <span style="flex:1;text-align:center;padding:8px;color:var(--t2);font-weight:700">Knockout</span>
+     </div>
+     <div class="lbl" style="margin-top:6px">Extras</div>
+     <div class="panel" style="padding:0">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px">
+       <div style="flex:1"><b>Veto</b><div class="meta" style="font-size:12px">8 games shown, everyone vetoes one</div></div>
+       <span style="width:42px;height:24px;border-radius:12px;background:var(--cyan);position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#06080F"></i></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line)">
+       <div style="flex:1"><b>Underdog’s pick</b><div class="meta" style="font-size:12px">Last place chooses the final round</div></div>
+       <span style="width:42px;height:24px;border-radius:12px;background:var(--cyan);position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#06080F"></i></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line)">
+       <div style="flex:1"><b>Mystery round</b><div class="meta" style="font-size:12px">One round’s game kept secret till it starts</div></div>
+       <span style="width:42px;height:24px;border-radius:12px;background:var(--s2);position:relative"><i style="position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--t3)"></i></span>
+      </div>
+     </div>
+     <div class="lbl" style="margin-top:6px">Rounds</div>
+     <div style="display:flex;gap:6px"><span class="chip">3</span><span class="chip" style="background:#EEF2FF;color:#06080F">6</span><span class="chip">9</span><span class="chip">12</span></div>
+     <p class="meta" style="font-size:12px;margin-top:4px">6 rounds, Mixed, veto and underdog’s pick, about 14 min</p>
+    </div>
+    <div class="ft"><span class="btn">Save</span></div>
+   </div>
+   <figcaption><h3>1. Room settings: format and extras</h3><p>Today’s sheet gains a Format switch and three extras. All are off by default, so every existing room deals exactly as it does today.</p><ul><li>Knockout greys out the underdog’s pick (see question 8).</li><li>The summary line under the room code says which extras are on.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Veto one game</span><span class="r code">K7QX</span></div>
+    <div class="body">
+     <div class="bar"><i style="width:62%"></i></div>
+     <p style="margin:0;font-size:13px">Tap the game you least want to play. Nobody sees whose veto is whose.</p>
+     <div class="grid4" id="vetoGrid"></div>
+     <div class="panel cyanp" style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:var(--cyan)"></span><span style="color:var(--t1);font-weight:700">5 of 7 locked in</span><span class="meta" style="margin-left:auto">9 s</span></div>
+    </div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn">Lock in veto</span></div>
+   </div>
+   <figcaption><h3>2. The veto (everyone, at once)</h3><p>Eight game tiles, dealt from the room seed before the lobby starts. One tap marks your veto; you can change it until you lock in or the charge bar runs out.</p><ul><li>15 seconds, then anyone who didn’t vote simply abstains.</li><li>Only “5 of 7 locked in” shows while voting: no names, no counts per game.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">The vetoes are in</span><span class="r code">K7QX</span></div>
+    <div class="body">
+     <div class="grid4" id="vetoReveal"></div>
+     <div class="panel" style="font-size:13px"><b style="color:var(--t1)">Box Six</b> and <b style="color:var(--t1)">Flash</b> are out. <span class="meta">Kakuro and Apex tied on one veto each: the draw kept both.</span></div>
+    </div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn">Ready</span></div>
+   </div>
+   <figcaption><h3>3. The veto reveal</h3><p>Tiles turn one by one, each showing its veto count as small red marks. The most-vetoed drop out and dim; the rest become the room’s rounds in a seeded order.</p><ul><li>Counts only, never who vetoed what.</li><li>A tie at the cut is settled by the room seed and said in plain words.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Your pick</span><span class="r">Round 6 of 6</span></div>
+    <div class="body">
+     <div class="panel" style="background:var(--s1)"><div class="lbl">You’re in last place</div><div class="big">Choose the final round</div><p style="margin:4px 0 0;font-size:13px">Pick the game that suits you. Nobody sees your choice until the wheel stops.</p></div>
+     <div id="pick3" style="display:grid;gap:8px"></div>
+     <div class="bar"><i style="width:40%"></i></div>
+    </div>
+    <div class="ft"><span class="btn">Choose Orbit</span></div>
+   </div>
+   <figcaption><h3>4. The underdog’s pick (last place’s phone)</h3><p>Three games, dealt and stored before the room started; their puzzles stay on the server until the wheel stops. Ten seconds to choose; if the time runs out the wheel chooses.</p><ul><li>Each option shows its tile, its category and your best on it.</li><li>One gold button: the pick.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Final round</span><span class="r">Round 6 of 6</span></div>
+    <div class="body" style="align-items:center;justify-content:center;gap:16px">
+     <div class="av" style="width:64px;height:64px;font-size:24px;background:#8D97F4">S</div>
+     <div style="text-align:center"><div class="big">Sam is choosing</div><p style="margin:6px 0 0;font-size:13px">Last place picks the final round from three games.</p></div>
+     <div style="display:flex;gap:8px" id="pickBacks"></div>
+     <div class="bar" style="width:100%"><i style="width:40%"></i></div>
+    </div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn off">Waiting for Sam</span></div>
+   </div>
+   <figcaption><h3>5. Everyone else waits</h3><p>The three options show face down (category diamonds only), so the room knows the choice is real without knowing it. Sam’s mini card sits on top.</p><ul><li>No gold button here: nothing to act on.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Mystery wheel</span><span class="r">Round 6 of 6</span></div>
+    <div class="body" style="align-items:center;gap:14px;padding-top:10px">
+     <svg id="wheel" viewBox="0 0 260 260" width="250" height="250" aria-label="The Mystery wheel stopping on Orbit"></svg>
+     <div style="text-align:center"><div class="lbl">The final round is</div><div class="big" style="font-size:28px">Orbit</div><div class="meta">Action, chosen by Sam</div></div>
+    </div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn">Ready</span></div>
+   </div>
+   <figcaption><h3>6. The Mystery wheel</h3><p>A reveal, never a draw: the server already knows the game, and the wheel is told where to stop. A metal rim (metal is allowed), quiet navy segments, a cyan pointer, about 3 seconds of slowing spin, then a single arc strike to the winning segment.</p><ul><li>Used for the underdog’s pick, the Mystery round and the draft’s decider.</li><li>Reduced motion: it fades straight to the stopped wheel.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Round 3 of 9</span><span class="r">10 left</span></div>
+    <div class="body" id="koRows"></div>
+    <div class="cap" style="bottom:70px"><span class="wave"><i style="height:8px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:16px"></i></span><span><span style="color:#E3945F">Jo</span> and <span style="color:#76F4F4">Kit</span> are out</span></div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn">Next round</span></div>
+   </div>
+   <figcaption><h3>7. Knockout standings</h3><p>Rows sort by this round’s score. A red line marks the drop: below it a cross and “Out”, above it a tick and “Safe”. The header says how many are left.</p><ul><li>Round score is the bright number; the room total steps down to a caption.</li><li>16 players over 9 rounds: 2 out a round to start, 1 a round from round 7 (question 9).</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">You’re out</span><span class="r">Round 3 of 9</span></div>
+    <div class="body" style="gap:12px">
+     <div class="panel" style="text-align:center;padding:18px 12px"><div class="lbl">Knocked out in round 3</div><div class="score" style="font-size:48px;line-height:1;margin:6px 0">12th</div><div class="meta">of 16, with 412 points</div></div>
+     <div class="panel cyanp"><b>Watch the rest</b><p style="margin:4px 0 0;font-size:13px">See every round’s results and standings as they land. Live boards come with stage 3.</p></div>
+     <div class="lbl">Still in</div>
+     <div style="display:flex;flex-wrap:wrap;gap:6px" id="stillIn"></div>
+    </div>
+    <div class="ft"><span class="btn2">Leave</span><span class="btn">Keep watching</span></div>
+   </div>
+   <figcaption><h3>8. Knocked out</h3><p>Out players stay in the room as watchers: results, standings and chat, no rounds. Their place is fixed when they go out.</p><ul><li>Until stage 3 lands, “watching” means the between-round screens, not live boards.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">The draft</span><span class="r">Best of 3</span></div>
+    <div class="body">
+     <div style="display:flex;align-items:center;gap:8px">
+      <div class="av" style="background:#DFD855">A</div><b style="color:var(--t2)">You</b>
+      <span class="meta" style="margin:0 auto;font-weight:800;font-stretch:125%;color:var(--t1);font-size:16px">vs</span>
+      <b style="color:var(--t2)">Sam</b><div class="av" style="background:#8D97F4">S</div>
+     </div>
+     <div style="display:flex;gap:4px" id="draftSteps"></div>
+     <div class="grid3" id="draftPool"></div>
+     <div class="panel cyanp" style="font-size:13px"><b style="color:var(--t1)">Your pick.</b> Choose a game to play. Sam picks next, then the wheel picks the decider from the last two.</div>
+    </div>
+    <div class="ft"><span class="btn">Pick Tilt</span></div>
+   </div>
+   <figcaption><h3>9. The 1v1 draft</h3><p>A pool of six from the seed. Ban, ban, pick, pick, each in turn (who goes first is seeded), 15 seconds each. The two games left go to the wheel for the decider, if the match needs one.</p><ul><li>Steps along the top: done, now (cyan), to come.</li><li>Banned games dim with a cross, picked ones show whose pick.</li></ul></figcaption>
+  </figure>
+ </div>
+</div></section>
+
+<section class="band" id="commentator"><div class="wrap">
+ <h2>The commentator</h2>
+ <p>A recorded voice says the moment; a caption names the player in their own colour. Rooms and matches with three or more players only, and only between rounds (results, standings, the podium), never over a game. Lines queue behind today’s voice lines, so nothing talks over anything.</p>
+ <div class="row">
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Standings</span><span class="r">After round 4 of 6</span></div>
+    <div class="body" id="standRows"></div>
+    <div class="cap"><span class="wave"><i style="height:8px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:6px"></i></span><span><span style="color:#D45389">Mo</span> climbs from 7th to 3rd</span></div>
+    <div class="ft"><span class="btn2">Chat</span><span class="btn">Next round</span></div>
+   </div>
+   <figcaption><h3>10. A caption on the standings</h3><p>A slim panel above the footer, held 2.4 s while the line plays. The name is in the player’s colour (all 32 are at least 4.5:1 on the background); the rest is plain white text.</p><ul><li>The small waveform shows it is the voice speaking; no microphone icon, no glow.</li><li>Settings → Sound gets a Commentator switch beside the Announcer.</li></ul></figcaption>
+  </figure>
+  <div class="note" style="align-self:start;grid-column:span 2">
+   <h3>The lines (placeholders until Joe records them)</h3>
+   <p style="font-size:14px">The recording never says a name (it can’t); the caption does. Each line is a sound slot with no file yet, so it stays silent and only the caption shows until a recording is set.</p>
+   <div class="scroll"><table>
+    <thead><tr><th>Slot</th><th>When</th><th>Voice (placeholder)</th><th>Caption</th></tr></thead>
+    <tbody id="lines"></tbody>
+   </table></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="tournaments"><div class="wrap">
+ <h2>Tournaments</h2>
+ <p>On the way in it reads like a TV guide; once an event is live it reads like a broadcast. Each format has an icon and a colour, used only on its icon tile and the thin rule on top of its guide slot. The Championship uses the gold metal emblem (metal is allowed); the Category Cup takes that week’s category colour. Two new tokens are proposed for the others (question 15).</p>
+ <div class="legend" id="fmtLegend"></div>
+ <div class="row">
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl" style="font-size:22px">Tournaments</span></div>
+    <div class="body">
+     <div class="lbl">Tonight</div>
+     <div style="display:flex;gap:8px" id="tonight"></div>
+     <div style="display:flex;background:#06080F;border-radius:12px;padding:3px;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)">
+      <span style="flex:1;text-align:center;padding:7px;border-radius:9px;background:#EEF2FF;color:#06080F;font-weight:800">This week</span>
+      <span style="flex:1;text-align:center;padding:7px;color:var(--t2);font-weight:700">Your results</span>
+     </div>
+     <div class="guide" id="guide"></div>
+    </div>
+   </div>
+   <figcaption><h3>11. Tonight strip and the week guide</h3><p>“Tonight” lists what is still to come today, LIVE or NEXT tagged, each tapping through to its poster. Below, the week as a TV guide: days down the side, the four time slots across, each slot topped by its format colour.</p><ul><li>Today’s row is outlined in cyan; past slots step down to the caption colour.</li><li>The same strip shows on Home’s play section only when something is on tonight.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="body" style="padding:0;gap:0">
+     <div style="height:250px;position:relative;background:linear-gradient(170deg,color-mix(in srgb,#2ED3B7 26%,#0B0F1C),#06080F 75%);padding:16px 18px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--line)">
+      <svg viewBox="0 0 120 120" width="112" height="112" style="position:absolute;right:14px;top:18px" id="cupArt"></svg>
+      <span class="chip" style="align-self:flex-start;background:rgba(6,8,15,.6)"><span class="dia" style="--c:#2ED3B7"></span>Logic week</span>
+      <div style="font-size:30px;font-weight:800;font-stretch:118%;line-height:1.02;margin-top:8px;letter-spacing:-.01em">Category<br>Cup</div>
+      <div style="color:var(--t2);font-weight:700;margin-top:6px">Saturday 5 Dec, 7 pm</div>
+     </div>
+     <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <div class="grid3">
+       <div class="panel" style="text-align:center"><div class="score" style="font-size:20px">7</div><div class="lbl">rounds</div></div>
+       <div class="panel" style="text-align:center"><div class="score" style="font-size:20px">43</div><div class="lbl">entered</div></div>
+       <div class="panel" style="text-align:center"><div class="score" style="font-size:20px">150</div><div class="lbl">coins entry</div></div>
+      </div>
+      <div class="panel"><div class="lbl">Prizes</div><div style="display:flex;justify-content:space-between;margin-top:4px;font-weight:700"><span style="color:var(--p1)">1st 3,000</span><span style="color:var(--p2)">2nd 1,800</span><span style="color:var(--p3)">3rd 900</span></div></div>
+      <div class="prow" style="height:44px"><span style="flex:1;color:var(--t2);font-weight:700">Swiss, best of 3, Logic games only</span><span class="meta">Rules ›</span></div>
+     </div>
+    </div>
+    <div class="ft"><span class="btn">Enter for 150</span></div>
+   </div>
+   <figcaption><h3>12. The event poster</h3><p>Each event gets a poster: its art-kit emblem, the name set wide and heavy, the date in plain words, then three numbers, the prizes in medal colours and the rules as a row.</p><ul><li>The poster’s tint is the format’s colour (here the week’s category), deep at the top, fading to the background.</li><li>Countdown replaces the date in the last hour.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Arena lobby</span><span class="r">8 pm</span></div>
+    <div class="body">
+     <div style="display:flex;align-items:center;gap:14px" class="panel">
+      <svg viewBox="0 0 60 100" width="56" height="92" id="boltCount" aria-label="Countdown bolt, 4 minutes 12 left"></svg>
+      <div><div class="lbl">Starts in</div><div class="score" style="font-size:34px;line-height:1">4:12</div><div class="meta">Your first opponent is drawn at the start</div></div>
+     </div>
+     <div class="lbl">31 here</div>
+     <div style="display:flex;flex-wrap:wrap;gap:4px" id="lobbyAv"></div>
+     <div class="panel" style="display:flex;flex-direction:column;gap:6px;font-size:13px" id="lobbyChat"></div>
+     <div style="display:flex;gap:6px" id="reacts"></div>
+    </div>
+    <div class="ft"><span class="btn2" style="flex:1;justify-content:flex-start;color:var(--t3);font-weight:600">Chat…</span><span class="btn2">Leave</span></div>
+   </div>
+   <figcaption><h3>13. The pre-event lobby</h3><p>Opens 10 minutes before the start. The bolt fills with charge as the minutes run down (the Charge motif; four steps under reduced motion). Entrants arrive as cards, chat and reactions run as in a room.</p><ul><li>No gold button: there is nothing to press until it starts; then Play your match takes the footer.</li><li>Chat follows the stranger rules: quick phrases for guests and under-18s.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Arena</span><span class="live" style="margin-left:6px">Live</span><span class="r">28 min left</span></div>
+    <div class="body">
+     <div class="ticker"><span style="width:6px;height:6px;border-radius:50%;background:var(--cyan);flex:none"></span><span><span style="color:#8A65F0">Rey</span> wins a fifth in a row</span><span class="meta" style="margin-left:auto">1 min</span></div>
+     <div id="arenaRows" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="ft"><span class="btn">Play next match</span></div>
+   </div>
+   <figcaption><h3>14. The Arena live table</h3><p>The table updates as duels finish. A flame and a number sit beside anyone on three or more wins in a row (the Arena already pays 4 points from a third straight win, so the flame explains the points).</p><ul><li>The ticker shows one genuinely big moment at a time (question 17 lists them); it never repeats ordinary wins.</li><li>Flames are a flat icon in one warm colour, no animation.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Category Cup</span><span class="r">Round 4 of 7</span></div>
+    <div class="body" id="swiss"></div>
+   </div>
+   <figcaption><h3>15. Swiss round cards</h3><p>One card per round, newest on top, swiped up through earlier rounds. Your match leads in a cyan head-to-head panel; the other pairings sit in a quiet list with their score groups.</p><ul><li>Finished pairs show a tick on the winner and the score; live pairs a small LIVE tag.</li><li>Standings stay on their own tab, with the stage 7 rows.</li></ul></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl">Championship</span><span class="r">Sunday 27 Dec</span></div>
+    <div class="body">
+     <div class="round-tabs"><span>Last 16</span><span class="on">Quarters</span><span>Semis</span><span>Final</span></div>
+     <svg id="bracketPhone" viewBox="0 0 272 430" width="272" height="430" aria-label="Quarter-finals with the semi-finals peeking in from the right"></svg>
+    </div>
+   </div>
+   <figcaption><h3>16. The bracket on a phone</h3><p>One round at a time, swiped sideways (snap to each round), with the next round peeking in from the right so the arcs lead somewhere. Decided links are quiet lines; the live match strikes a flickering cyan arc; the champion’s path turns gold once the final is won.</p><ul><li>Round tabs above follow the swipe and can be tapped.</li><li>Hidden under-18s show as “Hidden player” on a plain disc, as today.</li></ul></figcaption>
+  </figure>
+
+  <figure style="grid-column:1/-1">
+   <div class="ph wide">
+    <div class="hd" style="padding:14px 18px"><span class="ttl">Joulz Championship</span><span class="live" style="margin-left:8px">Live</span><span class="r">Semi-finals</span></div>
+    <svg id="bracketWide" viewBox="0 0 620 360" style="width:100%;height:auto;flex:1" aria-label="The full bracket on a computer"></svg>
+   </div>
+   <figcaption><h3>17. The bracket on a computer</h3><p>The whole bracket at once, read left to right. The same three link states. The final’s card is the only one with a metal edge; the hall of fame link sits under it once there is a winner.</p></figcaption>
+  </figure>
+
+  <figure style="grid-column:1/-1">
+   <div class="ph wide" style="height:auto">
+    <div class="hd" style="padding:14px 18px"><span class="ttl">This week</span><span class="r">Mon 30 Nov to Sun 6 Dec</span></div>
+    <div style="padding:0 18px 18px"><div class="guide" id="guideWide" style="grid-template-columns:70px repeat(4,minmax(0,1fr));font-size:13px;gap:8px"></div></div>
+   </div>
+   <figcaption><h3>18. The week guide on a computer</h3><p>The same guide with room to breathe: full names, entry and prize lines in each slot, the bell for reminders on the right of a slot for accounts.</p></figcaption>
+  </figure>
+
+  <figure>
+   <div class="ph" style="height:330px">
+    <div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><span class="ttl" style="font-size:22px">Home</span></div>
+    <div class="body">
+     <div class="lbl">On tonight</div>
+     <div style="display:flex;gap:8px" id="tonightHome"></div>
+     <div class="panel" style="height:80px;display:flex;align-items:center;color:var(--t3)">Play section continues…</div>
+    </div>
+   </div>
+   <figcaption><h3>19. Tonight on Home</h3><p>The same strip, on Home only when an event is still to come today; otherwise it takes no space (reserved by the boot script so nothing jumps, as with today’s Play cards).</p></figcaption>
+  </figure>
+ </div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+ <h2>How each rule works</h2>
+ <p>Plain rules first; the build follows them exactly. Every option, order and tie-break comes from the room seed on the server and is stored once. Phones only send choices; the server checks each one against the stored options and the clock.</p>
+ <div class="cols">
+  <div class="note"><h3>Veto</h3><p>Before the first round the server deals 8 candidates from the room’s picks (dealRoomRounds, one more seeded stage, apart from today’s streams). Everyone vetoes one at the same time, 15 s, hidden until all are in or the time runs out. The most-vetoed drop out; ties at the cut go to the seed. The rest become the rounds in a seeded order.</p><p>How many drop: enough to leave the rounds the room needs (question 1).</p></div>
+  <div class="note"><h3>Underdog’s pick</h3><p>Three final-round games are dealt with the room and kept on the server. After the second-last round’s standings, last place (ties: question 5) gets 10 s to choose. Everyone sees the Mystery wheel stop on the choice. The final round’s puzzle is released only after the pick, through today’s round release.</p></div>
+  <div class="note"><h3>Mystery round</h3><p>Rooms only, never rated or tournaments. One round (seeded, never the first or the last) keeps its game on the server until its round title, where the wheel reveals it. The game was dealt with the room like any other; the wheel only reveals it.</p></div>
+  <div class="note"><h3>Knockout</h3><p>After each round the lowest round scores drop out (ties: question 10). The number out each round is spread so the room ends with one player on its last round. Out players stay as watchers; places are fixed by the round you went out, then that round’s score. “Everyone answered” counts players still in.</p></div>
+  <div class="note"><h3>1v1 draft</h3><p>A pool of 6 from the seed. Order: ban, ban, pick, pick (who starts is seeded), 15 s each; a missed turn is filled by the seed. Game 1 is the first pick, game 2 the second, the decider one of the two left, shown by the wheel. Best of 3 stops once decided, as today.</p></div>
+  <div class="note"><h3>Commentator</h3><p>Rules read only what the screen already shows (stored scores and standings), like today’s voice lines. Three or more players. Between rounds only. One line at a time through the voice queue; a moment with no recording shows only its caption.</p></div>
+  <div class="note"><h3>Never a smaller board</h3><p>Every new screen replaces or sits between today’s between-round screens. In a round, knockout adds nothing: “10 left” lives in the existing round label. The commentator never speaks or shows during play. Spectating never touches a player’s own game screen.</p></div>
+  <div class="note"><h3>Spectating and stage 3</h3><p>Everything here works without spectating. Where watching live would help (knocked-out players, the Arena, the bracket’s live match) the screens show results as they land, and a Watch button appears only once stage 3 (Follow, private channels) is on main. PR 11 waits for it.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="prs"><div class="wrap">
+ <h2>The PRs</h2>
+ <p>Twelve PRs. “Full suite essential” marks the ones that touch the server, stored data or migrations; under the merge rule every PR still runs the full suite before it merges, but these are the ones where it is doing real work.</p>
+ <div class="scroll"><table>
+  <thead><tr><th>PR</th><th>What</th><th>Server, data or migration</th><th>Full suite essential</th><th>New checks</th></tr></thead>
+  <tbody id="prRows"></tbody>
+ </table></div>
+ <p class="meta" style="margin-top:14px">Order: PR 1 first. Then 2–6 in any order (each on PR 1). PRs 7 and 10 need nothing new and can start straight away. 8 and 9 can run beside the room work. 11 waits for stage 3. 12 last. Changes to existing checks will be written as before/after proposals in each PR, never made without your approval.</p>
+</div></section>
+
+<section class="band" id="questions"><div class="wrap">
+ <h2>Open questions</h2>
+ <p>Each has one recommendation. A yes to all of them is a workable plan.</p>
+ <div id="qs"></div>
+</div></section>
+
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap"><p class="meta">Stage 9 plan and gallery, version 1. Drawn from DESIGN.md, src/design/tokens.css and the Joulz design system. Names in mock-ups are sample players. Nothing in the repo has changed.</p></div></footer>
+
+<script>{
+const C={word:'#4D8CFF',number:'#3DDC84',speed:'#FF8A3D',attention:'#FF6BD6',pattern:'#B26BFF',logic:'#2ED3B7',retro:'#36E2F5',sports:'#4CC24A',cards:'#FF5C93',action:'#FF4D4D',strategy:'#8E80FF'};
+const $=id=>document.getElementById(id);
+const tile=(n,c,{cls='',extra='',style=''}={})=>`<div class="tile ${cls}" style="--c:${C[c]};${style}"><div class="art"><b></b><i></i></div><div class="gname"><span class="dia"></span>${n}</div>${extra}</div>`;
+const av=(n,col,sz=28)=>`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px;background:${col}">${n[0]}</span>`;
+
+const G=[['Gemstone','strategy'],['Box Six','pattern'],['Strikeout','word'],['Apex','sports'],['Flash','speed'],['Loopline','logic'],['Kakuro','number'],['Blockzone','retro']];
+$('vetoGrid').innerHTML=G.map((g,i)=>tile(g[0],g[1],{cls:i==1?'veto':''})).join('');
+const V=[0,3,1,1,2,0,1,0];
+$('vetoReveal').innerHTML=G.map((g,i)=>tile(g[0],g[1],{cls:(i==1||i==4)?'gone':'',extra:`<div class="tally" aria-label="${V[i]} vetoes">${[0,1,2,3].map(k=>`<s class="${k<V[i]?'':'e'}"></s>`).join('')}</div>`})).join('');
+
+const P=[['Orbit','action','Your best 164'],['Cryptogrid','word','Your best 141'],['Summit','cards','Not played yet']];
+$('pick3').innerHTML=P.map((p,i)=>`<div class="prow" style="height:56px;${i==0?'outline:1.5px solid var(--gold)':''}"><div class="art" style="--c:${C[p[1]]};width:46px;height:40px;flex:none"><b></b><i></i></div><div style="flex:1"><div style="font-weight:800;color:var(--t1)">${p[0]}</div><div class="meta" style="font-size:12px">${p[2]}</div></div>${i==0?'<span style="color:var(--gold);font-weight:800">✓</span>':''}</div>`).join('');
+$('pickBacks').innerHTML=P.map(p=>`<div style="width:66px;height:88px;border-radius:12px;background:var(--s1);border:1px solid var(--line);display:flex;align-items:center;justify-content:center"><span class="dia" style="--c:${C[p[1]]};width:12px;height:12px"></span></div>`).join('');
+
+{const w=$('wheel'),cx=130,cy=130,R=112,segs=[['Orbit','action'],['Cryptogrid','word'],['Summit','cards'],['Orbit','action'],['Cryptogrid','word'],['Summit','cards']],n=segs.length;
+let s=`<defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEDC4"/><stop offset=".34" stop-color="#E6C67E"/><stop offset=".68" stop-color="#D2AC5E"/><stop offset="1" stop-color="#EED79C"/></linearGradient></defs><circle cx="${cx}" cy="${cy}" r="${R+8}" fill="url(#mg)"/>`;
+segs.forEach((g,i)=>{const a0=(i/n)*2*Math.PI-Math.PI/2-Math.PI/n,a1=a0+2*Math.PI/n,am=(a0+a1)/2;
+s+=`<path d="M${cx},${cy} L${cx+R*Math.cos(a0)},${cy+R*Math.sin(a0)} A${R},${R} 0 0 1 ${cx+R*Math.cos(a1)},${cy+R*Math.sin(a1)} Z" fill="${i==0?'#26376B':(i%2?'#0F1424':'#1E2640')}" stroke="#06080F" stroke-width="2"/>`;
+s+=`<g transform="translate(${cx+R*.62*Math.cos(am)},${cy+R*.62*Math.sin(am)}) rotate(${am*180/Math.PI+90})"><rect x="-4" y="-24" width="8" height="8" transform="rotate(45 0 -20)" fill="${C[g[1]]}"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="${i==0?'#EEF2FF':'#B5C6DD'}" font-family="Archivo,sans-serif">${g[0]}</text></g>`});
+s+=`<circle cx="${cx}" cy="${cy}" r="18" fill="url(#mg)"/><circle cx="${cx}" cy="${cy}" r="11" fill="#06080F"/><path d="M${cx-11},2 L${cx+11},2 L${cx},26 Z" fill="#22E4FF"/><polyline class="flick" points="${cx},28 ${cx-6},38 ${cx+5},46 ${cx-4},55 ${cx+2},64" fill="none" stroke="#22E4FF" stroke-width="2" stroke-linejoin="round"/>`;w.innerHTML=s}
+
+{const rows=[['Ali','#DFD855',188,1210],['You','#E2C07A',176,1104],['Sam','#8D97F4',171,1180],['Rey','#8A65F0',160,1012],['Ada','#77C1DD',152,998],['Mo','#D45389',149,950],['Lu','#ED3920',141,903],['Bea','#3DDC84',137,880],['Jo','#E3945F',122,860],['Kit','#76F4F4',96,790]];
+let h='';rows.forEach((r,i)=>{const out=i>=8;if(i==8)h+=`<div style="display:flex;align-items:center;gap:6px;color:var(--red);font-weight:800;font-size:11px"><span style="flex:1;height:2px;background:var(--red)"></span>Drop line<span style="flex:1;height:2px;background:var(--red)"></span></div>`;
+h+=`<div class="prow ${r[0]=='You'?'me':''} ${out?'out':''}" style="height:33px">${av(r[0],r[1],22)}<span class="nm">${r[0]}</span><span style="font-size:11px;font-weight:800;color:${out?'var(--loss)':'var(--win)'}">${out?'✕ Out':'✓ Safe'}</span><span class="score" style="width:32px;text-align:right">${r[2]}</span><span class="meta" style="width:36px;text-align:right;font-size:11px">${r[3]}</span></div>`});
+$('koRows').innerHTML=h;$('koRows').style.gap='5px';
+$('stillIn').innerHTML=rows.slice(0,8).filter(r=>r[0]!='You').map(r=>`<span class="chip">${av(r[0],r[1],16)}${r[0]}</span>`).join('')}
+
+{const st=[['Ban','You','done'],['Ban','Sam','done'],['Pick','You','now'],['Pick','Sam',''],['Decider','Wheel','']];
+$('draftSteps').innerHTML=st.map(s=>`<div style="flex:1;text-align:center;padding:5px 0;border-radius:8px;font-size:10px;font-weight:700;line-height:1.3;background:${s[2]=='now'?'var(--cpanel)':'var(--s1)'};color:${s[2]=='now'?'var(--cyan)':s[2]=='done'?'var(--t2)':'var(--t3)'};${s[2]=='now'?'outline:1.5px solid var(--cyan)':''}">${s[0]}<br><span style="font-weight:600">${s[1]}</span></div>`).join('');
+const pool=[['Tilt','strategy','sel'],['Strikeout','word','ban'],['Free Cell','cards',''],['High Rise','action','ban'],['Kakuro','number',''],['Flash','speed','']];
+$('draftPool').innerHTML=pool.map(p=>tile(p[0],p[1],{cls:p[2]=='ban'?'gone':'',style:p[2]=='sel'?'outline:1.5px solid var(--gold)':'',extra:p[2]=='ban'?'<div style="font-size:11px;color:var(--loss);font-weight:700">✕ Banned</div>':p[2]=='sel'?'<div style="font-size:11px;color:var(--gold);font-weight:800">Your pick</div>':'<div style="font-size:11px">&nbsp;</div>'})).join('')}
+
+{const rows=[['Ali','#DFD855',812,1,0],['Sam','#8D97F4',790,2,0],['Mo','#D45389',771,3,4],['You','#E2C07A',760,4,-1],['Rey','#8A65F0',744,5,-1],['Ada','#77C1DD',731,6,-1],['Lu','#ED3920',702,7,-1]];
+$('standRows').innerHTML=rows.map(r=>`<div class="prow ${r[0]=='You'?'me':''}"><span class="pl" style="color:${['','var(--p1)','var(--p2)','var(--p3)'][r[3]]||'var(--t3)'}">${r[3]}</span>${av(r[0],r[1])}<span class="nm">${r[0]}</span><span style="font-size:11px;font-weight:800;color:${r[4]>0?'var(--cyan)':r[4]<0?'var(--red)':'var(--t3)'}">${r[4]>0?'▲ '+r[4]:r[4]<0?'▼ '+(-r[4]):'–'}</span><span class="score" style="width:40px;text-align:right">${r[2]}</span></div>`).join('')}
+
+{const L=[['comm.newLeader','Someone new takes first place after a round','“[New leader]”','Ali takes the lead'],['comm.climb','A player climbs 3 or more places in one round','“[What a climb]”','Mo climbs from 7th to 3rd'],['comm.knockedOut','Knockout: players drop below the line','“[Out of the running]”','Jo and Kit are out'],['comm.finalTwo','Knockout: two players left','“[Down to two]”','Ali and Sam for the win'],['comm.underdog','Underdog’s pick: the wheel stops','“[The underdog has chosen]”','Sam picks Orbit'],['comm.vetoed','Veto reveal: the games that drop out','“[Vetoed]”','Box Six and Flash are out'],['comm.roundPerfect','Someone else scores 200 in a round (your own 200 stays the announcer’s)','“[Perfect round]”','Rey scores a perfect 200'],['comm.runaway','The leader is 150 or more clear with two rounds left','“[Running away with it]”','Ali is 180 clear'],['comm.anyonesGame','Before the final round, everyone is within 100 of 1st','“[Anyone’s game]”','Everyone within 100 of Ali'],['voice.newLeader, photoFinish, cleanSweep','Today’s lines, unchanged; the commentator adds their caption','(already recorded)','Ali wins by 3']];
+$('lines').innerHTML=L.map(l=>`<tr><td><b>${l[0]}</b></td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join('')}
+
+const ICON={arena:'<path d="M5 4l6 7-3 1 5 8M19 4l-6 7 3 1-5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',attack:'<circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13V9M10 3h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',cup:'<path d="M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',champ:'<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
+const F={arena:['Arena','#FF8A5B'],attack:['Score Attack','#8FA8FF'],cup:['Category Cup','#2ED3B7'],champ:['Championship','#E2C07A']};
+const fi=k=>`<span class="fi" style="--fc:${F[k][1]}"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
+$('fmtLegend').innerHTML=Object.keys(F).map(k=>`<span>${fi(k)}${F[k][0]}${k=='cup'?' (the week’s category)':k=='champ'?' (gold metal emblem)':k=='arena'?' (new token, #FF8A5B)':' (new token, #8FA8FF)'}</span>`).join('');
+
+const tn=[['arena','Arena','8 pm','next'],['attack','Score Attack','Till midnight','live']];
+const strip=tn.map(t=>`<div class="panel" style="flex:1;display:flex;flex-direction:column;gap:6px;padding:10px">${fi(t[0])}<b style="font-size:14px">${t[1]}</b><div style="display:flex;align-items:center;gap:6px"><span class="live ${t[3]=='next'?'next':''}">${t[3]=='next'?'Next':'Live'}</span><span class="meta" style="font-size:12px">${t[2]}</span></div></div>`).join('');
+$('tonight').innerHTML=strip;$('tonightHome').innerHTML=strip;
+
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],today=1;
+const hdr=['1 pm','7 pm','8 pm','All day'];
+const sched=d=>[['arena','Arena'],d==5?['cup','Logic Cup']:null,['arena','Arena'],['attack','Score Attack']];
+function guide(el,wide){let h=`<span></span>`+hdr.map(x=>`<span class="h">${x}</span>`).join('');
+days.forEach((d,i)=>{h+=`<span class="d" style="${i==today?'color:var(--cyan)':''}">${d}${wide?' '+(30+i>30?(i):30)+(i==0?' Nov':''):''}</span>`;
+sched(i).forEach((s,j)=>{if(!s){h+=`<span class="slot empty"></span>`;return}const past=i<today||(i==today&&j==0);const sub=wide?(s[0]=='arena'?'Free, top 3 paid':s[0]=='cup'?'150 coins, 3,000 to win':'50 coins, 5 games'):'';
+h+=`<span class="slot ${i==today&&j==2?'on':''}" style="--fc:${F[s[0]][1]};${past?'opacity:.45':''}">${s[1]}${sub?`<small>${sub}</small>`:''}</span>`})});
+if(wide){h+=`<span class="d">Sun 27 Dec</span><span class="slot" style="--fc:#E2C07A;grid-column:span 4">Joulz Championship, the month’s top 64 from Score Attack<small>Last Sunday of the month, 7 pm</small></span>`}
+el.innerHTML=h}
+guide($('guide'),false);guide($('guideWide'),true);
+{const dl=['Mon 30','Tue 1','Wed 2','Thu 3','Fri 4','Sat 5','Sun 6'];document.querySelectorAll('#guideWide .d').forEach((e,i)=>{if(i<7)e.textContent=dl[i]})}
+
+$('cupArt').innerHTML=`<defs><linearGradient id="mg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEDC4"/><stop offset=".34" stop-color="#E6C67E"/><stop offset=".68" stop-color="#D2AC5E"/><stop offset="1" stop-color="#EED79C"/></linearGradient></defs><path d="M32 18h56v26a28 28 0 01-56 0z" fill="url(#mg2)"/><path d="M32 26H18a16 16 0 0016 18M88 26h14a16 16 0 01-16 18" fill="none" stroke="url(#mg2)" stroke-width="6"/><rect x="54" y="72" width="12" height="18" fill="url(#mg2)"/><rect x="38" y="90" width="44" height="10" rx="2" fill="url(#mg2)"/><path d="M60 26l-6 14h6l-4 14 12-18h-7l4-10z" fill="#06080F"/>`;
+
+{const bolt='M36 2L6 56h20l-8 42 36-60H32z';$('boltCount').innerHTML=`<defs><clipPath id="bc"><path d="${bolt}"/></clipPath></defs><path d="${bolt}" fill="#0F1424" stroke="#26376B" stroke-width="2" stroke-linejoin="round"/><rect x="0" y="${100-58}" width="60" height="58" fill="#22E4FF" clip-path="url(#bc)" opacity=".9"/><path d="${bolt}" fill="none" stroke="#22E4FF" stroke-width="2" stroke-linejoin="round"/>`}
+{const cols=['#DFD855','#E3945F','#ED3920','#D45389','#8A65F0','#8D97F4','#77C1DD','#76F4F4','#3DDC84','#B26BFF','#FF6BD6','#4D8CFF'];$('lobbyAv').innerHTML=cols.map((c,i)=>av('ABCDEFGHJKLM'[i],c,26)).join('')+`<span class="chip">+19</span>`;
+$('lobbyChat').innerHTML=[['Rey','#8A65F0','Good luck all'],['Ada','#77C1DD','Hoping for no Kakuro'],['Mo','#D45389','Here we go']].map(m=>`<div style="display:flex;gap:6px;align-items:baseline"><b style="color:${m[1]}">${m[0]}</b><span style="color:var(--t2)">${m[2]}</span></div>`).join('');
+$('reacts').innerHTML=['Good luck','Let’s go','GG','Nice'].map(r=>`<span class="chip">${r}</span>`).join('')}
+
+{const rows=[['Rey','#8A65F0',14,5],['Ali','#DFD855',12,3],['You','#E2C07A',10,0],['Sam','#8D97F4',8,0],['Ada','#77C1DD',8,2],['Mo','#D45389',6,0],['Lu','#ED3920',4,0]];
+const fl='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="currentColor"/></svg>';
+$('arenaRows').innerHTML=rows.map((r,i)=>`<div class="prow ${r[0]=='You'?'me':''}"><span class="pl" style="color:${['var(--p1)','var(--p2)','var(--p3)'][i]||'var(--t3)'}">${i+1}</span>${av(r[0],r[1])}<span class="nm">${r[0]}</span>${r[3]>=3?`<span class="flame" aria-label="${r[3]} wins in a row">${fl}${r[3]}</span>`:''}<span class="score" style="width:30px;text-align:right">${r[2]}</span></div>`).join('')+`<p class="meta" style="font-size:12px;margin:4px 0 0">Points: 2 a win, 4 from a third win in a row.</p>`}
+
+{const me=`<div class="panel cyanp"><div class="lbl" style="color:var(--cyan)">Your match, 2 points group</div><div style="display:flex;align-items:center;gap:8px;margin-top:6px">${av('You','#E2C07A')}<b>You</b><span class="score" style="margin:0 auto;font-size:20px">1 – 0</span><b>Ada</b>${av('Ada','#77C1DD')}</div><div class="meta" style="font-size:12px;margin-top:4px">Game 2 of 3 starts when you’re both ready</div></div>`;
+const pairs=[['Rey','#8A65F0','Ali','#DFD855','2–1','l'],['Sam','#8D97F4','Mo','#D45389','LIVE',''],['Lu','#ED3920','Bea','#3DDC84','2–0','w'],['Kit','#76F4F4','Jo','#E3945F','0–2','r']];
+const card=(t,body,dim)=>`<div class="panel" style="${dim?'opacity:.7':''}"><div style="display:flex;justify-content:space-between"><b>${t}</b><span class="meta" style="font-size:12px">${dim?'Done':'Now'}</span></div>${body}</div>`;
+const list=pairs.map(p=>`<div style="display:flex;align-items:center;gap:6px;height:30px;border-top:1px solid var(--line)">${av(p[0],p[1],18)}<span style="color:${p[5]=='w'||p[5]=='l'?'var(--t1)':'var(--t2)'};font-weight:700">${p[0]}</span>${p[5]=='w'||p[5]=='l'?'<span style="color:var(--win);font-size:11px">✓</span>':''}<span style="margin-left:auto">${p[4]=='LIVE'?'<span class="live">Live</span>':`<span class="score">${p[4]}</span>`}</span><span style="margin-left:auto;font-weight:700;color:${p[5]=='r'?'var(--t1)':'var(--t2)'}">${p[2]}</span>${p[5]=='r'?'<span style="color:var(--win);font-size:11px">✓</span>':''}${av(p[2],p[3],18)}</div>`).join('');
+$('swiss').innerHTML=card('Round 4',me+`<div style="margin-top:8px">${list}</div>`,false)+card('Round 3',`<div class="meta" style="font-size:12px;margin-top:4px">You beat Lu 2–1 · 3 wins from 3</div>`.replace(' · ',', '),true)+card('Round 2',`<div class="meta" style="font-size:12px;margin-top:4px">You beat Kit 2–0</div>`,true);$('swiss').style.gap='8px'}
+
+// bracket helpers
+function arcPts(x1,y1,x2,y2,seed){let a=seed;const r=()=>{a=(a*16807)%2147483647;return a/2147483647};const L=Math.hypot(x2-x1,y2-y1),ang=Math.atan2(y2-y1,x2-x1);let pts=[[0,0]],x=0,side=1;const amp=Math.min(6,L/8);while(x<L-12){x+=9+r()*6;side=-side;pts.push([x,side*amp*(.35+r()*.65)])}pts.push([L,0]);return pts.map(([px,py])=>`${(x1+px*Math.cos(ang)-py*Math.sin(ang)).toFixed(1)},${(y1+px*Math.sin(ang)+py*Math.cos(ang)).toFixed(1)}`).join(' ')}
+function mcard(x,y,w,a,b,st,metal){const h=44;const row=(p,yy,win)=>`<circle cx="${x+14}" cy="${yy}" r="7" fill="${p[1]}"/><text x="${x+27}" y="${yy+4}" font-size="11" font-weight="700" fill="${win?'#EEF2FF':'#8F9BBF'}" font-family="Archivo,sans-serif">${p[0]}</text>${p[2]!==undefined?`<text x="${x+w-8}" y="${yy+4}" text-anchor="end" font-size="11" font-weight="800" fill="${win?'#EEF2FF':'#8F9BBF'}" font-family="Archivo,sans-serif">${p[2]}</text>`:''}${win?`<text x="${x+w-24}" y="${yy+4}" text-anchor="end" font-size="10" fill="#16C35B">✓</text>`:''}`;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="#0F1424" stroke="${metal?'url(#mgb)':st=='live'?'#22E4FF':'#1E2640'}" stroke-width="${metal?2.5:1.2}"/>${row(a,y+14,st=='a')}${row(b,y+31,st=='b')}${st=='live'?`<rect x="${x+w-34}" y="${y-7}" width="30" height="13" fill="#FF3B5C"/><text x="${x+w-19}" y="${y+3}" text-anchor="middle" font-size="8" font-weight="800" fill="#06080F" font-family="Archivo,sans-serif">LIVE</text>`:''}`}
+const defs=`<defs><linearGradient id="mgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEDC4"/><stop offset=".34" stop-color="#E6C67E"/><stop offset=".68" stop-color="#D2AC5E"/><stop offset="1" stop-color="#EED79C"/></linearGradient></defs>`;
+const link=(x1,y1,x2,y2,kind,seed)=>kind=='quiet'?`<path d="M${x1},${y1} H${(x1+x2)/2} V${y2} H${x2}" fill="none" stroke="#26376B" stroke-width="1.5"/>`:`<polyline class="${kind=='live'?'flick':''}" points="${arcPts(x1,y1,(x1+x2)/2,y1,seed)} ${(x1+x2)/2},${y2} ${arcPts((x1+x2)/2,y2,x2,y2,seed+3)}" fill="none" stroke="${kind=='gold'?'#E2C07A':'#22E4FF'}" stroke-width="2" stroke-linejoin="round"/>`;
+{const P=[['Rey','#8A65F0'],['Kit','#76F4F4'],['Ali','#DFD855'],['Jo','#E3945F'],['Sam','#8D97F4'],['Lu','#ED3920'],['You','#E2C07A'],['Mo','#D45389']];
+let s=defs;const ys=[8,112,216,320];const st=['a','a','live','b'];const sc=[[2,1],[2,0],[1,1],[0,2]];
+ys.forEach((y,i)=>{const a=[...P[i*2],sc[i][0]],b=[...P[i*2+1],sc[i][1]];s+=mcard(0,y,190,a,b,st[i])});
+s+=link(190,52,232,82,'quiet',1)+link(190,138,232,82,'quiet',2)+link(190,242,232,290,'live',5)+link(190,346,232,290,'quiet',4);
+s+=mcard(232,60,190,['Rey','#8A65F0'],['Ali','#DFD855'],'')+mcard(232,268,190,['?','#1E2640'],['Mo','#D45389'],'');
+$('bracketPhone').innerHTML=s}
+{const P=[['Rey','#8A65F0'],['Kit','#76F4F4'],['Ali','#DFD855'],['Jo','#E3945F'],['Sam','#8D97F4'],['Lu','#ED3920'],['Ada','#77C1DD'],['Mo','#D45389']];
+let s=defs;const w=150,ys=[10,96,182,268],st=['a','a','a','b'];
+ys.forEach((y,i)=>s+=mcard(10,y,w,[...P[i*2],2],[...P[i*2+1],i==3?2:1],st[i]==='b'?'b':'a').replace(/>1</,'>1<'));
+const qf=[['Rey','#8A65F0'],['Ali','#DFD855'],['Sam','#8D97F4'],['Mo','#D45389']];
+s+=link(160,32,200,75,'gold',3)+link(160,118,200,75,'quiet',6)+link(160,204,200,247,'quiet',7)+link(160,290,200,247,'quiet',8);
+s+=mcard(200,53,w,[...qf[0],2],[...qf[1],0],'a')+mcard(200,225,w,[...qf[2],1],[...qf[3],1],'live');
+s+=link(350,75,395,161,'gold',9)+link(350,247,395,161,'live',11);
+s+=mcard(395,139,w,['Rey','#8A65F0'],['?','#1E2640'],'',true);
+s+=`<text x="${395+w/2}" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#8F9BBF" font-family="Archivo,sans-serif">Final, 8 pm</text><text x="${395+w/2}" y="232" text-anchor="middle" font-size="11" font-weight="600" fill="#22E4FF" font-family="Archivo,sans-serif">Hall of fame ›</text>`;
+s+=`<g font-family="Archivo,sans-serif" font-size="11" font-weight="600" fill="#8F9BBF"><line x1="20" y1="340" x2="44" y2="340" stroke="#26376B" stroke-width="1.5"/><text x="50" y="344">Decided</text><line x1="120" y1="340" x2="144" y2="340" stroke="#22E4FF" stroke-width="2"/><text x="150" y="344">Live match</text><line x1="240" y1="340" x2="264" y2="340" stroke="#E2C07A" stroke-width="2"/><text x="270" y="344">Leader’s path (champion’s once the final is won)</text></g>`;
+$('bracketWide').innerHTML=s}
+
+const PR=[
+['1','Room formats: rules and storage. Pure rules (veto tally, underdog, draft order, knockout schedule, wheel stop) in src/lib/duel/roomFormats/; a room_format column beside scoring_mode; a room_choices table (vetoes, picks, bans) written only by the server; the extra deal stage (8 candidates, 3 finals, 6 draft games, the mystery round) from the room seed, held in duel_secrets; new phases veto, pick and draft; castVetoFn, underdogPickFn, draftActionFn.','Yes: migration, server functions, deal','Yes','room-formats-check (pure), room-formats-server-check (PostgreSQL harness, shard e); deal-identity-check must stay green (formats off deal exactly as today)'],
+['2','Veto screens and the settings sheet’s Format and Extras (screens 1–3).','Reads PR 1 only','No','Screens in a new scripts/screens/stage9-rooms.ts for theme-check and no-wrap-check'],
+['3','Underdog’s pick, the Mystery wheel component and the Mystery round (screens 4–6). Holding the final round’s and the mystery round’s game until the reveal, through today’s round release.','Yes: round release trigger, held round_order entry','Yes','mystery-wheel-check (the wheel stops where told, reduced motion), round-release-check extended (proposal)'],
+['4','Knockout rooms (screens 7–8): drops, watchers, places, “everyone answered” counting players still in.','Yes: server flow, ranking','Yes','knockout-room-check (PostgreSQL, 16 players to 1), ranking-identity-check unchanged for Classic'],
+['5','The 1v1 draft (screen 9) in rooms of two; rated live 1v1 behind a switch only if you agree (question 11).','Yes: server flow; rated if approved','Yes','room-draft-check (PostgreSQL); rated-server-check section if rated'],
+['6','The commentator: rules, caption, ten placeholder sound slots (no files), Settings switch (screen 10).','No (client only)','No','commentator-check (happy-dom: rules, 3+ players, never during play, queue); sound-manifest-check picks up the slots'],
+['7','Tournaments: Tonight strip (hub and Home) and the week guide on phone and computer (screens 11, 18, 19). Two format tokens.','No (today’s schedule)','No','Screens in scripts/screens/stage9-tournaments.ts; play-tab-shift-check covers the Home slot'],
+['8','Event poster pages and the pre-event lobby: bolt countdown, entrants, chat and reactions on a private event channel (screens 12–13).','Yes: event lobby channel and its RLS, chat table or reuse, migration','Yes','event-lobby-check (PostgreSQL: who can read and write, the chat policy, the 10-minute window)'],
+['9','Arena live table: streak flames and the ticker of big moments, worked out on the server from stored results only (screen 14).','Yes: moment rules on the server, a view','Yes','arena-ticker-check (each moment fires only when earned, flagged runs never appear)'],
+['10','Swiss round cards and the lit bracket, phone swipe and computer (screens 15–17), on W4c’s data.','No','No','bracket-swipe-check (Chromium: snap, tabs follow, no sideways page scroll); the arc motif listed in reduced-motion-end-check (proposal)'],
+['11','Spectating: Watch for knocked-out players, Arena and bracket live matches. Waits for stage 3.','Yes: follows stage 3’s channels','Yes','Defined once stage 3 lands'],
+['12','Docs: docs/rooms-formats.md, docs/tournaments/stage9.md, CLAUDE.md lines, the voice line list for recording.','No','No','None']];
+$('prRows').innerHTML=PR.map(r=>`<tr><td class="pr">PR ${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3]=='Yes'?'yes':'no'}">${r[3]=='Yes'?'Yes':'No'}</td><td>${r[4]}</td></tr>`).join('');
+
+const Q=[
+['How many games drop in the veto?','Show 8; drop enough to leave exactly the rounds still to deal (with the underdog’s pick on, the rounds before the final). So a 6-round room with the pick drops 3. Offer the veto for rooms of 3 to 8 rounds only.'],
+['A tie at the veto cut?','The room seed decides, said in plain words on the reveal (“tied on one veto each: the draw kept both”).'],
+['Can players see who vetoed what?','No. Counts only, during and after. It keeps the veto honest and avoids grudges.'],
+['No veto cast in time?','15 seconds, then that player abstains. No auto-veto.'],
+['A tie for last place before the underdog’s pick?','The lower score in the latest round chooses; if still level, the seed.'],
+['The underdog doesn’t choose in time?','After 10 seconds the wheel chooses from the three, seeded and shown the same way.'],
+['Mystery rounds per room?','One, a seeded round that is never the first or the last. With the underdog’s pick also on, the final round is the underdog’s, so the mystery round is still a middle round.'],
+['Underdog’s pick in knockout rooms?','Off in knockout: last place is out, and the final is already a head-to-head.'],
+['Knockout with 16 players and at most 12 rounds?','Keep the host’s rounds setting and spread the drops: as many out per round as needed so one player remains after the last round, never more than needed (16 over 9 rounds: 2 out a round for the first six, then 1). The settings line says so: “16 to 1 in 9 rounds, 1 or 2 out a round”.'],
+['A tie on the drop line?','The one who used less time stays (today’s ranking rule), then the seed. Never both out, never both safe past the count.'],
+['Where does the 1v1 draft run?','Rooms of two first. Live rated 1v1 later behind its own switch (never against a recorded run, which can’t draft). Never in the Arena or tournaments.'],
+['Draft turn timer?','15 seconds a turn; a missed turn is filled by the seed (a seeded ban or pick) so the match always starts.'],
+['The wheel in the 1v1 decider, given the Mystery round is rooms only?','Yes: the wheel is only the reveal animation for an already-decided decider; the Mystery round itself stays rooms only.'],
+['Commentator during play?','No. Between rounds, reveals, standings and the podium only.'],
+['Format colours?','Two new tokens, --jz-format-arena #FF8A5B and --jz-format-attack #8FA8FF; the Cup takes the week’s category colour and the Championship the gold metal emblem. Used only on icon tiles and guide slot rules.'],
+['Streak flame threshold?','Three wins in a row, the same point where the Arena starts paying 4.'],
+['What counts as a big moment for the ticker?','A 200 in a duel, a streak reaching 5, a new table leader, beating someone rated 300 or more above you, and the last 5 minutes starting. Never a flagged run. At most one item every 8 seconds.'],
+['Who can chat in the pre-event lobby?','Entrants only, on a private channel, under today’s stranger chat rules (quick phrases for guests and under-18s).'],
+['Commentator on by default?','On, under Settings → Sound as “Commentator”, following the voice volume like the Announcer.'],
+['Do knocked-out players keep chatting?','Yes, they stay in the room’s chat. They can leave any time without it counting as a forfeit.'],
+['Tonight strip on Home as well?','Yes, but only when something is still to come today, with its space reserved before first paint so the page never jumps.']];
+$('qs').innerHTML=Q.map((q,i)=>`<div class="q"><span class="n">${i+1}</span><div><b>${q[0]}</b><div class="rec">${q[1]}</div></div></div>`).join('');
+}</script>
