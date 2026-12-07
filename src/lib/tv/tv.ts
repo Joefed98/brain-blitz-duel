@@ -12,6 +12,16 @@ const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$
 export const TV_CODE_TTL_MS = 12 * 60 * 60 * 1000;
 /** How often the TV asks for the room (ms). */
 export const TV_POLL_MS = 2000;
+/**
+ * A TV whose requests keep failing says so (8 Dec 2026): after this many polls in a row that fail (no answer at all, as opposed
+ * to the server's refusals, which have their own lines) the entry screen shows TV_CONNECT_LINE, and the TV keeps trying behind it.
+ */
+export const TV_FAILS_BEFORE_LINE = 3;
+/** How long the first poll waits for the TV's own guest sign-in (ms): the sign-in is best effort, never needed to see the room. */
+export const TV_SIGN_IN_WAIT_MS = 3000;
+/** How long after a failed sign-in the TV tries it again (ms): a TV browser that can't sign in is not asked every poll. */
+export const TV_SIGN_IN_RETRY_MS = 60_000;
+export const TV_CONNECT_LINE = "This screen couldn’t connect. Try a laptop or another browser.";
 /** Where the TV is opened. */
 export const TV_PATH = "/tv";
 

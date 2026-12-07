@@ -1418,6 +1418,56 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     }
   });
 
+  /* ---------------------------------------------------- the room TV with no sign-in (8 Dec 2026) */
+  await section("room TV without a sign-in", async () => {
+    const tv = await import("../src/lib/tv/tv.functions");
+    const { tvCodeKey } = await import("../src/lib/duel/rateLimit.server");
+    const room = await call(duel.createRoomFn, { displayName: "Ali" }, tok.ali);
+    await call(duel.joinRoomFn, { roomCode: room.roomCode, displayName: "Bo" }, tok.bo);
+    const made = (await call(tv.tvCodeFn, { roomId: room.roomId }, tok.ali)) as { code: string } | null;
+    const code = made?.code ?? "";
+    check(/^[A-Z0-9]{6}$/.test(code), `TV: a seated player makes the room's code (${code})`);
+    check(
+      await rejects(call(tv.tvCodeFn, { roomId: room.roomId }, null), /No authorization header/),
+      "TV: making a code is still the phone's, signed in (no token is refused)",
+    );
+    const watcherOf = () => q(`SELECT coalesce(watcher_user_id::text, '') FROM public.room_tv_codes WHERE code = '${code}'`);
+    type Seen = { ok: boolean; roomCode?: string; players?: unknown[]; live?: unknown; reason?: string };
+    const bare = (await call(tv.tvViewFn, { code }, null)) as Seen;
+    check(
+      bare.ok === true && bare.roomCode === room.roomCode && bare.players?.length === 2,
+      "TV with no token: reads the room by its code alone",
+    );
+    check(bare.live === null && watcherOf() === "", "TV with no token: no live topic sent, no watcher noted");
+    await call(tv.tvViewFn, { code, sound: true }, null);
+    check(q(`SELECT sound_on FROM public.room_tv_codes WHERE code = '${code}'`) === "t", "TV with no token: its sound is noted");
+    const signed = (await call(tv.tvViewFn, { code, sound: true }, tok.dee)) as Seen;
+    check(signed.ok === true && watcherOf() === DEE, "TV signed in: the device is the watcher, as before (its own id from its token)");
+    const forged = `${tok.dee.split(".").slice(0, 2).join(".")}.c2lnbmF0dXJl`;
+    for (const [label, bad] of [["a forged token", forged], ["a malformed token", "not-a-jwt"], ["a token for no user", userToken(GHOST)]] as const) {
+      const v = (await call(tv.tvViewFn, { code }, bad)) as Seen;
+      check(v.ok === true && watcherOf() === DEE, `TV with ${label}: read as no sign-in, never refused, never the watcher`);
+    }
+    const wrong = (await call(tv.tvViewFn, { code: code === "ABCDEF" ? "ABCDEG" : "ABCDEF" }, null)) as Seen;
+    const junk = (await call(tv.tvViewFn, { code: "!!" }, null)) as Seen;
+    check(wrong.ok === false && wrong.reason === "code" && junk.ok === false && junk.reason === "code", "TV with no token: a wrong or junk code reads nothing");
+    const cards = await call(tv.tvCardsFn, { code }, null);
+    check(cards !== null && typeof cards === "object", "TV with no token: the players' cards are read");
+    check(JSON.stringify(await call(tv.tvCardsFn, { code: wrong.ok ? "" : "ABCDEF" }, null)) === "{}", "TV with no token: a wrong code reads no cards");
+    check((await call(tv.tvReplayFn, { code, round: 1 }, null)) === null, "TV with no token: the replay answers none while the lobby is open, never an error");
+    // The per-code limit stands in for the per-device one (the network limit is not in play here: no address).
+    const key = await tvCodeKey(code);
+    q(
+      `INSERT INTO public.rate_limit_hits (user_id, bucket, window_start, hits) VALUES ('${key}', 'tv-code-view', now(), 1500)
+       ON CONFLICT (user_id, bucket) DO UPDATE SET window_start = now(), hits = 1500`,
+    );
+    const full = (await call(tv.tvViewFn, { code }, null)) as Seen;
+    const fullSigned = (await call(tv.tvViewFn, { code }, tok.dee)) as Seen;
+    check(full.ok === false && full.reason === "busy" && fullSigned.ok === false && fullSigned.reason === "busy", "TV: a code past its per-code limit is busy, signed in or not");
+    const other = (await call(tv.tvViewFn, { code: code === "ABCDEF" ? "ABCDEG" : "ABCDEF" }, null)) as Seen;
+    check(other.ok === false && other.reason === "code", "TV: another code's limit is its own");
+  });
+
   const unsupported = rest.log.filter((entry) =>
     /server-fn harness: unsupported/.test(entry.error ?? ""),
   );
