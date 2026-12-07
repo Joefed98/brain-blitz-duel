@@ -4,6 +4,9 @@
  * far and the time until the next game starts (between.ts). Renders nothing for a 1v1 (no Between: the room's own
  * screens play) or a format with no screens, so the room route then draws exactly what it drew before.
  */
+import { useEffect } from "react";
+
+import { playCueSlot } from "@/lib/sound";
 import type { RatedFormat } from "@/lib/rated/matchmaking";
 import { msUntilNextGame, type BetweenPhase } from "@/lib/rated/between";
 
@@ -35,6 +38,12 @@ export function RatedBetween({
   screens?: (f: RatedFormat) => FormatScreens | null;
 }) {
   const Between = betweenFor(format, screens);
+  // Joe's decision of 6 Dec 2026 (N096): the screen between two games sounds once a game (moment.rated.between). This screen
+  // takes the place of the room's round result, so it is the only sound on it.
+  const has = Between !== null;
+  useEffect(() => {
+    if (has) playCueSlot("moment.rated.between");
+  }, [has, matchId, round]);
   if (!Between) return null;
   return (
     <div data-rated-between={format}>

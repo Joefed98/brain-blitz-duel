@@ -3,6 +3,7 @@ import { inputTypeField } from "@/lib/inputType";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
+import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
   readOwnAnswers,
   readRoomById,
@@ -14,6 +15,13 @@ import {
 
 import {
   advancePhaseFn,
+  answerSeriesFn,
+  nextSeriesGameFn,
+  offerSeriesFn,
+  castVetoFn,
+  pickUnderdogFn,
+  underdogOptionsFn,
+  castDraftFn,
   checkWordFn,
   checkMovesFn,
   createRoomFn,
@@ -37,6 +45,8 @@ import {
   type SubmitExtra,
 } from "./duel.functions";
 import type { MovesView } from "./moves";
+import type { SeriesStart } from "./series";
+import type { PuzzleType } from "./types";
 import { OwnAnswers, ROOM_RESULT_COLUMNS, type RoomResultRow } from "./roomResults";
 import type { LinkRoomState } from "./roomLink";
 import { ensureSession } from "./session";
@@ -158,7 +168,15 @@ export async function setRoomModes(
  */
 export async function setRoomSettings(roomId: string, settings: RoomSettings, scoring?: ScoringMode): Promise<void> {
   const result = await setRoomSettingsFn({
-    data: { roomId, picks: [...settings.picks], rounds: settings.rounds, level: settings.level ?? "normal", ...(scoring ? { scoring } : {}) },
+    data: {
+      roomId,
+      picks: [...settings.picks],
+      rounds: settings.rounds,
+      level: settings.level ?? "normal",
+      // Sent only for a format other than Classic with no extras (stage 9), so today's requests are unchanged.
+      ...(settings.format ? { mode: settings.format.mode, extras: [...settings.format.extras] } : {}),
+      ...(scoring ? { scoring } : {}),
+    },
   });
   if (!result.ok) throw new DuelError(result.message);
 }
@@ -218,6 +236,39 @@ export async function submitAnswer(params: {
   );
 }
 
+/** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */
+export async function castVeto(roomId: string, game: string, lock: boolean): Promise<string | null> {
+  const reply = (await castVetoFn({ data: { roomId, game, lock }, fetch: fetchFor(POLICIES.step) })) as
+    | { ok: true }
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
+}
+
+/** The underdog's pick (stage 9 PR 3). The server's refusal, or null when it counted. */
+export async function pickUnderdog(roomId: string, game: string): Promise<string | null> {
+  const reply = (await pickUnderdogFn({ data: { roomId, game }, fetch: fetchFor(POLICIES.step) })) as
+    | { ok: true }
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
+}
+
+/** A 1v1 draft's ban or pick (stage 9 PR 5). The server's refusal, or null when it counted. */
+export async function castDraft(roomId: string, game: string): Promise<string | null> {
+  const reply = (await castDraftFn({ data: { roomId, game }, fetch: fetchFor(POLICIES.step) })) as
+    | { ok: true }
+    | { ok: false; message: string }
+    | null;
+  return reply && reply.ok === false ? reply.message : null;
+}
+
+/** The underdog's three options, asked by last place's phone only (null for anyone else). */
+export async function underdogOptions(roomId: string): Promise<PuzzleType[] | null> {
+  const reply = (await underdogOptionsFn({ data: { roomId }, fetch: fetchFor(POLICIES.step) })) as { options: PuzzleType[] | null } | null;
+  return reply?.options ?? null;
+}
+
 /** Tapping READY on the round intro. */
 export async function readyUp(roomId: string, roundNumber: number): Promise<void> {
   await readyUpFn({ data: { roomId, roundNumber }, fetch: fetchFor(POLICIES.step) });
@@ -228,7 +279,9 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
  * or none for a device that isn't one of the room's players.
  */
 export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
-  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string> };
+  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean };
+  // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
+  setRoomSoundsOnTv(reply?.tv === true);
   return reply?.seen ?? null;
 }
 
@@ -293,6 +346,23 @@ export type RoomPreview =
 export async function fetchRoomPreview(roomCode: string): Promise<RoomPreview> {
   await ensureSession();
   return (await roomPreviewFn({ data: { roomCode }, fetch: fetchFor(POLICIES.read) })) as RoomPreview;
+}
+
+/**
+ * The friendly best of 3 (stage 8 PR 10, series.ts): offer it, answer an offer, or carry on to the next game. Each gives
+ * back null on success or the server's line to show.
+ */
+export async function offerSeries(roomId: string, start?: SeriesStart): Promise<string | null> {
+  const r = await offerSeriesFn({ data: start ? { roomId, start } : { roomId } });
+  return r.ok ? null : r.message;
+}
+export async function answerSeries(roomId: string, accept: boolean, start?: SeriesStart): Promise<string | null> {
+  const r = await answerSeriesFn({ data: start ? { roomId, accept, start } : { roomId, accept } });
+  return r.ok ? null : r.message;
+}
+export async function nextSeriesGame(roomId: string): Promise<string | null> {
+  const r = await nextSeriesGameFn({ data: { roomId } });
+  return r.ok ? null : r.message;
 }
 
 /** Host only: resets this room for another tournament. */

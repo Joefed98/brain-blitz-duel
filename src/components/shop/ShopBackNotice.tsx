@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Toast } from "@/design/components";
+import { playCueSlot } from "@/lib/sound";
 import { takeBackNotice, type PhoneShopStatus } from "@/lib/shop/shopStatus";
 
 /**
@@ -13,7 +14,11 @@ export function ShopBackNotice({ status, onOpen }: { status: PhoneShopStatus; on
   const [items, setItems] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
     const fresh = takeBackNotice(status);
-    if (fresh.length) setItems(fresh);
+    if (fresh.length) {
+      setItems(fresh);
+      // N110 (Lane D, group 3): the notice appearing, once per fresh batch.
+      playCueSlot("moment.shop.backInShop");
+    }
   }, [status]);
   useEffect(() => {
     if (!items.length) return;

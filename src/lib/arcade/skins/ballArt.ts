@@ -151,13 +151,37 @@ export function paintBallArt(ctx: CanvasRenderingContext2D, art: BallArt, x: num
     // The second pass: the ball rendered in Blender (a sphere under a clear coat, lit from the top left), drawn exactly
     // into the ball's draw circle; the first pass's painting while the image loads.
     const sprite = BALL_SPRITES.has(art) ? sceneImage(BALL_ITEMS[art]) : null;
-    if (sprite) {
+    // A football (stage 12 A4) is rendered lit evenly from the camera so it can turn with its spin; the key light is
+    // the pool balls' gloss, laid over it unturned (hard-light: mid-grey leaves the panels as they are).
+    const light = TURNED_SPRITES.has(art) ? sceneImage("pool.gloss") : null;
+    if (sprite && (!TURNED_SPRITES.has(art) || light)) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+      if (light) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (spin) ctx.rotate(spin);
+        ctx.drawImage(sprite, -r, -r, r * 2, r * 2);
+        ctx.restore();
+        ctx.globalCompositeOperation = "hard-light";
+        ctx.drawImage(light, x - r, y - r, r * 2, r * 2);
+      } else ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
       ctx.restore();
+      {
+        // Every rendered ball (Crazy Golf's and the footballs) keeps the source's 2-unit dark rim (of 30), inside the
+        // circle, so it reads on the bright grass as the default does (skins-check counts it: #06080F in
+        // minigolfContrast and freekickContrast). Joe, 6 Dec 2026.
+        const lw = Math.max(r / 15, 0.5);
+        ctx.save();
+        ctx.strokeStyle = "#06080F";
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(x, y, r - lw / 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       return;
     }
     paintBallArtV2(ctx, art, x, y, r, spin);
@@ -220,7 +244,7 @@ export const BALL_ART_COLOURS: Readonly<Record<BallArt, readonly string[]>> = {
 
 /* ============================== The redraws (phase 2 step 4) ============================== */
 
-/** The catalogue item each ball art belongs to (only the Crazy Golf balls have redraws). */
+/** The catalogue item each ball art belongs to (the Crazy Golf balls, and Top Bins' footballs from stage 12 A4). */
 const BALL_ITEMS: Readonly<Record<BallArt, string>> = {
   watermelon: "game-skin.crazy-golf.watermelon",
   disco: "game-skin.crazy-golf.disco",
@@ -231,9 +255,16 @@ const BALL_ITEMS: Readonly<Record<BallArt, string>> = {
   "neon-football": "game-skin.top-bins.neon-football",
 };
 /** The balls with a Blender sprite (public/cosmetics/redrawn/<item>.webp; docs/design/cosmetics-redraws/blender/game_looks.py). */
-const BALL_SPRITES: ReadonlySet<BallArt> = new Set<BallArt>(["watermelon", "disco", "neon-glow", "plasma"]);
+const BALL_SPRITES: ReadonlySet<BallArt> = new Set<BallArt>(["watermelon", "disco", "neon-glow", "plasma", "comet", "retro-leather", "neon-football"]);
+/** The footballs: their sprite turns with the ball's spin under the unturned key light (pool.gloss). */
+const TURNED_SPRITES: ReadonlySet<BallArt> = new Set<BallArt>(["comet", "retro-leather", "neon-football"]);
 /** Whether a ball art draws its redraw (its item's switch, docs/design/cosmetics-redraws/). */
 export const ballArtRedrawn = (art: BallArt): boolean => skinRedrawn(BALL_ITEMS[art]);
+
+/** Stage 12 A4's footballs, read from the renders under the key light: dark panel, lit panel, the foil, lace or neon. */
+const COMET_V2 = ["#131422", "#414350", "#E0C9AA"];
+const LEATHER_V2 = ["#442A17", "#835F44", "#CBB7A8"];
+const NEON_FOOTBALL_V2 = ["#141024", "#F57DF1", "#5FE8F3"];
 
 /** The colours each redrawn ball is drawn in, for the contrast check (with the switch on). */
 export const BALL_ART_COLOURS_V2: Readonly<Partial<Record<BallArt, readonly string[]>>> = {
@@ -241,6 +272,10 @@ export const BALL_ART_COLOURS_V2: Readonly<Partial<Record<BallArt, readonly stri
   disco: ["#C9D3EA", "#FFFFFF", "#7FE8FF", "#FF9BE3"],
   "neon-glow": ["#FFFFFF", "#BFF8FF", "#22D6F0"],
   plasma: ["#3A1488", "#FF9BE3", "#FFFFFF"],
+  // Stage 12 A4's footballs, read from the renders under the key light (lit panels and seams).
+  comet: COMET_V2,
+  "retro-leather": LEATHER_V2,
+  "neon-football": NEON_FOOTBALL_V2,
 };
 
 function bodyV2(ctx: CanvasRenderingContext2D, art: BallArt): void {

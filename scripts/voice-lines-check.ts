@@ -282,7 +282,7 @@ const reveal = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
 // beatLand(), which is 0 ms whenever no reveal sequence plays (pinned by the third line), so those reveals keep today's timings.
 check(/announceRoundResult\(key, myScore, heroRunAllowed, REVEAL_SCORE_DELAY_MS \+ ANNOUNCER_AFTER_STING_MS \+ beatLand\(\)\)/.test(reveal),
   "AnswerReveal announces its own stored score, not on a reopened reveal, at the score cue + 150 ms after the score lands");
-check(/fx\.onRevealScore\(score, def\.theme\), REVEAL_SCORE_DELAY_MS \+ beatLand\(\)\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS after the score lands");
+check(/\(reopened \? visualFx\("onRevealScore", score, def\.theme\) : fx\.onRevealScore\(score, def\.theme\)\), REVEAL_SCORE_DELAY_MS \+ beatLand\(\)\)/.test(reveal), "the score sting is at REVEAL_SCORE_DELAY_MS after the score lands"); // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, N015: a reopened reveal's score sting is visual only)
 check(/const beatLand = \(\) => Math\.round\(beatPlan\(\)\?\.land \?\? 0\);/.test(reveal), "the landing is 0 ms when no sequence plays");
 check(/heroRun=\{false\}/.test(readFileSync("src/components/async/AsyncResults.tsx", "utf8")), "the Daily's reopened reveals pass heroRun false");
 check(/myScore=\{myResult \? myResult\.score : null\}/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "a room's reveal gets this device's own result row only");

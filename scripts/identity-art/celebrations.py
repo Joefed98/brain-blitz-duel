@@ -1,8 +1,11 @@
 """
-The seven celebrations on the Captain rig (stage 12 A1): Captain Joulz in his victory pose on the winner's drum, each
-celebration a stage of its own, lit by the studio's one rig plus the scene's own lights. 720 x 450 (3x the app's
-240 x 150 scene); the place is drawn live on the drum's front by the composer (scripts/cosmetic-redraws/v3/), so the
-drum, the camera and the Captain's size are the same in every scene.
+The seven celebrations on the Captain rig (stage 12 A1): the winner's own avatar on the winner's drum, Captain Joulz
+cheering beside it, each celebration a stage of its own, lit by the studio's one rig plus the scene's own lights.
+720 x 450 (3x the app's 240 x 150 scene). The composer (scripts/cosmetic-redraws/v3/) draws two things live: the place
+on the drum's front, and the winner's avatar in the app's avatar box (x 102, y 56, 36 x 36 of the scene; cosmetics.ts
+celebrationScene()), which lands on the face of a gold medallion mount standing on the drum (avatar_mount(): its
+inner circle solved from the scene's own camera to be exactly that box). Joe, 4 Dec 2026: the redraws first drew the
+Captain in the winner's place; the winner is the one on the drum.
 
 Restyled without confetti, sparkles, motes, glitter or rainbow (stage 12's rule): what celebrates is real light on
 real materials.
@@ -62,8 +65,57 @@ def floor(material, size=40):
     bpy.context.object.data.materials.append(material)
 
 
+# The Captain beside the drum, on the floor at its left, a little smaller than on the drum and turned to it, cheering.
+CAPTAIN_AT = (-1.72, 0.45, 0.0)
+CAPTAIN_UNIT = UNIT * 0.76
+# The avatar's box in the 720 x 450 render (the app's x 102, y 56, 36 x 36 of 240 x 150, times 3).
+AVATAR_CENTRE = (360.0, 222.0)
+AVATAR_R = 54.0
+
+
 def the_captain(pose="victory", materials=None):
-    captain_rig.build(captain_rig.named_pose(pose), unit=UNIT, location=(0, 0.05, TOP), rotation_z=math.radians(-10), materials=materials)
+    captain_rig.build(captain_rig.named_pose(pose), unit=CAPTAIN_UNIT, location=CAPTAIN_AT, rotation_z=math.radians(28), materials=materials)
+
+
+def avatar_mount():
+    """The medallion mount the winner's avatar is drawn on: a navy enamel disc facing the camera in a polished gold
+    bezel, on a gold stem and foot standing on the drum's top. Solved from the scene's camera (call it after the
+    camera): the disc's centre and radius project onto the app's avatar box, so the avatar sits exactly on its face."""
+    from bpy_extras.object_utils import world_to_camera_view
+
+    sc = bpy.context.scene
+    cam = sc.camera
+    bpy.context.view_layer.update()
+    w, h = sc.render.resolution_x, sc.render.resolution_y
+
+    def px(p):
+        v = world_to_camera_view(sc, cam, Vector(p))
+        return v.x * w, (1 - v.y) * h
+
+    lo, hi = TOP, 4.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if px((0, 0, mid))[1] > AVATAR_CENTRE[1] else (lo, mid)
+    zc = (lo + hi) / 2
+    r = AVATAR_R / (px((1, 0, zc))[0] - px((0, 0, zc))[0])
+    centre = Vector((0, 0, zc))
+    facing = (cam.location - centre).normalized().to_track_quat("Z", "Y").to_euler()
+    gold = studio.gold("polished")
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=r, depth=0.03, location=centre, rotation=facing)
+    bpy.context.object.data.materials.append(studio.enamel(studio.NAVY, 0.05, "mount.face"))
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 1.06, minor_radius=r * 0.075, location=centre, rotation=facing, major_segments=128, minor_segments=24)
+    bpy.context.object.data.materials.append(gold)
+    bpy.ops.object.shade_smooth()
+    stem_top = zc - r * 1.1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.045, depth=stem_top - TOP, location=(0, 0.04, (stem_top + TOP) / 2))
+    bpy.context.object.data.materials.append(gold)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=0.2, depth=0.05, location=(0, 0.04, TOP + 0.025))
+    m = bpy.context.object.modifiers.new("b", "BEVEL")
+    m.width, m.segments = 0.015, 3
+    bpy.context.object.data.materials.append(gold)
+    bpy.ops.object.shade_smooth()
 
 
 def camera():
@@ -125,6 +177,7 @@ def spotlight(s):
         spot((x, 1.5, 6.0), (0, 0, 1.2), 5200, 20, GOLD_LIGHT)
     stage_rig(key=0.3, rim=0.5, fill=0.25)
     camera()
+    avatar_mount()
 
 
 def shockwave(s):
@@ -137,6 +190,7 @@ def shockwave(s):
         bpy.context.object.data.materials.append(studio.pure_light("#9FEFFF", e, f"ring{i}"))
     stage_rig(key=0.9, rim=1.2, fill=0.6)
     camera()
+    avatar_mount()
 
 
 def circuit(s):
@@ -164,6 +218,7 @@ def circuit(s):
     stage_rig(key=0.9, rim=1.0, fill=0.6)
     studio.area("warm", (0, 3, 2), (0, 0, 0.6), 80, 3, "#FFD38A")
     studio.scene_camera((0, -7.6, 4.6), (0, 0.4, 1.05), lens=60)
+    avatar_mount()
 
 
 def _ribbon(points, width, mat, twist=0.0):
@@ -219,7 +274,7 @@ def confetti_pop(s):
     gold = studio.gold("polished")
     navy = studio.satin("#1C2A5C", "ribbon.navy")
     rng = random.Random(4)
-    for k, (x0, y0) in enumerate(((-2.5, 1.4), (-1.75, 0.4), (-1.3, 2.4), (1.45, 1.9), (1.85, 0.4), (2.6, 1.2))):
+    for k, (x0, y0) in enumerate(((-2.5, 1.9), (-3.1, 0.3), (-1.3, 2.4), (1.45, 1.9), (1.85, 0.4), (2.6, 1.2))):
         top = rng.uniform(2.9, 3.3)
         bottom = rng.uniform(0.9, 1.8)
         pts = []
@@ -231,6 +286,7 @@ def confetti_pop(s):
     stage_rig(key=1.0, rim=1.0, fill=0.7)
     spot((0, -2.0, 6.0), (0, 0, 1.4), 1200, 32, GOLD_LIGHT, 0.6)
     camera()
+    avatar_mount()
 
 
 def fireworks(s):
@@ -257,6 +313,7 @@ def fireworks(s):
     the_captain()
     stage_rig(key=0.9, rim=1.1, fill=0.6)
     camera()
+    avatar_mount()
 
 
 def _coin(loc, rot, mat, face):
@@ -286,7 +343,7 @@ def _coin(loc, rot, mat, face):
 
 
 def gold_rush(s):
-    """Minted coins heaped round the drum's foot and a few falling; a cast crown in the Captain's raised hands."""
+    """Minted coins heaped round the drum's foot and a few falling; a cast crown in the Captain's raised hands beside it."""
     studio.world(0.3)
     floor(studio.enamel("#0A0C14", 0.08, "stage"))
     drum()
@@ -305,7 +362,8 @@ def gold_rush(s):
     for x, y, z in ((-2.1, 0.6, 2.4), (-1.55, 0.2, 1.6), (1.7, 0.3, 2.2), (2.25, 0.8, 1.35), (-2.45, 1.0, 1.2), (1.45, 1.2, 2.75)):
         _coin((x, y, z), (rng.uniform(0.6, 1.4), rng.uniform(-0.6, 0.6), 0), gold, face)
     # The crown, held between his hands: a gold band, five points, a navy enamel stone at the front.
-    zc = TOP + (captain_rig.SOLE_Y - 18.0) * UNIT
+    cx, cy, cz = CAPTAIN_AT
+    zc = cz + (captain_rig.SOLE_Y - 18.0) * CAPTAIN_UNIT
     bm = bmesh.new()
     n = 80
     ring = []
@@ -325,17 +383,19 @@ def gold_rush(s):
     bev = cr.modifiers.new("b", "BEVEL")
     bev.width, bev.segments = 0.006, 2
     cr.data.materials.append(gold)
-    cr.location = (0.0, 0.05, zc)
+    cr.location = (cx, cy, zc)
+    cr.scale = (0.76, 0.76, 0.76)
     cr.rotation_euler = (math.radians(12), 0, 0)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=(0, 0.05 - 0.225, zc + 0.06))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.027, location=(cx, cy - 0.171, zc + 0.046))
     bpy.context.object.data.materials.append(studio.enamel("#1B2D7A", 0.02, "stone"))
     stage_rig(key=1.0, rim=1.0, fill=0.7)
     spot((0, -1.5, 6.0), (0, 0, 1.0), 1500, 28, GOLD_LIGHT, 0.6)
     camera()
+    avatar_mount()
 
 
 def power_surge(s):
-    """One strike of light landing on the drum's rim behind him; the rim lit where it lands."""
+    """One strike of light landing on the drum's rim behind the winner's mount; the rim lit where it lands."""
     s.cycles.volume_bounces = 1
     studio.world(0.04)
     floor(studio.enamel("#05070D", 0.04, "stage"))
@@ -373,6 +433,7 @@ def power_surge(s):
     lo = _link(bpy.data.objects.new("land", pl))
     lo.location = (0.6, 0.6, 0.9)
     camera()
+    avatar_mount()
 
 
 def neon_captain(s):

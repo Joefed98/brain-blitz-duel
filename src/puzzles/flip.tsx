@@ -1,4 +1,5 @@
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   flipCheckpoint,
@@ -54,6 +55,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   captainRunSheet();
   return (
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.flip.read}
       diagKey="flip"
       label={gameDisplayName("flip")}
       background={FLIP_BG}

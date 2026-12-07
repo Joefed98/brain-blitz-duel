@@ -5,7 +5,7 @@
  *
  *  1. The files: both slots in the manifest on the effects channel, in the `core` group, with no tone stand-in (frequency 0,
  *     so a missing file is silence, never a beep); each file a mono 44.1 kHz gapless-tagged MP3 of the manifest's length
- *     (start 0.5–0.7 s, end 0.4–0.6 s), 6 KB or less, quiet (the slot plays at 70 % or less); the gallery's figures match the files;
+ *     (start 0.5–0.8 s, end 0.4–0.85 s), 10.5 KB or less (Joe's picks of 5 Dec 2026), quiet (the slot plays at 70 % or less); the gallery's figures match the files;
  *     overcharge.md and joe-sound-list.md name both.
  *  2. Silent-safe: announcing either cue before audio is unlocked or the file decoded (the root's cue bridge, then
  *     `playCueSlot`) plays nothing, throws nothing and reports no file, and a play cap keeps a double call from stuttering.
@@ -39,8 +39,8 @@ const manifest = SOUND_MANIFEST as Record<string, { url: string | null; ms: numb
 const doc = readFileSync("docs/sound-cues/overcharge.md", "utf8");
 const joeList = readFileSync("docs/sound-cues/joe-sound-list.md", "utf8");
 const SLOTS = [
-  { slot: "shared.overchargeStart", minMs: 500, maxMs: 700 },
-  { slot: "shared.overchargeEnd", minMs: 400, maxMs: 600 },
+  { slot: "shared.overchargeStart", minMs: 500, maxMs: 800 },
+  { slot: "shared.overchargeEnd", minMs: 400, maxMs: 850 },
 ] as const;
 
 for (const { slot, minMs, maxMs } of SLOTS) {
@@ -64,7 +64,7 @@ for (const { slot, minMs, maxMs } of SLOTS) {
     check(exactMs >= minMs && exactMs <= maxMs, `${slot}: ${Math.round(exactMs)} ms, outside ${minMs}–${maxMs} ms`);
     check(Math.abs(exactMs - entry.ms) <= 30, `${slot}: manifest ms ${entry.ms} is ${Math.round(exactMs)} ms in the file`);
   }
-  check(statSync(file).size <= 6144, `${slot}: ${statSync(file).size} B, over 6 KB`);
+  check(statSync(file).size <= 10752, `${slot}: ${statSync(file).size} B, over 10.5 KB`);
   const gallery = LANE_D_SOUNDS.find((s) => s.slot === slot);
   check(!!gallery && gallery.ms === entry.ms && gallery.bytes === statSync(file).size && gallery.file === `${slot}.mp3`, `${slot}: the gallery's figures match the file and the manifest`);
   check(doc.includes(`\`${slot}\``), `${slot}: in overcharge.md`);

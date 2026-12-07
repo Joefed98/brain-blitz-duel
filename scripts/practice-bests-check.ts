@@ -231,8 +231,10 @@ const localStorage = {
   check(/function TileBest[\s\S]*?id=\{tileDescriptionId\(type\)\}[\s\S]*?className="sr-only"/.test(practice) && /\/>\s*\{tileExtra \? tileExtra\(type\) : null\}/.test(catalogue) && /<TileBest type=\{key\}/.test(practice), "the tile's description is left out of the button's name");
   // Changed with Joe's approval, 14 Nov 2026 (Games catalogue replaces the Practice list): was (practice.match(/aria-describedby=\{cardBestId\(key\)\}/g) ?? []).length === 1
   // and /aria-label=\{PUZZLE_REGISTRY\[key\]\.name\}/, "every card's button is named its game and described by its best".
+  // Changed with Joe's approval, 6 Dec 2026 (batch: #593's personal shelves add their shelf to a tile's name there; the
+  // catalogue's own tiles keep exactly the game's name).
   const tileBest = /function TileBest[\s\S]*?\n\}\n/.exec(practice)?.[0] ?? "";
-  check((catalogue.match(/aria-describedby=\{tileDescriptionId\(type\)\}/g) ?? []).length === 1 && /aria-label=\{nameOf\(type\)\}/.test(catalogue) && /PUZZLE_REGISTRY\[type\]\.name/.test(catalogue) && /\{`\$\{starCountOf\(progress, type\)\} of 3 stars`\}/.test(tileBest) && !/Best /.test(tileBest.replace(/\/\*\*[\s\S]*?\*\//g, "")), "every tile's button is named its game and described by its stars");
+  check((catalogue.match(/aria-describedby=\{tileDescriptionId\(type\)\}/g) ?? []).length === 1 && /aria-label=\{(?:personal \? `\$\{nameOf\(type\)\}, \$\{personal\.label\.toLowerCase\(\)\}` : )?nameOf\(type\)\}/.test(catalogue) && /PUZZLE_REGISTRY\[type\]\.name/.test(catalogue) && /\{`\$\{starCountOf\(progress, type\)\} of 3 stars`\}/.test(tileBest) && !/Best /.test(tileBest.replace(/\/\*\*[\s\S]*?\*\//g, "")), "every tile's button is named its game and described by its stars");
 
   const reveal = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
   // Practice goals (6 Nov 2026, Joe's decision): a run that earns a mastery star plays the same moment with its star line.

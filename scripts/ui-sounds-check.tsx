@@ -2,8 +2,8 @@
  * ui-sounds-check (Lane D, 29 Nov 2026; docs/sound-cues/ui-sounds.md): the five UI sounds (shared.ui.tap / on / off /
  * confirm / error), their files and the rules of src/lib/sound/uiSounds.ts, in happy-dom with no audio.
  *
- *  1. The files: five slots in the manifest, each file a mono 44.1 kHz MP3 with the gapless tag, 150 ms or less and
- *     4 KB or less, quiet (the slot plays it at 55 % or less), in the `core` group; the gallery's figures
+ *  1. The files: five slots in the manifest, each file a mono 44.1 kHz MP3 with the gapless tag, 500 ms or less and
+ *     7 KB or less (Joe's picks of 5 Dec 2026 replaced the synthesised 150 ms / 4 KB placeholders), quiet (the slot plays it at 55 % or less), in the `core` group; the gallery's figures
  *     (laneDSounds.ts) match the files and the manifest; ui-sounds.md and joe-sound-list.md name every slot and file.
  *  2. Which sound: a plain control taps; a gold button confirms; a switch says on or off by the state it moves to; a
  *     chip that is only selected (aria-pressed) taps; a link taps.
@@ -62,10 +62,10 @@ for (const kind of KINDS) {
   check(bytes[at + 3]! >> 6 === 3, `${slot}: mono`);
   if (tag) {
     const exactMs = ((tag.frames * tag.frameSamples - tag.delay - tag.padding) / tag.sampleRate) * 1000;
-    check(exactMs <= 150, `${slot}: ${Math.round(exactMs)} ms, over 150 ms`);
+    check(exactMs <= 500, `${slot}: ${Math.round(exactMs)} ms, over 500 ms`);
     check(Math.abs(exactMs - entry.ms) <= 30, `${slot}: manifest ms ${entry.ms} is ${Math.round(exactMs)} ms in the file`);
   }
-  check(statSync(file).size <= 4096, `${slot}: ${statSync(file).size} B, over 4 KB`);
+  check(statSync(file).size <= 7168, `${slot}: ${statSync(file).size} B, over 7 KB`);
   check((entry.volume ?? 1) <= 0.55, `${slot}: plays at ${entry.volume} (quiet: 0.55 or less)`);
   check(!!entry.gapMs && entry.gapMs >= 40, `${slot}: a play cap so mashing never stutters`);
   const gallery = LANE_D_SOUNDS.find((s) => s.slot === slot);

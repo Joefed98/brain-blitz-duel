@@ -13,7 +13,10 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { avatarKey, avatarMarkup, celebrationScene, ensureCosmeticStyles } from "@/design/identity";
 import { CELEBRATIONS } from "@/design/identity/liveArt";
 import type { PublicCosmetics } from "@/lib/cosmetics/types";
+import { soundCue } from "@/lib/fx/soundCues";
+import { prefersReducedMotion } from "@/lib/motion";
 import { ordinal } from "@/lib/duel/ordinal";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** How long a celebration plays before it rests on its still. */
 export const CELEBRATION_PLAY_MS = 3000;
@@ -53,7 +56,9 @@ function Scene({ item, place, name, cosmetics }: { item: string; place: number; 
   return (
     <figure className="jz-celebration" data-celebration={item}>
       <span className="jz-celebration-art" dangerouslySetInnerHTML={html} />
-      <figcaption className="jz-celebration-name">{name}</figcaption>
+      <figcaption className="jz-celebration-name">
+        <FitName text={name} min={11} twoLineMin={11} />
+      </figcaption>
     </figure>
   );
 }
@@ -66,6 +71,12 @@ export function PodiumCelebrations({ entries }: { entries: readonly CelebrationE
     const timer = window.setTimeout(() => setRest(true), CELEBRATION_PLAY_MS);
     return () => window.clearTimeout(timer);
   }, [scenes.length]);
+  // Lane D, N078 (Joe's decision of 6 Dec 2026, over group 1's N044, which stays defined and unwired): one sound when the strip plays,
+  // however many scenes it holds (under reduced motion it is the still from the first frame, so none).
+  const playing = scenes.length > 0;
+  useEffect(() => {
+    if (playing && !prefersReducedMotion()) soundCue("room.podium.celebration");
+  }, [playing]);
   if (!scenes.length) return null;
   ensureCosmeticStyles();
   return (

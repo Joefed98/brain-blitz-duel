@@ -20,9 +20,9 @@ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { DEMO_LENGTH_TICKS, DEMO_MAX_CHARS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
 import { decodeInputEvents } from "../src/lib/arcade/engine";
-import { WHACK_REV_NOTES } from "../src/lib/arcade/whack";
+import { WHACK_REV_NOTES, WHACK_REV_OC } from "../src/lib/arcade/whack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): WHACK_REV_OC
 import { TEN_DROP_RESET_REV } from "../src/lib/arcade/tenDrop";
-import { CLAY_REV_WIDE } from "../src/lib/arcade/clayShoot";
+import { CLAY_REV_OC, CLAY_REV_WIDE } from "../src/lib/arcade/clayShoot"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): CLAY_REV_OC
 import { SPEED_DEMO_FIXTURE, SPEED_DEMO_GAMES, demoPuzzle, recordSpeedDemos, speedDemoText, type SpeedDemoFixture } from "./speed-demos-record";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { pinPreD3Speed } from "../src/lib/duel/d3Normal";
@@ -95,9 +95,10 @@ for (const row of fixture.rows) {
 section("5. The demo rules play only the dealt stamps");
 {
   const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-  ok(/data\.type === "whack" && demo\?\.puzzle\.type === "whack" && demo\.puzzle\.whackRev !== WHACK_REV_NOTES\) return null/.test(src), "Bonk's demo plays only on whackRev 4");
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): whackRev 6 and clayRev 12 play whackRev 5 and clayRev 11 (whose demos are the whackRev 4 and clayRev 10 ones) with one Overcharge window, so each rule names both.
+  ok(/data\.type === "whack" && demo\?\.puzzle\.type === "whack" && demo\.puzzle\.whackRev !== WHACK_REV_NOTES && demo\.puzzle\.whackRev !== WHACK_REV_OC\) return null/.test(src) && WHACK_REV_OC === 6, "Bonk's demo plays only on whackRev 4 and 6");
   ok(/data\.type === "tendrop" && demo\?\.puzzle\.type === "tendrop" && demo\.puzzle\.tenRev !== TEN_DROP_RESET_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 6 (older demos stop)");
-  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE\) return null/.test(src), "Pull!'s demo plays only on clayRev 10 (older demos stop)");
+  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE && demo\.puzzle\.clayRev !== CLAY_REV_OC\) return null/.test(src) && CLAY_REV_OC === 12, "Pull!'s demo plays only on clayRev 10 and 12 (older demos stop)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   ok(WHACK_REV_NOTES === 4 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10, "the rules' stamps are 4, 6 and 10");
   for (const row of fixture.rows) {
     const [field, rev] = STAMP[row.game_type]!;

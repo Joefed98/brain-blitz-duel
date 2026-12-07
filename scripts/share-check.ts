@@ -36,7 +36,8 @@ import { join } from "node:path";
 import { createCanvas } from "@napi-rs/canvas";
 
 import { APP_NAME, APP_URL } from "../src/lib/brand";
-import { CARD_H, CARD_W, drawResultCard } from "../src/lib/share/resultCard";
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the share cards replace resultCard.ts).
+import { CARD_H, CARD_W, drawShareCard } from "../src/lib/share/cards";
 import { roomShareData, roomShareLine, roomShareLink } from "../src/lib/share/roomShare";
 import { shareResult, shareText } from "../src/lib/share/shareResult";
 import {
@@ -217,7 +218,7 @@ ctx.fillText = ((text: string, x: number, y: number) => {
 }) as typeof ctx.fillText;
 let drawError = "";
 try {
-  drawResultCard(ctx, finished);
+  drawShareCard(ctx, finished.card);
 } catch (error) {
   drawError = String(error);
 }
@@ -228,15 +229,15 @@ check(
   all.includes(APP_NAME.toUpperCase()),
   `the card lacks the app name: ${all}`,
 );
-check(
-  drawn.includes("2ND") && drawn.includes("612 pts"),
-  `the card lacks the place or total: ${all}`,
-);
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the room card's bragging line, place and total, and its foot).
+check(drawn.includes("Beat Sam by 72"), `the card lacks the bragging line (who the sharer beat next): ${all}`);
+check(drawn.includes("2nd of 6 · 612"), `the card lacks the place and total: ${all}`);
 check(
   ["Ali", "Jo", "Sam"].every((n) => drawn.includes(n)) && !drawn.includes("Priya"),
   `the card's top three: ${all}`,
 );
-check(drawn.includes("ROOM ABCD"), `the card lacks the room code: ${all}`);
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the room line and the foot's challenge and link).
+check(drawn.includes("Room ABCD · 6 rounds") && drawn.includes("Can you beat 612? joulz.uk/duel/ABCD"), `the card lacks the room code or its link: ${all}`);
 const png = canvas.toBuffer("image/png");
 check(png.length > 10_000, "the card is blank");
 if (SHOTS) {
@@ -825,7 +826,11 @@ for (const nav of ["none", "refused"] as const) {
   for (const f of [
     "src/lib/share/shareResult.ts",
     "src/lib/share/roomShare.ts",
-    "src/lib/share/resultCard.ts",
+    // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the share cards replace resultCard.ts).
+    "src/lib/share/brag.ts",
+    "src/lib/share/cards/frame.ts",
+    "src/lib/share/cards/index.ts",
+    "src/components/share/ShareSheet.tsx",
     "src/lib/share/shareRef.ts",
     "src/components/share/ShareResultButton.tsx",
     "src/components/share/ShareWelcomeCard.tsx",
@@ -924,8 +929,9 @@ else {
           if ((await button.count()) !== 1) continue;
           const geo = await page.evaluate(() => {
             const b = document.querySelector("[data-share-button]") as HTMLElement;
+            // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10: the two-player final's Rematch).
             const again = [...document.querySelectorAll("button")].find((x) =>
-              /play again/i.test(x.textContent ?? ""),
+              /play again|rematch/i.test(x.textContent ?? ""),
             );
             const r = b.getBoundingClientRect();
             const a = again?.getBoundingClientRect();
@@ -979,6 +985,10 @@ else {
               .waitForSelector("[data-share-image=ready]", { timeout: 20_000 })
               .catch(() => undefined);
           await button.click();
+          // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: Share opens the share sheet; its own Share sends the card).
+          const sheetShare = page.locator("[data-share-sheet-share=card]");
+          await sheetShare.waitFor({ timeout: 20_000 });
+          await sheetShare.click();
           await page.waitForTimeout(400);
           const out = await page.evaluate(() => {
             const w = window as unknown as {
@@ -994,7 +1004,7 @@ else {
               copied: w.__copied,
               shared: w.__shared,
               events: w.__harness.shareEvents ?? [],
-              label: document.querySelector("[data-share-button]")?.textContent,
+              label: document.querySelector("[data-share-sheet-share]")?.textContent,
             };
           });
           // The harness's device is slot 1, the host and top scorer.

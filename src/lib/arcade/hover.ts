@@ -34,6 +34,7 @@ import {
   type CanvasSize,
 } from "./engine";
 import { stdFinal, stdLine } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -135,6 +136,9 @@ export interface HoverPickup {
 }
 
 export interface HoverState extends BandFields {
+  /** hoverRev 13 (Overcharge, stage 12 O1): the run's seeded window and the barriers it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   /** hoverRev 11 (the Retro overhaul, stage 3): 1 = the run starts shielded. Stage 3's level settings on a level's run. */
   grace?: number;
   lv?: HoverLv;
@@ -519,6 +523,8 @@ export function hoverCheckpoint(state: HoverState): HoverCheckpoint {
   if (state.worldH) extra.push(state.worldH);
   // hoverRev 9 (the 200 expansion) folds its feature state in after them.
   if (state.xp) extra.push(state.xp, state.tight ?? 0, state.tightOn ?? -1, state.chainsDone ?? 0, state.chainHits?.length ?? 0, state.pickupsTaken?.length ?? 0, state.shield ?? 0, state.invuln ?? 0, state.shieldBreaks ?? 0, state.ctrOn ?? -1, state.ctrDev ?? 0, state.ctrPts ?? 0);
+  // hoverRev 13 (Overcharge, stage 12 O1) folds its window and extra in last.
+  if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -617,6 +623,7 @@ export const hoverRev2Game: ArcadeGame<HoverState> = { ...hoverGame, init: initR
 
 /** The game for a stored round: its hoverRev picks the rules (absent = original). */
 export function hoverGameFor(rev?: number | null, level?: Level | null): ArcadeGame<HoverState> {
+  if (rev === HOVER_REV_OVERCHARGE) return hoverOverchargeFor(level);
   if (rev === HOVER_REV_FIT) return hoverFitFor(level);
   if (rev === HOVER_REV_SHIELD) return hoverShieldFor(level);
   if (rev === HOVER_REV_STANDARD) return hoverStandardGame;
@@ -721,7 +728,7 @@ export const hoverTallGame: ArcadeGame<HoverState> = { ...hoverTunecGame, init: 
 
 /** The world height (px) a stored round's hoverRev plays in. */
 export function hoverWorldHFor(rev?: number | null): number {
-  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT) return HOVER_EXPAND_H;
+  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT || rev === HOVER_REV_OVERCHARGE) return HOVER_EXPAND_H;
   return rev === HOVER_REV_TALL || rev === HOVER_REV_TARGET || rev === HOVER_REV_STRICT || rev === HOVER_REV_PARKED ? HOVER_TALL_H : HOVER_WORLD_H;
 }
 
@@ -1563,7 +1570,8 @@ export function hoverStandardParts(state: HoverState): HoverStandardParts {
   const totalGates = Math.max(1, state.totalGates);
   // hoverRev 12: each part on its fitted full line (never past what the course holds).
   const fit = hoverFitLinesOf(state);
-  const core = stdLine(HOVER_STD_CORE, state.gates, fit ? Math.min(totalGates, fit.coreAt) : totalGates);
+  // hoverRev 13: the barriers passed in the Overcharge window count once more (ocExtra), under the same full line.
+  const core = stdLine(HOVER_STD_CORE, state.gates + ocExtraOf(state), fit ? Math.min(totalGates, fit.coreAt) : totalGates);
   const chainList = state.chains ?? [];
   let chains = 0;
   if (chainList.length) {
@@ -1610,7 +1618,7 @@ export function hoverStandardBandParts(state: HoverState): BandParts {
     bonus: p.chains + p.gold + p.tight + p.centre,
     penalty: 0,
     finished,
-    text: `${state.gates} / ${state.totalGates} barriers`,
+    text: `${state.gates} / ${state.totalGates} barriers${state.oc ? ` (${ocExtraOf(state)} in Overcharge)` : ""}`,
     bonusText: `Star chains ${p.chains} · gold stars ${p.gold} · tight gates ${p.tight} · centre line ${p.centre}`,
   };
 }
@@ -1814,6 +1822,24 @@ function hoverFitFor(level?: Level | null): ArcadeGame<HoverState> {
   if (!game) {
     game = hoverFitGameOf(HOVER_LEVELS_V12[level]);
     hoverFitByLevel.set(level, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (hoverRev 13, stage 12 O1, 3 Dec 2026) ================= */
+
+/**
+ * hoverRev 13 (docs/arcade-standard/hover.md "hoverRev 13"): hoverRev 12's play and lines at every level, on the same deals,
+ * with one seeded 8 s window (overcharge.ts) in which every barrier passed counts twice towards Barriers.
+ */
+export const HOVER_REV_OVERCHARGE = 13;
+const hoverOverchargeByLevel = new Map<string, ArcadeGame<HoverState>>();
+function hoverOverchargeFor(level?: Level | null): ArcadeGame<HoverState> {
+  const key = level ?? "normal";
+  let game = hoverOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(hoverFitFor(level), (state) => state.gates);
+    hoverOverchargeByLevel.set(key, game);
   }
   return game;
 }

@@ -4,7 +4,9 @@
  * totals, the top three's names, the round games and the room code — never an answer, a puzzle, a
  * board or a round's details (share-check proves no answer reaches it).
  */
+import { roomKnockout } from "@/lib/duel/roomFormats/knockout";
 import { HIDDEN_PLAYER_NAME } from "@/design/identity/nameplate";
+import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { APP_NAME } from "@/lib/brand";
 import { gameRecord } from "@/lib/duel/deviceHistory";
@@ -18,6 +20,10 @@ import {
   type RoundResultRow,
   type StoredPuzzleType,
 } from "@/lib/duel/types";
+
+import { bragLine } from "./brag";
+import type { RoomCard } from "./cards";
+import { HIDDEN_SHARER, shortLink, type SharePlayer } from "./cards/frame";
 
 /** The query a shared link carries, so an arrival from it can be counted (shareRef.ts). */
 export const SHARE_REF = "share";
@@ -48,6 +54,18 @@ export interface RoomShareData {
   /** For the beta recording: which room and which game in it. */
   duelId: string;
   gameIndex: number;
+  /** The share card (stage 8 PR 6: the bragging line first, the player card, the podium, the round games). */
+  card: RoomCard;
+}
+
+/** A seat's colour (an index into PLAYER_COLOURS) as #rrggbb, or null. */
+export function seatColour(index: number | null | undefined): string | null {
+  return index === null || index === undefined ? null : (PLAYER_COLOURS[index]?.hex ?? null);
+}
+
+/** The sharer on the card: their name and colour, or null when they are hidden outside the room (no card). */
+export function sharePlayer(name: string, colour: string | null, hidden: boolean, sub: string | null = null): SharePlayer | null {
+  return hidden ? null : { name: name.trim() || HIDDEN_SHARER, colour, sub };
 }
 
 /**
@@ -89,8 +107,39 @@ export function roomShareData(input: {
     undefined,
     roomTieRounds(duel.puzzles_public),
     roomScoringMode(duel),
+    // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
+    roomKnockout(duel),
   );
   const link = roomShareLink(input.origin, duel.room_code);
+  const top = table
+    .filter((row) => row.position <= 3)
+    .slice(0, 3)
+    .map((row) => ({ place: row.position, name: input.hiddenSlots?.has(row.slot) ? HIDDEN_PLAYER_NAME : row.name, total: row.total }));
+  // Who the sharer beat next: the first row placed below them (the bragging line's rules 1 and 5).
+  const mine = table.find((row) => row.slot === me.player_slot);
+  const below = mine ? table.find((row) => row.position > mine.position) : undefined;
+  const rank = (row: { points?: number | null; total: number }) => row.points ?? row.total;
+  const next =
+    mine && below
+      ? { name: input.hiddenSlots?.has(below.slot) ? HIDDEN_PLAYER_NAME : below.name, by: rank(mine) - rank(below) }
+      : null;
+  const games = [...(duel.round_order ?? [])].slice(0, rounds);
+  const card: RoomCard = {
+    kind: "room",
+    brag: bragLine({
+      beat: next,
+      podium: record.place ? { place: record.place, next } : null,
+      fallback: `${record.points} in Room ${duel.room_code}`,
+    }),
+    player: sharePlayer(me.display_name, seatColour(me.colour), !!input.hiddenSlots?.has(me.player_slot)),
+    place: record.place,
+    players: record.players,
+    total: record.points,
+    roomLine: `Room ${duel.room_code} · ${rounds} rounds`,
+    top,
+    games,
+    foot: `Can you beat ${record.points}? ${shortLink(link)}`,
+  };
   return {
     title: `${APP_NAME} results`,
     lines: [roomShareLine(record.place, rounds, record.points)],
@@ -99,13 +148,11 @@ export function roomShareData(input: {
     total: record.points,
     players: record.players,
     rounds,
-    top: table
-      .filter((row) => row.position <= 3)
-      .slice(0, 3)
-      .map((row) => ({ place: row.position, name: input.hiddenSlots?.has(row.slot) ? HIDDEN_PLAYER_NAME : row.name, total: row.total })),
-    games: [...(duel.round_order ?? [])].slice(0, rounds),
+    top,
+    games,
     roomCode: duel.room_code,
     duelId: duel.id,
     gameIndex: duel.tournament_history?.length ?? 0,
+    card,
   };
 }

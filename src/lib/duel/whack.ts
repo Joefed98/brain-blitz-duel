@@ -174,5 +174,7 @@ export function whackDepthDetail(state: WhackState) {
     comboBest: state.dp?.best ?? 0,
     diamondHits: state.dp?.hits ?? 0,
     diamondTotal: state.dp?.at.length ?? 0,
+    // whackRev 6 (Overcharge, stage 12 O4): the targets the window added once more (the hits part reads them).
+    ...(state.oc ? { ocExtra: state.ocExtra ?? 0 } : {}),
   };
 }

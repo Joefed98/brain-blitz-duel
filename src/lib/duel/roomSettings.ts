@@ -22,6 +22,7 @@ import { ROOM_SETTINGS_PLUS_ONLY } from "@/config/betaConfig";
 import { isLevel, LEVEL_LABEL, NORMAL, type Level } from "@/lib/levels/levels";
 
 import { typesAlsoIn } from "./alsoIn";
+import { CLASSIC, checkFormat, encodeFormat, isClassic, readFormat, roomFormatsOn, validateFormat, type RoomFormat } from "./roomFormats/format";
 import { arcadeGroupInfo, arcadeGroupOf, arcadeGroupTypes, type ArcadeGroup } from "./arcadeGroups";
 import { normaliseCategories } from "./categories";
 import { puzzleDef, shownTimeLimitMs, typesInCategory } from "./catalogue";
@@ -63,6 +64,12 @@ export interface RoomSettings {
    * as it did. Stored as a `level:<level>` token after the others.
    */
   level?: Level;
+  /**
+   * The room's format (stage 9; roomFormats/format.ts): Classic or Knockout and the extras. Left out (and never
+   * stored) for Classic with no extras, so every room today reads and encodes exactly as before. Stored as
+   * `format:` / `extra:` tokens after the level.
+   */
+  format?: RoomFormat;
 }
 
 export type PresetId = "mixed" | "puzzles" | "arcade";
@@ -153,10 +160,28 @@ const ROUNDS_TOKEN = /^rounds:(\d{1,2})$/;
 /** Marks settings saved after the Strategy split (1 Nov 2026); see the header. */
 export const GROUPS_TOKEN = "groups:2";
 
-/** The stored form: picks, `rounds:N`, then `groups:2`, then `level:<level>` when the level isn't Normal. */
+/**
+ * The stored form: picks, `rounds:N`, then `groups:2`, then `level:<level>` when the level isn't Normal, then the
+ * format's tokens when it isn't Classic with no extras (roomFormats/format.ts).
+ */
 export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...level];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...level, ...encodeFormat(settings.format)];
+}
+
+/** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
+export function withRoomFormat(settings: RoomSettings, format: RoomFormat | undefined): RoomSettings {
+  if (!format || isClassic(format)) {
+    if (!("format" in settings)) return settings;
+    const { format: _f, ...rest } = settings;
+    return rest;
+  }
+  return { ...settings, format };
+}
+
+/** The room's format (Classic with no extras unless the settings carry another). */
+export function roomFormatOf(settings: RoomSettings): RoomFormat {
+  return settings.format ?? CLASSIC;
 }
 
 const LEVEL_TOKEN = "level:";
@@ -228,7 +253,10 @@ export function readRoomSettings(stored: unknown): StoredSettings {
     const picks = storedPicks(values).filter((p) => pickTypes(p).length > 0);
     const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds };
     return {
-      settings: withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks) }, storedRoomLevel(values)),
+      settings: withRoomFormat(
+        withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks) }, storedRoomLevel(values)),
+        readFormat(values),
+      ),
       legacy: false,
       categories: categoriesOfPicks(settings.picks),
     };
@@ -253,7 +281,7 @@ export function clampRounds(rounds: number, picks: readonly RoomPick[]): number 
 export function validateRoomSettings(
   input: unknown,
 ): { ok: true; settings: RoomSettings } | { ok: false; message: string } {
-  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown } | null;
+  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown } | null;
   if (!value || !Array.isArray(value.picks) || value.picks.length === 0)
     return { ok: false, message: "Pick at least one category." };
   if (
@@ -278,7 +306,19 @@ export function validateRoomSettings(
   // The level (optional: a phone that doesn't send it keeps Normal).
   if (value.level !== undefined && !isLevel(value.level))
     return { ok: false, message: "Choose Easy, Normal, Hard or Expert." };
-  return { ok: true, settings: withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL) };
+  // The format (optional: a phone that doesn't send it keeps Classic). Refused while formats are off (the flows
+  // arrive in stage 9's PRs 2–5), so no room stores one before they exist.
+  const format = validateFormat(value.format);
+  if (!format.ok) return format;
+  if (!isClassic(format.format)) {
+    if (!roomFormatsOn()) return { ok: false, message: "Room formats aren’t available yet." };
+    const fits = checkFormat(format.format, rounds, eligibleCount(picks));
+    if (!fits.ok) return fits;
+  }
+  return {
+    ok: true,
+    settings: withRoomFormat(withRoomLevel({ picks, rounds }, isLevel(value.level) ? value.level : NORMAL), format.format),
+  };
 }
 
 /** The preset these picks match exactly, if any. */
@@ -292,9 +332,10 @@ export function presetOf(picks: readonly RoomPick[]): PresetId | null {
 
 /**
  * Seconds a round takes beyond its own clock: the intro (most rooms are ready in ~15 s of its 30), the
- * answer reveal (5 s) and the round results and standings (~18 s).
+ * answer reveal (9–10.5 s since 5 Dec 2026, roomRevealMs; 5 s when this was set) and the round results and standings
+ * (~18 s).
  */
-export const ROUND_OVERHEAD_S = 38;
+export const ROUND_OVERHEAD_S = 43;
 /** Prepare to Duel at the start and the winner reveal and podium at the end. */
 export const ROOM_OVERHEAD_S = 40;
 /** Most players finish before the clock: a round is about this share of its limit. */

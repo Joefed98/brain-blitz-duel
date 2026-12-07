@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * THE final-round signal (lane B, PR 4, 30 Nov 2026), for every lane that wants to hook the final round (lane C's embers and
- * spotlight, lane D's music and crowd, lane A's header). Display only; nothing here touches a deal, a clock or a score.
+ * spotlight, lane D's music, lane A's header). Display only; nothing here touches a deal, a clock or a score.
  *
  *  - `isFinalRound(round, totalRounds)`: pure. True for the last round of a room (round >= its round count). Use it wherever a
  *    screen already knows its round (the intro, the title, the pips use it).

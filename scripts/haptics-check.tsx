@@ -486,7 +486,8 @@ const podium = (mySlot: number) => (
 {
   fresh();
   await draw(podium(1));
-  check(same(calls, [pat("celebrate")]), `the podium celebrates for the winner (${JSON.stringify(calls)})`);
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3: the winner's celebrate moved to the winner reveal).
+  check(calls.length === 0, `the podium makes no haptic: the winner's celebrate is the reveal's (${JSON.stringify(calls)})`);
   await clear();
   fresh();
   await draw(podium(2));
@@ -499,7 +500,8 @@ const podium = (mySlot: number) => (
   );
   fresh();
   await draw(final("win"));
-  check(same(calls, [pat("celebrate")]), "the two-player final celebrates for the winner");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3: the winner's celebrate moved to the winner reveal).
+  check(calls.length === 0, "the two-player final makes no haptic: the winner's celebrate is the reveal's");
   await clear();
   for (const outcome of ["loss", "draw"] as const) {
     fresh();
@@ -532,8 +534,10 @@ const CALL_SITES: Record<string, Record<string, number>> = {
   "puzzles/dual.tsx": { impact: 1 },
   "puzzles/swerve.tsx": { impact: 1 },
   "puzzles/ricochet.tsx": { impact: 1 },
-  "components/duel/Podium.tsx": { celebrate: 1 },
-  "components/duel/FinalResult.tsx": { celebrate: 1 },
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3: the winner reveal and podium are one scene in WinnerReveal.tsx.
+  // Every other phone: a tick per podium landing (3rd, the winner's name, 2nd's name). The winner's phone: celebrate
+  // alone as their name drops, ticks for 3rd and 2nd. The bottom rows, a skip and a reopened finished room: none.)
+  "components/duel/WinnerReveal.tsx": { tick: 1, celebrate: 1 },
   "components/duel/RoomChat.tsx": { tick: 1 },
   "components/duel/Standings.tsx": { success: 1 },
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the games effects kit, phase 2 step 4): the

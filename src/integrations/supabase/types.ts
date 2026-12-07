@@ -770,10 +770,13 @@ export type Database = {
       }
       challenges: {
         Row: {
+          challenger_score: number | null
           code: string
           created_at: string
           created_by: string
           expires_at: string
+          result_kind: string | null
+          result_ref: string | null
           room_id: string
           round_count: number
           selected_categories: string[]
@@ -782,10 +785,13 @@ export type Database = {
           source_game_index: number | null
         }
         Insert: {
+          challenger_score?: number | null
           code: string
           created_at?: string
           created_by: string
           expires_at: string
+          result_kind?: string | null
+          result_ref?: string | null
           room_id: string
           round_count: number
           selected_categories?: string[]
@@ -794,10 +800,13 @@ export type Database = {
           source_game_index?: number | null
         }
         Update: {
+          challenger_score?: number | null
           code?: string
           created_at?: string
           created_by?: string
           expires_at?: string
+          result_kind?: string | null
+          result_ref?: string | null
           room_id?: string
           round_count?: number
           selected_categories?: string[]
@@ -1049,6 +1058,7 @@ export type Database = {
         Row: {
           created_at: string
           duel_id: string
+          format_private: Json | null
           puzzles_private: Json
           puzzles_public: Json | null
           round_records: Json | null
@@ -1056,6 +1066,7 @@ export type Database = {
         Insert: {
           created_at?: string
           duel_id: string
+          format_private?: Json | null
           puzzles_private: Json
           puzzles_public?: Json | null
           round_records?: Json | null
@@ -1063,6 +1074,7 @@ export type Database = {
         Update: {
           created_at?: string
           duel_id?: string
+          format_private?: Json | null
           puzzles_private?: Json
           puzzles_public?: Json | null
           round_records?: Json | null
@@ -1077,6 +1089,36 @@ export type Database = {
           },
         ]
       }
+      room_choices: {
+        Row: {
+          choice: string
+          duel_id: string
+          game_index: number
+          kind: string
+          locked: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          choice: string
+          duel_id: string
+          game_index: number
+          kind: string
+          locked?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          choice?: string
+          duel_id?: string
+          game_index?: number
+          kind?: string
+          locked?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       duels: {
         Row: {
           add_arcade: boolean
@@ -1085,6 +1127,7 @@ export type Database = {
           current_round: number
           deal_origin_id: string | null
           disbanded_at: string | null
+          format_state: Json | null
           host_public_id: string | null
           host_user_id: string | null
           id: string
@@ -1100,6 +1143,7 @@ export type Database = {
           round_started_at: string | null
           scoring_mode: string
           selected_categories: Json
+          series: Json | null
           start_claimed_at: string | null
           status: string
           tournament_history: Json
@@ -1111,6 +1155,7 @@ export type Database = {
           current_round?: number
           deal_origin_id?: string | null
           disbanded_at?: string | null
+          format_state?: Json | null
           host_public_id?: string | null
           host_user_id?: string | null
           id?: string
@@ -1126,6 +1171,7 @@ export type Database = {
           round_started_at?: string | null
           scoring_mode?: string
           selected_categories?: Json
+          series?: Json | null
           start_claimed_at?: string | null
           status?: string
           tournament_history?: Json
@@ -1137,6 +1183,7 @@ export type Database = {
           current_round?: number
           deal_origin_id?: string | null
           disbanded_at?: string | null
+          format_state?: Json | null
           host_public_id?: string | null
           host_user_id?: string | null
           id?: string
@@ -1152,6 +1199,7 @@ export type Database = {
           round_started_at?: string | null
           scoring_mode?: string
           selected_categories?: Json
+          series?: Json | null
           start_claimed_at?: string | null
           status?: string
           tournament_history?: Json
@@ -1399,6 +1447,18 @@ export type Database = {
           star_score?: number | null
           user_id?: string
         }
+        Relationships: []
+      }
+      brain_family_games: {
+        Row: { game_id: string; family: string; updated_at: string }
+        Insert: { game_id: string; family: string; updated_at?: string }
+        Update: { game_id?: string; family?: string; updated_at?: string }
+        Relationships: []
+      }
+      brain_profile_medians: {
+        Row: { family: string; median: number | null; players: number; refreshed_at: string }
+        Insert: { family: string; median?: number | null; players: number; refreshed_at: string }
+        Update: { family?: string; median?: number | null; players?: number; refreshed_at?: string }
         Relationships: []
       }
       game_retirement: {
@@ -1981,6 +2041,44 @@ export type Database = {
             columns: ["message_id"]
             isOneToOne: false
             referencedRelation: "room_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_tv_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          duel_id: string
+          last_seen_at: string | null
+          sound_on: boolean
+          watcher_user_id: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          duel_id: string
+          last_seen_at?: string | null
+          sound_on?: boolean
+          watcher_user_id?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          duel_id?: string
+          last_seen_at?: string | null
+          sound_on?: boolean
+          watcher_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_tv_codes_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: true
+            referencedRelation: "duels"
             referencedColumns: ["id"]
           },
         ]
@@ -2891,6 +2989,9 @@ export type Database = {
       practice_gems_for: { Args: { p_stars: number }; Returns: string[] }
       retired_game_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       game_retirement_sync: { Args: { p_retired: string[]; p_star_total: number }; Returns: boolean }
+      brain_profile_refresh: { Args: { p_families?: Json | null }; Returns: Json }
+      rival_blocked: { Args: { p_viewer: string; p_players: string[] }; Returns: string[] }
+      daily_friend_nudge: { Args: { p_viewer: string; p_kind: string; p_day: string }; Returns: { player_id: string; username: string; total: number }[] }
       economy_public_cards: {
         Args: { p_user_ids: string[] }
         Returns: {
@@ -2990,6 +3091,8 @@ export type Database = {
       can_read_room_chat: { Args: { _duel_id: string }; Returns: boolean }
       mm_recent_aborts: { Args: { p_user: string; p_since: string }; Returns: string[] }
       room_send_reaction: { Args: { p_duel_id: string; p_payload: Json }; Returns: undefined }
+      room_watch_reaction: { Args: { p_duel_id: string; p_slot: number; p_payload: Json }; Returns: string }
+      room_watch_reactions_sent: { Args: { p_duel_id: string; p_round: number }; Returns: number }
       room_topic_allowed: { Args: { p_topic: string; p_write: boolean }; Returns: boolean }
       claim_room_deal: {
         Args: { p_now: string; p_room_id: string; p_stale_ms: number }
@@ -3006,10 +3109,40 @@ export type Database = {
           p_puzzles_public: Json
           p_room_id: string
           p_round_order: Json
+          p_format_private?: Json
+          p_format_state?: Json
           p_selected_categories?: Json
           p_started_at: string
         }
         Returns: string
+      }
+      cast_room_veto: {
+        Args: { p_choice: string; p_lock: boolean; p_room_id: string; p_user_id: string; p_window_ms: number }
+        Returns: string
+      }
+      close_room_underdog: {
+        Args: { p_at: string; p_index: number; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
+      room_draft_step: {
+        Args: { p_at: string; p_draft: Json; p_room_id: string; p_steps: number }
+        Returns: boolean
+      }
+      close_room_draft: {
+        Args: { p_at: string; p_keep: number[]; p_mystery: Json; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
+      room_knockout_drop: {
+        Args: { p_out: Json; p_room_id: string; p_round: number }
+        Returns: boolean
+      }
+      room_format_step: {
+        Args: { p_at: string; p_format_state: Json; p_phase: string; p_room_id: string; p_round: number }
+        Returns: boolean
+      }
+      close_room_veto: {
+        Args: { p_at: string; p_keep: number[]; p_result: Json; p_room_id: string }
+        Returns: boolean
       }
       room_game_index: { Args: { _duel_id: string }; Returns: number }
       mm_seen_deal_origins: { Args: { p_user_id: string }; Returns: string[] }
@@ -3059,6 +3192,23 @@ export type Database = {
         Args: { p_viewer: string; p_kind: string; p_day: string; p_scope: string; p_now?: string }
         Returns: Json
       }
+      daily_board_around: {
+        Args: { p_viewer: string; p_kind: string; p_day: string; p_span?: number; p_now?: string }
+        Returns: Json
+      }
+      daily_board_yesterday: {
+        Args: { p_viewer: string; p_kind: string; p_day: string; p_now?: string }
+        Returns: Json
+      }
+      hill_store_deal: { Args: { p_game: string; p_week: string; p_pub: Json; p_priv: Json }; Returns: Json }
+      hill_read_deal: { Args: { p_game: string; p_week: string }; Returns: Json }
+      hill_record_run: {
+        Args: { p_play_id: number; p_game: string; p_week: string; p_rule: string; p_now?: string }
+        Returns: Json
+      }
+      hill_board: { Args: { p_viewer: string; p_game: string; p_week: string; p_top?: number }; Returns: Json }
+      hill_kings: { Args: { p_viewer: string; p_week: string }; Returns: Json }
+      hill_purge: { Args: { p_now?: string }; Returns: number }
       daily_board_badge_facts: {
         Args: { p_user: string; p_champion_field: number; p_top100_field: number }
         Returns: Json

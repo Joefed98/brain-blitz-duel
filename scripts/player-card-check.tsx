@@ -15,7 +15,7 @@
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { FullCard, MiniPlayerCard, PlayerChip, PlayerDisc, cropFor, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
+import { CardInBox, cardForBox, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, cropFor, refSize, frameWindow, miniLayers, miniWidthFor, tierLabel, toneOf, MINI_HEIGHTS, type CardPlayer } from "../src/design/identity/card";
 import { CARD_ART_FOCUS } from "../src/design/identity/card/cardArtFocus.data";
 import { FRAME_WINDOWS } from "../src/design/identity/card/frameWindows.data";
 import { FULL_H, FULL_W, FULL_WINDOW_INSET, MINI_H, MINI_W } from "../src/design/identity/card/rules";
@@ -48,7 +48,9 @@ for (const id of Object.keys(FRAMES))
     check(!(l.title && !l.pill) && !(l.pill && !l.signature), `${id} at ${h} px drops the Title line before the pill, and the pill before the signature line`);
     check(l.pins === miniLayers(h).pins, `${id} at ${h} px keeps the pins its height allows`);
   }
-check(miniLayers(150, "frame.gold").title && miniLayers(112, "frame.s1-lightning").title, "the Gold frame at 150 px and Lightning at 112 px keep every line");
+// Changed with Joe's approval, 6 Dec 2026 (stage 12 A4: the Season 1 frames' redraws carry their plate on top, so a
+// mini card under S1 Lightning drops its Title line at every height, as the rule above says).
+check(miniLayers(150, "frame.gold").title && miniLayers(150, "frame.s1-spark").title && !miniLayers(112, "frame.s1-lightning").title && miniLayers(112, "frame.s1-lightning").pill, "the Gold frame and S1 Spark at 150 px keep every line; S1 Lightning at 112 px drops only the Title line");
 check(miniWidthFor(112) === 300 && miniWidthFor(40) === 107, "the mini card keeps the 300 × 112 shape");
 ["spark", "charge", "volt", "surge", "storm", "lightning", "top500"].forEach((t, i) => check(tierLabel(t) === `Tier ${i + 1}`, `${t} reads "Tier ${i + 1}"`));
 check(tierLabel("nope") === null, "an unknown tier has no label");
@@ -131,10 +133,72 @@ check(Object.values(CARD_ART_FOCUS).filter((f) => f.deep).length <= 8, "at most 
       createElement(MiniPlayerCard, { player: TEST_PLAYERS.valkyrie, height: 112 }),
       createElement(MiniPlayerCard, { player: TEST_PLAYERS.long, height: 40, blank: true }),
       createElement(PlayerChip, { player: TEST_PLAYERS.long, signature: true }),
+      createElement(PlayerBand, { player: TEST_PLAYERS.decorated }),
       createElement(PlayerDisc, { player: TEST_PLAYERS.guest }),
     ),
   );
   check(mutations === 0, `an unchanged card re-rendered makes ${mutations} DOM change(s): keep one dangerouslySetInnerHTML object per markup`);
+}
+
+// Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the card band; Joe: every player row shows a card-art band).
+{
+  const band = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated }));
+  check(band.includes('data-card-size="band"') && band.includes('data-card-art="card-art.neon-pulse"') && band.includes('data-frame="frame.obsidian"') && band.includes('data-name-colour="name-colour.chrome"'), "the band carries the card art, the frame and the name colour");
+  check(band.includes("data-card-avatar") && band.includes("data-card-frame") && band.includes('data-card-tier="storm"'), "the band draws the avatar, the frame's edge and the tier emblem");
+  check(!band.includes("…") && !band.includes("ellipsis"), "the band never cuts its name");
+  for (const [what, p] of [["guest", TEST_PLAYERS.guest], ["hidden", TEST_PLAYERS.hidden]] as const) {
+    const out = html(createElement(PlayerBand, { player: p }));
+    check(out.includes('data-card-size="chip"') && !out.includes('data-card-size="band"') && !out.includes("data-card-art"), `a ${what} player keeps the plain colour and initial (the chip), no band`);
+  }
+  // Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): my own row keeps a clear "you" marker.
+  const mine = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, you: true }));
+  check(mine.includes("data-you-tag") && />You</.test(mine) && !band.includes("data-you-tag"), "my own band carries a \"You\" tag; others don't");
+  const compact = html(createElement(PlayerBand, { player: TEST_PLAYERS.decorated, compact: true }));
+  check(compact.includes('data-card-size="chip"') && !compact.includes('data-card-size="band"'), "a compact row (rooms of 11+) draws the chip");
+}
+
+// 5. Stage 8's hand-off (stage 6 PR 9; Joe's plan of 30 Nov 2026): a card fitted to any box, blank or landed, and the
+//    share canvas's paint laid out at the DOM card's size (card-art-fit-check lays its boxes beside the DOM card's).
+{
+  const fits: [number, number, string, number, number][] = [
+    // box w, box h → size, card w, card h
+    [343, 600, "full", 343, 514],
+    [400, 900, "full", 343, 514],
+    [300, 450, "full", 300, 450],
+    [240, 360, "full", 240, 360],
+    [239, 600, "mini", 239, 89],
+    [343, 150, "mini", 343, 128],
+    [403, 150, "mini", 402, 150],
+    [600, 300, "mini", 402, 150],
+    [600, 380, "full", 253, 380],
+    [300, 380, "full", 253, 380],
+    [600, 200, "mini", 402, 150],
+    [193, 72, "mini", 193, 72],
+    [257, 96, "mini", 257, 96],
+    [107, 40, "mini", 107, 40],
+    [106, 40, "none", 0, 0],
+    [400, 39, "none", 0, 0],
+  ];
+  for (const [w, h, size, cw, ch] of fits) {
+    const f = cardForBox(w, h);
+    const ok = f.size === size && (size === "none" || (Math.abs(f.width - cw) <= 1 && Math.abs(f.height - ch) <= 1 && f.width <= w + 0.5 && f.height <= h + 0.5));
+    check(ok, `a ${w} × ${h} box holds the ${size} card${size === "none" ? "" : ` (${f.size} ${f.width} × ${f.height})`}`);
+  }
+  check(cardForBox(343, 600, { size: "mini" }).size === "mini" && cardForBox(193, 72, { size: "full" }).size === "none", "a size asked for is drawn only where it fits");
+  const share = cardForBox(1000, 373, { unbounded: true });
+  check(share.size === "mini" && share.height === 373 && cardForBox(480, 720, { unbounded: true }).width === 480, "the share canvas's boxes hold cards larger than any screen's (a wide box the mini card, a tall one the full card)");
+  check(refSize("full", 480) === 343 && refSize("full", 200) === 240 && refSize("mini", 373) === 150 && refSize("mini", 72) === 72, "a canvas card is laid out at the DOM card's size range, then scaled");
+  const fullBox = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 600 }));
+  check(fullBox.includes('data-card-box="full"') && fullBox.includes('data-card-size="full"') && fullBox.includes('width:343px'), "a tall box draws the full card");
+  const miniBox = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 112 }));
+  check(miniBox.includes('data-card-box="mini"') && miniBox.includes('data-card-height="112"'), "a short box draws the mini card at its height");
+  check(!html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 80, height: 30 })).includes("data-card-size"), "a box too small for a card draws none");
+  for (const [w, h] of [[343, 600], [343, 112]] as const) {
+    const blank = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: w, height: h, blank: true }));
+    check(blank.includes("data-card-blank") && !blank.includes("Valkyrie") && !blank.includes("data-card-avatar") && !blank.includes("data-card-art") && !blank.includes("data-name-colour") && blank.includes('data-tone="neutral"'), `the ${h > 300 ? "full" : "mini"} blank card shows no name, avatar, art or player colour`);
+  }
+  const landing = html(createElement(CardInBox, { player: TEST_PLAYERS.decorated, width: 343, height: 112, landing: true }));
+  check(landing.includes("jzcard-landing") && landing.includes("Valkyrie"), "the mini card lands on its box");
 }
 
 if (failures) {

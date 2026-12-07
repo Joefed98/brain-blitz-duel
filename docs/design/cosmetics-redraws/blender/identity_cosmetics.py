@@ -391,16 +391,21 @@ def star(s):
     lib.camera((2.5, -9, 1.6), (0, 0, 0), ortho_scale=2.12)
 
 
+CALL_W_PX = (102, 114, 96, 144)  # Captain's Calls' bubbles, each emote's own width
+SIGN_W_PX = (74, 64, 114, 74)  # Neon Signs' boxes
+SIGN_COLOURS = (PINK, CYAN, (1.0, 0.5, 0.15), (0.75, 1.0, 0.2))
+
+
 def emotes():
     go("emote2.spark", 228, 228, star)
     go("emote2.zap", 240, 228, glass_bolt((1.0, 0.85, 0.35), (0.95, 0.98, 1.0)), view="Standard")
     go("emote2.clutch", 354, 144, plate(118, 48, GOLD, "plaque"))
-    for i, w in enumerate((102, 114, 96, 144)):
+    for i, w in enumerate(CALL_W_PX):
         go(f"emote2.bubble-{i}", w * 3, 138, plate(w, 46, (0.97, 0.96, 0.93), "bubble"))
     go("emote2.key-0", 180, 180, heart_key)
     for i, c in enumerate(((0.12, 0.78, 0.92), (1.0, 0.72, 0.18), (0.24, 0.84, 0.48))):
         go(f"emote2.key-{i + 1}", 180, 180, plate(60, 60, c, "key"))
-    for i, (w, c) in enumerate(zip((74, 64, 114, 74), (PINK, CYAN, (1.0, 0.5, 0.15), (0.75, 1.0, 0.2)))):
+    for i, (w, c) in enumerate(zip(SIGN_W_PX, SIGN_COLOURS)):
         go(f"emote2.sign-{i}", w * 3, 120, plate(w, 40, c, "sign"), view="Standard")
 
 
@@ -532,6 +537,144 @@ def tile(s):
         o.data.materials.append(lib.material("epoxy", base=(0.02, 0.02, 0.025), roughness=0.5))
     lib.area_light((-3, -3, 5), (0, 0, 0), 1100, 3, (1, 0.97, 0.92))
     lib.camera((0, 0, 12), (0, 0, 0), ortho_scale=4.4)
+
+
+# ------------------------------------------------------------------ the light pass (stage 12 A4, 5 Dec 2026)
+# Clutch, Captain's Calls, Neon Signs and Circuit Trace on the studio's light and materials, as the card arts and frames
+# of stage 12: a dark studio with soft strip lights the polished faces can reflect, a key from the top left, nothing
+# blown out. Shapes and sizes are the second pass's, so each piece lies exactly where its emote's text expects it.
+# Written as emote4.* and tile4.circuit (docs/art/blender/light-pass/ until Joe approves them in place of emote2.*).
+
+def strip(loc, target, energy, size, size_y, colour=(1.0, 0.97, 0.92)):
+    o = lib.area_light(loc, target, energy, size, colour)
+    o.data.shape = "RECTANGLE"
+    o.data.size_y = size_y
+    return o
+
+
+def plate4(w, h, colour, kind):
+    def build(s):
+        aspect = w / h
+        hw, hh = 0.9 * aspect, 0.86
+        if kind == "plaque":
+            # Polished gold: a deep studio with a bright band low and a soft strip above, so the face holds a gradient
+            # (gold reads as metal only where it has something to reflect). The face tilted back a touch.
+            studio(stops=[(0.0, 0.02), (0.44, 0.03), (0.5, 0.9), (0.56, 0.18), (0.7, 0.05), (1.0, 0.6)], tint=(1.0, 0.94, 0.84))
+            o = rounded_box((hw * 2, 0.3, hh * 2), 0.2)
+            o.data.materials.append(lib.material("plaquegold4", base=(1.0, 0.76, 0.36), metallic=1.0, roughness=0.12))
+            f = rounded_box((hw * 2 - 0.3, 0.1, hh * 2 - 0.34), 0.04, loc=(0, -0.12, 0))
+            fm = lib.material("plaquebrushed4", base=(1.0, 0.8, 0.46), metallic=1.0, roughness=0.3)
+            nt, b = nodes(fm)
+            b.inputs["Anisotropic"].default_value = 0.6
+            f.data.materials.append(fm)
+            # An engraved line round the field.
+            g = rounded_box((hw * 2 - 0.46, 0.02, hh * 2 - 0.5), 0.02, loc=(0, -0.175, 0))
+            g.data.materials.append(lib.material("engrave4", base=(0.35, 0.22, 0.06), metallic=1.0, roughness=0.5))
+            gi = rounded_box((hw * 2 - 0.52, 0.04, hh * 2 - 0.56), 0.02, loc=(0, -0.175, 0))
+            gi.data.materials.append(fm)
+            for ob in (o, f, g, gi):
+                ob.rotation_euler = (math.radians(-6), 0, 0)
+            strip((0, -6, 4.5), (0, 0, 0), 520 * aspect, 4 * aspect, 0.6, (1.0, 0.95, 0.86))
+            lib.area_light((-2.6 * aspect, -5, 2.5), (0, 0, 0), 260 * aspect, 2.5 * aspect, (1, 0.96, 0.9))
+        elif kind == "bubble":
+            # Glazed white ceramic: a key from the top left, a strip above for the glaze's highlight along the top edge.
+            studio(top=0.5, band=1.4, tint=(1.0, 0.98, 0.95))
+            mat = lib.material("ceramic4", base=colour, roughness=0.35, coat=1.0)
+            nodes(mat)[1].inputs["Coat Roughness"].default_value = 0.04
+            o = rounded_box((hw * 2 - 0.1, 0.4, (hh - 0.2) * 2), 0.36, loc=(0, 0, 0.12), segments=8)
+            o.data.materials.append(mat)
+            bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.24, radius2=0.02, depth=0.5, location=(-hw + 0.6, 0, -hh + 0.06), rotation=(0, math.radians(200), 0))
+            t = bpy.context.object
+            t.data.materials.append(mat)
+            bpy.ops.object.shade_smooth()
+            lib.area_light((-2 * aspect, -5, 4), (0, 0, 0), 520 * aspect, 3 * aspect, (1, 0.97, 0.92))
+            strip((0, -4, 5), (0, 0, 0.6), 160 * aspect, 3 * aspect, 0.3)
+            lib.area_light((3 * aspect, -3, -2), (0, 0, 0), 60 * aspect, 4 * aspect, (0.85, 0.9, 1.0))
+        elif kind == "sign":
+            # A brushed gunmetal box, its face dark; the tube glass round a lit core in the sign's colour (never white),
+            # lighting the face round it.
+            studio(top=0.2, band=0.8)
+            o = rounded_box((hw * 2, 0.3, hh * 2), 0.1, segments=4)
+            box = lib.material("signbox4", base=(0.05, 0.055, 0.07), metallic=0.8, roughness=0.38)
+            o.data.materials.append(box)
+            face = rounded_box((hw * 2 - 0.12, 0.05, hh * 2 - 0.12), 0.02, loc=(0, -0.13, 0))
+            face.data.materials.append(lib.material("signface4", base=(0.012, 0.012, 0.02), roughness=0.55))
+            ix, iz = hw - 0.16, hh - 0.16
+            pts = [(-ix, iz), (ix, iz), (ix, -iz), (-ix, -iz), (-ix, iz)]
+            for name, depth, m in (("core", 0.028, lib.emission_material(f"neoncore4{colour}", colour, 3.2)), ("glass", 0.05, lib.material(f"neonglass4{colour}", base=tuple(0.5 + 0.5 * c for c in colour), roughness=0.08, transmission=1.0, coat=1.0))):
+                cu = bpy.data.curves.new(name, "CURVE")
+                cu.dimensions = "3D"
+                cu.bevel_depth = depth
+                cu.bevel_resolution = 6
+                sp = cu.splines.new("POLY")
+                sp.points.add(len(pts) - 1)
+                for i, (x, z) in enumerate(pts):
+                    sp.points[i].co = (x, -0.22, z, 1)
+                t = bpy.data.objects.new(name, cu)
+                bpy.context.scene.collection.objects.link(t)
+                t.data.materials.append(m)
+            lib.area_light((-2 * aspect, -5, 4), (0, 0, 0), 160 * aspect, 3 * aspect, (1, 0.97, 0.92))
+        lib.camera((0, -10, 1.2), (0, 0, 0), ortho_scale=2 * max(hw, hh) * 1.04 + (0.1 if kind == "bubble" else 0))
+    return build
+
+
+def tile4(s):
+    """Circuit Trace: a denser board, gold traces ending in pads, vias, two chips with their legs, lit evenly by a broad
+    soft key (no hotspot) so the whole tile reads as one board."""
+    studio(top=0.15, band=0.5)
+    rng = np.random.default_rng(13)
+    # A matt solder mask (a gloss would mirror the soft key across half the tile); only the gold catches the light.
+    stage_floor(lib.material("pcb4", base=(0.01, 0.045, 0.03), roughness=0.7))
+    trace = lib.material("trace4", base=(1.0, 0.68, 0.27), metallic=1.0, roughness=0.3)
+    lit = lib.emission_material("tracelit4", (1.0, 0.78, 0.36), 2.4)
+    via = trace
+    chips = ((-0.8, 0.9, 1.1, 0.8), (1.0, -0.9, 0.8, 0.8))
+    for k in range(70):
+        x, y = rng.uniform(-2.4, 2.4), rng.uniform(-2.4, 2.4)
+        if any(abs(x - cx) < w / 2 + 0.2 and abs(y - cy) < h / 2 + 0.2 for cx, cy, w, h in chips):
+            continue
+        pts = [(x, y)]
+        for _ in range(int(rng.integers(2, 4))):
+            if rng.random() < 0.5:
+                x += rng.choice([-1, 1]) * rng.uniform(0.3, 0.9)
+            else:
+                y += rng.choice([-1, 1]) * rng.uniform(0.3, 0.9)
+            pts.append((x, y))
+        cu = bpy.data.curves.new("tr4", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 0.022
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for i, (px, py) in enumerate(pts):
+            sp.points[i].co = (px, py, 0.02, 1)
+        o = bpy.data.objects.new("tr4", cu)
+        bpy.context.scene.collection.objects.link(o)
+        o.data.materials.append(lit if k % 5 == 0 else trace)
+        for j, end in enumerate((pts[0], pts[-1])):
+            # Each pad a hair higher than the last, so two pads on one spot never fight for the same surface.
+            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.06, depth=0.03, location=(end[0], end[1], 0.03 + (2 * k + j) * 2e-4))
+            bpy.context.object.data.materials.append(via)
+    for (x, y, w, h) in chips:
+        o = rounded_box((w, h, 0.16), 0.03, loc=(x, y, 0.1), segments=3)
+        o.data.materials.append(lib.material("epoxy4", base=(0.025, 0.025, 0.03), roughness=0.42, coat=0.3))
+        n = int(w / 0.14)
+        for i in range(n):
+            lx = x - w / 2 + 0.1 + i * (w - 0.2) / max(1, n - 1)
+            for sy in (-1, 1):
+                leg = rounded_box((0.05, 0.14, 0.04), 0.01, loc=(lx, y + sy * (h / 2 + 0.06), 0.04), segments=2)
+                leg.data.materials.append(trace)
+    for o in (lib.area_light((-4, -4, 16), (0, 0, 0), 2600, 12, (1, 0.97, 0.92)), lib.area_light((5, 5, 16), (0, 0, 0), 500, 12, (0.8, 0.9, 1.0))):
+        o.visible_camera = False
+    lib.camera((0, 0, 12), (0, 0, 0), ortho_scale=4.4)
+
+
+def lightpass():
+    go("emote4.clutch", 354, 144, plate4(118, 48, GOLD, "plaque"), view="Standard")
+    for i, w in enumerate(CALL_W_PX):
+        go(f"emote4.bubble-{i}", w * 3, 138, plate4(w, 46, (0.97, 0.96, 0.93), "bubble"))
+    for i, (w, c) in enumerate(zip(SIGN_W_PX, SIGN_COLOURS)):
+        go(f"emote4.sign-{i}", w * 3, 120, plate4(w, 40, c, "sign"), view="Standard")
+    go("tile4.circuit", 270, 270, tile4, transparent=False, quality=84)
 
 
 # ------------------------------------------------------------------ keep the idea (15 Nov 2026, Joe's rule)
@@ -703,6 +846,152 @@ def neon_bolts():
     go("acc.bolt3", 96, 96, neon_bolt(ACC_BOLT, (36, -38, 28, 42), 3), view="Standard", post=lambda i: neon_glow(i, 4, 0.9))
 
 
+# ------------------------------------------------------------------ Spark and Zap, bolder (Joe, 6 Dec 2026)
+# Joe: "bigger, brighter and filling their box (today's are bolder)". Each keeps its idea and a glossy white enamel rim,
+# the originals' bold white outline made real: Spark a deep, glowing gold star filling its 76 box; Zap a fatter, brighter bolt across its box.
+
+
+def star_points(r_out, r_in, n=5):
+    return [((r_out if i % 2 == 0 else r_in) * math.cos(math.pi / 2 + i * math.pi / n),
+             (r_out if i % 2 == 0 else r_in) * math.sin(math.pi / 2 + i * math.pi / n)) for i in range(2 * n)]
+
+
+def star_slab(pts, y0, depth, bevel, mat, name, subsurf=True):
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, y0, z)) for x, z in pts])
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    for v in [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.y += depth
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    b = o.modifiers.new("b", "BEVEL")
+    b.width, b.segments, b.limit_method = bevel, 6, "NONE"
+    if subsurf:
+        sub = o.modifiers.new("s", "SUBSURF")
+        sub.levels = sub.render_levels = 2
+    o.data.materials.append(mat)
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.shade_smooth()
+    return o
+
+
+def spark_bold(s):
+    """Spark: the cheerful star, puffier and filling its box, a deep polished gold lit a little from within, on a dark
+    white enamel rim, the original's bold white outline; its face and two small sparkles."""
+    studio(top=0.3, band=2.0, tint=(1.0, 0.95, 0.86))
+    tilt = math.radians(-6)
+    gold = lib.material("sparkgold5", base=(1.0, 0.64, 0.03), metallic=0.15, roughness=0.18, coat=0.7,
+                        emission=(1.0, 0.42, 0.0), strength=0.3)
+    ink = lib.material("sparkrim5", base=(0.92, 0.93, 0.96), roughness=0.22, coat=0.8)
+    star = star_slab(star_points(1.0, 0.56), -0.19, 0.38, 0.17, gold, "spark5")
+    edge = star_slab(star_points(1.1, 0.64), 0.0, 0.16, 0.1, ink, "sparkedge5")
+    for o in (star, edge):
+        o.rotation_euler = (0, tilt, 0)
+    eye = lib.material("eye5", base=(0.03, 0.03, 0.05), roughness=0.05, coat=1.0)
+    for x in (-0.18, 0.18):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(x, -0.3, 0.07))
+        e = bpy.context.object
+        e.scale = (0.085, 0.045, 0.125)
+        e.data.materials.append(eye)
+        bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(x - 0.028, -0.35, 0.12))
+        bpy.context.object.data.materials.append(lib.emission_material("catch5", (1, 1, 1), 4))
+    for x in (-0.36, 0.36):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(x, -0.27, -0.09))
+        b = bpy.context.object
+        b.scale = (0.09, 0.02, 0.055)
+        b.data.materials.append(lib.material("blush5", base=(1.0, 0.3, 0.45), roughness=0.4))
+    cu = bpy.data.curves.new("smile5", "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = 0.026
+    sp = cu.splines.new("POLY")
+    arc = [(0.13 * math.cos(t), -0.31, -0.13 + 0.08 * math.sin(t)) for t in np.linspace(math.radians(200), math.radians(340), 12)]
+    sp.points.add(len(arc) - 1)
+    for i, pt in enumerate(arc):
+        sp.points[i].co = (*pt, 1)
+    sm = bpy.data.objects.new("smile5", cu)
+    bpy.context.scene.collection.objects.link(sm)
+    sm.data.materials.append(eye)
+    for (x, z, r) in ((0.9, 0.84, 0.13), (-0.88, -0.8, 0.09)):
+        pts = []
+        bm = bmesh.new()
+        for i in range(8):
+            a = math.pi / 2 + i * math.pi / 4
+            rr = r if i % 2 == 0 else r * 0.3
+            pts.append(bm.verts.new((x + rr * math.cos(a), -0.25, z + rr * math.sin(a))))
+        bm.faces.new(pts)
+        me2 = bpy.data.meshes.new("glint5")
+        bm.to_mesh(me2)
+        g = bpy.data.objects.new("glint5", me2)
+        bpy.context.scene.collection.objects.link(g)
+        g.data.materials.append(lib.emission_material("glintgold5", (1.0, 0.8, 0.25), 3.5))
+    lib.area_light((-3, -4, 4), (0, 0, 0), 1100, 2.5, (1, 0.97, 0.92))
+    lib.area_light((3, -3, -1), (0, 0, 0), 260, 2.5, (0.9, 0.95, 1.0))
+    lib.area_light((0, -2, 4), (0, 0, 0), 300, 1.0, (1.0, 0.9, 0.7))
+    lib.camera((0, -9, 0.0), (0, 0, 0), ortho_scale=2.16)
+
+
+# Zap's bolt 1.25x as wide about its middle (x 44), the full height: x 19..69 of 80, y 2..74 of 76.
+ZAP_BOLT5 = [(44 + (x - 44) * 1.25, y) for x, y in ZAP_BOLT]
+
+
+def neon_bolt_bold(outline, box, scale_px):
+    """Zap, bolder: neon_bolt's lit cyan glass on a fatter outline, brighter, with a glossy white enamel rim round it (the
+    original's bold white outline) under the lit tube."""
+    x0, y0, bw, bh = box
+    base = neon_bolt(outline, box, scale_px)
+
+    def build(s):
+        base(s)
+        unit = bw / 80
+        for m in bpy.data.materials:
+            if m.name.startswith("cyanglass"):
+                b = m.node_tree.nodes["Principled BSDF"]
+                b.inputs["Base Color"].default_value = (0.0, 0.62, 1.0, 1)
+                b.inputs["Emission Color"].default_value = (0.0, 0.62, 1.0, 1)
+                b.inputs["Emission Strength"].default_value = 1.3
+        pts = [(x, -y) for x, y in outline]
+        cu = bpy.data.curves.new("inkedge", "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = 3.2 * unit
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts))
+        for i, (x, z) in enumerate(pts + pts[:1]):
+            sp.points[i].co = (x, 2.6 * unit, z, 1)
+        t = bpy.data.objects.new("inkedge", cu)
+        bpy.context.scene.collection.objects.link(t)
+        t.data.materials.append(lib.material("zaprim5", base=(0.92, 0.93, 0.96), roughness=0.22, coat=0.8))
+
+    return build
+
+
+def bold_glow(img, radius=7, amount=0.95):
+    """The neon's own light round it, from its lit pixels."""
+    from PIL import ImageFilter
+
+    a = img.convert("RGBA")
+    arr = np.asarray(a).astype(np.float32)
+    lit = arr.copy()
+    lum = arr[..., :3].max(axis=2)
+    lit[..., 3] *= np.clip((lum - 80) / 120, 0, 1)
+    halo = Image.fromarray(lit.astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(radius))
+    h = np.asarray(halo).astype(np.float32)
+    h[..., 3] *= amount
+    out = Image.fromarray(np.clip(h, 0, 255).astype(np.uint8), "RGBA")
+    out.alpha_composite(a)
+    return out
+
+
+def bold_emotes():
+    go("emote5.spark", 228, 228, spark_bold, view="Standard", post=lambda i: bold_glow(i, 5, 0.7))
+    go("emote5.zap", 240, 228, neon_bolt_bold(ZAP_BOLT5, (0, 0, 80, 76), 3), view="Standard", post=lambda i: bold_glow(i, 7, 0.95))
+
+
 GROUPS = {
     "names": names,
     "finishes": finishes,
@@ -713,6 +1002,8 @@ GROUPS = {
     "tile": lambda: go("tile2.circuit", 270, 270, tile, transparent=False, quality=84),
     "keepidea": keep_idea,
     "neonbolts": neon_bolts,
+    "lightpass": lightpass,
+    "boldemotes": bold_emotes,
 }
 for g in sys.argv[1:] or list(GROUPS):
     GROUPS[g]()

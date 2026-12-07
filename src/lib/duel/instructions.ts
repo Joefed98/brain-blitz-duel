@@ -278,7 +278,7 @@ import {
   ORBIT_XP_THREAD_CAP,
   ORBIT_XP_THREAD_PTS,
   ORBIT_XP_TRAILS,
-  ORBIT_STD_V17,
+  ORBIT_STD_V18,
   ORBIT_V17_LINES,
   ORBIT_STD_PERFECT_OF,
   ORBIT_FUEL_MAX,
@@ -1013,6 +1013,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Two-gap barriers:", detail: "fly through either gap. Sliding barriers move slowly and steadily up and down.", helpOnly: true },
         { action: "Sky:", detail: "the flight area fills your screen, and gaps sit anywhere from near the top to near the bottom. The faint stars behind are scenery only.", helpOnly: true },
         { action: "Everyone flies", detail: `the same course for sixty seconds: ${HOVER_REACHABLE_GATES} barriers in a clean run (the first a wide warm-up gap) and ${HOVER_STARS} gold stars.`, helpOnly: true },
+        // hoverRev 13 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every barrier you pass counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/hover.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy’s gaps are a quarter taller and never slide, and you start with three shields; Hard’s gaps are a quarter narrower; Expert’s are narrower still, with no shield.", helpOnly: true },
       ],
@@ -1199,6 +1201,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The edges wrap:", detail: "go out through one side and you come back in on the opposite side, in the same row or column. Stars make you longer and faster.", helpOnly: true },
         { action: "Hit your tail or a rock with your head", detail: "and the run ends.", helpOnly: true },
         { action: "Field:", detail: `${SNAKE_V9_COLS} squares across and ${SNAKE_V9_ROWS} down, so stars can be further away.`, helpOnly: true },
+        // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026).
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every star you eat counts twice towards your stars (a gold star four times). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Everyone gets", detail: "the same stars, and every rock lands on the same square at the same moment.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/snake.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has no rocks and no meteor shower, with 3 lives; Hard starts with 8 rocks and walls, one more every 3 seconds from 10 seconds in, with 2 lives; Expert starts with 16 rocks and walls, one more every 2 seconds from 5 seconds in, a quicker comet and 1 life.", helpOnly: true },
@@ -1229,6 +1233,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Busier each crossing:", detail: "the first has half the traffic, the next ones more, full traffic by crossing 4 and busier still after it. The first two always leave wide gaps; later traffic is tighter and faster.", helpOnly: true },
         { action: "After each crossing", detail: "you get a second on the deck before the next one.", helpOnly: true },
         { action: "Only the astronaut counts:", detail: "traffic has to touch the figure itself (its arms’ reach), not the space around it.", helpOnly: true },
+        // crossRev 15 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every row you cross and every crossing you make counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/cross.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy starts with half Normal’s ships and gives four lives; Hard has two thirds more ships from the start; Expert twice Normal’s ships from the start and two lives.", helpOnly: true },
       ],
@@ -1309,6 +1315,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
         { action: "One stack for everyone,", detail: "72 tiles in four layers, 2 minutes.", helpOnly: true, normalOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+        // mahjongRev 4 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every pair you take counts twice towards your pairs (one undone and taken again counts once). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy is 48 tiles in two layers with free hints and cheaper Shuffles; Normal 72 tiles in four layers; Hard 104 tiles, no hints, a Shuffle costing 10; Expert 136 tiles in 110 seconds, no hints, a Shuffle costing 15.", helpOnly: true },
       ],
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
@@ -1455,6 +1463,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Spinner in the left lane:", detail: `${PIN_PTS_SPIN} a turn, ${PIN_PTS_SPIN_LIT} while lit. A faster ball spins it more.`, helpOnly: true },
         { action: "Yellow slingshots", detail: `kick the ball back across (${PIN_PTS_SLING} each).`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
+        // pinRev 10 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every table point you score counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/pinball.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has longer flippers, 4 balls and a 10-second ball save; Hard shorter flippers and stronger gravity; Expert the shortest flippers, the strongest gravity and 2 balls.", helpOnly: true },
       ],
@@ -1490,6 +1500,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Drag works too:", detail: "drop a card on the discard.", helpOnly: true },
         { action: "One deal for everyone,", detail: "always clearable.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+        // tripeaksRev 5 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every peak card you clear counts twice towards your cards. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy gives 90 seconds and the whole stock, glowing playable cards, 3 undos and free hints; Hard 45 seconds, 18 turns of the stock and no glow, undos or hints; Expert 32 seconds and 14 turns of the stock.", helpOnly: true },
       ],
       score: liveStdHelp("tripeaks"),
@@ -1538,6 +1550,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Stack to the top", detail: "and the run ends early, keeping its score.", helpOnly: true },
         { action: "Keep it low:", detail: "a stack within the bottom four rows at the buzzer scores extra.", helpOnly: true },
         { action: "Same pieces, same order,", detail: "for everyone.", helpOnly: true },
+        // blockfallRev 4 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every line you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/blockfall.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy’s pieces fall at two thirds of Normal’s speed, with five pieces shown next and longer before a piece locks; Hard’s fall four times as fast with two shown; Expert’s nearly seven times as fast with one shown.", helpOnly: true },
       ],
@@ -1569,6 +1583,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Every deal", detail: "can be cleared with pyramid pairs and Kings alone, but only in the right order: look before you pair.", helpOnly: true },
         { action: "Same deal", detail: "for everyone.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+        // pyramidRev 5 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every pyramid card you remove counts twice towards your cards (one undone and removed again counts once). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy is a 6-row pyramid with three passes through the stock, glowing pairs and free hints; Normal 7 rows and one pass; Hard 8 rows, one pass, no glow or hints; Expert 9 rows, one pass and exactly three Kings.", helpOnly: true },
       ],
       score: liveStdHelp("pyramid"),
@@ -1614,6 +1630,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "From 30 seconds a bumper", detail: "appears mid-court (it blinks a warning first). Balls bounce off it like a mirror, at the same speed.", helpOnly: true },
         { action: "For the last 15 seconds", detail: "a second bumper joins it (from 45 s, with the same blinking warning), always far enough away for a ball to pass between them.", helpOnly: true },
         { action: "Miss the blue ball", detail: `and you lose a life: it serves again from mid-court after a second and a half. Lose all ${RALLY_V13_LIVES} and the run is over: you keep what you have scored. Blue returns and lasting the minute score nothing themselves.`, helpOnly: true },
+        // rallyRev 15 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every gold ball you hit back counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/rally.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy’s paddle is wider, with no bumpers and 4 lives; Hard’s is narrower, with both bumpers from the first serve and 2 lives; Expert’s is the narrowest, with both bumpers, 1 life and the fastest ball.", helpOnly: true },
       ],
@@ -1677,6 +1695,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Let go to shoot.", detail: "A faster shot comes from dragging further down the aim line: gold chevrons over the gun show its speed. It follows exactly the same path, only quicker.", helpOnly: true },
         { action: `${BUB_V12_REEF} bubbles`, detail: "make the reef. Clear it all for a bonus, and more for clearing it fast.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same field and queue for everyone.", helpOnly: true },
+        // bubbleRev 13 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every bubble you pop or drop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy deals three colours, a smaller 75-bubble reef, an aim line that shows two bounces and the reef coming down every 10 shots; Normal the five colours and the reef above; Hard a 110-bubble reef that comes down every 5 shots and an aim line to one bounce; Expert six colours (the orange seahorse is the sixth), a 110-bubble reef coming down every 7 shots and a short aim line. The points below are Normal’s; every level’s parts still make 200.", helpOnly: true },
       ],
       // bubbleRev 11 (the arcade scoring standard): every part, its maximum and how it pays, 200 in all.
@@ -1698,6 +1718,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Perfect streak:", detail: "the longer your longest run of Perfects, the bigger the bonus (all of it for a run of 70 % of the song’s notes).", helpOnly: true },
         { action: "Closer is better", detail: "– perfect, good, or just OK.", helpOnly: true },
         { action: "A tap with no note", detail: "costs nothing.", helpOnly: true },
+        // beatRev 14 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every note you hit counts twice towards your accuracy. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Notes with a tail are holds", detail: "– press as the head reaches the line, release as the tail reaches it. Both ends must be Perfect for Perfect, or within Good for Good; otherwise Miss.", helpOnly: true },
         { action: "Swipe notes (from 30 seconds)", detail: "show a left or right arrow. Flick your finger that way in the lane as the note reaches the line. A plain tap won’t hit them, and the wrong way is a miss.", helpOnly: true },
         { action: "Keep a combo going", detail: "to light up the lanes at 10, 25 and 50 – a miss resets it.", helpOnly: true },
@@ -1720,6 +1742,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Katanas and shurikens", detail: "knock you down 3 m and stun you for a second. No game over; your hits are shown on the result.", helpOnly: true },
         { action: "Scrolls", detail: "are rare: three, at the top of double-jump lines.", helpOnly: true },
         { action: "Everyone in a room", detail: "climbs the same tower.", helpOnly: true },
+        // ricoRev 6 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every metre you climb counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/ricochet.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has half the blades, slower lanterns and a 2 m knock-down; Hard 1.3 times the blades, more ice and a 3.5 m knock-down; Expert 1.6 times the blades, faster shurikens, mostly ice and four faster lanterns.", helpOnly: true },
       ],
@@ -1765,6 +1789,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true },
         { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses." },
         { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
+        // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy 20 slower clays, 3 doubles, 6 birds; Hard 30 fast clays, every one in a double, 24 birds; Expert 36 of the fastest, every one in a triple, 32 birds.", helpOnly: true },
       ],
       score: scoreList([
@@ -1784,6 +1810,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Never tap", detail: "a hedgehog." },
         { action: "Gophers pop up briefly", detail: "– the window shrinks as the run goes on.", helpOnly: true },
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
+        // whackRev 6 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true },
         { action: "Combo and diamonds:", detail: "right hits in a row multiply; tap the rare diamond fast." },
         { action: "The gold combo", detail: "grows ×2 from the 6th right hit in a row, ×3 from the 11th, ×4 from the 16th; a wrong hat, a hedgehog or an empty burrow ends it (a gopher left to sink does not).", helpOnly: true },
@@ -1813,6 +1841,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A saucer flies over every 15 seconds:", detail: "shoot it down for points; it drops the purple laser (5 shots that pierce up to 3 enemies).", helpOnly: true },
         { action: "After wave 3 a gunship flies in; after wave 5, the boss.", detail: `The boss comes only once wave 5 is destroyed. Each has two cannons (${WAV_X_CANNON_HP} hits each; a destroyed one stops firing) and a core that opens for half of every ${WAV_X_CORE_PERIOD / 60} s: a hit on the open core counts ${WAV_X_CORE_DAMAGE}. The boss’s bar shows its ${WAV_BOSS_HP} hit points; destroying it ends the run – the sooner after it arrives, the more it scores.`, helpOnly: true },
         { action: "Weak points score:", detail: "each cannon you destroy and each boss whose open core you hit (once is enough) – six in a run.", helpOnly: true },
+        // wavRev 17 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every ship, armour hit and wave you clear counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/wavefront.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy fires one bolt at a time, at most 4 in the air, with no divers and 4 lives; Hard fires pairs from the first wave and threes from wave 3, with divers from wave 2; Expert fires threes, then fours, with divers from the first wave and 2 lives.", helpOnly: true },
       ],
@@ -1847,6 +1877,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A tank that reaches the wall hits the base.", detail: "Four hits and the run ends early (you keep your score).", helpOnly: true },
         { action: "On a computer:", detail: "the mouse aims, click fires, R reloads and Space is the fast-reload tap.", helpOnly: true },
         { action: "Everyone", detail: "faces the same tanks in the same waves, and the same drones.", helpOnly: true },
+        // bastionRev 6 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every hit point of armour you destroy counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/bastion.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy sends 4 tanks a wave down three lanes; Hard opens a fourth lane and sends 8; Expert sends 9 down four lanes, fast from the first wave, with a narrower reload zone and the smallest weak spots.", helpOnly: true },
       ],
@@ -1952,6 +1984,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus. The counter (CLEAR +${BURST_V10_CLEAR_PER_WAVE}) shows what the wave on screen still earns.`, helpOnly: true },
         { action: `${BURST_V10_GOLDENS} golden atoms:`, detail: `one with each wave, a second or two after it appears, at its own spot (the same for everyone in the room). It bounces like the other atoms and fades after about 5 seconds. A shot that reaches one scores ${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)}, and ${BURST_V14_GOLD_FULL} fill the ${BURST_V10_GOLDEN_MAX}-point bonus. It hurts like any atom: touching it costs a life.`, helpOnly: true },
         { action: "Power-ups ride on atoms:", detail: "an atom showing a small icon drops that power-up when you split it (the same atoms for everyone). Walk under it to catch it. DOUBLE fires two beams a shot for 8 s; BURST fires three quick short shots a tap for 8 s; FREEZE stops every atom for 3 s. Frozen atoms still hurt if you walk into one. They score nothing themselves.", helpOnly: true },
+        // burstRev 15 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every atom you pop counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/burst.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has 42 atoms, one small one first, drawn a quarter bigger, and 4 lives; Hard 103 atoms, two bouncing from the start; Expert 125 atoms, three at once from the start, and 2 lives.", helpOnly: true },
       ],
@@ -1983,12 +2017,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Slingshot moons:", detail: `fly through one of the ${ORBIT_XP_MOONS} small moons’ soft halos without touching the moon and it flings you on at one and a half times the speed. Touching the moon is a crash.`, helpOnly: true },
         { action: "Asteroid fields:", detail: `${ORBIT_XP_FIELDS} lines of rocks across some hops. Thread the gap in the middle of the line for a bonus; hitting a rock is a crash.`, helpOnly: true },
         { action: "Perfect orbits:", detail: "let go while the gold arc still shows – during your first lap round the planet – and land in the next orbit.", helpOnly: true },
+        // orbitRev 18 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every planet you reach counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/orbit.md "Levels (D5, 23 Nov 2026)"): what each level changes.
         { action: "Levels:", detail: "Easy has no asteroid belts, a bigger tank and automatic checkpoints; Hard a belt round every fourth planet, a smaller tank and one checkpoint; Expert a belt round every third planet from the first, the smallest tank and no checkpoint.", helpOnly: true },
       ],
       // orbitRev 13 (the arcade scoring standard) and 14 (the fuel meter): planets on a straight line to 130, then speed and the features, 200 in all.
       // orbitRev 17 (D5, 23 Nov 2026): the same parts, each feature full at its own line (ORBIT_V17_LINES, Normal's).
-      score: listFromSpec(ORBIT_STD_V17, {
+      // orbitRev 18 (Overcharge, stage 12 O3): orbitRev 17's parts and words under its own stamp.
+      score: listFromSpec(ORBIT_STD_V18, {
         core: "every planet reached counts the same (one you jump past too), all of it at the sun",
         speed: `reach the sun with ${Math.round(ORBIT_V17_LINES.speedFullLeft / 60)} s left for all of it, falling to 0 at the buzzer`,
         dust: `every speck of stardust counts the same, all of it at ${ORBIT_V17_LINES.dustFull} specks`,
@@ -2262,6 +2299,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
         { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+        // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+        { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
         { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
       ],

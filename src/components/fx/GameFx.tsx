@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { countUpText, gameFx, type GameFxKind, type GameFxOptions } from "@/lib/fx/kit";
+import { cueHasFile, playCueSlot } from "@/lib/sound";
 
 /**
  * The effects kit's React pieces (phase 2 step 4, 15 Nov 2026; presentation only; docs/design/game-fx/README.md).
@@ -24,7 +25,7 @@ export function useGameFxOnce(kind: GameFxKind, ref: { current: Element | null }
  * A number that counts up to `value` (the kit's count-up: textContent only, ticking, a pop when it lands). The markup
  * holds the final number; the count starts before the first paint, so the starting number is the first one drawn.
  */
-export function FxCountUp({ value, from = 0, className, silent = false, ...rest }: { value: number; from?: number; className?: string; silent?: boolean } & Record<`data-${string}`, unknown>) {
+export function FxCountUp({ value, from = 0, className, silent = false, cue, ...rest }: { value: number; from?: number; className?: string; silent?: boolean; cue?: string } & Record<`data-${string}`, unknown>) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
   useIsoLayoutEffect(() => {
@@ -32,7 +33,11 @@ export function FxCountUp({ value, from = 0, className, silent = false, ...rest 
     if (!el) return;
     const start = shown.current ?? from;
     shown.current = value;
-    return countUpText(el, start, value, { silent });
+    // `cue` (Joe's decisions of 6 Dec 2026, N116 and N043): a slot of its own for the whole count-up, played once as it starts,
+    // in place of the kit's ticks and landing pop; until its file has decoded the kit's own sounds play as before.
+    const own = cue !== undefined && start !== value && cueHasFile(cue);
+    if (own) playCueSlot(cue);
+    return countUpText(el, start, value, { silent: silent || own });
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span ref={ref} className={className} {...rest}>

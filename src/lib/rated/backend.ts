@@ -18,7 +18,7 @@ import type { CardLook } from "@/design/identity";
 import type { RatingKey, TierLadderRung } from "@/lib/data/ratings";
 import type { RatedChoice, RatedFormat } from "@/lib/rated/matchmaking";
 
-import type { RankView } from "./tierDisplay";
+import type { RankView, TierMove } from "./tierDisplay";
 
 /* ------------------------------------------------------------------ what can be picked */
 
@@ -205,6 +205,11 @@ export interface RatedResult {
    * for a match played out.
    */
   ending: { kind: "forfeit"; leaverNames: string[]; youLeft: boolean } | null;
+  /**
+   * How this match moved the tier (Stage 7 PR 3): W3a's `tier.before` against `tier.after` (tierDisplay's tierMove);
+   * null in placement, when nothing moved or the tier and division are unchanged.
+   */
+  tierMove?: TierMove | null;
 }
 
 export type Refused = { ok: false; message: string };
@@ -251,6 +256,8 @@ export interface RatedBackend {
   /** The rated match a room is (W3b's ratedRoomFn), for one of its players; null for an ordinary room. */
   roomMatch(roomId: string): Promise<{ matchId: string; format: RatedFormat } | null>;
   opponentScore(matchId: string): Promise<OpponentScoreView | null>;
+  /** A recorded run's ghost track for the current game (stage 3 PR 4); null when there is none to show. */
+  opponentGhost?(matchId: string): Promise<{ round: number; track: readonly (readonly [number, number, number])[] } | null>;
   /** Display only: this player's live score in the current game, shown to a live opponent. */
   progress(matchId: string, round: number, score: number): Promise<void>;
   /**

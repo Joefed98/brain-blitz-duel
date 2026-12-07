@@ -3,9 +3,9 @@
 export const TROPHY_ART: Readonly<Record<string, string>> = { "bronze": "9d73faf40c", "championship": "0103610015", "gold": "a23066c36b", "silver": "0b54468339" };
 export const MEDAL_ART: Readonly<Record<string, string>> = { "bronze": "fed31add26", "gold": "14e4631027", "silver": "56ed0a7ed2" };
 export const PODIUM_ART: Readonly<Record<string, string>> = { "1": "2da8e16d18", "2": "35b5b41a00", "3": "eec3f9e18e" };
-export const AWARD_ART: Readonly<Record<string, string>> = { "close": "2a4bbe30e2", "comeback": "3a49e62b43", "fastest": "183d6e44d2", "perfect": "ba4948e7d3" };
+export const AWARD_ART: Readonly<Record<string, string>> = { "close": "bf39aeeb80", "comeback": "2b6fea9972", "fastest": "2adf05a193", "perfect": "a0da939512" };
 export const CAPTAIN_RENDER_ART: Readonly<Record<string, string>> = { "ready": "31f022f550", "win": "cb9fbb6722" };
 /** The podium blocks' pixel sizes (width, height), so the app can keep each one's proportions. */
 export const PODIUM_ART_SIZE: Readonly<Record<string, readonly [number, number]>> = { "1": [640, 324], "2": [640, 281], "3": [640, 237] };
 /** The files' total size in bytes (16 files). */
-export const TROPHY_ART_BYTES = 165924;
+export const TROPHY_ART_BYTES = 165566;

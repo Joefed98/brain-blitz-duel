@@ -23,6 +23,7 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { hashInts } from "./cards/cards";
 
 /** blockfallRev 1, the first rules (60 s, hold, pads). */
@@ -125,6 +126,12 @@ export interface BfPiece {
 export interface BfState {
   /** Stage 3 of the Retro overhaul: the level's settings (retroLevels.ts), on a level's run only; absent at Normal. */
   lv?: BlockfallLv;
+  /**
+   * blockfallRev 4 only (Overcharge, stage 12 O1, 3 Dec 2026): the run's seeded 8 s window and the lines cleared inside it
+   * (each counts twice towards the Lines part). Absent on every earlier round.
+   */
+  oc?: OcWindow;
+  ocExtra?: number;
   tick: number;
   rev: number;
   /** The well, row by row from the top (BF_ROWS × BF_W): 0 empty, else shape + 1. */
@@ -390,6 +397,8 @@ export function bfCheckpoint(state: BfState): BfCheckpoint {
   const p = state.piece;
   const flat = [state.tick, state.lines, state.ended, p.shape, p.turn, p.x, p.y, state.hold, state.rng, ...state.board];
   if (state.rev === BLOCKFALL_REV_ZONE) flat.push(state.soft ?? 0, state.lock, state.resets, state.fall);
+  // blockfallRev 4 (Overcharge): the window's start and the lines counted twice, last.
+  if (state.oc) flat.push(state.oc.from, state.ocExtra ?? 0);
   return { tick: state.tick, lines: state.lines, ended: state.ended, checksum: hashInts(flat) };
 }
 
@@ -415,6 +424,8 @@ export function blockfallGameFor(rev?: number | null, level?: Level | null): Arc
   // D5's ladder (23 Nov 2026): blockfallRev 3, Blockzone's play on its level deals' own table (BLOCKFALL_LEVELS_V3);
   // blockfallRev 2 keeps its table (BLOCKFALL_LEVELS), so its stored level rounds replay as before.
   if ((rev ?? 1) < BLOCKFALL_REV_ZONE) return blockfallGame;
+  // blockfallRev 4 (Overcharge, stage 12 O1): blockfallRev 2's Normal and blockfallRev 3's levels with one seeded window.
+  if ((rev ?? 1) >= BLOCKFALL_REV_OVERCHARGE) return blockfallOverchargeFor(level);
   const off = level && level !== "normal" ? level : null;
   if (!off) return blockzoneGame;
   return withRetroLevel(blockzoneGame, (rev ?? 1) >= BLOCKFALL_REV_LEVELS ? BLOCKFALL_LEVELS_V3[off] : BLOCKFALL_LEVELS[off]);
@@ -550,7 +561,8 @@ function zoneStdParts(state: BfState): StdPart[] {
   const clears = state.doubles + state.triples + state.quads;
   const height = state.ended === 2 ? BF_ROWS : bfStackHeight(state.board);
   return [
-    stdPart(BF_ZONE_STD_SPEC, "core", stdLine(BF_ZONE_CORE_MAX, state.lines, state.lv?.fullAt ?? BF_ZONE_CORE_FULL), `${state.lines} lines`),
+    // blockfallRev 4 (Overcharge): a line cleared in the window counts twice on the same line (capped at its maximum).
+    stdPart(state.oc ? BF_ZONE_STD_SPEC_OC : BF_ZONE_STD_SPEC, "core", stdLine(BF_ZONE_CORE_MAX, state.lines + ocExtraOf(state), state.lv?.fullAt ?? BF_ZONE_CORE_FULL), `${state.lines} lines${ocExtraOf(state) ? ` (${ocExtraOf(state)} in Overcharge)` : ""}`),
     stdPart(BF_ZONE_STD_SPEC, "pieces", stdEach(state.pieces, 1, BF_ZONE_PIECES_MAX), `${state.pieces} pieces`),
     stdPart(BF_ZONE_STD_SPEC, "multi", stdEach(multi, 1, BF_ZONE_MULTI_MAX), `${clears} multi-line clear${clears === 1 ? "" : "s"}`),
     stdPart(BF_ZONE_STD_SPEC, "low", bfZoneLowPoints(state, height), state.ended === 2 ? "topped out" : `stack ${height} high`),
@@ -573,3 +585,34 @@ export const blockzoneGame: ArcadeGame<BfState, ArcadeInputEvent | null> = {
     inputRange(BF_INPUT_SOFT, [0, 1]),
   ],
 };
+
+/* ================= Overcharge (blockfallRev 4, stage 12 O1, 3 Dec 2026) ================= */
+
+/**
+ * blockfallRev 4 (Overcharge; docs/arcade-standard/blockfall.md "blockfallRev 4"): Blockzone's game exactly (blockfallRev
+ * 2's at Normal, blockfallRev 3's level table at Easy, Hard and Expert; the same proved deals), plus one 8-second window a
+ * run from the room seed's own Overcharge stream (overcharge.ts `ocWindow`), the same for every player. Every line
+ * cleared inside it counts once more towards the Lines part (`ocExtra`, still capped at its 95 and the 200 total);
+ * pieces, multi-line clears and the low stack are unchanged. States add `oc` and `ocExtra`, folded into the checkpoint
+ * checksum last. No tuning.
+ */
+export const BLOCKFALL_REV_OVERCHARGE = 4;
+
+/** blockfallRev 4's spec (the help reads it): Blockzone's parts, the Lines line naming Overcharge. */
+export const BF_ZONE_STD_SPEC_OC: StdSpec = {
+  ...BF_ZONE_STD_SPEC,
+  rev: BLOCKFALL_REV_OVERCHARGE,
+  parts: BF_ZONE_STD_SPEC.parts.map((p) => (p.key === "core" ? { ...p, how: `every line cleared counts the same, twice in Overcharge, all of it at ${BF_ZONE_CORE_FULL} lines` } : p)),
+};
+
+const blockfallOverchargeByLevel = new Map<string, ArcadeGame<BfState, ArcadeInputEvent | null>>();
+/** blockfallRev 4 at a level (Normal when none): blockfallRev 2's Normal or blockfallRev 3's level, with Overcharge. */
+export function blockfallOverchargeFor(level?: Level | null): ArcadeGame<BfState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = blockfallOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(blockfallGameFor(key === "normal" ? BLOCKFALL_REV_ZONE : BLOCKFALL_REV_LEVELS, level), (s) => s.lines);
+    blockfallOverchargeByLevel.set(key, game);
+  }
+  return game;
+}

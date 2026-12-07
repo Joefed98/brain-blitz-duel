@@ -17,6 +17,7 @@ export type CheckOverrideName =
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_PRESENCE__"
   | "__DUELZ_ALLOW_LIVE__"
+  | "__DUELZ_LIVE_OPENER__"
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_RATED__"
   | "__DUELZ_ALLOW_REVEAL_BEAT__"
@@ -43,6 +44,8 @@ export type CheckOverrideName =
   | "__DUELZ_PUBLIC_GAMES__"
   | "__DUELZ_RATED_BACKEND__"
   | "__DUELZ_RATED_EVENTS__"
+  | "__DUELZ_ROOM_FORMATS__"
+  | "__DUELZ_VETO_AT__"
   | "__DUELZ_PUSH_PUBLIC_KEY__"
   | "__DUELZ_TURNSTILE_SITE_KEY__";
 

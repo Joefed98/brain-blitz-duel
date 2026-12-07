@@ -37,7 +37,8 @@ export function shareText(lines: readonly string[], link: string, prefix = "Play
     .map((line) => line.trim())
     .filter(Boolean)
     .join("\n");
-  return body ? `${body} ${prefix}${link}` : `${prefix}${link}`;
+  // A prefix that starts a new line ("\n": the Daily's grid text) takes no space before it.
+  return body ? `${body}${prefix.startsWith("\n") ? "" : " "}${prefix}${link}` : `${prefix.replace(/^\n/, "")}${link}`;
 }
 
 type ShareNavigator = Pick<Navigator, "clipboard"> & {

@@ -29,6 +29,7 @@ import {
   BUB_GOLD,
   BUB_INPUT_SHOT,
   BUB_REV_FAST,
+  BUB_REV_OC,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -53,6 +54,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
@@ -75,6 +77,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<BubState>(bubbleGame.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => bubbleGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof bubCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
@@ -82,7 +86,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
-  const fastShots = data?.bubbleRev === BUB_REV_FAST;
+  // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
+  const fastShots = data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);

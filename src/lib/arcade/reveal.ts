@@ -7,8 +7,8 @@
 
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
-import { whackDepthScore, type WhackState } from "./whack";
-import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, type ClayState } from "./clayShoot";
+import { whackDepthScore, whackOcText, type WhackState } from "./whack";
+import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
@@ -963,7 +963,7 @@ const BUILDERS: Record<string, Builder> = {
     return {
       axis: { value: n(r, "hits"), max: n(r, "totalTargets"), label: "Hits" },
       lines: [
-        `${n(r, "hits")} / ${n(r, "totalTargets")} hits → ${s}`,
+        `${n(r, "hits")} / ${n(r, "totalTargets")} hits${whackOcText((r["state"] as WhackState | undefined) ?? {})} → ${s}`,
         ...(penalties.length ? [mapped ? `Total ${penalties.join(" · ")}` : penalties.join(" · ")] : []),
         // whackRev 3 (depth to 200): the features' points past the hits' 150.
         ...whackDepthLine(r),
@@ -979,7 +979,7 @@ const BUILDERS: Record<string, Builder> = {
   clayshoot: (r, s) => ({
     axis: { value: n(r, "hits"), max: n(r, "total") || 25, label: "Clays" },
     lines: [
-      `${n(r, "hits")} / ${n(r, "total")} clays → ${s}`,
+      `${n(r, "hits")} / ${n(r, "total")} clays${clayOcText((r["state"] as ClayState | undefined) ?? {})} → ${s}`,
       ...(n(r, "birdTotal") > 0
         ? [`${n(r, "birdHits")} bird${n(r, "birdHits") === 1 ? "" : "s"} hit · −${n(r, "birdHits") * 10}${rawTotalMapped(r) ? " from the total" : ""}`]
         : []),

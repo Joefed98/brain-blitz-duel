@@ -5,7 +5,9 @@ import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
 
+
 import { PlayerBadge } from "./PlayerBadge";
+import { FitText } from "@/components/app/FitText";
 
 export interface ChartPlayer {
   slot: number;
@@ -215,11 +217,12 @@ export function ArcadeScoreChart({ players, type }: { players: ChartPlayer[]; ty
               );
               const text = (
                 // Each name on a pill in the player's own colour (Polish batch R), the text still #F3F1EC.
+                // A long name shrinks to 10 px, then takes two lines (answer reveal redesign, 4 Dec 2026: never "…").
                 <span
-                  className={`min-w-0 truncate rounded-full px-1.5 py-0.5 text-[13px] leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
+                  className={`chart-name-pill flex min-w-0 rounded-full px-1.5 py-0.5 leading-none ${p.isMe ? "font-bold" : "font-semibold"}`}
                   style={{ ...textStyle, background: `color-mix(in srgb, ${colourOf(p)} 32%, #17171B)`, boxShadow: `inset 0 0 0 1px ${colourOf(p)}`, maxWidth: CHART_NAME_MAX + 8 }}
                 >
-                  {p.isMe ? "You" : p.name}
+                  <FitText min={10} data-chart-name="" className="chart-name">{p.isMe ? "You" : p.name}</FitText>
                 </span>
               );
               return (
@@ -247,7 +250,7 @@ export function ArcadeScoreChart({ players, type }: { players: ChartPlayer[]; ty
         </p>
       ) : null}
       {pending.length ? (
-        <p data-chart-pending="" data-names className="mt-0.5 shrink-0 truncate text-center font-mono text-[13px] font-semibold" style={{ color: TEXT }}>
+        <p data-chart-pending="" data-names data-wrap-ok="" className="mt-0.5 shrink-0 break-words text-center font-mono jz-text-caption font-semibold" style={{ color: TEXT }}>
           Still scoring: {pending.length > 3 ? `${pending.slice(0, 2).map((p) => (p.isMe ? "You" : p.name)).join(", ")} and others` : pending.map((p) => (p.isMe ? "You" : p.name)).join(", ")}
         </p>
       ) : null}

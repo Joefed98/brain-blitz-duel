@@ -41,6 +41,7 @@ import {
   BUB_REV_TORPEDO,
   BUB_REV_REEF,
   BUB_REV_FAST,
+  BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BUB_REV_STD,
   BUB_R,
   BUB_TORPEDO_HITS,
@@ -301,7 +302,8 @@ section("Wiring");
   const puzzle = { ...generateBubble(), bubbleRev: BUB_REV_TORPEDO };
   // The Strategy overhaul (15 Nov 2026) moved them on to bubbleRev 12; strategy-overhaul-check covers it.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
-  ok(generateBubble().bubbleRev === BUB_REV_FAST, `new rooms stamp bubbleRev ${generateBubble().bubbleRev}`);
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (overcharge-o3-check).
+  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `new rooms stamp bubbleRev ${generateBubble().bubbleRev}`);
   ok(puzzleUsesBands(puzzle as never), "bubbleRev 4 scores on the bands");
   const s = v4.init(5);
   const t = v3.init(5);

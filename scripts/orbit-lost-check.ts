@@ -29,7 +29,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { orbitCheckpoint, orbitXpRev, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_BIG, ORBIT_REV_GRACE, ORBIT_REV_LOST, ORBIT_TOTAL } from "../src/lib/arcade/orbit";
+import { orbitCheckpoint, orbitXpRev, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_BIG, ORBIT_REV_GRACE, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_TOTAL } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC
 import {
   orbitFlightLost,
   orbitRev3Game,
@@ -40,6 +40,7 @@ import {
   ORBIT_LOST_MARGIN,
   ORBIT_STD,
   ORBIT_STD_V17,
+  ORBIT_STD_V18, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   type OrbitRev3State,
 } from "../src/lib/arcade/orbitRev3";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -55,6 +56,11 @@ import { type Level } from "../src/lib/levels/levels";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { dealAt } from "./level-tune";
 import { ORBIT_LOST_LEGACY, orbitFinalCheckpoint, stableExtra, type OrbitEv, type OrbitLegacyFixture } from "./orbit-lost-legacy-record";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): these proofs were written for orbitRev 17, whose deals and play orbitRev 18 keeps exactly at every level (overcharge-o3-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name orbitRev 18.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("orbitPreOvercharge", true);
+}
 
 let failures = 0;
 let passes = 0;
@@ -346,13 +352,14 @@ function judgeFlight(start: OrbitRev3State, label: string): OrbitRev3State {
 {
   ok(ORBIT_REV_LOST === 17 && orbitXpRev(ORBIT_REV_LOST), "orbitRev 17 is on the expansion's features and view");
   ok(orbitWorldHFor(ORBIT_REV_LOST) === orbitWorldHFor(ORBIT_REV_BIG) && orbitWorldWFor(ORBIT_REV_LOST) === orbitWorldWFor(ORBIT_REV_BIG), "the same view as orbitRev 16");
-  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_LOST && ORBIT_STD_V17.rev === ORBIT_REV_LOST && ORBIT_STD_V17.parts.reduce((a, x) => a + x.max, 0) === 200 && json(ORBIT_STD_V17.parts.map((x) => [x.key, x.max])) === json(ORBIT_STD.parts.map((x) => [x.key, x.max])), "LIVE_BANDS and ORBIT_STD_V17 carry orbitRev 17 (orbitRev 16's parts and maxima on its own lines, 200)");
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is orbitRev 18, orbitRev 17's play and parts with Overcharge (ORBIT_STD_V18 is ORBIT_STD_V17 with its own stamp).
+  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_OC && ORBIT_STD_V18.rev === ORBIT_REV_OC && json(ORBIT_STD_V18.parts) === json(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST && ORBIT_STD_V17.parts.reduce((a, x) => a + x.max, 0) === 200 && json(ORBIT_STD_V17.parts.map((x) => [x.key, x.max])) === json(ORBIT_STD.parts.map((x) => [x.key, x.max])), "LIVE_BANDS and ORBIT_STD_V18 carry orbitRev 18, ORBIT_STD_V17's (orbitRev 16's parts and maxima on its own lines, 200)");
   const e = ORBIT_FUEL_BANK[3]!;
   const raw17 = serverRun(puzzleOfEntry(e, ORBIT_REV_LOST), [ev(9)]).raw;
   const g17 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_LOST) as unknown as PuzzleData, raw17, 0);
   const g16 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_BIG) as unknown as PuzzleData, serverRun(puzzleOfEntry(e, ORBIT_REV_BIG), [ev(9)]).raw, 0);
   ok(typeof (g17.extra as Record<string, unknown>)["lostFlights"] === "number" && !("lostFlights" in (g16.extra as Record<string, unknown>)), "the stored extra reports `lostFlights` on orbitRev 17 only");
-  ok(/orbitRev=17\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=17 (${PRACTICE_STAMPS["orbit"]})`);
+  ok(/orbitRev=18\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=18 (${PRACTICE_STAMPS["orbit"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(ORBIT_TOTAL === 40, "40 planets and the sun");
 }
 

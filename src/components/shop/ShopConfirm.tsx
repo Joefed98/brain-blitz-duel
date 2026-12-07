@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button, Sheet } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
+import { useCueWhen } from "@/lib/sound/momentCue";
 import { confirmLine, formatCoins } from "@/lib/shop/packs";
 import type { ShopRarity } from "@/lib/shop/dailyShop";
 
@@ -60,6 +61,8 @@ export function ShopConfirm({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N108 (Lane D, group 3): the refusal appearing.
+  useCueWhen(error, "moment.ui.error");
   const buy = async () => {
     if (busy) return;
     setBusy(true);
@@ -82,7 +85,7 @@ export function ShopConfirm({
             Cancel
           </Button>
           <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-buy>
-            {busy ? "Buying…" : "Buy"}
+            {busy ? "Buying" : "Buy"}
           </Button>
         </div>
       }

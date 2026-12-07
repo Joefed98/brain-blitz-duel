@@ -1,7 +1,7 @@
 /**
  * The logo mark (Prompt R, 23 Oct 2026): a two-part lightning bolt with two faint speed lines, in a
  * 26 × 34 box. One description for every place that draws it: LogoMark (SVG), the share card
- * (canvas, src/lib/share/resultCard.ts) and the app icons (scripts/brand-icons.ts).
+ * (canvas, src/lib/share/cards/frame.ts) and the app icons (scripts/brand-icons.ts).
  */
 export const LOGO_BOX = { w: 26, h: 34 } as const;
 

@@ -33,6 +33,7 @@ import { useRatedWins } from "@/lib/profile/ratedWins";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { TrophyCabinet, TrophyShelf } from "@/components/tournaments/TournamentHub";
 import { useMyTrophies } from "@/lib/tournaments/tournamentsApi";
+import { BrainProfile } from "@/components/you/BrainProfile";
 import { YouBadges } from "@/components/you/YouBadges";
 import { YouStars } from "@/components/you/YouStars";
 
@@ -229,8 +230,9 @@ function ProfileScreen() {
             </div>
 
             {/* Stage 10 PR 10.5: the badges, earned first, four across (the count opens the collection), then stars by
-                game, one started family at a time (the brain profile, PR 10.6, goes between them). */}
+                game, one started family at a time; PR 10.6's brain profile (radar and bars) between them. */}
             <YouBadges />
+            <BrainProfile />
             <YouStars />
 
             {/* The strongest categories and the three ratings, only where rated play is open (W3c's figures). */}

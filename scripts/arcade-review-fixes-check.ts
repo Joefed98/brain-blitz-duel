@@ -26,7 +26,7 @@ import { orbitPerfectPopText, orbitSlingPopText } from "../src/lib/arcade/orbit.
 import { MAHJONG_FX, matchupParSmashed } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { matchupGameFor, matchupParRaw, type MatchupState } from "../src/lib/arcade/matchup";
 import { mahjongGameFor, type MahjongState } from "../src/lib/arcade/mahjong";
-import { PY_INPUT_TAP, PY_INPUT_UNDO, PY_REV, PY_RUN_TICKS, pyDeadEnd, pyramidGameFor, pyStuck, type PyState } from "../src/lib/arcade/cards/pyramid";
+import { PY_INPUT_TAP, PY_INPUT_UNDO, PY_REV, PY_REV_OC, PY_RUN_TICKS, pyDeadEnd, pyramidGameFor, pyStuck, type PyState } from "../src/lib/arcade/cards/pyramid"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): PY_REV_OC
 import { pyDeadEndLines } from "../src/lib/arcade/cards/pyramid.renderer";
 import { tpStuckLines } from "../src/lib/arcade/cards/tripeaks.renderer";
 import { bubMineBlastCells } from "../src/lib/arcade/bubble.renderer";
@@ -97,7 +97,7 @@ const read = (p: string) => readFileSync(p, "utf8");
     else failures.push(`Thirteen: rev ${run.rev} ${run.kind} seed ${run.seed} replays to ${r.score}/${r.state.ended}, recorded ${run.score}/${run.ended}`);
   }
   check(same === legacy.length && legacy.some((r) => r.ended === 3), `Thirteen: ${same} of ${legacy.length} rev 1–2 runs replay exactly as recorded (stuck ends included)`);
-  check(PY_REV === 4 && generatePyramid().pyramidRev === 4, "Thirteen: rooms deal pyramidRev 4 (D6: pyramidRev 3's play, Speed full by 22 s)"); // Changed with Joe's approval, 27 Nov 2026
+  check(PY_REV === 4 && generatePyramid().pyramidRev === PY_REV_OC, "Thirteen: rooms deal pyramidRev 5 (O4: pyramidRev 4's play, D6's pyramidRev 3 play with Speed full by 22 s, and one Overcharge window)"); // Changed with Joe's approval, 27 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): pyramidRev 5 (PY_REV_OC), PY_REV still names the play revision 4
   {
     const was = setDealPin("preGameReviewNov15", true);
     const pinned = generatePyramid().pyramidRev;
@@ -222,9 +222,16 @@ check(!/W\/S the power/.test(read("src/puzzles/minigolf.tsx")), "Crazy Golf: the
     // Blockzone's blockfallRev 2 is a new game on the old id (no hold, no pads), so its list is exactly the dealt stamp too.
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): stage 3's Spacewalk crossRev 13 (lighter traffic) and Wavefront wavRev 15 (larger hit cells) change
     // the play too, so theirs are exactly the dealt stamp as well.
-    const want = game === "burst" || game === "blockfall" || game === "cross" || game === "wavefront" ? [rev] : [(rev ?? 0) - 1, rev];
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): Fission's burstRev 15 and Wavefront's wavRev 17 keep the play of the stamp before, so theirs are the dealt
+    // stamp and the one before; Blockzone's blockfallRev 4 keeps blockfallRev 2's Normal play (3 is dealt only at the
+    // levels), so its list is 2 and 4, and 1 and 3 stay stopped.
+    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): Spacewalk's crossRev 15 keeps crossRev 13's
+    // Normal play (14 is dealt only at the levels), so its list is 13 and 15, and 12 and 14 stay stopped; Rally's rallyRev 15
+    // and Tempo's beatRev 14 keep the play of the two stamps before (each played the one before it exactly at Normal), so
+    // theirs are the dealt stamp and the two before.
+    const want = game === "blockfall" ? [2, rev] : game === "cross" ? [13, rev] : game === "rally" || game === "beat" ? [(rev ?? 0) - 2, (rev ?? 0) - 1, rev] : [(rev ?? 0) - 1, rev];
     check(pair.length === want.length && want.every((r, i) => pair[i] === r), `${game}: the accepted stamps are exactly ${want.join(" and ")} (${pair})`);
-    check(!demoRevAccepted(game, (rev ?? 0) - 2) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`);
+    check(!demoRevAccepted(game, game === "blockfall" ? 3 : game === "cross" ? 14 : game === "rally" || game === "beat" ? (rev ?? 0) - 3 : (rev ?? 0) - 2) && !demoRevAccepted(game, game === "blockfall" ? 1 : game === "cross" ? 12 : undefined) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   }
   const src = read("src/lib/duel/introDemo.functions.ts");
   for (const [game, field] of [["wavefront", "wavRev"], ["burst", "burstRev"], ["cross", "crossRev"], ["skyline", "skylineRev"], ["rally", "rallyRev"], ["beat", "beatRev"], ["blockfall", "blockfallRev"]] as const)

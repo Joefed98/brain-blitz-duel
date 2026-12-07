@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { APP_NAME } from "@/lib/brand";
+import { playCueSlot } from "@/lib/sound";
 import { EmptyState } from "@/design/components";
 
 import { ErrorState } from "./ErrorState";
@@ -56,6 +57,8 @@ export function RouteErrorScreen({ error, onRefresh }: { error: unknown; onRefre
   useEffect(() => {
     const code = errorCodeFor(error);
     void import("@/lib/analytics/clientEvents").then(({ trackClientEvent }) => trackClientEvent("error_shown", { props: { code } }));
+    // N135 (Lane D, group 3): the "That one’s on us" screen appearing, once per error (silent if sound isn't unlocked yet).
+    playCueSlot("moment.error.screen");
   }, [error]);
   return (
     <RootPageFrame>

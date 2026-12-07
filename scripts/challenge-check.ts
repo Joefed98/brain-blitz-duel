@@ -563,6 +563,57 @@ async function playInChallenge(puzzle: PuzzleData, answer: string, claimedMs: nu
   check(/takeChallengeFollowup\("room"\)/.test(duelRoute) && /takeChallengeFollowup\("daily"\)/.test(dailyRoute), "rooms and dailies report the follow-up");
 }
 
+/* ------------------------------------- 11. one-game challenges (stage 8 PR 8) */
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+{
+  const { createOneGameChallenge, oneGameInfo } = await import("../src/lib/duel/oneGameChallenge.server");
+  const og = await import("../src/lib/duel/oneGameChallenge");
+  const type = ACTIVE_PUZZLE_TYPES.find((t) => typesInCategory("logic").includes(t))!;
+  // Key order aside (the stored halves are merged back in another order).
+  const canon = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
+  const dealt = await quiet(() => withSeededRandom(4242, () => generatePuzzle(type, { seed: 4242 } as never)));
+  const deal = (playId: number, userId: string, flagged = false) => ({
+    play_id: playId, user_id: userId, game: type, puzzle: dealt, answer: "", score: 150, ms_remaining: 20_000,
+    reaction_avg_ms: null, flagged, extra: { flagged }, recorded_at: new Date(NOW - 60_000).toISOString(),
+  });
+  const db = store({
+    mm_practice_deals: [deal(7, "dev-p"), deal(8, "dev-p", true)],
+    practice_plays: [{ id: 7, is_correct: true }, { id: 8, is_correct: true }],
+    profiles: [],
+  });
+  const made = await quiet(() => createOneGameChallenge(db.client, "dev-p", { kind: "practice", ref: "7" }, who("Pat", 2), NOW));
+  check(made.ok && made.created, `one game: a counted Practice play becomes a challenge (${made.ok ? made.code : made.message})`);
+  if (made.ok) {
+    const found = (await challengeByCode(db.client, made.code))!;
+    const secrets = db.tables.async_room_secrets!.find((s) => s.room_id === found.room.id)!.puzzles_private as Record<string, unknown>[];
+    check(found.room.round_count === 1 && found.meta.source === "result" && found.meta.challenger_score === 150, "one game: one round, the challenger's score fixed");
+    check(canon(mergePuzzle(found.room.puzzles_public[0]!, secrets[0])) === canon(dealt), "one game: the same deal as the played game, its private half kept on the server");
+    check(SECRET_FIELDS(dealt).every((k) => !(k in (found.room.puzzles_public[0] as Record<string, unknown>))), "one game: the public half carries no solution field");
+    const theirs = db.tables.async_attempts!.filter((a) => a.room_id === found.room.id);
+    check(theirs.length === 1 && theirs[0]!.finished_at !== null && theirs[0]!.total_score === 150, "one game: the challenger's stored result is their finished attempt, never regraded");
+    const again = await quiet(() => createOneGameChallenge(db.client, "dev-p", { kind: "practice", ref: "7" }, who("Pat", 2), NOW + 5));
+    check(again.ok && !again.created && again.code === made.code, "one game: a second ask gets the same challenge");
+    const other = await quiet(() => createOneGameChallenge(db.client, "dev-q", { kind: "practice", ref: "7" }, who("Q"), NOW));
+    check(!other.ok, "one game: another device can't make a challenge from someone else's play");
+    const flagged = await quiet(() => createOneGameChallenge(db.client, "dev-p", { kind: "practice", ref: "8" }, who("Pat"), NOW));
+    check(!flagged.ok, "one game: a flagged run is never a challenge");
+    const info = await oneGameInfo(db.client, made.code, "dev-f", NOW + 10);
+    // This store can't answer the plates' profile read, so the challenger is hidden: a failed read fails closed.
+    check(info.found && info.state === "play" && info.type === type && info.score === 150 && info.challenger === null, `one game: the link shows the game and the score, and a challenger it can't check is hidden (${JSON.stringify(info).slice(0, 160)})`);
+    const start = await startChallenge(db.client, made.code, "dev-f", who("Fi"), NOW + 20);
+    const twice = await startChallenge(db.client, made.code, "dev-f", who("Fi"), NOW + 30);
+    check(start.ok && twice.ok && !twice.created && db.tables.async_attempts!.filter((a) => a.user_id === "dev-f").length === 1, "one game: one attempt per device");
+    const attempt = (await attemptFor(db.client, found.room.id, "dev-f"))!;
+    const round = await startAsyncRound(db.client, found.room, attempt, 1, NOW + 40);
+    check(round.ok && JSON.stringify(round.puzzle) === JSON.stringify(found.room.puzzles_public[0]), "one game: the friend is dealt the same board");
+    const set = await make(db, "dev-set", { rounds: 3 });
+    check(!(await oneGameInfo(db.client, set.code, "dev-f", NOW)).found, "one game: a friend challenge's set isn't a one-game link");
+  }
+  check(og.oneGameSourceFrom("room", "x") === null && og.oneGameSourceFrom("practice", "12")?.ref === "12" && og.oneGameSourceFrom("nope", "1") === null, "one game: only a known kind with a well-formed key is a source");
+  check(og.oneGameLink("https://joulz.uk/", "K7QM2X") === "https://joulz.uk/c/K7QM2X", "one game: the link is /c/<CODE>");
+  check(og.oneGameHeadline(199, 194, "Sam") === "You beat Sam" && og.oneGameHeadline(150, 194, "Sam") === "Sam wins" && og.oneGameHeadline(150, 150, "Sam") === "Level with Sam", "one game: the result's headline");
+}
+
 /* ------------------------------------------------- client wiring */
 {
   const run = readFileSync("src/components/async/AsyncRun.tsx", "utf8");
@@ -667,6 +718,23 @@ else {
     }
     const badCode = psql(`INSERT INTO public.challenges (room_id, code, created_by, source, round_count, expires_at) VALUES ('${ROOM}', 'I0O1LL', '${A}', 'play', 3, now() + interval '1 day')`);
     check(!badCode.ok, "SQL: a code outside the alphabet is refused");
+    // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+    // One-game challenges (stage 8 PR 8, 20261204120000_one_game_challenges.sql): one round, the stored result and the
+    // challenger's score, once per result and player; the older sources unchanged.
+    const one = (n: number) => `3${String(n).padStart(7, "0")}-0000-0000-0000-000000000003`;
+    const oneRoom = (n: number) => `INSERT INTO public.async_rooms (id, kind, room_key, seed, round_count, opens_at, closes_at) VALUES ('${one(n)}', 'challenge', 'challenge:ONE${n}', 1, 1, now(), now() + interval '7 days');`;
+    const oneRow = (n: number, cols: string, vals: string) =>
+      psql(`${oneRoom(n)} INSERT INTO public.challenges (room_id, code, created_by, expires_at, ${cols}) VALUES ('${one(n)}', 'QNEGM${"ABCDEFGH"[n]}', '${A}', now() + interval '7 days', ${vals})`);
+    const good = oneRow(1, "source, round_count, result_kind, result_ref, challenger_score", "'result', 1, 'practice', '7', 194");
+    check(good.ok, `SQL: a one-game challenge is stored with its result and score (${good.err})`);
+    check(!oneRow(2, "source, round_count, result_kind, result_ref, challenger_score", "'result', 3, 'practice', '8', 194").ok, "SQL: a one-game challenge has one round");
+    check(!oneRow(3, "source, round_count", "'result', 1").ok, "SQL: a one-game challenge names its result");
+    check(!oneRow(4, "source, round_count, result_kind, result_ref, challenger_score", "'play', 3, 'practice', '9', 194").ok, "SQL: only a one-game challenge carries a result");
+    check(!oneRow(5, "source, round_count, result_kind, result_ref, challenger_score", "'result', 1, 'practice', '10', 201").ok, "SQL: the challenger's score is 0–200");
+    const dup = oneRow(6, "source, round_count, result_kind, result_ref, challenger_score", "'result', 1, 'practice', '7', 120");
+    check(!dup.ok && /challenges_from_result/.test(dup.err), "SQL: one challenge per result and player");
+    const resultEvent = psql(`INSERT INTO public.challenge_events (room_id, code, user_id, event, source) VALUES ('${one(1)}', 'QNEGMB', '${A}', 'created', 'result')`);
+    check(resultEvent.ok, `SQL: the beta events take the one-game source (${resultEvent.err})`);
     const ev = psql(`INSERT INTO public.challenge_events (room_id, code, user_id, event) VALUES ('${ROOM}', 'ABCDEF', '${A}', 'link_opened');
       INSERT INTO public.challenge_events (room_id, code, user_id, event) VALUES ('${ROOM}', 'ABCDEF', '${A}', 'link_opened');`);
     check(!ev.ok && /duplicate|challenge_events_once/.test(ev.err), "SQL: a link's opening is stored once per device");

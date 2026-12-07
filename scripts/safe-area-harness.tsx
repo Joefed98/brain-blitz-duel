@@ -37,6 +37,7 @@ import { Route as DailyArchiveRoute } from "@/routes/daily-archive";
 import { TournamentEventScreen } from "@/components/tournaments/TournamentEvent";
 import { TournamentRulesScreen } from "@/components/tournaments/TournamentRules";
 import { Route as SettingsRoute } from "@/routes/settings";
+import { Route as TvRoute } from "@/routes/tv";
 import { Onboarding } from "@/components/duel/Onboarding";
 import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { setAccount } from "@/lib/account/accountApi";
@@ -49,6 +50,8 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { DailyBoardScreen, RatingBoardsScreen } from "@/components/leaderboards/LeaderboardScreens";
 import { ukDayKey } from "@/lib/duel/daily";
 import type { HarnessBoards } from "./leaderboards-fixture";
+import type { HarnessHills } from "./hills-fixture";
+import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
@@ -63,6 +66,10 @@ import { setBadgesBackend } from "@/lib/badges/badgesApi";
 import { Route as BadgesRoute } from "@/routes/badges";
 import { Route as CardRoute } from "@/routes/card";
 import { Route as RoomsRoute } from "@/routes/rooms";
+// Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+import { Route as OneGameRoute } from "@/routes/c.$code";
+import { AnswerReveal } from "@/components/duel/AnswerReveal";
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 
 interface Verdict {
   isCorrect: boolean;
@@ -436,10 +443,29 @@ async function aroundBoardFn() {
   const page = boards()?.around;
   return page ? { ok: true, page } : { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
 }
+/** Stage 7 (PR 2): the Daily board opened on you (window.__harnessBoards.dailyAround); absent, refused, so it opens on the top 100. */
+async function dailyAroundBoardFn({ data }: { data: { day?: string } }) {
+  const page = boards()?.dailyAround;
+  return page ? { ok: true, page: { ...page, day: data.day ?? page.day } } : { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
+}
 async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
   const b = boards();
   if (!b) return { ok: false, reason: "error", message: "We couldn’t load the board. Try again in a moment." };
   return { ok: true, page: { ...b.daily, day: data.day ?? b.daily.day } };
+}
+/**
+ * King of the Hill (Stage 7 PR 6): a game's hill and the week's kings from window.__harnessHills
+ * (scripts/hills-fixture.ts); absent, an empty hill and no kings.
+ */
+const hills = () => (window as unknown as { __harnessHills?: HarnessHills }).__harnessHills;
+async function hillBoardFn({ data }: { data: { game: string } }) {
+  const page = hills()?.boards[data.game];
+  const week = ukWeekKey(Date.now());
+  // The week from the page's own clock (theme-check fixes it), so "ends in" reads the same on any day.
+  return { ok: true, page: { ...(page ?? { game: data.game, rule: hillRule(data.game), top: [], me: null, total: 0 }), week, closesAt: hillWeekWindow(week).closesAt } };
+}
+async function hillKingsFn() {
+  return { ok: true, week: ukWeekKey(Date.now()), kings: hills()?.kings ?? [] };
 }
 async function boardVisibilityFn() {
   const b = boards();
@@ -502,10 +528,16 @@ async function roomCardsFn() {
 }
 
 const IMPLEMENTATIONS: Record<string, unknown> = {
+  // Stage 9 PR 3 (5 Dec 2026, a harness addition): the underdog's three options for the chooser (window.__harnessUnderdogOptions).
+  underdogOptions: async () => (window as unknown as { __harnessUnderdogOptions?: unknown }).__harnessUnderdogOptions ?? null,
   // Home and Play (phase 2 step 3): today's Daily play counts (window.__harnessDailyCounts); null when unset.
   dailyPlayedTodayFn: async () => (window as unknown as { __harnessDailyCounts?: unknown }).__harnessDailyCounts ?? null,
   // Stage 10 PR 10.1 (3 Dec 2026, a harness addition): Home's Featured card, played today or not (window.__harnessFeaturedToday); null when unset.
   featuredTodayFn: async () => (window as unknown as { __harnessFeaturedToday?: unknown }).__harnessFeaturedToday ?? null,
+  // Stage 10 PR 10.6 (5 Dec 2026, a harness addition): You's brain profile medians (window.__harnessBrainMedians, a BrainMedians); null when unset.
+  brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
+  // Stage 10 PR 10.7 (5 Dec 2026, a harness addition): Home's rival line (window.__harnessRival, a RivalAnswer); no line when unset.
+  rivalLineFn: async () => (window as unknown as { __harnessRival?: unknown }).__harnessRival ?? { line: null },
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
@@ -526,19 +558,33 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
     return puzzle ? { puzzle, correctAnswer: null, players: [] } : null; // Changed with Joe's approval, 22 Nov 2026
   }, // Changed with Joe's approval, 22 Nov 2026
   roomCardsFn,
+  // The room TV (stage 3, 4 Dec 2026, a harness addition for scripts/shots/tv-shots.ts): the lobby sheet's code and the
+  // TV's view (window.__harnessTv); unset, the server's "no answer" as before.
+  tvCodeFn: async () => ({ code: "K7MQ3X" }),
+  tvViewFn: async () => (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" },
+  // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
+  tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
+  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.
+  tvReplayFn: async () => (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null,
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,
   friendLinkFn,
   ratingBoardFn,
   aroundBoardFn,
+  dailyAroundBoardFn,
   dailyTopBoardFn,
   boardVisibilityFn,
+  hillBoardFn,
+  hillKingsFn,
   checkUsernameFn,
   getIntroDemoFn,
   roundReplayFn,
   challengeStatusFn,
   challengeInfoFn,
+  // Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+  oneGameInfoFn: async () => (window as unknown as { __harnessOneGame?: unknown }).__harnessOneGame ?? { found: false },
+  challengeFromResultFn: async () => ({ ok: true, code: "K7QM2X", roomId: "challenge-room", created: true }),
   createChallengeFn,
   startChallengeFn,
   challengeFromRoomFn,
@@ -564,15 +610,16 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   submitAnswer,
   practiceGenerateFn,
   practiceGradeFn,
-  // The Games session (14 Nov 2026): the account's practice progress for the catalogue and a game's page
-  // (window.__harnessProgress; none: the server's "no answer", as before).
-  getMyPracticeProgressFn: async () => (window as unknown as { __harnessProgress?: unknown }).__harnessProgress ?? null,
+  // The account's practice progress, ONE lookup (stage 10 PR 10.3, 4 Dec 2026: two keys of this name stood here and
+  // the later, Profile's, was the one served, so window.__harnessProgress never reached the page): the Games session's
+  // window.__harnessProgress (14 Nov 2026: the catalogue and a game's page), else Profile's window.__harnessProfile
+  // progress (phase 2 step 3: the star total and the gem); none: the server's "no answer", as before.
+  getMyPracticeProgressFn: async () =>
+    (window as unknown as { __harnessProgress?: unknown }).__harnessProgress ?? profileFixture()?.progress ?? null,
   supabase: SUPABASE,
   fetchDuelByCode,
   fetchPlayers,
   DuelError: class DuelError extends Error {},
-  // Profile (phase 2 step 3): window.__harnessProfile's practice progress (the star total and the gem); null otherwise.
-  getMyPracticeProgressFn: async () => profileFixture()?.progress ?? null,
 };
 
 H.chat = (message) => {
@@ -606,6 +653,15 @@ if (new URLSearchParams(location.search).get("terms") !== "0")
 // The root's inline boot script (playCards.ts): which Play tab cards to reserve before the first paint,
 // from the schedule the page draws (a check's window.__DUELZ_PUBLIC_GAMES__ when it set one), so what the
 // checks prove never depends on the dates in src/config/publicGames.ts.
+// Stage 10 PR 10.7 (5 Dec 2026, a harness addition): a returning device whose last Home answer had a rival line
+// (window.__harnessRival with a line) has the line's space reserved, as playCards.ts's `rival` does.
+if ((window as unknown as { __harnessRival?: { line?: unknown } }).__harnessRival?.line)
+  try {
+    const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, rival: true }));
+  } catch {
+    /* ignore */
+  }
 bootPlayCards(publicCardStarts(configuredGames()));
 
 for (const [type, name] of Object.entries(H.names ?? {}))
@@ -654,11 +710,15 @@ if (mode === "shop") {
     standInShop(g.__harnessShop.view);
     // The header's coin counter: the same balance, through A1's interface.
     const coins = g.__harnessShop.view.balance;
+    // Stage 10 PR 10.8: an optional equipped look (scripts/screens/shop-s10-fixture.ts), so try-on draws the player's own card.
+    const slots = (g.__harnessShop as { slots?: Record<string, string> }).slots;
+    const colour = Number((g.__harnessShop.account as { colour?: number }).colour ?? 0);
     setIdentityBackend({
       getCatalogue: async () => [],
       getMyWallet: async () => ({ coins }),
       getMyInventory: async () => [],
-      getMyLoadout: async () => null,
+      getMyLoadout: async () =>
+        slots ? { avatarId: "captain-joulz", colour, gem: null, avatar: { accent: null, feature: null, accessory: null, background: null }, slots, equipped: {}, unlockedGems: [] } : null,
       getAvatarOptions: async () => ({}),
     } as never);
   }
@@ -835,6 +895,39 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     return <Settings />;
   },
   onboarding: () => <Onboarding onDone={() => undefined} />,
+  // Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
+  // The link itself (/c/<CODE>) from window.__harnessOneGame, and a practice answer reveal with "Challenge a friend"
+  // beside Play again (H.puzzles.sudoku; a practice reveal is otherwise only reached by playing a round).
+  onegame: () => {
+    const OneGame = OneGameRoute.options.component as () => JSX.Element;
+    return <OneGame />;
+  },
+  practicereveal: () => (
+    <PhoneShell constrained gameScreen reveal gameType="sudoku">
+      <AnswerReveal
+        round={1}
+        practice
+        puzzle={H.puzzles.sudoku!}
+        answersReady
+        myAnswer={null}
+        myCorrect={false}
+        myReactionAvgMs={null}
+        myMsRemaining={0}
+        myScore={132}
+        myExtra={null}
+        startedAt={0}
+        now={0}
+        onPlayAgain={() => undefined}
+        onBack={() => undefined}
+        challenge={<ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
+      />
+    </PhoneShell>
+  ),
+  // The room TV (stage 3, 4 Dec 2026): /tv as its route draws it.
+  tv: () => {
+    const Tv = TvRoute.options.component as () => JSX.Element;
+    return <Tv />;
+  },
 };
 const Screen = ROOT_SCREENS[mode ?? ""] ?? (
   mode === "room"

@@ -20,14 +20,15 @@
  * idle(): no input at all.
  */
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_BIG, ORBIT_REV_LOST } from "../../src/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
-import { decodeOrbitExtras, decodeOrbitHoles, decodeRev3Planets, initLostFrom, orbitRev3Game, ORBIT_REV3_WORLD_W, ORBIT_STD_V17, type OrbitRev3State } from "../../src/lib/arcade/orbitRev3"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): initLostFrom; 27 Nov 2026: ORBIT_STD_V17 for ORBIT_STD
+import { orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_LOST, ORBIT_REV_OC } from "../../src/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC for ORBIT_REV_BIG
+import { orbitRev3Game, orbitStartForPuzzle, ORBIT_STD_V18, type OrbitRev3State } from "../../src/lib/arcade/orbitRev3"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): initLostFrom; 27 Nov 2026: ORBIT_STD_V17 for ORBIT_STD; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitStartForPuzzle and ORBIT_STD_V18
 import { encodeOrbitRun, replayOrbitRun } from "../../src/lib/duel/orbit";
 import { ORBIT_FUEL_BANK, type OrbitFuelBankEntry } from "../../src/lib/duel/orbitFuelBank.server";
 import type { StdEntry, StdRun } from "./entry";
 
 const ev = (t: number, k: number): ArcadeInputEvent => ({ t, k, a: 0, b: 0, c: 0, d: 0 });
-const startOf = (e: OrbitFuelBankEntry) => initLostFrom(decodeRev3Planets(e.planets), ORBIT_REV3_WORLD_W, decodeOrbitHoles(e.holes), decodeOrbitExtras(e.extras), undefined); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18 is orbitRev 17's start with the Overcharge window from the course's seed, as the server's replay builds it.
+const startOf = (e: OrbitFuelBankEntry) => orbitStartForPuzzle({ orbitRev: ORBIT_REV_OC, planets: e.planets, holes: e.holes, extras: e.extras, seed: e.seed })!(); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
 
 /** Plays an input log on the sim as the phone does (checkpoints every 300 ticks) and grades it through the server's replay. */
 export function orbitFuelServerScore(e: OrbitFuelBankEntry, events: ArcadeInputEvent[]): { score: number; flagged: boolean; state: OrbitRev3State } {
@@ -39,18 +40,19 @@ export function orbitFuelServerScore(e: OrbitFuelBankEntry, events: ArcadeInputE
     if (s.tick % 300 === 0) checkpoints.push(orbitCheckpoint(s as never));
   }
   const raw = encodeOrbitRun({ seed: e.seed, claimedScore: orbitRev3Game.score(s), events, inputs: [], taps: [], endTick: s.tick, checkpoints } as never);
-  const r = replayOrbitRun(e.seed, raw, ORBIT_REV_LOST, e.planets, e.holes, e.extras); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
+  const r = replayOrbitRun(e.seed, raw, ORBIT_REV_OC, e.planets, e.holes, e.extras); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   return { score: r.flagged ? -1 : r.score, flagged: Boolean(r.flagged), state: r.state as OrbitRev3State };
 }
 
 export const entry: StdEntry = {
   type: "orbit",
   field: "orbitRev",
-  rev: ORBIT_REV_LOST, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
-  before: ORBIT_REV_BIG, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
+  rev: ORBIT_REV_OC, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  before: ORBIT_REV_LOST, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17): its own lines, ORBIT_STD_V17.
-  parts: ORBIT_STD_V17.parts,
-  spec: ORBIT_STD_V17,
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18's spec, ORBIT_STD_V17's parts with its own stamp.
+  parts: ORBIT_STD_V18.parts,
+  spec: ORBIT_STD_V18,
   perfect: () => {
     const runs: StdRun[] = [];
     for (const e of ORBIT_FUEL_BANK.slice(0, 40)) {
