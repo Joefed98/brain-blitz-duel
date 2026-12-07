@@ -4,7 +4,7 @@
  * window.__harnessBoards). Longest names (16 characters), four-digit ratings, a shared place, hidden players, the
  * Top 500 line and a pinned row far down the board, so every single-line text is drawn at its widest.
  */
-import type { AroundBoardPage, BoardRow, BoardVisibility, DailyBoardPage, RatingBoardPage } from "../src/lib/leaderboards/boards";
+import type { AroundBoardPage, BoardRow, BoardVisibility, DailyAroundPage, DailyBoardPage, DailyYesterday, RatingBoardPage } from "../src/lib/leaderboards/boards";
 
 export interface HarnessBoards {
   rating: RatingBoardPage;
@@ -17,6 +17,11 @@ export interface HarnessBoards {
    * board opens at the top (the screens drawn before Stage 7 keep their draws).
    */
   around?: AroundBoardPage;
+  /**
+   * Stage 7 (PR 2): the Daily board opened on you, served by the harness's dailyAroundBoardFn. Absent, that read is
+   * refused and the Daily board opens on the top 100 (the Daily screens drawn before PR 2 keep their draws).
+   */
+  dailyAround?: DailyAroundPage;
 }
 
 const LONG = ["Quintessential_1", "Thunderstruck_22", "Lightning_Bolt_7", "MegaVoltage_2026", "Supercalifragil_", "Electromagnetic9"];
@@ -39,7 +44,7 @@ function cardOf(i: number) {
   };
 }
 
-function row(rank: number, value: number, i: number, extra: Partial<BoardRow> = {}): BoardRow {
+export function row(rank: number, value: number, i: number, extra: Partial<BoardRow> = {}): BoardRow {
   const hidden = extra.hidden === true;
   return {
     ...(hidden ? {} : { card: cardOf(i), tier: TIERS[i % TIERS.length]! }),
@@ -131,5 +136,53 @@ export function boardsFixture(opts: { empty?: boolean; dailyReason?: DailyBoardP
       nextDay: null,
     },
     visibility: { show: true, setting: null, adult: true },
+  };
+}
+
+/**
+ * Stage 7 (PR 2): yesterday's winner at its widest: a 16-character name, or a shared 1st (two or three names), or a
+ * hidden player.
+ */
+export function yesterdayFixture(opts: { winners?: 1 | 2 | 3; hidden?: boolean } = {}): DailyYesterday {
+  const n = opts.winners ?? 1;
+  const winners = Array.from({ length: n }, (_, k) => row(1, 1192, k, { timeMs: 231_000, ...(opts.hidden && k === 0 ? { hidden: true } : {}) }));
+  return { day: "2026-10-25", frozenAt: "2026-10-26T00:30:00.000Z", winners };
+}
+
+/**
+ * Stage 7 (PR 2): the Daily board opened on you, at its widest: 16-character names, a shared place, hidden players,
+ * four-digit places, your own row with the gap and your share, every row's time; with yesterday's winner unless
+ * `yesterday` is false.
+ */
+export function dailyAroundFixture(opts: { yesterday?: DailyYesterday | false } = {}): DailyAroundPage {
+  const t = (s: number) => s * 1000;
+  const rows: BoardRow[] = [
+    row(1_407, 702, 0, { timeMs: t(238) }),
+    row(1_408, 700, 1, { timeMs: t(280) }),
+    row(1_409, 699, 2, { timeMs: t(242), hidden: true }),
+    row(1_410, 697, 3, { timeMs: t(211) }),
+    row(1_410, 697, 4, { timeMs: t(211), isFriend: true }),
+    row(1_412, 694, 5, { timeMs: t(252), isMe: true, name: "Electromagnetic9" }),
+    row(1_413, 694, 0, { timeMs: t(259) }),
+    row(1_414, 690, 1, { timeMs: t(178) }),
+    row(1_415, 688, 2, { timeMs: t(284) }),
+    row(1_416, 687, 3, { timeMs: t(301), hidden: true }),
+    row(1_417, 680, 4, { timeMs: t(1_199) }),
+  ];
+  return {
+    exists: true,
+    day: "",
+    kind: "daily_puzzle",
+    players: 7_318,
+    final: false,
+    open: true,
+    rows,
+    top: [row(1, 1184, 0, { timeMs: t(252) }), row(2, 1176, 1, { timeMs: t(271), hidden: true }), row(3, 1171, 2, { timeMs: t(245) })],
+    me: rows[5]!,
+    meReason: null,
+    gap: { points: 4, rank: 1_410 },
+    prevDay: "2026-10-25",
+    nextDay: null,
+    yesterday: opts.yesterday === false ? null : (opts.yesterday ?? yesterdayFixture()),
   };
 }

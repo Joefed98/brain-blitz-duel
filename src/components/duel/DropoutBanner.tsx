@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { soundCue } from "@/lib/fx/soundCues";
 
 import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomMenu } from "./RoomFooter";
@@ -33,6 +35,10 @@ export function DropoutBanner({
    */
   finishInSeconds?: number | undefined;
 }) {
+  // Lane D, N052 (5 Dec 2026): the banner appearing has its one sound (the slot's gap keeps a flapping connection to one).
+  useEffect(() => {
+    soundCue("room.dropout");
+  }, []);
   const waiting = graceText === undefined && finishInSeconds !== undefined && finishInSeconds > 0;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,7 +67,7 @@ export function DropoutBanner({
       className="mb-2 flex shrink-0 items-center gap-3 rounded-md border border-timer-orange/60 bg-timer-orange/10 px-3 py-2 text-left"
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-sm font-semibold text-foreground">
+        <p className="break-words font-display text-sm font-semibold text-foreground">
           {who} left the game
         </p>
         <p className="text-xs text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>

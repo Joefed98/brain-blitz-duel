@@ -31,6 +31,9 @@ import { arenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { useLiveScore } from "@/components/puzzles/useLiveScore";
 import { liveScoreWanted, publishLiveScore } from "@/lib/rated/liveScore";
+import type { GhostReading } from "@/lib/live/liveGhost";
+import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
@@ -165,6 +168,11 @@ interface Props<S, C> {
    * plays out (Orbit's out-of-fuel sputter). The answer is the run as it ended; 0 or absent submits at once.
    */
   endHoldMs?: (state: S) => number;
+  /**
+   * A course game's ghost reading (stage 3 PR 4, src/lib/live/courseGhosts.ts): published while a room's live feed asks, so the
+   * other players see this run as a ghost. Display only; read, never written back.
+   */
+  ghost?: (state: S) => GhostReading | null;
 }
 
 /**
@@ -185,6 +193,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<S>(game.init(seed));
   const events = useRef<ArcadeInputEvent[]>([]);
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const checkpoints = useRef<C[]>([]);
   const wanted = useRef<PointerPayload | null>(null);
   const queue = useRef<PointerPayload[]>([]);
@@ -196,6 +206,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const sceneKeyRef = useRef<string | number | undefined>(undefined);
   useNoTouchScroll(wrap);
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
+  const ghostRead = props.ghost;
+  useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
   // A rated room's header (wave 3, W3c) shows this run's own running score: published once a second, only while a rated
   // header asks for it (src/lib/rated/liveScore.ts). Display only: it reads the sim's score and never writes to it.
   useEffect(() => {

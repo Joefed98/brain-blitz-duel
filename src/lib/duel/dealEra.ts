@@ -166,6 +166,44 @@ export const DEAL_PINS = {
   matchupPreOvercharge: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
+  /** arcade.server.ts: Meteor snakeRev 16 at every level, before snakeRev 17's Overcharge (stage 12 O1, 3 Dec 2026). */
+  snakePreOvercharge: { texts: false },
+  /** arcade.server.ts: Blockzone blockfallRev 2 (Normal) and 3 (levels), before blockfallRev 4's Overcharge (stage 12 O1). */
+  blockfallPreOvercharge: { texts: false },
+  /** hover.server.ts: Hover hoverRev 12, before hoverRev 13's Overcharge (stage 12 O1). */
+  hoverPreOvercharge: { texts: false },
+  /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
+  burstPreOvercharge: { texts: false },
+  /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
+  wavPreOvercharge: { texts: false },
+  /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
+  pinballPreOvercharge: { texts: false },
+  /** arcade.server.ts: Rally rallyRev 14 at every level, before rallyRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
+  rallyPreOvercharge: { texts: false },
+  /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
+  beatPreOvercharge: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
+  crossPreOvercharge: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 5 at every level, before ricoRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */
+  ricoPreOvercharge: { texts: false },
+  /** arcade.server.ts: Iron Wall bastionRev 5 at every level, before bastionRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */
+  bastionPreOvercharge: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 17 at every level, before orbitRev 18's Overcharge (stage 12 O3, 4 Dec 2026). */
+  orbitPreOvercharge: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
+  bubblePreOvercharge: { texts: false },
+  /** arcade.server.ts: Ball Tracker btRev 9 at every level, before btRev 10's Overcharge (stage 12 O3, 4 Dec 2026). */
+  balltrackPreOvercharge: { texts: false },
+  /** arcade.server.ts: Mahjong mahjongRev 2 (Normal) and 3 (levels), before mahjongRev 4's Overcharge (stage 12 O4, 4 Dec 2026). */
+  mahjongPreOvercharge: { texts: false },
+  /** arcade.server.ts: Summit tripeaksRev 4 at every level, before tripeaksRev 5's Overcharge (stage 12 O4, 4 Dec 2026). */
+  tripeaksPreOvercharge: { texts: false },
+  /** arcade.server.ts: Thirteen pyramidRev 4 at every level, before pyramidRev 5's Overcharge (stage 12 O4, 4 Dec 2026). */
+  pyramidPreOvercharge: { texts: false },
+  /** Pull! clayRev 11 at every level, before clayRev 12's Overcharge (stage 12 O4, 4 Dec 2026). */
+  clayPreOvercharge: { texts: false },
+  /** Bonk whackRev 5 at every level, before whackRev 6's Overcharge (stage 12 O4, 4 Dec 2026). */
+  whackPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 8 at every level, before pinRev 9's ladder (D5, 23 Nov 2026). */
   pinballPreLadder: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 13 at Easy, Hard and Expert, before the running-speed ladder (D5, 23 Nov 2026). */

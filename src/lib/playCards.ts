@@ -48,7 +48,7 @@ export const publicCardStarts = (games: readonly PublicGameConfig[]): [number, n
   scheduledGames(games).map((g) => [g.startsAt, g.title ? PUBLIC_CARD_H.titled : PUBLIC_CARD_H.plain]);
 export const PUBLIC_CARD_STARTS: [number, number][] = publicCardStarts(PUBLIC_GAMES);
 
-export type PlaySlotId = "daily" | "challenge" | "rejoin" | "welcome" | "homescreen" | "intro" | "chips";
+export type PlaySlotId = "daily" | "challenge" | "rejoin" | "welcome" | "homescreen" | "intro" | "chips" | "rival";
 
 /**
  * Home's player banner as it was last drawn (P1, 21 Nov 2026; plan section 3.3): the banner draws this from the first
@@ -95,6 +95,8 @@ export interface PlayCardsCache {
   publicH?: number;
   /** Home's player banner, last drawn. */
   hero?: CachedHero;
+  /** Home's rival line (stage 10 PR 10.7): whether the last answer had a line (only that: never who it named). */
+  rival?: boolean;
 }
 
 function storage(): Storage | null {
@@ -155,6 +157,7 @@ export function playCardTokens(
     rejoin?: { code?: string; open?: unknown };
     publicH?: number;
     hero?: { state?: string };
+    rival?: boolean;
   };
   if (!cache.daily || cache.daily.available !== false) tokens.push("daily");
   if (cache.challenges !== false) tokens.push("challenge");
@@ -180,6 +183,8 @@ export function playCardTokens(
   if (!hinted && iphoneSafari(device)) tokens.push("homescreen");
   // Home's two rating chips: the banner was last drawn placed.
   if (cache.hero && cache.hero.state === "placed") tokens.push("chips");
+  // Home's rival line: the last answer had one.
+  if (cache.rival === true) tokens.push("rival");
   // The card's last height; else, while a configured game is still to come, its default height.
   const next = starts.find((g) => g[0] > now);
   if (typeof cache.publicH === "number" && cache.publicH > 0 && cache.publicH < 600) tokens.push("public:" + Math.round(cache.publicH));
@@ -210,6 +215,7 @@ export const PLAY_CARDS_BOOT =
   'var a=!!v&&(v.standalone===true||!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));' +
   'if(!d&&!a&&/iPhone|iPod/.test(u)&&/Safari\\//.test(u)&&/Version\\//.test(u)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\\/|GSA\\/|DuckDuckGo|FBAN|FBAV|Instagram|Line\\/|Snapchat|YaBrowser|Mercury/.test(u))t.push("homescreen");' +
   'if(c.hero&&c.hero.state==="placed")t.push("chips");' +
+  'if(c.rival===true)t.push("rival");' +
   'var h=document.documentElement;' +
   "var g=" + JSON.stringify(PUBLIC_CARD_STARTS) + ",x=null,w=Date.now();for(var i=0;i<g.length;i++)if(g[i][0]>w){x=g[i];break}" +
   'if(typeof c.publicH==="number"&&c.publicH>0&&c.publicH<600){t.push("public");h.style.setProperty("--play-public-h",Math.round(c.publicH)+"px")}' +

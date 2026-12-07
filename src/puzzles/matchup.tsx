@@ -69,6 +69,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** The run's end: the first goal ticks off this long after the buzzer, the rest this far apart. */
 // The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
@@ -115,6 +116,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<MatchupState>(matchupGame.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => matchupGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof matchupCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);

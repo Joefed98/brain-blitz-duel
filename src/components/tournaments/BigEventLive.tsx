@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { Button, LiveTag, Panel, Row, SectionHeader } from "@/design/components";
-import { NameplateSheet, NameplateStrip, nameplateOpens, useNameplateSheet } from "@/design/identity";
+import { nameplateOpens, useNameplateSheet } from "@/design/identity";
+import { cardPlayerFromNameplate, PlayerCardSheet, PlayerPlate } from "@/design/identity/card";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { roundName } from "@/lib/tournaments/knockout";
 import { tournamentsAutomated } from "@/lib/tournaments/tournamentsApi";
@@ -104,28 +105,28 @@ interface OpenPlate {
 }
 
 /**
- * A player in a row: the shared nameplate strip (docs/nameplate.md; the name area only), as a button opening their
- * full card when they have one. Guests and hidden players open nothing. Places, scores and ticks stay outside it.
+ * A player in a row: stage 6's PlayerPlate (the card band for an account, the chip for a guest or hidden player; the
+ * name area only), as a button opening their full card when they have one. Guests and hidden players open nothing. Places, scores and ticks stay outside it.
  */
 function Plate({ plate, you = false, line, onOpen }: { plate: PlateView; you?: boolean; line: string; onOpen: (o: OpenPlate) => void }) {
   const name = plateName(plate);
   const label = you && plate.kind !== "hidden" ? `${name} (you)` : name;
   return nameplateOpens(plate) ? (
     <button type="button" className="tn-row-in press" onClick={() => onOpen({ plate, line })} aria-label={`${label}. Open card`} data-open-card>
-      <NameplateStrip player={plate} label={label} />
+      <PlayerPlate player={cardPlayerFromNameplate(plate)} label={name} you={you} />
     </button>
   ) : (
     <span className="tn-row-in" aria-label={label}>
-      <NameplateStrip player={plate} label={label} />
+      <PlayerPlate player={cardPlayerFromNameplate(plate)} label={name} you={you} />
     </span>
   );
 }
 
 function PlateSheet({ open, onClose }: { open: OpenPlate | null; onClose: () => void }) {
   return (
-    <NameplateSheet player={open?.plate ?? null} onClose={onClose}>
+    <PlayerCardSheet player={open ? cardPlayerFromNameplate(open.plate) : null} onClose={onClose}>
       {open?.line}
-    </NameplateSheet>
+    </PlayerCardSheet>
   );
 }
 

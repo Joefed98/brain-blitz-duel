@@ -1,5 +1,26 @@
 # Moon Climb: ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
 
+## ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`ricoRev 6`** (`MOON_OC_REV`), Joe's rule for Overcharge (a new stamp
+per game, older rounds replay exactly, no score-band tuning). It is ricoRev 5's game exactly at every level (the same towers, built and proved in the sim from the seed; the same 30 × 60 ninja, lanterns, ledges, Flow and hit rules), on exactly the seed ricoRev 5 dealt, with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every metre climbed inside the window counts twice towards Height (`ocExtra`; the height part's straight line takes the metres + those, still full at Normal's 220 m and capped at 125, and the total at 200). Flow, lantern rides and scrolls are as before. The state's own `rev` stays 5 (`moonRevOf` maps 6 to 5), as the play reads it. The reveal's line reads "212 m (14 m more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (`src/lib/arcade/overcharge.ts`, O1's): ricoRev 5's game at the level, plus the window on the state and the metres won inside it counted once more (the best height, which never falls).
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `ricoPreOvercharge` deals ricoRev 5 as before.
+- **Intro demo:** a demo recorded on ricoRev 5 or 6 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o3-check proves it.
+
+## ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
+
 Joe's decisions of 23 Nov 2026 (the Normal scoring refit, the ladder test, per-level scoring lines; the difficulty spec's
 "### Moon Climb"), folded into the same unshipped stamp as the 30 × 60 ninja below: rooms, the Daily and rated play still
 deal **`ricoRev 5`**, and ricoRev 4 (every level) and ricoRev 3 deal, replay and score exactly as before (their own

@@ -1,3 +1,5 @@
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import type { OneGameSource } from "@/lib/duel/oneGameChallenge";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
 import { JoulesLine } from "@/components/pass/JoulesLine";
@@ -43,6 +45,7 @@ export function AsyncResults({
   share,
   footer,
   onHome,
+  challengeFrom,
   grid = false,
   streakLine = null,
 }: {
@@ -61,6 +64,11 @@ export function AsyncResults({
   footer?: ReactNode;
   /** Home (P3, 22 Nov 2026; plan section 3.6: the Daily's results gain a way home), under the board and Share. */
   onHome?: () => void;
+  /**
+   * The Daily once its day has closed (stage 8 PR 8): a round's reveal from these results offers "Challenge a friend"
+   * from this player's own result on it (null: not offered, e.g. before the close).
+   */
+  challengeFrom?: ((round: number) => OneGameSource | null) | undefined;
   /** The Daily's results grid (stage 8 PR 11, DailyGrid): a tile a game in place of the rows, Share the gold action
    *  ahead of Leaderboard. Challenges and the Daily archive keep the rows. */
   grid?: boolean;
@@ -167,6 +175,10 @@ export function AsyncResults({
           heroRun={false}
           startedAt={0}
           now={now}
+          challenge={(() => {
+            const source = shown.missed ? null : (challengeFrom?.(revealing) ?? null);
+            return source ? <ChallengeAFriendButton source={source} type={shown.puzzle.type} score={shown.result.score} size={36} /> : undefined;
+          })()}
         />
         <Button
           variant="secondary"
@@ -187,7 +199,8 @@ export function AsyncResults({
         <header className="flex flex-col items-center gap-1 text-center">
           <p className="jz-kicker">{title}, results</p>
           <p className="jz-score jz-text-moment tabular-nums text-foreground">
-            <FxCountUp value={view.total} />
+            {/* Joe's decisions of 6 Dec 2026: the Daily's results (the grid) play N116, a challenge's and the archive's N043, once, in place of the ticks. */}
+            <FxCountUp value={view.total} cue={grid ? "moment.daily.results" : "moment.results.countUp"} />
           </p>
           <p
             className="whitespace-nowrap jz-text-label font-semibold text-foreground"

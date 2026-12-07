@@ -37,9 +37,11 @@ export function arcadeFeedback(
       comboFrame(options.game, state, over);
       // The heartbeat on a tense run's last life (lib/feel/feelHaptics.ts).
       tenseFrame(options.game, state, over);
-      // Overcharge (set 2): its build-up, window and end, on a game dealt on its Overcharge stamp (lib/feel/overcharge.ts).
-      overchargeFrame(options.game, state, over);
     }
+    // Overcharge (set 2): its build-up, window and end, on a game dealt on its Overcharge stamp (lib/feel/overcharge.ts;
+    // stage 12 O1: every game, not only the feel pilot's, so Meteor, Blockzone, Hover, Fission and Wavefront show it too;
+    // a state with no window does nothing).
+    if (options.game) overchargeFrame(options.game, state, over);
     const tick = (state as { tick?: number }).tick ?? 0;
     if (quiet?.has("complete")) finishCueTick = tick;
     const s = state as Record<string, unknown>;

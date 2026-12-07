@@ -21,6 +21,7 @@ import {
 } from "./engine";
 import { icos, isin } from "./trig";
 import { bandCurve, bandMapTotal } from "./scoreBands";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Config ============================== */
 
@@ -138,12 +139,12 @@ export const CLAY_BIRD_OVERLAP_OFFSET_SPAN = 60;
 export const CLAY_BIRD_VARIETY_ROLL = 5;
 
 export function clayHasBirds(rev?: number | null): boolean {
-  return rev === CLAY_REV2 || rev === CLAY_REV3 || rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL;
+  return rev === CLAY_REV2 || rev === CLAY_REV3 || rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC;
 }
 
 /** rev 4 and later: shots that hit nothing cost points beyond the free allowance. */
 export function clayChargesEmptyShots(rev?: number | null): boolean {
-  return rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL;
+  return rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC;
 }
 
 /** rev 4: shots that hit nothing (no clay, no bird). Every shot hits one clay, one bird or nothing. */
@@ -485,6 +486,9 @@ export interface ClayState {
   birdHits?: number;
   /** clayRev 6 only (taller worlds batch 2): the sky's height in px (CLAY_TALL_H). Absent = CLAY_H. */
   worldH?: number;
+  /** clayRev 12 (Overcharge, stage 12 O4): the run's seeded window and the clay points it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 function init(seed: number): ClayState {
@@ -741,13 +745,14 @@ export function clayGroupsOf(state: { lv?: ClayLevel | undefined }): number[][] 
  * A level's clayRev 6 total (0–150): today's points (orange 5, gold 10, every clay 10 more) scaled to the level's own
  * clays so all of them is 150, then birds and empty shots cost as today. Every run without a level scores clayScore.
  */
-export function clayLevelTotal(state: ClayState): number {
+export function clayLevelTotal(state: ClayState, extra = 0): number {
   const lv = state.lv!;
   const birdHits = state.birdHits ?? 0;
   const orange = lv.clays - lv.golds;
   const all = state.orangeHits === orange && state.goldHits === lv.golds && birdHits === 0;
   const max = orange * CLAY_CONFIG.orangePoints + lv.golds * CLAY_CONFIG.goldPoints + CLAY_CONFIG.perfectBonus;
-  const made = state.orangeHits * CLAY_CONFIG.orangePoints + state.goldHits * CLAY_CONFIG.goldPoints + (all ? CLAY_CONFIG.perfectBonus : 0);
+  // clayRev 12 (Overcharge): `extra` clay points (the window's) count with the made ones, on the same scale.
+  const made = state.orangeHits * CLAY_CONFIG.orangePoints + state.goldHits * CLAY_CONFIG.goldPoints + (all ? CLAY_CONFIG.perfectBonus : 0) + extra;
   const scaled = Math.floor((made * 150) / max);
   return clampInt(scaled - birdHits * CLAY_CONFIG.birdPenalty - clayEmptyShotCost(clayEmptyShots(state.shots, state.hits, birdHits), state.rev), 0, 150);
 }
@@ -824,7 +829,8 @@ export function clayCheckpoint(state: ClayState): ClayCheckpoint {
   }
   let checksum = 0x811c9dc5;
   // clayRev 6 (taller worlds): the sky's height, last (it is in no encoded field); clayRev 9: the streak after it.
-  for (const value of [...Object.values(snapshot), ...(state.worldH ? [state.worldH] : []), ...(state.dp ? [state.dp.streak, state.dp.best, state.dp.pips] : [])]) {
+  // clayRev 12 (Overcharge, stage 12 O4): the window and its extra, last (earlier states never carry `oc`).
+  for (const value of [...Object.values(snapshot), ...(state.worldH ? [state.worldH] : []), ...(state.dp ? [state.dp.streak, state.dp.best, state.dp.pips] : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : [])]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -952,6 +958,7 @@ export const clayRev4Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ..
 export const clayRev5Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ...clayGame, init: (seed) => initRev3(seed, CLAY_REV5) };
 
 export function clayGameFor(rev?: number | null, level?: ClayLevel | null): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  if (rev === CLAY_REV_OC) return clayOcGame(level ?? null);
   if (rev === CLAY_REV_FULL) return level ? clayLevelGame(level, true) : clayFullGame;
   if (rev === CLAY_REV_WIDE && level) return clayLevelGame(level);
   if (rev === CLAY_REV_WIDE) return clayWideGame;
@@ -1013,7 +1020,7 @@ export const clayTallGame: ArcadeGame<ClayState, ArcadeInputEvent | null> = {
 
 /** The sky's height (px) a stored round's clayRev plays in. */
 export function clayWorldHFor(rev?: number | null): number {
-  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL ? CLAY_TALL_H : CLAY_H;
+  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC ? CLAY_TALL_H : CLAY_H;
 }
 
 /* ================= Score bands (clayRev 7, 19 Oct 2026) ================= */
@@ -1143,7 +1150,10 @@ export interface ClayDepthScore {
 export function clayDepthScore(state: ClayState): ClayDepthScore {
   if (state.lv) return clayLevelDepthScore(state);
   const birdHits = state.birdHits ?? 0;
-  const base = clayQuickScore(clayScore(state.orangeHits, state.goldHits, birdHits, state.rev, clayEmptyShots(state.shots, state.hits, birdHits)), clayFullQuick(state, CLAY_QUICK_MAX));
+  // clayRev 12 (Overcharge): the clays hit in the window count once more towards the hits total the base reads (capped at
+  // 150 as before); the doubles and streak read the plain total.
+  const ocTotal = clampInt(clayScore(state.orangeHits, state.goldHits, birdHits, state.rev, clayEmptyShots(state.shots, state.hits, birdHits)) + ocExtraOf(state), 0, 150);
+  const base = clayQuickScore(ocTotal, clayFullQuick(state, CLAY_QUICK_MAX));
   // Both features are paid in proportion to the run's quick credit (clayRev 8's measure), so quick, clean
   // shooting is what reaches the top: a slow perfect run earns little of either.
   // As the quick part, they are also scaled by the clayRev 6 total ÷ 150, so birds and empty shots cut them and
@@ -1169,8 +1179,10 @@ function clayLevelDepthScore(state: ClayState): ClayDepthScore {
   const total = clayLevelTotal(state);
   const qkMax = CLAY_QUICK_STEPS * lv.clays;
   const qk = clayFullQuick(state, qkMax);
-  const quick = Math.floor((CLAY_QUICK_POINTS * qk * total) / (qkMax * 150));
-  const base = clampInt(bandMapTotal(CLAY_QUICK_HIT_MAP, total) + quick, 0, 150);
+  // clayRev 12 (Overcharge): the window's clay points in the base's total (the same scale, capped at 150).
+  const ocTotal = state.oc ? clayLevelTotal(state, ocExtraOf(state)) : total;
+  const quick = Math.floor((CLAY_QUICK_POINTS * qk * ocTotal) / (qkMax * 150));
+  const base = clampInt(bandMapTotal(CLAY_QUICK_HIT_MAP, ocTotal) + quick, 0, 150);
   const q2 = qk * qk * total;
   const Q2 = qkMax * qkMax * 150;
   const groups = Math.max(1, lv.groups.length);
@@ -1360,4 +1372,33 @@ export function clayLevelGame(lv: ClayLevel, full = false): ArcadeGame<ClayState
     levelGames.set(key, game);
   }
   return game;
+}
+
+/* ================= Overcharge (clayRev 12, stage 12 O4, 4 Dec 2026) ================= */
+
+/**
+ * clayRev 12 (docs/stage12/overcharge-pull-bonk.md, stage 12 O4): rooms deal it at every level; clayRev 11's play, schedule and
+ * parts exactly, with one seeded 8 s window (overcharge.ts, from the room seed) in which every clay hit counts twice
+ * towards the hits total the base part reads (its points, 5 an orange clay and 10 a gold one; the base still capped at
+ * 150). The doubles and the streak are unchanged. States add `oc` and `ocExtra`, folded into the checksum last.
+ */
+export const CLAY_REV_OC = 12;
+
+/** The core units a Pull! run counts for Overcharge: the points of the clays hit (never falls). */
+export function clayOcUnits(state: Pick<ClayState, "orangeHits" | "goldHits">): number {
+  return state.orangeHits * CLAY_CONFIG.orangePoints + state.goldHits * CLAY_CONFIG.goldPoints;
+}
+
+const clayOcGames = new Map<string, ArcadeGame<ClayState, ArcadeInputEvent | null>>();
+/** clayRev 12's game: clayRev 11's (Normal or the level's) with the seed's window. */
+export function clayOcGame(level: ClayLevel | null): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  const key = level ? JSON.stringify(level) : "normal";
+  let game = clayOcGames.get(key);
+  if (!game) clayOcGames.set(key, (game = withOvercharge(level ? clayLevelGame(level, true) : clayFullGame, clayOcUnits)));
+  return game;
+}
+
+/** The words for the clay points an Overcharge window added (empty with no window). */
+export function clayOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
+  return state.oc ? ` (${ocExtraOf(state)} clay points more in Overcharge)` : "";
 }

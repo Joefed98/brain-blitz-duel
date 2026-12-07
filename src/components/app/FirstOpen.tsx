@@ -4,6 +4,7 @@ import { AppWordmark } from "@/components/brand/AppWordmark";
 import { Badge, Captain, Emblem, MedalArt, Trophy } from "@/design/art";
 import { Button } from "@/design/components";
 import { markFirstOpenSeen } from "@/lib/firstOpen";
+import { playCueSlot } from "@/lib/sound";
 
 /**
  * The first-open onboarding (wave 1, first impressions, 10 Nov 2026; docs/mockups/wave-1/O1-Hello, O2-How,
@@ -34,7 +35,12 @@ export function FirstOpen({ onPlay, onFriends, onDone }: { onPlay: () => void; o
     then();
   };
   const skip = () => finish(() => undefined);
-  const go = (to: number) => setIndex(Math.max(0, Math.min(SCREENS - 1, to)));
+  const go = (to: number) => {
+    const next = Math.max(0, Math.min(SCREENS - 1, to));
+    // N113 (Lane D, group 3): one sound as the screens move (a swipe, Next or an arrow key); none at an edge.
+    if (next !== index) playCueSlot("moment.onboarding.swipe");
+    setIndex(next);
+  };
 
   const endDrag = (x: number, y: number) => {
     const from = start.current;

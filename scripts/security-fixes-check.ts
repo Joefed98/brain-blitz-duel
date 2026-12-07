@@ -206,6 +206,12 @@ function fnText(file: string, name: string): string {
   check(/answersReady && solutionLock \? \(\s*<SolutionLocked/.test(reveal) && /answersReady && !solutionLock \? <SolutionSwitch/.test(reveal), "locked solutions: the reveal draws the lock line in the board's place (no board, no Solution / Yours switch)");
   check(/solutionLock=\{revealLockLine\(reveal\)\}/.test(src("src/components/async/AsyncRun.tsx")) && /solutionLock=\{revealLockLine\(shown\)\}/.test(src("src/components/async/AsyncResults.tsx")), "locked solutions: the daily and challenge reveals (live and from results) pass the lock");
   check(/Date\.now\(\)/.test(fnText("src/lib/duel/asyncRoom.functions.ts", "asyncRevealFn")) && /Date\.now\(\)/.test(fnText("src/lib/duel/challenge.functions.ts", "challengeRoundBoardFn")), "locked solutions: both calls judge the lock on the server's clock");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+  // One-game challenges (stage 8 PR 8): a challenge room like any other, so the lock above holds its solution; made only
+  // from a result that has stopped taking answers.
+  const og = src("src/lib/duel/oneGameChallenge.server.ts");
+  check(/storeChallenge\(/.test(og) && !/kind: "(daily|daily_puzzle|daily_arcade)"/.test(og), "locked solutions: a one-game challenge is stored as a challenge room, so its solution stays on the server until it closes");
+  check(/Wait for the round to finish/.test(og) && /nowMs < msOf\(room\.closes_at\)/.test(og), "locked solutions: a one-game challenge is made from a room round only once it stops taking answers, and from a Daily round only once its day has closed");
 }
 
 /* ------------------------------------------------------------------ H1: practice deals ---- */
@@ -336,6 +342,8 @@ function fnText(file: string, name: string): string {
   const cf = "src/lib/duel/challenge.functions.ts";
   check(/withinIpRateLimit\(IP_CHALLENGE_CREATE_LIMIT/.test(fnText(cf, "createChallengeFn")) && /withinIpRateLimit\(IP_CHALLENGE_CREATE_LIMIT/.test(fnText(cf, "challengeFromRoomFn")), "rate limits: making a challenge is limited per address too");
   check(/START_ROOM_LIMIT/.test(fnText("src/lib/duel/duel.functions.ts", "startRoomFn")) && /CHALLENGE_START_LIMIT/.test(fnText(cf, "startChallengeFn")) && /PLAYER_LOOK_LIMIT/.test(fnText("src/lib/duel/duel.functions.ts", "setPlayerLookFn")), "rate limits: starting a room or challenge and changing a look have per-user buckets");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
+  check(/withinIpRateLimit\(IP_CHALLENGE_CREATE_LIMIT/.test(fnText(cf, "challengeFromResultFn")) && /ROOM_LOOKUP_LIMIT/.test(fnText(cf, "oneGameInfoFn")), "rate limits: a one-game challenge is limited like any other challenge, and its link's lookups too");
 }
 
 /* ------------------------------------------------------------------ M5: headers ---- */

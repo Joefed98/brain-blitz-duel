@@ -16,7 +16,11 @@
  *
  * The card scales to its width (card units: `--pc-u`, one source pixel), 300 × 112 at 300 px wide.
  */
-import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
+
+import { useArtRest } from "./artRest";
+
+import { useFitName } from "./fitName";
 
 import { Emblem, type Tier } from "@/design/art";
 import { badgeRender, top500EmblemUrl } from "@/design/art/rewardArt";
@@ -116,6 +120,9 @@ export function knownLook(look: CardLook): { cardArt: string; frame: string; nam
   };
 }
 
+/** No box: the fit stays off (useFitName with a box that is never set). */
+const NO_BOX = { current: null };
+
 export function PlayerCard({
   look,
   name,
@@ -127,9 +134,13 @@ export function PlayerCard({
   rank = null,
   label,
   className,
+  fitName = false,
+  liveArt = false,
 }: {
   look: CardLook;
   name: string;
+  /** The card art's light loops (Shop's try-on, Customise); elsewhere it plays a pass, then rests (artRest.ts). */
+  liveArt?: boolean;
   /** The account's player number (the pill until wave 3), or null. */
   playerNumber: number | null;
   /**
@@ -150,8 +161,23 @@ export function PlayerCard({
   /** The card's accessible name (defaults to "{name}'s card"). */
   label?: string | undefined;
   className?: string;
+  /**
+   * The name drawn whole at any length (useFitName: its font cut just enough to fit, never "…"; King of the Hill's
+   * king's card, Joe's rule of 4 Dec 2026). Off: the name exactly as before.
+   */
+  fitName?: boolean;
 }) {
   ensureCardStyles();
+  const nameBox = useRef<HTMLSpanElement>(null);
+  const nameText = useRef<HTMLSpanElement>(null);
+  useFitName(fitName ? nameBox : NO_BOX, nameText, fitName ? name : null);
+  const nameInner = fitName ? (
+    <span ref={nameText} data-fit-text="">
+      {name}
+    </span>
+  ) : (
+    name
+  );
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const prefix = `pc${id}-`;
   const known = knownLook(look);
@@ -170,6 +196,8 @@ export function PlayerCard({
   const nameRef = useFitCardName(name);
   const ranked = !guest && rank ? rank : null;
   const pill = guest ? "Guest" : playerNumber && playerNumber > 0 ? playerNumberLabel(playerNumber) : null;
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef, liveArt);
   return (
     <div
       role="img"
@@ -183,6 +211,7 @@ export function PlayerCard({
     >
       <div className="pcard-in" aria-hidden="true">
         <svg
+          ref={artRef}
           className="pcard-svg"
           viewBox="0 0 300 112"
           preserveAspectRatio="none"
@@ -203,12 +232,18 @@ export function PlayerCard({
           )}
           <span className="pcard-text">
             {nameStyle ? (
-              <span ref={nameRef} data-card-name="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
-                {name}
+              <span
+                ref={fitName ? nameBox : nameRef}
+                data-card-name=""
+                data-fit-name={fitName ? "" : undefined}
+                className={`pcard-name ${nameStyle.className}`}
+                style={nameStyle.style}
+              >
+                {nameInner}
               </span>
             ) : (
-              <span ref={nameRef} data-card-name="" data-plain="" className="pcard-name">
-                {name}
+              <span ref={fitName ? nameBox : nameRef} data-card-name="" data-fit-name={fitName ? "" : undefined} data-plain="" className="pcard-name">
+                {nameInner}
               </span>
             )}
             {title ? (
@@ -246,7 +281,7 @@ export function PlayerCard({
  * One piece of a card on its own (Customise's tiles): a card art, or a frame over the Joulz Navy card art, with no
  * avatar or name, at the tile's width.
  */
-export function CardPiece({ id }: { id: string }) {
+export function CardPiece({ id, liveArt = false }: { id: string; /** The art's light loops (Customise); elsewhere a pass, then rest. */ liveArt?: boolean }) {
   ensureCardStyles();
   const prefix = `pp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-`;
   const frame = FRAMES[id];
@@ -259,9 +294,11 @@ export function CardPiece({ id }: { id: string }) {
     }),
     [id, prefix, frame, n],
   );
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef, liveArt);
   return (
     <span className="pcard cz-item-preview" aria-hidden="true" data-piece={id}>
-      <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={frame?.style} dangerouslySetInnerHTML={html} />
+      <svg ref={artRef} className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={frame?.style} dangerouslySetInnerHTML={html} />
     </span>
   );
 }
@@ -322,6 +359,8 @@ export function MiniCard({ look, size = 48, label }: { look: CardLook; size?: nu
   const avatar = look.avatar ?? DEFAULT_AVATAR;
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
   const box = useMemo(() => ({ width: `${size}px`, height: `${size}px` }), [size]);
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef);
   return (
     <span
       className="pcard pcard-mini"
@@ -335,7 +374,7 @@ export function MiniCard({ look, size = 48, label }: { look: CardLook; size?: nu
       data-avatar={avatar.id}
       data-avatar-colour={avatar.colour}
     >
-      <svg className="pcard-svg" viewBox="0 0 112 112" preserveAspectRatio="none" style={frame.style} dangerouslySetInnerHTML={ends} />
+      <svg ref={artRef} className="pcard-svg" viewBox="0 0 112 112" preserveAspectRatio="none" style={frame.style} dangerouslySetInnerHTML={ends} />
       <span className="pcard-mini-av" dangerouslySetInnerHTML={avatarHtml} />
     </span>
   );
@@ -361,14 +400,17 @@ export function CardStrip({
   look: CardLook;
   name: string;
   label?: string;
-  /** The name by the app's fit rule (FitText: smaller to 10 px, then two lines; never "…"): the desktop room panel. */
-  fitName?: boolean;
   /** For the Founding frame's number. */
   playerNumber?: number | null;
   /** W3a's shown tier id ("volt", "top500"…): its emblem after the name. */
   tier?: string | null;
   /** C2's badges on the card (up to three slugs). */
   badges?: readonly string[];
+  /**
+   * The name drawn whole, never "…" (Joe's rule, 4 Dec 2026; the boards' rows): once the badges and the tier emblem
+   * have made room (useStripBadgeFit, which runs first), the name shrinks to fit, then takes two lines (useFitName).
+   */
+  fitName?: boolean;
 }) {
   ensureCardStyles();
   const prefix = `ps${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-`;
@@ -382,6 +424,23 @@ export function CardStrip({
   const avatar = look.avatar ?? DEFAULT_AVATAR;
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
   const nameStyle = known.nameColour ? NAME_COLOURS[known.nameColour]! : null;
+  const rowRef = useRef<HTMLSpanElement>(null);
+  const fitKey = `${name}|${tier ?? ""}|${badges.slice(0, 3).join(" ")}`;
+  useStripBadgeFit(rowRef, fitKey);
+  const nameBox = useRef<HTMLSpanElement>(null);
+  const nameText = useRef<HTMLSpanElement>(null);
+  useFitName(fitName ? nameBox : NO_BOX, nameText, fitName ? fitKey : null);
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef);
+  // With fitName the name is a box and its text (the hook measures both); without it, the markup is as before.
+  const nameInner = fitName ? (
+    <span ref={nameText} data-fit-text="">
+      {name}
+    </span>
+  ) : (
+    name
+  );
+  const nameAttrs = fitName ? { ref: nameBox, "data-fit-name": "" } : { "data-ellipsis": "" };
   return (
     <span
       role="img"
@@ -397,20 +456,16 @@ export function CardStrip({
       className="pcard pcard-strip"
     >
       <span className="pcard-in" style={STRIP_UNITS} aria-hidden="true">
-        <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
-        <span className="pcard-row">
+        <svg ref={artRef} className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
+        <span className="pcard-row" ref={rowRef}>
           <span className="pcard-av" dangerouslySetInnerHTML={avatarHtml} />
-          {fitName ? (
-            <FitText data-card-name="" {...(nameStyle ? {} : { "data-plain": "" })} className={`pcard-name${nameStyle ? ` ${nameStyle.className}` : ""}`} style={nameStyle?.style}>
-              {name}
-            </FitText>
-          ) : nameStyle ? (
-            <span data-card-name="" data-ellipsis="" className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
-              {name}
+          {nameStyle ? (
+            <span data-card-name="" {...nameAttrs} className={`pcard-name ${nameStyle.className}`} style={nameStyle.style}>
+              {nameInner}
             </span>
           ) : (
-            <span data-card-name="" data-ellipsis="" data-plain="" className="pcard-name">
-              {name}
+            <span data-card-name="" {...nameAttrs} data-plain="" className="pcard-name">
+              {nameInner}
             </span>
           )}
           {tier ? <StripTier tier={tier} /> : null}
@@ -425,6 +480,55 @@ export function CardStrip({
       </span>
     </span>
   );
+}
+
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * On a tight row the name comes first (Joe, 4 Dec 2026, Stage 7 PR 2): the strip's badges stay inside the nameplate and
+ * drop, last first, while the name is cut short or the row runs past its strip; then the tier emblem. Measured before paint and again when the
+ * strip's width changes; what drops is only hidden (`hidden`), so `data-card-badges` still names every badge.
+ * Where nothing is laid out (the server, happy-dom) every badge stays.
+ */
+function useStripBadgeFit(rowRef: { current: HTMLSpanElement | null }, key: string) {
+  useBeforePaint(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const fit = () => {
+      const badges = [...row.querySelectorAll<HTMLElement>("[data-card-badge]")];
+      if (badges.length === 0 && !row.querySelector(".pcard-strip-tier")) return;
+      const box = row.querySelector<HTMLElement>(".pcard-strip-badges");
+      if (box) box.hidden = false;
+      for (const b of badges) b.hidden = false;
+      const name = row.querySelector<HTMLElement>("[data-card-name]");
+      const tight = () =>
+        (name !== null && name.scrollWidth > name.clientWidth + 1) || row.scrollWidth > row.clientWidth + 1;
+      for (let i = badges.length - 1; i >= 0 && tight(); i -= 1) badges[i]!.hidden = true;
+      if (box) box.hidden = badges.every((b) => b.hidden);
+      // Then the tier emblem, the last thing beside the name.
+      const tier = row.querySelector<HTMLElement>(".pcard-strip-tier");
+      if (tier) {
+        tier.hidden = false;
+        if (tight()) tier.hidden = true;
+      }
+    };
+    fit();
+    // The name's own width changes once its font has loaded.
+    let live = true;
+    document.fonts?.ready.then(() => live && fit(), () => undefined);
+    if (typeof ResizeObserver === "undefined") return () => void (live = false);
+    let width = row.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (row.clientWidth === width) return;
+      width = row.clientWidth;
+      fit();
+    });
+    watch.observe(row);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [key]);
 }
 
 const STRIP_TIERS: readonly Tier[] = ["spark", "charge", "volt", "surge", "storm", "lightning"];

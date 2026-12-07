@@ -7,7 +7,7 @@ import {
   fcCheckpoint, fcHomeCount, fcSortedCards, freecellGameFor, freecellLevelGame, FC_CHECKPOINT_INTERVAL, FC_CHECKPOINT_KEYS, type FcCheckpoint, type FcLevelName, type FcState,
 } from "@/lib/arcade/cards/freecell";
 import {
-  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState,
+  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, tripeaksOcGame, TP_REV_OC, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState,
 } from "@/lib/arcade/cards/tripeaks";
 import {
   psCheckpoint, psTotals, pokerSquaresGameFor, PS_CHECKPOINT_INTERVAL, PS_CHECKPOINT_KEYS, type PsCheckpoint, type PsState,
@@ -16,7 +16,7 @@ import {
   fhCheckpoint, fhColumn, fhPickedHand, fhRowHand, fhTotals, FH_ROWS, FH_SLOTS, fiveHandsGameFor, fiveHandsLevelGame, FH_CHECKPOINT_INTERVAL, FH_CHECKPOINT_KEYS, type FhCheckpoint, type FhState,
 } from "@/lib/arcade/cards/fiveHands";
 import {
-  pyCheckpoint, pyramidGameFor, pyramidLevelGame, PY_CHECKPOINT_INTERVAL, PY_REV_ROWS, PY_CHECKPOINT_KEYS, type PyCheckpoint, type PyState,
+  pyCheckpoint, pyramidGameFor, pyramidLevelGame, pyramidOcGame, PY_REV_OC, PY_CHECKPOINT_INTERVAL, PY_REV_ROWS, PY_CHECKPOINT_KEYS, type PyCheckpoint, type PyState,
 } from "@/lib/arcade/cards/pyramid";
 import {
   gsCheckpoint, golfSolGameFor, GS_CHECKPOINT_INTERVAL, GS_CHECKPOINT_KEYS, type GsCheckpoint, type GsState,
@@ -43,6 +43,8 @@ const tpRun2 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tri
 const tpRun3 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksGameFor(3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 /** tripeaksRev 4 (D6: rev 3's play on easier run, par and speed figures): the same wire format. */
 const tpRun4 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksGameFor(4), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
+/** tripeaksRev 5 (Overcharge, stage 12 O4): rev 4's play with the seed's window; the same wire format. */
+const tpRun5 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 const psRun = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(1), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
 /** pokerSquaresRev 2 (Full House: the core full at the elite median); the same play and wire format. */
 const psRun2 = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(2), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
@@ -62,6 +64,8 @@ const pyRun2 = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: pyra
 const pyRun3 = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: pyramidGameFor(3), checkpoint: pyCheckpoint, keys: PY_CHECKPOINT_KEYS, interval: PY_CHECKPOINT_INTERVAL });
 /** pyramidRev 4 (D6's Normal: Speed full by 22 s): the same wire format. */
 const pyRun4 = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: pyramidGameFor(4), checkpoint: pyCheckpoint, keys: PY_CHECKPOINT_KEYS, interval: PY_CHECKPOINT_INTERVAL });
+/** pyramidRev 5 (Overcharge, stage 12 O4): rev 4's play with the seed's window; the same wire format. */
+const pyRun5 = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: pyramidOcGame(null), checkpoint: pyCheckpoint, keys: PY_CHECKPOINT_KEYS, interval: PY_CHECKPOINT_INTERVAL });
 const gsRun = makeArcadeRun<GsState, GsCheckpoint>({ tag: "golfsol", game: golfSolGameFor(1), checkpoint: gsCheckpoint, keys: GS_CHECKPOINT_KEYS, interval: GS_CHECKPOINT_INTERVAL });
 const mgRun = makeArcadeRun<MgState, MgCheckpoint>({ tag: "muggins", game: mugginsGameFor(1), checkpoint: mgCheckpoint, keys: MG_CHECKPOINT_KEYS, interval: MG_CHECKPOINT_INTERVAL });
 
@@ -139,15 +143,17 @@ const tpLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpC
 /** A level deal's run: tripeaksRev 4's are D6's levels (23 Nov 2026), any earlier stamp the levels before them. */
 function tpLevelRun(level: LevelName, rev: number | null | undefined) {
   const v4 = (rev ?? 0) >= 4;
-  const key = `${level}:${v4 ? 4 : 3}`;
+  // tripeaksRev 5 (Overcharge): its own run, rev 4's level game with the seed's window.
+  const oc = rev === TP_REV_OC;
+  const key = `${level}:${oc ? 5 : v4 ? 4 : 3}`;
   let r = tpLevelRuns.get(key);
-  if (!r) tpLevelRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksLevelGame(level, v4 ? 4 : 3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
+  if (!r) tpLevelRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: oc ? tripeaksOcGame(level) : tripeaksLevelGame(level, v4 ? 4 : 3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
   return r;
 }
 
 /** The single place a Summit score is worked out (no stamp: tripeaksRev 1; a level deal on its level's game). */
 export function replayTripeaksRun(seed: number, raw: string, rev?: number | null, level?: string | null): TripeaksResult {
-  const r = (isLevelName(level) ? tpLevelRun(level, rev) : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
+  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, cleared: s.clearedCount, peaks: s.peaks, bestRun: s.bestRun, finished: s.ended === 1, finishSeconds: s.finishTick / 60, stockLeft: s.stock.length - s.stockPos,
@@ -226,15 +232,17 @@ const pyLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<PyState, PyC
 /** A level's replay (`rev` 4: D6's rows, pyramidRev 4; earlier level rounds on rev 3's level game). */
 function pyLevelRun(level: LevelName, rev?: number | null) {
   const r4 = (rev ?? 1) >= PY_REV_ROWS;
-  const key = `${level}:${r4 ? 4 : 3}`;
+  // pyramidRev 5 (Overcharge): its own run, rev 4's level game with the seed's window.
+  const oc = rev === PY_REV_OC;
+  const key = `${level}:${oc ? 5 : r4 ? 4 : 3}`;
   let r = pyLevelRuns.get(key);
-  if (!r) pyLevelRuns.set(key, (r = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: pyramidLevelGame(level, r4 ? PY_REV_ROWS : null), checkpoint: pyCheckpoint, keys: PY_CHECKPOINT_KEYS, interval: PY_CHECKPOINT_INTERVAL })));
+  if (!r) pyLevelRuns.set(key, (r = makeArcadeRun<PyState, PyCheckpoint>({ tag: "pyramid", game: oc ? pyramidOcGame(level) : pyramidLevelGame(level, r4 ? PY_REV_ROWS : null), checkpoint: pyCheckpoint, keys: PY_CHECKPOINT_KEYS, interval: PY_CHECKPOINT_INTERVAL })));
   return r;
 }
 
 /** The single place a Pyramid score is worked out (a level deal on its level's game). */
 export function replayPyramidRun(seed: number, raw: string, rev?: number | null, level?: string | null): PyramidResult {
-  const r = (isLevelName(level) ? pyLevelRun(level, rev) : (rev ?? 1) >= 4 ? pyRun4 : (rev ?? 1) >= 3 ? pyRun3 : (rev ?? 1) >= 2 ? pyRun2 : pyRun).replay(seed, raw);
+  const r = (isLevelName(level) ? pyLevelRun(level, rev) : rev === PY_REV_OC ? pyRun5 : (rev ?? 1) >= 4 ? pyRun4 : (rev ?? 1) >= 3 ? pyRun3 : (rev ?? 1) >= 2 ? pyRun2 : pyRun).replay(seed, raw);
   const s = r.state;
   return { ...r, removed: s.removed, ppPairs: s.ppPairs, kings: s.kings, finished: s.ended === 1, finishSeconds: s.finishTick / 60, undos: s.undos, resets: s.resets };
 }

@@ -14,7 +14,7 @@ Pieces (name -> where it is drawn):
     trophy-bronze|silver|gold|championship   TROPHY_BOX (markup.ts), drawn 80 / 94 / 112 / 176 px wide
     medal-gold|silver|bronze                 MEDAL_BOX 0 0 120 140, drawn 22 / 36 / 64 px wide
     podium-1|2|3                             the wide block, one per place (its own box)
-    award-fastest|perfectionist|comeback|close   a round medallion
+    award-fastest|perfectionist|comeback|close   a round medallion (--award=navy|colour: stage 12 A4's badge standard)
     captain-ready|win                        the approved art's box -10 -40 180 240
 
 Usage (Blender as a Python module, outside the project; see identity_art.py):
@@ -462,7 +462,35 @@ def award_icon(kind, f, mat, ink):
         arrow_head(f, 68, 60, 180, 20, mat)
 
 
+# Stage 12 A4 (6 Dec 2026): the awards on the badges' standard (badge_build.py): guilloché enamel under a clear coat, a
+# thicker polished rich-gold rim with a soft gold glow, and the approved icon raised in polished gold that catches the
+# studio's light, lit a little from within so it reads at 32 px. Two faces for Joe: "navy" keeps Joulz's navy (the
+# Legendary badges' enamel); "colour" gives each award its own enamel from the badges' rarity colours.
+AWARD_V2 = {"style": None}
+AWARD_ENAMEL = {"fastest": "#8E1129", "perfectionist": "#4E1CB8", "comeback": "#0B7A52", "close": "#0A2766"}
+
+
+def build_award_v2(kind, face_style):
+    f = f60
+    name = kind.split("-")[0]
+    rim = metal("rim", GOLD_RICH)
+    face = ia.enamel("award-face", "#061440" if face_style == "navy" else AWARD_ENAMEL[name], guilloche=True)
+    mat = ia.metal("icon-gold", ia.METALS[GOLD_RICH], "polished")
+    pm = mat.node_tree.nodes["Principled BSDF"]
+    pm.inputs["Emission Color"].default_value = ia.hexc("#FFD36B")
+    pm.inputs["Emission Strength"].default_value = 0.22
+    ink = ia.enamel("ink", "#050B26", 0.1)
+    ia.glow_disc("bloom", f, 60, 60, 62, "#FFC75A", -0.3, strength=2.4, alpha=0.7, falloff=1.4)
+    ia.slab("plate", AWARD_RING, f, 0.0, 0.12, 0.04, rim)
+    ia.tube("rim", AWARD_RING, f, 0.125, 0.055, rim, sc=0.93, about=(60, 60), flat=0.7)
+    ia.slab("face", AWARD_RING, f, 0.1, 0.05, 0.012, face, sc=0.86, about=(60, 60))
+    award_icon(kind, f, mat, ink)
+    ortho((-6, -6, 132, 132))
+
+
 def build_award(kind):
+    if AWARD_V2["style"]:
+        return build_award_v2(kind, AWARD_V2["style"])
     f = f60
     rim = metal("rim", GOLD_RICH)
     face = legend_navy()
@@ -625,6 +653,7 @@ def main():
     ss = int(opts.get("ss", 2))
     scale = float(opts.get("scale", 1))
     font = opts.get("font", str(ROOT / "node_modules/.cache/archivo-900.ttf"))
+    AWARD_V2["style"] = opts.get("award")  # navy | colour (stage 12 A4); none: the approved 29 Nov medallions
     for n in names:
         ia.reset(64, samples)
         if not n.startswith("podium-"):

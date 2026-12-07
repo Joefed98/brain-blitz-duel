@@ -5,7 +5,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  BF_CHECKPOINT_INTERVAL, BF_INPUT_DOWN, BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_SOFT, BF_INPUT_TURN, BLOCKFALL_REV_ZONE, bfApply, bfCheckpoint,
+  BF_CHECKPOINT_INTERVAL, BF_INPUT_DOWN, BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_SOFT, BF_INPUT_TURN, BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE, bfApply, bfCheckpoint,
   bfCoreFullFor, bfCoreFullOf, bzInit, type BfState,
 } from "@/lib/arcade/blockfall";
 import { BF_BG, BF_WORLD_H, BF_WORLD_W, bfLayout, bfNewView, bfPadAt, blockfallArtGame, blockfallScene, drawBlockfall, type BfPadId } from "@/lib/arcade/blockfall.renderer";
@@ -217,7 +217,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 export function blockfallLine(r: { lines: number; doubles: number; triples: number; quads: number; pieces?: number; state?: BfState }, rev?: number | null): string {
   const pieces = (rev ?? 1) >= BLOCKFALL_REV_ZONE ? ` · ${r.pieces ?? 0} pieces` : "";
-  return `${r.lines} lines (full at ${r.state ? bfCoreFullOf(r.state) : bfCoreFullFor(rev)})${pieces} · ${r.doubles + r.triples + r.quads} multi-line clears`;
+  return `${r.lines} lines (full at ${r.state ? bfCoreFullOf(r.state) : bfCoreFullFor(rev === BLOCKFALL_REV_OVERCHARGE ? BLOCKFALL_REV_ZONE : rev)})${pieces} · ${r.doubles + r.triples + r.quads} multi-line clears`;
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {

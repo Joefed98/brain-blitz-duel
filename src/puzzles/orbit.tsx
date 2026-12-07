@@ -1,4 +1,5 @@
 import { orbitFill } from "@/lib/arcade/arenaFills.renderer";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { orbitDevPlanet } from "@/lib/arcade/orbitDevJump";
@@ -161,6 +162,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       </p>
     )}
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.orbit.read}
       diagKey="orbit"
       scene={orbitFill}
       label={gameDisplayName("orbit")}

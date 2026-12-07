@@ -1,20 +1,35 @@
-import { type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
 import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
-import { Medal } from "@/design/components";
+import { Medal, Sheet } from "@/design/components";
 import {
+  FitName,
+  NameplateFullCard,
   NameplateSheet,
   NameplateStrip,
   PlayerCard,
   nameplateLook,
   nameplateOpens,
+  useFitName,
   useNameplateSheet,
   type NameplatePlayer,
 } from "@/design/identity";
-import { PlayerDisc } from "@/design/identity/card";
+import { PlayerBand, PlayerDisc, cardPlayerFromNameplate } from "@/design/identity/card";
 import { titleName } from "@/lib/badges/catalogue";
-import { boardTime, gapLine, ordinal, rowName, top500Label, type BoardGap, type BoardRow } from "@/lib/leaderboards/boards";
+import {
+  boardTime,
+  gapLine,
+  ordinal,
+  rowName,
+  top500Label,
+  yesterdayHeading,
+  yesterdayNames,
+  yesterdayNamesShort,
+  type BoardGap,
+  type BoardRow,
+  type DailyYesterday,
+} from "@/lib/leaderboards/boards";
 
 /**
  * A board row's player as the shared nameplate (docs/nameplate.md): hidden (an under-18 by default, an adult who opted
@@ -56,6 +71,21 @@ export function canOpenCard(row: BoardRow): boolean {
 }
 
 /**
+ * A row's player as their card band (Joe, 4 Dec 2026: every board row shows the art people choose): stage 6's
+ * PlayerBand (#600), the card art cut to the band, the frame's metal as its edge, the avatar ringed in it, the name in
+ * its name colour on a soft shade under the name only (4.5:1), never cut (it shrinks to 10 px, then takes two lines),
+ * the tier emblem at the far end. 60 px (stage 6's BAND_H; Joe, 4 Dec 2026: lower and the art reads as a dark shadow),
+ * the art clear above the strip that holds the avatar and name. Places, scores and times stay outside it. Only a visible account with a card: a row with no card (its
+ * card read failed) or a hidden or deleted player keeps the plain disc and name (`null` here). Your own row carries the
+ * band's "You" tag where the board marks you.
+ */
+export function RowBand({ row, you = false }: { row: BoardRow; you?: boolean }) {
+  const player = rowNameplate(row);
+  if (player.kind !== "card") return null;
+  return <PlayerBand player={cardPlayerFromNameplate(player)} label={player.name} you={you} breaks="natural" />;
+}
+
+/**
  * One board row (mockups 01 and 02): place, then the player's nameplate strip (Joe's rule of 11 Nov 2026: the card's art,
  * avatar, frame, name colour, tier emblem and badges, in the name area only) or, with no card, the plain disc and name;
  * then the Daily's time and the value, on the plain row. A visible player's row opens their full card. A hidden player
@@ -66,6 +96,7 @@ export function BoardRowView({
   shared,
   pinned = false,
   showTime = false,
+  timeLast = false,
   sub,
   onOpen,
 }: {
@@ -73,6 +104,8 @@ export function BoardRowView({
   shared: boolean;
   pinned?: boolean;
   showTime?: boolean;
+  /** The Daily's headed columns (Stage 7, PR 2): score, then time, in fixed columns under the column heading. */
+  timeLast?: boolean;
   sub?: ReactNode;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
@@ -86,7 +119,13 @@ export function BoardRowView({
         <Place rank={row.rank} shared={shared} />
       )}
       <span className="lb-who">
-        <NameplateStrip player={rowNameplate(row)} label={name} />
+        {rowNameplate(row).kind === "card" ? (
+          <span className="lb-band" data-row-band="">
+            <RowBand row={row} you={row.isMe} />
+          </span>
+        ) : (
+          <NameplateStrip player={rowNameplate(row)} label={name} fitName />
+        )}
         {row.top500 ? (
           <Top500Line rank={row.top500} />
         ) : sub ? (
@@ -95,13 +134,14 @@ export function BoardRowView({
           </span>
         ) : null}
       </span>
-      {showTime && typeof row.timeMs === "number" ? (
+      {showTime && !timeLast && typeof row.timeMs === "number" ? (
         <span className="lb-time">{boardTime(row.timeMs)}</span>
       ) : null}
       <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+      {showTime && timeLast ? <span className="lb-time">{typeof row.timeMs === "number" ? boardTime(row.timeMs) : ""}</span> : null}
     </>
   );
-  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}`;
+  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${showTime && timeLast && typeof row.timeMs === "number" ? `, ${boardTime(row.timeMs)}` : ""}`;
   return (
     <li
       className="lb-row"
@@ -110,6 +150,7 @@ export function BoardRowView({
       data-pinned={pinned ? "" : undefined}
       data-hidden-player={row.hidden ? "" : undefined}
       data-has-card={row.card ? "" : undefined}
+      data-banded={rowNameplate(row).kind === "card" ? "" : undefined}
     >
       {open ? (
         <button
@@ -131,7 +172,7 @@ export function BoardRowView({
 }
 
 /** Whether a row shares its place with the row before or after it. */
-function sharedAt(rows: readonly BoardRow[], i: number): boolean {
+export function sharedAt(rows: readonly BoardRow[], i: number): boolean {
   const r = rows[i]!;
   return (
     (i > 0 && rows[i - 1]!.rank === r.rank) || (i + 1 < rows.length && rows[i + 1]!.rank === r.rank)
@@ -144,16 +185,21 @@ function sharedAt(rows: readonly BoardRow[], i: number): boolean {
  */
 export function BoardList({
   rows,
+  skip = 0,
   me,
   showTime = false,
+  timeLast = false,
   footer,
   meSub,
   label,
   onOpen,
 }: {
   rows: readonly BoardRow[];
+  /** Rows already drawn above the list (the podium's, `podiumCount`): left out here, still counted for shared places and your row. */
+  skip?: number;
   me: BoardRow | null | undefined;
   showTime?: boolean;
+  timeLast?: boolean;
   footer?: ReactNode;
   meSub?: ReactNode;
   label: string;
@@ -161,17 +207,20 @@ export function BoardList({
 }) {
   const meShown = rows.some((r) => r.isMe);
   return (
-    <div className="lb-board" data-board-list>
+    <div className="lb-board" data-board-list data-time-last={showTime && timeLast ? "" : undefined}>
       <ol className="lb-rows" aria-label={label}>
-        {rows.map((row, i) => (
-          <BoardRowView
-            key={`${row.rank}-${i}`}
-            row={row}
-            shared={sharedAt(rows, i)}
-            showTime={showTime}
-            onOpen={onOpen}
-          />
-        ))}
+        {rows.map((row, i) =>
+          i < skip ? null : (
+            <BoardRowView
+              key={`${row.rank}-${i}`}
+              row={row}
+              shared={sharedAt(rows, i)}
+              showTime={showTime}
+              timeLast={timeLast}
+              onOpen={onOpen}
+            />
+          ),
+        )}
       </ol>
       {footer}
       {me && !meShown ? (
@@ -181,6 +230,7 @@ export function BoardList({
             shared={false}
             pinned
             showTime={showTime}
+            timeLast={timeLast}
             sub={meSub}
             onOpen={onOpen}
           />
@@ -188,6 +238,11 @@ export function BoardList({
       ) : null}
     </div>
   );
+}
+
+/** How many of a board's first rows its podium draws (the first three placed 1st to 3rd), so a list can start after them. */
+export function podiumCount(rows: readonly BoardRow[]): number {
+  return rows.slice(0, 3).filter((r) => r.rank <= 3).length;
 }
 
 /**
@@ -204,7 +259,7 @@ export function BoardPodium({
   showTime?: boolean;
   onOpen?: (row: BoardRow) => void;
 }) {
-  const top = rows.slice(0, 3).filter((r) => r.rank <= 3);
+  const top = rows.slice(0, podiumCount(rows));
   if (top.length === 0) return null;
   return (
     <ol className="lb-podium" aria-label="Top 3" data-board-podium={top.length}>
@@ -220,10 +275,11 @@ export function BoardPodium({
               title={titleName(row.card.title)}
               badges={row.card.badges}
               label={`${name}’s card`}
+              fitName
             />
           ) : (
             <span className="lb-podium-plain" data-hidden-player={row.hidden ? "" : undefined}>
-              <NameplateStrip player={rowNameplate(row)} label={name} />
+              <NameplateStrip player={rowNameplate(row)} label={name} fitName />
             </span>
           );
         return (
@@ -277,7 +333,7 @@ export function BoardPodium({
 export function CardSheet({ row, onClose }: { row: BoardRow | null; onClose: () => void }) {
   if (!row) return null;
   return (
-    <NameplateSheet player={rowNameplate(row)} onClose={onClose}>
+    <NameplateSheet player={rowNameplate(row)} onClose={onClose} fitName>
       {row.top500 ? top500Label(row.top500) : ordinal(row.rank)}
       {" · "}
       {row.value.toLocaleString("en-GB")}
@@ -297,18 +353,18 @@ export function useOpenCard(): [BoardRow | null, (row: BoardRow) => void, () => 
  * Joe, 30 Nov 2026), 30 px. A row with no card (its card read failed) takes the disc's colour-and-initial form; a
  * hidden or deleted player its plain neutral disc. The slim row draws the name and tier emblem itself, beside it.
  */
-function RowChip({ row }: { row: BoardRow }) {
+export function RowChip({ row, size = 30 }: { row: BoardRow; size?: 20 | 30 | 40 }) {
   const player = rowNameplate(row);
   if (player.kind === "card")
     return (
       <span className="lb-chip-mark" data-row-chip="card" aria-hidden="true">
-        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={30} />
+        <PlayerDisc player={{ kind: "card", name: player.name, look: nameplateLook(player.card) }} size={size} />
       </span>
     );
   if (player.kind === "plain" && typeof player.colour === "number")
     return (
       <span className="lb-chip-mark" data-row-chip="plain" aria-hidden="true">
-        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={30} />
+        <PlayerDisc player={{ kind: "guest", name: player.name, guestColour: player.colour }} size={size} />
       </span>
     );
   if (player.kind === "plain")
@@ -319,7 +375,7 @@ function RowChip({ row }: { row: BoardRow }) {
     );
   return (
     <span className="lb-chip-mark" data-row-chip="hidden" data-hidden-disc="" aria-hidden="true">
-      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={30} />
+      <PlayerDisc player={{ kind: "hidden", name: "Hidden player" }} size={size} />
     </span>
   );
 }
@@ -339,9 +395,9 @@ function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
 }
 
 /** A row's tier emblem, small, beside the name (visible, placed players only). */
-function RowTier({ tier }: { tier: string | null | undefined }) {
+function RowTier({ tier, ref }: { tier: string | null | undefined; ref?: RefObject<HTMLImageElement | null> }) {
   const src = tier ? emblemRender(tier) : null;
-  return src ? <img className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
+  return src ? <img ref={ref} className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
 }
 
 /**
@@ -353,27 +409,45 @@ export function SlimRow({
   row,
   shared,
   gap,
+  gapExtra,
+  showTime = false,
+  markYou = true,
   onOpen,
 }: {
   row: BoardRow;
   shared: boolean;
   gap?: BoardGap | null | undefined;
+  /** Words after the gap in your row ("top 18%" on the Daily). */
+  gapExtra?: string | null | undefined;
+  /** The Daily's Time column (time used), after the score. */
+  showTime?: boolean;
+  /**
+   * Your own row's name says " (you)" (false: the gold bar alone marks it, King of the Hill's rows). The name is always
+   * drawn whole, shrunk to fit, never "…" (FitRowName; Joe's rule, 4 Dec 2026).
+   */
+  markYou?: boolean;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const name = rowName(row);
   const open = onOpen && canOpenCard(row) ? () => onOpen(row) : undefined;
-  const gapText = row.isMe ? gapLine(gap) : null;
+  const gapText = row.isMe ? [gapLine(gap), gapExtra].filter(Boolean).join(" · ") || null : null;
+  const time = showTime && typeof row.timeMs === "number" ? boardTime(row.timeMs) : null;
+  const band = rowNameplate(row).kind === "card";
   const parts = (
     <>
       <SlimPlace rank={row.rank} shared={shared} />
-      <RowChip row={row} />
-      <span className="lb-slim-who">
-        <span className="lb-slim-name">
-          <span className="lb-slim-text" data-ellipsis>
-            {name}
+      {band ? null : <RowChip row={row} />}
+      <span className="lb-slim-who" data-row-band={band ? "" : undefined}>
+        {band ? (
+          <span className="lb-band">
+            <RowBand row={row} you={row.isMe && markYou} />
           </span>
-          <RowTier tier={row.hidden ? null : row.tier} />
-        </span>
+        ) : (
+          <span className="lb-slim-name">
+            {/* Without markYou, your own row is marked by its gold bar alone (" (you)" stays in the label). */}
+            <FitRowName name={!markYou && row.isMe && row.name ? row.name : name} tier={row.hidden ? null : row.tier} />
+          </span>
+        )}
         {gapText ? (
           <span className="lb-slim-gap" data-board-gap>
             {gapText}
@@ -381,9 +455,10 @@ export function SlimRow({
         ) : null}
       </span>
       <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
+      {showTime ? <span className="lb-time">{time ?? ""}</span> : null}
     </>
   );
-  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${gapText ? `, ${gapText}` : ""}`;
+  const label = `${row.rank}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}${time ? `, ${time}` : ""}${gapText ? `, ${gapText}` : ""}`;
   return (
     <li
       className="lb-slim"
@@ -391,6 +466,7 @@ export function SlimRow({
       data-me={row.isMe ? "" : undefined}
       data-hidden-player={row.hidden ? "" : undefined}
       data-has-card={row.card ? "" : undefined}
+      data-banded={band ? "" : undefined}
     >
       {open ? (
         <button type="button" className="lb-slim-in press" onClick={open} aria-label={`${label}. Open card`} data-open-card>
@@ -406,25 +482,132 @@ export function SlimRow({
 }
 
 /** The board opened on you: your row with the rows above and below, slim, on one solid panel. */
+/** A row's name kept whole (useFitName: the tier emblem put away, then the font cut to fit, never "…"). */
+function FitRowName({ name, tier }: { name: string; tier: string | null | undefined }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const emblem = useRef<HTMLImageElement>(null);
+  useFitName(box, text, `${name}|${tier ?? ""}`, emblem);
+  return (
+    <>
+      <span ref={box} className="lb-slim-text" data-fit-name="">
+        <span ref={text} data-fit-text="">
+          {name}
+        </span>
+      </span>
+      <RowTier tier={tier} ref={emblem} />
+    </>
+  );
+}
+
 export function AroundList({
   rows,
   gap,
+  gapExtra,
+  showTime = false,
+  markYou = true,
   label,
   onOpen,
 }: {
   rows: readonly BoardRow[];
   gap: BoardGap | null | undefined;
+  gapExtra?: string | null | undefined;
+  showTime?: boolean;
+  /** SlimRow's `markYou`. */
+  markYou?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
   return (
-    <div className="lb-board" data-board-around>
+    <div className="lb-board" data-board-around data-time-last={showTime ? "" : undefined}>
       <ol className="lb-rows" aria-label={label}>
         {rows.map((row, i) => (
-          <SlimRow key={`${row.rank}-${i}`} row={row} shared={sharedAt(rows, i)} gap={gap} onOpen={onOpen} />
+          <SlimRow
+            key={`${row.rank}-${i}`}
+            row={row}
+            shared={sharedAt(rows, i)}
+            gap={gap}
+            gapExtra={gapExtra}
+            showTime={showTime}
+            markYou={markYou}
+            onOpen={onOpen}
+          />
         ))}
       </ol>
     </div>
+  );
+}
+
+/**
+ * A category board's head (Stage 7, PR 4; Joe's gallery, 30 Nov 2026): a band in the category's own colour (its
+ * `--category-*` token, fading into the page: one colour, never a rainbow), "Logic · this season", and, where `lead` is
+ * given, the #1 player's full card with "1st in Logic · 1,912" under it, a tap opening it like any row. A hidden #1 shows
+ * "Hidden player" on a plain strip and no card. Shown above the board opened on you in place of the small top 3; on the
+ * top view (the full-card podium below) it carries the colour and title only, so nobody is drawn twice.
+ */
+export function CategoryLead({
+  category,
+  label,
+  periodLabel,
+  lead,
+  onOpen,
+}: {
+  category: string;
+  label: string;
+  periodLabel: string;
+  /** The board's #1 (the opened-on-you read's first top row); null for the title band alone. */
+  lead: BoardRow | null;
+  onOpen?: ((row: BoardRow) => void) | undefined;
+}) {
+  const style = { "--lb-cat": `var(--category-${category})` } as CSSProperties;
+  const first = lead && lead.rank === 1 ? lead : null;
+  const name = first ? rowName(first) : "";
+  const caption = first ? `1st in ${label} · ${first.value.toLocaleString("en-GB")}` : "";
+  const card =
+    first && first.card && canOpenCard(first) ? (
+      <PlayerCard
+        look={nameplateLook(first.card)}
+        name={first.name!}
+        playerNumber={first.playerNumber}
+        title={titleName(first.card.title)}
+        badges={first.card.badges}
+        label={`${name}’s card`}
+        fitName
+      />
+    ) : first ? (
+      <span className="lb-podium-plain" data-hidden-player={first.hidden ? "" : undefined}>
+        <NameplateStrip player={rowNameplate(first)} label={name} fitName />
+      </span>
+    ) : null;
+  return (
+    <section className="lb-catlead" style={style} data-category-lead={category} aria-label={`${label} board`}>
+      <p className="lb-catlead-title">
+        <span className="lb-catlead-dot" aria-hidden="true" />
+        {`${label} · ${periodLabel.toLowerCase()}`}
+      </p>
+      {first ? (
+        <div className="lb-catlead-first" data-category-first data-hidden-player={first.hidden ? "" : undefined}>
+          {onOpen && canOpenCard(first) ? (
+            <button
+              type="button"
+              className="lb-podium-card press"
+              data-names=""
+              data-skin-off=""
+              onClick={() => onOpen(first)}
+              aria-label={`1st in ${label}, ${name}. Open card`}
+              data-open-card
+            >
+              {card}
+            </button>
+          ) : (
+            <div className="lb-podium-card">{card}</div>
+          )}
+          <p className="lb-catlead-caption" data-category-caption>
+            {caption}
+          </p>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -443,9 +626,7 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
         const inner = (
           <>
             <RowChip row={row} />
-            <span className="lb-top3-name" data-ellipsis>
-              {name}
-            </span>
+            <FitName className="lb-top3-name" text={name} />
             <span className="lb-top3-value">
               <Medal place={row.rank} shared={shared} />
               <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
@@ -468,5 +649,160 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * The Daily's column heading (Stage 7, PR 2; Joe, 30 Nov 2026): Place, Player, Score and Time (time used, the
+ * tie-break), lined up over the rows below it: `slim` over the board opened on you, `full` over the top 100 and friends.
+ */
+export function ColumnHead({ variant }: { variant: "slim" | "full" }) {
+  return (
+    <div className="lb-colh" data-colh={variant} aria-hidden="true" data-board-colh>
+      <span className="lb-colh-place">Place</span>
+      <span className="lb-colh-player">Player</span>
+      <span className="lb-colh-score">Score</span>
+      <span className="lb-colh-time">Time</span>
+    </div>
+  );
+}
+
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * Joint winners' names on one line, or "Juniper and 2 others" once they don't fit (Joe, 4 Dec 2026): the full line is
+ * measured in a hidden copy against the space the line has, before paint and again when that space changes.
+ */
+function useNamesFit(full: string, joint: boolean): [RefObject<HTMLSpanElement | null>, RefObject<HTMLSpanElement | null>, boolean] {
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const [short, setShort] = useState(false);
+  useBeforePaint(() => {
+    const line = lineRef.current;
+    const probe = probeRef.current;
+    if (!joint || !line || !probe) return;
+    const fit = () => {
+      if (line.clientWidth === 0) return;
+      setShort(probe.scrollWidth > line.clientWidth + 1);
+    };
+    fit();
+    let live = true;
+    document.fonts?.ready.then(() => live && fit(), () => undefined);
+    if (typeof ResizeObserver === "undefined") return () => void (live = false);
+    const watch = new ResizeObserver(fit);
+    watch.observe(line);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [full, joint]);
+  return [lineRef, probeRef, joint && short];
+}
+
+/**
+ * Yesterday's winner (Stage 7, PR 2): kept on today's Daily board for 24 hours after their board froze. Joint winners
+ * are named together ("Juniper, Fen and Ivy", or "Juniper and 2 others" when they don't fit), a hidden winner as "Hidden
+ * player"; the chip is the first winner's. A tap opens the winner's card, or, for joint winners, every winner's card
+ * (`onOpenAll`, WinnersSheet).
+ */
+export function YesterdayStrip({
+  yesterday,
+  onOpen,
+  onOpenAll,
+}: {
+  yesterday: DailyYesterday;
+  onOpen?: (row: BoardRow) => void;
+  onOpenAll?: () => void;
+}) {
+  const first = yesterday.winners[0];
+  const joint = yesterday.winners.length > 1;
+  const full = yesterdayNames(yesterday);
+  const [lineRef, probeRef, short] = useNamesFit(full, joint);
+  if (!first) return null;
+  const date = yesterdayDate(yesterday);
+  const heading = yesterdayHeading(yesterday);
+  const names = short ? yesterdayNamesShort(yesterday) : full;
+  // The short line keeps "and 2 others" whole; on the narrowest phones the whole line shrinks (FitName), never "…".
+  const firstName = yesterdayNames({ ...yesterday, winners: [first] });
+  const value = first.value.toLocaleString("en-GB");
+  const inner = (
+    <>
+      <RowChip row={first} size={40} />
+      <span className="lb-yest-text">
+        <span className="lb-yest-head">{heading}</span>
+        {/* The line kept whole (Joe's rule: no name is ever cut): "… and 2 others" when the names don't fit, then shrunk. */}
+        <FitName className="lb-yest-name" text={names} boxRef={lineRef} data-names-short={short ? "" : undefined}>
+          {short ? (
+            <>
+              <span className="lb-yest-first">{firstName}</span>
+              <span className="lb-yest-more">{names.slice(firstName.length)}</span>
+            </>
+          ) : (
+            names
+          )}
+        </FitName>
+        {joint ? (
+          <span className="lb-yest-probe" aria-hidden="true" ref={probeRef}>
+            {full}
+          </span>
+        ) : null}
+      </span>
+      <span className="lb-yest-side">
+        <span className="lb-value">{value}</span>
+        <span className="lb-yest-date">{date}</span>
+      </span>
+    </>
+  );
+  const label = `${heading}, ${date}: ${full}, ${value}`;
+  const open = joint ? onOpenAll : onOpen && canOpenCard(first) ? () => onOpen(first) : undefined;
+  return (
+    <div
+      className="lb-yest"
+      data-daily-yesterday={yesterday.winners.length}
+      data-hidden-player={first.hidden || first.deleted ? "" : undefined}
+    >
+      {open ? (
+        <button type="button" className="lb-yest-in press" onClick={open} aria-label={`${label}. ${joint ? "Open their cards" : "Open card"}`} data-open-card>
+          {inner}
+        </button>
+      ) : (
+        <span className="lb-yest-in" aria-label={label}>
+          {inner}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function yesterdayDate(y: DailyYesterday): string {
+  return new Date(`${y.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/**
+ * Every joint winner of yesterday's Daily in one sheet (Joe, 4 Dec 2026): each visible account's full card, a hidden or
+ * deleted winner as "Hidden player" on a plain disc, a player with no card their colour and initial; each with 1st and
+ * the score.
+ */
+export function WinnersSheet({ yesterday, onClose }: { yesterday: DailyYesterday | null; onClose: () => void }) {
+  if (!yesterday || yesterday.winners.length < 2) return null;
+  const date = yesterdayDate(yesterday);
+  return (
+    <Sheet onClose={onClose} title={yesterdayHeading(yesterday)} closeLabel="Close" data={{ "data-winners-sheet": "" }}>
+      <div className="nameplate-sheet lb-winners" data-names="">
+        <p className="nameplate-sheet-line">
+          {date} · joint 1st · {yesterday.winners[0]!.value.toLocaleString("en-GB")}
+        </p>
+        <ul className="lb-winners-list">
+          {yesterday.winners.map((row, i) => {
+            const player = rowNameplate(row);
+            return (
+              <li key={i} data-winner={i + 1} data-hidden-player={player.kind === "hidden" ? "" : undefined}>
+                {nameplateOpens(player) ? <NameplateFullCard player={player} fitName /> : <NameplateStrip player={player} label={rowName(row)} fitName />}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Sheet>
   );
 }

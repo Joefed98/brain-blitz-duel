@@ -158,7 +158,8 @@ const contrast = (a: string, b: string) => {
 };
 const rootBlock = tokens.slice(0, tokens.indexOf(':root[data-theme="light"] {'));
 const lightBlock = /:root\[data-theme="light"\] \{([\s\S]*?)\n\}/.exec(tokens)?.[1] ?? "";
-const gameBlock = /:root\[data-theme="light"\] :is\(\.game-screen, \[data-skin-off\], \.pcard\) \{([\s\S]*?)\n\}/.exec(tokens)?.[1] ?? "";
+// Changed with Joe's approval, 6 Dec 2026 (batch: #617's feel callouts take the game screens' light tokens too).
+const gameBlock = /:root\[data-theme="light"\] :is\(\.game-screen, \[data-skin-off\], \.pcard(?:, \.feel-callout-host)?\) \{([\s\S]*?)\n\}/.exec(tokens)?.[1] ?? "";
 const valueOf = (block: string, name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1]?.trim() ?? null;
 const darkBg = valueOf(rootBlock, "--jz-bg") ?? "#04060C";
 for (const family of MOTIF_FAMILIES) {

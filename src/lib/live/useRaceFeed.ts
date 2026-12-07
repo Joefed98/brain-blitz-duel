@@ -4,6 +4,8 @@ import { checkOverride } from "@/lib/checkOverride";
 import { serverNow } from "@/lib/duel/clock";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 
+import { setLiveGhostSource } from "./ghosts";
+import { readLiveGhost, wantLiveGhost } from "./liveGhost";
 import { startRaceFeed, type RaceFeedInput } from "./raceFeed";
 import type { ChannelOpener } from "./liveChannel";
 
@@ -15,7 +17,7 @@ import type { ChannelOpener } from "./liveChannel";
  */
 export function useRaceFeed(input: RaceFeedInput | null): void {
   const key = input
-    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs].join("|")
+    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}:${s.name ?? ""}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs, input.ghosts?.snap ?? ""].join("|")
     : "";
   useEffect(() => {
     if (!input) return;
@@ -29,6 +31,9 @@ export function useRaceFeed(input: RaceFeedInput | null): void {
         serverNow,
         readScore: readLiveScore,
         wantScore: wantLiveScore,
+        readGhost: readLiveGhost,
+        wantGhost: wantLiveGhost,
+        publishGhosts: setLiveGhostSource,
       });
     });
     return () => {

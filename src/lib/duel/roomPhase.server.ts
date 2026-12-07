@@ -57,11 +57,16 @@ export async function setPhase(
  */
 export async function leaveBetweenRoundScreen(
   client: Db,
-  room: Pick<DuelRow, "id" | "phase" | "round_count"> & Partial<Pick<DuelRow, "tournament_history">>,
+  room: Pick<DuelRow, "id" | "phase" | "round_count"> & Partial<Pick<DuelRow, "tournament_history" | "format_state">>,
   round: number,
 ): Promise<void> {
   const lastRound = round >= (room.round_count ?? TOTAL_ROUNDS);
   if (room.phase === "result") {
+    // A knockout room (stage 9 PR 4): the round's drop is written before the standings show it.
+    if (room.format_state && (room.format_state as { knockout?: unknown }).knockout) {
+      const { knockoutDropAfter } = await import("./roomFormats/extras.server");
+      await knockoutDropAfter(client, room.id, round);
+    }
     // Last round: the shared winner reveal replaces the overall standings.
     const at = await setPhase(client, room.id, round, "result", lastRound ? "winner_reveal" : "standings");
     // Beta recording: reaching the winner reveal is the game's end.
@@ -95,6 +100,11 @@ export async function leaveBetweenRoundScreen(
   }
 
   const startedAt = nowIso();
+  // A format room (stage 9 PR 3) may step into the underdog's pick or the Mystery reveal instead of the next title.
+  if (room.format_state) {
+    const { formatStepFromStandings } = await import("./roomFormats/extras.server");
+    if (await formatStepFromStandings(client, room.id, round, startedAt)) return;
+  }
   await startNextRound(client, room.id, round, startedAt);
 }
 

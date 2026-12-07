@@ -17,6 +17,7 @@ import { setAccount, signOutAccount } from "@/lib/account/accountApi";
 import { COUNTRY_CODES } from "@/lib/account/country";
 import { renameWaitMessage, type RenameAllowance } from "@/lib/account/usernameRules";
 import { USERNAME_MAX } from "@/lib/names/username";
+import { useCueWhen } from "@/lib/sound/momentCue";
 
 import { AccountHead, FOUNDING_BADGE_URL, NameSuggestions, playerNumberText, UsernameState, useUsernameCheck } from "./AccountParts";
 import { dayText } from "./SignUpFlow";
@@ -60,6 +61,8 @@ export function AccountSection({
   const [draft, setDraft] = useState(account.username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N108 (Lane D, group 3): an inline error line appearing.
+  useCueWhen(error, "moment.ui.error");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [country, setCountry] = useState(account.country ?? "");
   const [countrySaved, setCountrySaved] = useState(false);

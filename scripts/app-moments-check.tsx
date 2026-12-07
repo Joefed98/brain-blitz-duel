@@ -206,16 +206,17 @@ const { setBatterySaver } = await import("../src/lib/battery");
   check(/keep\.push\(box\(el, "timer bar"\)\)/.test(read("scripts/room-extras-check.ts")), "room-extras-check keeps the strip off the timer bar");
 }
 
-/* 6. Short phones (15 Nov 2026, Joe): the shared rows go compact so the game's own reveal keeps its size. */
+/* 6. Short phones (15 Nov 2026, Joe): the shared rows stay compact so the game's own reveal keeps its size. Since the
+   answer reveal redesign (4 Dec 2026) practice's stars, the score line and the best sit in the score band's column
+   beside the arc on every phone, never a row of their own above the board (answer-board-size-check measures it). */
 {
   const reveal = read("src/components/duel/AnswerReveal.tsx");
-  const gfx = read("src/polish-layout/game-fx.css");
+  const band = reveal.slice(reveal.indexOf("data-reveal-band={bandMode}"), reveal.indexOf("stage={"));
   check(/export const SHORT_REVEAL_QUERY = "\(max-height: 720px\)";/.test(reveal), "short reveals are the 720 px-tall class and below");
-  check(/const payoffInline = practice && shortReveal && !\(ARCADE_REVEAL_RENDERERS\[puzzle\.type\] && !PUZZLE_REVEAL_ENGINE_TYPES\.has\(puzzle\.type\)\);/.test(reveal), "only practice's puzzle reveals move their stars (rooms show none; arcade keeps its own layout)");
-  check(/answersReady && !payoffInline \? \(\s*<RevealPayoff/.test(reveal), "the stars' own row is left out where they move inline");
-  check(/<div data-reveal-lines="" className="reveal-lines shrink-0">\s*\{myScore !== null && answersReady \? \(\s*<RevealPayoff[^]*?\{revealLines\}\s*<\/div>\s*\) : \(\s*revealLines\s*\)\}/.test(reveal), "short: stars, score line and best in one block; tall: the lines exactly as before");
-  check(/\.reveal-lines \.fx-star \{\s*width: 18px;\s*height: 18px;/.test(gfx), "the inline stars are smaller");
-  check(/@media \(max-height: 720px\) \{[^}]*\[data-answer-reveal\]\[data-answer-reveal\],\s*\[data-answer-reveal\] > \.flex-col \{\s*gap: 6px;/.test(gfx), "the reveal's gaps tighten on short screens");
+  check(/<div data-reveal-band-side=""[\s\S]*?\{revealLines\}[\s\S]*?<RevealPayoff /.test(band), "the score line, the best and practice's stars sit in the band's column");
+  check((reveal.match(/<RevealPayoff /g) ?? []).length === 2 && /aboveScore=\{payoff\}/.test(reveal), "the stars' own row is left only to the arcade reveal");
+  const css = read("src/polish-layout/reveal-screen.css");
+  check(/\.reveal-band \.fx-star \{\s*width: 18px;\s*height: 18px;/.test(css), "the band's stars are the small ones");
 }
 
 /* 7. Joe's notes on the effects pass (15 Nov 2026): no glare, no bright yellow; the rounds in champagne gold and navy. */

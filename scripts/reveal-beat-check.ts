@@ -10,7 +10,8 @@
  *    (__DUELZ_ALLOW_REVEAL_BEAT__) and held at chosen times (__DUELZ_REVEAL_BEAT_AT__), Box Six at 375x667 and 390x844:
  *    the overlay is fixed and outside the layout (the answer stage's box while the arc charges is its settled box), the
  *    settled board is main's size (scripts/fixtures/answer-board-sizes-main.json, the board-size check's figures), the
- *    glide ends on the dial's ring, a tap skips to the settled screen, and nothing starts under reduced motion, without
+ *    glide ends on the score band's arc (answer reveal redesign, 4 Dec 2026), a tap skips to the settled screen, and
+ *    nothing starts (the band arc drawn at once in its final colour) under reduced motion, without
  *    the check's allowance (a browser under automation) or in a room reveal with no time left. Gemstone's arcade reveal
  *    follows the table: the number and the tier word at each held time are the table's.
  *
@@ -20,6 +21,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { BEAT, beatAllowed, beatGlide, type BeatConditions } from "../src/lib/results/openingBeat";
 import { SEQUENCE, sequencePlan, tierAt, valueAt } from "../src/lib/results/timings";
+import { REEL_STOPS, reelIndexFor } from "../src/lib/results/reel";
 import { TIERS, topTier } from "../src/lib/results/tiers";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, type ThemeScreen } from "./theme-screens";
@@ -169,7 +171,7 @@ try {
         check(overlay?.beat === "run", `${where}: the reveal is marked running while the arc charges (${overlay?.beat})`);
         const during = await stageBox(page);
         const dialHidden = await page.evaluate(() => {
-          const d = document.querySelector<HTMLElement>("[data-verdict-row] .arc-meter[data-inline]");
+          const d = document.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]");
           return d ? getComputedStyle(d).visibility : null;
         });
         check(dialHidden === "hidden", `${where}: the dial's place is kept, hidden, while the arc charges (${dialHidden})`);
@@ -178,7 +180,7 @@ try {
         await frames(page);
         await page.waitForTimeout(80);
         const arc = await ringBox(page, "[data-beat-arc]");
-        const dial = await ringBox(page, "[data-verdict-row] .arc-meter[data-inline]");
+        const dial = await ringBox(page, "[data-reveal-band] .arc-meter[data-band]");
         check(!!arc && !!dial && near(arc.cx, dial.cx, 1.5) && near(arc.cy, dial.cy, 1.5) && near(arc.w, dial.w, 1.5), `${where}: the glide ends on the dial's ring (arc ${JSON.stringify(arc)}, dial ${JSON.stringify(dial)})`);
         // Settled.
         await hold(page, 9000);
@@ -189,7 +191,7 @@ try {
         const b = await board(page);
         const was = MAIN[`sudoku ${vp.name}`];
         check(!!b && !!was && b.w >= was.w - 0.5 && b.h >= was.h - 0.5 && (was.rMin === null || (b.rMin !== null && b.rMin >= was.rMin - 0.05)), `${where}: the settled board is main's size (${JSON.stringify(b)}, main ${JSON.stringify(was)})`);
-        const settled = await page.evaluate(() => ({ beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null, dial: getComputedStyle(document.querySelector("[data-verdict-row] .arc-meter[data-inline]")!).visibility }));
+        const settled = await page.evaluate(() => ({ beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null, dial: getComputedStyle(document.querySelector("[data-reveal-band] .arc-meter[data-band]")!).visibility }));
         check(settled.beat === null && settled.dial === "visible", `${where}: settled, the reveal is unmarked and the dial shows (${JSON.stringify(settled)})`);
       } finally {
         await context.close();
@@ -221,10 +223,16 @@ try {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.reload();
       }
-      await page.waitForSelector("[data-verdict-row]", { timeout: 60_000 });
+      await page.waitForSelector("[data-reveal-band]", { timeout: 60_000 });
       await page.waitForTimeout(1500);
       const saw = await page.evaluate(() => !!document.querySelector("[data-opening-beat]") || !!document.querySelector("[data-answer-reveal][data-beat]"));
       check(!saw, `never with ${what}`);
+      // No charge, so the band arc is drawn at once in its final colour (the harness's stored 176: gold, a star).
+      const arc = await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]");
+        return el ? { step: el.getAttribute("data-arc-step"), colour: el.style.getPropertyValue("--arc-colour") } : null;
+      });
+      check(arc?.step === "5" && arc.colour === "var(--jz-arc-5)", `with ${what} the band arc is drawn in its final colour (${JSON.stringify(arc)})`);
     } finally {
       await context.close();
     }
@@ -254,11 +262,12 @@ try {
         await page.waitForTimeout(60);
         const seen = await page.evaluate(() => ({
           number: Number(document.querySelector("[data-reveal-score]")?.textContent?.trim()),
-          word: document.querySelector("[data-reveal-tier]")?.textContent?.trim() || null,
+          // Changed with Joe's request, 5 Dec 2026 (#626, the tier word's reel): the word on show is the reel's own.
+          word: document.querySelector("[data-reveal-tier]")?.getAttribute("data-reel-word") ?? null,
         }));
-        const want = { number: valueAt(plan, at), word: tierAt(plan, at)?.tier.word ?? null };
+        const want = { number: valueAt(plan, at), word: REEL_STOPS[reelIndexFor(valueAt(plan, at))]!.word };
         check(near(seen.number, want.number, 1), `Gemstone at ${at} ms: the number is the table's (${seen.number}, want ${want.number})`);
-        check((seen.word ?? "").startsWith(want.word ?? "") && (want.word !== null || seen.word === null), `Gemstone at ${at} ms: the tier word is the table's (${seen.word}, want ${want.word})`);
+        check(seen.word === want.word && (at < plan.tiers[0]!.at || seen.word === tierAt(plan, at)?.tier.word), `Gemstone at ${at} ms: the tier word is the table's (${seen.word}, want ${want.word})`);
       }
     } finally {
       await context.close();

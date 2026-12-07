@@ -5,4 +5,5 @@
  * rides and scrolls), re-exported from the sim.
  * `parts` returns null for a state on the original shaft (unstamped), which never scored on the standard.
  */
-export { MOON_MID_STD_SPEC as spec, ricochetStdParts as parts } from "../ricochetNinja";
+// ricoRev 6 since 4 Dec 2026 (Overcharge, stage 12 O3): ricoRev 5's parts with one seeded window of double metres.
+export { MOON_OC_STD_SPEC as spec, ricochetStdParts as parts } from "../ricochetNinja";

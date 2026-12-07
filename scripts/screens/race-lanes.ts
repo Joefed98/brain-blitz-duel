@@ -9,8 +9,17 @@ import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
 /** Presses the puzzle reveal's "Who's ahead" (the header button beside the speaker). */
 const openLanes = async (page: Page): Promise<void> => {
-  await page.locator("[data-race-lanes-toggle]").click();
+  // Joe's room flow (5 Dec 2026): the lanes also come in by themselves about 3 s after the score lands; press only while
+  // they're off, so a slow page never presses them away again.
+  const toggle = page.locator("[data-race-lanes-toggle]");
+  if ((await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click();
+  await page.waitForSelector("[data-race-lanes-view]");
   await page.waitForTimeout(400);
+};
+/** The arcade reveal opens on "Your run" and slides to "Room" by itself (Joe's room flow, 5 Dec 2026): wait for it. */
+const roomArrives = async (page: Page): Promise<void> => {
+  await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-race-lanes]', { timeout: 10_000 });
+  await page.waitForTimeout(600);
 };
 
 export default function raceLanesScreens(): ThemeScreen[] {
@@ -22,6 +31,7 @@ export default function raceLanesScreens(): ThemeScreen[] {
         plain: true,
         room: room("in_progress", "reveal", { arcade: true, players, revealParts: true }),
         waitMs: 2000,
+        go: roomArrives,
         sizes: ALL_SIZES,
       }),
     ),

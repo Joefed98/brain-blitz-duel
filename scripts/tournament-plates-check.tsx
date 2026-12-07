@@ -224,7 +224,9 @@ const React = await import("react");
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { PlateRow } = await import("../src/components/tournaments/TournamentEvent");
-const { NameplateSheet, useNameplateSheet } = await import("../src/design/identity");
+// Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: the rows draw PlayerPlate, the podium the ringed avatar, the tap PlayerCardSheet).
+const { useNameplateSheet } = await import("../src/design/identity");
+const { cardPlayerFromNameplate, PlayerCardSheet } = await import("../src/design/identity/card");
 type PlateView = import("../src/lib/identity/plates").PlateView;
 
 const CARD: PlateView = {
@@ -258,7 +260,7 @@ function Board({ plate, you = false }: { plate: PlateView; you?: boolean }) {
     React.Fragment,
     null,
     React.createElement("ol", null, React.createElement(PlateRow, { place: 1, plate, isMe: you, sub: "3 wins", value: "6", valueLabel: "6 points", onOpen: openRow, data: { "data-arena-row": 1 } })),
-    React.createElement(NameplateSheet, { player: open?.plate ?? null, onClose: close }, open?.line),
+    React.createElement(PlayerCardSheet, { player: open ? cardPlayerFromNameplate(open.plate) : null, onClose: close }, open?.line),
   );
 }
 const draw = async (els: React.ReactElement) => act(async () => root.render(els));
@@ -268,13 +270,13 @@ await section("strip", async () => {
   await draw(React.createElement(Board, { plate: CARD, you: true }));
   const li = $("[data-arena-row]")!;
   const button = li.querySelector("button[data-open-card]") as HTMLElement | null;
-  const area = li.querySelector("[data-nameplate='card'] [data-card-strip]") as HTMLElement | null;
-  check(!!button && !!area && button.contains(area as Node), "the row opens the card (a button round the shared strip, never the strip itself)");
-  check(!!area?.querySelector(".pcard-svg") && area?.getAttribute("data-card-art") === "card-art.grid" && area?.getAttribute("data-frame") === "frame.gold", "the card art band with the frame over it, from the plate");
-  check(area?.getAttribute("data-avatar") === "captain-joulz" && !!area?.querySelector(".pcard-av svg"), "the avatar inside the name area");
-  check(area?.getAttribute("data-name-colour") === "name-colour.gold-leaf" && area?.querySelector("[data-card-name]")?.textContent === "Ana_Gold (you)", "the username in its name colour, the viewer's own row saying (you)");
-  check(!!area?.querySelector("[data-card-tier='volt'] [data-jz='emblem']"), "the rated emblem inside the name area");
-  check(area?.querySelector("[data-card-badges]")?.getAttribute("data-card-badges") === "friendly", "the card's badges inside the name area");
+  const area = li.querySelector("[data-card-size='band'][data-card-kind='card']") as HTMLElement | null;
+  check(!!button && !!area && button.contains(area as Node), "the row opens the card (a button round the card band, never the band itself)");
+  check(!!area?.querySelector("[data-card-window] .jzcard-art") && area?.getAttribute("data-card-art") === "card-art.grid" && area?.getAttribute("data-frame") === "frame.gold" && !!area?.querySelector("[data-card-frame]"), "the card art band with the frame's edge over it, from the plate");
+  check(!!area?.querySelector("[data-card-avatar] .jzcard-av svg"), "the avatar inside the name area");
+  check(area?.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf" && area?.querySelector("[data-card-name]")?.textContent === "Ana_Gold" && area?.querySelector("[data-you-tag]")?.textContent === "You" && (button?.getAttribute("aria-label") ?? "").includes("Ana_Gold (you)"), "the username in its name colour, the viewer's own row tagged You (“(you)” in its accessible name)");
+  check(!!area?.querySelector("img[data-card-tier='volt']"), "the rated emblem inside the name area");
+  check(!area?.querySelector("[data-card-pin]"), "the card's badges stay on the full card, not the band");
   const place = li.querySelector(".tn-place")!;
   const points = li.querySelector(".tn-points")!;
   check(!area?.contains(place as Node) && !area?.contains(points as Node) && !place.querySelector("svg, img") && !points.querySelector("svg, img"), "the place and the score sit outside the name area, with no cosmetics behind them");
@@ -283,10 +285,10 @@ await section("strip", async () => {
   await draw(React.createElement(Board, { plate: CARD, you: true }));
   check(host.innerHTML === before, "an unchanged re-render leaves the DOM as it was (working rule 6)");
   await act(async () => void button?.click());
-  const full = document.querySelector("[data-card-sheet] [data-player-card]");
-  check(!!full && full.getAttribute("data-frame") === "frame.gold" && full.getAttribute("data-card-art") === "card-art.grid" && full.getAttribute("data-name-colour") === "name-colour.gold-leaf", "a tap opens the player's full card in a sheet");
-  check(!!full?.querySelector("[data-card-badge='friendly']") && full?.querySelector("[data-card-title]")?.textContent === "Rookie", "the full card has their badges and title");
-  check(document.querySelector("[data-card-sheet] .nameplate-sheet-line")?.textContent === "1st · 6 points", "the sheet's line is the row's place and points");
+  const full = document.querySelector("[data-card-sheet] [data-card-open] [data-card-size='full']");
+  check(!!full && full.getAttribute("data-frame") === "frame.gold" && full.getAttribute("data-card-art") === "card-art.grid" && full.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf", "a tap opens the player's full card in a sheet");
+  check(!!full?.querySelector("[data-card-pin='friendly']") && full?.querySelector("[data-card-title]")?.textContent === "Rookie", "the full card has their badges and title");
+  check(document.querySelector("[data-card-sheet] [data-card-sheet-line]")?.textContent === "1st · 6 points", "the sheet's line is the row's place and points");
   await draw(React.createElement("ol", null));
   await draw(React.createElement(Board, { plate: TOP }));
   check(!!$("[data-card-tier='top500']"), "a Top 500 player's strip draws the Top 500 emblem");
@@ -296,9 +298,9 @@ await section("strip", async () => {
 await section("a hidden under-18", async () => {
   await draw(React.createElement(Board, { plate: HIDDEN }));
   const li = $("[data-arena-row]")!;
-  const el = li.querySelector("[data-nameplate='hidden']") as HTMLElement;
+  const el = li.querySelector("[data-card-kind='hidden']") as HTMLElement;
   const disc = el.querySelector("[data-hidden-disc]") as HTMLElement | null;
-  check(!!disc && (disc.textContent ?? "") === "" && !disc.getAttribute("style") && !el.querySelector("[data-initial], [data-player-badge]"), "a hidden under-18: a plain neutral disc, no initial and no colour");
+  check(!!disc && (disc.textContent ?? "") === "" && !/swatch|background|colou?r/.test(disc.getAttribute("style") ?? "") && !el.querySelector("[data-card-initial], [data-player-badge]"), "a hidden under-18: a plain neutral disc, no initial and no colour");
   check(!el.querySelector("svg") && !el.querySelector("img") && !el.querySelector("[data-jz='emblem']") && !el.querySelector("[data-frame]"), "a hidden under-18: no card art, frame, avatar, emblem or badges");
   check(el.textContent === HIDDEN_PLAYER_NAME && li.hasAttribute("data-hidden-player"), "a hidden under-18 shows Hidden player");
   check(!li.querySelector("button"), "a hidden player's row opens nothing (no card to show)");
@@ -310,9 +312,9 @@ await section("a hidden under-18", async () => {
 await section("a guest", async () => {
   await draw(React.createElement(Board, { plate: GUEST_PLATE }));
   const li = $("[data-arena-row]")!;
-  const el = li.querySelector("[data-nameplate='plain']") as HTMLElement;
+  const el = li.querySelector("[data-card-kind='guest']") as HTMLElement;
   check(el.querySelector("[data-player-badge]")?.getAttribute("data-player-badge") === "9", "a guest keeps colour and initial");
-  check(!el.querySelector("[data-card-strip]") && !el.querySelector("img") && !el.querySelector("[data-jz='emblem']") && !el.querySelector("[data-frame]"), "a guest: no card art, frame, avatar, emblem or badges");
+  check(!el.querySelector("[data-card-window]") && !el.querySelector("img") && !el.querySelector("[data-jz='emblem']") && !el.querySelector("[data-frame]"), "a guest: no card art, frame, avatar, emblem or badges");
   check(el.textContent?.includes("Gus") === true, "a guest shows Gus");
   check(!li.querySelector("button"), "a guest's row opens nothing (the shared nameplate rule: only a card opens)");
   await draw(React.createElement("ol", null));
@@ -370,7 +372,7 @@ setTournamentsBackend({
 const eventView = (id: string, kind: string) =>
   ({ id, kind, status: "live", startsAt: Date.now() - 60_000, endsAt: Date.now() + 600_000, rounds: 5, pickLabel: "Mixed", title: "Test" }) as never;
 
-/** One board in a memory router (ArenaLive navigates to its duel), with its own NameplateSheet. */
+/** One board in a memory router (ArenaLive navigates to its duel), with its own PlayerCardSheet. */
 async function drawBoard(which: "arena" | "scoreAttack") {
   const ev = eventView(which === "arena" ? board.arena.eventId : board.scoreAttack.eventId, which === "arena" ? "arena" : "score_attack");
   const el =
@@ -397,7 +399,7 @@ for (const which of ["arena", "scoreAttack"] as const) {
     const steps = [...(podium?.querySelectorAll(".tn-pod-step") ?? [])] as unknown as HTMLElement[];
     const hidden = steps.find((x) => x.hasAttribute("data-hidden-player"));
     const guest = steps.find((x) => x.textContent?.includes("Gus"));
-    const account = steps.find((x) => !!x.querySelector("[data-mini-card]"));
+    const account = steps.find((x) => !!x.querySelector("[data-card-size='disc']"));
 
     // A hidden player: "Hidden player", no initial, colour, card art or username, nothing to open.
     const disc = hidden?.querySelector("[data-hidden-disc]") as HTMLElement | null;
@@ -407,8 +409,8 @@ for (const which of ["arena", "scoreAttack"] as const) {
     const playerPart = hidden ? [...hidden.querySelectorAll("*")].filter((x) => !x.closest(".tn-pod-foot")) : [];
     check(
       !!hidden &&
-        playerPart.every((x) => !x.matches("[data-player-badge], [data-initial], [data-mini-card], [data-card-art], [data-frame], [data-avatar], [data-avatar-colour], [data-card-strip], [data-jz='emblem'], svg, img")) &&
-        !hidden.querySelector(".tn-pod-foot [data-player-badge], .tn-pod-foot [data-mini-card], .tn-pod-foot [data-card-art]"),
+        playerPart.every((x) => !x.matches("[data-player-badge], [data-initial], [data-card-size], [data-card-art], [data-frame], [data-avatar], [data-avatar-colour], [data-card-window], [data-jz='emblem'], svg, img")) &&
+        !hidden.querySelector(".tn-pod-foot [data-player-badge], .tn-pod-foot [data-card-size], .tn-pod-foot [data-card-art]"),
       `${label}: a hidden player's podium place has no colour, card art, frame, avatar or emblem (the medal alone under it)`,
     );
     check(!!podium && !podium.innerHTML.includes(SECRET) && !document.body.innerHTML.includes(SECRET), `${label}: no username of a hidden player anywhere in the markup (the plate alone is drawn)`);
@@ -419,19 +421,19 @@ for (const which of ["arena", "scoreAttack"] as const) {
     // A guest: colour and initial, nothing to open.
     const badge = guest?.querySelector("[data-player-badge]") as HTMLElement | null;
     check(badge?.getAttribute("data-player-badge") === "9" && (badge?.textContent ?? "").includes("G"), `${label}: a guest's podium place keeps colour and initial`);
-    check(!!guest && !guest.querySelector("[data-mini-card], [data-card-art], [data-frame], [data-card-strip]"), `${label}: a guest's podium place has no card`);
+    check(!!guest && !guest.querySelector("[data-card-size], [data-card-art], [data-frame], [data-card-window]"), `${label}: a guest's podium place has no card`);
     check(!!guest && !guest.querySelector("button, [data-open-card]"), `${label}: a guest's podium place opens nothing`);
 
-    // An account: the mini card from the board's own plate, no other call or fetch.
-    const mini = account?.querySelector("[data-mini-card]") as HTMLElement | null;
+    // An account: the ringed avatar from the board's own plate, no other call or fetch.
+    const mini = account?.querySelector("[data-card-size='disc']") as HTMLElement | null;
     check(
-      mini?.getAttribute("data-card-art") === "card-art.grid" && mini?.getAttribute("data-frame") === "frame.gold" && mini?.getAttribute("data-avatar") === "captain-joulz" && mini?.getAttribute("data-avatar-colour") === "7",
-      `${label}: an account's mini card is the board plate's card art, frame and avatar`,
+      mini?.getAttribute("data-tone") === "gold" && mini?.getAttribute("data-frame") === "frame.gold" && mini?.getAttribute("data-avatar") === "captain-joulz" && mini?.getAttribute("data-avatar-colour") === "7" && !!mini?.querySelector("[data-card-avatar] .jzcard-av svg"),
+      `${label}: an account's ringed avatar is the board plate's frame and avatar`,
     );
     const boardCall = which === "arena" ? "arenaBoard" : "scoreAttackBoard";
     check(calls.length > 0 && calls.every((c) => c === boardCall) && fetches === 0, `${label}: the podium fetches nothing of its own (only ${boardCall}; calls ${calls.join(", ") || "none"}, fetches ${fetches})`);
     await act(async () => void (account?.querySelector("button[data-open-card]") as HTMLElement | null)?.click());
-    check(document.querySelector("[data-card-sheet] [data-player-card]")?.getAttribute("data-frame") === "frame.gold", `${label}: a tap on an account's podium card opens their full card`);
+    check(document.querySelector("[data-card-sheet] [data-card-size='full']")?.getAttribute("data-frame") === "frame.gold", `${label}: a tap on an account's podium card opens their full card`);
 
     // Nobody twice: the rows start after the podium.
     const rowNames = [...document.querySelectorAll(".tn-who")].map((x) => x.textContent ?? "");
@@ -446,7 +448,7 @@ setTournamentsBackend(null);
 
 await section("wiring", async () => {
   const screen = readFileSync("src/components/tournaments/TournamentEvent.tsx", "utf8");
-  check((screen.match(/<PlateRow\b/g) ?? []).length === 2 && (screen.match(/plate=\{r\.plate\}/g) ?? []).length === 2 && /<NameplateStrip player=\{plate\}/.test(screen) && !/jz-row-title">\{r\.isMe \? "You" : r\.name\}/.test(screen), "both boards draw every row through the shared NameplateStrip");
+  check((screen.match(/<PlateRow\b/g) ?? []).length === 2 && (screen.match(/plate=\{r\.plate\}/g) ?? []).length === 2 && /<PlayerPlate player=\{cardPlayerFromNameplate\(plate\)\}/.test(screen) && !/<NameplateStrip/.test(screen) && !/jz-row-title">\{r\.isMe \? "You" : r\.name\}/.test(screen), "both boards draw every row through the shared PlayerPlate");
   check(!existsSync("src/components/tournaments/TournamentPlate.tsx") && !/TournamentPlate|tn-plate/.test(screen + readFileSync("src/polish-layout/tournaments.css", "utf8")), "TournamentPlate and its styles are gone (one strip in the app)");
   check(!/tournamentsBackend\(\)\.then\(\(b\) => b\?\.(publicCard|cardBadges)|getPublicCard|cardBadgesFn/.test(screen), "the rows fetch nothing: their plates come with the board (one call per page)");
   const builder = readFileSync("src/lib/identity/plates.server.ts", "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");

@@ -50,10 +50,21 @@ export const ECONOMY_LIMIT: RateLimit = { bucket: "economy", max: 240, windowSec
 /** Practice challenges' list (wave 2 C1b): 120 reads per 10 minutes per user. */
 export const CHALLENGES_LIMIT: RateLimit = { bucket: "challenges", max: 120, windowSeconds: 600 };
 export const PUBLIC_CARD_LIMIT: RateLimit = { bucket: "public-card", max: 600, windowSeconds: 600 };
+/**
+ * The room TV (stage 3, 4 Dec 2026): codes made, 20 per 10 minutes per user; views, a poll every 2 s with room to spare
+ * (400 per 10 minutes per device, 1,200 per network: a house of TVs and phones), so 6-character codes can't be guessed.
+ */
+export const TV_CODE_LIMIT: RateLimit = { bucket: "tv-code", max: 20, windowSeconds: 600, failClosed: true };
+export const TV_VIEW_LIMIT: RateLimit = { bucket: "tv-view", max: 400, windowSeconds: 600, failClosed: true };
+export const IP_TV_VIEW_LIMIT: RateLimit = { bucket: "ip-tv-view", max: 1200, windowSeconds: 600, failClosed: true };
 /** Joulz Plus test purchases (wave 2 E2): 20 per 10 minutes per user. */
 export const PLUS_LIMIT: RateLimit = { bucket: "plus", max: 20, windowSeconds: 600, failClosed: true };
 /** Practice progress reads and the one-time note (wave 2 C1a), per player. */
 export const PRACTICE_PROGRESS_LIMIT: RateLimit = { bucket: "practice-progress", max: 240, windowSeconds: 600 };
+/** Reading the brain profile's medians (stage 10 PR 10.6), per player. */
+export const BRAIN_PROFILE_LIMIT: RateLimit = { bucket: "brain-profile", max: 120, windowSeconds: 600 };
+/** Home's rival line (stage 10 PR 10.7): one read a Home visit; 120 per 10 minutes per user. */
+export const RIVAL_LINE_LIMIT: RateLimit = { bucket: "rival-line", max: 120, windowSeconds: 600 };
 /** Reading ratings, placement and the tier ladder (wave 3, W3a), per player. */
 export const RATINGS_READ_LIMIT: RateLimit = { bucket: "ratings-read", max: 600, windowSeconds: 600 };
 

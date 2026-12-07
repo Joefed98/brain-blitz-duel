@@ -2,21 +2,31 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EmptyState, SectionHeader, Skeleton } from "@/design/components";
 import { buyBundle, buyItem, loadShop, newRequestId, setWish, testPack } from "@/lib/shop/shopApi";
+import { playCueSlot } from "@/lib/sound";
 import { markShopOpened } from "@/lib/shop/shopStatus";
 import { formatCoins, type CoinPack } from "@/lib/shop/packs";
-import type { ShopCard, ShopClosed, ShopView } from "@/lib/shop/types";
+import type { ShopCard, ShopClosed, ShopSetView, ShopView } from "@/lib/shop/types";
 
-import { BundleCard } from "./BundleCard";
 import { BundleSheet } from "./BundleSheet";
 import { CoinPacks } from "./CoinPacks";
 import { ItemCard } from "./ItemCard";
+import { SetCard } from "./SetCard";
 import { ShopConfirm } from "./ShopConfirm";
+import { SetTile, ShopShelf } from "./ShopShelf";
+import { TryOnSheet } from "./TryOn";
 
 type Section = "featured" | "daily" | "coins";
 
 type Pending = { item: ShopCard; requestId: string };
 
 /**
+ * Stage 10 PR 10.8 (5 Dec 2026; docs/stage10-tab-pages/README.md item 5, question 21): the front bulked out. This
+ * week's set with every item shown and the struck-through total (SetCard), Today's four as large cards, the Legendary
+ * shelf, one sideways shelf per kind holding every item on sale (buyable any day), the themed sets whose every item is
+ * on sale, then the coin packs. Every item is shown before any buy: a card opens try-on (TryOnSheet: the item on your
+ * own card, or its picture large), whose Buy opens the confirmation; a set opens its sheet (your card wearing it,
+ * every item, then Buy set). No "…" anywhere: names fit (FitText).
+ *
  * The Shop part (phase 2 step 3, the Shop pages session, 14 Nov 2026; docs/design/style-guide phone/ and desktop/
  * shop.png): this week's bundle as the hero card (only while one is on sale), Today (the day's items as tiles, "Changes
  * daily": no countdown, no "only 3 left", no random boxes) and the coin packs, one page. The title and the coin counter
@@ -30,6 +40,8 @@ export function ShopFront({ section }: { section: Section }) {
   const [view, setView] = useState<ShopView | ShopClosed | null | "loading">("loading");
   const [pending, setPending] = useState<Pending | null>(null);
   const [bundleOpen, setBundleOpen] = useState(false);
+  const [trying, setTrying] = useState<ShopCard | null>(null);
+  const [themed, setThemed] = useState<ShopSetView | null>(null);
   const [bundleRequest, setBundleRequest] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const lastSection = useRef<Section | null>(null);
@@ -67,6 +79,8 @@ export function ShopFront({ section }: { section: Section }) {
       ...open,
       today: open.today.map(flip),
       bundle: open.bundle ? { ...open.bundle, items: open.bundle.items.map(flip) } : null,
+      ...(open.shelves ? { shelves: open.shelves.map((sh) => ({ ...sh, items: sh.items.map(flip) })) } : {}),
+      ...(open.legendary ? { legendary: open.legendary.map(flip) } : {}),
       wishlist: next ? [...open.wishlist, item.id] : open.wishlist.filter((id) => id !== item.id),
     });
     const saved = await setWish(item.id, next);
@@ -82,6 +96,9 @@ export function ShopFront({ section }: { section: Section }) {
     }
     setSaid(`${pending.item.name} is yours.`);
     await reload();
+    // N124 (Lane D, group 3): an item bought, once, as the card turns to owned and the confirm sheet closes (which then
+    // stays quiet: Sheet skips its close sound when an effect has just started).
+    playCueSlot("moment.shop.itemBought");
     return null;
   };
 
@@ -92,6 +109,8 @@ export function ShopFront({ section }: { section: Section }) {
       void reload();
       return result.message;
     }
+    // N125: a bundle bought.
+    playCueSlot("moment.shop.bundleBought");
     setSaid(`${open?.bundle?.name ?? "The bundle"} is yours.`);
     setBundleOpen(false);
     await reload();
@@ -103,6 +122,7 @@ export function ShopFront({ section }: { section: Section }) {
     if (!result.ok) return result.message;
     setSaid(`${formatCoins(pack.coins)} test coins added.`);
     await reload();
+    playCueSlot("moment.shop.coinPack");
     return null;
   };
 
@@ -137,9 +157,8 @@ export function ShopFront({ section }: { section: Section }) {
       ) : (
         <>
           {open.bundle ? (
-            <BundleCard
+            <SetCard
               bundle={open.bundle}
-              balance={open.balance}
               onView={() => {
                 setBundleRequest(newRequestId());
                 setBundleOpen(true);
@@ -154,13 +173,32 @@ export function ShopFront({ section }: { section: Section }) {
                   key={item.id}
                   item={item}
                   balance={open.balance}
-                  onBuy={(it) => setPending({ item: it, requestId: newRequestId() })}
+                  onBuy={(it) => setTrying(it)}
                   onWish={(it) => void wish(it)}
                   onGetCoins={toCoins}
                 />
               ))}
             </div>
           </section>
+          {open.legendary?.length ? <ShopShelf id="legendary" title="Legendary" items={open.legendary} size="l" onOpen={setTrying} /> : null}
+          {(open.shelves ?? []).map((shelf) => (
+            <ShopShelf key={shelf.id} id={shelf.id} title={shelf.title} items={shelf.items} onOpen={setTrying} />
+          ))}
+          {open.sets?.length ? (
+            <section className="shop-section" aria-labelledby="shop-sets-title" data-shop-sets>
+              <SectionHeader id="shop-sets-title" title="Themed sets" right={<span className="shop-note">Each in its own week</span>} />
+              <div className="shop-shelf-row" data-scroll-x="">
+                {open.sets.map((set) => (
+                  <SetTile key={set.id} set={set} onOpen={setThemed} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {open.shelves?.length ? (
+            <p className="shop-note shop-promise" data-shop-promise>
+              {shelfCount(open)} items. Every item and every set shows exactly what you get before you buy. No random boxes.
+            </p>
+          ) : null}
           <div ref={coinsRef} className="shop-coins-anchor">
             <CoinPacks tester={open.tester} allowed={open.packsAllowed} onTestPurchase={packBuy} />
           </div>
@@ -171,13 +209,46 @@ export function ShopFront({ section }: { section: Section }) {
               onBuyBundle={confirmBundle}
               onBuyItem={(it) => {
                 setBundleOpen(false);
-                setPending({ item: it, requestId: newRequestId() });
+                setTrying(it);
               }}
               onGetCoins={() => {
                 setBundleOpen(false);
                 toCoins();
               }}
               onClose={() => setBundleOpen(false)}
+            />
+          ) : null}
+          {themed ? (
+            <BundleSheet
+              bundle={themed}
+              themed
+              balance={open.balance}
+              onBuyBundle={async () => null}
+              onBuyItem={(it) => {
+                setThemed(null);
+                setTrying(it);
+              }}
+              onGetCoins={() => {
+                setThemed(null);
+                toCoins();
+              }}
+              onClose={() => setThemed(null)}
+            />
+          ) : null}
+          {trying ? (
+            <TryOnSheet
+              item={current(open, trying)}
+              balance={open.balance}
+              alsoIn={setOf(open, trying.id)}
+              onBuy={(it) => {
+                setTrying(null);
+                setPending({ item: it, requestId: newRequestId() });
+              }}
+              onGetCoins={() => {
+                setTrying(null);
+                toCoins();
+              }}
+              onClose={() => setTrying(null)}
             />
           ) : null}
           {pending ? (
@@ -195,4 +266,24 @@ export function ShopFront({ section }: { section: Section }) {
       )}
     </div>
   );
+}
+
+/** Every item on sale (the kind shelves hold each once). */
+function shelfCount(view: ShopView): number {
+  return (view.shelves ?? []).reduce((n, shelf) => n + shelf.items.length, 0);
+}
+
+/** The item as the latest view has it (owned or wished may have changed since it was opened). */
+function current(view: ShopView, item: ShopCard): ShopCard {
+  for (const list of [view.today, view.bundle?.items ?? [], ...(view.shelves ?? []).map((s) => s.items)]) {
+    const found = list.find((c) => c.id === item.id);
+    if (found) return found;
+  }
+  return item;
+}
+
+/** The themed set (this week's or another week's) an item belongs to, if any. */
+function setOf(view: ShopView, id: string): string | null {
+  if (view.bundle?.items.some((i) => i.id === id)) return view.bundle.name;
+  return view.sets?.find((s) => s.items.some((i) => i.id === id))?.name ?? null;
 }

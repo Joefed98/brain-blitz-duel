@@ -59,13 +59,20 @@ const [open, openRow, close] = useNameplateSheet<Row>();
 
 - `NameplateStrip({ player, label? })` draws the name area only:
   - **card:** the card art as a band, the frame, the avatar, the name in its name colour, W3a's tier emblem (the
-    Top 500's own emblem for `top500`) and up to three badges;
+    Top 500's own emblem for `top500`) and up to three badges. On a tight row the name comes first (Joe, 4 Dec
+    2026): the badges stay inside the strip and drop, last first, then the tier emblem, while the name is cut short or
+    the row runs past the strip (`useStripBadgeFit` in `PlayerCard.tsx`, measured before paint and on a width change;
+    dropped pieces are only `hidden`, so `data-card-badges` still names every badge);
   - **plain:** the colour and initial, then the name;
   - **hidden:** a plain neutral disc (no initial or colour) and "Hidden player" or "Deleted player". It ignores any
     name it might have been given.
 - The strip is never a button. The row decides what a tap does.
 - Places, scores and times go outside the strip, on the plain row: cosmetics never sit behind them.
 - `label` replaces the written name, e.g. "Nova (you)".
+- `fitName` (the boards, Joe's rule of 4 Dec 2026: no name is ever cut with "…"): once the badges and tier emblem have
+  made room, the name shrinks to fit, down to 10 px, and only past that takes two lines (`useFitName`; `FitName` in
+  `@/design/identity` for any other name). `PlayerCard`, `NameplateSheet` and `NameplateFullCard` take it too. Without
+  it the markup is exactly as before.
 - `nameplateOpens(player)` is true only for `kind: "card"`. Hidden and plain players open nothing.
 - `NameplateSheet({ player, onClose, children? })` is the tap-to-open full card: A2's `PlayerCard` with title and
   badges, then `children` as one line under it. It draws nothing for a player who may not be opened.
@@ -78,7 +85,8 @@ const [open, openRow, close] = useNameplateSheet<Row>();
 - leaderboards-ui-check section 7 proves the strip's three kinds and that hidden players get nothing to open. It also
   proves the server side reads only through `publicCardsFor` and `cardBadgesFor`.
 - Put new screens in theme-check and no-wrap-check. The strip's art is marked `data-skin-off`, as a game's own art is.
-- Ellipsised names are marked `data-ellipsis`.
+- Ellipsised names are marked `data-ellipsis`; fitted names `data-fit-name` (and `data-fit-lines="2"` on two lines).
+- names-fit-check proves every Stage 7 board name and the rated result title whole at 375×667 and 390×844.
 
 ## Rooms (13 Nov 2026, one identity everywhere)
 
