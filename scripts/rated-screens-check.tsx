@@ -972,12 +972,14 @@ const profileUi = () =>
   // their chat, their shell (dropout-finish-check counts the room's four places, unchanged).
   const room = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(room.includes("const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);") && /const ratedBetween =\s+ratedMatchId && ratedFormat && isBetweenPhase\(phase\) && betweenFor\(ratedFormat\) \? \(/.test(room), "the room route builds Between only for a rated room whose format has one");
-  check((room.match(/\{dropout\}/g) ?? []).length === 4, "Between adds no dropout place of its own (still the intro, two result layouts and standings)");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
+  check((room.match(/\{dropout\}/g) ?? []).length === 8, "Between adds no dropout place of its own (still the intro, two result layouts, standings, veto, draft, wheel and knocked-out screens)");
   // Changed with Joe's approval, 2 Dec 2026 (stage 4 PR 4.4): the results branch also draws the final round's Scores are in.
   const resultMulti = room.slice(room.indexOf("if (isMulti || ratedBetween || scoresAreIn) {"), room.indexOf("<RoundResult\n"));
   check(/\{dropout\}[\s\S]*: ratedBetween \?\? <RoundResultsTable/.test(resultMulti) && resultMulti.includes("<RoomChat "), "the round result: Between under the screen's own dropout banner, with its chat");
   const standings = room.slice(room.indexOf('if (phase === "standings") {'), room.indexOf("const clockActive"));
-  check(/\{dropout\}[\s\S]*\{ratedBetween \?\? \(isMulti \? \(/.test(standings) && standings.includes("<RoomChat "), "the standings: Between under the screen's own dropout banner, with its chat");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout standings come first, then the usual ones).
+  check(/\{dropout\}[\s\S]*\{ratedBetween \?\? \(knockout \? \([\s\S]*isMulti \? \(/.test(standings) && standings.includes("<RoomChat "), "the standings: Between under the screen's own dropout banner, with its chat");
   check(/<RatedBetween[\s\S]*?elapsedMs=\{now - \(phaseStart \?\? now\)\}[\s\S]*?totalRounds=\{duel\.round_count \?\? TOTAL_ROUNDS\}/.test(room), "the room route passes its phase clock and the match's games");
 
   // The room's format, noted beside its match (this tab) or from W3b's ratedRoomFn.
@@ -1046,7 +1048,8 @@ const profileUi = () =>
   const handOff = room.indexOf("if (duel.disbanded_at && ratedMatchId) return <RatedRoomHandOff matchId={ratedMatchId} />;");
   check(handOff > 0 && handOff < room.indexOf(">Room disbanded</h1>"), "an aborted rated room hands over to the rated screen before 'Room disbanded'");
   check(room.includes("onFinish={ratedMatchId ? undefined : handleFinishNow}") && room.includes("graceText={ratedGrace}") && room.includes("graceLine(graceSecondsLeft(latestSeenMs(absent), now))"), "in a rated room the existing banner counts down the grace, with no Finish now");
-  check((room.match(/\{dropout\}/g) ?? []).length === 4, "still the same four dropout places");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
+  check((room.match(/\{dropout\}/g) ?? []).length === 8, "still the same eight dropout places");
   const { DropoutBanner } = await import("../src/components/duel/DropoutBanner");
   root = await render(React.createElement(DropoutBanner, { absentNames: ["Sam"], myTotal: 168, absentTotal: 151, graceText: rules.graceLine(14) }));
   check(text("[data-dropout-banner] p") === "Sam left the game" && text("[data-dropout-line='grace']") === "You 168, Sam 151. Back within 14 s, or the match ends." && !document.body.textContent?.includes("Finish now"), "rated banner: 'Sam left the game', the countdown, no Finish now");
@@ -1054,6 +1057,104 @@ const profileUi = () =>
   root = await render(React.createElement(DropoutBanner, { absentNames: ["Sam"], myTotal: 168, absentTotal: 151, onFinish: async () => {} }));
   check(text("[data-dropout-line='rounds']") === "You 168, Sam 151. Rounds carry on; they score 0." && !!document.body.textContent?.includes("Finish now"), "an ordinary room's banner unchanged (rounds line and Finish now)");
   root.unmount();
+}
+
+/* ------------------------------------------------------------------ Stage 7 PR 3: the tier moments (appended 4 Dec 2026) */
+{
+  const cues: string[] = [];
+  const onCue = (e: Event) => cues.push((e as CustomEvent<{ cue: string }>).detail.cue);
+  window.addEventListener("duelz-sound", onCue as EventListener);
+  const moved = (id: string, from: number, to: number, outcome: "won" | "lost" = "won"): RatedResult =>
+    result({
+      match: { ...MATCH, id },
+      outcome,
+      rating: { after: rankAt(to), change: to - from, puzzles: null, arcade: null },
+      tierMove: tiers.tierMove(rankAt(from), rankAt(to)),
+    });
+
+  // The comparison: a new tier, a division up, a tier down, a division down, nothing.
+  check(tiers.tierMove(rankAt(1490), rankAt(1512))?.kind === "promoted" && tiers.tierMove(rankAt(1395), rankAt(1402))?.kind === "divisionUp", "tierMove: Volt I → Surge III promoted, Volt II → Volt I a division up");
+  check(tiers.tierMove(rankAt(1505), rankAt(1488))?.kind === "demoted" && tiers.tierMove(rankAt(1402), rankAt(1395))?.kind === "divisionDown" && tiers.tierMove(rankAt(1278), rankAt(1285)) === null, "tierMove: a tier down, a division down, the same division none");
+  check(tiers.tierMove(null, rankAt(1285)) === null, "tierMove: none without a tier before (placement)");
+
+  // Promotion: the full-screen moment, once per match, the tier word from tiers.ts, no bounce or sparks.
+  window.localStorage.removeItem("duelz-tier-moment:v1");
+  cues.length = 0;
+  let root = await render(resultEl(moved("m-up-1", 1490, 1512)));
+  await settle(40);
+  const moment = $("[data-tier-moment='promoted']");
+  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment-tier]") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment-tier]")})`);
+  check(text(".rt-moment-sub") === "Surge III, Joulz Rating 1,512" && text(".rt-moment-next") === tiers.divisionBar(rankAt(1512)).next, `promotion: the division and rating, then the next step (${text(".rt-moment-sub")} | ${text(".rt-moment-next")})`);
+  check(!!moment?.querySelector("[data-jz='stage-backdrop']") && !moment?.querySelector("canvas"), "promotion: StageBackdrop behind, no sparks");
+  check(cues.includes("rated.promote"), `promotion: its sound slot (${cues.join()})`);
+  await click($("[data-tier-moment-continue]"));
+  check(!$("[data-tier-moment]") && text("[data-tier-move='promoted']") === "Up from Volt I", "promotion: Continue closes onto the result, which says 'Up from Volt I'");
+  root.unmount();
+  root = await render(resultEl(moved("m-up-1", 1490, 1512)));
+  await settle(40);
+  check(!$("[data-tier-moment]") && !!$("[data-tier-move='promoted']"), "promotion: once per match (the same match again shows only the result's line)");
+  root.unmount();
+  root = await render(resultEl(moved("m-up-2", 1490, 1512)));
+  await settle(40);
+  check(!!$("[data-tier-moment='promoted']"), "promotion: a new match's promotion shows");
+  root.unmount();
+
+  // A division up: a quiet line only, never the full screen.
+  cues.length = 0;
+  root = await render(resultEl(moved("m-div", 1395, 1402)));
+  await settle(40);
+  check(!$("[data-tier-moment]") && text("[data-tier-move='divisionUp']") === "Up from Volt II", "division up: the quiet line, no full screen");
+  check(cues.includes("rated.divisionUp"), "division up: its sound slot");
+  root.unmount();
+
+  // The kind demotion: where you are, the way back, what you keep; no loss colour, never "demoted".
+  cues.length = 0;
+  root = await render(resultEl(moved("m-down", 1505, 1488, "lost")));
+  await settle(40);
+  const kind = $(".rt-kind[data-tier-move='demoted']");
+  check(!!kind && text(".rt-kind-title") === "You’re in Volt I" && text(".rt-kind-body") === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text(".rt-kind")})`);
+  check(!/demot/i.test(document.body.textContent ?? "") && !kind?.querySelector("[data-change], [data-verdict='lost']") && !$("[data-tier-moment]"), "demotion: never 'demoted', no loss colour in the line, no full screen");
+  check(cues.includes("rated.demote"), "demotion: its sound slot");
+  root.unmount();
+
+  // The floor grace's last match is named before it happens.
+  const grace: RankView = { ...rankAt(1488), tier: "surge", division: "III", label: "Surge III", next: { label: "Surge III", at: 1500, pointsToGo: 12 }, floorGrace: { matchesLeft: 1 } };
+  root = await render(resultEl(result({ outcome: "lost", rating: { after: grace, change: -9, puzzles: null, arcade: null }, tierMove: null })));
+  check(text("[data-grace-last]") === "Your next match is your last at Surge: 12 points keep it.", `the last grace match, named (${text("[data-grace-last]")})`);
+  root.unmount();
+  root = await render(resultEl(result()));
+  check(!$("[data-grace-last]") && !$("[data-tier-move]") && !$("[data-tier-moment]"), "an ordinary result: no tier line, no grace line, no moment");
+  root.unmount();
+
+  // Placement: the sealed emblem, never a question mark.
+  root = await render(React.createElement(VsScreen, { match: { ...MATCH, me: { ...ME_PLACED, rank: null }, placement: 2 }, nowMs: Date.now() }));
+  const sealed = $("[data-vs-side='me'] [data-sealed-emblem]");
+  check(!!sealed && !!sealed.querySelector("svg") && !(sealed.textContent ?? "").includes("?") && sealed.getAttribute("aria-label") === "Tier sealed until placement", "placement: the sealed emblem, no question mark");
+  root.unmount();
+  window.removeEventListener("duelz-sound", onCue as EventListener);
+}
+
+/* ------------------------------------------------------------------ Stage 7 PR 3: Continue's focus (Joe, 4 Dec 2026) */
+{
+  // After a tap: focus lands on Continue with no ring until a key is pressed.
+  window.localStorage.removeItem("duelz-tier-moment:v1");
+  window.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true }));
+  let root = await render(resultEl(result({ match: { ...MATCH, id: "m-focus-1" }, rating: { after: rankAt(1512), change: 22, puzzles: null, arcade: null }, tierMove: tiers.tierMove(rankAt(1490), rankAt(1512)) })));
+  await settle(40);
+  const cont = $("[data-tier-moment-continue]");
+  check(!!cont && document.activeElement === cont && cont.hasAttribute("data-quiet-focus"), "promotion after a tap: Continue holds focus with no ring");
+  window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  check(!!cont && !cont.hasAttribute("data-quiet-focus"), "promotion: a key press brings the ring back");
+  root.unmount();
+  // After a key: focus lands with its ring.
+  window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  root = await render(resultEl(result({ match: { ...MATCH, id: "m-focus-2" }, rating: { after: rankAt(1512), change: 22, puzzles: null, arcade: null }, tierMove: tiers.tierMove(rankAt(1490), rankAt(1512)) })));
+  await settle(40);
+  const keyed = $("[data-tier-moment-continue]");
+  check(!!keyed && document.activeElement === keyed && !keyed.hasAttribute("data-quiet-focus"), "promotion after a key: Continue focused with its ring");
+  root.unmount();
+  const css = readFileSync("src/polish-layout/rated.css", "utf8");
+  check(/\.rt-moment \.jz-btn\[data-quiet-focus\]:focus-visible::after\s*\{\s*display:\s*none/.test(css), "the quiet focus hides the gold button's ring");
 }
 
 check(consoleErrors.length === 0, `no console errors (${consoleErrors.slice(0, 3).join(" | ")})`);

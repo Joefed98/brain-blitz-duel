@@ -35,11 +35,13 @@
   background: var(--jz-surface-2);
   box-shadow: 0 0 0 1px var(--jz-gold) inset;
 }
+/* The labels in --jz-text (5 Dec 2026): --jz-text-2 measured 3.2–4.3:1 on the scorecard's cells over Crazy Golf's
+   reveal gradient, which is now the room reveal's first view ("Your run"). */
 [data-minigolf-reveal] [data-scorecard] [data-cell-hole],
 [data-minigolf-reveal] [data-scorecard] [data-cell-par] {
   font-size: 13px;
   font-weight: var(--jz-weight-medium);
-  color: var(--jz-text-2);
+  color: var(--jz-text);
   line-height: 1.2;
 }
 [data-minigolf-reveal] [data-scorecard] [data-cell-strokes] {

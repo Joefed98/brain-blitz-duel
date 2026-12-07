@@ -38,6 +38,7 @@
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "../engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "../arcadeStandard";
 import { bandCurve, type BandParts } from "../scoreBands";
+import { ocExtraOf, withOverchargeHigh, type OcWindow } from "../overcharge";
 import { cardOf, hashInts, rankOf } from "./cards";
 
 /**
@@ -51,6 +52,12 @@ export const PY_REV_UNDO_OUT = 3;
 /** pyramidRev 4 (D6, 23 Nov 2026): Normal's Speed full by 22 s; a level deal's pyramid has the level's rows. */
 export const PY_REV_D6 = 4;
 export const PY_REV_ROWS = PY_REV_D6;
+/**
+ * pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026; docs/arcade-standard/pyramid.md "pyramidRev 5"): rooms deal it at
+ * every level; pyramidRev 4's deals and play exactly (the state keeps `rev` 4), with one seeded 8 s window in which every
+ * pyramid card removed counts twice towards Pyramid cards.
+ */
+export const PY_REV_OC = 5;
 /** pyramidRev 4's Normal: Speed full by 22 s (20 s before). */
 export const PY_V4_SPEED_FULL_S = 22;
 /** Seven rows: every state before pyramidRev 4, and Normal's. */
@@ -166,6 +173,10 @@ export interface PyState {
   hintTick?: number;
   /** pyramidRev 4's level deals (D6): the pyramid's rows (absent: seven). */
   rows?: number;
+  /** pyramidRev 5 (Overcharge, stage 12 O4): the window, the cards it added once more and the most removed (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
+  ocHigh?: number;
 }
 
 /** The pyramid's rows (seven unless a pyramidRev 4 level deal says otherwise). */
@@ -689,10 +700,11 @@ export function pyramidStdParts(state: PyState): StdPart[] | null {
   if ((state.rev ?? 1) >= PY_REV_SHARE) {
     // pyramidRev 4 (D6): Speed full by 22 s; rev 2 and 3 by 20 s.
     const d6 = (state.rev ?? 1) >= PY_REV_D6;
-    const spec = d6 ? PY_STD_SPEC : PY_STD_SPEC_V3;
+    const spec = d6 ? (state.oc ? PY_OC_STD_SPEC : PY_STD_SPEC) : PY_STD_SPEC_V3;
     const fullS = d6 ? PY_V4_SPEED_FULL_S : PY_SPEED_FULL_S;
     return [
-      stdPart(spec, "core", stdLine(PY_V2_CORE_MAX, pyCoreUnits(state), PY_CORE_FULL), `${state.removed} / ${PY_CARDS} removed`),
+      // pyramidRev 5 (Overcharge): the cards removed in the window count once more (ocExtra), under the same line.
+      stdPart(spec, "core", stdLine(PY_V2_CORE_MAX, pyCoreUnits(state) + ocExtraOf(state), PY_CORE_FULL), `${state.removed} / ${PY_CARDS} removed${pyOcText(state)}`),
       stdPart(spec, "clear", done ? PY_V2_CLEAR_MAX : 0, done ? "all removed" : "not cleared"),
       stdPart(spec, "speed", done ? stdSpeedInt(PY_V2_SPEED_MAX, state.finishTick, fullS * 60, PY_RUN_TICKS) : 0, done ? `cleared in ${(state.finishTick / 60).toFixed(1)} s` : "not cleared"),
       stdPart(spec, "pairs", stdEach(state.ppPairs, PY_PAIR_EACH, PY_PAIR_MAX), `${state.ppPairs} pyramid pair${state.ppPairs === 1 ? "" : "s"}`),
@@ -713,7 +725,7 @@ export function pyramidScore(state: PyState): number {
 export function pyramidBandParts(state: PyState): BandParts {
   const parts = pyramidStdParts(state) ?? [];
   const core = parts[0]?.points ?? 0;
-  return { units: pyCoreUnits(state), points: core, bonus: stdSum(parts) - core, penalty: 0, finished: state.ended === 1, text: `${state.removed} / ${pyCardsOf(state)} removed` };
+  return { units: pyCoreUnits(state), points: core, bonus: stdSum(parts) - core, penalty: 0, finished: state.ended === 1, text: `${state.removed} / ${pyCardsOf(state)} removed${pyOcText(state)}` };
 }
 
 /* ============================== Checkpoints ============================== */
@@ -731,9 +743,13 @@ export interface PyCheckpoint {
 export function pyCheckpoint(state: PyState): PyCheckpoint {
   return {
     tick: state.tick, removed: state.removed, pos: state.pos, ended: state.ended,
-    checksum: hashInts(state.lv
-      ? [state.tick, state.sel, state.pass, state.ppPairs, state.pairs, state.kings, state.ended, state.hist.length, state.undos, state.resets, ...state.gone, ...state.pile, 300 + (state.hints ?? 0), ...(state.rows === undefined ? [] : [400 + state.rows])]
-      : [state.tick, state.sel, state.pass, state.ppPairs, state.pairs, state.kings, state.ended, state.hist.length, state.undos, state.resets, ...state.gone, ...state.pile]),
+    checksum: hashInts([
+      ...(state.lv
+        ? [state.tick, state.sel, state.pass, state.ppPairs, state.pairs, state.kings, state.ended, state.hist.length, state.undos, state.resets, ...state.gone, ...state.pile, 300 + (state.hints ?? 0), ...(state.rows === undefined ? [] : [400 + state.rows])]
+        : [state.tick, state.sel, state.pass, state.ppPairs, state.pairs, state.kings, state.ended, state.hist.length, state.undos, state.resets, ...state.gone, ...state.pile]),
+      // pyramidRev 5 (Overcharge, stage 12 O4): the window, its extra and the most removed, last (earlier states never carry `oc`).
+      ...(state.oc ? [state.oc.from, state.ocExtra ?? 0, state.ocHigh ?? 0] : []),
+    ]),
   };
 }
 
@@ -762,6 +778,7 @@ export const pyramidGameV4: ArcadeGame<PyState, ArcadeInputEvent | null> = { ...
 
 export function pyramidGameFor(rev?: number | null): ArcadeGame<PyState, ArcadeInputEvent | null> {
   const r = rev ?? 1;
+  if (r === PY_REV_OC) return pyramidOcGame(null);
   return r >= PY_REV_D6 ? pyramidGameV4 : r >= PY_REV_UNDO_OUT ? pyramidGameV3 : r >= PY_REV_SHARE ? pyramidGameV2 : pyramidGame;
 }
 
@@ -967,11 +984,11 @@ export function pyLevelSpec(level: PyLevelName, rev?: number | null): StdSpec {
 function pyLevelPartsV4(state: PyState): StdPart[] {
   const level = pyLevelName(state.lv)!;
   const r = PY_LEVEL_RULES_V4[level];
-  const spec = pyLevelSpec(level, PY_REV_ROWS);
+  const spec = state.oc ? { ...pyLevelSpec(level, PY_REV_ROWS), rev: PY_REV_OC } : pyLevelSpec(level, PY_REV_ROWS);
   const cards = pyCardsIn(r.rows);
   const done = state.ended === 1;
   return [
-    stdPart(spec, "core", stdLine(PY_V2_CORE_MAX, pyCoreUnits(state), cards), `${state.removed} / ${cards} removed`),
+    stdPart(spec, "core", stdLine(PY_V2_CORE_MAX, pyCoreUnits(state) + ocExtraOf(state), cards), `${state.removed} / ${cards} removed${pyOcText(state)}`),
     stdPart(spec, "clear", done ? PY_V2_CLEAR_MAX : 0, done ? "all removed" : "not cleared"),
     stdPart(spec, "speed", done ? stdSpeedInt(PY_V2_SPEED_MAX, state.finishTick, r.speedFullS * 60, PY_RUN_TICKS) : 0, done ? `cleared in ${(state.finishTick / 60).toFixed(1)} s` : "not cleared"),
     stdPart(spec, "pairs", stdLine(PY_PAIR_MAX, state.ppPairs, r.pairsFull), `${state.ppPairs} pyramid pair${state.ppPairs === 1 ? "" : "s"}`),
@@ -1038,5 +1055,28 @@ export function pyramidLevelGame(level: PyLevelName, rev?: number | null): Arcad
 }
 
 export function pyramidGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<PyState, ArcadeInputEvent | null> {
+  if (rev === PY_REV_OC) return pyramidOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null);
   return level === "easy" || level === "hard" || level === "expert" ? pyramidLevelGame(level, rev) : pyramidGameFor(rev);
+}
+
+/* ================= Overcharge (pyramidRev 5, stage 12 O4, 4 Dec 2026) ================= */
+
+/** pyramidRev 5 Normal's parts (LIVE_BANDS, the standard's entry): pyramidRev 4's, under its own stamp. */
+export const PY_OC_STD_SPEC: StdSpec = { ...PY_STD_SPEC, rev: PY_REV_OC };
+
+const PY_OC_GAMES = new Map<string, ArcadeGame<PyState, ArcadeInputEvent | null>>();
+/**
+ * pyramidRev 5's game: pyramidRev 4 (Normal or a level) exactly, plus the seed's window; the cards first removed inside it
+ * count once more (`withOverchargeHigh`: Undo and Reset put cards back, so one undone and removed again never counts twice).
+ */
+export function pyramidOcGame(level: PyLevelName | null): ArcadeGame<PyState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let g = PY_OC_GAMES.get(key);
+  if (!g) PY_OC_GAMES.set(key, (g = withOverchargeHigh(level ? pyramidLevelGame(level, PY_REV_ROWS) : pyramidGameV4, (s) => pyCoreUnits(s))));
+  return g;
+}
+
+/** The words for the cards an Overcharge window added (empty with no window). */
+export function pyOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
+  return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
 }

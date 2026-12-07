@@ -33,7 +33,7 @@ import {
 } from "./poolFx";
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { SPORTS_SPRITES, sportsSprite } from "./sportsSprites";
-import { paintPoolSkinBall, paintNeonTable, drawNeonCue, poolBallKind, POOL_NEON_SCENE } from "./skins/pool.skins";
+import { paintPoolSkinBall, paintNeonTable, drawNeonCue, neonTableLayerKey, poolBallKind, POOL_NEON_SCENE } from "./skins/pool.skins";
 import {
   poolSecondsLeft,
   poolSetName,
@@ -505,7 +505,7 @@ function paintTableMarks(ctx: CanvasRenderingContext2D): void {
 function drawTable(ctx: CanvasRenderingContext2D): void {
   const scale = scaleOf(ctx);
   // Repainted once when the rendered table arrives (sportsSprite answers null until then; the painted table meanwhile).
-  const key = `${L.world ?? ""}|${L.world ? 0 : sportsSprite("pool", "table") ? 1 : 0}`;
+  const key = `${L.world ?? ""}|${L.world ? 0 : sportsSprite("pool", "table") ? 1 : 0}${L.world ? neonTableLayerKey() : ""}`;
   if (!tableCache || Math.abs(tableCache.scale - scale) > 0.01 || tableCache.key !== key) {
     const c = offscreen(POOL_W * scale, POOL_H * scale);
     if (!c) {

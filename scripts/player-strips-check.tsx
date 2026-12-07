@@ -115,24 +115,27 @@ live.setBigEventsBackend({
   },
 });
 
-/** Every node matching `sel` in `row` sits outside the shared strip. */
-const outside = (row: HTMLElement, sel: string) => $$(row, sel).length > 0 && $$(row, sel).every((n) => !n.closest("[data-nameplate]"));
+// Changed with Joe's approval, 5 Dec 2026 (stage 6 PR 8: rows draw the card band for an account and the chip for a guest or hidden player).
+/** A row's name area: stage 6's band (an account) or chip (a guest, a hidden player). */
+const PLATE = "[data-card-kind]";
+/** Every node matching `sel` in `row` sits outside the name area. */
+const outside = (row: HTMLElement, sel: string) => $$(row, sel).length > 0 && $$(row, sel).every((n) => !n.closest(PLATE));
 
 {
   const { el, root } = await mount(React.createElement(live.BigEventLive, { eventId: cup.eventId }));
   await settle();
   const rows = $$(el, "[data-standing]");
-  check(rows.length === 4 && rows.every((r) => $$(r, "[data-nameplate]").length === 1), "standings: every row draws one shared nameplate strip");
-  check(rows.map((r) => r.querySelector("[data-nameplate]")?.getAttribute("data-nameplate")).join() === "card,card,hidden,plain", "standings: accounts on their card strip, the hidden player and the guest on their own kinds");
-  check(rows.every((r) => outside(r, "[data-place]")) && rows.every((r) => !/\d–\d|pts/.test(r.querySelector("[data-nameplate]")?.textContent ?? "")), "standings: the place, record and points sit outside the strip");
+  check(rows.length === 4 && rows.every((r) => $$(r, PLATE).length === 1), "standings: every row draws one name area");
+  check(rows.map((r) => r.querySelector(PLATE)?.getAttribute("data-card-size")).join() === "band,band,chip,chip" && rows.map((r) => r.querySelector(PLATE)?.getAttribute("data-card-kind")).join() === "card,card,hidden,guest", "standings: accounts on their card band, the hidden player and the guest on chips of their own kinds");
+  check(rows.every((r) => outside(r, "[data-place]")) && rows.every((r) => !/\d–\d|pts/.test(r.querySelector(PLATE)?.textContent ?? "")), "standings: the place, record and points sit outside the name area");
   const hiddenRow = rows[2]!;
   const disc = hiddenRow.querySelector("[data-hidden-disc]");
-  check(!!disc && disc.textContent === "" && !(disc as unknown as HTMLElement).getAttribute("style") && hiddenRow.querySelector("[data-nameplate]")!.textContent === "Hidden player" && $$(hiddenRow, "svg").length === 0, "a hidden player: “Hidden player” on a plain neutral disc, no initial, colour or cosmetics");
-  check(rows[0]!.querySelector("[data-nameplate]")!.textContent!.includes("Ann_1 (you)"), "you: your own row by name, marked (you)");
+  check(!!disc && disc.textContent === "" && !/swatch|background|colou?r/.test((disc as unknown as HTMLElement).getAttribute("style") ?? "") && hiddenRow.querySelector(PLATE)!.textContent === "Hidden player" && $$(hiddenRow, "svg").length === 0, "a hidden player: “Hidden player” on a plain neutral disc, no initial, colour or cosmetics");
+  check(rows[0]!.querySelector(PLATE)!.textContent!.includes("Ann_1") && !!rows[0]!.querySelector(`${PLATE} [data-you-tag]`) && (rows[0]!.querySelector("[data-open-card]")?.getAttribute("aria-label") ?? "").includes("Ann_1 (you)"), "you: your own row by name, tagged You (“(you)” in its accessible name)");
   check(rows.map((r) => !!r.querySelector("[data-open-card]")).join() === "true,true,false,false", "only an account's row opens a card; hidden and guest rows open nothing");
   await act(async () => (rows[1]!.querySelector("[data-open-card]") as unknown as HTMLElement).click());
   await settle();
-  check(!!document.querySelector("[data-card-sheet]") && (document.body.textContent ?? "").includes("1–1 · 2 pts"), "a tap opens the player's full card in NameplateSheet, with their record under it");
+  check(!!document.querySelector("[data-card-sheet]") && (document.body.textContent ?? "").includes("1–1 · 2 pts"), "a tap opens the player's full card in PlayerCardSheet, with their record under it");
   check(calls.event === 1, `the event page: one call brings every row's plate (${calls.event})`);
   await act(async () => root.unmount());
 }
@@ -140,9 +143,9 @@ const outside = (row: HTMLElement, sel: string) => $$(row, sel).length > 0 && $$
   const { el, root } = await mount(React.createElement(live.BigEventLive, { eventId: champ.eventId }));
   await settle();
   const [played, bye] = $$(el, "[data-bracket-match]");
-  check(!!played && $$(played, "[data-nameplate]").length === 2 && outside(played, "[data-side-score]"), "bracket: both players' strips, ticks and games won outside them");
-  check(played!.querySelector('[data-side="b"] [data-nameplate]')?.getAttribute("data-nameplate") === "hidden" && !played!.querySelector('[data-side="b"] [data-open-card]'), "bracket: a hidden player's side is “Hidden player” and opens nothing");
-  check(!!bye && $$(bye, "[data-nameplate]").length === 1 && (bye.textContent ?? "").includes("Bye"), "bracket: a bye's empty side has no strip");
+  check(!!played && $$(played, PLATE).length === 2 && outside(played, "[data-side-score]"), "bracket: both players' strips, ticks and games won outside them");
+  check(played!.querySelector(`[data-side="b"] ${PLATE}`)?.getAttribute("data-card-kind") === "hidden" && !played!.querySelector('[data-side="b"] [data-open-card]'), "bracket: a hidden player's side is “Hidden player” and opens nothing");
+  check(!!bye && $$(bye, PLATE).length === 1 && (bye.textContent ?? "").includes("Bye"), "bracket: a bye's empty side has no strip");
   check(calls.event === 2, `the bracket page: one more call, no card fetched per row (${calls.event})`);
   await act(async () => root.unmount());
 }
@@ -150,14 +153,14 @@ const outside = (row: HTMLElement, sel: string) => $$(row, sel).length > 0 && $$
   const { el, root } = await mount(React.createElement(live.HallOfFame, { on: true }));
   await settle();
   const rows = $$(el, "[data-hall-row]");
-  check(rows.length === 2 && rows[0]!.querySelector("[data-nameplate]")?.getAttribute("data-nameplate") === "card" && !!rows[0]!.querySelector("[data-open-card]"), "hall of fame: the winner's strip, opening their card");
-  check(rows[1]!.querySelector("[data-nameplate]")?.getAttribute("data-nameplate") === "hidden" && !rows[1]!.querySelector("[data-open-card]") && $$(rows[1]!, "svg").length === 0, "hall of fame: a hidden winner stays “Hidden player” with no cosmetics");
+  check(rows.length === 2 && rows[0]!.querySelector(PLATE)?.getAttribute("data-card-kind") === "card" && !!rows[0]!.querySelector("[data-open-card]"), "hall of fame: the winner's strip, opening their card");
+  check(rows[1]!.querySelector(PLATE)?.getAttribute("data-card-kind") === "hidden" && !rows[1]!.querySelector("[data-open-card]") && $$(rows[1]!, "svg").length === 0, "hall of fame: a hidden winner stays “Hidden player” with no cosmetics");
   check(calls.hall === 1, `the hall of fame: one call (${calls.hall})`);
   await act(async () => root.unmount());
 }
 
 const src = readFileSync("src/components/tournaments/BigEventLive.tsx", "utf8");
-check(/NameplateStrip/.test(src) && /NameplateSheet/.test(src) && !/PlayerStrip/.test(src), "the live part draws W4a's shared NameplateStrip and NameplateSheet, W4c's own strip gone");
+check(/PlayerPlate/.test(src) && /PlayerCardSheet/.test(src) && !/<NameplateStrip|<NameplateSheet|PlayerStrip/.test(src), "the live part draws stage 6's shared PlayerPlate and PlayerCardSheet, the old strips gone");
 check(!/getPublicCard|publicCardsFor|nameplatesFor|economy\.functions/.test(src), "the live part never fetches a card per row (the plates come with the page's call)");
 check(!existsSync("src/design/identity/PlayerStrip.tsx") && !existsSync("src/lib/identity/playerStrip.server.ts") && !existsSync("src/lib/identity/playerStrip.ts"), "W4c's own strip and its server half are removed");
 const flow = readFileSync("src/lib/tournaments/eventsFlow.server.ts", "utf8");
@@ -173,5 +176,5 @@ if (failures.length) {
   console.log(`FAIL: ${failures.length} check(s) failed`);
   process.exit(1);
 }
-console.log("PASS: every player shows as W4a's shared nameplate strip, cosmetics only in the name area, hidden players open nothing, one call a page.");
+console.log("PASS: every player shows as stage 6's PlayerPlate (band or chip), cosmetics only in the name area, hidden players open nothing, one call a page.");
 process.exit(0);

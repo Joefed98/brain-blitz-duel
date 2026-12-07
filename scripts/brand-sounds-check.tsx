@@ -2,7 +2,7 @@
  * brand-sounds-check (Lane D, 29 Nov 2026; docs/sound-cues/brand.md): the sonic logo and its chime, their files and where
  * they play, in happy-dom with no audio.
  *
- *  1. The files: `brand.logo` (1.5 s or less, 12 KB or less) and `brand.chime` (0.6 s or less, 5 KB or less) are in the
+ *  1. The files: `brand.logo` (1.5 s or less, 20 KB or less) and `brand.chime` (0.8 s or less, 10.5 KB or less; Joe's picks of 5 Dec 2026) are in the
  *     manifest on the effects channel and in the `core` group; each file a mono 44.1 kHz gapless-tagged MP3 whose
  *     length matches the manifest; the gallery's figures match the files; brand.md and joe-sound-list.md name each.
  *  2. The hook sites: the launch screen plays the logo once, LOGO_SOUND_AT_MS in (and not when it is held or the page
@@ -41,7 +41,7 @@ const { LANE_D_SOUNDS } = await import("../src/lib/sound/laneDSounds");
 const manifest = SOUND_MANIFEST as Record<string, { url: string | null; ms: number; channel: string; volume?: number; gapMs?: number } | undefined>;
 const doc = readFileSync("docs/sound-cues/brand.md", "utf8");
 const joeList = readFileSync("docs/sound-cues/joe-sound-list.md", "utf8");
-const LIMITS = { logo: { ms: 1500, bytes: 12288 }, chime: { ms: 600, bytes: 5120 } } as const;
+const LIMITS = { logo: { ms: 1500, bytes: 20480 }, chime: { ms: 800, bytes: 10752 } } as const;
 for (const kind of ["logo", "chime"] as const) {
   const slot = `brand.${kind}`;
   const entry = manifest[slot];

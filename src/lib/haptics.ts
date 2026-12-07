@@ -8,7 +8,9 @@
  *  - `success`   a puzzle's correct answer or completion; a goal, a home run, a pot
  *  - `error`     a soft double: a puzzle's wrong answer; a foul
  *  - `impact`    a life lost or a crash; the arcade round's buzzer
- *  - `celebrate` the podium, for the winner
+ *  - `celebrate` the winner reveal, on the winner's phone alone as their name drops onto the gold card (no tick with it)
+ *  - `tick` also each podium landing in the winner reveal (3rd, the winner's name, 2nd's name); on the winner's phone
+ *    their own name's landing is the celebrate instead
  *  - `heartbeat` a soft double beat, once a second in a tense moment (the game-feel kit, lib/feel/feelHaptics.ts)
  *  - `charge`    a ramp of growing pulses as the play area charges up (the game-feel kit)
  *  - `powerDown` a soft fall of shrinking pulses as Overcharge ends (the game-feel kit)

@@ -100,7 +100,8 @@ assert.match(
     server.indexOf("export const startRoomFn"),
     server.indexOf("export const setRoomModesFn"),
   ),
-  /phase: "starting"/,
+  // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's room formats start at their own phase, else "starting").
+  /phase: formatStart \? formatStart\.phase : "starting"/,
 );
 assert.match(roomSource, /phase !== "starting" &&\s+phase !== "round_title" &&/);
 assert.match(roomSource, /now < phaseStart \+ DUEL_START_MS/);

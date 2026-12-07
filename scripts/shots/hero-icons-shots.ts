@@ -2,7 +2,7 @@
  * The hero game icons for review (Prompt H2, 23 Oct 2026; a design tool, not a check): Practice's
  * Arcade shelf at 414×896 as an iPhone 11 home-screen app, scrolled to each of Grappler, Jaywalk
  * and Roofbound, a close-up of the three 104 px tiles side by side, and a room's share card whose
- * rounds include all three (the real resultCard and gameIconImages in the browser), shown at
+ * rounds include all three (the real share cards and gameIconImages in the browser), shown at
  * 414 px wide and saved at its full 1080×1350. JPEG at 2× unless noted.
  *
  *   bun scripts/shots/hero-icons-shots.ts [--out=screenshots/hero-icons-oct-2026] [--scale=2]
@@ -84,40 +84,33 @@ try {
     viewport,
   );
   const url = await page2.evaluate(async () => {
-    const { drawResultCard, loadCardFonts, CARD_W, CARD_H } = await import(
-      /* @vite-ignore */ "/src/lib/share/resultCard.ts"
-    );
-    const { gameIconImages } = await import(
-      /* @vite-ignore */ "/src/components/share/gameIconImages.tsx"
-    );
+    const { drawShareCard, CARD_W, CARD_H } = await import(/* @vite-ignore */ "/src/lib/share/cards/index.ts");
+    const { loadCardFonts } = await import(/* @vite-ignore */ "/src/lib/share/cards/frame.ts");
+    const { loadCardArt } = await import(/* @vite-ignore */ "/src/lib/share/cards/art.ts");
     const games = ["swing", "sudoku", "cross", "flip", "matchup", "hover"];
     await loadCardFonts();
-    const icons = await gameIconImages(games);
+    // The room card (stage 8 PR 6's share cards; this tool drew resultCard.ts before them).
+    const card = {
+      kind: "room",
+      brag: "Beat Ali by 54",
+      player: { name: "Sam", colour: "#8A65F0", sub: null },
+      place: 1,
+      players: 4,
+      total: 742,
+      roomLine: "Room HERO · 6 rounds",
+      top: [
+        { place: 1, name: "Sam", total: 742 },
+        { place: 2, name: "Ali", total: 688 },
+        { place: 3, name: "Jo", total: 612 },
+      ],
+      games,
+      foot: "Can you beat 742? joulz.uk/duel/HERO",
+    } as const;
+    const assets = await loadCardArt(card as never);
     const canvas = document.createElement("canvas");
     canvas.width = CARD_W;
     canvas.height = CARD_H;
-    drawResultCard(
-      canvas.getContext("2d")!,
-      {
-        title: "Joulz",
-        lines: [],
-        link: "",
-        place: 1,
-        total: 742,
-        players: 4,
-        rounds: 6,
-        top: [
-          { place: 1, name: "Sam", total: 742 },
-          { place: 2, name: "Ali", total: 688 },
-          { place: 3, name: "Jo", total: 612 },
-        ],
-        games,
-        roomCode: "HERO",
-        duelId: "shots",
-        gameIndex: 0,
-      },
-      icons,
-    );
+    drawShareCard(canvas.getContext("2d")!, card as never, assets);
     return canvas.toDataURL("image/png");
   });
   writeFileSync(join(OUT, "share-card-1080x1350.png"), Buffer.from(url.split(",")[1]!, "base64"));

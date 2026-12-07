@@ -64,6 +64,11 @@ import { stableExtra, type D5LegacyCase } from "./d5-levels-legacy-record";
 import { HOVER_DEAL_FILE, HOVER_DEAL_LEVELS, checkHoverWitnesses, hoverDealSource, proofTapsAt, readHoverWitnesses } from "./hover-level-deal";
 import { PROOF_LAG, PROOF_TAP_GAP } from "./hover-proof-player";
 import { HOVER_REV12_LEGACY } from "./hover-rev12-legacy-record";
+// Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): these proofs were written for hoverRev 12, whose deals and play hoverRev 13 keeps exactly (overcharge-o1-check proves the new stamp on the same seeds), so they deal with the Overcharge era pinned; the live stamp's lines below name hoverRev 13.
+{
+  const { setDealPin } = await import("../src/lib/duel/dealEra");
+  setDealPin("hoverPreOvercharge", true);
+}
 
 let passes = 0;
 const failures: string[] = [];
@@ -110,8 +115,8 @@ section("2. The stamp and the pin");
   const wasRetro = pinPreRetro(true);
   ok(deal(null, 11).hoverRev === HOVER_REV_STANDARD, "preRetro pinned: Normal deals hoverRev 10");
   pinPreRetro(wasRetro);
-  ok(LIVE_BANDS.hover.rev === HOVER_REV_FIT && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS names hoverRev 12 and its core line");
-  ok(/hoverRev=12\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 12 (${PRACTICE_STAMPS.hover})`);
+  ok(LIVE_BANDS.hover.rev === HOVER_REV_FIT + 1 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS names hoverRev 13 (hoverRev 12's play with Overcharge) and its core line"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/hoverRev=13\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 13 (${PRACTICE_STAMPS.hover})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_FIT, "practice's definition deals hoverRev 12");
   const keys = Object.keys(HOVER_LEVEL_DEALS).sort().join();
   ok(keys === "easy,expert,hard,normal", `the deal lists every level (${keys})`);

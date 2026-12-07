@@ -22,6 +22,8 @@ import {
   BASTION_LADDER_LEVELS, // Changed with Joe's approval, 26 Nov 2026
   BASTION_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026
   BASTION_REV_LEVELS,
+  BASTION_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  BASTION_STD_SPEC_V6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BASTION_STD_SPEC_V5, // Changed with Joe's approval, 26 Nov 2026
   BT2_CHECKPOINT_INTERVAL,
   BT2_INPUT_AIM,
@@ -35,12 +37,12 @@ import { encodeBastionTankRun, replayBastionTankRun } from "../../src/lib/duel/b
 import { bastionOracleRun, bastionPlayLog } from "../bastion-oracle";
 import type { StdEntry, StdRun } from "./entry";
 
-const game = bastionTankGameFor(BASTION_REV_LADDER, "normal"); // Changed with Joe's approval, 26 Nov 2026
-const NORMAL_HP = bastionTotalHp(BASTION_REV_LADDER, "normal"); // Changed with Joe's approval, 26 Nov 2026
+const game = bastionTankGameFor(BASTION_REV_OC, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+const NORMAL_HP = bastionTotalHp(BASTION_REV_OC, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 
 function replayed(seed: number, events: ArcadeInputEvent[], label: string, level: BastionLadderLevel = "normal"): StdRun { // Changed with Joe's approval, 26 Nov 2026
-  const g = bastionTankGameFor(BASTION_REV_LADDER, level); // Changed with Joe's approval, 26 Nov 2026
-  const s = bastionPlayLog(seed, events, BASTION_REV_LADDER, level); // Changed with Joe's approval, 26 Nov 2026
+  const g = bastionTankGameFor(BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  const s = bastionPlayLog(seed, events, BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints = [];
   for (let r = g.init(seed); !g.isOver(r); ) {
@@ -48,22 +50,23 @@ function replayed(seed: number, events: ArcadeInputEvent[], label: string, level
     if (r.tick % BT2_CHECKPOINT_INTERVAL === 0) checkpoints.push(bastionTankCheckpoint(r));
   }
   const raw = encodeBastionTankRun({ seed, claimedScore: g.score(s), events, endTick: s.tick, checkpoints });
-  const r = replayBastionTankRun(seed, raw, BASTION_REV_LADDER, level); // Changed with Joe's approval, 26 Nov 2026
+  const r = replayBastionTankRun(seed, raw, BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   return { label, score: r.score, parts: Object.fromEntries(r.parts.map((p) => [p.key, p.points])), partMaxes: Object.fromEntries(r.parts.map((p) => [p.key, p.max])) };
 }
 
-const base = (over: Partial<BastionTankState>, level: BastionLadderLevel = "normal"): BastionTankState => ({ ...bastionTankGameFor(BASTION_REV_LADDER, level).init(4242), acted: 1, ended: 1, base: 0, ...over }); // Changed with Joe's approval, 26 Nov 2026
+const base = (over: Partial<BastionTankState>, level: BastionLadderLevel = "normal"): BastionTankState => ({ ...bastionTankGameFor(BASTION_REV_OC, level).init(4242), acted: 1, ended: 1, base: 0, ...over }); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 
 export const entry: StdEntry = {
   type: "bastion",
   field: "bastionRev",
-  rev: BASTION_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026
+  rev: BASTION_REV_OC, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // bastionRev 4 (Normal before the ladder) is the stamp before. // Changed with Joe's approval, 26 Nov 2026
-  before: BASTION_REV_LEVELS, // Changed with Joe's approval, 26 Nov 2026
-  parts: BASTION_STD_SPEC_V5.normal.parts, // Changed with Joe's approval, 26 Nov 2026
+  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts at every level with one Overcharge window; bastionRev 5 is the stamp before.
+  before: BASTION_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  parts: BASTION_STD_SPEC_V6.normal.parts, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   spec: ARCADE_STANDARD.bastion!.spec!,
   liveSpec: true,
-  perfect: () => [0, 1, 2, 59, 10000, 10199, 123456789].map((seed) => replayed(seed, bastionOracleRun(seed, BASTION_REV_LADDER, "normal"), `the oracle on seed ${seed}`)), // Changed with Joe's approval, 26 Nov 2026
+  perfect: () => [0, 1, 2, 59, 10000, 10199, 123456789].map((seed) => replayed(seed, bastionOracleRun(seed, BASTION_REV_OC, "normal"), `the oracle on seed ${seed}`)), // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   played: () => {
     const events: ArcadeInputEvent[] = [];
     recordInput(events, { t: 5, k: BT2_INPUT_AIM, a: 195, b: 400, c: 1, d: 0 }, BT2_INPUT_RANGES);
@@ -84,12 +87,12 @@ export const entry: StdEntry = {
       const set = BT5_LEVELS[level]; // Changed with Joe's approval, 26 Nov 2026
       const full = set.base; // Changed with Joe's approval, 26 Nov 2026
       const free = set.baseFree; // Changed with Joe's approval, 26 Nov 2026
-      const hp = bastionTotalHp(BASTION_REV_LADDER, level); // Changed with Joe's approval, 26 Nov 2026
+      const hp = bastionTotalHp(BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
       const b = (over: Partial<BastionTankState>) => base(over, level);
       ok(p(b({ base: full - free }), "base") === 10 && p(b({ base: full - free - 1 }), "base") === 5 && p(b({ base: full - free - 2 }), "base") === 0 && p(b({ base: full, ended: 2 }), "base") === 0, `bastion ${level}: base intact 10 / 5 / 0 with ${free} / ${free + 1} / ${free + 2} hits of ${full}, 0 once it fell`); // Changed with Joe's approval, 26 Nov 2026
-      ok(bastionTankGameFor(BASTION_REV_LADDER, level).score(b({ destroyedHp: hp, weak: 30, fast: 10, drones: 3, base: full })) === 200, `bastion ${level}: ${hp} HP, 30 weak-spot hits, 10 fast reloads, 3 drones and the base whole → 200`); // Changed with Joe's approval, 26 Nov 2026
+      ok(bastionTankGameFor(BASTION_REV_OC, level).score(b({ destroyedHp: hp, weak: 30, fast: 10, drones: 3, base: full })) === 200, `bastion ${level}: ${hp} HP, 30 weak-spot hits, 10 fast reloads, 3 drones and the base whole → 200`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
       ok(bastionStdParts(b({}))!.reduce((a, x) => a + x.max, 0) === 200, `bastion ${level}: the parts' maximums sum to 200`);
-      for (const seed of [0, 10000]) ok(replayed(seed, bastionOracleRun(seed, BASTION_REV_LADDER, level), `oracle ${level} ${seed}`, level).score === 200, `bastion ${level}: the oracle on seed ${seed} scores 200 through the server replay`); // Changed with Joe's approval, 26 Nov 2026
+      for (const seed of [0, 10000]) ok(replayed(seed, bastionOracleRun(seed, BASTION_REV_OC, level), `oracle ${level} ${seed}`, level).score === 200, `bastion ${level}: the oracle on seed ${seed} scores 200 through the server replay`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
     }
   },
 };

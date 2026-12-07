@@ -1,4 +1,5 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { drawStarLayers } from "./retroSpace.renderer";
 import { retroTextFloor, withRetroTextFloor } from "./retro.renderer";
 import { fxFlash, fxPuff, fxStreak, retroFx, retroRunBanked } from "./retroFx.renderer";
@@ -48,6 +49,7 @@ import {
   crossPlayerR,
   CROSS_WORLD_W,
   type CrossState,
+  CROSS_GHOST_STRIDE,
   CROSS_RUN_TICKS,
 } from "./cross";
 import { artHash, reducedMotion } from "./art.renderer";
@@ -1161,6 +1163,16 @@ function drawCrossArtWorld(ctx: CanvasRenderingContext2D, state: CrossState, siz
     }
     drawAstronaut(ctx, memory.hitX, memory.hitY, crossPlayerR(state), memory.facing, 0, still ? 0 : Math.min(1, p * 1.5) * Math.PI * 1.5, false);
     ctx.globalAlpha = 1;
+  }
+  // Stage 3 PR 4: the other players' ghosts on this crossing, under the walker (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow().filter((gh) => Math.floor(gh.gx / CROSS_GHOST_STRIDE) === state.crossings);
+  if (ghosts.length) {
+    const r = crossPlayerR(state);
+    for (const gh of nearestCourseGhosts(ghosts, cx + state.crossings * CROSS_GHOST_STRIDE, cy)) {
+      const gx = gh.gx % CROSS_GHOST_STRIDE;
+      // The player's astronaut, standing (no stride or glow).
+      drawGhostFigure(ctx, gh, { x: gx - r - 3, y: gh.gy - r - 3, w: r * 2 + 6, h: r * 2 + 6 }, (c) => drawAstronaut(c, gx, gh.gy, r, memory.facing, 0, 0, false), CROSS_WORLD_W);
+    }
   }
   crossEffects(ctx, state, cx, cy, g.goalH);
   if (!state.dead) {

@@ -6,7 +6,7 @@
 
 import type { ChallengeRow } from "@/lib/duel/challenge.server";
 
-import type { Db } from "./db.server";
+import type { Db, Tables } from "./db.server";
 import type { Result } from "./rooms.server";
 
 /** When each of a device's challenges was made (the database half of the rate limit). */
@@ -44,6 +44,36 @@ export async function readChallengeFromRoomGame(
     .eq("source_game_index", gameIndex)
     .maybeSingle();
   return { data: data as ChallengeRow | null, error };
+}
+
+/** The one-game challenge a player made from one stored result, if any (one a result; stage 8 PR 8). */
+export async function readChallengeFromResult(
+  client: Db,
+  userId: string,
+  kind: string,
+  ref: string,
+): Promise<Result<ChallengeRow | null>> {
+  const { data, error } = await client
+    .from("challenges")
+    .select("*")
+    .eq("created_by", userId)
+    .eq("result_kind", kind)
+    .eq("result_ref", ref)
+    .maybeSingle();
+  return { data: data as ChallengeRow | null, error };
+}
+
+/** A counted Practice play's kept deal and its stored grade (mm_practice_deals), with the play's own verdict. */
+export async function readPracticeResult(
+  client: Db,
+  playId: number,
+): Promise<Result<{ deal: Tables<"mm_practice_deals">; isCorrect: boolean } | null>> {
+  const [{ data: deal, error }, { data: play, error: e2 }] = await Promise.all([
+    client.from("mm_practice_deals").select("*").eq("play_id", playId).maybeSingle(),
+    client.from("practice_plays").select("is_correct").eq("id", playId).maybeSingle(),
+  ]);
+  if (error || e2 || !deal) return { data: null, error: error ?? e2 };
+  return { data: { deal, isCorrect: play?.is_correct === true }, error: null };
 }
 
 /** Stores a challenge's row. */

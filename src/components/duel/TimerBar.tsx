@@ -4,7 +4,7 @@ import { useReducedMotion } from "@/lib/motion";
 import { fx } from "@/lib/fx";
 import { useTimerLook } from "@/lib/gameFrame/headerStyle";
 import { timerStep } from "@/lib/gameFrame/timerColour";
-import { stopWarning10, playVoice, playWarningTick } from "@/lib/sound";
+import { stopWarning10, playCueSlot, playVoice, playWarningTick } from "@/lib/sound";
 import "@/components/frame/timer.css";
 
 interface TimerBarProps {
@@ -17,13 +17,19 @@ interface TimerBarProps {
    * "Time's up" voice or cue plays and the last-ten cue stops (4 Dec 2026, the arcade finishes audit).
    */
   endedEarly?: boolean;
+  /**
+   * An arcade run ended by itself with time left (a crash, a lost last life, a finished course; the arcade clock's
+   * `arcadeEndedEarly`): Joe's run-over sound plays once as it turns true (6 Dec 2026, N176), over the game's own ending sound.
+   * Never for a puzzle's early finish, and never on a screen that mounts with the run already over.
+   */
+  runOver?: boolean;
 }
 
 /**
  * One shared, low-profile countdown for every live puzzle and arcade round.
  * Round music is never touched here: the room/practice round state owns it.
  */
-export function TimerBar({ msRemaining, totalMs, active, endedEarly = false }: TimerBarProps) {
+export function TimerBar({ msRemaining, totalMs, active, endedEarly = false, runOver = false }: TimerBarProps) {
   const reduced = useReducedMotion();
   const lastTick = useRef(-1);
   // Battery (31 Oct 2026, display only): outside an arcade play screen (whose arena draws every frame
@@ -40,6 +46,11 @@ export function TimerBar({ msRemaining, totalMs, active, endedEarly = false }: T
   const progress = Math.max(0, Math.min(1, (smooth ? remaining : seconds * 1000) / limit));
   const finalTen = active && remaining > 0 && remaining <= 10_000;
   const warned10 = useRef(false);
+  const wasOver = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (wasOver.current === false && runOver) playCueSlot("moment.arcade.runOver");
+    wasOver.current = runOver;
+  }, [runOver]);
   const warnSecond = useRef<number | null>(null);
   useEffect(() => {
     // Round ended early (submit, all-active-submitted, arcade game over) or

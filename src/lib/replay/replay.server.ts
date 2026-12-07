@@ -125,3 +125,14 @@ export async function loadGameReplays(
   const rounds = Array.from({ length: count }, (_, i) => i + 1);
   return { ok: true, data: await buildRounds(client, room, rounds) };
 }
+
+/**
+ * One closed round's replay for the room's TV (5 Dec 2026, src/lib/tv/): the same round and the same rule as the results
+ * screen's (replayRoundClosed: only once the round has closed for every player, never while anyone still plays, the final
+ * round held until the winner reveal). The caller has already opened the room from its TV code.
+ */
+export async function loadRoundReplayForTv(client: Db, room: DuelRow, roundNumber: number): Promise<ReplayResponse<ReplayRound | null>> {
+  if (!replayRoundClosed(room, roundNumber)) return { ok: false, message: "That round has not closed yet." };
+  const [round] = await buildRounds(client, room, [roundNumber]);
+  return { ok: true, data: round ?? null };
+}

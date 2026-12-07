@@ -11,6 +11,8 @@ image edge to edge so a painter draws them exactly into the object's existing dr
   cloth.weave / cloth.velvet           neutral tileable cloth (256 x 256), drawn with hard-light over the felt
   course.turf                          the Neon Course's night turf (256 x 256 tile)
   rink.ice                             the Neon Rink's ice (512 x 256 tile)
+  game-skin.top-bins.<art>.webp        a football's panels, 192 x 192, lit evenly from the camera so the game can turn it
+                                       with the ball's spin; the key light is pool.gloss, drawn over it unturned
 """
 import math
 import os
@@ -738,6 +740,218 @@ def rink():
         o.data.materials.append(m)
 
     surface("rink.ice", (512, 256), build, scale=8.0)
+
+
+PHI = (1 + 5 ** 0.5) / 2
+
+
+def _even_perms(v):
+    a, b, c = v
+    return [(a, b, c), (b, c, a), (c, a, b)]
+
+
+def football_mesh(groove=0.05, depth=0.045, name="football"):
+    """A football's 32 panels (12 pentagons, 20 hexagons: a truncated icosahedron) blown out to a sphere, each panel
+    inset and its border sunk, so the stitched seams read as grooves. A pentagon faces the camera (+z). Returns the
+    object; material slot 0 is the hexagons, 1 the pentagons, 2 and 3 the seam round each."""
+    import bmesh
+    from mathutils import Matrix, Vector
+
+    pts = set()
+    for base in ((0, 1, 3 * PHI), (1, 2 + PHI, 2 * PHI), (PHI, 2, PHI ** 3)):
+        for perm in _even_perms(base):
+            for sx in (1, -1):
+                for sy in (1, -1):
+                    for sz in (1, -1):
+                        q = (perm[0] * sx, perm[1] * sy, perm[2] * sz)
+                        pts.add(tuple(round(x, 6) for x in q))
+    bm = bmesh.new()
+    for q in pts:
+        bm.verts.new(q)
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.01, verts=bm.verts, edges=bm.edges)
+    # A pentagon's centre (an icosahedron vertex) turned to face +z.
+    rot = Vector((0, 1, PHI)).normalized().rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=rot, verts=bm.verts)
+    for f in bm.faces:
+        f.material_index = 1 if len(f.verts) == 5 else 0
+    # Each panel's half of the seam: slot 2 round a hexagon, slot 3 round a pentagon.
+    for kind, slot in ((0, 2), (1, 3)):
+        res = bmesh.ops.inset_individual(bm, faces=[f for f in bm.faces if f.material_index == kind], thickness=groove * 4.5, depth=0)
+        for f in res["faces"]:
+            f.material_index = slot
+    # Fill every panel with a grid so it can bulge round (n-gons can't be subdivided evenly), then blow out to a sphere.
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=5, use_grid_fill=True)
+    r = max(v.co.length for v in bm.verts)
+    for v in bm.verts:
+        v.co = v.co.normalized()
+    seam = {v for f in bm.faces if f.material_index >= 2 for v in f.verts}
+    edge = {v for f in bm.faces if f.material_index < 2 for v in f.verts} & seam
+    for v in seam - edge:
+        v.co *= 1 - depth
+    for v in edge:
+        v.co *= 1 - depth * 0.35
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    for p in me.polygons:
+        p.use_smooth = True
+    sub = o.modifiers.new("s", "SUBSURF")
+    sub.levels = 2
+    sub.render_levels = 2
+    return o
+
+
+def leather_grain(m, scale=90.0, strength=0.12):
+    ns, ls = nodes(m)
+    b = ns["Principled BSDF"]
+    n = ns.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = 8
+    v = ns.new("ShaderNodeTexVoronoi")
+    v.inputs["Scale"].default_value = scale * 0.8
+    mx = ns.new("ShaderNodeMath")
+    mx.operation = "MULTIPLY"
+    ls.new(n.outputs["Fac"], mx.inputs[0])
+    ls.new(v.outputs["Distance"], mx.inputs[1])
+    bump = ns.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    ls.new(mx.outputs[0], bump.inputs["Height"])
+    ls.new(bump.outputs["Normal"], b.inputs["Normal"])
+
+
+def even_light():
+    """Lit from the camera alone (a soft white dome round the view axis): the shading turns with the ball and stays
+    true, so the game can spin it; the directional key is pool.gloss, laid over it unturned."""
+    w = lib.world((0.0, 0.0, 0.0), 1.0)
+    nt = w.node_tree
+    bg = nt.nodes["Background"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.4
+    ramp.color_ramp.elements[0].color = (0.05, 0.05, 0.06, 1)
+    ramp.color_ramp.elements[1].position = 0.95
+    ramp.color_ramp.elements[1].color = (0.9, 0.9, 0.92, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    nt.links.new(sep.outputs["Z"], ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 1.0
+    o = lib.area_light((0, 0, 6), (0, 0, 0), 200, 9.0, (1.0, 1.0, 1.0))
+    o.data.shape = "DISK"
+
+
+def leather_ball():
+    """Retro Leather: an old laced ball, tan hide in curved panels, darker stitched seams and a cream lace patch on top."""
+    o = sphere(segments=128, rings=64)
+    m = lib.material("hide", base=(0.26, 0.11, 0.035), roughness=0.55, coat=0.3)
+    ns, ls = nodes(m)
+    b = ns["Principled BSDF"]
+    b.inputs["Coat Roughness"].default_value = 0.35
+    tc = ns.new("ShaderNodeTexCoord")
+    sep = ns.new("ShaderNodeSeparateXYZ")
+    ls.new(tc.outputs["Object"], sep.inputs[0])
+    # Seams: three latitude curves (planes across y, tilted towards the camera so they bow) and a meridian.
+    tilt = ns.new("ShaderNodeMath")
+    tilt.operation = "MULTIPLY_ADD"
+    ls.new(sep.outputs["Z"], tilt.inputs[0])
+    tilt.inputs[1].default_value = -0.28
+    ls.new(sep.outputs["Y"], tilt.inputs[2])
+    bands = ns.new("ShaderNodeMath")
+    bands.operation = "PINGPONG"
+    bands.inputs[1].default_value = 0.34
+    add = ns.new("ShaderNodeMath")
+    add.operation = "ADD"
+    add.inputs[1].default_value = 10.0
+    ls.new(tilt.outputs[0], add.inputs[0])
+    ls.new(add.outputs[0], bands.inputs[0])
+    seam = ns.new("ShaderNodeMapRange")
+    seam.inputs["From Min"].default_value = 0.0
+    seam.inputs["From Max"].default_value = 0.022
+    seam.inputs["To Min"].default_value = 0.0
+    seam.inputs["To Max"].default_value = 1.0
+    ls.new(bands.outputs[0], seam.inputs["Value"])
+    # Panel tone: each band a slightly different hide, mottled.
+    n = ns.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 3.5
+    n.inputs["Detail"].default_value = 4
+    ls.new(tc.outputs["Object"], n.inputs["Vector"])
+    hide = ns.new("ShaderNodeValToRGB")
+    hide.color_ramp.elements[0].position = 0.3
+    hide.color_ramp.elements[0].color = (0.17, 0.065, 0.018, 1)
+    hide.color_ramp.elements[1].position = 0.7
+    hide.color_ramp.elements[1].color = (0.32, 0.14, 0.045, 1)
+    ls.new(n.outputs["Fac"], hide.inputs[0])
+    mix = ns.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    ls.new(seam.outputs["Result"], mix.inputs["Factor"])
+    mix.inputs["A"].default_value = (0.10, 0.04, 0.012, 1)
+    ls.new(hide.outputs[0], mix.inputs["B"])
+    ls.new(mix.outputs["Result"], b.inputs["Base Color"])
+    # The seams sunk and the hide grained.
+    nb = ns.new("ShaderNodeTexNoise")
+    nb.inputs["Scale"].default_value = 110
+    nb.inputs["Detail"].default_value = 8
+    ls.new(tc.outputs["Object"], nb.inputs["Vector"])
+    h = ns.new("ShaderNodeMath")
+    h.operation = "MULTIPLY_ADD"
+    ls.new(nb.outputs["Fac"], h.inputs[0])
+    h.inputs[1].default_value = 0.08
+    ls.new(seam.outputs["Result"], h.inputs[2])
+    bump = ns.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.55
+    bump.inputs["Distance"].default_value = 0.03
+    ls.new(h.outputs[0], bump.inputs["Height"])
+    ls.new(bump.outputs["Normal"], b.inputs["Normal"])
+    o.data.materials.append(m)
+    # The lace slot (a darker strip of hide) and four cream laces across it, on top (towards the camera).
+    slot = lib.material("slot", base=(0.14, 0.06, 0.02), roughness=0.6)
+    lace = lib.material("lace", base=(0.86, 0.78, 0.6), roughness=0.7)
+    leather_grain(lace, 160, 0.08)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, 0.2, 0.96))
+    s_ = bpy.context.object
+    s_.scale = (0.2, 0.62, 0.08)
+    s_.rotation_euler = (math.radians(-12), 0, 0)
+    bv = s_.modifiers.new("b", "BEVEL")
+    bv.width = 0.05
+    bv.segments = 4
+    s_.data.materials.append(slot)
+    for k, y in enumerate((-0.04, 0.1, 0.24, 0.38)):
+        z = math.sqrt(max(0.0, 1.0 - y * y)) + 0.02
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.032, depth=0.3, location=(0.0, y, z), rotation=(0, math.radians(90), 0), vertices=16)
+        c = bpy.context.object
+        c.rotation_euler = (math.atan2(y, z), math.radians(90), 0)
+        c.data.materials.append(lace)
+        bpy.ops.object.shade_smooth()
+
+
+def football():
+    for art in ("comet", "retro-leather", "neon-football"):
+        s = lib.reset(192, 192, samples=192, transparent=True)
+        s.view_settings.view_transform = "Standard"
+        even_light()
+        if art == "retro-leather":
+            leather_ball()
+        else:
+            o = football_mesh()
+            if art == "comet":
+                hexm = lib.material("navy", base=(0.018, 0.024, 0.075), roughness=0.55, coat=0.0)
+                leather_grain(hexm, 120, 0.05)
+                pent = lib.material("foil", base=(0.95, 0.70, 0.30), metallic=0.55, roughness=0.38)
+                leather_grain(pent, 140, 0.04)
+                seam = lib.material("seam", base=(0.012, 0.014, 0.03), roughness=0.7)
+            else:
+                hexm = lib.material("night", base=(0.016, 0.01, 0.05), roughness=0.55, coat=0.0)
+                pent = lib.material("nightp", base=(0.016, 0.01, 0.05), roughness=0.55, coat=0.0)
+                seam = lib.emission_material("tube", (1.0, 0.12, 0.62), 1.3)
+                pseam = lib.emission_material("tubec", (0.05, 0.75, 1.0), 1.3)
+            for mm in (hexm, pent, seam, pseam if art == "neon-football" else seam):
+                o.data.materials.append(mm)
+        top_camera(2.0)
+        out(f"game-skin.top-bins.{art}", tmp(art), quality=88)
 
 
 groups = sys.argv[1:] or ["golf", "pool", "stones", "backs", "cloth", "course", "rink"]

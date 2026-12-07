@@ -26,6 +26,7 @@ import { recordEvents } from "@/lib/data/events.server";
 import { insertRoom, readDealOrigins, readRoom, startDealtRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
+import { finalRoundHeld } from "@/lib/replay/access";
 import {
   claimQueue,
   claimRematch,
@@ -121,6 +122,9 @@ import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
 import { cooldownLine } from "./rules";
 import { ratingsReady, toRatingsResult, type RatedSettlement, type SettledPlayer } from "./ratingsAdapter.server";
 import { scoreTimeline } from "./timeline.server";
+import { liveDark } from "@/lib/live/finalRound";
+import { ghostTrack } from "./ghostTrack.server";
+import { recordedGhostPart, type StoredGhostTrack } from "./recordedGhost";
 import { gradeFlagged } from "./practiceDeals.server";
 import { guestEnergyName, ratedNameOf } from "./guestName.server";
 
@@ -204,6 +208,8 @@ interface StoredRecordedGame extends RecordedGame {
   limitMs: number;
   /** The server's stored grade `extra` of this game (handed to W3a as the owner's gradeExtras; null for none). */
   extra?: Record<string, unknown> | null;
+  /** A course game's position track (stage 3 PR 4, ghostTrack.server.ts): the recorded run's ghost. Absent for other games. */
+  ghost?: StoredGhostTrack;
 }
 
 interface StoredRecorded {
@@ -289,7 +295,15 @@ function toRecordedGame(round: SourceRound, withTimeline: boolean): StoredRecord
     limitMs,
     flagged: round.flagged,
     extra: round.extra,
+    // Only a course game's run carries a track, so every other game's stored game is exactly as before.
+    ...withGhost(round, withTimeline),
   };
+}
+
+function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack } {
+  if (!withTimeline || !round.answer || round.flagged) return {};
+  const track = ghostTrack(round.puzzle, round.answer);
+  return track ? { ghost: track } : {};
 }
 
 /* ------------------------------------------------------------------ status and the queue */
@@ -972,6 +986,9 @@ export async function opponentScore(client: Db, userId: string, matchId: string,
   const inPlay = room.phase === "puzzle";
   const elapsedMs = inPlay ? nowMs - msOf(room.phase_started_at) : 0;
   const before = room.phase === "starting" || room.phase === "round_title" || room.phase === "intro";
+  // A room's last game (stage 3 PR 10, the dark final round): the opponent's score is hidden for the whole game and its
+  // result screen, and stored from the winner reveal on (finalRoundHeld, the round_results read policy's own rule).
+  if (!before && finalRoundHeld(room, round)) return { round, score: null, finished: false, hidden: true };
   if (match.kind === "recorded") {
     const game = storedRecorded(match)?.games[round - 1];
     if (!game) return { round, score: null, finished: false, hidden: false };
@@ -994,6 +1011,34 @@ export async function opponentScore(client: Db, userId: string, matchId: string,
   const { data: results } = await readRoomResults(client, room.id);
   const stored = (results ?? []).find((r) => r.player_slot === other.slot && r.round_number === round);
   return { round, score: stored?.score ?? 0, finished: true, hidden: false };
+}
+
+/** A recorded game's ghost as the caller may see it now (stage 3 PR 4). */
+export interface OpponentGhost {
+  round: number;
+  /** The recorded run's positions up to a little ahead of now, never into the hidden final 20 %. */
+  track: StoredGhostTrack;
+}
+
+/**
+ * The recorded run's ghost for the current game: only in a match against a recorded run, only while the game plays, never in
+ * the match's last game (the dark final round: nothing about the other side shows) and never past the hidden 20 %
+ * (recordedGhostPart). Null when there is nothing to show.
+ */
+export async function opponentGhost(client: Db, userId: string, matchId: string, nowMs: number): Promise<OpponentGhost | null> {
+  const found = await participantMatch(client, matchId, userId);
+  if (!found) return null;
+  const { match, room } = found;
+  if (match.kind !== "recorded" || room.phase !== "puzzle") return null;
+  const round = room.current_round;
+  if (liveDark(round, room.round_count)) return null;
+  const puzzles = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const puzzle = puzzles[round - 1];
+  const game = storedRecorded(match)?.games[round - 1];
+  if (!puzzle || !game?.ghost || game.type !== puzzle.type) return null;
+  const elapsedMs = nowMs - msOf(room.phase_started_at);
+  const track = recordedGhostPart(game.ghost, elapsedMs, puzzleTimeLimitMs(puzzle));
+  return track.length ? { round, track } : null;
 }
 
 /* ------------------------------------------------------------------ settling */

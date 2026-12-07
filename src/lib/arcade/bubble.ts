@@ -39,6 +39,7 @@ import {
 } from "./engine";
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandTop, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -161,6 +162,9 @@ export function bubCellY(row: number, descents: number): number {
 
 export interface BubState extends BandFields {
   tick: number;
+  /** bubbleRev 13 (Overcharge, stage 12 O3): the run's seeded window and the bubbles it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   rng: number;
   /** BUB_MAX_ROWS × BUB_COLS, 0 empty, otherwise a colour 1…5. */
   grid: number[];
@@ -878,6 +882,8 @@ export function bubCheckpoint(state: BubState): BubCheckpoint {
   if (state.fast) extra.push(state.fast, state.boost ?? 0);
   // bubbleRev 12's levels (stage 3): the level, its descent cadence and its colour count, last (Normal carries none).
   if (state.lv) extra.push(state.lv, state.every ?? 0, state.colours ?? 0);
+  // bubbleRev 13 (Overcharge, stage 12 O3): the window and its extra, last (earlier states never carry `oc`).
+  if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1074,6 +1080,7 @@ export const bubbleRev2Game: ArcadeGame<BubState, ArcadeInputEvent | null> = { .
 /** The game for a stored round: its bubbleRev picks the rules (absent = original). */
 export function bubbleGameFor(rev?: number | null, level?: unknown): ArcadeGame<BubState, ArcadeInputEvent | null> {
   // Levels (stage 3) exist on bubbleRev 12 only; Normal, a missing level and every older stamp play as before.
+  if (rev === BUB_REV_OC) return bubbleOvercharge(level);
   if (rev === BUB_REV_FAST) return isBubLevel(level) ? bubbleLevelGame(level) : bubbleFastGame;
   if (rev === BUB_REV_STD) return bubbleStdGame;
   if (rev === BUB_REV_BLAST) return bubbleBlastGame;
@@ -1196,7 +1203,7 @@ export const bubbleTallGame: ArcadeGame<BubState, ArcadeInputEvent | null> = {
 
 /** The tank height (px) a stored round's bubbleRev plays in. */
 export function bubbleWorldHFor(rev?: number | null): number {
-  return rev === BUB_REV_STD + 1 /* bubbleRev 12 (BUB_REV_FAST) */ || rev === BUB_REV_STD || rev === BUB_REV_TALL || rev === BUB_REV_TARGET || rev === BUB_REV_STRICT || rev === BUB_REV_REEF || rev === BUB_REV_CREDIT || rev === BUB_REV_BLAST ? BUB_TALL_H : BUB_WORLD_H;
+  return rev === BUB_REV_STD + 2 /* bubbleRev 13 (BUB_REV_OC) */ || rev === BUB_REV_STD + 1 /* bubbleRev 12 (BUB_REV_FAST) */ || rev === BUB_REV_STD || rev === BUB_REV_TALL || rev === BUB_REV_TARGET || rev === BUB_REV_STRICT || rev === BUB_REV_REEF || rev === BUB_REV_CREDIT || rev === BUB_REV_BLAST ? BUB_TALL_H : BUB_WORLD_H;
 }
 
 /* ================= Scoring targets (bubbleRev 6, 18 Oct 2026) ================= */
@@ -1482,7 +1489,9 @@ export function bubStdCleared(state: BubState): number {
 /** bubbleRev 11's standard parts (null for any other revision's state). */
 export function bubbleStdParts(state: BubState): StdPart[] | null {
   if (!state?.std) return null;
-  const spec = state.fast ? BUB_V12_STD_SPEC : BUB_V11_STD_SPEC;
+  const spec = state.oc ? BUB_V13_STD_SPEC : state.fast ? BUB_V12_STD_SPEC : BUB_V11_STD_SPEC;
+  // bubbleRev 13 (Overcharge): every bubble popped or dropped in the window counts once more (ocExtra), under the same line.
+  const oc = ocExtraOf(state);
   const start = Math.max(1, state.startCount);
   const cleared = bubStdCleared(state);
   const left = state.cleared ? BUB_RUN_TICKS - clampInt(state.endedTick, 0, BUB_RUN_TICKS) : 0;
@@ -1491,7 +1500,7 @@ export function bubbleStdParts(state: BubState): StdPart[] | null {
   const combos = state.combos ?? 0;
   const plural = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return [
-    stdPart(spec, "core", stdLine(BUB_V11_CORE_MAX, cleared, Math.min(start, state.coreFull ?? start)), `${cleared} of ${start} bubbles`),
+    stdPart(spec, "core", stdLine(BUB_V11_CORE_MAX, cleared + oc, Math.min(start, state.coreFull ?? start)), `${cleared} of ${start} bubbles${state.oc ? ` (${oc} more in Overcharge)` : ""}`),
     stdPart(spec, "clear", state.cleared ? BUB_V11_CLEAR : 0, state.cleared ? "reef cleared" : "not cleared"),
     stdPart(spec, "speed", state.cleared ? stdLine(BUB_V11_SPEED_MAX, left, state.speedFullLeft ?? BUB_V11_SPEED_FULL_LEFT) : 0, state.cleared ? `${Math.floor(left / TICKS_PER_SECOND)} s left` : "not cleared"),
     stdPart(spec, "chests", stdEach(chests, BUB_V11_CHEST_EACH, BUB_V11_CHESTS_MAX), `${chests} of ${BUB_V8_CHESTS} fell`),
@@ -1566,7 +1575,7 @@ export const BUB_INPUT_RANGES_V12: readonly InputRange[] = [
 
 /** The input ranges a stored round's bubbleRev replays with (only bubbleRev 12 reads `c`). */
 export function bubbleInputRangesFor(rev?: number | null): readonly InputRange[] {
-  return rev === BUB_REV_FAST ? BUB_INPUT_RANGES_V12 : BUB_INPUT_RANGES;
+  return rev === BUB_REV_FAST || rev === BUB_REV_OC ? BUB_INPUT_RANGES_V12 : BUB_INPUT_RANGES;
 }
 
 /** The fast-shot level for a drag of `dragPx` world px (the phone's mapping; the sim only reads the level sent). */
@@ -1687,4 +1696,27 @@ export function bubbleLevelGame(level: BubLevel): ArcadeGame<BubState, ArcadeInp
 export function bubColoursOf(state: { colours?: number }): number[] {
   const n = state.colours ?? BUB_COLOUR_COUNT;
   return Array.from({ length: n }, (_, i) => bubColourValue(i));
+}
+
+/* ================= Overcharge (bubbleRev 13, stage 12 O3, 4 Dec 2026) ================= */
+
+/**
+ * bubbleRev 13 (docs/arcade-standard/bubble.md "bubbleRev 13"): bubbleRev 12's play exactly at every level, on the same
+ * reefs, with one seeded 8 s window (overcharge.ts) in which every bubble popped or dropped counts once more towards
+ * Bubbles cleared (its line and cap unchanged; the count the window reads, popped + dropped, never falls, as the
+ * reef's net shrink can). States add `oc` and `ocExtra`, folded into the checkpoint checksum last.
+ */
+export const BUB_REV_OC = 13;
+export const BUB_V13_STD_SPEC: StdSpec = { ...BUB_V12_STD_SPEC, rev: BUB_REV_OC };
+
+const bubbleOcGames = new Map<string, ArcadeGame<BubState, ArcadeInputEvent | null>>();
+/** bubbleRev 13 at a level (Normal when none): bubbleRev 12's game there, with Overcharge. */
+function bubbleOvercharge(level?: unknown): ArcadeGame<BubState, ArcadeInputEvent | null> {
+  const key = isBubLevel(level) ? level : "normal";
+  let game = bubbleOcGames.get(key);
+  if (!game) {
+    game = withOvercharge(isBubLevel(level) ? bubbleLevelGame(level) : bubbleFastGame, (s) => s.popped + s.dropped);
+    bubbleOcGames.set(key, game);
+  }
+  return game;
 }

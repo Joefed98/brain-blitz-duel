@@ -1,9 +1,11 @@
 /**
  * The third pass's celebrations (stage 12 A1, docs/stage12-game-identity/art-pass.md): all seven rendered on the
  * Captain rig in the studio (scripts/identity-art/celebrations.py, render_all.py → public/cosmetics/redrawn/cel4.*),
- * Captain Joulz in his victory pose on the winner's drum, the place drawn live on the drum's front. They replace the
- * second pass's three (cel3, whose dust motes were sparkle) and give the four flat ones (Confetti Pop, Fireworks,
- * Gold Rush, Power Surge) their first render.
+ * the winner's own avatar on a gold medallion mount on the winner's drum (Joe, 4 Dec 2026), Captain Joulz cheering
+ * beside it, the place drawn live on the drum's front. The avatar is the app's (cosmetics.ts celebrationScene() puts it
+ * in the box x 102, y 56, 36 x 36), and the render's mount is solved to that box, so the avatar sits on its face. They
+ * replace the second pass's three (cel3, whose dust motes were sparkle) and give the four flat ones (Confetti Pop,
+ * Fireworks, Gold Rush, Power Surge) their first render.
  *
  * Motion (stage 12's rule: calm; light moving on real things, never sparkle): slow, one layer a scene, kept above the
  * drum's front so nothing moves over the place, and stopped under prefers-reduced-motion and Battery saver (a scene
@@ -23,6 +25,8 @@ function stage(piece: string, defs: string, motion: string): string {
     `<defs><clipPath id="{{p}}r3c"><rect width="240" height="150" rx="10"></rect></clipPath>${GOLD_GRAD}${ABOVE}${defs}</defs>` +
     `<g clip-path="url(#{{p}}r3c)"><image href="${IMG(piece)}" x="0" y="0" width="240" height="150" preserveAspectRatio="xMidYMid slice"></image>` +
     (motion ? `<g clip-path="url(#{{p}}r3a)">${motion}</g>` : "") +
+    // The winner's own avatar on the mount's face (over the moving light, so it stays crisp).
+    `{{avatar}}` +
     // The place on the drum's front (the rig's drum, scripts/identity-art/celebrations.py).
     `<text x="120" y="133" text-anchor="middle" font-family="Archivo, system-ui, sans-serif" font-weight="900" font-size="16" fill="url(#{{p}}r3g)" stroke="#06080F" stroke-width="2.4" paint-order="stroke">{{place}}</text>` +
     `</g>` +

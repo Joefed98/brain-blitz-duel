@@ -26,8 +26,8 @@ import { flipGame } from "@/lib/arcade/flip";
 import { junctionGame } from "@/lib/arcade/junction";
 import { inkBridgeGame } from "@/lib/arcade/inkBridge";
 import { burstGame } from "@/lib/arcade/burst";
-import { orbitGame, ORBIT_REV3 } from "@/lib/arcade/orbit";
-import { decodeOrbitExtras, orbitRev3Game, orbitRev3StartFor, initRev3From, decodeOrbitHoles, decodeRev3Planets, buildCourse3, ORBIT_REV3_WORLD_W } from "@/lib/arcade/orbitRev3";
+import { orbitGame, ORBIT_REV3, ORBIT_REV_OC } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC
+import { decodeOrbitExtras, orbitRev3Game, orbitRev3StartFor, orbitStartForPuzzle, initRev3From, decodeOrbitHoles, decodeRev3Planets, buildCourse3, ORBIT_REV3_WORLD_W } from "@/lib/arcade/orbitRev3"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitStartForPuzzle
 import { swingGameFor } from "@/lib/arcade/swing";
 import { snipGame } from "@/lib/arcade/snip";
 import { tiltGame } from "@/lib/arcade/tilt";
@@ -104,6 +104,8 @@ const CASES: Case[] = [
       const start = p.type === "orbit" ? orbitRev3StartFor(p.orbitRev, decodeOrbitExtras(p.extras)) : null;
       if (p.type !== "orbit" || (p.orbitRev !== ORBIT_REV3 && !start)) return orbitGame as unknown as AnyGame;
       const planets = p.planets && p.planets.length > 0 ? decodeRev3Planets(p.planets) : buildCourse3(p.seed, ORBIT_REV3_WORLD_W).planets;
+      // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18 adds the Overcharge window from the room seed, built by orbitStartForPuzzle as the phone and server build it.
+      if (p.orbitRev === ORBIT_REV_OC && p.planets && p.planets.length > 0) return { ...orbitRev3Game, init: orbitStartForPuzzle(p)! } as unknown as AnyGame;
       // orbitRev 4–7 (holes, bands, fly-in, swept holes) start from orbitRev3StartFor, as the phone and server do.
       if (start) return { ...orbitRev3Game, init: () => start(planets, ORBIT_REV3_WORLD_W, decodeOrbitHoles(p.holes ?? [])) } as unknown as AnyGame;
       return { ...orbitRev3Game, init: () => initRev3From(planets, ORBIT_REV3_WORLD_W) } as unknown as AnyGame;

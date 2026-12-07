@@ -26,6 +26,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -214,6 +215,9 @@ export interface RallyState extends BandFields {
   spinAt?: number;
   /** rallyRev 14 only (D5's ladder, 23 Nov 2026): 1 on the ladder's stamp (its scoring lines). Absent on every earlier round. */
   ladder?: number;
+  /** rallyRev 15 (Overcharge, stage 12 O2): the run's seeded window and the gold-ball hits it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 /** rallyRev 10: one gold bonus target, fixed at init from the seed: when it appears and where (centre, whole px). */
@@ -527,6 +531,8 @@ export function rallyCheckpoint(state: RallyState): RallyCheckpoint {
   if ((state.exp ?? 0) >= 4) values.push(state.lives ?? 0, state.relaunch ?? 0, state.spinScores ?? 0);
   // rallyRev 14 (D5's ladder): its marker after that, so every rallyRev 13 checksum is unchanged.
   if (state.ladder) values.push(state.ladder);
+  // rallyRev 15 (Overcharge, stage 12 O2): its window and extra last, so every rallyRev 14 checksum is unchanged.
+  if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -643,6 +649,8 @@ export const rallyRev2Game: ArcadeGame<RallyState, ArcadeInputEvent | null> = { 
 /** Takes puzzle.rallyRev; anything else is the original game. */
 export function rallyGameFor(rev?: number | null, level?: Level | null): ArcadeGame<RallyState, ArcadeInputEvent | null> {
   // D5's ladder (23 Nov 2026): rallyRev 14 at a level (retroLevels.ts RALLY_LEVELS_V14: lives, paddle, cap, bumpers, lines).
+  // rallyRev 15 (Overcharge, stage 12 O2): rallyRev 14 at the level, with one seeded window of double gold-ball hits.
+  if (rev === RALLY_REV_OVERCHARGE) return rallyOverchargeFor(level);
   if (rev === RALLY_REV_LADDER) return withRetroLevel(rallyLadderGame, level && level !== "normal" ? RALLY_LEVELS_V14[level] : null, (s, lv) => ({ ...s, lives: lv.lives }));
   // Stage 3 of the Retro overhaul: rallyRev 13 at a level (its own table, RALLY_LEVELS: lives, paddle, ball cap, bumpers).
   if (rev === RALLY_REV_LIVES) return withRetroLevel(rallyLivesGame, level && level !== "normal" ? RALLY_LEVELS[level] : null, (s, lv) => ({ ...s, lives: lv.lives }));
@@ -788,13 +796,13 @@ export const rallyTallGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
 
 /** The court height (px) a stored round's rallyRev plays on. */
 export function rallyWorldHFor(rev?: number | null): number {
-  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER) return RALLY_V10_H;
+  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE) return RALLY_V10_H;
   return rev === RALLY_REV_TALL || rev === RALLY_REV_TARGET || rev === RALLY_REV_STRICT ? RALLY_TALL_H : RALLY_WORLD_H;
 }
 
 /** The court width (px) a stored round's rallyRev plays on. */
 export function rallyWorldWFor(rev?: number | null): number {
-  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER ? RALLY_V10_W : RALLY_WORLD_W;
+  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE ? RALLY_V10_W : RALLY_WORLD_W;
 }
 
 /* ================= Scoring targets (rallyRev 7, 18 Oct 2026) ================= */
@@ -1619,11 +1627,13 @@ export function rallyV14Parts(state: RallyState): StdPart[] {
   const pads = state.targetHits ?? 0;
   const targets = rallyBonusCount(state);
   const spins = state.spinScores ?? 0;
+  // rallyRev 15 (Overcharge): its own spec, and the gold-ball hits in the window counted once more under the same line.
+  const spec = state.oc ? RALLY_STD_SPEC_V15 : RALLY_STD_SPEC_V14;
   return [
-    stdPart(RALLY_STD_SPEC_V14, "core", stdLine(RALLY_V13_CORE_MAX, gold, l.fullAt), `${gold} gold-ball hit${gold === 1 ? "" : "s"}`),
-    stdPart(RALLY_STD_SPEC_V14, "pads", stdLine(RALLY_V12_PADS_MAX, pads, l.padsFull), `${pads} pink pad${pads === 1 ? "" : "s"}`),
-    stdPart(RALLY_STD_SPEC_V14, "targets", stdLine(RALLY_V12_TARGETS_MAX, targets, l.targetsFull), `${targets} of ${RALLY_V10_BONUS_COUNT}`),
-    stdPart(RALLY_STD_SPEC_V14, "spin", stdLine(RALLY_V13_SPIN_MAX, spins, l.spinFull), `${spins} spin shot${spins === 1 ? "" : "s"}`),
+    stdPart(spec, "core", stdLine(RALLY_V13_CORE_MAX, gold + ocExtraOf(state), l.fullAt), `${gold} gold-ball hit${gold === 1 ? "" : "s"}${state.oc ? ` (${ocExtraOf(state)} in Overcharge)` : ""}`),
+    stdPart(spec, "pads", stdLine(RALLY_V12_PADS_MAX, pads, l.padsFull), `${pads} pink pad${pads === 1 ? "" : "s"}`),
+    stdPart(spec, "targets", stdLine(RALLY_V12_TARGETS_MAX, targets, l.targetsFull), `${targets} of ${RALLY_V10_BONUS_COUNT}`),
+    stdPart(spec, "spin", stdLine(RALLY_V13_SPIN_MAX, spins, l.spinFull), `${spins} spin shot${spins === 1 ? "" : "s"}`),
   ];
 }
 
@@ -1632,3 +1642,27 @@ export const rallyLadderGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = 
   init: (seed) => ({ ...rallyLivesGame.init(seed), ladder: 1 }),
   score: (state) => stdScore(rallyV14Parts(state), Boolean(state.acted)),
 };
+
+/* ================= Overcharge (rallyRev 15, stage 12 O2, 4 Dec 2026) ================= */
+
+/**
+ * rallyRev 15 (docs/arcade-standard/rally.md "rallyRev 15"): rallyRev 14's play and lines at every level, on the same deals,
+ * with one seeded 8 s window (overcharge.ts) in which every gold-ball hit counts twice towards Gold-ball hits (the core's
+ * cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum last.
+ */
+export const RALLY_REV_OVERCHARGE = 15;
+
+/** The spec rooms deal on rallyRev 15: rallyRev 14's parts and words exactly (the help's own Overcharge line says what the window does). */
+export const RALLY_STD_SPEC_V15: StdSpec = { ...RALLY_STD_SPEC_V14, rev: RALLY_REV_OVERCHARGE };
+
+const rallyOverchargeByLevel = new Map<string, ArcadeGame<RallyState, ArcadeInputEvent | null>>();
+/** rallyRev 15 at a level (Normal when none): rallyRev 14's game at that level with Overcharge. */
+function rallyOverchargeFor(level?: Level | null): ArcadeGame<RallyState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = rallyOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(rallyGameFor(RALLY_REV_LADDER, key === "normal" ? null : level), (s) => s.goldHits);
+    rallyOverchargeByLevel.set(key, game);
+  }
+  return game;
+}
