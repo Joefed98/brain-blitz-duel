@@ -7,6 +7,9 @@
 #   bash scripts/deploy-local.sh <secrets file> --rehearse  every step up to production, plus the migrations'
 #                                                            live dry run: nothing applied, nothing deployed
 #
+# Run it on main at origin/main (git checkout main && git pull --ff-only), or on a detached checkout of exactly
+# origin/main's commit (git fetch origin main && git checkout --detach <sha>); anything else is refused.
+#
 # The secrets file sits outside the repo and holds KEY=value lines (no quotes, no export). It is read, never
 # sourced, and no value is ever printed. It stops at the first failure: the database is touched only after the
 # build and every guard pass, and the deploy runs only after the migrations succeed.
@@ -53,7 +56,16 @@ trap cleanup EXIT
 
 step "The checkout is main, clean and up to date"
 git fetch --quiet origin main || fail "git fetch origin main failed"
-[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || fail "check out main first (git checkout main)"
+# main itself, or (7 Dec 2026) a detached checkout of exactly origin/main's commit, e.g. after
+# `git checkout --detach <sha>` with the sha the merge captain names. Any other branch or commit is refused.
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$BRANCH" = "HEAD" ]; then
+  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] \
+    || fail "this detached checkout ($(git rev-parse --short HEAD)) is not origin/main ($(git rev-parse --short origin/main)); run: git checkout main && git pull --ff-only"
+  echo "Detached at origin/main's commit $(git rev-parse --short HEAD) (allowed: it is main)."
+else
+  [ "$BRANCH" = "main" ] || fail "check out main first (git checkout main && git pull --ff-only)"
+fi
 [ -z "$(git status --porcelain)" ] || fail "the working tree has changes; deploy only a clean main (git status)"
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main is not origin/main; run: git pull --ff-only"
 SHA="$(git rev-parse HEAD)"
