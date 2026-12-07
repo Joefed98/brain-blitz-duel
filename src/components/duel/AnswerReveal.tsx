@@ -697,7 +697,7 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           // One identity everywhere (13 Nov 2026): each player's mini card (a guest's colour and initial).
           <span
             key={p.slot}
-            className={`${cardOf(p.slot, p.name) ? "inline-flex rounded-[6px]" : "rounded-full"} ring-2 jz-ring-bg ${p.score === null ? "opacity-40" : ""}`} /* design-lint-ignore: the ring it had; square round a mini card */
+            className={`inline-flex ${cardOf(p.slot, p.name) ? "rounded-[6px]" : "rounded-full"} ring-2 jz-ring-bg ${p.score === null ? "opacity-40" : ""}`} /* design-lint-ignore: the ring it had; square round a mini card */
           >
             <RoomMiniCard slot={p.slot} look={p.look} name={p.name} size={22} />
           </span>

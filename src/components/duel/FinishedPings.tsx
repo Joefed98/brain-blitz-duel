@@ -66,7 +66,7 @@ export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly
     >
       <span className="flex shrink-0 items-center -space-x-1.5">
         {pings.slice(0, 3).map((p) => (
-          <span key={p.slot} className="rounded-full ring-2 ring-card"><RoomMiniCard slot={p.slot} look={looks.get(p.slot)} name={p.name} size={18} /></span>
+          <span key={p.slot} className="inline-flex rounded-full ring-2 ring-card"><RoomMiniCard slot={p.slot} look={looks.get(p.slot)} name={p.name} size={18} /></span>
         ))}
       </span>
       {/* Never cut (stage 6 PR 7, Joe 4 Dec 2026): the line shrinks, then (where the strip has room) takes two lines. */}
