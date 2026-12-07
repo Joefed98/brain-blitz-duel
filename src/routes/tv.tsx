@@ -5,9 +5,9 @@ import { TvScreen } from "@/components/tv/TvScreen";
 import { Button, CodeInput } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
-import { ensureSession } from "@/lib/duel/session";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
-import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_POLL_MS, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
 
@@ -30,9 +30,15 @@ export const Route = createFileRoute("/tv")({
 function TvPage() {
   const { code } = Route.useSearch();
   const navigate = useNavigate({ from: "/tv" });
+  // Held in a ref so the poll below depends on the code alone: a router that hands out a new navigate function would
+  // otherwise restart the poll (and its count of failed tries) on every render.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const [typed, setTyped] = useState("");
   const [view, setView] = useState<TvView | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // Polls in a row that got no answer at all; at TV_FAILS_BEFORE_LINE the entry says the screen couldn't connect (8 Dec 2026).
+  const [fails, setFails] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const shownFor = useRef<string | null>(null);
   // The TV as the show (5 Dec 2026): Sound on (a tap; a browser plays nothing before one). Each poll tells the server,
@@ -56,12 +62,24 @@ function TvPage() {
     if (!code) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // The guest sign-in is best effort (tvSession.ts): the view needs only the code, so a TV browser that can't sign in still
+    // shows the room. A TV that can, as before, polls with its token (the room's watcher, for the live scores).
+    const session = createTvSession();
+    let first = true;
+    setFails(0);
     const ask = async () => {
+      let answered = false;
       try {
-        await ensureSession();
+        if (first) {
+          first = false;
+          await session.settle(TV_SIGN_IN_WAIT_MS);
+        } else session.retryIfDue();
         const { tvViewFn } = await import("@/lib/tv/tv.functions");
         const answer: TvAnswer = await tvViewFn({ data: { code, sound: soundRef.current } });
         if (!live) return;
+        if (!answer || typeof answer !== "object" || typeof answer.ok !== "boolean") throw new Error("not a TV answer");
+        answered = true;
+        setFails(0);
         if (answer.ok) {
           shownFor.current = code;
           setView(answer);
@@ -73,13 +91,14 @@ function TvPage() {
           setView(null);
           setRefusal(tvRefusalLine(answer.reason));
           if (answer.reason !== "busy") {
-            void navigate({ search: {}, replace: true });
+            void navigateRef.current({ search: {}, replace: true });
             return;
           }
         }
       } catch {
         /* a dropped request: try again on the next poll */
       }
+      if (live && !answered) setFails((n) => n + 1);
       if (live) timer = setTimeout(() => void ask(), TV_POLL_MS);
     };
     void ask();
@@ -87,7 +106,7 @@ function TvPage() {
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [code, navigate]);
+  }, [code]);
 
   // The players' cards (the look pass, 5 Dec 2026): asked for once, and again only when the seats change, never on
   // every poll. A failure leaves everyone on their colour and initial.
@@ -154,6 +173,11 @@ function TvPage() {
       {refusal ? (
         <p data-tv-refusal="" role="alert" className="tv-entry-error">
           {refusal}
+        </p>
+      ) : code && fails >= TV_FAILS_BEFORE_LINE ? (
+        // Still trying behind this line; it goes when a poll gets an answer.
+        <p data-tv-connect="" role="status" className="tv-entry-error">
+          {TV_CONNECT_LINE}
         </p>
       ) : null}
       <Button type="submit" variant="gold" size={52} disabled={typed.length !== TV_CODE_LENGTH || !!code}>
