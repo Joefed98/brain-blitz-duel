@@ -28,6 +28,8 @@ import { preloadGameData, useGameDataReady } from "@/lib/duel/gamePreload";
 import { useGameSoundsReady } from "@/lib/useGameSoundsReady";
 
 import { CATEGORY_NAMES, FrameName } from "./GameFrame";
+import { GameMotif } from "@/design/components/GameMotif";
+import { hasMotif } from "@/lib/gameFrame/motif";
 import { GameMenu } from "./GameMenu";
 import { RoomChatSlot } from "./RoomFooter";
 import { Dots } from "./Dots";
@@ -49,6 +51,7 @@ import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
+import { soundCue } from "@/lib/fx/soundCues";
 
 /* Game code arrives with the game (speed fix 1, Nov 2026): these build a deal or load a game's art while the intro
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
@@ -166,6 +169,17 @@ export function RoundIntro({
     haptic("tick");
   }, [counting, secondsLeft, startedAt, type]);
 
+  // Lane D, N060 (5 Dec 2026): another player taps Ready: the ready count rises, not by this phone's own tap, before the
+  // countdown starts. One cue however many of them ready together (the slot's gap spaces a burst).
+  const readySeen = useRef<{ count: number; mine: boolean } | null>(null);
+  useEffect(() => {
+    const before = readySeen.current;
+    readySeen.current = { count: readyCount, mine: ready };
+    if (!before || counting || !onReady) return;
+    const others = readyCount - before.count - (ready && !before.mine ? 1 : 0);
+    if (others > 0) soundCue("room.ready");
+  }, [readyCount, ready, counting]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Haptics: a firmer one on GO, at the countdown's end (the intro may hand over a moment early, so
   // an unmount just before GO still gives it, as the GO strike below does).
   useEffect(() => {
@@ -193,9 +207,12 @@ export function RoundIntro({
     countdownStrike(secondsLeft);
   }, [counting, secondsLeft, startedAt, celebrate]);
 
+  // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
+  const final = !practice && isFinalRound(round, totalRounds);
+
   // Celebrations (src/lib/fx/celebrations.ts): GO (the countdown's end) gets one lightning strike
-  // and the zap. The round's own start is untouched: the intro hands over on time and the strike
-  // plays over the first moment of play.
+  // and its one sound (Joe's pick for GO, 5 Dec 2026; the final round's GO has a pick of its own, N059). The round's own
+  // start is untouched: the intro hands over on time and the strike plays over the first moment of play.
   useEffect(() => {
     if (!counting || !celebrate) return;
     const delay = Math.max(0, INTRO_MS - Math.max(0, now - startedAt));
@@ -204,7 +221,8 @@ export function RoundIntro({
     const fire = () => {
       if (fired) return;
       fired = true;
-      goStrike();
+      if (final) goStrike("final");
+      else goStrike();
     };
     const timer = window.setTimeout(fire, delay);
     return () => {
@@ -216,8 +234,6 @@ export function RoundIntro({
   // The 3-2-1's bolt, rings and GO! (src/components/moments; lane B, 29 Nov 2026): display only, on the same switch as the
   // room moments' richer layer. GO! is released on the same clock as the strike above and outlives this screen.
   const rich = useRichMoments();
-  // The room's last round (rooms and the Daily; never practice): its intro and GO are bigger (lane B, PR 4).
-  const final = !practice && isFinalRound(round, totalRounds);
   useGoRelease(counting, startedAt, rich, final);
 
   // Rooms preload in starting/round_title; practice keeps its existing entry point.
@@ -347,7 +363,8 @@ export function RoundIntro({
         <div className="game-frame-left">
           <FrameName as="h1" className="round-intro-title" text={puzzleName(type)} />
           <span className="game-frame-context">
-            <span aria-hidden="true" className="game-frame-dot" />
+            {/* Stage 12: the game's motif in the category dot's place, 14 px inside the 16 px line. */}
+            {hasMotif(type) ? <GameMotif type={type} size={14} data-intro-motif="" /> : <span aria-hidden="true" className="game-frame-dot" />}
             <span className="game-frame-context-text">
               {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
             </span>

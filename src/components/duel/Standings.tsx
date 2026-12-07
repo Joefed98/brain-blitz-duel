@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { useEffect, useRef, type CSSProperties } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
@@ -65,7 +66,13 @@ export function RoundWinnerCard({ round, extras, looks }: { round: number; extra
         </span>
         <span className="flex shrink-0 flex-col items-end">
           <span className="rs-total jz-text-body">+{winnerScore}</span>
-          {game ? <span className="rs-sub max-w-[120px]">{puzzleName(game)}</span> : null}
+          {game ? (
+            <span className="rs-sub flex items-center gap-1" style={{ maxWidth: 120 }}>
+              {/* Stage 12: the round's game motif, 12 px inside the line. */}
+              <GameMotif type={game} size={12} data-standings-motif="" />
+              <span className="break-words" data-wrap-ok="">{puzzleName(game)}</span>
+            </span>
+          ) : null}
         </span>
       </div>
     </div>
@@ -80,7 +87,7 @@ export function NextRoundCard({ round, totalRounds, next }: { round: number; tot
         <GameIcon type={next} size={40} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="rs-sub">{round + 1 >= totalRounds ? "Final round" : `Next, round ${round + 1} of ${totalRounds}`}</span>
-          <span className="rs-name">{puzzleName(next)}</span>
+          <span className="rs-name" data-wrap-ok="">{puzzleName(next)}</span>
         </span>
         <span className="jz-cat-pill shrink-0" data-cat={category}>{CATEGORY_NAMES[category]}</span>
       </div>

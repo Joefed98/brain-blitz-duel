@@ -51,10 +51,15 @@ import { useGameKeys } from "@/lib/desktop";
 import { tenDropKeyTap } from "@/lib/gameFrame/stageKeys";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
+import { OWN_END_MS } from "@/lib/fx/finishMoment";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
@@ -91,6 +96,30 @@ const TD_CSS = `
 `;
 
 /**
+ * A hit's "TEN!" (the Speed overhaul, 15 Nov 2026; display only). Since 5 Dec 2026 (Joe: it sat over the HUD's gold
+ * Target chip and barely showed) it bursts in the middle of the board on a dark backing.
+ */
+function TenBurst({ cleared }: { cleared: number }) {
+  const [burst, setBurst] = useState(0);
+  const seenCleared = useRef(cleared);
+  useEffect(() => {
+    if (cleared > seenCleared.current) {
+      setBurst(cleared);
+      const id = window.setTimeout(() => setBurst(0), 700);
+      seenCleared.current = cleared;
+      return () => window.clearTimeout(id);
+    }
+    seenCleared.current = cleared;
+    return undefined;
+  }, [cleared]);
+  return burst ? (
+    <span key={burst} data-td-ten="" aria-hidden="true" className="td-ten-burst">
+      TEN!
+    </span>
+  ) : null;
+}
+
+/**
  * Puzzle polish (3 Nov 2026, Joe's audit; display only): the HUD is three label-and-value pills, "Total 8",
  * "Target 25" and the cleared pegs, instead of the plank's "TOTAL 8" beside an unlabelled "25" plaque. The plank
  * keeps its fixed 56 px band above the board (arcade-play-check's ABOVE_PX.tendrop), the pills on one row inside it.
@@ -114,25 +143,8 @@ function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: 
     if (near && !wasNear.current) soundCue("tendrop.near");
     wasNear.current = near;
   }, [near]);
-  const [burst, setBurst] = useState(0);
-  const seenCleared = useRef(cleared);
-  useEffect(() => {
-    if (cleared > seenCleared.current) {
-      setBurst(cleared);
-      const id = window.setTimeout(() => setBurst(0), 700);
-      seenCleared.current = cleared;
-      return () => window.clearTimeout(id);
-    }
-    seenCleared.current = cleared;
-    return undefined;
-  }, [cleared]);
   return (
     <div className="td-hud td-hud-v3" data-near={near ? "" : undefined}>
-      {burst ? (
-        <span key={burst} data-td-ten="" aria-hidden="true" className="td-ten-burst">
-          TEN!
-        </span>
-      ) : null}
       <HudPills
         testId="tendrop"
         className="td-pills"
@@ -226,10 +238,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<TenDropState>(tenDropInit(seed, scoreRev, levelStages));
   // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2: the race strip).
   useLiveScorePublisher(() => tenDropGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof tenDropCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
+  const [runOver, setRunOver] = useState(false);
   useGameKeys((kind, key) => { const tap = tenDropKeyTap(key, state.current.tiles); if (tap && kind === "down" && !locked && !submitted.current && !tenDropGame.isOver(state.current)) pending.current.push(tap); return tap !== null || ["1", "2", "3", "4"].includes(key); });
   const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold" });
   const [dev, setDev] = useState<string | null>(null);
@@ -384,6 +399,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (tenDropGame.isOver(s) && !submitted.current) {
         submitted.current = true;
         submitRef.current(encode());
+        setRunOver(true);
       }
       frameTiming.end();
     };
@@ -394,11 +410,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const targetCount = levelStages?.length ?? TD_TARGETS;
   const solveFx = useSolveFx(hud.cleared >= targetCount, "tendrop.solve");
+  // Stage 12 F2: the round's end on every run: the targets in a row, each one made lit gold, Clean ten on a full clear.
+  // Joe's rule (5 Dec 2026): a full clear keeps its own gold finish untouched; the targets fill the other runs.
+  const tally = useFamilyFinish((runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS, true, OWN_END_MS["tendrop"] ?? 0);
 
   if (!data) return null;
 
   return (
-    <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
+    <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="relative flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
       <PolishStyle id="tendrop" css={TD_CSS} />
       <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} />
       {/* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */}
@@ -423,11 +442,35 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }}
       >
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <TenBurst cleared={hud.cleared} />
       </div>
       </ArcadeArenaSlot>
+      {tally ? (
+        <FinishTally
+          tone="speed"
+          picture={
+            <div data-finish-targets="">
+              {state.current.plan.targets.slice(0, targetCount).map((t, i) => (
+                <span key={i} data-made={i < hud.cleared ? "" : undefined} style={{ ["--fm-i" as string]: i }}>
+                  {t}
+                </span>
+              ))}
+            </div>
+          }
+          head={`${hud.cleared} ${hud.cleared === 1 ? "target" : "targets"}`}
+          sub={`of ${targetCount}`}
+        />
+      ) : null}
       {dev ? <p className="truncate font-mono text-[10px] text-muted-foreground">{dev}</p> : null}
     </div>
   );
+}
+
+/** Stage 12's shared finish: the targets made ("7 of 10 targets"), from the reveal's own replay. */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "tendrop") return null;
+  const result = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, puzzle.tenLevel?.stages);
+  return count(result.cleared, tdTargetsOf(result.state), "targets");
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
@@ -478,4 +521,5 @@ export const tenDropPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

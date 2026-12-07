@@ -1,4 +1,5 @@
 import { successHud, successFrame } from "./success.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { hoverFxFor } from "./arcadeFxGames.renderer";
 import { reducedMotion } from './art.renderer';
@@ -33,9 +34,9 @@ import {
 import type { ArcadeGame, CanvasSize } from "./engine";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
-import { fillAbove, fillBelow, fillGradient } from "./arenaFills.renderer";
 import { blob } from "./polishA1.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
 import {
   pixelRect,
   pixelShape,
@@ -47,7 +48,7 @@ import {
   RETRO_RED,
   RETRO_WHITE,
 } from "./retro.renderer";
-import { RETRO_PAYOFF_MS, countUp, fxFlash, fxShards, fxSparks, retroEndAge, retroFx, retroPayoffBanner } from "./retroFx.renderer";
+import { RETRO_PAYOFF_MS, countUp, fxFlash, fxShards, fxSparks, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
 import { hoverScrape } from "./retroMoments";
 
 const FP = 256;
@@ -215,7 +216,7 @@ function paintNebula(c: CanvasRenderingContext2D, H: number, idx: number): void 
   blob(c, 230, Math.min(H - 70, Math.max(70, H * 0.42)), 90, nebMix("#5A78E0", gate, 0.6), 0.18, 0.7);
 }
 /** The gate colour index the sky follows: the next gate's (pillar `gates`), as the barriers colour themselves. */
-function hoverSkyIndex(state: HoverState): number {
+export function hoverSkyIndex(state: HoverState): number {
   return Math.floor(state.gates / 7) % BARRIER_CYCLES.length;
 }
 function drawNight(ctx: CanvasRenderingContext2D, H: number, idx: number): void {
@@ -370,6 +371,18 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
     }
     ctx.restore();
   }
+  // Stage 3 PR 4: the other players' ghosts, under the saucer (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    const r = px(HOVER_DISC_R);
+    const ghostState = { ...state, crashed: false } as HoverState;
+    for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) {
+      const gx = px(HOVER_DISC_X + g.gx - state.distance);
+      const gy = px(g.gy);
+      // The player's craft, level, lights steady.
+      drawGhostFigure(ctx, g, { x: gx - r, y: gy - r, w: r * 2, h: r * 2 }, (c) => drawSaucerBody(c, ghostState, false, gx, gy, r, 0, SAUCER), 390);
+    }
+  }
   ctx.save();
   ctx.translate(0, -lift);
   drawSaucer(ctx, state, crashIndicator);
@@ -396,6 +409,22 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
     ctx.fillStyle = "rgba(255,59,92,0.2)";
     ctx.fillRect(0, 0, HOVER_WORLD_W, HOVER_WORLD_H);
   }
+  // Stage 12 F4: a crash banks the run under the Retro marquee (the barriers flown, the gold stars taken), after the
+  // crash's red beat; a run flown to the end keeps COURSE COMPLETE above. Display only.
+  retroRunBanked(
+    ctx,
+    ctx,
+    "hover",
+    state.crashed && crashIndicator,
+    state.tick,
+    HOVER_WORLD_W,
+    HOVER_WORLD_H,
+    [
+      { label: "BARRIERS", value: state.gates, suffix: `/${state.totalGates}` },
+      ...((state.totalStars ?? 0) > 0 ? [{ label: "GOLD STARS", value: state.stars ?? 0, suffix: `/${state.totalStars ?? 0}` }] : []),
+    ],
+    { accent: SAUCER, y: HOVER_WORLD_H * 0.48, delayMs: 200 },
+  );
 }
 
 const STAR_GOLD = "#FFD84A";
@@ -690,20 +719,12 @@ export const hoverArtGame: ArcadeGame<HoverState> = { ...hoverGame, draw };
 export const hoverRevealGame = { draw: drawReveal };
 
 /**
- * The play screen's fill round the course (display only): the sky's lowest colour runs on from the world's
- * bottom edge (so no seam) with the same fixed stars, settling darker towards the screen's bottom. Painted
- * once per size (ArcadeArenaSlot's scene canvas).
+ * The play screen round the course (stage 12 N1, 5 Dec 2026; display only): the world's own night sky (its gradient,
+ * star dust, nebula and stars) continued past the board, reflected at its edges so there is no seam, at the sky's
+ * current gate colour (`hoverSkyIndex`, the stage's sceneKey): repainted only when the nebula changes colour.
  */
-export function hoverNightFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  for (const r of [fillBelow(view), fillAbove(view)]) {
-    if (!r) continue;
-    fillGradient(ctx, r, r.y, r.y + r.h, [
-      [0, HOVER_SKY_LOW],
-      [0.6, "#05071A"],
-      [1, "#030410"],
-    ]);
-    spaceStars(ctx, r.x, r.y + 2, r.w, Math.max(0, r.h - 2), 3, 0.9, 0.45);
-  }
+export function hoverNightFill(H: number, idx: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  return worldContinuedScene(`hover-night:${H}:${idx}`, (c) => paintNight(c, H, idx));
 }
 
 /* ===================== the 200 expansion (hoverRev 9): display only ===================== */

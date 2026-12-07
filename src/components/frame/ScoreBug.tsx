@@ -89,21 +89,28 @@ export function ScoreBug({
   value,
   note,
   extra,
+  stored = null,
 }: {
   label?: ReactNode;
   value: number | null;
   note?: ReactNode;
   /** Drawn over the block's corner (a room's unread-chat dot); takes no space. */
   extra?: ReactNode;
+  /**
+   * The round's stored score once this player's result is in (a room's arcade round after finishing, stage 3 PR 5): the
+   * live figure then shows it instead of the stage's reading, which is 0 when the stage holds no finished run (a reload).
+   */
+  stored?: number | null;
 }) {
   const frame = useContext(ScoreFrameContext);
   const place = useContext(ScorePlaceContext);
   const face = frame ? scoreFace(frame) : null;
-  const run = useLiveRun(Boolean(face?.live));
+  const run = useLiveRun(Boolean(face?.live) && stored === null);
   // Overcharge (lane C's 8 s window; the header build, 30 Nov 2026): "Double points · 6s" in the sub-line under the figure, in
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.
+  // Since 4 Dec 2026 (Joe): in the header the text stands on the round line instead (HeaderLine); the panel keeps its sub-line.
   const overcharge = useOvercharge();
-  const sub = overcharge.active ? (
+  const sub = overcharge.active && place === "panel" ? (
     <span data-score-overcharge className="game-frame-score-sub">
       {overchargeLine(overcharge.msLeft)}
     </span>
@@ -113,7 +120,7 @@ export function ScoreBug({
   if (face?.live) {
     return (
       <div data-frame-score data-score-bug data-score-source="run" data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
-        <LiveScore value={run ?? 0} best={face.mode === "practice" ? value : null} />
+        <LiveScore value={stored ?? run ?? 0} best={face.mode === "practice" ? value : null} />
         {sub}
         {extra}
       </div>

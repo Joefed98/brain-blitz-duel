@@ -1,3 +1,5 @@
+import { drawFinishPlaque } from "./finishPlaque.renderer";
+import { arcadeFxMomentUntil } from "./arcadeFx.renderer";
 /**
  * Grappler's stage-2 effects (the Action overhaul, 15 Nov 2026; display only, the jungle, swingRev 17+): each is drawn
  * from the sim moment it observes and never writes the state. A physical moment lasts at most 900 ms and never holds an
@@ -7,12 +9,11 @@
  *  - The streak meter: an arc of eight segments under the HUD's STREAK, one lit per clean grab of the block of eight;
  *    the eighth bursts (gold sparks round the arc, STREAK_BURST_TICKS) as the block pays.
  *  - The pterodactyl's shadow sweeping across the canopy as it starts the chase, before its screech (PTERO_SHADOW_TICKS).
- *  - The end: "COURSE CLEARED!" (or "TIME") with the stretches cleared tallying up (swingEndTally; the stage holds its
+ *  - The end: the family plaque (finishPlaque.renderer.ts), "COURSE CLEARED!" (or, at the buzzer, "n / N STRETCHES SWUNG") with the stretches cleared tallying up (swingEndTally; the stage holds its
  *    submit SWING_END_HOLD_MS so it is seen).
  * The out-of-reach tint is drawn by drawJungleGrabPoints from swingPress.ts.
  */
 import { SWING_V15_GATE_SPEED, SWING_V17_STREAK_BLOCK, swingAssaultCounts, swingStreakNow, type SwingState } from "./swing";
-import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
 
 const FP = 256;
 
@@ -156,6 +157,9 @@ const realNow = () => (typeof performance === "undefined" ? 0 : performance.now(
 export function swingEndAt(s: SwingState): number {
   if (s.ended === 0) return -1;
   if (!endSeen || endSeen.course !== s.ceil) endSeen = { course: s.ceil, at: realNow() };
+  // Stage 12 F5 (5 Dec 2026, Joe's rule): the game's own moment plays first and in full, so the end (plaque, tally and its
+  // sounds) waits for the shared success layer's last banner.
+  endSeen.at = Math.max(endSeen.at, arcadeFxMomentUntil("swing"));
   return endSeen.at;
 }
 
@@ -167,29 +171,30 @@ export function swingEndTally(s: SwingState, ms: number, still: boolean): number
   return Math.round(cleared * (1 - (1 - p) * (1 - p)));
 }
 
-/** The end banner over the world (W wide): "COURSE CLEARED!" or "TIME", and the stretches counting up. */
+/** The end banner over the world (W wide): "COURSE CLEARED!" or the stretches swung, counting up. */
 export function drawSwingEnd(ctx: CanvasRenderingContext2D, s: SwingState, W: number, H: number, still: boolean): void {
   const at = swingEndAt(s);
   if (at < 0 || !s.sections) return;
   const ms = realNow() - at;
   const c = swingAssaultCounts(s);
-  const cleared = c.sections >= c.sectionTotal;
-  const n = swingEndTally(s, ms, still);
-  const fade = still ? 1 : Math.min(1, ms / 250);
-  const cy = H * 0.36;
-  ctx.save();
-  ctx.globalAlpha = fade;
-  ctx.fillStyle = "rgba(6,12,10,0.78)";
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - 170, cy - 48, 340, 104, 18);
-  ctx.fill();
-  ctx.textAlign = "center";
-  ctx.lineJoin = "round";
-  ctx.fillStyle = cleared ? "#F2C75C" : "#F5F5F7";
-  ctx.font = `900 34px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillText(cleared ? "COURSE CLEARED!" : "TIME", W / 2, cy - 4);
-  ctx.fillStyle = "#F5F5F7";
-  ctx.font = `800 22px ${ARCADE_FX_DISPLAY_FONT}`;
-  ctx.fillText(`${n} / ${c.sectionTotal} stretches`, W / 2, cy + 34);
-  ctx.restore();
+  // Stage 12 F5 (5 Dec 2026): the Action family's plaque (Iron Wall's gold frame), headed with what the run achieved,
+  // never "TIME": the stretches swung tallying up (swingEndTally, which the stretch-tally sound follows), after the game's
+  // own COURSE CLEARED! banner on a cleared course; the share of the course, pars and gates in the chips.
+  const pct = c.sectionTotal > 0 ? Math.round((100 * c.sections) / c.sectionTotal) : 0;
+  drawFinishPlaque(
+    ctx,
+    W,
+    H,
+    ms,
+    {
+      count: { value: c.sections, after: ` / ${c.sectionTotal}`, shown: swingEndTally(s, ms, still) },
+      line: "STRETCHES SWUNG",
+      chips: [
+        { label: "Course", value: pct, suffix: "%" },
+        { label: "Pars beaten", value: c.parsBeaten },
+        ...(c.gateTotal > 0 ? [{ label: "Gates", value: c.gates, suffix: ` / ${c.gateTotal}` }] : []),
+      ],
+    },
+    { still, cy: H * 0.36 },
+  );
 }

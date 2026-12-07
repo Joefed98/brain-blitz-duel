@@ -1,0 +1,70 @@
+# Sapphire name colour: measured contrast on every card art
+
+scripts/shots/name-colour-measure.tsx: the letters' darkest paint (5th percentile) against the brightest of what is drawn 1–3 device px round them (95th percentile), PlayerCard (full, 358 px) and the mini card (112 px), under Reduce Motion. Today lowest 2.51:1 (128 of 128 under 4.5); redrawn lowest 5.4:1 (0 under).
+
+| Card art | Card | Today (dark / light) | Redrawn (dark / light) |
+| --- | --- | --- | --- |
+| aurora | full | 2.51 / 2.51 | 6.27 / 6.27 |
+| aurora | mini | 2.51 / 2.51 | 6.21 / 6.21 |
+| bolt-stripes | full | 2.51 / 2.51 | 6.2 / 6.2 |
+| bolt-stripes | mini | 2.51 / 2.51 | 6.2 / 6.2 |
+| circuit | full | 2.51 / 2.51 | 5.72 / 5.72 |
+| circuit | mini | 2.51 / 2.51 | 6.14 / 6.14 |
+| crimson | full | 2.51 / 2.51 | 6.26 / 6.26 |
+| crimson | mini | 2.51 / 2.51 | 6.2 / 6.2 |
+| diamond-plate | full | 2.51 / 2.51 | 5.5 / 5.5 |
+| diamond-plate | mini | 2.51 / 2.51 | 6.1 / 6.1 |
+| dots | full | 2.51 / 2.51 | 6.27 / 6.27 |
+| dots | mini | 2.51 / 2.51 | 6.21 / 6.21 |
+| emerald | full | 2.51 / 2.51 | 5.97 / 5.97 |
+| emerald | mini | 2.51 / 2.51 | 6.18 / 6.18 |
+| frost | full | 2.51 / 2.51 | 5.97 / 5.97 |
+| frost | mini | 2.51 / 2.51 | 6.13 / 6.13 |
+| galaxy | full | 2.51 / 2.51 | 6.14 / 6.14 |
+| galaxy | mini | 2.51 / 2.51 | 6.2 / 6.2 |
+| gold-circuit | full | 2.51 / 2.51 | 6.16 / 6.16 |
+| gold-circuit | mini | 2.51 / 2.51 | 6.16 / 6.16 |
+| grid | full | 2.51 / 2.51 | 6.18 / 6.18 |
+| grid | mini | 2.51 / 2.51 | 6.19 / 6.19 |
+| grid-runner | full | 2.51 / 2.51 | 6.11 / 6.11 |
+| grid-runner | mini | 2.51 / 2.51 | 6.18 / 6.18 |
+| hexes | full | 2.51 / 2.51 | 6.18 / 6.18 |
+| hexes | mini | 2.51 / 2.51 | 6.19 / 6.19 |
+| joulz-navy | full | 2.51 / 2.51 | 6.14 / 6.14 |
+| joulz-navy | mini | 2.51 / 2.51 | 6.17 / 6.17 |
+| lava | full | 2.51 / 2.51 | 6.27 / 6.27 |
+| lava | mini | 2.51 / 2.51 | 6.21 / 6.21 |
+| neon-circuit | full | 2.51 / 2.51 | 5.71 / 5.71 |
+| neon-circuit | mini | 2.51 / 2.51 | 6.18 / 6.18 |
+| neon-city | full | 2.51 / 2.51 | 6.15 / 6.15 |
+| neon-city | mini | 2.51 / 2.51 | 6.19 / 6.19 |
+| neon-pulse | full | 2.51 / 2.51 | 5.98 / 5.98 |
+| neon-pulse | mini | 2.51 / 2.51 | 6.18 / 6.18 |
+| neon-skyline | full | 2.51 / 2.51 | 5.97 / 5.97 |
+| neon-skyline | mini | 2.51 / 2.51 | 6.16 / 6.16 |
+| neon-wave | full | 2.51 / 2.51 | 5.9 / 5.9 |
+| neon-wave | mini | 2.51 / 2.51 | 6.14 / 6.14 |
+| royal | full | 2.51 / 2.51 | 5.67 / 5.67 |
+| royal | mini | 2.51 / 2.51 | 6.03 / 6.03 |
+| static | full | 2.51 / 2.51 | 6.18 / 6.18 |
+| static | mini | 2.51 / 2.51 | 6.17 / 6.17 |
+| sunburst | full | 2.51 / 2.51 | 5.6 / 5.6 |
+| sunburst | mini | 2.51 / 2.51 | 6.13 / 6.13 |
+| sunset | full | 2.51 / 2.51 | 6.02 / 6.02 |
+| sunset | mini | 2.51 / 2.51 | 6.18 / 6.18 |
+| tier.charge | full | 2.51 / 2.51 | 6.27 / 6.27 |
+| tier.charge | mini | 2.51 / 2.51 | 6.21 / 6.21 |
+| tier.lightning | full | 2.51 / 2.51 | 5.69 / 5.69 |
+| tier.lightning | mini | 2.51 / 2.51 | 6.17 / 6.17 |
+| tier.spark | full | 2.51 / 2.51 | 6.26 / 6.26 |
+| tier.spark | mini | 2.51 / 2.51 | 6.21 / 6.21 |
+| tier.storm | full | 2.51 / 2.51 | 5.77 / 5.77 |
+| tier.storm | mini | 2.51 / 2.51 | 6.17 / 6.17 |
+| tier.surge | full | 2.51 / 2.51 | 6.25 / 6.25 |
+| tier.surge | mini | 2.51 / 2.51 | 6.2 / 6.2 |
+| tier.top-500 | full | 2.51 / 2.51 | 5.49 / 5.4 |
+| tier.top-500 | mini | 2.51 / 2.51 | 6.11 / 6.11 |
+| tier.volt | full | 2.51 / 2.51 | 6.23 / 6.23 |
+| tier.volt | mini | 2.51 / 2.51 | 6.2 / 6.2 |
+| waves | full | 2.51 / 2.51 | 5.63 / 5.63 |
+| waves | mini | 2.51 / 2.51 | 6.16 / 6.16 |

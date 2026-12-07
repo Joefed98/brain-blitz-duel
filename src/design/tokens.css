@@ -284,6 +284,16 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
+     takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
+     the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
+     (reveal-palette-check), and the arc draws on a thin dark edge anyway. Reveals stay dark in either theme. */
+  --jz-arc-1: #FF7A70;
+  --jz-arc-2: #FF9A3D;
+  --jz-arc-3: #FFDF4D;
+  --jz-arc-4: #46E38A;
+  --jz-arc-5: var(--jz-gold);
+  --jz-arc-edge: rgb(6 8 15 / 0.7);
 
   /* ------------------------------------------------ game art inside a page (S1, 27 Nov 2026; values unchanged) */
   /* A game's own art inside a skinned screen ([data-skin-off]: a reveal board, a replay) draws on the page tokens it
@@ -300,6 +310,17 @@
   --jz-tile-bg: #000000;
   --jz-shadow-tile: 0 4px 10px -3px rgb(0 0 0 / 0.65);
   --jz-sports-turf: #2FBF71;
+  /*
+   * The v5 tile frame (stage 12 T1; the art is always dark, so none of these follow the theme): the fine light edge (a
+   * 1 px inner line, a lighter top edge), the soft dark fade under the name, the name's ink and its shadow, and the
+   * unearned star.
+   */
+  --jz-tile-edge: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --jz-tile-fade: linear-gradient(180deg, rgb(4 6 12 / 0), rgb(4 6 12 / 0.45) 30%, rgb(4 6 12 / 0.82) 62%, rgb(4 6 12 / 0.94));
+  --jz-tile-ink: #F4F6FC;
+  --jz-tile-ink-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  --jz-tile-motif-shadow: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6));
+  --jz-tile-star-off: rgb(238 242 255 / 0.32);
 
   /* ------------------------------------------------ category accents (moved from styles.css, unchanged) */
   --category-word: #4D8CFF;
@@ -317,6 +338,20 @@
   --group-cards: #FF5C93;
   --group-action: var(--category-arcade);
   --group-strategy: #8E80FF;
+
+  /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
+     --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
 
   /* ------------------------------------------------ player colours (PLAYER_COLOURS, playerLook.ts; never reorder) */
   --jz-player-0: #DFD855;
@@ -453,17 +488,82 @@
   --jz-stage-vignette: rgb(140 150 180 / 0.18);
   --jz-stage-glow: 0.3;
   --jz-stage-band: 0.1;
+  /* Game motifs on light pages (stage 12): the same hue, deep enough for 3.4 : 1 on --jz-bg and white. */
+  --jz-motif-word: #367DFF;
+  --jz-motif-number: #1B9552;
+  --jz-motif-speed: #E05900;
+  --jz-motif-attention: #F700B3;
+  --jz-motif-pattern: #A959FF;
+  --jz-motif-logic: #1F937F;
+  --jz-motif-retro: #08909F;
+  --jz-motif-action: #FF2929;
+  --jz-motif-sports: #349532;
+  --jz-motif-cards: #FF1A67;
+  --jz-motif-strategy: #7E6EFF;
 }
 /*
  * Game screens stay dark in every theme until step 4 restyles them (Joe, 14 Nov 2026): a game screen (PhoneShell's
  * .game-screen: intros, live rounds, reveals), a game's own art inside a page ([data-skin-off]: reveal boards,
  * replays) and the player card (.pcard: its approved art is drawn for a dark card) take the dark values again, with the aliases rebuilt on them; while one is up the page edge is the dark
  * edge too.
+ * The answer reveal's tier word (.feel-callout-host, 5 Dec 2026) is the combo callout's own word, so it takes them too.
  */
+/*
+ * The light card look (stage 8 PR 3, Joe 4 Dec 2026): on the light theme the winner reveal's podium cards, blank and
+ * named, are pale cards (the light panels' white face, a hairline edge, dark ink) instead of the dark card object.
+ * Only the scene's cards: the card elsewhere stays dark in every theme (card.css).
+ */
+:root[data-theme="light"] .jz-scene .jzcard {
+  --jz-card-base: #FFFFFF;
+  --jz-card-ink: #0B1020;
+  --jz-card-ink-2: #39425F;
+  --jz-card-ink-3: #59617F;
+  --jz-card-edge: #C9CFDD;
+  --jz-card-socket: #E4E7F0;
+  --jz-card-pill: rgb(255 255 255 / 0.85);
+  --jz-card-pill-edge: rgb(11 16 32 / 0.14);
+  --jz-card-scrim: rgb(255 255 255 / 0.95);
+  --jz-card-scrim-mid: rgb(255 255 255 / 0.9);
+  --jz-card-scrim-low: rgb(255 255 255 / 0.45);
+  --jz-card-scrim-none: rgb(255 255 255 / 0);
+  --jz-card-shadow: rgb(255 255 255 / 0.85);
+  --jz-card-acc-neutral: #4A5470;
+  --jz-card-acc-neutral-soft: rgb(74 84 112 / 0.35);
+  --jz-card-acc-gold: #7A5C1C;
+  --jz-card-acc-gold-soft: rgb(122 92 28 / 0.4);
+  --jz-card-star-off: #BFC6D6;
+  box-shadow: 0 4px 14px rgb(11 16 32 / 0.1);
+}
 :root[data-theme="light"]:has(.game-screen) {
   --screen-edge: #070709;
 }
-:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) {
+/* A game tile's name row (stage 12 T1): the tile's art is dark in either theme, so its motif keeps the bright colour. */
+:root[data-theme="light"] .jz-tile-name-row {
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
+}
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) {
+  /* Game screens keep the bright motif colours (stage 12). */
+  --jz-motif-word: var(--category-word);
+  --jz-motif-number: var(--category-number);
+  --jz-motif-speed: var(--category-speed);
+  --jz-motif-attention: var(--category-attention);
+  --jz-motif-pattern: var(--category-pattern);
+  --jz-motif-logic: var(--category-logic);
+  --jz-motif-retro: var(--group-retro);
+  --jz-motif-action: var(--group-action);
+  --jz-motif-sports: var(--group-sports);
+  --jz-motif-cards: var(--group-cards);
+  --jz-motif-strategy: var(--group-strategy);
   --jz-bg: #04060C;
   --jz-bg-raised: #090D1A;
   --jz-raised: #090D1A;
@@ -518,4 +618,7 @@
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
   --screen-edge: #070709;
+  /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
+     combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */
+  --jz-heat: var(--jz-level-hard);
 }

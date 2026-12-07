@@ -8,7 +8,10 @@
  *   - one line per item, at most one "·" a line (a stored line with more splits into rows), no duplicates;
  *   - singular for one ("1 word", "1 swap"), lower-case units ("2.6 s", never "2.6S");
  *   - the rows add up to the score shown: a standard run's parts, then any gap between their sum and the stored
- *     score written out (penalties, or the at-least-1 for playing), then the total.
+ *     score written out (penalties, the at-least-1 for playing, or "Capped at 200"), then the total;
+ *   - a part whose stored detail names units "(N in Overcharge)" (any game with Overcharge: each unit earned in the
+ *     window counts twice on the part's line) splits into the part's own points and an "Overcharge" row with the
+ *     points the doubling added (PR 4.2, Joe's gallery: Overcharge as its own gold bar), still adding up.
  *
  * Every row keeps the stored line it came from (`line`), so a check can prove no stored line is lost.
  */
@@ -16,7 +19,7 @@
 export interface BreakdownRow {
   /** The stored line this row was read from (exactly as stored). */
   line: string;
-  kind: "part" | "adjust" | "total" | "note";
+  kind: "part" | "overcharge" | "adjust" | "cap" | "total" | "note";
   /** The part's name ("Distance"), or the whole text for a note. */
   name: string;
   /** What the run did ("412 ft"), when the line says. */
@@ -25,6 +28,33 @@ export interface BreakdownRow {
   points: number | null;
   /** The part's maximum, when stored. */
   max: number | null;
+  /** An Overcharge row's bar is drawn against its part's maximum (its figure reads "+N points"). */
+  barOf?: number;
+}
+
+/** Where the parts are capped (SCORE_CEILING, roundMax.ts): a run's parts can pass it, the score never does. */
+export const BREAKDOWN_CAP = 200;
+
+/** A part's detail naming the units earned in Overcharge: "12 floors (4 in Overcharge)". */
+const OVERCHARGE_DETAIL = /^(.*?)\s*\((\d[\d,]*) in Overcharge\)(.*)$/;
+
+/**
+ * A part's points split into its own and the Overcharge's (each unit in the window counted twice): the units shown
+ * in the detail (its first figure) and the extra units counted for Overcharge share the part's points in proportion,
+ * so the two rows add up to the stored part exactly. Null when the detail names no Overcharge.
+ */
+export function overchargeSplit(detail: string, points: number): { detail: string; units: number; extra: number; base: number; overcharge: number; unit: string } | null {
+  const m = OVERCHARGE_DETAIL.exec(detail);
+  if (!m) return null;
+  const extra = Number(m[2]!.replace(/,/g, ""));
+  const first = /(\d[\d,]*)/.exec(m[1]!);
+  if (!first || !(extra > 0)) return null;
+  const units = Number(first[1]!.replace(/,/g, ""));
+  const counted = units + extra;
+  const overcharge = counted > 0 ? Math.round((points * extra) / counted) : 0;
+  const words = m[1]!.trim().split(/\s+/);
+  const unit = /[A-Za-z]/.test(words[words.length - 1] ?? "") ? words[words.length - 1]! : "";
+  return { detail: `${m[1]!.trim()}${m[3] ?? ""}`, units, extra, base: points - overcharge, overcharge, unit };
 }
 
 /** A standard part line (stdLines): "<label>: <detail> → <points> of <max>". */
@@ -150,6 +180,20 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
       parts++;
       partSum += num(std[3]!);
       maxSum += num(std[4]!);
+      const oc = overchargeSplit(std[2]!, num(std[3]!));
+      if (oc) {
+        push({ line, kind: "part", name: plainText(std[1]!), detail: plainText(oc.detail), points: oc.base, max: num(std[4]!) });
+        push({
+          line,
+          kind: "overcharge",
+          name: "Overcharge",
+          detail: plainText(`${oc.extra} ${oc.unit ? `${oc.unit} ` : ""}counted twice`),
+          points: oc.overcharge,
+          max: null,
+          barOf: num(std[4]!),
+        });
+        continue;
+      }
       push({ line, kind: "part", name: plainText(std[1]!), detail: plainText(std[2]!), points: num(std[3]!), max: num(std[4]!) });
       continue;
     }
@@ -200,14 +244,16 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
       push({ line, kind: "note", name: plainText(piece), detail: null, points: null, max: null });
     }
   }
-  // The standard's parts add up to the score shown: write out any gap (penalties, or the 1 for playing).
+  // The standard's parts add up to the score shown: write out any gap (penalties, the 1 for playing, or the cap: parts
+  // past 200 with the score at 200 read "Capped at 200", never as a penalty).
   if (parts >= 1 && score !== null && partSum !== score) {
     const gap = score - partSum;
     const adjustLine = total?.line ?? "";
+    const capped = gap < 0 && partSum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
     push({
       line: adjustLine,
-      kind: "adjust",
-      name: gap > 0 && partSum < 1 ? "At least 1 for playing" : gap < 0 ? "Penalties" : "Adjustment",
+      kind: capped ? "cap" : "adjust",
+      name: capped ? `Capped at ${BREAKDOWN_CAP}` : gap > 0 && partSum < 1 ? "At least 1 for playing" : gap < 0 ? "Penalties" : "Adjustment",
       detail: null,
       points: gap,
       max: null,
@@ -223,7 +269,7 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
 /** One row as one line of plain words: "Distance: 412 ft: 110 of 130 points", "3 of 25 clays: 2 points". */
 export function rowText(row: BreakdownRow): string {
   const figure =
-    row.points === null ? null : row.max !== null ? `${row.points} of ${row.max} ${row.max === 1 ? "point" : "points"}` : row.kind === "adjust" && row.points > 0 ? `+${pointsWord(row.points)}` : pointsWord(row.points);
+    row.points === null ? null : row.max !== null ? `${row.points} of ${row.max} ${row.max === 1 ? "point" : "points"}` : (row.kind === "adjust" || row.kind === "overcharge") && row.points > 0 ? `+${pointsWord(row.points)}` : pointsWord(row.points);
   const head = row.detail ? `${row.name}: ${row.detail}` : row.name;
   return figure === null ? head : `${head}: ${figure}`;
 }
@@ -340,4 +386,58 @@ export function engineLines(type: string, lines: readonly string[]): string[] {
     out.push(line);
   }
   return out;
+}
+
+/* ---- The folded line and the puzzle's parts (answer reveal PR 4, the breakdown sheet, 5 Dec 2026). ---- */
+
+/** A part's name inside a sentence: lower case, unless it is a name written in capitals ("J-O-U-L-Z", "Overcharge" stays). */
+function inLine(name: string): string {
+  if (name === "Overcharge" || /^[A-Z0-9-]{2,}$/.test(name) || /^[A-Z][A-Z]/.test(name)) return name;
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/**
+ * The reveal's folded line in plain words, read from the same rows the breakdown sheet draws (so the two always
+ * agree): each part by its own name and points ("Gems 100 + treasure 24 + goals 36"), Overcharge as its own term,
+ * penalties subtracted with what they were for ("− 10 for 2 out of bounds"), and the cap written out (", capped at 200"). Never "Core", never "of N",
+ * never "bonuses". A run with no part rows reads its first two rows as plain sentences (summaryText's rule).
+ */
+export function foldedLine(rows: readonly BreakdownRow[]): string {
+  const terms = rows.filter((r) => (r.kind === "part" || r.kind === "overcharge" || r.kind === "adjust") && r.points !== null);
+  if (!rows.some((r) => r.kind === "part")) return rows.filter((r) => r.kind !== "total").map(rowText).slice(0, 2).join(", ");
+  let out = "";
+  terms.forEach((row, i) => {
+    const pts = row.points!;
+    const name = row.name;
+    if (i === 0) out = `${name} ${pts}`;
+    else if (pts < 0) out += row.detail ? ` − ${Math.abs(pts)} for ${row.detail}` : ` − ${inLine(name)} ${Math.abs(pts)}`;
+    else if (row.kind === "adjust" && row.name === "At least 1 for playing") out += ` + 1 for playing`;
+    else out += ` + ${inLine(name)} ${pts}`;
+  });
+  const cap = rows.find((r) => r.kind === "cap");
+  if (cap) out += `, ${inLine(cap.name)}`;
+  return out;
+}
+
+/** A puzzle's stored parts as sheet rows (storedScoreParts): what the stored line "150 + 22 speed + 4 par" says. */
+export function puzzlePartRows(
+  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string },
+  score: number,
+  finishMax: number | null,
+): BreakdownRow[] {
+  const rows: BreakdownRow[] = [];
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (parts.kind === "partial") rows.push({ line: "", kind: "part", name: "Progress", detail: null, points: parts.base, max: null });
+  else {
+    rows.push({ line: "", kind: "part", name: "Finish", detail: null, points: parts.base, max: finishMax !== null && parts.base <= finishMax ? finishMax : null });
+    if (parts.efficiency !== undefined) rows.push({ line: "", kind: "part", name: cap((parts.measure ?? "efficiency").replace(/ \+ /g, " and ")), detail: null, points: parts.efficiency, max: null });
+    if (parts.speed !== undefined) rows.push({ line: "", kind: "part", name: "Speed", detail: null, points: parts.speed, max: null });
+  }
+  const sum = rows.reduce((a, r) => a + (r.points ?? 0), 0);
+  if (sum !== score) {
+    const capped = sum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
+    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : "Rounding", detail: null, points: score - sum, max: null });
+  }
+  rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: BREAKDOWN_CAP });
+  return rows;
 }

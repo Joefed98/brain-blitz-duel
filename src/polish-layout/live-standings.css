@@ -1,0 +1,279 @@
+/*
+ * The live standings a finished player sees while others still play (stage 3 PR 5, 4 Dec 2026; LiveStandings.tsx). Drawn
+ * over the locked, dimmed board in the board's own space, so the board keeps its size; the rows are stage 4's standings
+ * rows (room-screens.css `rs-row`). Tokens only. No endless animation: the panel draws only when its contents change.
+ */
+@layer components {
+  .live-standings {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--jz-space-12);
+    padding: var(--jz-space-12);
+    background: color-mix(in oklab, var(--jz-bg-raised) 94%, transparent);
+    text-align: left;
+  }
+  .live-standings-head {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--jz-space-12);
+  }
+  /* The board's "Locked" stamp, as the room screen draws it (its letter spacing). */
+  .live-standings-stamp {
+    flex-shrink: 0;
+    letter-spacing: 0.2em;
+  }
+  .live-standings-title {
+    font-size: var(--jz-size-label);
+    font-weight: 750;
+    color: var(--jz-text-2);
+  }
+  /* The end column (Joe, 5 Dec 2026: the band fills the whole middle): one fixed width on every row, so every band is the
+     same width and runs up to it; its contents stacked and right-aligned (the LIVE tag over the score). */
+  .live-standings-end {
+    display: inline-flex;
+    width: 4rem;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
+    margin-left: auto;
+    text-align: right;
+    line-height: 1.15;
+  }
+  /* "Hidden till the end" takes two lines in the column rather than pushing the band. */
+  .live-standings-end.rs-meta {
+    white-space: normal;
+  }
+  /* The left cell (the finished tick), the same width on every row so the bands line up. */
+  .live-standings-start {
+    display: inline-flex;
+    width: 1.5rem;
+    flex-shrink: 0;
+    justify-content: center;
+  }
+  .live-standings-tick {
+    font-weight: 800;
+    color: var(--timer-green);
+  }
+  .live-standings-note {
+    font-size: var(--jz-size-caption);
+    color: var(--jz-text-3);
+  }
+  .live-standings-foot {
+    display: flex;
+    margin-top: auto;
+  }
+
+  /* Follow (stage 3 PR 8): another player's screen, a bar on top, a switch row below. A game screen: dark in both themes. */
+  .live-follow {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    background: var(--jz-bg);
+    color: var(--jz-text);
+    text-align: left;
+  }
+  .live-follow-bar {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--jz-space-8);
+    padding: var(--jz-space-8) var(--jz-space-12);
+    border-bottom: 1px solid var(--jz-line);
+  }
+  .live-follow-back {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--jz-text-2);
+  }
+  .live-follow-name {
+    overflow: hidden;
+    font-size: var(--jz-size-body);
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-follow-sub {
+    overflow: hidden;
+    font-size: var(--jz-size-caption);
+    color: var(--jz-text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .live-follow-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .live-follow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* A switch cross-fades the two screens (about 320 ms); it ends fully visible. */
+  .live-follow-in {
+    animation: live-follow-in 320ms var(--jz-ease-out) both;
+  }
+  @keyframes live-follow-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .live-follow-msg {
+    position: absolute;
+    inset: auto 0 45% 0;
+    padding: 0 var(--jz-space-16);
+    font-size: var(--jz-size-heading);
+    font-weight: 750;
+    text-align: center;
+  }
+  .live-follow-wait {
+    font-size: var(--jz-size-body);
+    color: var(--jz-text-2);
+  }
+  /* The hidden finish: the last frame holds, dimmed, with its two lines. */
+  .live-follow-hold {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jz-space-8);
+    background: color-mix(in oklab, var(--jz-bg) 70%, transparent);
+  }
+  .live-follow-hold .live-follow-msg {
+    position: static;
+  }
+  .live-follow-switch {
+    display: flex;
+    gap: var(--jz-space-8);
+    padding: var(--jz-space-8) var(--jz-space-12) var(--jz-space-12);
+    border-top: 1px solid var(--jz-line);
+    background: var(--jz-bg-raised);
+  }
+  .live-follow-chip {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 44px;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--jz-space-8);
+    border: 1px solid var(--jz-line);
+    font-size: var(--jz-size-label);
+    font-weight: 700;
+  }
+  /* The chip's name (5 Dec 2026): shrinks to 10 px, then two lines (FitText), never "…". */
+  .live-follow-chip-name {
+    display: block;
+    min-width: 0;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .live-follow-chip[aria-pressed="true"] {
+    border-color: var(--jz-gold);
+  }
+  /* A still-playing row opens Follow. */
+  .live-standings-follow {
+    display: flex;
+    width: 100%;
+    /* A 44px target even in a compact room's 36px rows (11 players or more). */
+    min-height: 44px;
+    min-width: 0;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+  /* Stage 3 PR 6: the rows, with the reactions rising over them (ReactionFloat.tsx). */
+  .live-standings-rows {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .live-reaction-floats {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .live-reaction-float {
+    position: absolute;
+    right: var(--jz-space-12);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--jz-space-4);
+    padding: var(--jz-space-4) var(--jz-space-8);
+    border-radius: 999px;
+    background: var(--jz-bg-raised);
+    color: var(--jz-text);
+    font-size: var(--jz-size-caption);
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateY(-50%);
+    animation: live-reaction-rise 1400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .live-reaction-name {
+    max-width: 8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .live-reaction-emoji {
+    line-height: 1;
+  }
+  /* The tray: four reactions, each a 48 px button (the gallery's tray). */
+  .live-reaction-tray {
+    display: flex;
+    gap: var(--jz-space-8);
+  }
+  .live-reaction-button {
+    display: flex;
+    height: 48px;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--jz-line);
+    border-radius: var(--jz-radius-md);
+    background: var(--jz-bg-raised);
+  }
+}
+
+/* A reaction rises from its sender's row to the list's top and fades there. Reduced motion: it shows still beside the
+   row (no rise, no fade) and the phone removes it after the same time. */
+@keyframes live-reaction-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.85);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-50% - var(--live-reaction-rise, 0px))) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-reaction-float {
+    animation: none !important;
+  }
+}

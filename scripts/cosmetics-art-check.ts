@@ -96,7 +96,11 @@ for (const a of av.AVATARS) {
       const svg = av.avatarMarkup({ id: a.id, colour, gem: null, finish, accessory: "avatar-accessory.neon-bolt" }, `t${dressed}-`);
       wellFormed(svg, `${a.id} (colour ${colour}) in ${finish} with the Neon Bolt`);
       const f = art.FINISHES[finish]!;
-      if (f.filter && !svg.includes("filter: drop-shadow")) check(false, `${a.id} ${finish}: the glow`);
+      // Changed with Joe's approval, 6 Dec 2026 (stage 12 A4: the Neon Bolt drawn as its studio redraw, whose markup has
+      // no drop-shadow of its own): a rendered avatar draws the finish as its own render, glow and all (S5); a flat one
+      // takes the finish's drop-shadow.
+      const rendered = svg.includes(`/identity/avatars/${a.id}/${finish.slice("avatar-finish.".length).split("-")[0]}`);
+      if (f.filter && !svg.includes("filter: drop-shadow") && !rendered) check(false, `${a.id} ${finish}: the glow`);
       if (f.outer && !svg.includes(f.outer.slice(0, 30).replaceAll("{{p}}", `t${dressed}-`))) check(false, `${a.id} ${finish}: the outer art`);
       if (f.paint && svg.includes(`fill="url(#t${dressed}-${/id="([^"]*av\d+m)"/.exec(a.svg)?.[1]?.replace("{{p}}", "") ?? "??"})"`))
         check(false, `${a.id} ${finish}: the main colour still unpainted`);
@@ -105,7 +109,8 @@ for (const a of av.AVATARS) {
   }
   const special = av.avatarMarkup({ id: a.id, colour: 2, gem: null, special: "avatar-special-edition.neon-captain-joulz" }, "sp-");
   wellFormed(special, `${a.id} as the special edition`);
-  check(special.includes("#2A0838") && !special.includes("aria-label"), `${a.id}: the special edition draws in its place`);
+  // Changed with Joe's approval, 4 Dec 2026 (stage 12 A1: the Neon Captain disc)
+  check((special.includes("#2A0838") || special.includes("/cosmetics/redrawn/se4.neon-captain.webp")) && !special.includes("aria-label"), `${a.id}: the special edition draws in its place`);
 }
 check(dressed === 32 * 2 * 7, `${dressed} dressed avatars drawn`);
 

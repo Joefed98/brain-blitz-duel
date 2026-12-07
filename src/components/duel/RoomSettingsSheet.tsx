@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Slider } from "@/components/ui/slider";
 import {
@@ -18,13 +18,28 @@ import {
   type PresetId,
   type RoomPick,
   type RoomSettings,
+  withRoomFormat,
   withRoomLevel,
 } from "@/lib/duel/roomSettings";
+import {
+  CLASSIC,
+  EXTRAS,
+  ROOM_MODES,
+  extraDetail,
+  extraUnavailable,
+  fittingExtras,
+  extraLabel,
+  modeLabel,
+  roomFormatsOn,
+  type RoomExtra,
+  type RoomFormat,
+} from "@/lib/duel/roomFormats/format";
 import { LevelIntro } from "@/components/levels/LevelIntro";
 import { LevelSwitch } from "@/components/levels/LevelSwitch";
 import { NORMAL, type Level } from "@/lib/levels/levels";
 import { SCORING_MODES, scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
-import { Button, Chip, LevelMark, Segmented, Sheet } from "@/design/components";
+import { Button, Chip, LevelMark, Panel, Row, Segmented, Sheet, SwitchKnob } from "@/design/components";
+import { soundCue } from "@/lib/fx/soundCues";
 
 /**
  * The host's room settings (31 Oct 2026; rules in src/lib/duel/roomSettings.ts): three presets over a grid of
@@ -46,6 +61,11 @@ export function RoomSettingsSheet({
   onSave: (settings: RoomSettings, scoring?: ScoringMode) => Promise<void>;
   onClose: () => void;
 }) {
+  // Lane D, N051 (5 Dec 2026): opening the sheet has its sound (the one pick for opening and using Room settings; the chips and
+  // switches inside keep the UI taps).
+  useEffect(() => {
+    soundCue("room.settings.open");
+  }, []);
   const [scoring, setScoring] = useState<ScoringMode | undefined>(initialScoring);
   const [picks, setPicks] = useState<RoomPick[]>(() => orderPicks(initial.picks));
   const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks));
@@ -53,6 +73,9 @@ export function RoomSettingsSheet({
   const [preset, setPreset] = useState<PresetId | null>(() => presetOf(initial.picks));
   /** The room's level (difficulty framework): every player's rounds at it; Normal for a game without it. */
   const [level, setLevel] = useState<Level>(() => initial.level ?? NORMAL);
+  /** The room's format (stage 9): drawn and sent only while room formats are on (roomFormatsConfig.ts). */
+  const formatsOn = roomFormatsOn();
+  const [format, setFormat] = useState<RoomFormat>(() => initial.format ?? CLASSIC);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cap = roundCap(picks);
@@ -79,7 +102,9 @@ export function RoomSettingsSheet({
     setSaving(true);
     setError(null);
     try {
-      await onSave(withRoomLevel({ picks, rounds }, level), scoring);
+      // An extra that no longer fits these picks or rounds is dropped on save (the sheet shows it greyed out).
+      const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, games) };
+      await onSave(withRoomFormat(withRoomLevel({ picks, rounds }, level), formatsOn ? kept : initial.format), scoring);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save the settings. Try again.");
@@ -88,6 +113,13 @@ export function RoomSettingsSheet({
     }
   };
   const minutes = estimateRoomMinutes({ picks, rounds });
+  /** Why an extra can't be on (null when it can), and the extras that fit together as the sheet stands. */
+  const fitting = fittingExtras(format, rounds, games);
+  const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, games);
+  const toggleExtra = (extra: RoomExtra) => {
+    setFormat((f) => ({ ...f, extras: EXTRAS.filter((e) => (e === extra ? !f.extras.includes(e) : f.extras.includes(e))) }));
+    setError(null);
+  };
 
   return (
     <Sheet
@@ -95,6 +127,7 @@ export function RoomSettingsSheet({
       closeLabel="Close room settings"
       skin="room"
       onClose={onClose}
+      quiet
       data={{ "data-room-settings-sheet": "" }}
       className="rss-sheet"
       footer={
@@ -184,6 +217,54 @@ export function RoomSettingsSheet({
                 : "3 to 12 rounds, every one a different game."}
             </p>
           </section>
+          {formatsOn ? (
+            <section aria-label="Format" data-room-format className="flex flex-col gap-2.5">
+              <div className="rs-head">
+                <h3 className="jz-group-title">Format</h3>
+              </div>
+              <Segmented
+                label="Format"
+                value={format.mode}
+                onChange={(mode) => {
+                  setFormat((f) => ({ ...f, mode }));
+                  setError(null);
+                }}
+                options={ROOM_MODES.map((mode) => ({ value: mode, label: modeLabel(mode), data: { "data-room-mode": mode } }))}
+              />
+              <p data-room-mode-note className="rss-note">
+                {format.mode === "knockout"
+                  ? "The lowest scores drop out each round until one player is left."
+                  : "Everyone plays every round. Highest total wins."}
+              </p>
+              <h3 className="jz-group-title">Extras</h3>
+              <Panel className="rss-extras" data-room-extras="">
+                {EXTRAS.map((extra) => {
+                  const blocked = extraBlock(extra);
+                  const on = fitting.includes(extra);
+                  return (
+                    <Row
+                      key={extra}
+                      as="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={extraLabel(extra)}
+                      data-room-extra={extra}
+                      disabled={blocked !== null}
+                      onClick={() => toggleExtra(extra)}
+                    >
+                      <span className="jz-row-text items-start text-left">
+                        <span className="jz-row-title">{extraLabel(extra)}</span>
+                        <span data-room-extra-note className="jz-row-sub">
+                          {blocked ?? extraDetail(extra)}
+                        </span>
+                      </span>
+                      <SwitchKnob on={on} disabled={blocked !== null} />
+                    </Row>
+                  );
+                })}
+              </Panel>
+            </section>
+          ) : null}
           <section aria-label="Difficulty" data-room-level className="flex flex-col gap-2.5">
             <div className="rs-head">
               <h3 className="jz-group-title">Difficulty</h3>

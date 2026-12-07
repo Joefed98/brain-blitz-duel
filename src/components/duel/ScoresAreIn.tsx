@@ -1,13 +1,15 @@
+import { useEffect } from "react";
+
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { MetaChips } from "@/components/app/MetaChips";
-import { NameplateStrip } from "@/design/identity";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
+import { playCueSlot } from "@/lib/sound";
 
 import { RoundScoreCell, RoundTierWord } from "@/components/results/RoundScoreCell";
 import { LeftTag } from "./LeftTag";
 import { RoomFooter } from "./RoomFooter";
-import { useRoomNameplate } from "./RoomPlayer";
+import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import { isCompactRoom, youStyle } from "./Standings";
 
 import "@/components/results/results.css";
@@ -18,20 +20,30 @@ import "@/components/results/results.css";
  * tier and bolts, and for everyone else only a finished tick, never a score, place or margin. Rows are in seat order
  * with mine first, so nothing hints at the winner. No Continue button: the room's own timer moves it on (stage 8
  * builds its fixed 3.5 s), and the rows rise in (8 px, 40 ms apart, 320 ms each, all still by 1.2 s), then the frame
- * holds with nothing moving, so stage 8's winner reveal starts from it. Display only.
+ * holds with nothing moving, so stage 8's winner reveal starts from it. Display only; its one sound
+ * (moment.room.scoresAreIn, lane D, N023) plays as the screen opens.
  */
 export function ScoresAreIn({
   roundTitle,
   rows,
   looks,
   mySlot,
+  finished,
 }: {
   roundTitle: string | readonly string[];
   rows: readonly Standing[];
   looks?: PlayerLooks;
   mySlot: number;
+  /**
+   * The players who finished the round, from `submitted_round` (stage 3 PR 10): their results are held on the server
+   * until the winner reveal, so a row with no readable result is still Finished when its player is in here.
+   */
+  finished?: ReadonlySet<number> | undefined;
 }) {
   const enter = useMomentEnter("rise");
+  useEffect(() => {
+    playCueSlot("moment.room.scoresAreIn");
+  }, []);
   const plateOf = useRoomNameplate();
   const mine = rows.filter((row) => row.slot === mySlot);
   const others = rows.filter((row) => row.slot !== mySlot).sort((a, b) => a.slot - b.slot);
@@ -59,11 +71,10 @@ export function ScoresAreIn({
               className={`rs-row scores-in-row grid ${compact ? "min-h-[44px] py-1" : "min-h-[52px] py-1.5"} grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 pl-3.5 pr-3`} /* design-lint-ignore: the round results rows' own values */
             >
               <span className="flex min-w-0 flex-col">
-                <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span className="room-player">
-                    <NameplateStrip player={plateOf(row.slot, row.name, look)} />
+                    <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                   </span>
-                  {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                   {row.status === "inactive" ? <LeftTag /> : null}
                 </span>
                 {isMe && row.roundScore >= 150 ? (
@@ -76,7 +87,7 @@ export function ScoresAreIn({
                 <RoundScoreCell score={row.roundScore} mine />
               ) : (
                 <span data-finished-tick className="scores-in-tick jz-text-caption">
-                  {row.roundCorrect === null ? "No answer" : (
+                  {row.roundCorrect === null && !finished?.has(row.slot) ? "No answer" : (
                     <>
                       <b aria-hidden="true">✓</b> Finished
                     </>

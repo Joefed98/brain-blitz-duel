@@ -409,7 +409,10 @@ for (const [who, n, shows] of [
     const plain = (frame: string | null) =>
       renderToStaticMarkup(React.createElement(PlayerCard, { look: { cardArt: null, frame, nameColour: null, avatar: { id: "apex", colour: 7, gem: null } }, name: "TheInventor", playerNumber: 42 }))
         .replace(/data-frame="[^"]*"/g, "");
-    check(sourceless.every((r) => plain(r.id) === plain("frame.plain")), "an item with no source yet draws exactly the Plain frame's card");
+    // Changed with Joe's approval, 6 Dec 2026 (stage 12 A4: the Championship frame's studio redraw is switched on): an
+    // item with no source draws its redraw once its switch is on, else exactly the Plain frame's card.
+    const { redrawnArtOn } = await import("../src/config/cosmeticRedraws");
+    check(sourceless.every((r) => (redrawnArtOn(r.id) ? plain(r.id) !== plain("frame.plain") : plain(r.id) === plain("frame.plain"))), "an item with no source yet draws its switched-on redraw, else exactly the Plain frame's card");
   }
   const missing = items.filter((r) => !(r.kind === "card-art" ? art.CARD_ARTS[r.id] : r.kind === "frame" ? art.FRAMES[r.id] : art.NAME_COLOURS[r.id]));
   check(missing.length === 0, `every catalogue item has its art (missing: ${missing.map((r) => r.id).join(", ") || "none"})`);

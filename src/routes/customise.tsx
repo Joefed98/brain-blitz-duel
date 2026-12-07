@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -15,6 +16,7 @@ import { NO_CHOICES, optionRows, type AvatarChoice, type AvatarOptionKind, type 
 import { gameLookRows, lookItemName, ownedOfKind, RARITY_LABEL, slotItems } from "@/lib/identity/customise";
 import { GAME_DISPLAY_NAMES } from "@/lib/duel/gameNames";
 import { saveAvatar, saveSlot, useMyIdentity } from "@/lib/identity/identityApi";
+import { playCueSlot } from "@/lib/sound";
 import { Emote } from "@/components/cosmetics/Emote";
 import { emoteCode, reactionEmotes } from "@/design/identity/cosmetics";
 import { PODIUM_ENTRANCES } from "@/design/identity/cosmeticsArt.data";
@@ -74,7 +76,7 @@ function LookChoice({ id, name, game, on, onPick }: { id: string | null; name: s
   return (
     <button type="button" role="radio" aria-checked={on} data-look-choice={id ?? "default"} onClick={onPick} className="cz-item press">
       <LookPreview id={id} game={game} />
-      <span className="cz-item-name">{name}</span>
+      <FitText className="cz-item-name">{name}</FitText>
       <span className="cz-item-sub" data-wrap-ok>
         <span>{on ? "Equipped" : id ? "Owned" : "Always yours"}</span>
       </span>
@@ -204,6 +206,9 @@ function CustomiseScreen() {
       const answer = await saveTitle(draftTitle);
       if (!answer.ok) refusals.push(answer.message);
     }
+    // One sound a save (Lane D, group 3): a refusal N120; else looks saved (an avatar, card art, frame, name colour or a
+    // game look) N119; else only the card's badges or the title N118.
+    playCueSlot(refusals.length ? "moment.customise.refused" : changedSlots.length || avatarChanged ? "moment.customise.saved" : "moment.customise.title");
     // Rooms ask for players' cosmetics again (this player's new look shows there too).
     resetCosmetics();
     setDraftCard(null);
@@ -248,6 +253,7 @@ function CustomiseScreen() {
               title={mine ? titleName(title) : null}
               badges={mine ? cardBadges : undefined}
               label="Your card, as it will look"
+              liveArt
             />
             <Segmented<Tab>
               label="Customise"
@@ -433,7 +439,7 @@ function CustomiseScreen() {
                           onClick={() => pick(slot, null)}
                           className="cz-item press"
                         >
-                          <span data-names className="cz-name-line"><NamePiece id={null} name={name} /></span>
+                          <FitText data-names="" className="cz-name-line"><NamePiece id={null} name={name} /></FitText>
                           <span className="cz-item-name">Plain</span>
                           <span className="cz-item-sub" data-wrap-ok>
                             <span>{slotValue(slot) === null ? "Equipped" : "Owned"}</span>
@@ -459,7 +465,7 @@ function CustomiseScreen() {
                                 {RARITY_LABEL[item.rarity]}
                               </span>
                             ) : null}
-                            {slot === "name-colour" ? <span data-names className="cz-name-line"><NamePiece id={item.id} name={name} /></span> : <CardPiece id={item.id} />}
+                            {slot === "name-colour" ? <FitText data-names="" className="cz-name-line"><NamePiece id={item.id} name={name} /></FitText> : <CardPiece id={item.id} liveArt />}
                             <span className="cz-item-name">{item.name}</span>
                             <span className="cz-item-sub" data-wrap-ok>
                               {owned ? (
@@ -619,7 +625,7 @@ function BadgesAndTitle({
                   className="bd-tile press"
                 >
                   <img src={badgeArtUrl(b.slug)} alt="" width={56} height={56} draggable={false} />
-                  <span className="bd-name">{def.name}</span>
+                  <FitText className="bd-name">{def.name}</FitText>
                   <span className="bd-how">{b.number !== null ? `#${String(b.number).padStart(4, "0")}` : on ? "On your card" : "Earned"}</span>
                 </button>
               );

@@ -276,6 +276,18 @@ export function replayGameFor(puzzle: PuzzleData): AnyGame | null {
   return init ? { ...source.game, init: () => init() } : source.game;
 }
 
+/**
+ * Follow (stage 3 PR 8): the sim a live run is followed on (with the server's start state, as replayGameFor), and how its
+ * inputs travel (tap ticks, or t:k:a:b:c:d events). Null for a type with no engine replay, or one whose replay needs the
+ * dictionary loaded (Letterfall, retired).
+ */
+export function followSourceFor(puzzle: PuzzleData): { game: AnyGame; taps: boolean } | null {
+  const source = SOURCES[puzzle.type]?.(puzzle);
+  if (!source || source.needsDict) return null;
+  const init = source.init;
+  return { game: init ? { ...source.game, init: () => init() } : source.game, taps: source.taps === true };
+}
+
 export interface ReplayStepper<S = any> {
   type: string;
   /** The game's fixed run length. */

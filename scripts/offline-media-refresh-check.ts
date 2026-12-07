@@ -162,7 +162,7 @@ check(
   /lazyMedia: lazyMediaPaths\(\)/.test(readFileSync("src/lib/offline/swPlugin.ts", "utf8")),
   "offlineWorkerPlugin passes lazyMediaPaths() to the worker",
 );
-check(lazyReal.length === 134, `134 copied Lovable sounds are lazy (got ${lazyReal.length})`);  // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): pz_safe_open deleted
+check(lazyReal.length === 101, `101 copied Lovable sounds are lazy (got ${lazyReal.length})`);  // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): pz_safe_open deleted; 5 Dec 2026 (Lane D sound wiring): Joe's picks replaced 19 of them, which left sources.json; 6 Dec 2026 (Lane D moments, groups 1, 2 and 4): the buzzer's pick (time_up) left it too; Changed with Joe's approval, 6 Dec 2026 (batch: 13 voice files on #631 are now our own recordings, no longer Lovable copies)
 check(
   lazyReal.every((p) => !realConfig.media.includes(p) && realConfig.lazyMedia.includes(p)),
   "the real build lists every copied Lovable sound as lazy, none in the install download",
@@ -177,7 +177,7 @@ check(
 check(lazyReal.every((p) => typeof realConfig.mediaHash[p] === "string"), "every lazy sound has a hash");
 const installBytes = realConfig.media.reduce((sum, p) => sum + statSync(join("public", p)).size, 0);
 const lazyBytes = lazyReal.reduce((sum, p) => sum + statSync(join("public", p)).size, 0);
-check(lazyBytes > 60 * 1048576, `the lazy sounds are the bulk that left the install (${(lazyBytes / 1048576).toFixed(1)} MB)`);
+check(lazyBytes > 50 * 1048576, `the lazy sounds are the bulk that left the install (${(lazyBytes / 1048576).toFixed(1)} MB)`);
 console.log(
   `NOTE install download: ${realConfig.media.length} media files, ${(installBytes / 1048576).toFixed(1)} MB; ` +
     `lazy: ${lazyReal.length} files, ${(lazyBytes / 1048576).toFixed(1)} MB`,

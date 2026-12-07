@@ -105,6 +105,8 @@ function PuzzleDemoPlayer({
   const outerRef = useRef<HTMLDivElement | null>(null);
   const [crop, setCrop] = useState<Box | null | undefined>(undefined);
   const [loop, setLoop] = useState({ id: 0, start: 0 });
+  // Whether the running loop has already fired a touch: a restart then needs a fresh stage (see the [scale] effect).
+  const firedRef = useRef(false);
   const [now, setNow] = useState(() => Date.now());
   const verdictIndex = useRef(0);
   const stateKey = `intro-demo-${puzzle.type}-${loop.id}`;
@@ -154,13 +156,17 @@ function PuzzleDemoPlayer({
   useEffect(() => {
     if (!scale) return;
     const id = window.setInterval(() => setNow(Date.now()), 100);
-    setLoop({ id: 1, start: Date.now() });
+    // A re-fit (the frame hugging its content, a resize) restarts the clock. On a slow device the first touches have
+    // already landed by then; replaying them from 0 onto a stage that holds them spoils the whole loop, so a restart
+    // after a touch also takes a new loop id, which remounts the stage and clears its state (as the loop's own wrap does).
+    setLoop((l) => ({ id: l.id === 0 ? 1 : firedRef.current ? l.id + 1 : l.id, start: Date.now() }));
     return () => window.clearInterval(id);
   }, [scale]);
 
   useEffect(() => {
     if (!loop.start) return;
     verdictIndex.current = 0;
+    firedRef.current = false;
     let frame = 0;
     let next = 0;
     let pressed = false;
@@ -307,6 +313,7 @@ function PuzzleDemoPlayer({
       const elapsed = Date.now() - loop.start;
       while (next < events.length && events[next]!.t <= elapsed) {
         const ev = events[next++]!;
+        firedRef.current = true;
         try {
           if (ev.kind === "type") typeText(ev.text);
           else if (ev.kind === "select") select(ev.option);

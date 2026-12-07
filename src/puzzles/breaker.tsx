@@ -1,15 +1,14 @@
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { RETRO_PAYOFF_MS } from "@/lib/arcade/retroFx.renderer";
+import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { brkWorldH, brkWorldW } from "@/lib/arcade/breaker";
 import { auditEventAt } from "@/lib/arcade/auditInput";
-import { breakerFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
-import { breakerArtGameFor } from "@/lib/arcade/breaker.renderer";
+import { breakerArtGameFor, breakerScene } from "@/lib/arcade/breaker.renderer";
 import { breakerSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
@@ -50,6 +49,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still (brkRev 9; text brkRev 11): the wall with its gold bricks behind armour, a shot up a cleared lane (combos pay nothing since brkRev 11). */
 /**
@@ -90,6 +90,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => game.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof brkCheckpoint>[]>([]);
   /** The latest finger position, and the last one the sim was told about. */
@@ -164,6 +166,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    // Stage 12 (Joe's rule, 5 Dec 2026): the hold covers the payoff after the game's own last moment, measured at the end.
+    let endHold = RETRO_PAYOFF_MS;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -247,9 +251,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
+          endHold = retroFinishHoldMs("breaker");
           if (!submitted.current) draftRef.current?.(encode());
         }
-        if (time - endedAt >= (state.current.cleared ? RETRO_PAYOFF_MS : 0)) finish();
+        // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).
+        if (time - endedAt >= endHold) finish();
       }
       frameTiming.end();
     };
@@ -341,7 +347,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerFill}>
+    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerScene(BRK_WORLD_W, BRK_WORLD_H)}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"

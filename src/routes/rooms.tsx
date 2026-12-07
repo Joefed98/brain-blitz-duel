@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -15,14 +16,12 @@ import { useClock } from "@/components/app/useClock";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { PUBLIC_GAMES } from "@/config/publicGames";
-import { readPlayCards, writePlayCards } from "@/lib/playCards";
-import { fetchDuelByCode, fetchPlayers } from "@/lib/duel/api";
-import { isSeat, myKeyAmong, myPublicId } from "@/lib/duel/seatKey";
+import { writePlayCards } from "@/lib/playCards";
 import { MAX_PLAYERS } from "@/lib/duel/types";
 import { nameOrGenerated } from "@/components/account/generatedName";
-import { currentUserId, getStoredName } from "@/lib/duel/session";
+import { getStoredName } from "@/lib/duel/session";
 import { ROOM_CODE_LENGTH, codeFromInput } from "@/lib/duel/roomLink";
-import { readLastRoom } from "@/lib/duel/deviceHistory";
+import { useLastOpenRoom } from "@/lib/home/lastRoom";
 import { rememberedLook, type PlayerLook } from "@/lib/duel/playerLook";
 import { scheduledGames, upcomingGames, type PublicGame } from "@/lib/publicSchedule";
 import { screenMusic, unlockAudio } from "@/lib/sound";
@@ -52,62 +51,7 @@ function OfflineRooms() {
   );
 }
 
-/** The device's last room, when it is still open and this device is still in it. */
-interface OpenRoom {
-  code: string;
-  players: number;
-  lobby: boolean;
-}
-
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/**
- * The device's last room while it is still open with this device in it: `shown` is what the card draws now (the last
- * known state from playCards.ts until the server answers), `settled` once it has.
- */
-function useLastOpenRoom(): { shown: OpenRoom | null; settled: boolean; open: boolean } {
-  const [state, setState] = useState<{ shown: OpenRoom | null; settled: boolean; open: boolean }>({
-    shown: null,
-    settled: false,
-    open: false,
-  });
-  useBeforePaint(() => {
-    const last = readLastRoom();
-    if (!last) return setState({ shown: null, settled: true, open: false });
-    const cached = readPlayCards().rejoin;
-    const known = cached?.code === last.code ? cached.open : null;
-    setState({ shown: known ?? { code: last.code, players: 0, lobby: false }, settled: false, open: false });
-    let live = true;
-    const done = (room: OpenRoom | null) => {
-      writePlayCards({ rejoin: { code: last.code, open: room } });
-      if (live) setState((current) => ({ shown: room ?? current.shown, settled: true, open: !!room }));
-    };
-    void (async () => {
-      try {
-        const duel = await fetchDuelByCode(last.code);
-        if (!duel || duel.disbanded_at || duel.status === "finished") return done(null);
-        const [players, uid] = await Promise.all([fetchPlayers(duel.id), currentUserId()]);
-        // This device's seat by its public id (Security C1b: phones read no account ids).
-        const carries = players.some((p) => !!p.public_id);
-        const key = uid ? myKeyAmong(players, { publicId: carries ? await myPublicId(uid) : null, userId: uid }) : null;
-        const mine = players.find((p) => isSeat(p, key));
-        if (!mine || mine.status === "left") return done(null);
-        done({
-          code: duel.room_code,
-          players: players.filter((p) => p.status !== "left").length,
-          lobby: duel.status === "waiting",
-        });
-      } catch {
-        /* no row: nothing to rejoin */
-        done(null);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, []);
-  return state;
-}
 
 const slotState = (settled: boolean, show: boolean) => (!settled ? "pending" : show ? "show" : "hide");
 
@@ -191,9 +135,9 @@ function Rooms() {
             ) : (
               <p className="flex h-11 items-center justify-between gap-2.5 text-muted-foreground jz-body">
                 <MyMiniCard guestLook={look} guestName={accountName ?? name} size={28} />
-                <span className="min-w-0 flex-1 truncate">
+                <FitText className="min-w-0 flex-1">
                   Playing as <span className="jz-name font-semibold jz-em-name">{accountName ?? name}</span>
-                </span>
+                </FitText>
                 {accountName ? null : (
                   <button type="button" onClick={focusName} className="jz-link press h-11 shrink-0 px-1">
                     Change
@@ -283,14 +227,14 @@ function Rooms() {
                 </span>
                 <span className="jz-row-text">
                   <span className="jz-row-title">Rejoin your last room</span>
-                  <span data-ellipsis className="jz-row-sub">
+                  <FitText className="jz-row-sub">
                     <span className="hp-code">{shown.code}</span>,{" "}
                     {shown.players === 0
                       ? "Checking the room"
                       : shown.lobby
                         ? `${shown.players} ${shown.players === 1 ? "player" : "players"} in the lobby`
                         : "Game in progress"}
-                  </span>
+                  </FitText>
                 </span>
                 <Icon name="chevron-right" size={20} className="jz-chevron" />
               </button>

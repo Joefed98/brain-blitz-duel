@@ -214,8 +214,12 @@ for (let room = 0; room < 300; room++) {
   check(/ping=\{pingStrip\}/.test(route), "live rounds lay the ping over the frame header's name and context");
   for (const file of ["src/routes/practice.tsx", "src/routes/replay-lab.tsx"])
     check(!/FinishedPing|finishedPings/.test(readFileSync(file, "utf8")), `${file} never shows pings`);
-  for (const file of ["src/components/duel/FinishedPings.tsx", "src/lib/duel/finishedPings.ts"])
-    check(!/playSound|soundCue|playCue|buzz\(/.test(readFileSync(file, "utf8")), `${file}: pings are silent`);
+  // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, N019 / N020): the ping hook plays Joe's pick, only its own two slots.
+  check(!/playSound|soundCue|playCue|buzz\(/.test(readFileSync("src/lib/duel/finishedPings.ts", "utf8")), "src/lib/duel/finishedPings.ts: pings are silent");
+  check(
+    (readFileSync("src/components/duel/FinishedPings.tsx", "utf8").match(/playCueSlot\(/g) ?? []).length === 1 && !/playSound|soundCue|buzz\(/.test(readFileSync("src/components/duel/FinishedPings.tsx", "utf8")),
+    "src/components/duel/FinishedPings.tsx: one ping sound, through playCueSlot only",
+  );
   const pings = readFileSync("src/components/duel/FinishedPings.tsx", "utf8");
   check(!/score|answer|is_correct|ms_remaining/.test(pings.replace(/\/\*\*[\s\S]*?\*\//g, "")), "the ping component never reads result fields");
 

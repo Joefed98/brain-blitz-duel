@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -40,12 +41,12 @@ export function BannerSlot({ page }: { page: BannerPage }) {
     <aside aria-label="Promotion" data-banner-slot={banner.id} className="dk-banner">
       <Icon name="announce" size={24} className="dk-banner-icon" style={{ width: 32, height: 32 }} />
       <span className="dk-banner-text">
-        <span data-ellipsis className="dk-banner-title">
+        <FitText className="dk-banner-title">
           {banner.title}
-        </span>
-        <span data-ellipsis className="dk-banner-line">
+        </FitText>
+        <FitText className="dk-banner-line">
           {banner.line}
-        </span>
+        </FitText>
       </span>
       <Button variant="secondary" onClick={go} className="dk-banner-action">
         {banner.action} <Icon name="chevron-right" size={18} className="-m-px" />
@@ -80,9 +81,9 @@ function NextPublicPanel() {
         >
           <span className="jz-row-text">
             <span className="jz-row-title">None scheduled yet</span>
-            <span data-ellipsis className="jz-row-sub">
+            <FitText className="jz-row-sub">
               Public games show here and in Tournaments
-            </span>
+            </FitText>
           </span>
           <Icon name="chevron-right" size={20} className="jz-chevron" />
         </button>

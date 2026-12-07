@@ -15,7 +15,7 @@ import type { Db } from "./db";
  * which phones can't read). public-ids-check proves these are exactly the columns granted to phones.
  */
 export const PHONE_DUEL_COLUMNS =
-  "id, room_code, status, round_order, current_round, round_started_at, next_duel_id, created_at, phase, phase_started_at, puzzles_public, max_players, round_count, no_maths, add_maths, add_arcade, selected_categories, tournament_history, disbanded_at, scoring_mode, start_claimed_at, deal_origin_id, host_public_id";
+  "id, room_code, status, round_order, current_round, round_started_at, next_duel_id, created_at, phase, phase_started_at, puzzles_public, max_players, round_count, no_maths, add_maths, add_arcade, selected_categories, tournament_history, disbanded_at, scoring_mode, start_claimed_at, deal_origin_id, host_public_id, series, format_state";
 export const PHONE_PLAYER_COLUMNS =
   "id, duel_id, player_slot, display_name, ready_round, last_seen_at, created_at, status, joined_at, intro_ready_round, muted_by_host, last_reaction_at, colour, icon, submitted_round, public_id";
 

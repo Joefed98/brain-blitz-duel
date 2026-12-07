@@ -5,6 +5,7 @@
  * Every rule is the server's (account.functions.ts); the country goes through the phone's RLS write
  * (profileReads.ts updateOwnProfileSettings).
  */
+import { FitText } from "@/components/app/FitText";
 import { useMemo, useState } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
@@ -16,6 +17,7 @@ import { setAccount, signOutAccount } from "@/lib/account/accountApi";
 import { COUNTRY_CODES } from "@/lib/account/country";
 import { renameWaitMessage, type RenameAllowance } from "@/lib/account/usernameRules";
 import { USERNAME_MAX } from "@/lib/names/username";
+import { useCueWhen } from "@/lib/sound/momentCue";
 
 import { AccountHead, FOUNDING_BADGE_URL, NameSuggestions, playerNumberText, UsernameState, useUsernameCheck } from "./AccountParts";
 import { dayText } from "./SignUpFlow";
@@ -59,6 +61,8 @@ export function AccountSection({
   const [draft, setDraft] = useState(account.username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // N108 (Lane D, group 3): an inline error line appearing.
+  useCueWhen(error, "moment.ui.error");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [country, setCountry] = useState(account.country ?? "");
   const [countrySaved, setCountrySaved] = useState(false);
@@ -172,7 +176,7 @@ export function AccountSection({
         ) : (
           <Row data-account-row="username">
             <span className="jz-row-text">
-              <span className="jz-row-title acct-row-value">{account.username}</span>
+              <FitText className="jz-row-title acct-row-value">{account.username}</FitText>
               <span className="jz-row-sub st-sub-wrap" data-wrap-ok>
                 {renameLine(account.rename)}
               </span>
@@ -185,12 +189,12 @@ export function AccountSection({
           </Row>
         )}
         <Row data-account-row="email" title="Email">
-          <span className="st-value" data-ellipsis>{account.email ?? "Not set"}</span>
+          <FitText className="st-value">{account.email ?? "Not set"}</FitText>
         </Row>
         <label htmlFor="account-country" className="jz-row st-select-row" data-account-row="country">
           <span className="jz-row-text">
             <span className="jz-row-title">Country</span>
-            <span className="jz-row-sub" data-ellipsis>{countrySaved ? "Saved. Only you see it." : "Only you see it."}</span>
+            <FitText className="jz-row-sub">{countrySaved ? "Saved. Only you see it." : "Only you see it."}</FitText>
           </span>
           <select id="account-country" className="st-select" value={country} onChange={(e) => void saveCountry(e.target.value)}>
             <option value="">Not set</option>

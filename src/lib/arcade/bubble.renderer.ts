@@ -5,6 +5,7 @@
  * the side wall margins and above the sim ceiling line. 3 Nov 2026 polish (display
  * only): the HUD on the rock is the shared pills ("Popped n", "Treasure n/6", "Combo ×n").
  */
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import type { CanvasSize } from "./engine";
 import { strategyArtVersion, strategyImage, type StrategyArtName } from "./strategyArt";
 import { artReady, drawArtSprite } from "./sprites.renderer";
@@ -15,6 +16,7 @@ import { hudInWorld } from "./hudPlacement";
 import { drawHudPill, HUD_PILL_GAP } from "./hudPill.renderer";
 import {
   bubbleGame,
+  bubStdCleared,
   bubCellX,
   bubCellY,
   bubColour,
@@ -927,6 +929,36 @@ const WAKE_LEN = 18;
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {
   arcadeFx(ctx, bubbleFxFor(state), state, () => drawBubbleArtWorld(ctx, state, size), size);
+  if (bubbleShowsFinish(state)) drawBubbleFinish(ctx, state, size);
+}
+
+/** Stage 12 F5 (5 Dec 2026): a finished standard run (bubbleRev 11+) ends on the Strategy family's plaque. */
+export const bubbleShowsFinish = (state: BubState): boolean => !!state.std && bubbleGame.isOver(state);
+
+/**
+ * The finish (the arcade finishes audit: "97 % of the reef, and nothing"): the share of the reef cleared counting up on
+ * the family plaque (the reveal's "% of the reef", from the same count), the bubbles cleared and combos under it; a
+ * cleared reef's REEF CLEARED! banner shows above it (display only; the stage holds FINISH_PLAQUE_MS).
+ */
+function drawBubbleFinish(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {
+  const start = Math.max(1, state.startCount);
+  const cleared = bubStdCleared(state);
+  const pct = Math.max(0, Math.min(100, Math.round((100 * cleared) / start)));
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, state.tick, "bubble"),
+    {
+      count: { value: pct, after: "%" },
+      line: "OF THE REEF",
+      chips: [
+        { label: "Bubbles cleared", value: cleared, suffix: ` / ${start}` },
+        { label: "Combos", value: state.combos ?? 0 },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.46 },
+  );
 }
 
 function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {

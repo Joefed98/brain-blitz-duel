@@ -494,6 +494,10 @@ if (BROWSER) {
             await pinned(page, where);
             await common(page, where, 16);
           } else if (screen.name.startsWith("answer reveal")) {
+            // Joe's room reveal flow (5 Dec 2026): the reveal opens on "Your run" and slides to "Room" by itself about 3 s
+            // after the score lands; everything below is the Room view, so wait for it to arrive first.
+            await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-chart-panel]', { timeout: 10_000 });
+            await page.waitForTimeout(500);
             // 1 Nov 2026 (Joe: the breakdown squashed the chart): the breakdown is one line until tapped; the chart
             // keeps its full height and the reveal does not scroll. Then, opened, everything below holds as before.
             const folded = await page.evaluate(() => {
@@ -514,7 +518,9 @@ if (BROWSER) {
             check(folded.summary === "closed", `${where}: the breakdown isn't one folded line (${folded.summary})`);
             // 3 Nov 2026 (Joe's audit): the folded line is the fixture's first line in plain words ("12 / 40" reads "12 of 40"),
             // with a clear "See breakdown" under it.
-            check(folded.summaryText.startsWith("Core 112 of 150") && folded.summaryText.endsWith("See breakdown"), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line, then "See breakdown")`);
+            // Changed with Joe's request, 5 Dec 2026 (#626 review: "Core" is SCORE_JARGON): the fixture's "Core" line reads with
+            // the game's own first part name (Gemstone: "Gems cleared"), and no jargon word anywhere on the bar.
+            check(folded.summaryText.startsWith("Gems cleared 112 of 150") && folded.summaryText.endsWith("See breakdown") && !/\bcore\b/i.test(folded.summaryText), `${where}: the folded line reads ${JSON.stringify(folded.summaryText)} (want the fixture's first line under the game's part name, then "See breakdown")`);
             check(folded.summaryH >= 44, `${where}: the breakdown's tap target is ${folded.summaryH}px tall`);
             check(!folded.tilesShown, `${where}: the parts card shows before the breakdown is opened`);
             check(!folded.scrolls, `${where}: the folded reveal scrolls (${folded.heights})`);
@@ -531,9 +537,17 @@ if (BROWSER) {
                 panelBottom: panel?.bottom ?? null,
                 bodyBottom: body?.bottom ?? null,
                 tilesTop: tiles?.top ?? null,
+                // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the tap opens the breakdown sheet.
+                sheet: !!document.querySelector("[data-breakdown-sheet] [data-reveal-breakdown]"),
                 markers: markers.length,
                 you: !!document.querySelector("[data-chart-you]"),
                 hidden: document.querySelector("[data-chart-hidden]")?.getAttribute("data-chart-hidden") ?? null,
+                // Race lanes (stage 4 PR 4.8): one lane each, mine among them, inside the chart panel.
+                // Changed with Joe's approval, 4 Dec 2026.
+                lanes: document.querySelectorAll("[data-race-lanes] [data-lane]").length,
+                myLane: !!document.querySelector("[data-race-lanes] [data-lane][data-me]"),
+                lanesBottom: document.querySelector("[data-race-lanes]")?.getBoundingClientRect().bottom ?? null,
+                laneDigits: /\d/.test(document.querySelector("[data-race-lanes]")?.textContent ?? ""),
                 // Every text in the chart but its scale labels: never a digit (no score is shown).
                 digits: [...document.querySelectorAll("[data-arcade-chart] :is(p, span):not([data-chart-label])")].map((e) => e.textContent ?? "").filter((t) => /\d/.test(t)),
                 // One breakdown row a stored part line (3 Nov 2026: rows in plain words, each keeping its stored line).
@@ -545,13 +559,16 @@ if (BROWSER) {
               };
             });
             check(r.lines === 4, `${where}: ${r.lines} part lines drawn, want the fixture's 4`);
-            check(r.markers === CHART_TOP + 1 && r.you, `${where}: ${r.markers} chart markers (you ${r.you}), want the top ${CHART_TOP} and you`);
-            check(r.hidden === "7", `${where}: hidden count ${r.hidden}, want 7`);
+            // Changed with Joe's approval, 4 Dec 2026: race lanes for all 16 in place of the snake's top 8 and you.
+            check(r.lanes === 16 && r.myLane && r.markers === 0, `${where}: ${r.lanes} race lanes (mine ${r.myLane}, ${r.markers} snake markers), want all 16 and mine`);
+            check(!r.laneDigits, `${where}: the lanes show a number`);
             check(!r.digits.length, `${where}: the chart shows a number (${r.digits.slice(0, 3).join(" | ")})`);
-            check(r.panelBottom !== null && r.tilesTop !== null && r.panelBottom <= r.tilesTop + 0.5, `${where}: the chart panel (bottom ${r.panelBottom}) overlaps the parts card (top ${r.tilesTop})`);
-            check(r.bodyBottom !== null && r.panelBottom !== null && r.bodyBottom <= r.panelBottom + 0.5, `${where}: the chart (bottom ${r.bodyBottom}) runs out of its panel (bottom ${r.panelBottom})`);
+            // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the parts card is the sheet's "Your run" now, drawn
+            // over the reveal, so nothing sits under the chart to overlap it.
+            check(r.panelBottom !== null && r.tilesTop === null && r.sheet, `${where}: the breakdown doesn't open its sheet over a whole chart panel (bottom ${r.panelBottom}, a card under it at ${r.tilesTop}, sheet ${r.sheet})`);
+            check(r.lanesBottom !== null && r.panelBottom !== null && r.lanesBottom <= r.panelBottom + 0.5, `${where}: the lanes (bottom ${r.lanesBottom}) run out of their panel (bottom ${r.panelBottom})`);
             check(r.markersInPanel, `${where}: a chart marker outside its panel`);
-            await common(page, where, CHART_TOP + 1);
+            await common(page, where, 0); // Changed with Joe's approval, 4 Dec 2026: the lanes draw names, not badges.
           } else if (screen.name.startsWith("podium")) {
             const p = await page.evaluate(() => {
               const list = document.querySelector("[data-podium-list]");

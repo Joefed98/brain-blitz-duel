@@ -48,7 +48,7 @@ The Logic puzzles' new slots (Box Six, Polypotions, Hanoi, Colour Flood, Safe Cr
 | `skyline.endCount` | High Rise | The end: the floors count up | 2.5 s |
 | `minigolf.aim` | Crazy Golf | The aim meter ticks, rising with the pull (in place of the synthesised tone) | 0.05 s |
 | `minigolf.flag` | Crazy Golf | A holed ball: the flagstick lifted | 0.4 s |
-| `minigolf.confetti` | Crazy Golf | A birdie or better: the party popper (in place of `minigolf.flag`) | 0.6 s |
+| `minigolf.confetti` | Crazy Golf | Not played since 4 Dec 2026 (Joe: the party popper removed; a birdie lifts the flag, `minigolf.flag`) | 0.6 s |
 
 ## The announcer
 
@@ -84,6 +84,8 @@ that slot's own file hasn't decoded yet (`sfx(slot, fallback)` and `overCue` in 
 | `arc_space_ambience` | Stand-in for an Orbit and Spacewalk space bed until the slot's own file decodes | loop |
 | `arc_thruster` | Stand-in for Hover's and Orbit's thrust until the slot's own file decodes | 160 ms |
 | `arc_retro_pickup` | Stand-in for a Retro pickup until the slot's own file decodes | 100 ms |
+| `arc_retro_note` | Stand-in for a Retro note or gate chime until the slot's own file decodes | 90 ms |
+| `arc_retro_coin` | Stand-in for a Retro coin or star until the slot's own file decodes | 120 ms |
 | `arc_sea_waves` | Stand-in for Coral Pop's waves until the slot's own file decodes | 600 ms |
 | `arc_sea_bubble` | Stand-in for a Coral Pop bubble until the slot's own file decodes | 120 ms |
 | `arc_rainbow` | Stand-in for Rainbow Bridge's and Gemstone's sparkle until the slot's own file decodes | 910 ms |

@@ -27,6 +27,7 @@ import {
   bubCheckpoint,
   BUB_CHEST,
   BUB_REV_FAST,
+  BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   BUB_REV_STD,
   BUB_RUN_TICKS,
   BUB_V12_REEF,
@@ -71,7 +72,7 @@ const FULL = process.env.CHECKS_FULL === "1";
 /* ------------------------------------------------------------------ 1. Coral Pop */
 section("Coral Pop bubbleRev 12: the reef, the fast shot on the same path, replay");
 {
-  ok(generateBubble().bubbleRev === BUB_REV_FAST && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 12, one above bubbleRev 11");
+  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(BUB_RUN_TICKS <= 120 * TICKS_PER_SECOND, `the round is at most 120 s (${BUB_RUN_TICKS / TICKS_PER_SECOND} s)`);
   const game = bubbleGameFor(BUB_REV_FAST);
   let reefs = 0;
@@ -329,6 +330,14 @@ section("Answer reveals: one picture of the run in the shared layout");
   ok(count(gem, /data-gem-colour=/g) === 6 && count(gem, /<img src="\/strategy\/matchup-chest/g) === 6 && count(gem, />Met</g) === 4, "Gemstone: six goals (four met) and six chests"); // Changed with Joe's approval, 22 Nov 2026
   const bub = draw("bubble", { axis: { value: 62, max: 100, label: "% cleared" }, lines: [], tiles: [{ label: "Popped", value: "40" }, { label: "Dropped", value: "13" }, { label: "Shots", value: "30" }], outcome: "time" });
   ok(/62%/.test(bub) && />40</.test(bub) && />13</.test(bub) && /scaleX\(0\.62\)/.test(bub), "Coral Pop: the reef meter and the bubbles popped and dropped");
+  // Stage 12 F4 (Joe, 5 Dec 2026): "% of the reef" agrees with the stored Bubbles cleared row (display only), and a
+  // cleared reef or an older run's axis is shown as stored.
+  const grown = draw("bubble", { axis: { value: 0, max: 100, label: "% cleared" }, lines: ["Bubbles cleared: 8 of 86 bubbles → 11 of 120", "Total → 13 of 200"], tiles: [], outcome: "crash" });
+  ok(/>9%</.test(grown) && !/>0%</.test(grown), "Coral Pop: a grown reef reads 9% beside 8 of 86 bubbles, as the row counts it");
+  const whole = draw("bubble", { axis: { value: 100, max: 100, label: "% cleared" }, lines: ["Bubbles cleared: 86 of 86 bubbles → 120 of 120"], tiles: [], outcome: "finish" });
+  ok(/>100%</.test(whole) && /reef cleared/.test(whole), "Coral Pop: a cleared reef reads 100%");
+  const older = draw("bubble", { axis: { value: 37, max: 100, label: "% cleared" }, lines: ["Reef 37% cleared → 55"], tiles: [], outcome: "time" });
+  ok(/>37%</.test(older), "Coral Pop: an older run without the row keeps its stored figure");
   const ink = draw("inkbridge", { axis: { value: 7, max: 10, label: "Levels" }, lines: [], tiles: [{ label: "Within ink par", value: "5 / 7" }], outcome: "time" });
   ok(count(ink, /<img src="\/strategy\/inkbridge-coin/g) === 10 && count(ink, /data-dim=""/g) === 3 && /5 of 7/.test(ink), "Rainbow Bridge: ten level coins, seven potted, five within ink par");
   const bt = draw("balltrack", { axis: { value: 30, max: 36, label: "Marbles home" }, lines: [], tiles: [{ label: "Wrong cup", value: "4" }, { label: "Lost", value: "1" }], outcome: "time" });

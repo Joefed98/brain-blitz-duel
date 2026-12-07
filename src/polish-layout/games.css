@@ -109,12 +109,6 @@
 .gm-tile-wrap > .gm-tile > .game-icon {
   border-radius: var(--jz-radius-lg);
 }
-/* A long name takes a second line rather than being cut. */
-.gm-tile-wrap > .gm-tile .jz-tile-name {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
 .gm-tile-badge {
   position: absolute;
   top: var(--jz-space-8);
@@ -190,6 +184,23 @@
 .gm-shelf-title > .gm-dot {
   border-radius: 2px;
 }
+/* Stage 10 PR 10.3: a mood's (or personal shelf's) title over its one line, "All n" or the count beside them. */
+.gm-shelf-titles {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.gm-shelf-line {
+  margin: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+/* All's Puzzles | Arcade switch, under the Shelves · All row. */
+.gm-side {
+  align-self: flex-start;
+  min-width: 220px;
+}
 .gm-shelf-count {
   color: var(--jz-text-2);
   font: var(--jz-type-label);
@@ -215,7 +226,7 @@
   outline-offset: 2px;
 }
 /*
- * A shelf on a phone: one row of 132 px tiles (164 tall with the name and stars) that scrolls sideways inside itself,
+ * A shelf on a phone: one row of 132 px tiles (the name and stars inside each, stage 12 T1) that scrolls sideways inside itself,
  * its right edge fading out; a tablet or a computer (PhoneShell's data-layout) wraps it to the grid, five across at most.
  */
 .gm-shelf-row {
@@ -249,23 +260,11 @@
 [data-layout] .gm-shelf-row > .gm-tile-wrap {
   flex: none;
 }
-/* The catalogue's tiles (games-mixed-phone.webp): the art in its family's border, the name and stars under it. */
+/* The catalogue's tiles (stage 12 T1): GameTile's v5 card, the name, stars and motif inside the tile; the card carries
+   the tile's shadow. */
 .gm-tile-wrap > .gm-tile[data-size="card"] {
-  overflow: visible;
   background: none;
-}
-.gm-tile-wrap > .gm-tile .jz-tile-card-foot {
-  position: static;
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--jz-space-8) 2px 0;
-  background: none;
-}
-.gm-tile-wrap > .gm-tile .jz-tile-name {
-  color: var(--jz-text);
+  box-shadow: var(--jz-shadow-tile);
 }
 /* All: the three-across grid on a phone, whatever its width. */
 .gm-grid-all {
@@ -323,19 +322,55 @@
   white-space: nowrap;
 }
 .gm-hero-name {
+  max-width: 100%;
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
+  /* A phone's column is narrow: the title steps down with the page (to 18 px), so a long word breaks at its hyphen. */
+  font-size: clamp(18px, 6cqi, var(--jz-size-title));
+  line-height: 1.15;
+  /* Never under Play: a long word breaks at its soft hyphen (softBreaks), anywhere only as a last resort. */
+  hyphens: manual;
+  overflow-wrap: anywhere;
 }
 .gm-hero-goal {
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .gm-hero-play {
   flex: 0 0 auto;
+}
+/*
+ * Stage 10 PR 10.3: Play sits under the name and best, beside the art, so the text column keeps the card's width less
+ * the art (a long name such as "Counterweight" and the wider "Game of the week" kicker never run under Play). The
+ * open button stays one box (art and text); Play is laid over the space its text column leaves at the bottom.
+ */
+.gm-hero {
+  --gm-hero-art: 96px;
+  align-items: flex-start;
+}
+.gm-hero-open {
+  align-items: flex-start;
+}
+.gm-hero-text {
+  padding-bottom: calc(48px + var(--jz-space-8));
+}
+.gm-hero-play.gm-hero-play {
+  position: absolute;
+  bottom: var(--jz-space-12);
+  left: calc(var(--jz-space-12) + var(--gm-hero-art) + var(--jz-space-12));
+}
+.gm-hero-name {
+  overflow-wrap: anywhere;
+}
+/* The hero's best beside its stars. */
+.gm-hero-best {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .gm-dot {
   width: 10px;
@@ -346,7 +381,7 @@
 }
 .gm-hero-art {
   display: block;
-  width: 96px;
+  width: var(--gm-hero-art, 96px);
   flex: 0 0 auto;
 }
 .gm-hero-art > .game-icon {
@@ -354,8 +389,8 @@
   border-radius: var(--jz-radius-lg);
 }
 @container (min-width: 560px) {
-  .gm-hero-art {
-    width: 120px;
+  .gm-hero {
+    --gm-hero-art: 120px;
   }
 }
 @container (min-width: 760px) {
@@ -429,16 +464,21 @@
   text-transform: none;
 }
 .gm-page-sub {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0 var(--jz-space-4);
   color: var(--cat, var(--jz-text-2));
   font: var(--jz-type-caption);
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  white-space: nowrap;
+}
+.gm-page-sub.jz-fit {
+  overflow-wrap: normal;
+}
+/* Too wide at its own size: tighter letters while it shrinks, so it reaches the 10 px floor before it splits. */
+.gm-page-sub[data-fit-tight] {
+  letter-spacing: 0;
+}
+.gm-page-sub > .gm-tag-mark {
+  margin-left: var(--jz-space-4);
 }
 .gm-tag-mark .of-mark {
   color: var(--jz-text-2);
@@ -750,13 +790,10 @@
   min-height: 52px;
 }
 .gm-sub-title {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .gm-icon-btn {
   display: inline-flex;

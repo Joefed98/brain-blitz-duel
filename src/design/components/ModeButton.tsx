@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 import { Icon } from "./Icon";
@@ -24,7 +25,7 @@ export const ModeButton = forwardRef<HTMLButtonElement, ModeButtonProps>(functio
           {art}
         </span>
       ) : null}
-      <span className="jz-mode-label">{label}</span>
+      <FitText className="jz-mode-label">{label}</FitText>
       {detail !== undefined ? <span className="jz-mode-detail">{detail}</span> : null}
       <Icon name="chevron-right" size={20} className="jz-chevron" />
     </button>

@@ -12,7 +12,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AnimatedScore } from "@/components/duel/AnimatedScore";
-import { MiniCard, type CardLook } from "@/design/identity";
+import type { CardLook } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import { backendNow } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import type { RatedMatch } from "@/lib/rated/backend";
@@ -45,7 +46,7 @@ export function RatedFrameScore({
   return (
     <div data-frame-score data-rated-score={hidden ? "hidden" : "live"} className="game-frame-score rt-frame-score">
       <span className="rt-frame-row" data-score-row="me">
-        <MiniCard look={me.look} size={20} />
+        <PlayerDisc player={{ kind: "card", name: "You", look: me.look }} size={20} />
         <span className="rt-frame-who jz-name" data-one-line>
           You
         </span>
@@ -56,7 +57,7 @@ export function RatedFrameScore({
         )}
       </span>
       <span className="rt-frame-row" data-score-row="them">
-        <MiniCard look={them.look} size={20} />
+        <PlayerDisc player={{ kind: "card", name: them.name, look: them.look }} size={20} />
         <span className="rt-frame-who jz-name" data-one-line>
           {them.name}
         </span>

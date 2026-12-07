@@ -25,7 +25,7 @@ export const CARD_ART_FOCUS: Record<string, { x: number; y: number; deep?: boole
   "card-art.crimson": { x: 0.51, y: 0.52 },
   "card-art.royal": { x: 0.5, y: 0.49 },
   "card-art.emerald": { x: 0.53, y: 0.47, deep: true },
-  "card-art.sunset": { x: 0.53, y: 0.73, deep: true },
+  "card-art.sunset": { x: 0.53, y: 0.73 },
   "card-art.galaxy": { x: 0.47, y: 0.49 },
   "card-art.lava": { x: 0.49, y: 0.61 },
   "card-art.neon-city": { x: 0.49, y: 0.66 },
@@ -36,7 +36,7 @@ export const CARD_ART_FOCUS: Record<string, { x: number; y: number; deep?: boole
   "card-art.neon-wave": { x: 0.5, y: 0.52 },
   "card-art.static": { x: 0.5, y: 0.49 },
   "card-art.grid-runner": { x: 0.54, y: 0.62 },
-  "card-art.neon-pulse": { x: 0.69, y: 0.53, deep: true },
+  "card-art.neon-pulse": { x: 0.69, y: 0.53 },
   "card-art.neon-skyline": { x: 0.53, y: 0.48, deep: true },
   "card-art.neon-circuit": { x: 0.52, y: 0.51, deep: true },
 };

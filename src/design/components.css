@@ -311,10 +311,7 @@
   .jz-mode-label {
     min-width: 0;
     flex: 1;
-    overflow: hidden;
     font: var(--jz-type-body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-mode-detail {
     flex: none;
@@ -356,11 +353,8 @@
   }
   .jz-stat-label {
     max-width: 100%;
-    overflow: hidden;
     color: var(--jz-text-2);
     font: var(--jz-type-caption);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------------ Panel and Row */
@@ -430,25 +424,20 @@
     gap: 2px;
   }
   /* Names and list titles step down a level; the row's key number keeps the white (DESIGN.md, text emphasis). */
+  /* Never cut: FitText (.jz-fit) shrinks each line, then lets it take a second. */
   .jz-row-title {
-    overflow: hidden;
     color: var(--jz-text-2);
     font-size: var(--jz-size-label);
     font-weight: 700;
     line-height: var(--jz-line-label);
     letter-spacing: normal;
-    text-overflow: ellipsis;
     text-transform: none;
-    white-space: nowrap;
   }
   .jz-row-sub {
-    overflow: hidden;
     color: var(--jz-text-3);
     font-size: var(--jz-size-caption);
     font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------------ SectionHeader */
@@ -691,6 +680,15 @@
     background: var(--jz-bg);
     transform: translateX(18px);
   }
+  /* A switch that can't be changed: a flat track and a dim knob, never cyan. */
+  .jz-switch[data-disabled] {
+    background: var(--jz-surface-2);
+    box-shadow: inset 0 0 0 1px var(--jz-line);
+  }
+  .jz-switch[data-disabled] > span {
+    background: var(--jz-text-3);
+    opacity: 0.45;
+  }
 
   /* ------------------------------------------------------------------ Input and CodeInput (wells) */
   .jz-input {
@@ -919,13 +917,19 @@
     align-items: center;
     gap: var(--jz-space-12);
   }
-  /* The card: the art fills the tile; a dark foot band carries the name (left) and the stars (right). */
+  /*
+   * The card (stage 12 T1, the v5 frame): the art fills the rounded square; a soft dark fade at the bottom carries the
+   * stars and, under them, the name (Archivo wdth 125 / 800, capitals, about 9 % of the tile, inset about 8.5 %) with
+   * the motif small to its right. The art is always dark, so the fade, name and motif never follow the theme. Sizes are
+   * shares of the tile (the card is a size container), so a 104 px tile and a 160 px one read alike.
+   */
   .jz-tile[data-size="card"] {
     position: relative;
     display: block;
     overflow: hidden;
     border-radius: var(--jz-radius-lg);
     background: var(--jz-surface);
+    container-type: inline-size;
   }
   .jz-tile[data-size="card"] > :first-child {
     display: block;
@@ -933,24 +937,76 @@
     height: auto;
     border-radius: 0;
   }
-  .jz-tile-card-foot {
+  .jz-tile-fade {
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
+    height: 60%;
+    background: var(--jz-tile-fade);
+    pointer-events: none;
+  }
+  .jz-tile-card-foot {
+    position: absolute;
+    right: 7cqw;
+    bottom: 7.5cqw;
+    left: 7cqw;
     display: flex;
-    min-height: 36px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2.5cqw;
+    pointer-events: none;
+  }
+  .jz-tile[data-size="card"] .jz-stars {
+    --star-size: max(9px, 7.5cqw);
+    gap: 1px;
+  }
+  .jz-tile[data-size="card"] .jz-stars > span:not([data-on]) {
+    background: var(--jz-tile-star-off);
+  }
+  .jz-tile-name-row {
+    display: flex;
+    width: 100%;
+    min-width: 0;
     align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--jz-space-8);
-    padding: var(--jz-space-16) var(--jz-space-16) var(--jz-space-12);
-    /* The art is always dark (key art on the game's colour), so the band and name don't follow the theme. */
-    background: linear-gradient(transparent, color-mix(in srgb, var(--jz-art-edge) 78%, transparent));
+    gap: 2cqw;
   }
   .jz-tile[data-size="card"] .jz-tile-name {
-    color: var(--jz-white);
-    font: var(--jz-type-label);
-    font-weight: 700;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: visible;
+    color: var(--jz-tile-ink);
+    font-family: var(--jz-font);
+    /* Never under 10 px (Joe's review of T1): a name that won't fit at the floor takes two lines. */
+    font-size: max(10px, calc(9.2cqw * var(--tile-name-scale, 1)));
+    font-stretch: var(--tile-name-stretch, 125%);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: 0.01em;
+    text-overflow: clip;
+    text-shadow: var(--jz-tile-ink-shadow);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .jz-tile[data-size="card"] .jz-tile-name:not([data-lines="1"]) {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  /* A long word's break (TILE_NAME_BREAKS): a hyphen drawn only when the word is broken over two lines. */
+  .jz-tile-hy[data-on]::after {
+    content: "-";
+  }
+  /* The motif: about the name's cap height, just after the last word (the name gives way, by shrinking or wrapping). */
+  .jz-tile-motif-slot {
+    white-space: nowrap;
+  }
+  .jz-tile[data-size="card"] .jz-tile-motif {
+    display: inline-block;
+    width: max(8px, 7cqw) !important;
+    height: max(8px, 7cqw) !important;
+    margin-left: 0.3em;
+    vertical-align: -0.04em;
+    filter: var(--jz-tile-motif-shadow);
   }
   .jz-tile-name {
     overflow: hidden;
@@ -991,10 +1047,7 @@
   }
   .jz-plate-name {
     min-width: 0;
-    overflow: hidden;
     font-weight: var(--jz-weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-plate[data-kind="strip"] {
     min-height: 44px;

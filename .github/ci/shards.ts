@@ -43,7 +43,15 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train: 890 theme-check and 1,130 no-wrap-check draws), back to about 30 draws a part; were 24 parts / 4 jobs and 30 / 6.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 30 parts / 5 jobs → 48 / 8 on the puzzle
   // train's combined screens (1,411 draws: about 29 a part and 176 a job, as on main before).
-  "theme-check.tsx": { parts: 48, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts for Stage 7 PR 2's Daily screens
+  // (1,935 draws took every part to 40–41; 56 parts give about 35 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 48 → 56 parts on #579's merge (4 Dec 2026:
+  // 1,921 draws took part 1 to 41; 56 parts give about 34 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 56 → 64 parts on the Stage 7 chain's merge
+  // with main d9ceebcf0 (6 Dec 2026: up to 2,365 draws took every part to 40–43; 64 parts give about 37 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 64 → 80 parts on the full-suite batch of 6 Dec
+  // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 80, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -54,7 +62,15 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // train's combined screens (1,760 draws: about 33 a part and 196 a job, near main's 188).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 54 → 63 parts on A2's merge with main
   // (2,169 draws took every part to 40–41; 63 parts give about 34 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 63, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 7 PR 4's category
+  // board screens (2,567 draws took every part to 40–41; 72 parts give about 36 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 63 → 72 parts on stage 10 PR 10.4's merge
+  // with main (4 Dec 2026: 2,527 draws took parts 1–7 to 41; 72 parts give about 35 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 72 → 80 parts on the Stage 7 chain's merge
+  // with main d9ceebcf0 (6 Dec 2026: up to 2,957 draws took parts to 41–42; 80 parts give about 37 a part), jobs unchanged.
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 80 → 96 parts on the full-suite batch of 6 Dec
+  // 2026 (3,546 draws took every part to 44–45; 96 parts give about 37 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 96, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -171,10 +187,13 @@ export const SHARDS: Record<string, string[]> = {
   // 1920x1080, ~6 min each).
   // arena-world-check (15 Nov 2026, the arena's fairness rule: every arcade play screen on a phone, a sideways tablet
   // and a computer, ~13 min whole) in quarters, one beside each of these four (~3.5 min a part).
-  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4"],
-  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2"],
-  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2"],
+  // names-fit-check (Stage 7, 4 Dec 2026; Joe's rule, no name ever cut with "…"): every Stage 7 screen at 375×667 and
+  // 390×844, dark and light (~10 min whole), in sixths (~100 s a part, well under run-checks' 300 s on a 2-core runner):
+  // one beside each of these four, two more on play22 and play23.
+  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
+  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
+  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and
@@ -437,6 +456,8 @@ export const SHARDS: Record<string, string[]> = {
     // server-functions-check (7 Nov 2026, ~5 s): the room, chat, daily, async-room and challenge server functions
     // run against every migration on a local PostgreSQL (scripts/server-fn-harness.ts), beside the other SQL checks.
     "server-functions-check.ts",
+    // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
+    "room-veto-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
     // the real example deal, grade and save functions and the save script on a local PostgreSQL, beside the SQL checks.
     "pattern-demos-check.ts",
@@ -455,6 +476,9 @@ export const SHARDS: Record<string, string[]> = {
     // security-rooms-check (13 Nov 2026, ~40 s): private room channels, server-sent reactions, chat for players still
     // in the room, removals, Finish now (an Arena duel played to its end) and the rated cooldown on a local PostgreSQL.
     "security-rooms-check.ts",
+    // live-reactions-check (4 Dec 2026, ~15 s): stage 3 PR 6's reactions while others play, the watch topic and its count
+    // through sendReactionFn on a local PostgreSQL, beside security-rooms-check.
+    "live-reactions-check.tsx",
     // security-trials-check (13 Nov 2026, ~10 s): the report-only content security policy and its /csp-report table,
     // the arcade wall-clock log, Tally's keyed reference and the runbook worker, beside the other SQL checks.
     "security-trials-check.ts",
@@ -465,6 +489,10 @@ export const SHARDS: Record<string, string[]> = {
     // start; rounds released one at a time from each intro; on a local PostgreSQL, beside the other SQL checks.
     "room-start-check.ts",
     "round-release-check.ts",
+    // final-hold-check (4 Dec 2026, stage 3 PR 10, ~15 s, PostgreSQL): the final round's results held until the winner reveal.
+    "final-hold-check.ts",
+    // tv-check (4 Dec 2026, stage 3 room TV, ~15 s, PostgreSQL): a room's TV code and its read-only view.
+    "tv-check.tsx",
     // public-ids-check (14 Nov 2026, Security C1b, ~10 s): room-mates by public id only (grants, device reads, the sweep).
     "public-ids-check.ts",
     // live-channel-check (30 Nov 2026, stage 3 PR 1): the live channels' topics, packet, budget and channel wrapper, and
@@ -557,6 +585,22 @@ export const SHARDS: Record<string, string[]> = {
     // happy-dom) the screen.
     "leaderboards-around-check.ts",
     "leaderboards-around-ui-check.tsx",
+    // leaderboards-daily-around-check (Stage 7 PR 2, 3 Dec 2026, ~8 s): a Daily board opened on you and yesterday's
+    // winner for 24 hours on a local PostgreSQL through the server-function harness; leaderboards-daily-around-ui-check
+    // (~2 s, happy-dom) the screen.
+    "leaderboards-daily-around-check.ts",
+    "leaderboards-daily-around-ui-check.tsx",
+    // hills-check (Stage 7 PR 6, 4 Dec 2026, ~10 s): King of the Hill's shared weekly deal, runs counted from the stored
+    // play only (accounts, first try or best run), the order, the crown, a forged hill mark refused, privacy and the
+    // purge on a local PostgreSQL through the server-function harness; hills-ui-check (~2 s, happy-dom) the screens.
+    "hills-check.ts",
+    "hills-ui-check.tsx",
+    // brain-profile-check (stage 10 PR 10.6, 5 Dec 2026, ~10 s): You's brain profile, its rules, radar and bars, and the
+    // hourly median snapshot on a local PostgreSQL through the server-function harness (as the plan placed it).
+    "brain-profile-check.tsx",
+    // rival-line-check (stage 10 PR 10.7, 5 Dec 2026, ~10 s): Home's rival line, its rules and words, the reserved slot,
+    // and who may be named on a local PostgreSQL through the server-function harness (as the plan placed it).
+    "rival-line-check.tsx",
     // practice-challenges-check (wave 2 C1b, 11 Nov 2026, ~40 s): the challenge catalogue's checker on real graded runs,
     // speed goals against the grader, the six stored facts, coins once per account and guests paid on sign-up on a local
     // PostgreSQL through the server-function harness, beside accounts-check.

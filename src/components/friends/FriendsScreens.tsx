@@ -11,6 +11,7 @@
  *   Invite to room (when the viewer is in a lobby), the head-to-head from rooms and challenges both played.
  * - FriendOptions (FR4): remove (silent), block (both ways; not told), report (wave 1's reasons and thank-you).
  */
+import { FitText } from "@/components/app/FitText";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -31,7 +32,7 @@ import {
   SwitchKnob,
   Toast,
 } from "@/design/components";
-import { MiniCard, PlayerCard } from "@/design/identity";
+import { OpenedCard, PlayerBand, PlayerDisc, type CardPlayer } from "@/design/identity/card";
 import { isLiveType, puzzleName } from "@/lib/duel/catalogue";
 import {
   FRIENDS_MESSAGES,
@@ -44,6 +45,7 @@ import {
 import { friendsApi, type FriendCard, type FriendProfile, type Overview, type SearchHit } from "@/lib/friends/friendsApi";
 import type { CardLook } from "@/design/identity";
 import { REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+import { playCueSlot } from "@/lib/sound";
 
 /** How many offline friends show before "Show all". */
 const OFFLINE_FIRST = 3;
@@ -55,7 +57,7 @@ function Head({ title, onBack, right }: { title: string; onBack: () => void; rig
         <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
           <Icon name="back" size={22} />
         </Button>
-        <h1 data-ellipsis>{title}</h1>
+        <FitText as="h1">{title}</FitText>
       </span>
       {right ?? null}
     </header>
@@ -67,23 +69,69 @@ function cardLookOf(look: FriendLook): CardLook {
   return { cardArt: look.cardArt, frame: look.frame, nameColour: look.nameColour, avatar: look.avatar };
 }
 
+/** A friend's full card as stage 6's card pieces take it (the look, number, title and showcase the server sent). */
+function friendCardPlayer(name: string, look: CardLook, playerNumber: number | null | undefined, title: string | null, pins: readonly string[] | undefined): CardPlayer {
+  return { kind: "card", name, look, playerNumber: playerNumber ?? null, title, signature: null, rank: null, pins: pins ?? [] };
+}
+
 /**
- * A listed player: their mini card (card art, frame, avatar in its colour) whenever the server sent their look; the
+ * A listed player: their ringed avatar (card art, frame, avatar in its colour) whenever the server sent their look; the
  * colour and initial only when it couldn't be read.
  */
 export function FriendBadge({ card, size = 44 }: { card: Pick<FriendCard, "username" | "colour" | "look">; size?: number }) {
-  if (card.look) return <MiniCard look={cardLookOf(card.look)} size={size} />;
+  if (card.look) return <PlayerDisc player={{ kind: "card", name: card.username, look: cardLookOf(card.look) }} size={size} />;
   return <PlayerBadge look={{ colour: card.colour, icon: null }} name={card.username} size={size} className="fr-badge" />;
 }
 
+type SubTone = "cyan" | "red" | undefined;
+
+/**
+ * A listed player's name area (Joe's rule, 5 Dec 2026: rows show the card art band). With their look: the card band
+ * (art edge to edge, avatar and name along the bottom, as rooms), the online dot on its top-left corner and the status
+ * line under it. Without it (the look couldn't be read): their colour and initial beside the name, as before.
+ */
+function FriendWho({ card, sub, tone, wrap = false, dot }: { card: Pick<FriendCard, "username" | "colour" | "look" | "playerNumber">; sub?: string | null; tone?: SubTone; wrap?: boolean; dot?: React.ReactNode }) {
+  const subLine = sub ? (
+    // Main's text fitting (no "…", 5 Dec 2026): the line by the app's fit rule.
+    <FitText className={`fr-sub${wrap ? " fr-sub-wrap" : ""}`} data-tone={tone} {...(wrap ? { "data-wrap-ok": "" } : {})}>
+      {sub}
+    </FitText>
+  ) : null;
+  if (card.look)
+    return (
+      <span className="fr-plate" data-friend-plate="">
+        <span className="fr-plate-band">
+          <PlayerBand player={friendCardPlayer(card.username, cardLookOf(card.look), card.playerNumber, null, undefined)} />
+          {dot}
+        </span>
+        {subLine}
+      </span>
+    );
+  return (
+    <>
+      <span className="fr-badge-wrap">
+        <FriendBadge card={card} />
+        {dot}
+      </span>
+      <span className="fr-who-text">
+        <FitText className="fr-name">{card.username}</FitText>
+        {subLine}
+      </span>
+    </>
+  );
+}
+
 /** A short message strip (sent, accepted, refused), cleared after a few seconds. */
-function useNotice(): [string | null, (text: string | null, tone?: "info" | "error") => void, "info" | "error"] {
+function useNotice(): [string | null, (text: string | null, tone?: "info" | "error" | "good") => void, "info" | "error"] {
   const [notice, setNotice] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const show = (text: string | null, tone: "info" | "error" = "info") => {
+  // `good` is an info notice with a sound of its own (N109, Lane D group 3): request sent, you are friends, unblocked,
+  // a new link made. The error tone has the Toast's error sound; the other info notices stay silent.
+  const show = (text: string | null, tone: "info" | "error" | "good" = "info") => {
     window.clearTimeout(timer.current);
-    setNotice(text ? { text, tone } : null);
+    setNotice(text ? { text, tone: tone === "error" ? "error" : "info" } : null);
+    if (text && tone === "good") playCueSlot("moment.friends.notice");
     if (text) timer.current = window.setTimeout(() => setNotice(null), 4000);
   };
   return [notice?.text ?? null, show, notice?.tone ?? "info"];
@@ -145,7 +193,7 @@ export function FriendsList({
     const answer = await friendsApi.respond(requestId, accept);
     setBusy(null);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    if (answer.outcome === "accepted") setNotice(`You and ${name} are friends`);
+    if (answer.outcome === "accepted") setNotice(`You and ${name} are friends`, "good");
     await load();
   };
 
@@ -164,7 +212,7 @@ export function FriendsList({
     const answer = await friendsApi.unblock(id);
     setBusy(null);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    setNotice(`${name} unblocked`);
+    setNotice(`${name} unblocked`, "good");
     await load();
   };
 
@@ -222,11 +270,7 @@ export function FriendsList({
                 {overview.incoming.map((r) => (
                   <div key={r.requestId} className="fr-request" data-friend-request={r.requestId}>
                     <button type="button" className="fr-request-who press" onClick={() => onOpen(r.id)}>
-                      <FriendBadge card={r} />
-                      <span className="fr-who-text">
-                        <span className="fr-name" data-ellipsis>{r.username}</span>
-                        <span className="fr-sub fr-sub-wrap" data-wrap-ok>{r.via === "link" ? "Used your invite link" : "Found you by username"}</span>
-                      </span>
+                      <FriendWho card={r} sub={r.via === "link" ? "Used your invite link" : "Found you by username"} wrap />
                     </button>
                     <span className="fr-request-actions">
                       <Button
@@ -261,14 +305,16 @@ export function FriendsList({
               <SectionHeader title="Invites" />
               <Panel>
                 {overview.invites.map((i) => (
-                  <Row key={`room-${i.id}`} icon="44" leading={<FriendBadge card={i} />} title={i.username} sub={`Invited you to room ${i.code}`} data-friend-invite={i.code}>
+                  <Row key={`room-${i.id}`} icon="44" data-friend-invite={i.code}>
+                    <FriendWho card={i} sub={`Invited you to room ${i.code}`} />
                     <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/duel/$code", params: { code: i.code } })}>
                       Join
                     </Button>
                   </Row>
                 ))}
                 {overview.challenges.map((c) => (
-                  <Row key={`ch-${c.code}`} icon="44" leading={<FriendBadge card={c} />} title={c.username} sub="Challenged you" data-friend-challenge={c.code}>
+                  <Row key={`ch-${c.code}`} icon="44" data-friend-challenge={c.code}>
+                    <FriendWho card={c} sub="Challenged you" />
                     <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/challenge", search: { code: c.code } as never })}>
                       Play
                     </Button>
@@ -374,18 +420,12 @@ function FriendRow({
   return (
     <Row icon="44" data-friend={friend.id} data-friend-status={kind}>
       <button type="button" className="fr-row-open press" onClick={() => onOpen(friend.id)} aria-label={`${friend.username}’s profile`}>
-        <span className="fr-badge-wrap">
-          <FriendBadge card={friend} />
-          {isOnline(status) ? <span className="fr-dot" data-tone={kind === "playing" ? "red" : "cyan"} aria-hidden="true" /> : null}
-        </span>
-        <span className="fr-who-text">
-          <span className="fr-name" data-ellipsis>{friend.username}</span>
-          {line ? (
-            <span className="fr-sub" data-tone={kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined}>
-              {line}
-            </span>
-          ) : null}
-        </span>
+        <FriendWho
+          card={friend}
+          sub={line}
+          tone={kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined}
+          dot={isOnline(status) ? <span className="fr-dot" data-tone={kind === "playing" ? "red" : "cyan"} aria-hidden="true" /> : undefined}
+        />
       </button>
       {room ? (
         <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/duel/$code", params: { code: room } })} data-friend-join={room}>
@@ -455,7 +495,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
     if (!answer.ok) return setNotice(messageOf(answer), "error");
     const relation = answer.outcome === "sent" ? "requested" : "friends";
     setResults((rows) => rows?.map((r) => (r.id === hit.id ? { ...r, relation } : r)) ?? rows);
-    setNotice(answer.outcome === "sent" ? `Request sent to ${hit.username}` : `You and ${hit.username} are friends`);
+    setNotice(answer.outcome === "sent" ? `Request sent to ${hit.username}` : `You and ${hit.username} are friends`, "good");
   };
 
   const copy = async () => {
@@ -485,7 +525,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
     const answer = await friendsApi.myLink(true);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
     setLink(answer.link);
-    setNotice("New link made. The old one no longer works.");
+    setNotice("New link made. The old one no longer works.", "good");
   };
 
   return (
@@ -519,19 +559,19 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
               {results.map((hit) => (
                 <Row key={hit.id} icon="44" data-friend-result={hit.id} data-relation={hit.relation}>
                   <button type="button" className="fr-row-open press" onClick={() => onOpen(hit.id)}>
-                    <FriendBadge card={hit} />
-                    <span className="fr-who-text">
-                      <span className="fr-name" data-ellipsis>{hit.username}</span>
-                      <span className="fr-sub" data-tone={hit.relation === "requested" ? "cyan" : undefined}>
-                        {hit.relation === "friends"
+                    <FriendWho
+                      card={hit}
+                      tone={hit.relation === "requested" ? "cyan" : undefined}
+                      sub={
+                        hit.relation === "friends"
                           ? "Already friends"
                           : hit.relation === "requested"
                             ? "Request sent"
                             : hit.relation === "incoming"
                               ? "Asked to be your friend"
-                              : `Player #${String(hit.playerNumber).padStart(4, "0")}`}
-                      </span>
-                    </span>
+                              : `Player #${String(hit.playerNumber).padStart(4, "0")}`
+                      }
+                    />
                   </button>
                   {hit.relation === "requested" ? (
                     <Button variant="secondary" size={44} disabled>
@@ -553,10 +593,10 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
 
       <Panel pad className="fr-invite" data-friend-invite-link>
         <h2 className="fr-invite-title">Your invite</h2>
-        <p className="fr-sub">Send your link to friends. When they open it, they’ll ask to add you.</p>
-        <p className="fr-link" data-ellipsis>
+        <FitText as="p" className="fr-sub">Send your link to friends. When they open it, they’ll ask to add you.</FitText>
+        <FitText as="p" className="fr-link">
           {link ?? "…"}
-        </p>
+        </FitText>
         <div className="fr-invite-actions">
           <Button variant="secondary" size={48} onClick={() => void copy()} disabled={!link} data-friend-copy>
             <Icon name="link" size={20} /> Copy link
@@ -567,7 +607,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
         </div>
         {confirmReset ? (
           <div className="fr-reset-confirm">
-            <p className="fr-sub">A new link stops the old one working. Requests already sent stay.</p>
+            <FitText as="p" className="fr-sub">A new link stops the old one working. Requests already sent stay.</FitText>
             <div className="fr-invite-actions">
               <Button variant="quiet" size={44} onClick={() => setConfirmReset(false)}>
                 Keep it
@@ -609,12 +649,12 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerId]);
 
-  const act = async (run: () => Promise<{ ok: true } | FriendsRefusal>, done: string) => {
+  const act = async (run: () => Promise<{ ok: true } | FriendsRefusal>, done: string, good = false) => {
     setBusy(true);
     const answer = await run();
     setBusy(false);
     if (!answer.ok) return setNotice(messageOf(answer), "error");
-    setNotice(done);
+    setNotice(done, good ? "good" : "info");
     await load();
   };
 
@@ -657,13 +697,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
       />
       <Notice text={notice} tone={tone} />
       {relation === "blocked" ? null : (
-        <PlayerCard
-          look={cardLook}
-          name={name}
-          playerNumber={card.playerNumber}
-          title={card.look ? titleName(card.look.title) : null}
-          badges={card.look?.badges}
-        />
+        <OpenedCard player={friendCardPlayer(name, cardLook, card.playerNumber, card.look ? titleName(card.look.title) : null, card.look?.badges)} />
       )}
       {status && statusText(status, Date.now()) ? (
         <p className="fr-status" data-tone={status.kind === "playing" ? "red" : isOnline(status) ? "cyan" : undefined} data-friend-profile-status={status.kind}>
@@ -680,7 +714,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
             onClick={() => void navigate({ to: "/challenge", search: { friend: card.id, friendName: name } as never })}
             data-friend-challenge-start
           >
-            <span className="fr-btn-label" data-ellipsis>Challenge {name}</span>
+            <FitText className="fr-btn-label">Challenge {name}</FitText>
           </Button>
           {profile.myRoom ? (
             <Button
@@ -697,7 +731,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
         </div>
       ) : relation === "incoming" && profile.requestId ? (
         <div className="fr-actions">
-          <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, true), `You and ${name} are friends`)}>
+          <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, true), `You and ${name} are friends`, true)}>
             Accept
           </Button>
           <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.respond(profile.requestId!, false), "Request declined")}>
@@ -705,7 +739,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
           </Button>
         </div>
       ) : relation === "none" ? (
-        <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.request(card.id), `Request sent to ${name}`)} data-friend-profile-add>
+        <Button variant="gold" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.request(card.id), `Request sent to ${name}`, true)} data-friend-profile-add>
           Add friend
         </Button>
       ) : relation === "requested" ? (
@@ -713,7 +747,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
           Requested
         </Button>
       ) : relation === "blocked" ? (
-        <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.unblock(card.id), `${name} unblocked`)} data-friend-unblock>
+        <Button variant="secondary" size={52} block disabled={busy} onClick={() => void act(() => friendsApi.unblock(card.id), `${name} unblocked`, true)} data-friend-unblock>
           Unblock {name}
         </Button>
       ) : null}
@@ -743,13 +777,13 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
   return (
     <Panel pad className="fr-h2h" data-head-to-head={`${h2h.wins}-${h2h.losses}-${h2h.draws}`}>
       <div className="fr-h2h-head">
-        <h2 data-names>You v {name}</h2>
-        <span className="fr-sub">{h2h.matches === 1 ? "1 match" : `${h2h.matches} matches`}</span>
+        <FitText as="h2" data-names="">You v {name}</FitText>
+        <FitText className="fr-sub">{h2h.matches === 1 ? "1 match" : `${h2h.matches} matches`}</FitText>
       </div>
       {h2h.matches === 0 ? (
-        <p className="fr-sub" data-head-to-head-empty>
+        <FitText as="p" className="fr-sub" data-head-to-head-empty="">
           Play {name} in a room or a challenge and your record shows here.
-        </p>
+        </FitText>
       ) : (
         <>
           <div className="fr-h2h-score">
@@ -760,12 +794,12 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
             <span aria-hidden="true">–</span>
             <span>
               <strong>{h2h.losses}</strong>
-              <small data-ellipsis>{name}</small>
+              <FitText as="small">{name}</FitText>
             </span>
           </div>
-          {h2h.draws ? <p className="fr-sub">{h2h.draws === 1 ? "1 draw" : `${h2h.draws} draws`}</p> : null}
+          {h2h.draws ? <FitText as="p" className="fr-sub">{h2h.draws === 1 ? "1 draw" : `${h2h.draws} draws`}</FitText> : null}
           <div className="fr-h2h-last">
-            <span className="fr-sub">Last {h2h.last.length}</span>
+            <FitText className="fr-sub">Last {h2h.last.length}</FitText>
             <span className="fr-h2h-chips">
               {h2h.last.map((r, i) => (
                 <span key={i} className="fr-h2h-chip" data-result={r} aria-label={r === "win" ? "Won" : r === "loss" ? "Lost" : "Drew"}>
@@ -775,9 +809,9 @@ function HeadToHeadPanel({ name, h2h }: { name: string; h2h: NonNullable<FriendP
             </span>
           </div>
           {best && bestName ? (
-            <p className="fr-sub" data-head-to-head-best={best.game}>
+            <FitText as="p" className="fr-sub" data-head-to-head-best={best.game}>
               Your best against {name}: <strong>{bestName}</strong>, won {best.wins} of {best.played}
-            </p>
+            </FitText>
           ) : null}
         </>
       )}
@@ -829,7 +863,7 @@ export function FriendOptions({
         <ReportReasons onPick={report} />
       ) : step === "remove" ? (
         <div className="fr-confirm">
-          <p className="fr-sub">Remove {name} from your friends? They aren’t told.</p>
+          <FitText as="p" className="fr-sub">Remove {name} from your friends? They aren’t told.</FitText>
           <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.remove(playerId), `${name} removed`)} data-friend-remove-confirm>
             Remove friend
           </Button>
@@ -839,7 +873,7 @@ export function FriendOptions({
         </div>
       ) : step === "block" ? (
         <div className="fr-confirm">
-          <p className="fr-sub">Block {name}? You stop being friends, and neither of you can add, invite or challenge the other, or see the other’s status. They’re not told.</p>
+          <FitText as="p" className="fr-sub">Block {name}? You stop being friends, and neither of you can add, invite or challenge the other, or see the other’s status. They’re not told.</FitText>
           <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.block(playerId), `${name} blocked`)} className="fr-danger" data-friend-block-confirm>
             Block {name}
           </Button>
@@ -856,7 +890,7 @@ export function FriendOptions({
             <Row as="button" className="fr-danger" leading={<Icon name="lock" size={22} tone="red" />} title={`Block ${name}`} onClick={() => setStep("block")} data-friend-block />
             <Row as="button" className="fr-danger" leading={<Icon name="info" size={22} tone="red" />} title={`Report ${name}`} onClick={() => setStep("report")} data-friend-report />
           </Panel>
-          <p className="fr-sub fr-sheet-foot">Blocking hides you from each other and stops challenges and invites. They’re not told.</p>
+          <FitText as="p" className="fr-sub fr-sheet-foot">Blocking hides you from each other and stops challenges and invites. They’re not told.</FitText>
         </>
       )}
     </Sheet>
@@ -877,13 +911,7 @@ export function InviteLanding({
   return (
     <div className="fr-page" data-friends-screen="invite">
       {owner?.look ? (
-        <PlayerCard
-          look={cardLookOf(owner.look)}
-          name={owner.username}
-          playerNumber={owner.playerNumber}
-          title={titleName(owner.look.title)}
-          badges={owner.look.badges}
-        />
+        <OpenedCard player={friendCardPlayer(owner.username, cardLookOf(owner.look), owner.playerNumber, titleName(owner.look.title), owner.look.badges)} />
       ) : null}
       {owner ? (
         <EmptyState

@@ -1,9 +1,10 @@
 import { useRoomHiddenOutside } from "@/components/duel/RoomPlayer";
+import { FitName } from "@/design/identity";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { APP_URL } from "@/config/appUrl";
 import { roomShareData, type RoomShareData } from "@/lib/share/roomShare";
-import { resultCardFile } from "@/lib/share/resultCard";
+import { shareCardFile, type ShareCard } from "@/lib/share/cards";
 import {
   shareMethod,
   shareResult,
@@ -13,6 +14,9 @@ import {
 import { noteShareFinish, sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
 import type { DuelPlayerRow, DuelRow, RoundResultRow } from "@/lib/duel/types";
 import { Button } from "@/design/components";
+import { playCueSlot } from "@/lib/sound";
+
+import { ShareSheet, type ShareFormat } from "./ShareSheet";
 
 /** How long "Copied" shows after the clipboard fallback. */
 export const COPIED_MS = 2000;
@@ -33,49 +37,112 @@ function ShareGlyph() {
 }
 
 /**
- * A Share button for any result (shareResult): the share sheet, or "Copied" after the clipboard
- * fallback. The skin's teal button, uppercase, one line, 48 px tall. `onTap` is told which route the
- * share takes before it opens (the beta count).
+ * The share card as a PNG file (stage 8 PR 6), drawn when the screen opens so a tap can attach it (iOS opens the
+ * system sheet only straight from a tap); redrawn only when what the card shows changes. Null while it draws.
+ */
+export function useShareCardFile(card: ShareCard | null | undefined, name: string): File | null {
+  const [image, setImage] = useState<File | null>(null);
+  const key = card ? JSON.stringify(card) : "";
+  useEffect(() => {
+    if (!card) return setImage(null);
+    let live = true;
+    void shareCardFile(card, name).then(
+      (file) => live && setImage(file),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, name]);
+  return image;
+}
+
+/**
+ * A Share button for any result (shareResult): "Copied" after the clipboard fallback. The skin's teal button,
+ * uppercase, one line, 48 px tall. `onTap` is told which route the share takes before it opens (the beta count).
+ *
+ * With a `card` (stage 8 PR 6) the tap opens the share sheet: the card as its preview, Card or Link, then Share,
+ * which opens the system sheet (the image attached for Card). Without one it shares straight away, as before.
  */
 export function ShareResultButton({
   input,
+  card,
+  cardName = "result",
   onTap,
   className = "",
   label = "Share",
   linkPrefix,
+  fitLabel = false,
+  variant = "secondary",
 }: {
   input: ShareResultInput;
+  /** The share card (opens the share sheet). */
+  card?: ShareCard | null;
+  /** The card file's name after its kind ("KQ7D"). */
+  cardName?: string;
   onTap?: (method: "native" | "copy") => void;
   className?: string | undefined;
   /** The button's word ("Share"; a friend challenge's "Challenge someone else"). */
   label?: string;
   /** What goes before the link in the text (shareText's "Play: " when absent). */
   linkPrefix?: string;
+  /** A label with a player's name in it, drawn whole and shrunk to fit, never "…" (FitName; the rated "Challenge Sam"). */
+  fitLabel?: boolean;
+  /** The button's face: secondary everywhere but the Daily's results grid, where Share is the gold action. */
+  variant?: "gold" | "secondary" | undefined;
 }) {
   const [copied, setCopied] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const onClick = () => {
+  const drawn = useShareCardFile(card, cardName);
+  const image = card ? drawn : (input.image ?? null);
+  const send = (withImage: boolean) => {
     onTap?.(shareMethod());
-    // No await before shareResult: iOS opens the sheet only straight from the tap.
-    void shareResult(linkPrefix === undefined ? input : { ...input, linkPrefix }).then((outcome: ShareOutcome) => {
-      if (outcome !== "copied") return;
+    const base = linkPrefix === undefined ? input : { ...input, linkPrefix };
+    // No await before shareResult: iOS opens the system sheet only straight from the tap.
+    void shareResult({ ...base, image: withImage ? image : null }).then((outcome: ShareOutcome) => {
+      if (outcome !== "copied") {
+        if (outcome === "shared") setSheet(false);
+        return;
+      }
+      // N107 (Lane D, group 3): the "Copied" moment's sound, once, as the label turns.
+      playCueSlot("moment.ui.copied");
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), COPIED_MS);
     });
   };
   return (
-    <Button
-      variant="secondary"
-      data-share-button
-      data-share-image={input.image ? "ready" : "none"}
-      onClick={onClick}
-      className={`min-w-0 flex-1 ${className}`}
-    >
-      <ShareGlyph />
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
-    </Button>
+    <>
+      <Button
+        variant={variant}
+        data-share-button
+        data-share-image={image ? "ready" : "none"}
+        onClick={() => (card ? setSheet(true) : send(true))}
+        className={`min-w-0 flex-1 ${className}`}
+      >
+        <ShareGlyph />
+        {fitLabel ? (
+          <span aria-live="polite" className="jz-fit-live">
+            <FitName className="jz-fit-label" text={copied && !card ? "Copied" : label} />
+          </span>
+        ) : (
+          <span aria-live="polite">{copied && !card ? "Copied" : label}</span>
+        )}
+      </Button>
+      {card ? (
+        <ShareSheet
+          open={sheet}
+          onClose={() => setSheet(false)}
+          image={image}
+          kind={card.kind}
+          busyLabel={copied ? "Copied" : null}
+          onShare={(format: ShareFormat) => send(format === "card")}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -114,36 +181,6 @@ export function RoomShareButton({
       }),
     [duel, players, results, me, hiddenSlots],
   );
-  const [image, setImage] = useState<File | null>(null);
-  const cardKey = JSON.stringify([
-    data.place,
-    data.total,
-    data.top,
-    data.games,
-    data.roomCode,
-    data.rounds,
-    data.players,
-  ]);
-
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      try {
-        const { gameIconImages } = await import("./gameIconImages");
-        const icons = await gameIconImages(data.games);
-        const file = await resultCardFile(data, icons);
-        if (live) setImage(file);
-      } catch {
-        /* text and link only */
-      }
-    })();
-    return () => {
-      live = false;
-    };
-    // Redrawn only when what the card shows changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardKey]);
-
   const finishKey = `${data.duelId}:${data.gameIndex}`;
   useEffect(() => {
     noteShareFinish(data, record);
@@ -153,7 +190,9 @@ export function RoomShareButton({
   return (
     <ShareResultButton
       className={className}
-      input={{ title: data.title, lines: data.lines, link: data.link, image }}
+      input={{ title: data.title, lines: data.lines, link: data.link }}
+      card={data.card}
+      cardName={data.roomCode}
       onTap={(method) =>
         record({
           event: "share_tap",

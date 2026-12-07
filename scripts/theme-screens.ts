@@ -14,6 +14,9 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice } from "./device-emulation";
 import { FIXED_NOW, fixClock } from "./fixed-clock";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
+import { CAPTAIN_ART } from "../src/design/art/Captain";
+import { captainRender } from "../src/design/art/trophyArt";
+import { keptOnInstall } from "../src/lib/offline/assets";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -82,6 +85,8 @@ interface RoomOpts {
   arcadeType?: string;
   /** A stored arcade run for this device (slot 1): the round's puzzle and the run's answer (the Retro reveals' summary). */
   arcadeRun?: { puzzle: PuzzleData; answer: string };
+  /** This device's stored reveal for the round (extra.reveal, as the server's grade stores it), in place of FOUR_PART_REVEAL (PR 4.2). */
+  reveal?: { lines: string[]; tiles: { label: string; value: string }[] } & Record<string, unknown>;
   /** The host's user id (default u1, this device: "u2" draws the lobby as a guest sees it). */
   host?: string;
   /** The room's stored settings (duels.selected_categories; default [], an older room's Standard mix). */
@@ -162,10 +167,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
     : opts.arcadePuzzle ?? (arcadeType === "matchup" ? ARCADE : (splitPuzzle(withSeededRandom(41, () => generatePuzzle(arcadeType as never))).pub as PuzzleData));
   // Both harness additions (the Number overhaul's `puzzle`, the Word overhaul's `puzzleType`; puzzle train combine).
   const puzzleRound = opts.puzzle?.pub ?? (opts.puzzleType ? (withSeededRandom(41, () => generatePuzzle(opts.puzzleType as never, { bankSeed: 41 })) as PuzzleData) : PUZZLE);
-  // Changed with Joe's approval, 4 Dec 2026 (fixture: in-progress rooms deal one game per round): round_count and round_order
-  // agree, as in a real room, so every round of the room panel's progress bar has its game and its category.
-  const total = status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds;
-  const order = Array.from({ length: total }, (_, i) =>
+  const order = Array.from({ length: status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds }, (_, i) => // Changed with Joe's approval, 6 Dec 2026 (the order covers round_count, as a real room's does)
     opts.arcade || i % 2 ? arcadeType : puzzleRound.type,
   );
   return {
@@ -180,7 +182,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       host_user_id: opts.host ?? "u1",
       max_players: 10,
       // Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4): in-progress rooms are mid-room unless finalRound.
-      round_count: total,
+      round_count: status === "in_progress" && !opts.finalRound ? rounds + 1 : rounds,
       round_order: order,
       no_maths: false,
       puzzles_public: order.map((t) => (t === arcadeType ? arcadePuzzle : puzzleRound)),
@@ -204,6 +206,7 @@ function roomNow(status: Status, phase: string, opts: RoomOpts) {
       ? players.flatMap((p) =>
           Array.from({ length: rounds }, (_, r) => {
             const row = { ...result(p.player_slot, r + 1), ...(opts.arcadeRun && p.player_slot === 1 ? { answer: opts.arcadeRun.answer } : opts.answer !== undefined && p.player_slot === 1 ? { answer: opts.answer } : {}) };
+            if (opts.reveal && p.player_slot === 1) return { ...row, extra: { reveal: opts.reveal } };
             return opts.revealParts && p.player_slot === 1 ? { ...row, extra: { reveal: FOUR_PART_REVEAL } } : row;
           }),
         )
@@ -217,7 +220,7 @@ export const room =
 
 export interface ThemeScreen {
   name: string;
-  mode: "home" | "practice" | "tournaments" | "profile" | "room" | "daily" | "challenge" | "terms" | "notfound" | "error" | "firstopen" | "account" | "saveprogress" | "friends" | "customise" | "rated" | "leaderboards" | "dailyboard" | "pass" | "more" | "launch" | "components" | "shop" | "badges" | "card" | "challenges" | "tournament" | "tournamentrules" | "dailyarchive" | "play" | "rooms" | "settings" | "onboarding";
+  mode: "home" | "practice" | "tournaments" | "profile" | "room" | "daily" | "challenge" | "terms" | "notfound" | "error" | "firstopen" | "account" | "saveprogress" | "friends" | "customise" | "rated" | "leaderboards" | "dailyboard" | "pass" | "more" | "launch" | "components" | "shop" | "badges" | "card" | "challenges" | "tournament" | "tournamentrules" | "dailyarchive" | "play" | "rooms" | "settings" | "onboarding" | "onegame" | "practicereveal";
   /** Window globals set before the page loads (wave 1: `__harnessPreview`, a room link's preview). */
   globals?: Record<string, unknown>;
   /** false: a brand-new device, with no room history, practice bests or public games (wave 1's empty states). */
@@ -480,11 +483,17 @@ export const WAVE1_SCREENS = (): ThemeScreen[] => [
     mode: "home",
     plain: true,
     go: async (page) => {
-      // The app's offline worker keeps every public file (Captain Joulz's pictures included); the harness has
-      // none, so the pictures are fetched while online, as the worker would have kept them.
-      await page.evaluate(() =>
+      // The app's offline worker downloads Captain Joulz's pictures on install (keptOnInstall, src/lib/offline/assets.ts);
+      // the harness has no worker, so the pictures it would have downloaded are fetched while online. What the Captain
+      // draws is read from the app (captainRender, CAPTAIN_ART) and only what the worker really installs is fetched: a
+      // picture it left to be kept once shown stays unloaded here, and the check fails, as it does for a phone offline on
+      // its first visit.
+      const installed = [captainRender("ready"), captainRender("win"), CAPTAIN_ART.ready, CAPTAIN_ART.win].filter(
+        (src): src is string => !!src && keptOnInstall(src),
+      );
+      await page.evaluate((paths) =>
         Promise.all(
-          ["/art/captain-joulz-ready.svg", "/art/captain-joulz-win.svg"].map(
+          paths.map(
             (src) =>
               new Promise<void>((resolve) => {
                 const img = new Image();
@@ -497,6 +506,7 @@ export const WAVE1_SCREENS = (): ThemeScreen[] => [
               }),
           ),
         ),
+        installed,
       );
       // The real OnlineOnly (live on Play) follows the browser's connection.
       await page.context().setOffline(true);
@@ -726,9 +736,14 @@ export const ROOM_IDENTITY_SCREENS = (): ThemeScreen[] => {
     ...extra,
   });
   const cards = {
-    p1: { card: card(7, { cardArt: "card-art.grid", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
-    p2: { card: card(12, { frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
-    p3: { card: card(20, { cardArt: "card-art.bolt-stripes" }), playerNumber: 45, tier: "top500" },
+    p1: { card: card(7, { cardArt: "card-art.neon-skyline", frame: "frame.gold", nameColour: "name-colour.gold-leaf", badges: ["friendly", "founding-player", "first-star"] }), playerNumber: 42, tier: "volt" },
+    // Bright card arts (Joe, 4 Dec 2026: the shots show what players will see, not dark defaults); slots 8–10 stay guests.
+    p2: { card: card(12, { cardArt: "card-art.neon-city", frame: "frame.neon-circuit" }), playerNumber: 44, tier: null },
+    p3: { card: card(20, { cardArt: "card-art.sunset", frame: "frame.bronze" }), playerNumber: 45, tier: "top500" },
+    p4: { card: card(3, { cardArt: "card-art.galaxy", frame: "frame.silver" }), playerNumber: 51, tier: "storm" },
+    p5: { card: card(25, { cardArt: "card-art.neon-pulse", frame: "frame.obsidian" }), playerNumber: 58, tier: "surge" },
+    p6: { card: card(15, { cardArt: "card-art.aurora", frame: "frame.diamond" }), playerNumber: 63, tier: "charge" },
+    p7: { card: card(9, { cardArt: "card-art.lava", frame: "frame.gold" }), playerNumber: 70, tier: "spark" },
   };
   const at = "2026-10-26T10:00:00.000Z";
   const messages = [1, 2, 3, 5].map((slot, i) => ({
@@ -867,7 +882,7 @@ export const THEME_SCREENS: ThemeScreen[] = [
       // Changed with Joe's approval, 22 Nov 2026 (P2, the Games page's Shelves · All): the Games page has no Puzzles | Arcade switch or category tiles,
       // so the screen scrolls to the Retro shelf (the name is kept: the shot tools ask for it). Was the Arcade side
       // pressed, then the Retro tile.
-      await page.locator("[data-games-shelf='retro']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 22 Nov 2026
+      await page.locator("[data-games-shelf='reflex']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Pure reflex, the Retro and Action games' mood. Was the Retro shelf.
       await page.waitForTimeout(400);
     },
   },

@@ -13,6 +13,7 @@ import { roundMusicFor } from "@/lib/fx/theme";
 import { playVoice, prepareBeatTrack, prepareRoundMusic, stopMusicExcept, type VoiceId } from "@/lib/sound";
 import { useMomentElapsed } from "@/lib/fx/useRoomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
+import { GameMotif } from "@/design/components/GameMotif";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundStrip } from "@/components/moments/RoundStrip";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
@@ -23,11 +24,14 @@ export function RoundTitle({
   round,
   totalRounds,
   type,
+  note,
 }: {
   startedAt: number;
   round: number;
   totalRounds: number;
   type: PuzzleType;
+  /** A line under the category, fading with it: a knockout room's "2 players knocked out this round" (stage 9 PR 4). */
+  note?: string | null;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const categoryLine = useRef<HTMLParagraphElement>(null);
@@ -115,8 +119,15 @@ export function RoundTitle({
           {final ? "FINAL ROUND" : `ROUND ${round}`}
         </h1>
         <p ref={categoryLine} className="round-title-category">
+          {/* Stage 12: the round's game motif before the category, inside the line's height (1em). */}
+          <GameMotif type={type} size={20} data-round-title-motif="" style={{ display: "inline-block", width: "1em", height: "1em", verticalAlign: "-0.14em", marginRight: "0.35em" }} />
           {category.toUpperCase()}
           {rich ? <RoundStrip round={round} totalRounds={totalRounds} /> : null}
+          {note ? (
+            <span className="round-title-note" data-knockout-title-note>
+              {note}
+            </span>
+          ) : null}
         </p>
       </div>
     </div>

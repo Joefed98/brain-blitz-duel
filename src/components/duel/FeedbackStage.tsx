@@ -4,9 +4,13 @@ import type { CheckWord, PuzzleStageProps } from "@/puzzles/types";
 import { fx } from "@/lib/fx";
 import type { GameTheme } from "@/lib/fx/theme";
 import { setSignatureGame } from "@/lib/fx/signature";
+import { noteFinishFigure } from "@/lib/fx/finishMoment";
+import { safeAchieved, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { PuzzleType } from "@/lib/duel/types";
 import { standardTimesParts } from "@/lib/duel/standard/stamps";
 import { TimelineRecorder } from "@/lib/duel/standard/timeline";
+import { correctOr, playMoment } from "@/lib/fx/moments/group4Play";
 
 /**
  * The scoring standard's draft timelines (standard/timeline.ts), one per round (stateKey), kept outside the
@@ -52,6 +56,8 @@ export interface SignatureGameInfo {
   arcade: boolean;
   /** The arcade run length; null for every other game. */
   runMs: number | null;
+  /** Stage 12's shared finish: the game's figure for an answer (its definition's `achieved`). */
+  achieved?: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined;
 }
 
 /** Submission is not correctness: only a stored/server verdict may claim a win. */
@@ -61,6 +67,8 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     const latest = useRef(props);
     latest.current = props;
     const lastDraft = useRef("");
+    // Joe's decision of 6 Dec 2026 (N140): the round's very first move sounds a special sound on top of the ordinary tick.
+    const firstMove = useRef(false);
     // The scoring standard's timeline: each draft with its round-clock time, appended to what is handed on.
     const timed = !arcade && standardTimesParts(props.puzzle);
     const timeline = useCallback(
@@ -80,21 +88,45 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     useEffect(() => resetInputTypes(), []);
     // The signature beat's common finish point (arcadeFeedback) reads the game on screen.
     useEffect(() => (signature ? setSignatureGame(signature) : undefined), []);
+    // A round that ends with no draft at all (nothing touched) still has a figure: the empty answer's. (The stage's own
+    // effects run first and may already have sent a draft; that one stands.)
+    useEffect(() => {
+      if (lastDraft.current === "") noteFigure("");
+    }, []);
+    // Stage 12's shared finish: the figure for the answer as it stands, worked out only when a finish asks for it.
+    const noteFigure = useCallback((answer: string) => {
+      if (!signature || signature.arcade) return;
+      const puzzle = latest.current.puzzle;
+      noteFinishFigure(
+        signature.type,
+        () => safeAchieved(signature.achieved, puzzle, answer),
+        (sent) => safeAchieved(signature.achieved, latest.current.puzzle, sent),
+      );
+    }, []);
     const draft = useCallback((answer: string) => {
+      noteFigure(answer);
       if (!arcade && answer !== lastDraft.current && !latest.current.locked) {
         lastDraft.current = answer;
         fx.onMove(undefined, theme);
+        if (!firstMove.current) {
+          firstMove.current = true;
+          playMoment("moment.puzzle.firstMove");
+        }
       }
       latest.current.onDraftAnswer?.(timeline(answer));
     }, [timeline]);
-    const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => latest.current.onSubmit(timeline(answer), meta), [timeline]);
+    const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => {
+      noteFigure(answer);
+      latest.current.onSubmit(timeline(answer), meta);
+    }, [timeline]);
     const word = useCallback<CheckWord>(async (...args) => {
       const check = latest.current.checkWord;
       if (!check) return { valid: false, points: 0, word: args[0] };
       const result = await check(...args);
       // One verdict per player-triggered check; background validation stays silent.
       if (!latest.current.locked && !silent) {
-        if (result.valid) fx.onCorrect(undefined, theme);
+        // Joe's pick for a valid word (Lane D moments, group 4, N144): its own sound in place of the generic `correct` once decoded.
+        if (result.valid) correctOr("moment.word.valid", () => fx.onCorrect(undefined, theme), theme);
         else fx.onWrong(undefined, theme);
       }
       return result;

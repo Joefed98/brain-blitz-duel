@@ -1,5 +1,5 @@
 import { GameReveal } from "@/components/duel/GameParts";
-import { RevealScreen } from "./RevealScreen";
+import { FactTiles, RevealScreen } from "./RevealScreen";
 import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
@@ -12,29 +12,37 @@ import { arcadeWorldOf } from "@/lib/arcade/arcadeFxGames.renderer";
 import { arcadeRoomBest, recordArcadeRoomBest, runKey } from "@/lib/fx/arcadeBest";
 import { meterLine } from "@/lib/results/meter";
 import { ArcMeter } from "@/components/results/ArcMeter";
+import { useArcColour } from "@/components/results/useArcColour";
+import { FitText } from "@/components/app/FitText";
+import { BAND_ARC_SHORT, BAND_ARC_TALL } from "@/lib/results/meter";
+import { SHORT_REVEAL_QUERY } from "@/lib/results/shortReveal";
 import { useRevealSequence } from "@/components/results/useRevealSequence";
+import { TierReel } from "@/components/results/TierReel";
 import { topTier } from "@/lib/results/tiers";
 import { SEQUENCE } from "@/lib/results/timings";
-import { LiveWord } from "@/design/components";
 import { CLAY_FREE_EMPTY_SHOTS, CLAY_REV_BANDS } from "@/lib/arcade/clayShoot";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import type { PuzzleData } from "@/lib/duel/types";
 
 /** The reveal meter's full sizes (practice, rooms) and the smallest a room's arc may fit down to (stage 4 PR 4.1). */
-const ARC_FULL_PRACTICE = 236;
-const ARC_FULL_ROOM = 208;
+/** The smallest the band arc gives way to in a room's folded reveal (a slim band arc from 111 px down). */
 const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
+import { RaceLanes } from "@/components/results/RaceLanes";
+import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
+import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
-import { RevealBreakdown } from "./RevealBreakdown";
+import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
+import { BreakdownSheet } from "@/components/results/BreakdownSheet";
+import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
 import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
-import { COST_LINE, PENALTY_LINE, realFullClear, statRepeatsPart, summaryText } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
@@ -174,8 +182,18 @@ function tileInLines(tile: ArcadeRevealData["tiles"][number], lines: string[]): 
  * value a stored line already states. Display only: it filters the stored strings and
  * never recomputes a number.
  */
-export function revealShown(reveal: ArcadeRevealData, score: number | null): { lines: string[]; tiles: ArcadeRevealData["tiles"] } {
-  const lines = reveal.lines.filter((line) => score === null || line !== `Total → ${score}`);
+/** A stored line led by the internal word "Core" ("Core 112 / 150", "Core: …"): SCORE_JARGON's word, never shown. */
+const CORE_LABEL = /^core(?=\s*[:\d])/i;
+
+/**
+ * The stored lines and tiles the reveal shows. `firstPart` is the game's own plain name for its first part
+ * (standardPartLabels): a line led by "Core" reads with that name instead ("Holes 112 of 150", answer reveal PR 3, the
+ * no-jargon rule), or "Score" where the game has none. Display only: the stored strings are never changed.
+ */
+export function revealShown(reveal: ArcadeRevealData, score: number | null, firstPart?: string): { lines: string[]; tiles: ArcadeRevealData["tiles"] } {
+  const lines = reveal.lines
+    .filter((line) => score === null || line !== `Total → ${score}`)
+    .map((line) => (CORE_LABEL.test(line) ? line.replace(CORE_LABEL, firstPart || "Score") : line));
   return { lines, tiles: reveal.tiles.filter((tile) => !tileInLines(tile, reveal.lines)) };
 }
 
@@ -196,8 +214,11 @@ export function revealSummary(lines: readonly string[], score: number | null): {
   const parts = body.map((l) => STD_PART.exec(l)).map((m) => (m ? Number(m[1]) : null));
   const standard = score !== null && parts.length >= 2 && parts.every((p) => p !== null);
   if (standard) {
-    const [core, ...features] = parts as number[];
-    const more = features.reduce((a, b) => a + b, 0);
+    const [first, ...features] = parts as number[];
+    // Overcharge's doubled points count with the bonuses (PR 4.2), as the open rows draw them on their own gold row.
+    const oc = overchargeSplit(/^[^:→]+: (.*) → -?\d+ of \d+$/.exec(body[0]!)?.[1] ?? "", first!);
+    const core = oc ? oc.base : first!;
+    const more = features.reduce((a, b) => a + b, 0) + (oc ? oc.overcharge : 0);
     // Plain words (text pass, 4 Nov 2026): the first part by its own name, the rest as bonuses.
     const label = (/^([^:→]+):/.exec(body[0]!)?.[1] ?? "main").trim().toLowerCase();
     return { summary: `${score} ${score === 1 ? "point" : "points"}, ${label} ${core} ${more < 0 ? "−" : "+"} ${more < 0 ? "penalties" : "bonuses"} ${Math.abs(more)}`, rest: [...lines] };
@@ -311,6 +332,20 @@ function useCelebration(puzzle: PuzzleData, myAnswer: string | null, myScore: nu
   return full && best ? "both" : full ? "full" : best ? "best" : null;
 }
 
+/** Short screens (the 375 × 667 class, SHORT_REVEAL_QUERY): the band arc's full size there is 150 px, else 164. */
+function useShortPhone(): boolean {
+  const [short, setShort] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(SHORT_REVEAL_QUERY).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(SHORT_REVEAL_QUERY);
+    const update = () => setShort(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return short;
+}
+
 export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
@@ -321,7 +356,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const countUp = useCountUp(sequence ? null : myScore);
   const seq = useRevealSequence(sequence, myScore, "arcade");
   const shownScore = seq.plan ? (seq.value ?? 0) : countUp;
-  // The tier word's slot is kept from the first frame when the sequence will land a word, so nothing moves under it.
+  // Marks the reel when the sequence will land a tier word (data-reveal-tier, for the checks).
   const seqTier = seq.plan ? topTier(myScore) : null;
   const celebration = useCelebration(puzzle, myAnswer, myScore, myReveal, personalBest, round);
   // The meter's best mark: practice's best; in a room, this device's room best for the game (only when above the score).
@@ -329,11 +364,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const meterBest = practice ? best : roomBest !== null && myScore !== null && roomBest > myScore ? roomBest : null;
   const scoreRef = useRef<HTMLParagraphElement>(null);
   usePerfectBurst(scoreRef, myScore, puzzle.type);
-  const shown = myReveal ? revealShown(myReveal, myScore) : null;
-  // Rooms: one line (the summary) and "See breakdown"; practice: the list open (3 Nov 2026).
-  const summary = shown ? revealSummary(shown.lines, myScore) : null;
   // The stats card keeps only what the breakdown doesn't already say (4 Nov 2026): no part repeated as "n / max".
   const partLabels = standardPartLabels(puzzle as unknown as { type: string } & Record<string, unknown>);
+  const shown = myReveal ? revealShown(myReveal, myScore, partLabels[0]) : null;
+  // Rooms: one line (the summary) and "See breakdown"; practice: the list open (3 Nov 2026).
+  const summary = shown ? revealSummary(shown.lines, myScore) : null;
   // Moon Climb's hits read as a line of the breakdown, not a stat (the Action overhaul, 15 Nov 2026; moonRevealHits.ts).
   const hitsLine = myReveal ? moonHitsLine(puzzle as unknown as { type: string; ricoRev?: unknown }, myReveal.tiles) : null;
   // A game that draws its own run picture (RunPicture, stage 2) shows its key numbers there, in place of the tiles.
@@ -344,30 +379,59 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // stat rows would only repeat them, so they're left out (stored costs still show).
   const statTiles = shown && !hasRunSummary(puzzle.type) ? shown.tiles.filter((t) => !statRepeatsPart(t.label, shown.lines, partLabels, t.value) && !retiredStat(puzzle, t.label) && !(hitsLine && t.label === "Hits")).slice(0, 4) : [];
   const tiles = ownPicture ? [] : shown ? [...statTiles, ...costRows] : [];
-  const folds = !practice && !!summary && summary.rest.length + tiles.length > 0;
   const [open, setOpen] = useState(false);
   const breakdownLines = shown ? (hitsLine ? [...shown.lines, hitsLine] : shown.lines) : [];
+  // The breakdown sheet (answer reveal PR 4, 5 Dec 2026): the folded line in plain words from the sheet's own rows, and
+  // "See breakdown" opening the sheet in rooms and practice alike (the inline list that squeezed the stage is gone).
+  const sheetRows = summary ? breakdownRows(breakdownLines, myScore) : [];
+  const folded = summary ? foldedLine(sheetRows) : "";
+  const folds = !!summary && myScore !== null && sheetRows.length + tiles.length > 1;
   // The one reveal template (G1; src/components/duel/RevealScreen.tsx): the score card, the run's picture on the stage
   // (a room adds the chart as its "Room" view), the breakdown and tiles behind "See breakdown". The column scrolls, so
   // a tall picture is never cut off; PhoneShell's `reveal` paints the game's colours.
-  // The stage's views (G1): in a room the chart is the default view (the room's result), the run one tap away.
-  const [view, setView] = useState(practice || players.length < 2 ? "run" : "room");
+  // The stage's views (G1). Joe's room reveal flow (5 Dec 2026): a room opens on "Your run" (the score landing, the tier
+  // word), then ROOM_SLIDE_AFTER_LAND_MS after the landing slides by itself to "Room" (the race lanes) for the rest of
+  // the reveal; a tap on the switch stops the slide, and either view is still a tap away. Practice has no Room side.
+  const [view, setViewState] = useState("run");
+  const autoRoom = !practice && players.length >= 2;
+  // The lanes run in the first time "Room" shows, where they can be seen (not while hidden).
+  const [roomSeen, setRoomSeen] = useState(false);
+  const [roomArrived, setRoomArrived] = useState(false);
+  const auto = useAutoRoomView(autoRoom, seq.plan ? Math.round(seq.plan.land) : 0, () => {
+    setRoomSeen(true);
+    setViewState("room");
+    setRoomArrived(true);
+  });
+  useRoomArrival(roomArrived, () => frameRef.current?.querySelector("[data-reveal-view=\"room\"]"));
+  const setView = (id: string) => {
+    auto.stop();
+    if (id === "room") setRoomSeen(true);
+    setViewState(id);
+  };
   // The arc fits the room's folded reveal (stage 4 PR 4.1): the chart keeps its full height and the folded reveal never
   // scrolls (room-16-check, Joe 1 Nov 2026), so on a short phone with a big room the arc gives way, by just the overflow,
   // down to ARC_FIT_MIN; its number shrinks with it (--arc-size). Practice, the run view and an opened breakdown keep
   // the full arc (their column scrolls by design). A resize starts again from the full size.
-  const fullArc = practice ? ARC_FULL_PRACTICE : ARC_FULL_ROOM;
-  const fitArc = !practice && view === "room" && !open;
-  const [arcSize, setArcSize] = useState(fullArc);
+  // The score band (answer reveal redesign, 4 Dec 2026): the band arc, 150 px on a short phone and 164 on a taller one.
+  const shortPhone = useShortPhone();
+  // Computer and tablet (PR 5): the band across the top with the 200 px arc (bandArc; fullArc is the phone's), the
+  // picture the column's full width; on a computer the parts open in place.
+  const { wide, partsInPlace } = useRevealWide();
+  const fullArc = shortPhone ? BAND_ARC_SHORT : BAND_ARC_TALL;
+  const bandArc = wide ? WIDE_ARC : fullArc;
+  // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
+  // space left and scroll inside their own box instead, so the arc never gives way for them.
+  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
+  const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const again = () => setArcSize(fullArc);
+    const again = () => setArcSize(bandArc);
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [fullArc]);
+  }, [bandArc]);
   useLayoutEffect(() => {
     if (!fitArc) {
-      if (arcSize !== fullArc) setArcSize(fullArc);
+      if (arcSize !== bandArc) setArcSize(bandArc);
       return;
     }
     const column = frameRef.current?.querySelector<HTMLElement>("[data-reveal-column]");
@@ -380,25 +444,43 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const chart = (
     <>
       {!practice ? (
-        <div data-chart-panel className="flex w-full flex-1 flex-col px-2.5 py-2.5">
+        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM ? " min-h-0" : ""}`}>
+          {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
+          {/* Joe's room flow (5 Dec 2026): the lanes run in when "Room" first shows, not while hidden behind "Your run". */}
+          {players.length >= RACE_LANES_FROM ? (
+            <RaceLanes
+              players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
+              type={puzzle.type}
+              best={roomBest}
+              fill
+              key={roomSeen ? "seen" : "waiting"}
+              animate={roomSeen}
+            />
+          ) : (
           <ArcadeScoreChart
             players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
             type={puzzle.type}
           />
+          )}
         </div>
       ) : null}
     </>
   );
-  // The score card (the template's second slot): the big number, the headline, practice's best and the near miss.
+  // The arc's colour by score (arcColour.ts), blending step to step while the sequence charges.
+  const arcColour = useArcColour(seq.plan ? seq.value : myScore, myScore, !!seq.plan && !seq.done, seq.t);
+  // The headline: the tier the sequence has landed (its slot kept from the first frame), or with no sequence the
+  // score's tier; under 150 "Warming up" / "Nearly there" (tiers.ts's words).
+  const settledTier = topTier(myScore);
+  const arcLine = meterLine(practice ? "practice" : "room", myScore, meterBest);
+  // The score band (the template's second slot; answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the
+  // score's colour round the big number on the left; the headline, the celebration's line, the "off" chip, practice's
+  // stars and best and the near miss in one column on its right. The Captain's lane runs along its foot.
   const scoreCard = (
-        <div className="flex w-full flex-col items-center gap-1" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
-          {aboveScore}
-          {/* The hero's reserved spot (3 Nov 2026): the celebration hero lands here, beside the score, never over the
+        <div data-reveal-band="arcade" className="reveal-band" data-seq-chip={seq.plan ? (seq.t >= seq.plan.land + SEQUENCE.arcade.chipAfterMs ? "in" : "wait") : undefined}>
+          {/* The hero's reserved lane (3 Nov 2026): the celebration hero runs along the band's foot, never over the
               breakdown, the chart or a button (celebrations.ts heroAnchor). */}
-          <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot" />
-          {/* The reveal meter (stage 4 PR 4.1): the fine gold arc charged to the stored score, the score and its label in
-              its centre, the headline of a full clear or a new best under it. */}
-          <ArcMeter score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : fullArc} line={meterLine(practice ? "practice" : "room", myScore, meterBest)}>
+          <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" />
+          <ArcMeter band colour={arcColour} score={seq.plan ? seq.value : myScore} best={meterBest} stars={practice} size={fitArc ? arcSize : bandArc}>
             {myScore === null ? (
               <div data-reveal-score="pending" className="py-3">
                 <WaitingLine label="Scoring…" />
@@ -416,22 +498,35 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
             )}
             <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
           </ArcMeter>
-          {seqTier ? (
-            <div data-reveal-tier="" className="reveal-tier-slot">
-              {seq.tier ? <LiveWord key={seq.tier.tier.word} text={seq.tier.tier.word} strength={seq.tier.tier.strength} crackle={seq.tier.tier.crackle} seed={myScore ?? 1} /> : null}
-            </div>
-          ) : null}
-          {myScore !== null && celebration ? (
-            <span className="flex justify-center">
-              <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} />
-            </span>
-          ) : null}
-          {practice ? (
-            <p data-reveal-best="" className="reveal-meta">
-              {best === null ? "First go at this one" : <>Your best: <span className="tabular-nums text-foreground">{best}</span></>}
-            </p>
-          ) : null}
-          {myScore !== null && nearMissLine ? <FitLine text={nearMissLine} className="text-foreground" /> : null}
+          <div data-reveal-band-side="" className="reveal-band-side">
+            {/* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): it rolls up a word each time the charging
+                arc crosses a mark (the sequence's own value and holds), stops on the player's word as the count lands, then
+                pulses softly in its arc colour; with no sequence (reduced motion, Battery saver, automation) it is still. */}
+            {myScore !== null ? (
+              <TierReel
+                score={myScore}
+                value={seq.value}
+                rolling={!!seq.plan && !seq.landed}
+                pulse={!!seq.plan && seq.landed}
+                data-reveal-word={settledTier ? "tier" : "low"}
+                data-reveal-tier={seqTier ? "" : undefined}
+                className={`reveal-band-word${settledTier ? " reveal-band-tier" : ""}`}
+              />
+            ) : null}
+            {myScore !== null && celebration ? <CelebrationHeadline kind={celebration} world={arcadeWorldOf(puzzle.type)} quiet={practice && celebration !== "full"} /> : null}
+            {arcLine ? (
+              <p data-arc-line="" className="arc-meter-line">
+                {arcLine}
+              </p>
+            ) : null}
+            {aboveScore}
+            {practice ? (
+              <FitText as="p" min={10} data-reveal-best="" className="reveal-meta">
+                {best === null ? "First go at this one" : <>Your best: <span className="tabular-nums text-foreground">{best}</span></>}
+              </FitText>
+            ) : null}
+            {myScore !== null && nearMissLine ? <FitText as="p" min={10} data-reveal-near-miss="" className="reveal-band-near">{nearMissLine}</FitText> : null}
+          </div>
         </div>
   );
   const picture = (
@@ -472,11 +567,14 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   );
   const views = !practice ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
+    // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
+    <BreakdownPlay.Provider value={!seq.plan || seq.landed}>
     <div ref={frameRef} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">
       {celebration ? <ArcadeCelebration kind={celebration} world={arcadeWorldOf(puzzle.type)} /> : null}
       <RevealScreen
         kind="arcade"
         data-reveal-column className="relative px-3 py-2"
+        data-reveal-wide={wide ?? undefined}
         header={header}
         views={views}
         view={view}
@@ -485,46 +583,39 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         score={scoreCard}
         breakdown={
         <>
-          {/* The room's one-line summary and its "See breakdown" tap, under the stage (the R1 mockup). */}
-          {summary && !practice ? (
+          {/* On a computer the parts open in place of the line (PR 5: no sheet at this width), then the run's facts. */}
+          {folds && partsInPlace && open ? (
+            <div data-reveal-parts-in-place="" className="reveal-parts-in-place w-full">
+              <RevealBreakdownRows rows={sheetRows} play />
+              {tiles.length ? <FactTiles facts={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
+            </div>
+          ) : null}
+          {/* The one-line summary and its "See breakdown" tap, under the stage (the R1 mockup); the tap opens the sheet. */}
+          {summary ? (
             folds ? (
               <Button
                 variant="secondary"
                 size={44}
                 data-reveal-summary={open ? "open" : "closed"}
+                aria-haspopup={partsInPlace ? undefined : "dialog"}
                 aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => setOpen((o) => (partsInPlace ? !o : true))}
                 className="reveal-see-breakdown reveal-see-breakdown-summary min-h-11 w-full animate-fade-in"
               >
-                <FitLine text={summaryText(summary.summary)} className="w-full text-foreground" />
-                <span className="reveal-see-breakdown-label">{open ? "Hide breakdown" : "See breakdown"}</span>
+                {partsInPlace && open ? null : <FitLine text={folded} className="w-full text-foreground" />}
+                <span className="reveal-see-breakdown-label">{partsInPlace && open ? "Hide breakdown" : "See breakdown"}</span>
               </Button>
             ) : (
-              <FitLine text={summaryText(summary.summary)} className="text-foreground animate-fade-in" />
+              <FitLine text={folded} className="text-foreground animate-fade-in" />
             )
           ) : null}
-          {/* The full breakdown: open in practice, one tap away in a room (always in the markup). */}
-          {summary ? <RevealBreakdown lines={breakdownLines} score={myScore} hidden={!practice && !open} /> : null}
+          {folds && !partsInPlace ? <BreakdownSheet open={open} onClose={() => setOpen(false)} score={myScore!} rows={sheetRows} run={tiles.map((t) => ({ label: tileLabel(t.label), value: t.value }))} /> : null}
           {/* The run's lines exactly as stored, when the rows above were rewritten as part rows (arcadeBandStd.ts). */}
           {summary && myReveal !== storedReveal && storedReveal ? <span hidden data-stored-lines={storedReveal.lines.join("\n")} /> : null}
-          {tiles.length > 0 ? (
-            // One full-width row per stored tile (label left, value right), with the breakdown.
-            <div
-              data-reveal-tiles=""
-              hidden={!practice && !open}
-              className="reveal-breakdown flex w-full shrink-0 flex-col animate-fade-in"
-            >
-              {tiles.map((tile) => (
-                <div key={tile.label} className="reveal-breakdown-row">
-                  <span className="reveal-breakdown-name">{tileLabel(tile.label)}</span>
-                  <span className="reveal-breakdown-points">{tile.value}</span>
-                </div>
-              ))}
-            </div>
-          ) : null}
         </>
         }
       />
     </div>
+    </BreakdownPlay.Provider>
   );
 }

@@ -7,6 +7,7 @@
 import { clampInt, finishScore, inputRange, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCore, stdFeatures, stdPartLine, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { BAND_STRICT_MARK, bandStrict, bandRetarget, bandCurveOf, BAND_TARGET_MARK, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
 /* ================================ Config ================================ */
@@ -312,6 +313,9 @@ export interface BtState extends BandFields {
   nc?: number;
   /** btRev 9 (D6): the part figures this run is scored on (outside the checksum; the server takes them from the stored course). */
   d6?: BtD6Full;
+  /** btRev 10 (Overcharge, stage 12 O3): the run's seeded window and the marbles home it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
 }
 
 export function btInit(course: BtCourse): BtState {
@@ -492,6 +496,8 @@ export function btCheckpoint(s: BtState): BtCheckpoint {
     values.push(s.r7, s.streak ?? 0, s.combos ?? 0, s.golds ?? 0, s.boosts ?? 0, s.crashes ?? 0);
     for (const b of s.balls) values.push(b.bst ?? 0);
   }
+  // btRev 10 (Overcharge, stage 12 O3): the window and its extra, last (earlier states never carry `oc`).
+  if (s.oc) values.push(s.oc.from, s.ocExtra ?? 0);
   let checksum = 0x811c9dc5;
   for (const v of values) {
     checksum ^= v | 0;
@@ -675,6 +681,11 @@ export type BtGame = ArcadeGame<BtState, ArcadeInputEvent | null> & { course: Bt
 
 /** One game per stored course (and puzzle.btRev); the seed is unused because the course is the content. */
 export function makeBallTrackGame(course: BtCourse, rev?: number | null): BtGame {
+  // btRev 10 (Overcharge, stage 12 O3): btRev 9's game on the same course, with the seed's window (the stored seed).
+  if (rev === BT_REV_OC) {
+    const base = makeBallTrackGame(course, BT_REV_D6);
+    return { ...withOvercharge(base, (s) => s.home), course: base.course, rotatable: base.rotatable };
+  }
   const rotatable = new Set(btRotatable(course));
   const layout = btLayout(course);
   return {
@@ -927,7 +938,7 @@ export const BT_V8_BAND_CURVE = bandCurve([0, BT_V7_BALLS], [0, 140]);
 
 /** True for the revisions that play btRev 7's rules on its 13-row board (7, and 8 scored on the standard). */
 export function btIsV7Play(rev?: number | null): boolean {
-  return rev === BT_REV_RUSH || rev === BT_REV_STD || rev === BT_REV_D6;
+  return rev === BT_REV_RUSH || rev === BT_REV_STD || rev === BT_REV_D6 || rev === BT_REV_OC;
 }
 
 /**
@@ -935,8 +946,9 @@ export function btIsV7Play(rev?: number | null): boolean {
  * parts and maximums shared over that course's marbles and gold marbles (the core and the boosted part over its `nb`
  * marbles, the gold part over its `ng` gold marbles; combos full at 20, or at the course's own `combo` on Easy, `nc`).
  */
-export function btStdSpecOf(state: { nb?: number; ng?: number; nc?: number; d6?: BtD6Full }): StdSpec {
-  if (state.d6) return btD6SpecOf(state.d6);
+export function btStdSpecOf(state: { nb?: number; ng?: number; nc?: number; d6?: BtD6Full; oc?: OcWindow }): StdSpec {
+  // btRev 10 (Overcharge): btRev 9's parts and words under its own stamp.
+  if (state.d6) return state.oc ? btOcSpecOf(state.d6) : btD6SpecOf(state.d6);
   if (state.nb === undefined) return BT_STD;
   const nb = state.nb, ng = state.ng ?? BT_V7_GOLDS, nc = state.nc ?? BT_V8_COMBOS_FULL;
   const key = `${nb}|${ng}|${nc}`;
@@ -961,7 +973,8 @@ export function btStdScore(state: BtState): StdBreakdown {
   const spec = btStdSpecOf(state);
   const [gold, combo, boost] = stdFeatures(spec);
   return {
-    core: stdPartLine(stdCore(spec), state.home),
+    // btRev 10 (Overcharge): the marbles home in the window count once more (ocExtra), under the same line.
+    core: stdPartLine(stdCore(spec), state.home + ocExtraOf(state)),
     features: {
       gold: stdPartLine(gold!, state.golds ?? 0),
       combo: stdPartLine(combo!, state.combos ?? 0),
@@ -975,7 +988,7 @@ export function btStdScore(state: BtState): StdBreakdown {
 export function btStdParts(state: BtState): BandParts {
   const all = btStateBalls(state);
   const units = clampInt(state.home, 0, all);
-  return stdBandParts(btStdSpecOf(state), btStdScore(state), units, `${units} / ${all} marbles home`, units >= all);
+  return stdBandParts(btStdSpecOf(state), btStdScore(state), units, `${units} / ${all} marbles home${btOcText(state)}`, units >= all);
 }
 
 function btStdTotal(state: BtState): number {
@@ -1035,4 +1048,28 @@ export function btD6SpecOf(full: BtD6Full): StdSpec {
   const spec: StdSpec = { ...BT_STD, rev: BT_REV_D6, parts: BT_STD.parts.map((p) => (of[p.key] !== undefined ? { ...p, of: of[p.key]! } : p)) };
   d6SpecCache.set(key, spec);
   return spec;
+}
+
+/* ================= Overcharge (btRev 10, stage 12 O3, 4 Dec 2026) ================= */
+
+/**
+ * btRev 10 (docs/arcade-standard/balltrack.md "btRev 10"): btRev 9's play exactly at every level, on the same courses,
+ * with one seeded 8 s window (overcharge.ts, from the puzzle's stored seed) in which every marble home counts twice
+ * towards Marbles home (its line and cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum
+ * last.
+ */
+export const BT_REV_OC = 10;
+const btOcSpecCache = new Map<string, StdSpec>();
+/** btRev 10's parts on a run's figures: btRev 9's, under its own stamp. */
+export function btOcSpecOf(full: BtD6Full): StdSpec {
+  const key = `${full.home}|${full.gold}|${full.combo}|${full.boost}`;
+  let spec = btOcSpecCache.get(key);
+  if (!spec) btOcSpecCache.set(key, (spec = { ...btD6SpecOf(full), rev: BT_REV_OC }));
+  return spec;
+}
+/** btRev 10 Normal's parts (LIVE_BANDS, the standard's entry). */
+export const BT_OC_STD_SPEC: StdSpec = btOcSpecOf(BT_D6_NORMAL_FULL);
+/** The words for the marbles an Overcharge window added (empty with no window). */
+export function btOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
+  return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
 }

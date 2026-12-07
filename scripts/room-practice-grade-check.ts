@@ -233,7 +233,8 @@ src(/\} else if \(phase !== "reveal"\) return;\s*if \(sender\.claimed\(key\)\) r
 src(/answer: drafts\.current\(stateKey\)/.test(route), "only this round's draft is sent");
 src(/drafts\.push\(latest\.current\.stateKey, answer\);/.test(route), "drafts carry their round");
 src(/drafts\.prune\(stateKey\);/.test(route) && !/clearStageState\(stateKey\)/.test(route), "a restored draft for this round survives the round's reset");
-src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active"\)/.test(route), "the phone counts active players' answers only");
+// Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout also leaves out knocked-out players).
+src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
 src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
 src(!/submissionCount/.test(server), "no server count of every answer row is left");
 src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.test(server) && !/gradeAnswer\(puzzle, data\.answer/.test(server), "submitAnswerFn grades through gradeRoomAnswer");

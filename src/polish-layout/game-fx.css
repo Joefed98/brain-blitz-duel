@@ -659,6 +659,36 @@
 .arena-hud-row[data-gold] .arena-hud-value {
   color: var(--jz-gold);
 }
+/* A row with a level (Orbit's fuel on a turned board; HudItem `bar`): a thin track under the label and value, its fill the
+   level, gold at a quarter or less like the value. A shape as well as a colour: the percentage is the row's own text. */
+.arena-hud-row:has(.arena-hud-bar) {
+  flex-wrap: wrap;
+  row-gap: var(--jz-space-4);
+}
+/* The label in capitals like the Retro rows above it, whose source strings are capitals (the Fuel label's text is pinned by landscape-check). */
+.arena-hud-row:has(.arena-hud-bar) .arena-hud-label {
+  text-transform: uppercase;
+}
+.arena-hud-bar {
+  position: relative;
+  flex: 0 0 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--jz-well);
+  box-shadow: var(--jz-well-shadow);
+}
+.arena-hud-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--arena-hud-bar, 0) * 100%);
+  border-radius: inherit;
+  background: var(--jz-win);
+}
+.arena-hud-row[data-gold] .arena-hud-bar::after {
+  background: var(--jz-gold);
+}
 /* A long list (Gemstone's goals): two columns of smaller rows, so the card fits a 768 px tall screen. */
 .arena-hud[data-many] {
   display: grid;
@@ -907,16 +937,6 @@
 /* ------------------------------------------------------------------ 4. the shared reveal layout (AnswerReveal)
  * One result card (the verdict mark, the verdict in the Heading size, the stored score), then practice's payoff row
  * (the game's stars landing, "Star earned", the new-best badge), then the game's own drawing of the solution. */
-[data-answer-reveal] .reveal-result {
-  padding: var(--jz-space-12);
-  border-radius: var(--jz-radius-lg);
-  background: color-mix(in srgb, var(--jz-surface) 88%, transparent);
-}
-[data-answer-reveal] .reveal-result .reveal-verdict {
-  font-size: 17px;
-  font-weight: var(--jz-weight-bold);
-  line-height: 22px;
-}
 .reveal-payoff {
   display: flex;
   min-height: 32px;
@@ -1085,45 +1105,12 @@
 }
 
 /* ------------------------------------------------------------------ 4b. short phones (15 Nov 2026, Joe)
- * On a short screen (the 375 × 667 class) the shared rows above a puzzle's board went compact: the stars' own row pushed
- * the game's reveal down until it was drawn smaller (Ballpark at about 85 %). Practice's stars join the score line and
- * the best in one wrapped block (AnswerReveal `revealLines`), the stars smaller; the gaps, the verdict card's padding
- * and its mark tighten. The game's own drawing is untouched. */
-.reveal-lines {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px var(--jz-space-12);
-}
-.reveal-lines .reveal-payoff {
-  min-height: 0;
-  gap: var(--jz-space-4) var(--jz-space-8);
-}
-.reveal-lines .fx-stars {
-  gap: var(--jz-space-4);
-}
-.reveal-lines .fx-star {
-  width: 18px;
-  height: 18px;
-}
-.reveal-lines .fx-newbest {
-  height: 22px;
-  padding: 0 var(--jz-space-8);
-  line-height: 22px;
-}
+ * On a short screen (the 375 × 667 class) the reveal's gaps tighten, so the game's own reveal keeps its size (practice's
+ * stars, the score line and the best now sit in the score band's column: reveal-screen.css "the score band"). */
 @media (max-height: 720px) {
   [data-answer-reveal][data-answer-reveal],
   [data-answer-reveal] > .flex-col {
     gap: 6px;
-  }
-  [data-answer-reveal] .reveal-result {
-    padding: var(--jz-space-8) var(--jz-space-12);
-  }
-  [data-answer-reveal] .reveal-result [data-verdict] > div,
-  [data-answer-reveal] .reveal-result > [data-verdict]:not([data-verdict="partial"]) {
-    width: 36px;
-    height: 36px;
   }
 }
 

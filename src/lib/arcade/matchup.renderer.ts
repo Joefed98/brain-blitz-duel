@@ -13,6 +13,7 @@ import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
 import { strategyArtVersion } from "./strategyArt";
 import type { CanvasSize } from "./engine";
 import { arcadeFx } from "./arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { MATCHUP_FX, STRATEGY_TEXT_BAND, fxSpecAt } from "./arcadeFxGames.renderer";
 import type { SoundId } from "@/lib/fx/manifest";
 import {
@@ -265,10 +266,10 @@ function flatGem(ctx: CanvasRenderingContext2D, shape: string, cx: number, cy: n
   ctx.fillStyle = table;
   pathOf(ctx, inner);
   ctx.fill();
-  // Facet edges: thin lighter lines, never a glowing outline.
-  ctx.strokeStyle = shade(colour, 0.35);
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 0.6;
+  // Facet edges: thin lighter lines, never a glowing outline (stage 12 N3: crisper, 0.7 at 0.7 px, was 0.55 at 0.6).
+  ctx.strokeStyle = shade(colour, 0.4);
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
   for (let k = 0; k < pts.length; k++) {
     const a = pts[k]; const b = inner[k];
@@ -513,12 +514,12 @@ function paintSocket(c: CanvasRenderingContext2D, x: number, y: number, parity: 
   well.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = well;
   c.fillRect(x, y, s, s);
-  c.fillStyle = "rgba(0,0,0,0.45)";
-  c.fillRect(x, y, s, 2);
-  c.fillRect(x, y, 2, s);
-  c.fillStyle = "rgba(255,255,255,0.05)";
-  c.fillRect(x, y + s - 1, s, 1);
-  c.fillRect(x + s - 1, y, 1, s);
+  // Stage 12 N3 (Joe, 5 Dec 2026: "a cleaner grid"): one fine hairline between cells (top and left of each, half a
+  // pixel each side at 2×), in place of the 2 px dark groove and its 1 px highlight, so the board reads as a calm
+  // checker and the gems carry the contrast.
+  c.fillStyle = "rgba(10,6,20,0.32)";
+  c.fillRect(x, y, s, 0.75);
+  c.fillRect(x, y, 0.75, s);
 }
 
 const sockets = new Map<number, ArtCanvas>();
@@ -762,15 +763,17 @@ function drawSettled(ctx: CanvasRenderingContext2D, cells: readonly number[], ti
  if (!skip) {
   // The settled board is a 2× layer; in reduced effects (lib/fx/lowEnd.ts, slow devices only) it is
   // painted at the canvas's own scale instead, so it is copied 1:1 rather than resampled every frame.
-  const t=typeof ctx.getTransform==="function"&&arcadeReducedEffects()?ctx.getTransform():null;
-  const k=t?Math.round(Math.max(0.25,Math.min(2,Math.hypot(t.a,t.b)))*1000)/1000:2;
+  // Stage 12 N3 (5 Dec 2026, "sharper gems"): with full effects the layer is painted at the canvas's own scale too (up
+  // to 3×, a phone's world scale × SIX_ZOOM × its pixel ratio), so it is copied 1:1 rather than stretched from 2×.
+  const t=typeof ctx.getTransform==="function"?ctx.getTransform():null;
+  const k=t?Math.round(Math.max(0.25,Math.min(arcadeReducedEffects()?2:3,Math.hypot(t.a,t.b)))*1000)/1000:2;
   let layer=boardLayers.get(ctx);
   const v=strategyArtVersion();
   if (!layer||layer.k!==k||layer.rows!==L.rows||layer.v!==v) { const canvas=artCanvas(Math.round(MATCHUP_BOARD_W*k),Math.round(L.boardH*k)); layer=undefined; if(canvas){layer={canvas,cells:[],k,rows:L.rows,v};boardLayers.set(ctx,layer);} }
   const native=layer&&artContext(layer.canvas);
   if(layer&&native){const c=native as CanvasRenderingContext2D;c.save();c.scale(layer.canvas.width/MATCHUP_BOARD_W,layer.canvas.height/L.boardH);
    for(let i=0;i<cells.length;i++){if(layer.cells[i]===cells[i])continue;const x=(i%MATCHUP_SIZE)*MATCHUP_CELL_PX,y=Math.floor(i/MATCHUP_SIZE)*MATCHUP_CELL_PX;
-    c.clearRect(x,y,MATCHUP_CELL_PX,MATCHUP_CELL_PX);drawSocket(c,x,y,(Math.floor(i/MATCHUP_SIZE)+i%MATCHUP_SIZE)%2);
+    c.clearRect(x,y,MATCHUP_CELL_PX,MATCHUP_CELL_PX);paintSocket(c,x,y,(Math.floor(i/MATCHUP_SIZE)+i%MATCHUP_SIZE)%2);
     drawMatchupGem(c,cells[i]??0,x+MATCHUP_CELL_PX/2,y+MATCHUP_CELL_PX/2,RADIUS,time);layer.cells[i]=cells[i]??0;
    }c.restore();ctx.drawImage(layer.canvas,MATCHUP_BOARD_X,MATCHUP_BOARD_Y,MATCHUP_BOARD_W,L.boardH);
    ctx.strokeStyle="rgba(0,0,0,0.5)";ctx.lineWidth=2;ctx.strokeRect(MATCHUP_BOARD_X+1,MATCHUP_BOARD_Y+1,MATCHUP_BOARD_W-2,L.boardH-2);return;
@@ -1369,10 +1372,50 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
 
 export function drawMatchupArt(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
   drawScene(ctx, state, size);
+  if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
 }
 
 export function drawMatchupArtAnimated(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, elapsedMs: number): void {
   drawScene(ctx, state, size, { animationMs: elapsedMs });
+  if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
+}
+
+/** Stage 12 F5 (5 Dec 2026): a finished six-goal run (matchupRev 12+) ends on the Strategy family's plaque. */
+export const matchupShowsFinish = (state: MatchupState): boolean => !!state.six && matchupGame.isOver(state);
+/** The goals tick off after the buzzer (the stage's matchup.goalTick sounds keep the same steps). */
+export const MATCHUP_GOAL_TICK_FROM_MS = 400;
+export const MATCHUP_GOAL_TICK_STEP_MS = 180;
+/** The goals ticked `ms` after the end (all at once when still). */
+export function matchupGoalsTicked(met: number, ms: number, still: boolean): number {
+  if (still) return met;
+  if (ms < MATCHUP_GOAL_TICK_FROM_MS) return 0;
+  return Math.min(met, Math.floor((ms - MATCHUP_GOAL_TICK_FROM_MS) / MATCHUP_GOAL_TICK_STEP_MS) + 1);
+}
+
+/**
+ * The finish (the arcade finishes audit: "the goal chips under the board tick for 1 s"): the goals' tally lifted onto the
+ * board on the family plaque, the goals met counting with their ticks, the gems cleared and treasures home under it
+ * (display only; the stage holds FINISH_PLAQUE_MS).
+ */
+function drawMatchupFinish(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
+  const met = matchupGoalsMet(state);
+  const goals = matchupGoalsOf(state);
+  const still = reducedMotion();
+  const ms = finishPlaqueAge(ctx, state.tick, "matchup");
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    ms,
+    {
+      ...(met >= goals ? { headline: "EVERY GOAL MET!" } : { count: { value: met, after: ` / ${goals} GOALS`, shown: matchupGoalsTicked(met, ms, still) }, line: "MET" }),
+      chips: [
+        { label: "Gems cleared", value: state.gemsCleared ?? 0 },
+        { label: "Treasure", value: state.treasures ?? 0, suffix: ` / ${matchupTreasuresOf(state)}` },
+      ],
+    },
+    { still, cy: size.height * 0.42 },
+  );
 }
 
 /** Selected gem glows gold. */

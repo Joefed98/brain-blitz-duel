@@ -1,4 +1,7 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { seatColour, sharePlayer } from "@/lib/share/roomShare";
+import type { StoredPuzzleType } from "@/lib/duel/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
@@ -441,11 +444,11 @@ function ChallengeScreen() {
               <p className="jz-kicker flex items-center gap-1.5 text-primary">
                 <Icon name="challenge" size={18} className="-m-px" /> Challenge {info.code}
               </p>
-              <h1 className="mt-1 truncate font-display text-2xl font-bold uppercase" data-ellipsis>
+              <FitText as="h1" className="mt-1 font-display text-2xl font-bold uppercase">
                 {info.isCreator
                   ? "Your challenge"
                   : `${info.creatorName ?? "A friend"} challenged you`}
-              </h1>
+              </FitText>
               <p className="mt-1 text-sm text-muted-foreground">
                 Same rounds, same puzzles. One go. You see how everyone before you did after each
                 round.
@@ -489,9 +492,9 @@ function ChallengeScreen() {
                     </div>
                   ) : info.state === "play" ? (
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span className="min-w-0 truncate">
+                      <FitText className="min-w-0">
                         Playing as <span className="jz-name text-foreground">{accountName ?? name}</span>
-                      </span>
+                      </FitText>
                       {accountName ? null : (
                         <button
                           type="button"
@@ -625,6 +628,7 @@ function ChallengeDone({
                 kind="invite"
                 total={total}
                 rounds={roundCount}
+                games={view.rounds.map((r) => r.type as StoredPuzzleType)}
                 label="Send the challenge"
               />
             </div>
@@ -668,6 +672,7 @@ function ChallengeDone({
                   players={rows.length}
                   top={top}
                   games={board.roundOrder}
+                  player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
                 />
               </div>
               <div className="flex">
@@ -676,6 +681,8 @@ function ChallengeDone({
                   kind="invite"
                   total={mine?.total ?? total}
                   rounds={roundCount}
+                  games={board.roundOrder}
+                  player={mine ? sharePlayer(mine.name, seatColour(looks.get(mine.slot)?.colour), false) : null}
                   label="Challenge someone else"
                 />
               </div>

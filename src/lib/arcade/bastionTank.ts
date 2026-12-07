@@ -26,6 +26,7 @@
 import { bandCurve, type BandParts } from "./scoreBands";
 import { clampInt, inputRange, rngBelow, ARCADE_INPUT_DRAG, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize, type InputRange } from "./engine";
 import { stdBandParts, stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ------------------------------------------------------------------ world */
 
@@ -727,6 +728,9 @@ export interface BastionTankState {
   tick: number;
   seed: number;
   rev: number;
+  /** bastionRev 6 (Overcharge, stage 12 O3): the run's seeded window and the hit points it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   /** bastionRev 4 and 5: the level (absent on rev 2 and 3; Expert only on rev 5). */
   lvl?: BastionLadderLevel;
   /** Inputs that reached the sim (any input counts: anyone who plays scores at least 1). */
@@ -1101,6 +1105,7 @@ export function bastionBasePointsV5(base: number, ended: number, full: number, f
 
 /** The spec a revision (and, on rev 4, a level) scores on. */
 export function bastionStdSpecFor(rev?: number | null, level?: unknown): StdSpec {
+  if ((rev ?? 0) >= BASTION_REV_OC) return BASTION_STD_SPEC_V6[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return BASTION_STD_SPEC_V5[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return BASTION_STD_SPEC_V4[bastionLevelOf(level)];
   return (rev ?? 0) >= BASTION_REV_IRON ? BASTION_STD_SPEC_V3 : BASTION_STD_SPEC;
@@ -1117,13 +1122,15 @@ export function bastionStdParts(state: BastionTankState): StdPart[] | null {
   if (state.rev === BASTION_REV_LADDER) {
     const lv = bastionLadderLevelOf(state.lvl);
     const set = BT5_LEVELS[lv];
-    const v5 = BASTION_STD_SPEC_V5[lv];
+    // bastionRev 6 (Overcharge, stage 12 O3): the hit points destroyed in the window count once more, under the same full line.
+    const v5 = state.oc ? BASTION_STD_SPEC_V6[lv] : BASTION_STD_SPEC_V5[lv];
+    const oc = ocExtraOf(state);
     const hp = bastionTotalHp(state.rev, lv);
     const hpFull = set.hpFull ?? hp;
     const tanks = bastionTankCount(state.rev, lv);
     const drones = state.drones ?? 0;
     return [
-      stdPart(v5, "core", stdLine(BT3_CORE_MAX, state.destroyedHp, hpFull), `${state.destroyedHp} of ${hp} hit points · ${state.kills} of ${tanks} tanks`),
+      stdPart(v5, "core", stdLine(BT3_CORE_MAX, state.destroyedHp + oc, hpFull), `${state.destroyedHp} of ${hp} hit points · ${state.kills} of ${tanks} tanks${state.oc ? ` (${oc} more in Overcharge)` : ""}`),
       stdPart(v5, "weak", stdLine(BT3_WEAK_MAX, state.weak, set.weakFull), `${state.weak} weak-spot hit${state.weak === 1 ? "" : "s"}`),
       stdPart(v5, "fast", stdLine(BT3_FAST_MAX, state.fast, set.fastFull), `${state.fast} fast reload${state.fast === 1 ? "" : "s"}${state.jams ? ` · ${state.jams} jam${state.jams === 1 ? "" : "s"}` : ""}`),
       stdPart(v5, "drone", stdLine(BT3_DRONE_MAX, drones, set.droneFull), `${drones} of ${BT3_DRONES} drones`),
@@ -1175,7 +1182,7 @@ export function bastionBandParts(state: BastionTankState): BandParts {
   const get = (k: string) => parts.find((p) => p.key === k)?.points ?? 0;
   const iron = state.rev >= BASTION_REV_IRON;
   return stdBandParts(
-    bastionStdSpecFor(state.rev, state.lvl),
+    bastionStdSpecFor(state.oc ? BASTION_REV_OC : state.rev, state.lvl),
     { core: get("core"), features: iron ? { weak: get("weak"), fast: get("fast"), drone: get("drone"), base: get("base") } : { weak: get("weak"), fast: get("fast"), base: get("base") }, penalty: 0 },
     state.destroyedHp,
     `${state.kills} tanks · ${state.destroyedHp} HP`,
@@ -1223,6 +1230,8 @@ export function bastionTankCheckpoint(state: BastionTankState): Bt2Checkpoint {
   // bastionRev 5 adds its drones, its level (0 easy … 3 expert) and its stamp (so a bastionRev 4 client's log never
   // passes for a bastionRev 5 run).
   if (state.rev === BASTION_REV_LADDER) extra.push(state.drones, state.droneMask, BASTION_LADDER_LEVELS.indexOf(bastionLadderLevelOf(state.lvl)), BASTION_REV_LADDER);
+  // bastionRev 6 (Overcharge, stage 12 O3) folds its window and extra in last, so every earlier checksum is unchanged.
+  if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of [...Object.values(snap), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1286,7 +1295,33 @@ export const bastionLadderGames: Readonly<Record<BastionLadderLevel, ArcadeGame<
  * a rev-3 deal).
  */
 export function bastionTankGameFor(rev?: number | null, level?: unknown): ArcadeGame<BastionTankState, ArcadeInputEvent | null> {
+  if ((rev ?? 0) >= BASTION_REV_OC) return bastionOcGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return bastionLadderGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return bastionLevelGames[bastionLevelOf(level)];
   return (rev ?? 0) >= BASTION_REV_IRON ? bastionIronGame : bastionTankGame;
 }
+
+/* ================= Overcharge (bastionRev 6, stage 12 O3, 4 Dec 2026) ================= */
+
+/**
+ * bastionRev 6 (docs/arcade-standard/bastion.md "bastionRev 6"): bastionRev 5's play exactly at every level, on the same
+ * plans, with one seeded 8 s window (overcharge.ts) in which every hit point destroyed counts twice towards Armour (its
+ * full line and cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum last; `rev` stays 5,
+ * as its play reads it.
+ */
+export const BASTION_REV_OC = 6;
+/** bastionRev 6's spec at each level: bastionRev 5's parts and words under its own stamp. */
+export const BASTION_STD_SPEC_V6: Readonly<Record<BastionLadderLevel, StdSpec>> = {
+  easy: { ...BASTION_STD_SPEC_V5.easy, rev: BASTION_REV_OC },
+  normal: { ...BASTION_STD_SPEC_V5.normal, rev: BASTION_REV_OC },
+  hard: { ...BASTION_STD_SPEC_V5.hard, rev: BASTION_REV_OC },
+  expert: { ...BASTION_STD_SPEC_V5.expert, rev: BASTION_REV_OC },
+};
+const bastionOc = (lv: BastionLadderLevel) => withOvercharge(bastionLadderGames[lv], (s) => s.destroyedHp);
+/** bastionRev 6's game at each level: bastionRev 5's, with Overcharge. */
+export const bastionOcGames: Readonly<Record<BastionLadderLevel, ArcadeGame<BastionTankState, ArcadeInputEvent | null>>> = {
+  easy: bastionOc("easy"),
+  normal: bastionOc("normal"),
+  hard: bastionOc("hard"),
+  expert: bastionOc("expert"),
+};

@@ -44,8 +44,8 @@ import {
 } from "./matchup";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
-import { btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
-import { orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
+import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
+import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
 import { ORBIT_TOTAL } from "./orbit";
 
 /** "1 gate" / "3 gates" (or the plural given). */
@@ -180,8 +180,10 @@ const TILT_V11_SPEC: StdSpec = {
 function tiltParts(s: TiltState): StdPart[] | null {
   if (!s.parClean) return null;
   const p = tiltParParts(s);
-  // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES.
-  const all = s.lvl ? s.list.length : TILT_S_MAZES;
+  // Levels (stage 3): a level's run counts its own mazes; every Normal tiltRev 11 and 12 run has TILT_S_MAZES. tiltRev
+  // 13's Normal runs (`three`) count their own three (4 Dec 2026: a three-maze 200 read "3 of 4 mazes"); older runs are
+  // unchanged (Joe, 5 Dec 2026).
+  const all = s.lvl || (s as TiltState & { three?: number }).three ? s.list.length : TILT_S_MAZES;
   const finished = p.mazes >= all;
   const prog = !finished && s.progMaze === p.mazes ? Math.max(0, Math.min(TILT_S_PROGRESS_SCALE, s.prog ?? 0)) : 0;
   const pct = Math.trunc((100 * prog) / TILT_S_PROGRESS_SCALE);
@@ -202,7 +204,7 @@ function btParts(s: BtState): StdPart[] | null {
   // A level course's own marble and gold counts (BT_STD's 36 and 6 on Normal).
   const spec = btStdSpecOf(s);
   return [
-    stdPart(spec, "core", b.core, of(s.home, btStateBalls(s), "marbles")),
+    stdPart(spec, "core", b.core, `${of(s.home, btStateBalls(s), "marbles")}${btOcText(s)}`),
     stdPart(spec, "gold", b.features["gold"] ?? 0, of(s.golds ?? 0, s.ng ?? BT_V7_GOLDS, "gold marbles")),
     stdPart(spec, "combo", b.features["combo"] ?? 0, n(s.combos ?? 0, "combo landing")),
     stdPart(spec, "boost", b.features["boost"] ?? 0, n(s.boosts ?? 0, "boosted marble")),
@@ -222,7 +224,7 @@ function orbitParts(s: OrbitRev3State): StdPart[] | null {
   // orbitRev 17: its own lines (the level's), so each part's maximum and count read as the run scored.
   const spec = orbitStdSpecOf(s);
   return [
-    stdPart(spec, "core", b.core, finished || best >= ORBIT_TOTAL ? "sun reached" : of(best, ORBIT_TOTAL, "planets")),
+    stdPart(spec, "core", b.core, `${finished || best >= ORBIT_TOTAL ? "sun reached" : of(best, ORBIT_TOTAL, "planets")}${orbitOcText(s)}`),
     stdPart(spec, "speed", f("speed"), finished ? `${secs(left)} left` : "sun not reached"),
     stdPart(spec, "dust", f("dust"), of(c.dust, ORBIT_XP_TRAILS * ORBIT_XP_MOTES, "motes")),
     stdPart(spec, "slings", f("slings"), of(c.slings, ORBIT_XP_MOONS, "slingshots")),

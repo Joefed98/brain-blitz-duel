@@ -17,6 +17,7 @@ import { MAX_PLAYERS, MIN_PLAYERS, type DuelPlayerRow } from "@/lib/duel/types";
 import { isSeat } from "@/lib/duel/seatKey";
 import { roomRoundCount } from "@/lib/duel/selection";
 import { levelFact, readRoomSettings, roomSettingsUnlocked, settingsFacts, type RoomSettings } from "@/lib/duel/roomSettings";
+import { formatFact } from "@/lib/duel/roomFormats/format";
 
 import { ChargeMeter } from "@/components/fx/ChargeMeter";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
@@ -28,8 +29,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomFooter, RoomMenu } from "./RoomFooter";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ReportSheet } from "./ReportSheet";
-import { useRoomNameplate } from "./RoomPlayer";
-import { NameplateStrip } from "@/design/identity";
+import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Icon, Panel } from "@/design/components";
@@ -308,6 +308,12 @@ export function RoomLobby({
             Difficulty: {levelFact(settings)}
           </p>
         ) : null}
+        {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
+        {formatFact(settings.format) ? (
+          <p data-room-format-summary className="rs-summary -mt-2">
+            Format: {formatFact(settings.format)}
+          </p>
+        ) : null}
         {scoringChoice ? (
           <p data-room-scoring={scoringShown} className="rs-summary -mt-2">
             Scoring: {scoringLabel(scoringShown)}
@@ -363,10 +369,11 @@ export function RoomLobby({
               <>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="rs-name rs-plate">
-                    <NameplateStrip player={plateOf(player.player_slot, player.display_name, look)} />
+                    {/* The cell says "You" under the name, so the chip adds no "(you)" (6 Dec 2026: it squeezed the name in a desktop cell). */}
+                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} you={isMe} youNote={false} />
                   </span>
                   {sub ? (
-                    <span className="rs-sub truncate jz-text-caption leading-tight" data-host-label={isHostRow && !isMe ? "" : undefined}>
+                    <span className="rs-sub jz-text-caption leading-tight" data-wrap-ok="" data-host-label={isHostRow && !isMe ? "" : undefined}>
                       {isMe && isHostRow ? "You, host" : sub}
                     </span>
                   ) : null}

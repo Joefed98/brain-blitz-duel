@@ -4,7 +4,7 @@
  * identity backend); a guest keeps their colour and initial (or icon), as before.
  */
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
-import { MiniCard } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import { useAccount } from "@/lib/account/accountApi";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { useMyIdentity } from "@/lib/identity/identityApi";
@@ -17,7 +17,7 @@ export function MyMiniCard({ guestLook, guestName, size }: { guestLook: PlayerLo
   if (account.kind === "account")
     return (
       <span data-my-card="" className="inline-flex shrink-0">
-        <MiniCard look={lookFromLoadout(identity.loadout, account.colour ?? null)} size={size} />
+        <PlayerDisc player={{ kind: "card", name: account.username ?? "You", look: lookFromLoadout(identity.loadout, account.colour ?? null) }} size={size} />
       </span>
     );
   return <PlayerBadge look={guestLook} name={guestName} size={size} />;

@@ -1,4 +1,6 @@
 import type { CanvasSize } from "@/lib/arcade/engine";
+import { RECORDED_GHOST_COLOUR } from "@/lib/arcade/courseGhosts.renderer";
+import { ghostsNow } from "@/lib/live/ghosts";
 import { useEffect, useMemo, useRef } from "react";
 
 import { useGameLookRef } from "@/lib/skins/equipped";
@@ -35,6 +37,7 @@ import {
 import { encodeRacingRun, replayRacingRun } from "@/lib/duel/racing";
 import { publishRaceGhost, useRaceGhosts } from "@/lib/duel/raceGhosts";
 import { RACING_TIME_MS, type RacingPuzzleData } from "@/lib/duel/types";
+import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { racingSounds } from "@/lib/fx/racingSounds";
 import { preloadSportsSprites, sportsSprite, sportsSpritesVersion } from "@/lib/arcade/sportsSprites";
@@ -113,7 +116,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [look, lookRef] = useGameLookRef("racing");
   const scene = useMemo(() => racingSceneFor(look), [look]);
   const game = useMemo(
-    () => ({ ...racingGameFor(data?.racingRev, racingLevelOf(data?.racingLevel)), draw: (ctx: CanvasRenderingContext2D, s: RacingState, size: CanvasSize) => drawRacingPlay(ctx, s, size, lookRef.current) }),
+    () => ({ ...racingGameFor(data?.racingRev, racingLevelOf(data?.racingLevel)), draw: (ctx: CanvasRenderingContext2D, s: RacingState, size: CanvasSize) => drawingLive(() => drawRacingPlay(ctx, s, size, lookRef.current)) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data?.racingRev, data?.racingLevel],
   );
@@ -131,8 +134,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const ghosts = useRaceGhosts();
   // The rendered car's images (every yaw, braking and the paint masks), asked for before the lights go out.
   useEffect(() => preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES), []);
+  // Stage 3 PR 4: a rated match against a recorded run adds the run's own car as a ghost called "Ghost" (its track from the
+  // server, ghosts.ts), redrawn with the live ghosts as it moves. Nothing in any other room or in practice.
   useEffect(() => {
-    setRacingGhosts(ghosts);
+    const merged = () => {
+      const recorded = ghostsNow().filter((g) => g.recorded);
+      setRacingGhosts(recorded.length ? [...ghosts, ...recorded.map((g) => ({ name: g.name, colour: RECORDED_GHOST_COLOUR, s: g.gx, x: g.gy }))] : ghosts);
+    };
+    merged();
+    const id = setInterval(merged, 150);
+    return () => clearInterval(id);
   }, [ghosts]);
   useEffect(
     () => () => {

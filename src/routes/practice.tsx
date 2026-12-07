@@ -1,3 +1,4 @@
+import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -24,7 +25,7 @@ import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
 import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
@@ -84,7 +85,8 @@ import {
 import { ChallengeMoments } from "@/components/app/PracticeChallenges";
 import { queueChallengeMoments, useServerChallenges } from "@/lib/challenges/challengesClient";
 import { APP_NAME } from "@/lib/brand";
-import { noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticePlayed } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
@@ -104,6 +106,8 @@ import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoic
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { flushQueue, queueRun } from "@/lib/offline/queue";
 import { swapScreen } from "@/components/transitions/screenSwap";
+import { HillPanel } from "@/components/leaderboards/Hills";
+import { HILL_LEVEL, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -174,6 +178,10 @@ interface Graded {
   reactionAvgMs: number | null;
   answer: string;
   extra?: Record<string, unknown> | null;
+  /** What a run on this week's hill deal did (Stage 7 PR 6); null for any other deal. */
+  hill?: HillRunOutcome | null;
+  /** The counted play's id (its deal kept for a one-game challenge, stage 8 PR 8); null when it wasn't counted. */
+  playId?: number | null;
 }
 
 function useTicker(active: boolean): number {
@@ -305,6 +313,7 @@ function PracticeScreen() {
   );
   const shutPage = useCallback(() => {
     setNotice(null);
+    setLastHill(null);
     setPageType(null);
     const history = (router as { history?: { back?: () => void } }).history;
     if (pushedPage.current && history?.back) {
@@ -354,6 +363,10 @@ function PracticeScreen() {
   const [helpOpen, setHelpOpen] = useState(false);
   // Offline practice (31 Oct 2026): the pack seed of a run dealt from a saved pack (null: a live deal), the
   // run waiting for the server whose result is on screen, and a line for a game that can't be played now.
+  /** This run is on this week's hill deal (Stage 7 PR 6): its reveal says what it did on the hill. */
+  const hillRun = useRef(false);
+  /** The last hill run's outcome, shown on its game's page after Back (cleared when the page closes). */
+  const [lastHill, setLastHill] = useState<{ game: PuzzleType; outcome: HillRunOutcome } | null>(null);
   const packSeed = useRef<number | null>(null);
   /** The server's start token for this round (practiceReceipt.ts): asked for as the clock starts, sent with the answer. */
   const startToken = useRef<Promise<string | null> | null>(null);
@@ -431,7 +444,7 @@ function PracticeScreen() {
      * already in its 3-2-1 (Joe, 14 Nov 2026), since the page has just shown the game's goal and how to play; the
      * intro itself is unchanged. Otherwise (a ?game= link) the full intro, Goal / How / Ready, as before.
      */
-    async (next: PuzzleType, quick = false, levelOverride?: Level) => {
+    async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false) => {
       unlockAudio();
       introCancelled.current = false;
       grading.current = false;
@@ -444,7 +457,8 @@ function PracticeScreen() {
       if (!exampleMode) notePracticePlayed(next);
       // The level this player plays the game at (levelChoice.ts; Normal where the game lacks it; the intro example
       // is always Normal).
-      const level = exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
+      const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
+      hillRun.current = hill && !exampleMode;
       setDeviceBest(bestOf(practiceProgressNow(), next, storedLevelKey(level)));
       setNewBest(false);
       setEarnedStar(null);
@@ -470,7 +484,7 @@ function PracticeScreen() {
       let live: Promise<Made | null> | null = null;
       let slow = false;
       if (isOnline() || exampleMode) {
-        live = practiceGenerateFn({ data: { type: next, example: exampleMode, ...(level !== NORMAL ? { level } : {}) } }).then(
+        live = practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}) } }).then(
           (m) => m as Made,
           () => null,
         );
@@ -480,8 +494,8 @@ function PracticeScreen() {
           slow = true;
         }
       }
-      // Saved packs hold Normal deals only, so another level needs a connection.
-      if (!made && !exampleMode && level === NORMAL) {
+      // Saved packs hold Normal deals only, so another level needs a connection (and a hill deal always does).
+      if (!made && !exampleMode && level === NORMAL && !hillRun.current) {
         const deal = await takePackDeal(next);
         if (deal) {
           made = { puzzle: deal.puzzle, sealed: deal.sealed };
@@ -494,7 +508,9 @@ function PracticeScreen() {
         setNotice(
           ONLINE_ONLY_TYPES.has(next)
             ? `${name} is online only.`
-            : level !== NORMAL
+            : hillRun.current
+              ? `${name}’s hill needs a connection.`
+              : level !== NORMAL
               ? `${name} on ${LEVEL_LABEL[level]} needs a connection. Normal games are saved for offline play.`
               : `No ${name} games are saved for offline play yet.`,
         );
@@ -641,6 +657,10 @@ function PracticeScreen() {
         extra = null;
       }
       setGraded({ ...(rest as Graded), extra });
+      // King of the Hill (Joe, 4 Dec 2026): what a hill run did is said on the game's page after Back, never on the
+      // reveal, so nothing there can make the board smaller.
+      const hill = (rest as Graded).hill;
+      if (hill) setLastHill({ game: (rest as Graded).puzzle.type, outcome: hill });
       if (!wasExample) {
         // Stars and bests are the server's (the grade's own `progress`, counted on the account); intro examples never count.
         const record = practiceRunRecord(result.progress, deviceBest);
@@ -658,7 +678,9 @@ function PracticeScreen() {
       }
       // When the beat fires (a solve, a 120+ run) the board stays until it has finished
       // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
-      const holdUntil = signatureHoldUntil(practiceVerdict({ ...(rest as Graded), extra }));
+      // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
+      const verdictNow = practiceVerdict({ ...(rest as Graded), extra });
+      const holdUntil = signatureHoldUntil(verdictNow) ?? finishHoldUntil(verdictNow);
       if (holdUntil !== null) {
         setRevealAt(holdUntil);
         return;
@@ -725,8 +747,11 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage !== "puzzle" || !puzzle) return;
     if (now - startedAt <= durationMs) return;
+    // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up. Once only:
+    // this effect runs on every clock tick until the reveal, and a round already being graded has had its finish.
+    if (!grading.current) playTimeoutFinish(puzzle.type, draftAnswer.current, stateKey);
     void grade(draftAnswer.current);
-  }, [stage, now, startedAt, durationMs, puzzle, grade]);
+  }, [stage, now, startedAt, durationMs, puzzle, grade, stateKey]);
 
   // Practice's reveal stays until Play again or Back (27 Oct 2026): no separate result page.
 
@@ -768,6 +793,13 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                hill={hasHill(pageType) ? (
+                    <HillPanel
+                      game={pageType}
+                      lastRun={lastHill?.game === pageType ? lastHill.outcome : null}
+                      onPlay={() => void load(pageType, true, HILL_LEVEL, true)}
+                    />
+                  ) : null}
               />
         </PhoneShell>
       );
@@ -936,8 +968,19 @@ function PracticeScreen() {
           starLine={earnedStar}
           startedAt={startedAt}
           now={now}
-          onPlayAgain={() => void load(type, true)}
+          onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
           onBack={() => setStage("list")}
+          // A counted play can be sent as a one-game challenge (stage 8 PR 8): its deal is kept on the server.
+          challenge={
+            typeof graded.playId === "number" ? (
+              <ChallengeAFriendButton
+                source={{ kind: "practice", ref: String(graded.playId) }}
+                type={graded.puzzle.type}
+                score={graded.score}
+                short
+              />
+            ) : undefined
+          }
           onPlayLevel={(next) => {
             // The step-up card's "Play Hard": this game's level from now on (its page shows it too), then the round.
             setGameLevel(type, next);
@@ -971,6 +1014,8 @@ function PracticeScreen() {
             <TimerBar
               msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
+              runOver={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !holding}
             />
           ) : undefined

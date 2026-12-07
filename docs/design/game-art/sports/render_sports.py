@@ -5,7 +5,7 @@ src/lib/arcade/sportsSprites.data.ts (written by this script). Display only: the
 painted fallbacks once loaded (src/lib/arcade/sportsSprites.ts).
 
     pip install bpy pillow numpy scipy        (in a venv outside the project folder)
-    python render_sports.py [pool|curling|racing …] [--skin=<name>] [--samples=N] [--preview]
+    python render_sports.py [pool|curling|racing|paints …] [--skin=<name>] [--samples=N] [--preview] [--paints=stripes,gold,neon]
 
 Skins: every Captain material comes from captain.MATERIALS; a skin is another table (SKINS below), rendered to
 public/sports/<game>/<skin>/ with the same file names, so a game asks for its sprites by skin id. Only "classic" is
@@ -351,6 +351,247 @@ def pack_racing(yaws):
     print(f"  racing: {len(names)} sprites {box[2] - box[0]}x{box[3] - box[1]}, {total / 1024:.0f} KB")
 
 
+# The skins' paints (stage 12 A4, 5 Dec 2026): each paint a real material, rendered as the mask is (everything but the
+# paint held out) at the seven yaws, then cropped to the shared sprite box by matching the paint's coverage to the
+# published mask (so a paint layer lies exactly where the mask does), into public/cosmetics/redrawn/racing.paint-<paint>-<i>.webp
+# (a cosmetic: kept with the other looks' renders, outside the car's sprite set and its budget).
+REDRAWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../public/cosmetics/redrawn")
+PAINTS = ("stripes", "gold", "neon")
+
+
+def _car_x(nt, yaw):
+    """The car's own across (x) at the shaded point: world position turned back by the yaw (every part turns about the
+    world origin by the same angle)."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    a = nt.nodes.new("ShaderNodeMath")
+    a.operation = "MULTIPLY"
+    a.inputs[1].default_value = c
+    nt.links.new(sep.outputs["X"], a.inputs[0])
+    x = nt.nodes.new("ShaderNodeMath")
+    x.operation = "MULTIPLY_ADD"
+    x.inputs[1].default_value = s_
+    nt.links.new(sep.outputs["Y"], x.inputs[0])
+    nt.links.new(a.outputs[0], x.inputs[2])
+    ab = nt.nodes.new("ShaderNodeMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(x.outputs[0], ab.inputs[0])
+    return ab
+
+
+def _band(nt, value, lo, hi, soft=0.006):
+    """1 inside [lo, hi] (soft edges), 0 outside."""
+    a = nt.nodes.new("ShaderNodeMapRange")
+    a.interpolation_type = "SMOOTHSTEP"
+    a.inputs["From Min"].default_value = lo - soft
+    a.inputs["From Max"].default_value = lo + soft
+    nt.links.new(value.outputs[0], a.inputs["Value"])
+    b = nt.nodes.new("ShaderNodeMapRange")
+    b.interpolation_type = "SMOOTHSTEP"
+    b.inputs["From Min"].default_value = hi + soft
+    b.inputs["From Max"].default_value = hi - soft
+    nt.links.new(value.outputs[0], b.inputs["Value"])
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = "MULTIPLY"
+    nt.links.new(a.outputs["Result"], m.inputs[0])
+    nt.links.new(b.outputs["Result"], m.inputs[1])
+    return m
+
+
+def _emit(nt, b, colour, strength_socket_or_value):
+    """Wires an emission colour and a strength (a node output or a number) into the BSDF."""
+    b.inputs["Emission Color"].default_value = colour
+    if isinstance(strength_socket_or_value, (int, float)):
+        b.inputs["Emission Strength"].default_value = strength_socket_or_value
+    else:
+        nt.links.new(strength_socket_or_value, b.inputs["Emission Strength"])
+
+
+def _scale(nt, socket, k):
+    m = nt.nodes.new("ShaderNodeMath")
+    m.operation = "MULTIPLY"
+    m.inputs[1].default_value = k
+    nt.links.new(socket, m.inputs[0])
+    return m.outputs[0]
+
+
+def paint_material(paint, yaw):
+    """Joe's art rule for the paints (6 Dec 2026): bold colour, glow and shine, brighter than the flat tint they
+    replace. Racing Stripes: a vivid candy blue under a mirror clear coat, two bold white stripes down the middle that
+    carry a little light of their own so they stay white in the sunset. Molten Gold: bright yellow polished gold that
+    glows from within, hot white-gold where the key light catches it, with slow molten ripples. Neon paint: a deep
+    violet lacquer, a lit cyan stripe down the middle and a pink neon light along every edge that turns from the
+    camera."""
+    m = bpy.data.materials.new(f"car.paint.{paint}")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Coat Weight"].default_value = 1.0
+    b.inputs["Coat Roughness"].default_value = 0.03
+    if paint == "stripes":
+        x = _car_x(nt, yaw)
+        stripe = _band(nt, x, STRIPES["lo"], STRIPES["hi"], 0.004)
+        col = nt.nodes.new("ShaderNodeMix")
+        col.data_type = "RGBA"
+        nt.links.new(stripe.outputs[0], col.inputs["Factor"])
+        col.inputs["A"].default_value = STRIPES["blue"]
+        col.inputs["B"].default_value = (1.0, 1.0, 1.0, 1)
+        nt.links.new(col.outputs["Result"], b.inputs["Base Color"])
+        met = nt.nodes.new("ShaderNodeMapRange")
+        met.inputs["To Min"].default_value = STRIPES["metal"]
+        met.inputs["To Max"].default_value = 0.0
+        nt.links.new(stripe.outputs[0], met.inputs["Value"])
+        nt.links.new(met.outputs["Result"], b.inputs["Metallic"])
+        b.inputs["Roughness"].default_value = 0.2
+        # The blue's own glow (a little, so the candy reads saturated in the dusk) and the stripes' white light.
+        glow = nt.nodes.new("ShaderNodeMix")
+        glow.data_type = "RGBA"
+        nt.links.new(stripe.outputs[0], glow.inputs["Factor"])
+        glow.inputs["A"].default_value = STRIPES["blue"]
+        glow.inputs["B"].default_value = (1.0, 1.0, 1.0, 1)
+        nt.links.new(glow.outputs["Result"], b.inputs["Emission Color"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value = STRIPES["blue_glow"]
+        mr.inputs["To Max"].default_value = STRIPES["white_glow"]
+        nt.links.new(stripe.outputs[0], mr.inputs["Value"])
+        nt.links.new(mr.outputs["Result"], b.inputs["Emission Strength"])
+    elif paint == "gold":
+        b.inputs["Base Color"].default_value = GOLD["base"]
+        b.inputs["Metallic"].default_value = 1.0
+        b.inputs["Roughness"].default_value = GOLD["rough"]
+        b.inputs["Coat Weight"].default_value = GOLD["coat"]
+        # Slow molten ripples: long noise, warped, as a gentle bump, and the same noise as a warm inner glow, hotter in
+        # the ripples' crests.
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 2.2
+        n.inputs["Detail"].default_value = 3
+        n.inputs["Distortion"].default_value = 1.6
+        nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        nt.links.new(n.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+        hot = nt.nodes.new("ShaderNodeMapRange")
+        hot.inputs["From Min"].default_value = 0.45
+        hot.inputs["From Max"].default_value = 0.7
+        hot.inputs["To Min"].default_value = GOLD["glow"]
+        hot.inputs["To Max"].default_value = GOLD["glow_hot"]
+        nt.links.new(n.outputs["Fac"], hot.inputs["Value"])
+        _emit(nt, b, GOLD["glow_colour"], hot.outputs["Result"])
+    else:
+        b.inputs["Base Color"].default_value = NEON["base"]
+        b.inputs["Metallic"].default_value = 0.4
+        b.inputs["Roughness"].default_value = 0.25
+        x = _car_x(nt, yaw)
+        cyan = _band(nt, x, 0.0, NEON["stripe"], 0.006)
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.3
+        edge = nt.nodes.new("ShaderNodeMapRange")
+        edge.inputs["From Min"].default_value = NEON["edge_from"]
+        edge.inputs["From Max"].default_value = 0.9
+        nt.links.new(lw.outputs["Facing"], edge.inputs["Value"])
+        col = nt.nodes.new("ShaderNodeMix")
+        col.data_type = "RGBA"
+        nt.links.new(cyan.outputs[0], col.inputs["Factor"])
+        col.inputs["A"].default_value = (1.0, 0.12, 0.72, 1)
+        col.inputs["B"].default_value = (0.0, 0.78, 1.0, 1)
+        nt.links.new(col.outputs["Result"], b.inputs["Emission Color"])
+        add = nt.nodes.new("ShaderNodeMath")
+        add.operation = "ADD"
+        nt.links.new(_scale(nt, cyan.outputs[0], NEON["cyan_glow"]), add.inputs[0])
+        nt.links.new(_scale(nt, edge.outputs["Result"], NEON["edge_glow"]), add.inputs[1])
+        nt.links.new(add.outputs[0], b.inputs["Emission Strength"])
+    return m
+
+
+STRIPES = {"lo": 0.06, "hi": 0.19, "blue": (0.004, 0.05, 0.85, 1), "metal": 0.35, "blue_glow": 0.08, "white_glow": 0.9}
+GOLD = {"base": (1.0, 0.6, 0.07, 1), "rough": 0.16, "coat": 0.25, "glow_colour": (1.0, 0.42, 0.03, 1), "glow": 0.12, "glow_hot": 0.6}
+STANDARD_VIEW = set(OPT.get("standard", "stripes,gold,neon").split(","))
+NEON = {"base": (0.02, 0.012, 0.13, 1), "stripe": 0.065, "cyan_glow": 3.2, "edge_from": 0.72, "edge_glow": 4.0}
+
+
+def render_paints():
+    W, H = 920, 600
+    yaws = [-5.0, -3.3, -1.7, 0.0, 1.7, 3.3, 5.0]
+    only = OPT.get("paints", ",".join(PAINTS)).split(",")
+    d = os.path.join(PUBLIC, "racing")
+    total = 0
+    frames = [int(k) for k in OPT["frames"].split(",")] if "frames" in OPT else range(len(yaws))
+    for paint in only:
+        for i, yaw in enumerate(yaws):
+            if i not in frames:
+                continue
+            lib.reset(W, H, samples=max(64, SAMPLES), transparent=True)
+            sunset_world()
+            lib.area_light((-7, 14, 2.2), (0, 0, 0.6), 3400, 6, (1.0, 0.55, 0.28))
+            lib.area_light((0, -2.5, 5.5), (0, -0.5, 0.6), 900, 5.0, (1.0, 0.92, 0.85))
+            lib.area_light((4, -7, 2.5), (0, 0, 0.5), 520, 8, (0.55, 0.65, 1.0))
+            # The paints' own front light, from just above the camera, so their colour reads as boldly as the tint.
+            lib.area_light((0, -8, 4.2), (0, 0.6, 0.6), 700, 4, (1.0, 0.97, 0.92))
+            if paint == "gold":
+                # The hot highlight: a small, bright key over the left shoulder.
+                lib.area_light((-2.4, -3.5, 4.5), (0, 0.4, 0.8), 900, 0.7, (1.0, 0.95, 0.85))
+            if paint in STANDARD_VIEW:
+                # Bold colour (Joe's rule): AgX would wash the lit cyan and pink, the candy blue and the gold towards
+                # white; Standard keeps their hue.
+                bpy.context.scene.view_settings.view_transform = "Standard"
+            build_car(False, CAR["paint"])
+            pm = paint_material(paint, yaw)
+            for o in bpy.data.objects:
+                if o.type != "MESH":
+                    continue
+                if any(m and m.name.startswith("car.paint") for m in o.data.materials):
+                    for k, m in enumerate(o.data.materials):
+                        if m and m.name.startswith("car.paint"):
+                            o.data.materials[k] = pm
+                else:
+                    o.is_holdout = True
+            for o in bpy.data.objects:
+                if o.type in ("MESH", "EMPTY") and o.parent is None:
+                    o.rotation_euler.z += math.radians(yaw)
+                    x, y = o.location.x, o.location.y
+                    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+                    o.location.x, o.location.y = x * c - y * s_, x * s_ + y * c
+            lib.camera((0, -9.5, 3.1), (0, 0.6, 0.55), lens=58)
+            raw = os.path.join(TMP, f"car-paint-{paint}-{i}.png")
+            lib.render(raw)
+            total += _place_on_mask(raw, os.path.join(REDRAWN, f"racing.paint-{paint}-{i}.webp"), os.path.join(d, f"mask-{i}.webp"))
+    print(f"  paints: {total / 1024:.0f} KB")
+
+
+def _place_on_mask(raw, dest, mask_path):
+    """Crops a full paint render to the shared sprite box: the offset where its coverage matches the published mask's."""
+    import numpy as np
+
+    im = Image.open(raw).convert("RGBA")
+    mask = Image.open(mask_path).convert("RGBA")
+    a = np.asarray(im.getchannel("A")) > 128
+    m = np.asarray(mask.getchannel("A")) > 128
+    ay, ax = np.nonzero(a)
+    my, mx = np.nonzero(m)
+    oy, ox = int(ay.min() - my.min()), int(ax.min() - mx.min())
+    best = None
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            y0, x0 = oy + dy, ox + dx
+            crop = a[y0:y0 + m.shape[0], x0:x0 + m.shape[1]]
+            if crop.shape != m.shape:
+                continue
+            iou = (crop & m).sum() / max(1, (crop | m).sum())
+            if best is None or iou > best[0]:
+                best = (iou, x0, y0)
+    iou, x0, y0 = best
+    if iou < 0.97:
+        raise SystemExit(f"{raw}: the paint does not match the mask (IoU {iou:.3f})")
+    out_im = im.crop((x0, y0, x0 + m.shape[1], y0 + m.shape[0]))
+    out_im.save(dest, "WEBP", quality=84, method=6, alpha_quality=80)
+    print(f"  {os.path.basename(dest)}: IoU {iou:.3f}")
+    return os.path.getsize(dest)
+
+
 def write_data():
     old = {}
     if os.path.exists(DATA):
@@ -368,6 +609,6 @@ def write_data():
 
 
 for g in ARGS or ["pool", "curling", "racing"]:
-    {"pool": render_pool, "curling": render_curling, "racing": render_racing, "racing-pack": lambda: pack_racing([-5.0, -3.3, -1.7, 0.0, 1.7, 3.3, 5.0])}[g]()
+    {"pool": render_pool, "curling": render_curling, "racing": render_racing, "racing-pack": lambda: pack_racing([-5.0, -3.3, -1.7, 0.0, 1.7, 3.3, 5.0]), "paints": render_paints}[g]()
 if not PREVIEW:
     write_data()

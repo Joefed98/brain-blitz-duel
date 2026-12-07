@@ -1,5 +1,7 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
 import { ORBIT_FX, orbit3FxFor } from "./arcadeFxGames.renderer";
 /**
@@ -886,6 +888,25 @@ function drawOrbitXpHud(ctx: CanvasRenderingContext2D, state: OrbitRev3State, ri
   });
 }
 
+/** The run reached its buzzer during a grace hold (display only). */
+export const orbitEndedInHold = (state: OrbitRev3State): boolean => (state.hold ?? 0) > 0 && state.ended !== 0 && !state.finished;
+/** How long the stage holds the submit when the buzzer lands in a grace hold, so the end plaque is seen. */
+export const ORBIT_HOLD_END_MS = 1400;
+
+/** A run that ended during a grace hold: the planets reached, in the hold card's place (display only). Stage 12 F5
+ *  (5 Dec 2026): the Action family's plaque (finishPlaque.renderer.ts), the planets counting up. */
+function drawOrbitEndPlaque(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
+  const n = state.best;
+  drawFinishPlaque(
+    ctx,
+    w,
+    h,
+    finishPlaqueAge(ctx, state.tick, "orbit3"),
+    { count: { value: n, after: n === 1 ? " PLANET" : " PLANETS" }, line: `OF ${ORBIT_TOTAL} REACHED`, accent: ORBIT_GOLD },
+    { still: prefersReducedMotion(), cy: h * 0.42 },
+  );
+}
+
 /** orbitRev 15: the hold after an automatic respawn: what happened, then a whole-second countdown, over the view. */
 function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3State, w: number, h: number): void {
   const left = state.hold ?? 0;
@@ -1245,6 +1266,21 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
     ctx.lineCap = "butt";
   }
 
+  // Stage 3 PR 4: the other players' ghosts, under the rocket (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) {
+      const gx = g.gx / FP - cam.x;
+      const gy = g.gy / FP - cam.y;
+      // The player's rocket, pointing along the ghost's own last move.
+      const heading = ghostHeading(g);
+      drawGhostFigure(ctx, g, { x: gx - 12, y: gy - 12, w: 24, h: 24 }, (c) => {
+        c.translate(gx, gy);
+        c.rotate(heading);
+        drawRev3RocketBody(c, false, Boolean(state.xp));
+      }, ORBIT_CAM_VIEW_W);
+    }
+  }
   const dead = state.ended === 2;
   if (!sputtering) {
     ctx.save();
@@ -1293,7 +1329,11 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
   if (state.fuel !== undefined) drawFuelMeter(ctx, state, sputter, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H, still);
   // Stage 2: the sun reached: a bloom of light, ALL 40 PLANETS! and the planets counting up.
   if (state.xp) drawSunBloom(ctx, state, cam, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H, still);
-  if ((state.hold ?? 0) > 0) {
+  if (orbitEndedInHold(state)) {
+    // The buzzer during a grace hold (4 Dec 2026, the arcade finishes audit: a run ended under "OUT OF FUEL · BACK IN
+    // 2"): the slip notice gives way to the planets reached.
+    drawOrbitEndPlaque(ctx, state, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H);
+  } else if ((state.hold ?? 0) > 0) {
     // orbitRev 15 (grace): an automatic respawn's hold, counted down over the planet ("BACK IN 3"), the run carrying on.
     drawGraceHold(ctx, state, ORBIT_CAM_VIEW_W, ORBIT_CAM_VIEW_H);
   } else if (state.tick - state.respawnTick < 45) {
@@ -1862,6 +1902,7 @@ const endedDry = (state: OrbitRev3State) => state.fuel !== undefined && state.en
  * reveal; the finished run is the draft meanwhile. */
 export function orbitEndHoldMs(state: OrbitRev3State): number {
   if (endedDry(state)) return ORBIT_SPUTTER_MS;
+  if (orbitEndedInHold(state)) return Math.max(ORBIT_HOLD_END_MS, finishPlaqueHoldMs("orbit3"));
   return state.xp && state.finished ? ORBIT_SUN_HOLD_MS : 0;
 }
 
@@ -1978,7 +2019,7 @@ function drawFuelMeter(ctx: CanvasRenderingContext2D, state: OrbitRev3State, spu
   // A turned world (the landscape board; uprightSprites.ts): the meter is not drawn in the world, its level goes to the
   // panel (a Fuel row, gold at a quarter or less), the words of a dry tank are drawn as ever (text, upright by its wrapper).
   if (spriteTurn() !== 0) {
-    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25 });
+    noteHud({ label: "Fuel", value: `${Math.round(share * 100)}%`, gold: share <= 0.25, bar: share });
     if (sputter && !(state.xp && (state.hold ?? 0) > 0)) drawSputterWords(ctx, sputter, W, H, still);
     return;
   }

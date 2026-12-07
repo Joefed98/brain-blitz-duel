@@ -7,8 +7,8 @@
 
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
-import { whackDepthScore, type WhackState } from "./whack";
-import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, type ClayState } from "./clayShoot";
+import { whackDepthScore, whackOcText, type WhackState } from "./whack";
+import { CLAY_DOUBLES, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
@@ -25,6 +25,7 @@ import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS,
 import { MG_CORE_FULL } from "./cards/muggins";
 import { arcadeStdParts } from "./standard";
 import { revealStdParts } from "./revealStdParts";
+import { bubStdCleared, type BubState } from "./bubble";
 
 export interface ArcadeRevealTile {
   label: string;
@@ -543,7 +544,16 @@ const BUILDERS: Record<string, Builder> = {
     // also carry startCount. Neither popped nor shots is the starting total.
     const state = r["state"];
     const start = n(r, "startCount") || (state && typeof state === "object" ? n(state as Run, "startCount") : 0);
-    const pct = start > 0 ? Math.max(0, Math.min(100, Math.round((100 * (start - n(r, "bubblesLeft"))) / start))) : 0;
+    // From bubbleRev 13 (stage 12 O3's Overcharge stamp; its states carry `oc`) the reef is counted as the Bubbles
+    // cleared row counts it (bubStdCleared: the net shrink, or a quarter of the bubbles burst or dropped), so "% of the
+    // reef" agrees with "8 of 86 bubbles" when the reef grew (4 Dec 2026). Every older run keeps the net shrink, so its
+    // stored extra is unchanged (Joe, 5 Dec 2026; d6-legacy-check).
+    const st = state && typeof state === "object" ? (state as BubState & { oc?: unknown }) : null;
+    const stdCleared = st?.std && st.oc !== undefined && start > 0 ? bubStdCleared(st) : null;
+    const pct =
+      start > 0
+        ? Math.max(0, Math.min(100, Math.round((100 * (stdCleared ?? start - n(r, "bubblesLeft"))) / start)))
+        : 0;
     const done = b(r, "cleared");
     return {
       axis: { value: done ? 100 : pct, max: 100, label: "% cleared" },
@@ -889,9 +899,14 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   tilt: (r, s) => {
-    // tiltRev 8 (the expansion, docs/expansions/x200-tilt.md): three mazes and quick stars; tiltRev 10 four mazes again.
-    // Levels (stage 3): a level's run stores its own maze count (Easy three).
-    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 ? 3 : 4;
+    // tiltRev 8 (the expansion, docs/expansions/x200-tilt.md): three mazes and quick stars; tiltRev 10 four mazes again;
+    // Levels (stage 3): a level's run stores its own maze count (Easy three). tiltRev 13's runs (their states carry
+    // `three` on Normal, `lv13` on a level) count their own mazes (4 Dec 2026: the replay result carries no tiltRev, so
+    // a three-maze 200 drew an empty "Maze 4" disc); every older run keeps its count, so its stored extra is unchanged
+    // (Joe, 5 Dec 2026; d6-legacy-check).
+    const st = r["state"] as { list?: unknown[]; three?: number; lv13?: number } | undefined;
+    const own = st && (st.three || st.lv13) && Array.isArray(st.list) && st.list.length > 0 ? st.list.length : 0;
+    const all = n(r, "totalMazes") > 0 ? n(r, "totalMazes") : own > 0 ? own : n(r, "tiltRev") === 8 || n(r, "tiltRev") === 9 ? 3 : 4;
     const done = n(r, "mazes") >= all;
     const quick = n(r, "totalQuick") > 0;
     // tiltRev 11: no gold stars; mazes within par and a clean run instead.
@@ -948,7 +963,7 @@ const BUILDERS: Record<string, Builder> = {
     return {
       axis: { value: n(r, "hits"), max: n(r, "totalTargets"), label: "Hits" },
       lines: [
-        `${n(r, "hits")} / ${n(r, "totalTargets")} hits → ${s}`,
+        `${n(r, "hits")} / ${n(r, "totalTargets")} hits${whackOcText((r["state"] as WhackState | undefined) ?? {})} → ${s}`,
         ...(penalties.length ? [mapped ? `Total ${penalties.join(" · ")}` : penalties.join(" · ")] : []),
         // whackRev 3 (depth to 200): the features' points past the hits' 150.
         ...whackDepthLine(r),
@@ -964,7 +979,7 @@ const BUILDERS: Record<string, Builder> = {
   clayshoot: (r, s) => ({
     axis: { value: n(r, "hits"), max: n(r, "total") || 25, label: "Clays" },
     lines: [
-      `${n(r, "hits")} / ${n(r, "total")} clays → ${s}`,
+      `${n(r, "hits")} / ${n(r, "total")} clays${clayOcText((r["state"] as ClayState | undefined) ?? {})} → ${s}`,
       ...(n(r, "birdTotal") > 0
         ? [`${n(r, "birdHits")} bird${n(r, "birdHits") === 1 ? "" : "s"} hit · −${n(r, "birdHits") * 10}${rawTotalMapped(r) ? " from the total" : ""}`]
         : []),

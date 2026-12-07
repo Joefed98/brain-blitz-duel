@@ -1,5 +1,26 @@
 # Tempo (`beat`) on the arcade scoring standard: beatRev 11
 
+## beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`beatRev 14`** (`BEAT_REV_OVERCHARGE`), Joe's rule for Overcharge (a new
+stamp per game, older rounds replay exactly, no score-band tuning). It is beatRev 13's song, chart, windows, judging and lines exactly at every level (the same proved seeds), on exactly the seed beatRev 13 dealt,
+with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every note judged inside the window counts twice towards Accuracy: its quarters (4 for a Perfect, 3 for a Good, 1 for an OK, `beatQuarters`) are added once more (`ocExtra`), and Accuracy is worked out from the total (`beatCoreAccuracy`), still full at 1,000 and capped at 130, the total at 200. The HUD and the stored `accuracy` keep the plain figure; fevers, golden notes, double taps and the streak are beatRev 13's. The reveal's line reads "912 of 1,000 (41 more in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts, O1's): the game before it, plus the window
+  on the state and the judged notes won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `beatPreOvercharge` deals beatRev 13 as before.
+- **Intro demo:** a demo recorded on beatRev 12, 13 or 14 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o2-check proves it.
+
 ## beatRev 12: no note below 0 (the Retro overhaul, 15 Nov 2026)
 
 Joe's review (docs/design/game-reviews/retro.md "Tempo"): a miss-heavy run still earns something. New stamp **beatRev

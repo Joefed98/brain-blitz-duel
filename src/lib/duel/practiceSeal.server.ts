@@ -73,6 +73,8 @@ export interface OpenedDeal {
   pub: PuzzleData;
   example: unknown;
   pack: unknown;
+  /** The hill mark ("<game>@<week>", Stage 7 PR 6) a hill deal was sealed with, else undefined. */
+  hill: unknown;
   /** The server's time when the deal was sealed (practiceReceipt.ts), or undefined for a token sealed without one. */
   dealtAt: number | undefined;
 }
@@ -98,12 +100,12 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   } catch {
     return null;
   }
-  const { __example: example, __pack: pack, __pub: digest, __dealtAt: at, ...priv } = raw;
+  const { __example: example, __pack: pack, __hill: hill, __pub: digest, __dealtAt: at, ...priv } = raw;
   const pub = publicHalf(puzzle);
   if (!pub || priv["type"] !== pub.type) return null;
   if (typeof digest !== "string" || digest !== (await pubDigest(pub))) return null;
   const dealtAt = typeof at === "number" && Number.isFinite(at) ? at : undefined;
-  return { priv, pub, example, pack, dealtAt };
+  return { priv, pub, example, pack, hill, dealtAt };
 }
 
 /** A short digest naming one sealed deal, so a start token can't be carried over to another (practiceReceipt.ts). */

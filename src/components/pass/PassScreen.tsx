@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 import { useState } from "react";
 
@@ -7,6 +8,7 @@ import { useAccount } from "@/lib/account/accountApi";
 import { Button, EmptyState, Icon, SectionHeader, Skeleton } from "@/design/components";
 import { KitArt } from "@/components/shop/KitArt";
 import { claimReward, testPremium, usePass } from "@/lib/pass/passApi";
+import { playCueSlot } from "@/lib/sound";
 import type { PassCell, PassView, PassWeekly } from "@/lib/pass/types";
 
 import { JoulesBolt } from "./JoulesBolt";
@@ -60,6 +62,8 @@ export function PassScreen() {
     const out = await claimReward(cell.track, cell.level);
     setBusy(null);
     setSaid(out.ok ? `${cell.title}: claimed.` : out.message);
+    // N108 (Lane D, group 3): a refused claim's message appearing (a claim that works has the kit's win moment).
+    if (!out.ok) playCueSlot("moment.ui.error");
     if (out.ok) setClaimed(`${cell.track}:${cell.level}`);
   };
   const buyTest = async () => {
@@ -67,12 +71,14 @@ export function PassScreen() {
     const out = await testPremium();
     setBusy(null);
     setSaid(out.ok ? "Test purchase: the premium track is unlocked (no payment)." : out.message);
+    // N121 (Lane D, group 3): the premium track unlocking; a refusal is N108's error line.
+    playCueSlot(out.ok ? "moment.pass.premium" : "moment.ui.error");
   };
 
   return (
     <div className="pass-screen" data-pass-screen={view.season.id}>
       <header className="pass-head">
-        <h2 className="pass-season-name">{view.season.test ? "Test season" : view.season.name}</h2>
+        <FitText as="h2" className="pass-season-name">{view.season.test ? "Test season" : view.season.name}</FitText>
         <p className="pass-kicker">
           <span className="pass-title">{view.season.test ? "Testers only" : "Season 1 pass"}</span>
           {days ? " · " : null}
@@ -196,8 +202,9 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
     >
       <RewardArt cell={cell} name={name} />
       <span className="pass-cell-text">
-        <span className="pass-cell-title">{cell.title}</span>
-        <span className="pass-cell-meta">
+        {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): each line shrinks to 10 px, then takes two lines. */}
+        <FitText className="pass-cell-title">{cell.title}</FitText>
+        <FitText className="pass-cell-meta">
           {cell.rarity ? (
             <>
               <span className="pass-cell-rarity">{cell.rarity[0]!.toUpperCase() + cell.rarity.slice(1)}</span>
@@ -205,7 +212,7 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
             </>
           ) : null}
           <span className="pass-cell-detail">{cell.detail}</span>
-        </span>
+        </FitText>
       </span>
       {cell.state === "claimed" ? (
         <span className="pass-cell-mark" aria-label="Claimed">

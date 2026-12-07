@@ -22,11 +22,37 @@ export const MEDIA_DIRS = ["sounds", "tiles", "wordfall", "identity"] as const;
  */
 export const LAZY_MEDIA_DIRS = ["identity"] as const;
 
+/**
+ * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,
+ * about 32 KB), which the offline screen, the empty states and the not-found and error screens draw. They moved into
+ * public/identity/ with the other renders (29 Nov 2026, identity art PR C); lazy with the rest, a phone that had never shown
+ * one had no picture on the offline screen, the one place that must work with no signal.
+ */
+export const EAGER_MEDIA_DIRS = ["identity/captain"] as const;
+
+/** Whether `path` is kept only once used: in a lazy folder and not in an eager one. */
+export function isLazyMedia(path: string): boolean {
+  const inDir = (dir: string) => path.startsWith(`/${dir}/`);
+  return LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir);
+}
+
+/**
+ * Whether the worker downloads `path` on install (an app file or media not lazy, and a public file it keeps), by its
+ * pathname: what a screen may show on a phone's first offline visit.
+ */
+export function keptOnInstall(path: string): boolean {
+  const name = path.split("?")[0]!;
+  return keepPublicFile(name) && !isLazyMedia(name);
+}
+
 /** Public files never kept: the link preview image and licence texts are not used by the app itself. */
 export function keepPublicFile(path: string): boolean {
   if (path === "/og-image.png" || path === "/robots.txt") return false;
   // The iPhone launch screens (APP_SPLASHES): iOS reads them when the app is added to the home screen.
   if (path.startsWith("/splash/")) return false;
+  // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
+  // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
+  if (path.startsWith("/posters/")) return false;
   if (/\.txt$/.test(path) && !path.startsWith("/wordfall/")) return false;
   return true;
 }

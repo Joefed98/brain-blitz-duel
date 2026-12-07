@@ -41,7 +41,9 @@ for (const f of files) {
 }
 const packs = readFileSync("src/components/shop/CoinPacks.tsx", "utf8");
 check(!/\.note\b/.test(packs), "a coin pack's note is never drawn");
-check(!/<s\b|line-through/.test(files.map((f) => readFileSync(f, "utf8")).join("\n") + readFileSync("src/polish-layout/shop.css", "utf8")), "no struck-through prices");
+// Changed with Joe's approval, 6 Dec 2026 (stage 10 PR 10.8, the plan's item 5: this week's set shows its items' total struck through beside the set's price, and nothing else is ever struck through).
+const struckIn = [...files, "src/polish-layout/shop.css", "src/polish-layout/shop-s10.css"].filter((f) => /<s\b|line-through/.test(readFileSync(f, "utf8")));
+check(struckIn.join() === "src/components/shop/SetCard.tsx", `a struck-through price only on this week's set, its items' total (${struckIn.join() || "none"})`);
 
 /* 3. the screens (read as text, so this stays a fast check) */
 // Joined paths: the screen files mention Playwright, and a spawning check naming them would count as a browser check.

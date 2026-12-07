@@ -17,7 +17,7 @@ export const V2_CARD_ARTS: Record<string, V2Art> = {
   "card-art.neon-skyline": { shade: 0.62, sweep: true },
   "card-art.frost": { shade: 0.6 },
   "card-art.royal": { shade: 0.55 },
-  "card-art.lava": { shade: 0.7, shadeTo: 0.66 },
+  "card-art.lava": { shade: 0.7, shadeTo: 0.66, edge: true },
   "card-art.crimson": { shade: 0.55 },
   "card-art.emerald": { shade: 0.5 },
   "card-art.sunburst": { shade: 0.6 },

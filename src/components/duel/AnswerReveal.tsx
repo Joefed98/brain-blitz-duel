@@ -1,5 +1,6 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
-import { RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
+import { GameMotif } from "@/design/components/GameMotif";
+import { FactTiles, RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
 import { JoulesLine } from "@/components/pass/JoulesLine";
@@ -8,11 +9,16 @@ import { partialProgressNote } from "@/lib/duel/partialCredit";
 import { bestOf } from "@/lib/practice/progress";
 import { levelOf } from "@/lib/practice/progressRules";
 import { practiceProgressNow } from "@/lib/practice/useProgress";
-import { RevealBreakdown } from "@/components/duel/RevealBreakdown";
+import { BreakdownSheet } from "@/components/results/BreakdownSheet";
+import { RevealBreakdownRows } from "@/components/duel/RevealBreakdown";
+import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
+import { usesStandard } from "@/lib/duel/standard/stamps";
+import { STANDARD_FINISH } from "@/lib/duel/standard/shape";
+import { breakdownRows, puzzlePartRows } from "@/lib/duel/revealBreakdown";
 import { SolutionSwitch } from "@/components/duel/SolutionSwitch";
 import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/revealHeading";
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
@@ -25,11 +31,13 @@ import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
 
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
+import { useGameDef } from "@/lib/duel/gameLoader";
+import { achievedShare, achievedText, safeAchieved, type Achieved } from "@/lib/finish/achieved";
 import { boardBox } from "@/lib/boardBox";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import { TOTAL_ROUNDS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
 import { holdHaptics } from "@/lib/haptics";
-import { playSound, stopMusicExcept } from "@/lib/sound";
+import { cueHasFile, playCueSlot, playSound, stopMusicExcept } from "@/lib/sound";
 import { bombRevealExploded } from "@/puzzles/bombDefusal";
 import { useSolveFlourish } from "@/components/puzzles/useSolveFlourish";
 import { nearMiss } from "@/lib/duel/nearMiss";
@@ -55,12 +63,22 @@ import {
 import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCelebration";
 
 const REVEAL_SCORE_DELAY_MS = 350;
-import { fx } from "@/lib/fx";
+import { fx, visualFx } from "@/lib/fx";
+import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon } from "@/design/components";
+import { RaceLanes } from "@/components/results/RaceLanes";
+import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
 import { ArcMeter, InArcMeter } from "@/components/results/ArcMeter";
+import { FitText } from "@/components/app/FitText";
+import { arcColourAt } from "@/lib/results/arcColour";
+import { bandArcFor, bandBudget, bandStepDown, type BandMode } from "@/lib/results/bandFit";
+import { BAND_ARC_COMPACT } from "@/lib/results/meter";
+import { topTier } from "@/lib/results/tiers";
+import { TierReel } from "@/components/results/TierReel";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -68,6 +86,8 @@ import { batterySaverOn } from "@/lib/battery";
 
 interface AnswerRevealProps {
   round: number;
+  /** The reveal phase's length (a room's roomRevealMs); the game's own puzzleRevealMs when not given (the Daily, challenges). */
+  revealMs?: number;
   /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
   finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
@@ -119,6 +139,12 @@ interface AnswerRevealProps {
    * score, score line and breakdown show as always.
    */
   solutionLock?: string | null;
+  /**
+   * "Challenge a friend" (stage 8 PR 8, ChallengeAFriendButton): practice puts it beside Play again; a room or rated
+   * round's reveal puts it in the header row in place of the round and seconds chips (the footer still counts down), so
+   * the board never gets smaller. Given only once the round has stopped taking answers.
+   */
+  challenge?: ReactNode;
 }
 
 /** The locked solution's line in the board's place (asyncRoom.ts SolutionLock). */
@@ -132,14 +158,23 @@ function SolutionLocked({ text }: { text: string }) {
 }
 
 /** Practice's two small actions under the reveal: Play again (gold, it plays) and Back to the list. */
-function PracticeRevealActions({ onPlayAgain, onBack }: { onPlayAgain?: (() => void) | undefined; onBack?: (() => void) | undefined }) {
+function PracticeRevealActions({
+  onPlayAgain,
+  onBack,
+  challenge,
+}: {
+  onPlayAgain?: (() => void) | undefined;
+  onBack?: (() => void) | undefined;
+  challenge?: ReactNode;
+}) {
   return (
     <div data-practice-reveal-actions className="flex shrink-0 items-center gap-2 pt-0.5">
       {onBack ? (
-        <Button variant="secondary" size={44} onClick={onBack} className="flex-1">
+        <Button variant="secondary" size={44} onClick={onBack} className={challenge ? "shrink-0" : "flex-1"}>
           Back
         </Button>
       ) : null}
+      {challenge}
       {onPlayAgain ? (
         <Button
           variant="gold"
@@ -577,22 +612,28 @@ export const SPEED_VISUAL_REVEAL_TYPES: ReadonlySet<string> = new Set(["tendrop"
  */
 const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
 
-/** The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", "Partly solved", "Not solved". */
-function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string): string {
+/**
+ * The verdict in sentence case, so units stay lowercase: "Solved in 53.2 s", or on a miss what was achieved ("3 of 15
+ * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
+ * figure fail (puzzle-finish-check proves every puzzle has one).
+ */
+function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
     return msRemaining === undefined || used <= 0 ? "Solved" : `Solved in ${(used / 1000).toFixed(1)} s`;
   }
-  return score !== null && score > 0 ? "Partly solved" : "Not solved";
+  return achieved ? achievedText(achieved) : "Round played";
 }
 
-/** An engine game's stored breakdown on the puzzle reveal: open in practice, behind "See breakdown" in a room. */
+/** An engine game's stored breakdown on the puzzle reveal: "See breakdown" opens the breakdown sheet (PR 4, 5 Dec 2026). */
 /** Stats the engine rows already state (engineBreakdown.ts): left out under them. */
 const ENGINE_ROW_TILES: ReadonlySet<string> = new Set(["Wrong colour", "Hedgehogs", "Empty taps", "Birds hit", "Correct", "Best streak", "Bonus", "Wrong"]);
 
 function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen, rev, noTiles = false }: { noTiles?: boolean; type: string; rev?: number | undefined; extra: Record<string, unknown> | null; score: number | null; practice: boolean; costRows: { label: string; value: string }[]; open: boolean; setOpen: (f: (v: boolean) => boolean) => void }) {
+  // On a computer the parts open in place under the button (PR 5); elsewhere the breakdown sheet.
+  const { partsInPlace } = useRevealWide();
   const stored = (extra?.["reveal"] as ArcadeRevealData | undefined) ?? null;
   if (!stored || score === null) return null;
   // Each fact once (4 Nov 2026, Joe's review: Tenfall said "9 of 10 targets" three times): the stored lines in plain
@@ -607,23 +648,42 @@ function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen
     : scored
     ? shown.tiles.filter((t) => !ENGINE_ROW_TILES.has(t.label) && !statRepeatsPart(t.label, shown.lines)).slice(0, 4)
     : [...shown.tiles.filter((t) => !statRepeatsPart(t.label, shown.lines)).slice(0, 4), ...costRows.filter((t) => t.value !== "0")];
+  void practice;
   return (
     <div data-engine-breakdown="" className="flex shrink-0 flex-col items-center gap-1">
-      {practice ? null : (
-        <Button
-          variant="secondary"
-          size={44}
-          data-reveal-summary={open ? "open" : "closed"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="reveal-see-breakdown"
-        >
-          <span className="reveal-see-breakdown-label">{open ? "Hide breakdown" : "See breakdown"}</span>
-        </Button>
+      <Button
+        variant="secondary"
+        size={44}
+        data-reveal-summary={open ? "open" : "closed"}
+        aria-haspopup={partsInPlace ? undefined : "dialog"}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => (partsInPlace ? !o : true))}
+        className="reveal-see-breakdown"
+      >
+        <span className="reveal-see-breakdown-label">{partsInPlace && open ? "Hide breakdown" : "See breakdown"}</span>
+      </Button>
+      {partsInPlace ? (
+        open ? (
+          <div data-reveal-parts-in-place="" className="reveal-parts-in-place w-full">
+            <RevealBreakdownRows rows={breakdownRows(shown.lines, score)} play />
+            {tiles.length ? <FactTiles facts={tiles} /> : null}
+          </div>
+        ) : null
+      ) : (
+        <BreakdownSheet open={open} onClose={() => setOpen(() => false)} score={score} rows={breakdownRows(shown.lines, score)} run={tiles} />
       )}
-      <RevealBreakdown lines={shown.lines} score={score} extra={tiles} hidden={!practice && !open} />
     </div>
   );
+}
+
+/** "Your run" on a puzzle's breakdown sheet: the round's time on its clock, or how far an unfinished round got. */
+function puzzleRunFacts(kind: "finish" | "partial", msRemaining: number | undefined, limitMs: number, progress: string | null): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  if (kind === "finish" && msRemaining !== undefined && limitMs > 0) {
+    out.push({ label: "Time", value: `${Math.max(0, Math.round((limitMs - msRemaining) / 1000))} s of ${Math.round(limitMs / 1000)}` });
+  }
+  if (progress) out.push({ label: "Progress", value: progress });
+  return out;
 }
 
 /** Who else is in (a room's reveal): everyone's badge, "n of N finished" and when the results arrive. */
@@ -637,15 +697,15 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
           // One identity everywhere (13 Nov 2026): each player's mini card (a guest's colour and initial).
           <span
             key={p.slot}
-            className={`${cardOf(p.slot, p.name) ? "inline-flex rounded-[6px]" : "rounded-full"} ring-2 jz-ring-bg ${p.score === null ? "opacity-40" : ""}`} /* design-lint-ignore: the ring it had; square round a mini card */
+            className={`inline-flex ${cardOf(p.slot, p.name) ? "rounded-[6px]" : "rounded-full"} ring-2 jz-ring-bg ${p.score === null ? "opacity-40" : ""}`} /* design-lint-ignore: the ring it had; square round a mini card */
           >
             <RoomMiniCard slot={p.slot} look={p.look} name={p.name} size={22} />
           </span>
         ))}
       </span>
-      <span className="reveal-meta min-w-0 flex-1 truncate">
+      <FitText className="reveal-meta min-w-0 flex-1">
         {finished} of {players.length} finished, results in {secondsLeft}s
-      </span>
+      </FitText>
     </div>
   );
 }
@@ -728,65 +788,70 @@ function RevealPayoff({ type, level, personalBest, starLine }: { type: string; l
   );
 }
 
-function Verdict({ correct, score }: { correct: boolean; score: number | null }) {
+/** The band's steps, largest first. */
+function bandRank(mode: BandMode): number {
+  return mode === "full" ? 0 : mode === "compact" ? 1 : 2;
+}
+
+function Verdict({ correct, score, share = null, small = false }: { correct: boolean; score: number | null; share?: number | null; small?: boolean }) {
+  // The score band's mark (answer reveal redesign) is 24 px beside the verdict line; elsewhere 44.
+  const box = small ? "h-6 w-6" : "h-11 w-11";
+  const glyph = small ? "h-4 w-4" : "h-7 w-7";
   if (!correct && score === null) {
-    return <div data-verdict="pending" className="h-11 w-11 shrink-0 rounded-full border-2 border-border" aria-hidden="true" />;
+    return <div data-verdict="pending" className={`${box} shrink-0 rounded-full border-2 border-border`} aria-hidden="true" />;
   }
-  if (!correct && score !== null && score > 0) {
+  if (!correct) {
+    // Stage 12's shared finish (4 Dec 2026, Joe: never a red cross): an outline ring in the game's colour, the arc
+    // filled to the share achieved where the game has one. The headline beside it says what was achieved.
+    const r = 8;
+    const c = 2 * Math.PI * r;
+    const filled = share === null ? 0 : Math.max(0, Math.min(1, share));
     return (
-      <div data-verdict="partial" role="img" aria-label="Partly solved" className="flex flex-col items-center gap-1 animate-pop-in">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-timer-orange text-timer-orange">
-          <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
+      <div data-verdict="miss" role="img" aria-label="Round over" className="flex flex-col items-center gap-1 animate-pop-in">
+        <div className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 border-category-accent text-category-accent`}>
+          <svg viewBox="0 0 24 24" className={`${glyph} -rotate-90`} aria-hidden="true">
+            <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="3" />
+            {filled > 0 ? (
+              <circle
+                cx="12"
+                cy="12"
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={c * (1 - filled)}
+                className="animate-draw-stroke"
+                style={{ ["--draw-length" as string]: c }}
+              />
+            ) : null}
           </svg>
         </div>
-
       </div>
     );
   }
   return (
     <div
-      data-verdict={correct ? "correct" : "wrong"}
+      data-verdict="correct"
       role="img"
-      aria-label={correct ? "Solved" : "Not solved"}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 animate-pop-in ${
-        correct ? "border-category-accent text-category-accent" : "border-warn text-warn"
-      }`}
+      aria-label="Solved"
+      className={`flex ${box} shrink-0 items-center justify-center rounded-full border-2 animate-pop-in border-category-accent text-category-accent`}
     >
       <svg
         viewBox="0 0 24 24"
-        className="h-7 w-7"
+        className={glyph}
         fill="none"
         stroke="currentColor"
         strokeWidth="2.4"
         strokeLinecap="round"
         aria-hidden="true"
       >
-        {correct ? (
-          <path
-            d="m5 13 4.5 4.5L19 7"
-            className="animate-draw-stroke"
-            style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
-          />
-        ) : (
-          <>
-            <path
-              d="M6 6l12 12"
-              className="animate-draw-stroke"
-              style={{ strokeDasharray: 24, ["--draw-length" as string]: 24 }}
-            />
-            <path
-              d="M18 6 6 18"
-              className="animate-draw-stroke"
-              style={{
-                strokeDasharray: 24,
-                ["--draw-length" as string]: 24,
-                animationDelay: "120ms",
-              }}
-            />
-          </>
-        )}
+        <path
+          d="m5 13 4.5 4.5L19 7"
+          className="animate-draw-stroke"
+          style={{ strokeDasharray: 30, ["--draw-length" as string]: 30 }}
+        />
       </svg>
     </div>
   );
@@ -839,22 +904,53 @@ function LiveAnswerReveal({
   heroRun: heroRunAllowed = true,
   startedAt,
   now,
+  revealMs,
   solutionLock = null,
   onPlayAgain,
   onBack,
   onPlayLevel,
+  challenge,
 }: AnswerRevealProps) {
   const enter = useMomentEnter("fade");
+  const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
   // The step-up card: practice, a star earned on this run, and a level above this one (never rooms, rated or the Daily).
   const stepUp = practice && onPlayLevel && starLine ? levelAbove(puzzle.type, puzzleLevel(puzzle)) : null;
   const [engineOpen, setEngineOpen] = useState(false);
+  // The breakdown sheet for a puzzle's stored parts (answer reveal PR 4): the band's score line opens it.
+  const [partsOpen, setPartsOpen] = useState(false);
+  // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
+  // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
+  // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  const [roomView, setRoomViewState] = useState(false);
+  // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
+  // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
+  // race lanes slide in over the board by themselves; a tap on "Who's ahead" stops that and toggles as before.
+  const [autoLand, setAutoLand] = useState(0);
+  const [roomArrived, setRoomArrived] = useState(false);
+  const autoRoomView = useAutoRoomView(lanesOn, autoLand, () => {
+    setRoomViewState(true);
+    setRoomArrived(true);
+  });
+  const setRoomView = (next: (v: boolean) => boolean) => {
+    autoRoomView.stop();
+    setRoomViewState(next);
+  };
   const secondsLeft = Math.max(
     0,
-    Math.ceil((puzzleRevealMs(puzzle) - Math.max(0, now - startedAt)) / 1000),
+    Math.ceil((revealLength - Math.max(0, now - startedAt)) / 1000),
   );
   const def = puzzleDef(puzzle.type);
   const Reveal = GameReveal;
+  // Stage 12's shared finish: on a miss the headline says what was achieved ("3 of 15 pairs"), from the game's figure
+  // for the stored answer on the full puzzle (the loaded game module, which the board above needs anyway).
+  const gameDef = useGameDef(puzzle.type);
+  const achieved = useMemo(
+    () => (myCorrect || myScore === null ? null : safeAchieved(gameDef?.achieved, puzzle, myAnswer ?? "")),
+    [gameDef, puzzle, myAnswer, myCorrect, myScore],
+  );
+  const missShare = achieved ? achievedShare(achieved) : null;
   // Puzzle polish (3 Nov 2026): Don't Break the Chain takes the shared verdict row like every other puzzle (it hid the
   // mark and heading before); no puzzle owns the layout now.
   const puzzleOwnsRevealLayout = false as boolean;
@@ -865,9 +961,10 @@ function LiveAnswerReveal({
   const solvedBoard = useRef<HTMLDivElement>(null);
   useSolveFlourish(solvedBoard, puzzle.type, answersReady && myScore !== null && myCorrect);
   const [sharedSwitch, setSwitchState] = useState<SwitchState | null>(null);
-  // Short phones (15 Nov 2026, Joe): practice's stars join the score lines on a puzzle reveal (see revealLines).
+  // Short phones (the 375 × 667 class): the score band's full arc is 150 px there, 164 on taller phones.
   const shortReveal = useShortReveal();
-  const payoffInline = practice && shortReveal && !(ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type));
+  // Computer and tablet (PR 5): the score column beside the board, or the large arc on an upright tablet.
+  const { wide, partsInPlace } = useRevealWide();
   useRevealLabels(solvedBoard);
   const revealCard = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -888,16 +985,24 @@ function LiveAnswerReveal({
     if (myScore === null || cued.current === round) return;
     cued.current = round;
     stopMusicExcept("music_reveal", 200);
+    // An answer reopened from the Daily, challenge or archive results (heroRun false; Joe's decision of 6 Dec 2026, N015): one
+    // sound of its own in place of the verdict's and the score's sounds (their visuals still play), once its file has decoded.
+    const reopened = !heroRunAllowed && cueHasFile("moment.reveal.reopened");
+    if (reopened) playCueSlot("moment.reveal.reopened");
     // One verdict (none for partial credit), then the score cue 0.35 s later.
-    if (!solutionLock && puzzle.type === "bomb" && bombRevealExploded(puzzle, myAnswer)) {
+    if (reopened) {
+      if (myCorrect) visualFx("onCorrect", undefined, def.theme);
+      else if (myScore <= 0) visualFx("onWrong", undefined, def.theme);
+    } else if (!solutionLock && puzzle.type === "bomb" && bombRevealExploded(puzzle, myAnswer)) {
       playSound("pz_bomb_explode");
     } else if (myCorrect) {
-      fx.onCorrect(undefined, def.theme);
+      // Joe's pick for a solved verdict (Lane D moments, group 4, N168): its own sound in place of the generic `correct` once decoded.
+      correctOr("moment.reveal.solved", () => fx.onCorrect(undefined, def.theme), def.theme);
     } else if (myScore <= 0) {
       fx.onWrong(undefined, def.theme);
     }
     const score = myScore;
-    scoreCue.current = window.setTimeout(() => fx.onRevealScore(score, def.theme), REVEAL_SCORE_DELAY_MS + beatLand());
+    scoreCue.current = window.setTimeout(() => (reopened ? visualFx("onRevealScore", score, def.theme) : fx.onRevealScore(score, def.theme)), REVEAL_SCORE_DELAY_MS + beatLand());
   }, [round, myCorrect, myScore, puzzle.type, def.category]);
   useEffect(() => () => window.clearTimeout(scoreCue.current), []);
   // The announcer (src/lib/fx/announcer.ts): one line for this player's own stored score of 175 or more, just after
@@ -917,14 +1022,20 @@ function LiveAnswerReveal({
   const celebrate = useCelebrationsOn();
   const scope = useCelebrationScope();
   const revealRoot = useRef<HTMLDivElement>(null);
+  useRoomArrival(roomArrived, () => revealRoot.current?.querySelector("[data-race-lanes-view]"));
   const [beat, setBeat] = useState<"off" | "run" | "glide" | "settle">("off");
+  // The band's word pulses once the beat that rolled it has handed over (reel.ts); never without a beat.
+  const [bandPulse, setBandPulse] = useState(false);
+  useEffect(() => {
+    if (beat === "settle") setBandPulse(true);
+  }, [beat]);
   const [arcadeSequence, setArcadeSequence] = useState(false);
   const dialRef = useRef<HTMLElement | null>(null);
   // Decided before the first paint the score lands in, so the settled screen never flashes first. Rooms play it only
   // with the beat's time and a second to spare left in the reveal; practice has no countdown.
   useIsoLayoutEffect(() => {
     if (myScore === null || beatFor.current === beatKey) return;
-    const leftMs = practice ? Infinity : puzzleRevealMs(puzzle) - Math.max(0, now - startedAt);
+    const leftMs = practice ? Infinity : revealLength - Math.max(0, now - startedAt);
     // A puzzle beat needs its whole length and a second; an arcade sequence its landing and a second (its word's pulses
     // may run on into the next phase).
     const needMs = (arcadeBranch ? sequencePlan(myScore, "arcade").land : BEAT.endMs) + 1000;
@@ -944,7 +1055,8 @@ function LiveAnswerReveal({
       setArcadeSequence(true);
       return;
     }
-    dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-verdict-row] .arc-meter[data-inline]") ?? null;
+    dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]") ?? null;
+    setAutoLand(Math.round(sequencePlan(myScore, "puzzle").land));
     setBeat("run");
   }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -995,34 +1107,133 @@ function LiveAnswerReveal({
     };
   }, [celebrate, myScore, round, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The score line and practice's best (one block with the stars on short phones, below).
+  // The score line and practice's best (in the score band's column).
+  const scoreLineShown = myScore !== null && Boolean(storedScoreParts(myExtra)) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(FINISH_ONLY_TYPES.has(puzzle.type) && storedScoreParts(myExtra)!.kind === "partial");
   const revealLines = (
     <>
       {/* One score line on every puzzle reveal (3 Nov 2026): the stored parts, "150 + 20 par + 30 speed". */}
-      {myScore !== null && storedScoreParts(myExtra) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(FINISH_ONLY_TYPES.has(puzzle.type) && storedScoreParts(myExtra)!.kind === "partial") ? (
-        <p data-reveal-score-line="" className="reveal-score-line shrink-0 text-center">
-          {scorePartsText(storedScoreParts(myExtra)!)}
-          {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
-          {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
-        </p>
+      {scoreLineShown ? (
+        /* The score line is the breakdown sheet's tap (answer reveal PR 4, 5 Dec 2026): its 44 px target comes from
+           padding the line's own margin takes back, so the band, and every board under it, keeps its size. */
+        partsInPlace ? (
+          /* On a computer the line opens the parts in place, under it in the score column (PR 5). */
+        <button
+          type="button"
+          data-reveal-parts-tap=""
+          data-parts-in-place={partsOpen ? "open" : "closed"}
+          aria-expanded={partsOpen}
+          aria-label={`${partsOpen ? "Hide breakdown" : "See breakdown"}: ${scorePartsText(storedScoreParts(myExtra)!)}`}
+          onClick={() => setPartsOpen((o) => !o)}
+          className="reveal-parts-tap"
+        >
+          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+            {scorePartsText(storedScoreParts(myExtra)!)}
+            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
+            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
+          </FitText>
+          <span aria-hidden="true" className="reveal-parts-chevron">
+            <Icon name="chevron-right" size={18} />
+          </span>
+        </button>
+        ) : (
+        <button
+          type="button"
+          data-reveal-parts-tap=""
+          aria-haspopup="dialog"
+          aria-expanded={partsOpen}
+          aria-label={`See breakdown: ${scorePartsText(storedScoreParts(myExtra)!)}`}
+          onClick={() => setPartsOpen(true)}
+          className="reveal-parts-tap"
+        >
+          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+            {scorePartsText(storedScoreParts(myExtra)!)}
+            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
+            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
+          </FitText>
+          <span aria-hidden="true" className="reveal-parts-chevron">
+            <Icon name="chevron-right" size={18} />
+          </span>
+        </button>
+        )
+      ) : null}
+      {/* On a computer the parts open in place, under the line in the score column (PR 5: no sheet at this width). */}
+      {scoreLineShown && partsInPlace && partsOpen ? (
+        <div data-reveal-parts-in-place="" className="reveal-parts-in-place">
+          <RevealBreakdownRows rows={puzzlePartRows(storedScoreParts(myExtra)!, myScore!, usesStandard(puzzle) ? STANDARD_FINISH : null)} play />
+        </div>
+      ) : null}
+      {scoreLineShown && !partsInPlace ? (
+        <BreakdownSheet
+          open={partsOpen}
+          onClose={() => setPartsOpen(false)}
+          score={myScore!}
+          rows={puzzlePartRows(storedScoreParts(myExtra)!, myScore!, usesStandard(puzzle) ? STANDARD_FINISH : null)}
+          run={puzzleRunFacts(storedScoreParts(myExtra)!.kind, myMsRemaining, puzzleTimeLimitMs(puzzle), storedScoreParts(myExtra)!.kind === "partial" ? partialProgressNote(puzzle, myExtra) : null)}
+        />
       ) : null}
       {practice && myScore !== null ? (
-        <p data-reveal-best="" className="reveal-meta shrink-0 text-center">
+        <FitText as="p" min={10} data-reveal-best="" className="reveal-meta">
           {best === null ? "First go at this one" : `Your best: ${best}`}
-        </p>
+        </FitText>
       ) : null}
     </>
   );
+  // The score band's fit (src/lib/results/bandFit.ts, Joe's hard rule): never taller than main's rows were for this
+  // reveal, so every answer board keeps at least main's size; within that the largest arc (full, compact, or slim).
+  const bandBudgetPx = bandBudget({
+    short: shortReveal,
+    mark: !puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type),
+    hero: heroSpot,
+    scoreLine: scoreLineShown,
+    best: practice && myScore !== null,
+    payoff: practice && myScore !== null && answersReady,
+    nearMiss: myScore !== null && Boolean(nearMiss(puzzle.type, myExtra)),
+  });
+  // On a computer or a tablet the band never takes a board's height (beside the board, or above a board bound by the
+  // width), so it draws the large arc whatever the phone's budget (PR 5).
+  const bandPlan: { mode: BandMode; size: number } = wide ? { mode: "full", size: WIDE_ARC } : bandArcFor(bandBudgetPx, shortReveal);
+  const bandKey = `${bandBudgetPx}:${shortReveal}`;
+  // A step down measured when the band's words still ran past the budget (kept for this budget only).
+  const [bandDown, setBandDown] = useState<{ key: string; mode: BandMode } | null>(null);
+  const bandMode: BandMode = !wide && bandDown?.key === bandKey && bandRank(bandDown.mode) > bandRank(bandPlan.mode) ? bandDown.mode : bandPlan.mode;
+  const bandArc = bandMode === bandPlan.mode ? bandPlan.size : bandMode === "compact" ? BAND_ARC_COMPACT : bandArcFor(Math.min(bandBudgetPx, 91), shortReveal).size;
+  const bandRef = useRef<HTMLDivElement>(null);
+  useIsoLayoutEffect(() => {
+    const el = bandRef.current;
+    if (!el || bandMode === "slim" || wide) return;
+    if (el.getBoundingClientRect().height > bandBudgetPx + 0.5) setBandDown({ key: bandKey, mode: bandStepDown(bandMode) });
+  });
   // The one reveal template (G1, 20 Nov 2026; RevealScreen.tsx): the screen's header row (no app top bar, so the sound
   // button sits here) and practice's stars and new best go into the template's slots on both paths.
   const head = (
     <div data-reveal-head className="rs-head shrink-0 items-center">
-      <span className="reveal-title min-w-0 truncate">{def.name}</span>
+      {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
+      <span className="flex min-w-0 items-center gap-1.5">
+        <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
+        <FitText min={10} className="reveal-title min-w-0">{def.name}</FitText>
+      </span>
       <span className="flex shrink-0 items-center gap-1">
-        <MetaChips
-          data-reveal-meta
-          facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
-        />
+        {challenge && !practice ? (
+          challenge
+        ) : (
+          <MetaChips
+            data-reveal-meta
+            facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
+          />
+        )}
+        {lanesOn ? (
+          <button
+            type="button"
+            data-race-lanes-toggle=""
+            className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
+            aria-label="Who’s ahead"
+            aria-pressed={roomView}
+            title="Who’s ahead"
+            onClick={() => setRoomView((v) => !v)}
+          >
+            <Icon name="leaderboard" size={20} />
+          </button>
+        ) : null}
         <MuteToggle variant="speaker" />
       </span>
     </div>
@@ -1032,9 +1243,10 @@ function LiveAnswerReveal({
   const gameViews = useGameViewsHost();
   // What the board shows: a game's own Solution / Yours view (A2, 27 Nov 2026: the heading follows it), else the shared switch.
   const switchState = gameViewsHeading(gameViews.current) ?? sharedSwitch;
-  // The shared reveal layout (phase 2 step 4 pass 2): practice's stars and new best, for puzzles and arcade alike.
+  // The arcade reveal's payoff (phase 2 step 4 pass 2): practice's stars and new best above its score (the puzzle
+  // reveal draws them in its score band).
   const payoff =
-    practice && myScore !== null && answersReady && !payoffInline ? (
+    practice && myScore !== null && answersReady ? (
       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
     ) : null;
   return (
@@ -1077,54 +1289,62 @@ function LiveAnswerReveal({
       ) : (
       <RevealScreen
         kind="puzzle"
+        data-reveal-wide={wide ?? undefined}
         header={head}
         score={
-      <div className="flex w-full flex-col items-stretch gap-2.5">
-        {payoff}
-        {/* The hero's reserved strip (3 Nov 2026): only when the score earns a hero moment, above the verdict. */}
-        {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot shrink-0" /> : null}
-        {/* The verdict row: the mark in the category colour, "Solved in 53.2 s" in sentence case, and the reveal meter
-            (stage 4 PR 4.1) where the score line was: a small dial no taller than the verdict mark, the stored score in its
-            centre. Nothing above the board grows, so every answer board lays out as before (answer-board-size-check). */}
-        <div data-verdict-row data-has-meter="" className="reveal-result flex shrink-0 items-center gap-3">
-          {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} /> : null}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="reveal-verdict truncate">
-              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type)}
-            </span>
-            {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
-            {!puzzleOwnsRevealLayout && !solutionLock ? (
-              <span data-reveal-heading className="reveal-meta truncate">
-                {revealHeading(puzzle, myCorrect, switchState)}
-              </span>
-            ) : null}
-          </span>
-          <ArcMeter inline score={myScore} best={practice ? best : null}>
-            <StoredScore score={myScore} type={puzzle.type} />
-          </ArcMeter>
-        </div>
-        {/* Short phones (15 Nov 2026, Joe): practice's stars, the score line and the best share one compact block under
-         * the verdict, so the game's own reveal keeps its full size (the stars' own row pushed it to about 85 %). */}
-        {payoffInline ? (
-          <div data-reveal-lines="" className="reveal-lines shrink-0">
-            {myScore !== null && answersReady ? (
-              <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
-            ) : null}
-            {revealLines}
+      /* The score band (answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the score's colour round the
+         big stored number on the left; the headline (the tier, or "Warming up" / "Nearly there" under 150), the verdict,
+         the heading, the stored parts, practice's stars and best and the near miss in one column on its right. It takes
+         the place of the hero strip, the verdict row and the lines under it, so the board below is never smaller than
+         it was (answer-board-size-check). The Captain's lane (when the score earns his moment) runs along its foot. */
+      <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} data-reveal-band-wide={wide ?? undefined} className="reveal-band">
+        {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
+        <ArcMeter band size={bandArc} score={myScore} best={practice ? best : null} stars={practice} colour={arcColourAt(myScore)}>
+          <StoredScore score={myScore} type={puzzle.type} />
+        </ArcMeter>
+        <div data-reveal-band-side="" className="reveal-band-side">
+          {myScore !== null ? (
+            /* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): the opening beat's overlay rolls it with the
+               count; here it stands landed and, once a beat has played, pulses softly in its arc colour, then rests. */
+            <TierReel score={myScore} rolling={false} pulse={bandPulse} sound={false} data-reveal-word={topTier(myScore) ? "tier" : "low"} className={`reveal-band-word${topTier(myScore) ? " reveal-band-tier" : ""}`} />
+          ) : null}
+          <div data-verdict-row="" className="reveal-band-verdict">
+            {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} small /> : null}
+            <FitText min={10} className="reveal-verdict">
+              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
+            </FitText>
           </div>
-        ) : (
-          revealLines
-        )}
-        {/* Shared near-miss line; nearMiss() returns null for every puzzle type without one. */}
-        {myScore !== null && nearMiss(puzzle.type, myExtra) ? (
-          <p className="shrink-0 text-center text-sm font-semibold text-foreground">{nearMiss(puzzle.type, myExtra)}</p>
-        ) : null}
+          {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
+          {!puzzleOwnsRevealLayout && !solutionLock ? (
+            <FitText min={10} data-reveal-heading="" className="reveal-meta">
+              {revealHeading(puzzle, myCorrect, switchState)}
+            </FitText>
+          ) : null}
+          {revealLines}
+          {/* Practice's stars and new best: beside the score, in the band. */}
+          {practice && myScore !== null && answersReady ? (
+            <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
+          ) : null}
+          {/* Shared near-miss line; nearMiss() returns null for every puzzle type without one. */}
+          {myScore !== null && nearMiss(puzzle.type, myExtra) ? (
+            <FitText as="p" min={10} data-reveal-near-miss="" className="reveal-band-near">
+              {nearMiss(puzzle.type, myExtra)}
+            </FitText>
+          ) : null}
+        </div>
       </div>
         }
         stage={
-        /* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
-           until each family's boards draw at the box's size: S5). */
-        <div ref={solvedBoard} data-skin-off className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base animate-rise-settle">
+        <>
+        {/* Race lanes over the board while "Who's ahead" is on (stage 4 PR 4.8); the board below keeps its layout. */}
+        {lanesOn && roomView ? (
+          <div data-race-lanes-view="" className="race-lanes-over">
+            <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+          </div>
+        ) : null}
+        {/* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
+           until each family's boards draw at the box's size: S5). */}
+        <div ref={solvedBoard} data-skin-off data-race-hidden={lanesOn && roomView ? "" : undefined} className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base animate-rise-settle">
           <div ref={trayRef} aria-hidden="true" data-reveal-tray className="reveal-tray" />
           {/* Drawn from the first frame (P2, 22 Nov 2026): while a room's board is still on its way, its row is held. */}
           {answersReady && !solutionLock ? <SolutionSwitch type={puzzle.type} root={solvedBoard} onChange={setSwitchState} off={gameViews.groups.length > 0} /> : !solutionLock && gameViews.groups.length === 0 ? (
@@ -1135,7 +1355,7 @@ function LiveAnswerReveal({
           {/* An engine game's own summary line only while its breakdown is folded away (a room's "See breakdown"). */}
           {answersReady && solutionLock ? (
             <SolutionLocked text={solutionLock} />
-          ) : answersReady && (ENGINE_OWN_REVEAL_TYPES.has(puzzle.type) || !(PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) && !SPEED_VISUAL_REVEAL_TYPES.has(puzzle.type) && myScore !== null && (practice || engineOpen))) ? (
+          ) : answersReady ? (
             <RevealGameViewsProvider value={gameViews.host}>
             <Reveal
               onWin={() => gameFx("win", revealCard.current)}
@@ -1157,6 +1377,7 @@ function LiveAnswerReveal({
           ) : null}
           </div>
         </div>
+        </>
         }
         viewControl={gameViews.groups.length ? { groups: gameViews.groups, onChange: gameViews.setView } : null}
         breakdown={
@@ -1177,9 +1398,9 @@ function LiveAnswerReveal({
       )}
       {practiceActions ? <PracticeJoules /> : null}
       {practiceActions && stepUp ? (
-        <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} />
+        <StepUpCard type={puzzle.type} level={puzzleLevel(puzzle)} next={stepUp} onNext={() => onPlayLevel?.(stepUp)} onPlayAgain={onPlayAgain} onBack={onBack} challenge={challenge} />
       ) : practiceActions ? (
-        <PracticeRevealActions onPlayAgain={onPlayAgain} onBack={onBack} />
+        <PracticeRevealActions onPlayAgain={onPlayAgain} onBack={onBack} challenge={challenge} />
       ) : null}
       <DevDiagnostics extra={myExtra ?? null} />
     </div>

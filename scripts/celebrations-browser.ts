@@ -63,11 +63,60 @@
  *    Changed with Joe's approval, 1 Dec 2026 (stage 4 PR 4.4's harness line, in-progress rooms read "Round N of N+1"):
  *    "reveal150" "Round 1 of 1" → "Round 1 of 2" (its label and aria-label) and "standings" "After round 2 of 2" →
  *    "After round 2 of 3", re-recorded with --record-off; nothing else changed.
+ *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.1, today's three): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 3 Dec 2026 (stage 10 PR 10.2, the adaptive hero): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 10, today's three: Featured's line "Today’s pick"): only "home" re-recorded; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, player cards in rooms, names never cut): "podium",
+ *    "standings", "final2", "lobby3" and "reveal150" re-recorded with --record-off: rows draw stage 6's chip (in place of
+ *    the nameplate strip), the podium mini cards, the reveal's "who's in" discs, the final screen's title breaks words
+ *    (no truncate); "home" byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7, the "…" follow-up and the card band): "final2", "lobby3" and
+ *    "reveal150" re-recorded with --record-off: account rows draw the card band (PlayerBand), the host label and game
+ *    names wrap (no truncate), the reveal's game name fits (FitName); "podium", "standings" and "home" byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 6 PR 7: the row band): "lobby3", "podium" and "standings"
+ *    re-recorded with --record-off: my own row's "You" tag on the band (no "(you)" span beside a band) and the band
+ *    across the row; "final2", "reveal150" and "home" byte-identical.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10): only "final2" re-recorded with --record-off: the two-player
+ *    final gains the best of 3 choice (data-series-panel) and its main button reads Rematch.
+ *    Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 10: the two-player final's scores in one grid, the dash centred).
+ *    Changed with Joe's approval, 5 Dec 2026 (routine consequence of #609's text fitting): only "reveal150" and "home" re-recorded
+ *    with --record-off: their titles, verdict and meta lines and Home's banner, Daily and Featured lines are FitText (`jz-fit`) in
+ *    place of `truncate` / `data-ellipsis`; every word the same; every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (routine: main's FitText, NameplateStrip and v5 tile reaching final2 after merging main): only "final2" re-recorded with --record-off; every other entry byte-identical.
+ *    Changed with Joe's approval, 5 Dec 2026 (merging main into stage 6 PR 7 for #597's chip fix): main's copy taken,
+ *    then re-recorded with --record-off on the merged branch: "lobby3", "podium", "reveal150" and "standings" are this
+ *    branch's own recording again, byte for byte; "final2" is this branch's plus main's one change (the three Gemstone
+ *    round icons draw the v5 tile, data-tile="v5" and --gi-spot); "home" is main's, byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (merging main d9ceebcf0 into stage 6 PR 7): main's copy taken, then
+ *    re-recorded with --record-off on the merged branch: "lobby3", "podium", "standings" and "final2" are this branch's own
+ *    recording, byte for byte; "home" is main's, byte for byte; "reveal150" is this branch's "who's in" discs with main's
+ *    #609 lines (the title, verdict and meta FitText, `jz-fit`, in place of the branch's FitName and `truncate`).
+ *    Changed with Joe's approval, 6 Dec 2026 (stage 6 PR 7, the lobby's "(you)"): only "lobby3" re-recorded with
+ *    --record-off: my own lobby cell's chip drops its "(you)" note (the cell already says "You, host"); every other entry
+ *    byte-identical.
+ *    4 Dec 2026 (answer reveal PR 2, the score band; the layout Joe approved, this re-record flagged for him in the PR):
+ *    only "reveal150" re-recorded with --record-off: the verdict card and its inline dial give way to the score band
+ *    (the band arc in the score's colour round the stored score, the words beside it); every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 2 with main merged in): only "reveal150" re-recorded with
+ *    --record-off: this branch's tier reel (data-tier-reel, the callout word) and main's #609 text fitting (jz-fit) on the
+ *    same screen; every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (answer reveal PR 3, the longer room reveal): only "lobby3" and "reveal150"
+ *    re-recorded with --record-off: the lobby's estimate reads "about 12 min" (the longer reveal) and the room reveal has
+ *    slid to "Who's ahead" (its toggle pressed); every other entry byte-identical.
+ *    Changed with Joe's approval, 6 Dec 2026 (routine: batch merge of #587, #600 and stage 3 re-recordings): "final2",
+ *    "lobby3", "podium", "reveal150" and "standings" re-recorded with --record-off on the full-suite batch (both sides'
+ *    changes together, no word new to either side); "standings" also gains the next-round card ("Final round · Box Six ·
+ *    Logic") from #665's room fixture, whose round order now covers round_count (Joe, 6 Dec 2026); "home" byte-identical.
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
  *
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
+ *    Changed with Joe's approval, 7 Dec 2026 (the batch's answer-board fit fix): only "reveal150" re-recorded with
+ *    --record-off: its footer's four player-disc spans gain `inline-flex`; nothing else changed, every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -503,7 +552,8 @@ try {
       });
     });
     await o.page.waitForTimeout(300);
-    check((await o.log()).some((e) => e.kind === "sound:crackle"), "lobby: a join does not crackle");
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N049, the lobby meter sounds meterFill):
+    check((await o.log()).some((e) => e.kind === "sound:meterFill"), "lobby: a join does not crackle");
     check((await o.page.getAttribute("[data-charge-meter]", "data-charge-meter")) === "4" && (await o.page.evaluate(() => document.querySelector("[data-charge-meter]")?.previousElementSibling?.textContent)) === `Players4 of ${MAX_PLAYERS}`, "lobby: the meter or its line after a join");
     await o.close();
   }
@@ -601,7 +651,8 @@ try {
     await g.page.waitForTimeout(4200);
     const log = await g.log();
     const strike = log.find((e) => e.kind === "strike");
-    check(!!strike && log.some((e) => e.kind === "sound:zap"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
+    // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N061, GO sounds one go):
+    check(!!strike && log.some((e) => e.kind === "sound:go"), `GO: ${log.map((e) => e.kind).join(",") || "nothing"}`);
     check(log.filter((e) => e.kind === "strike").length === 1, "GO: more than one strike");
     if (strike) check(Math.abs(strike.at - goAt) < 4200, "GO: the strike is not on GO");
     await fire(g.page, `C.goStrike();`);

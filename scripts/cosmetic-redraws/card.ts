@@ -11,8 +11,11 @@
  * the score beside a strip, or the badges).
  */
 import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
-import { v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
+import { STRIP_CSS, v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
+import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
+import { V3_CARD_ARTS, V3_NAME_COLOURS, V3_NAME_CSS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
+import { liveSpec, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
@@ -238,6 +241,33 @@ export function buildCardPieces(): {
     images.add(id);
     css[id] = v2FrameCss(d);
   }
-  for (const [id, g] of Object.entries(NAME_GRADS)) names[id] = V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(g) };
+  // The third pass (stage 12 A2: every frame on the studio, v3/frames.ts) in place of the second pass's for the same
+  // items; Bronze, Silver and Obsidian keep the second pass's renders.
+  for (const [id, d] of Object.entries(V3_FRAMES)) {
+    frames[id] = { markup: v3FrameMarkup(id, d), style: { overflow: "visible" } };
+    images.delete(id);
+    images.add(v3FramePiece(id));
+    css[id] = v3FrameCss(d);
+  }
+  // The third pass's card arts (stage 12 A3, v3/card-arts.ts) in place of the earlier passes' for the same items.
+  for (const [id, d] of Object.entries(V3_CARD_ARTS)) {
+    const piece = v3ArtPiece(id);
+    images.delete(id);
+    images.add(piece);
+    if (liveSpec(id)) {
+      // A showpiece or a live art: its base, its light layers and its masks, animated (v3/showpieces.ts).
+      cardArts[id] = v3ShowpieceMarkup(id, d, piece);
+      for (const extra of showpiecePieces(id, piece)) images.add(extra);
+      css[id] = STRIP_CSS + v3ShowpieceCss(id);
+      continue;
+    }
+    cardArts[id] = v2ArtMarkup(id, d, piece);
+    css[id] = v3ArtCss(d);
+  }
+  // A name colour with a v3 bar needs no gradient (Amethyst, 5 Dec 2026, has only its bar).
+  for (const id of new Set([...Object.keys(NAME_GRADS), ...Object.keys(V3_NAME_COLOURS)]))
+    names[id] = V3_NAME_COLOURS[id] ?? V2_NAME_COLOURS[id] ?? { className: "rd-nc", style: nameStyle(NAME_GRADS[id]!) };
+  for (const id of Object.keys(V3_NAME_COLOURS)) images.add(v3NamePiece(id));
+  for (const [id, c] of Object.entries(V3_NAME_CSS)) css[id] = c;
   return { cardArts, frames, names, css, images: [...images].sort() };
 }

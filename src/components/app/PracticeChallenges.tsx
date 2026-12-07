@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 import { useEffect, useMemo, useState } from "react";
 
@@ -7,6 +8,7 @@ import { Button, GameTile, Progress, SectionHeader, Segmented } from "@/design/c
 import { takeChallengeMoments, type ChallengeMoment, type ServerChallenges } from "@/lib/challenges/challengesClient";
 import { challengeState, readGoals, type ChallengeState, type GoalsRecord } from "@/lib/duel/practiceGoals";
 import { PRACTICE_CHALLENGES, challengeById, challengeLive } from "@/lib/duel/practiceChallenges";
+import { playCueSlot } from "@/lib/sound";
 import type { PuzzleType } from "@/lib/duel/types";
 
 type Filter = "progress" | "new" | "done";
@@ -186,6 +188,10 @@ export function ChallengeMoments() {
   const head = queue[0];
   // A challenge completed (15 Nov 2026, the effects pass): the kit's match flourish on its card, once each.
   useAppMoment("match", "[data-challenge-moment]", head?.id ?? null, { silent: true });
+  // Its own sound (lane D, N017), once as each completion's card shows (the kit's flourish above stays silent).
+  useEffect(() => {
+    if (head) playCueSlot("moment.practice.challengeDone");
+  }, [head?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!head) return;
     const t = window.setTimeout(() => setQueue((q) => q.slice(1)), CHALLENGE_MOMENT_MS);
@@ -205,7 +211,7 @@ export function ChallengeMoments() {
       <Icon name="check" size={18} className="pc-moment-icon" />
       <span className="pc-moment-text">
         <span className="pc-moment-title">Challenge done</span>
-        <span className="pc-moment-name">{c.name}</span>
+        <FitText className="pc-moment-name">{c.name}</FitText>
       </span>
       {head.coins > 0 ? (
         <span data-challenge-moment-coins className="pc-moment-coins">

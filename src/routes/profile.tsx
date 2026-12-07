@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
@@ -32,6 +33,9 @@ import { useRatedWins } from "@/lib/profile/ratedWins";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { TrophyCabinet, TrophyShelf } from "@/components/tournaments/TournamentHub";
 import { useMyTrophies } from "@/lib/tournaments/tournamentsApi";
+import { BrainProfile } from "@/components/you/BrainProfile";
+import { YouBadges } from "@/components/you/YouBadges";
+import { YouStars } from "@/components/you/YouStars";
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
@@ -59,7 +63,7 @@ const ACTIVE_GAMES = (() => {
  * you-mixed-phone): Profile and More in one page.
  *
  * An account: the player card large with Customise; the trophy shelf as one row under it; three ring gauges (rated
- * wins, stars, the Daily streak) in place of stat tiles; the strongest categories (with the three ratings, where rated play
+ * wins, stars, the Daily streak) in place of stat tiles; the badges and stars by game (stage 10 PR 10.5); the strongest categories (with the three ratings, where rated play
  * is open); four quick rows, Friends, Challenges, Badges and Help ("How it works"); then the recent matches, the season
  * and the trophy cabinet; Settings in the header. A guest: one card and one calm "Save your progress" row, nothing
  * more (30 words at most; the name a guest plays under is picked in the shared name sheet when it is needed).
@@ -225,6 +229,12 @@ function ProfileScreen() {
               />
             </div>
 
+            {/* Stage 10 PR 10.5: the badges, earned first, four across (the count opens the collection), then stars by
+                game, one started family at a time; PR 10.6's brain profile (radar and bars) between them. */}
+            <YouBadges />
+            <BrainProfile />
+            <YouStars />
+
             {/* The strongest categories and the three ratings, only where rated play is open (W3c's figures). */}
             <ProfileRatings />
 
@@ -233,9 +243,9 @@ function ProfileScreen() {
               {quickRows.map((row) => (
                 <button key={row.key} type="button" className="pf-quick-tile press" onClick={row.open} data-profile-row={row.key}>
                   <NavArt name={row.art} size={36} />
-                  <span className="pf-quick-label" data-one-line>
+                  <FitText className="pf-quick-label" data-one-line="">
                     {row.label}
-                  </span>
+                  </FitText>
                   {row.count ? (
                     <span className="pf-count pf-quick-count" data-friends-waiting={row.count} aria-label={`${row.count} waiting`}>
                       {row.count > 99 ? "99+" : row.count}
@@ -273,13 +283,13 @@ function ProfileScreen() {
                         <PlaceDisc place={r.place} label={`${ordinal(r.place)} place`} />
                       )}
                       <span className="jz-row-text">
-                        <span data-ellipsis className="jz-row-title">
+                        <FitText className="jz-row-title">
                           Room {r.code}
-                        </span>
-                        <span data-ellipsis className="jz-row-sub">
+                        </FitText>
+                        <FitText className="jz-row-sub">
                           {ukDay(r.at, Date.now())}, {r.players} {r.players === 1 ? "player" : "players"}
                           {r.place === null ? ", left" : ""}
-                        </span>
+                        </FitText>
                       </span>
                       <span className="pf-row-figure">{r.points.toLocaleString("en-GB")}</span>
                     </li>
@@ -314,9 +324,9 @@ function ProfileScreen() {
                       </span>
                       <span className="jz-row-text">
                         <span className="jz-row-title">{step.title}</span>
-                        <span data-ellipsis className="jz-row-sub">
+                        <FitText className="jz-row-sub pf-step-sub">
                           {step.sub}
-                        </span>
+                        </FitText>
                       </span>
                       <Icon name="chevron-right" size={20} className="jz-chevron" />
                     </button>

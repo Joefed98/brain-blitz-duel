@@ -531,7 +531,27 @@ export type PuzzleData =
   | AlleyRollPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
-export type DuelPhase = "starting" | "round_title" | "intro" | "puzzle" | "reveal" | "result" | "standings" | "winner_reveal";
+/**
+ * "veto" and "veto_reveal" come before "starting" in a veto room (stage 9 PR 2, roomFormats/veto.ts); "underdog" and
+ * "underdog_reveal" before the final round's title, "mystery_reveal" before the Mystery round's (PR 3, extras.ts);
+ * "draft" and "draft_reveal" before "starting" in a room of two with the 1v1 draft (PR 5, roomFormats/draft.ts).
+ */
+export type DuelPhase =
+  | "veto"
+  | "veto_reveal"
+  | "underdog"
+  | "underdog_reveal"
+  | "mystery_reveal"
+  | "draft"
+  | "draft_reveal"
+  | "starting"
+  | "round_title"
+  | "intro"
+  | "puzzle"
+  | "reveal"
+  | "result"
+  | "standings"
+  | "winner_reveal";
 
 /** One finished game in a room's "previous games", appended on Play again. */
 export interface TournamentEntry {
@@ -554,6 +574,8 @@ export interface DuelRow {
   status: "waiting" | "countdown" | "in_progress" | "finished";
   selected_categories: PuzzleCategory[];
   tournament_history: TournamentEntry[];
+  /** The friendly best of 3 (stage 8 PR 10, series.ts `readSeries`); null when none was offered. */
+  series?: unknown;
   disbanded_at: string | null;
   /**
    * The player who created the room; only they can start it or remove players. Server reads only: phones can't read
@@ -584,6 +606,8 @@ export interface DuelRow {
    * 20261106120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
    */
   scoring_mode?: string | null;
+  /** A format room's public state (stage 9; roomFormats/veto.ts), null for every room without a format. */
+  format_state?: unknown;
   /**
    * The host's deal claim (Security C1a, 20261117500000_room_start_claim.sql): set while the rounds are being dealt;
    * fresh for DEAL_CLAIM_MS (dealClaim.ts). Missing on a database without the migration.
@@ -673,11 +697,11 @@ export interface RoundRevealData {
    */
   partial?: boolean;
   /**
-   * Reveal phase, arcade rounds: where each other player's run ended on the
-   * reveal track (the reveal's progress axis) and their stored score, used only to
-   * place their marker on the reveal's chart (never drawn); never their answer.
+   * Reveal phase: each other player's stored score, used only to place their marker on the reveal's chart or race lanes
+   * (never drawn); never their answer. Arcade rounds also carry where each run ended on the reveal track (the reveal's
+   * progress axis); puzzle rounds (stage 4 PR 4.8) carry the score alone. None in a room's final round.
    */
-  progress?: { playerSlot: number; axis: { value: number; max: number | null; label: string }; score?: number }[];
+  progress?: { playerSlot: number; axis?: { value: number; max: number | null; label: string }; score?: number }[];
   /**
    * Reveal phase, caller has no answer in yet: no answer detail at all (only
    * the public puzzle), so it can't be sent as a late answer. Fetch again once

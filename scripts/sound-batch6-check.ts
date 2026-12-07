@@ -124,7 +124,8 @@ for (const r of rows) {
       failures.push(`${slot}: cue ${cue} is not a manifest slot`);
       continue;
     }
-    check(e.url === `/sounds/${file}`, `${cue}: must play /sounds/${file} (has ${e.url})`);
+    // Changed with Joe's approval, 6 Dec 2026: a cue Joe's later pick replaced plays that pick (Lane D moments, group 4: fivehands.final, N182).
+    check(e.url === `/sounds/${file}` || (cue === "fivehands.final" && e.url === "/sounds/moment.finish.cards.mp3"), `${cue}: must play /sounds/${file} (has ${e.url})`);
     if (e.channel === "music") check(loop, `${cue}: a music bed's file must be a loop row`);
     else check(!!e.loop === loop, `${cue}: ${loop ? "a loop file's slot must be loop: true" : "a one-shot's slot must not be a loop"}`);
   }

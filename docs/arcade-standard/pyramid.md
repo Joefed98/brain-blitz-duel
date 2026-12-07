@@ -1,5 +1,25 @@
 # Pyramid on the arcade scoring standard (pyramidRev 3, 15 Nov 2026; pyramidRev 2, 7 Nov 2026; pyramidRev 1, 1 Nov 2026)
 
+## pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`pyramidRev 5`** (`PY_REV_OC`) at every level: pyramidRev 4's deals and
+play exactly (the state keeps `rev` 4), with one **Overcharge** window a run:
+
+- **The window:** 8 seconds from the puzzle's seed (`ocWindow`, overcharge.ts), inside 25 %–65 % of the run, the same for
+  every player.
+- **Scoring:** every pyramid card removed inside the window counts twice towards Pyramid cards (`ocExtra`; the same line,
+  full at the pyramid's cards and capped at 140). Cleared, speed and pyramid pairs are as before. The reveal's line reads
+  "24 / 28 removed (6 more in Overcharge)".
+- **Undo and Reset** put cards back, so the window counts the most cards removed (`ocHigh`, `withOverchargeHigh`): a card
+  undone and removed again inside it counts once.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`; the game header's "Double points · Ns". The "?" help has a help-only Overcharge line.
+- **States** add `oc`, `ocExtra` and `ocHigh`, last in the checksum. The pin `pyramidPreOvercharge` deals pyramidRev 4.
+- **Intro demo:** a demo recorded on pyramidRev 4 or 5 plays.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o4-check proves it.
+
 ## pyramidRev 3 (15 Nov 2026, the game reviews: what rooms deal)
 
 Joe's call on the review's "likely bug": on pyramidRev 1 and 2 a dead end (no pair, no King, the stock gone) ends the run

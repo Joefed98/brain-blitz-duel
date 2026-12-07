@@ -19,7 +19,8 @@ const STUBBED = [
 const ROUTER_STUB = `
 export const createFileRoute = () => (options) => ({
   options,
-  useParams: () => ({ code: "SAFE" }),
+  // Stage 8 PR 8: a screen may set the route's params (the challenge link's /c/<CODE>); else as before.
+  useParams: () => window.__harnessParams || ({ code: "SAFE" }),
   useSearch: () => (window.__harness && window.__harness.search) || {},
 });
 export const useNavigate = () => (opts) => { const h = window.__harness; if (h) (h.navigations ??= []).push(opts); };

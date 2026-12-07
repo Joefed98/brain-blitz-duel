@@ -1,4 +1,5 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
+import { GameMotif } from "@/design/components/GameMotif";
 import { VerdictLabel } from "./VerdictLabel";
 import { MetaChips } from "@/components/app/MetaChips";
 import { Panel } from "@/design/components";
@@ -7,7 +8,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import { soundCue } from "@/lib/fx/soundCues";
-import { cueDurationMs, playRoundWon, playVoice } from "@/lib/sound";
+import { cueDurationMs, playCueSlot, playRoundWon, playVoice } from "@/lib/sound";
 import {
   VERDICT_TONE,
   summaryWithoutTime,
@@ -21,6 +22,7 @@ import { useGameFxOnce } from "@/components/fx/GameFx";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
 import { RoomMiniCard } from "./RoomPlayer";
 import { youStyle } from "./Standings";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** A player's own colour (their bar); neutral without one. */
 const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.colour]?.hex : undefined) ?? "var(--jz-text-3)";
@@ -121,6 +123,10 @@ export function RoundResult({
     soundCue("shared.roundResults");
     playVoice(theyWon ? "roundLost" : "voice.tie", cueDurationMs("shared.roundResults"));
   }, [iWon, theyWon]);
+  // Joe's decision of 6 Dec 2026 (N024): the scores' count-up sound, on top of the screen's own sting, once as the results open.
+  useEffect(() => {
+    playCueSlot("moment.round.scoresCount");
+  }, []);
 
   // The bars fill by scale (fx-bar, polish-layout/game-fx.css), never by width: no layout animation.
   const bar = (score: number) => ({ ["--fx-bar" as string]: Math.max(0, Math.min(1, score / roundMaxFor(gameType))).toFixed(3) });
@@ -136,7 +142,7 @@ export function RoundResult({
             <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>
             {best && <span className="rs-meta">{best}</span>}
           </div>
-          <MetaChips data-round-title facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
+          <MetaChips data-round-title lead={<GameMotif type={gameType ?? undefined} size={16} data-round-motif="" />} facts={typeof roundTitle === "string" ? [roundTitle] : roundTitle} />
         </header>
 
         {highlight}
@@ -151,7 +157,7 @@ export function RoundResult({
           >
             <p className="flex min-w-0 items-center gap-1.5 text-sm">
               <RoomMiniCard slot={mySlot} look={myLook} name={myName} size={24} />
-              <span className="jz-name truncate font-semibold">{myName}</span>
+              <FitName text={myName} min={12} className="jz-name min-w-0 flex-1 font-semibold" />
               <span className="rs-you shrink-0">(you)</span>
             </p>
             {/* Below the name only the time used (the buzzer shows the round's full clock). */}
@@ -173,7 +179,7 @@ export function RoundResult({
             className="jz-card min-w-0 flex-1 p-4 text-right" /* design-lint-ignore: the existing values; only the dimming changed (audit #3/#4) */
           >
             <p className="flex min-w-0 items-center justify-end gap-1.5 text-sm">
-              <span className="jz-name truncate font-semibold">{opponentName}</span>
+              <FitName text={opponentName} min={12} className="jz-name min-w-0 flex-1 font-semibold" />
               <RoomMiniCard slot={opponentSlot} look={opponentLook} name={opponentName} size={24} />
             </p>
             <p className="whitespace-nowrap jz-text-caption tabular-nums text-muted-foreground">{opponentTime}</p>
