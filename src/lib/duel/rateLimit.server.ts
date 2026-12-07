@@ -57,6 +57,13 @@ export const PUBLIC_CARD_LIMIT: RateLimit = { bucket: "public-card", max: 600, w
 export const TV_CODE_LIMIT: RateLimit = { bucket: "tv-code", max: 20, windowSeconds: 600, failClosed: true };
 export const TV_VIEW_LIMIT: RateLimit = { bucket: "tv-view", max: 400, windowSeconds: 600, failClosed: true };
 export const IP_TV_VIEW_LIMIT: RateLimit = { bucket: "ip-tv-view", max: 1200, windowSeconds: 600, failClosed: true };
+/**
+ * The TV's reads with no sign-in (tvViewFn, tvCardsFn, tvReplayFn run without one for a TV browser that can't make a guest):
+ * counted per code as well, so a code can't be hammered from many networks. A view every 2 s is 300 per 10 minutes a TV, so
+ * 1,500 is five TVs; the cards and the winner's replay are asked far less often.
+ */
+export const TV_CODE_VIEW_LIMIT: RateLimit = { bucket: "tv-code-view", max: 1500, windowSeconds: 600, failClosed: true };
+export const TV_CODE_READ_LIMIT: RateLimit = { bucket: "tv-code-read", max: 600, windowSeconds: 600, failClosed: true };
 /** Joulz Plus test purchases (wave 2 E2): 20 per 10 minutes per user. */
 export const PLUS_LIMIT: RateLimit = { bucket: "plus", max: 20, windowSeconds: 600, failClosed: true };
 /** Practice progress reads and the one-time note (wave 2 C1a), per player. */
@@ -199,6 +206,13 @@ export async function withinIpRateLimit(limit: RateLimit, client?: Db): Promise<
 /** One new guest from `address` counted against NEW_GUEST_LIMIT (the hook's count, from server code and the checks). */
 export async function withinNewGuestLimit(client: Db, address: string): Promise<boolean> {
   return withinRateLimit(client, await addressKey(address), NEW_GUEST_LIMIT);
+}
+
+/** A uuid-shaped key for a TV code (the counter table is keyed by uuid; the code itself is never stored in it). */
+export async function tvCodeKey(code: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`duelz-tv-code:${code}`)));
+  const hex = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 /** A uuid-shaped key for an email address (lower-cased; the address itself is never stored in the counter table). */

@@ -561,7 +561,11 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   // The room TV (stage 3, 4 Dec 2026, a harness addition for scripts/shots/tv-shots.ts): the lobby sheet's code and the
   // TV's view (window.__harnessTv); unset, the server's "no answer" as before.
   tvCodeFn: async () => ({ code: "K7MQ3X" }),
-  tvViewFn: async () => (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" },
+  tvViewFn: async () => {
+    // A TV whose requests fail (8 Dec 2026, scripts/tv-connect-check.ts; window.__harnessTvFail): the call throws, as a dropped request does.
+    if ((window as unknown as { __harnessTvFail?: boolean }).__harnessTvFail) throw new Error("harness: the TV's request failed");
+    return (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" };
+  },
   // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
   tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
   // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.

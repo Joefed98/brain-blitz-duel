@@ -14,7 +14,13 @@ import { chromium } from "playwright";
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 const cssArg = process.argv.find((a) => a.startsWith("--css="))?.slice(6);
-const tokens = readFileSync("src/design/tokens.css", "utf8");
+// tokens.css names the app's Archivo by site path (url("/fonts/…")), which a page made with setContent (about:blank) can't
+// load, so the count label was drawn in whatever sans this machine falls back to, and that font's width decides how many
+// pieces fit. The two files are inlined here so the label is as wide as the app's own.
+const tokens = readFileSync("src/design/tokens.css", "utf8").replace(
+  /url\("\/fonts\/(archivo-var-[a-z-]+\.woff2)"\)/g,
+  (_m, file: string) => `url("data:font/woff2;base64,${readFileSync(`public/fonts/${file}`).toString("base64")}")`,
+);
 const profile = cssArg ? readFileSync(cssArg, "utf8") : readFileSync("src/polish-layout/profile.css", "utf8");
 const ART = [48, 44, 48, 36, 48];
 const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tokens}\n${profile}
@@ -38,6 +44,8 @@ try {
   for (const w of [320, 360, 375, 390, 414]) {
     const page = await browser.newPage({ viewport: { width: w, height: 700 } });
     await page.setContent(html);
+    await page.evaluate(() => document.fonts.load('600 15px "Archivo"', "Trophies 3 ›").then(() => document.fonts.ready));
+    check(await page.evaluate(() => document.fonts.check('600 15px "Archivo"', "Trophies 3 ›")), `${w} px: the app's Archivo is loaded for the count label`);
     const m = await page.evaluate(() => {
       const row = document.querySelector(".tn-shelf-row")!.getBoundingClientRect();
       const count = document.querySelector("[data-count]")!.getBoundingClientRect();
@@ -45,7 +53,8 @@ try {
         const r = p.getBoundingClientRect();
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       });
-      return { row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom, h: row.height }, count: { left: count.left, right: count.right }, pieces };
+      const env = { font: getComputedStyle(document.querySelector("[data-count]")!).fontFamily, dpr: window.devicePixelRatio, ua: navigator.userAgent };
+      return { row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom, h: row.height }, count: { left: count.left, right: count.right }, pieces, env };
     });
     const eps = 0.5;
     const state = m.pieces.map((p) => {
@@ -54,7 +63,10 @@ try {
       return inside ? "in" : outside ? "out" : "PARTIAL";
     });
     check(!state.includes("PARTIAL"), `${w} px: every piece is whole or hidden, none half cut (${state.join(" ")})`);
-    check(state[0] === "in" && state[1] === "in", `${w} px: the first two pieces show (${state.join(" ")})`);
+    check(
+      state[0] === "in" && state[1] === "in",
+      `${w} px: the first two pieces show (${state.join(" ")}; row ${(m.row.right - m.row.left).toFixed(1)} px, count label ${(m.count.right - m.count.left).toFixed(1)} px, font ${m.env.font}, dpr ${m.env.dpr}, ${m.env.ua})`,
+    );
     check(m.row.right <= m.count.left + eps, `${w} px: the row ends ${(m.count.left - m.row.right).toFixed(1)} px before the count label`);
     check(Math.abs(m.row.h - 48) < 1, `${w} px: the row is one 48 px line (${m.row.h.toFixed(0)} px)`);
     await page.close();

@@ -616,11 +616,56 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
   check(/\{ label: "Show on a TV", onSelect: \(\) => setTvOpen\(true\) \}/.test(route) && /<TvSheet roomId=\{duel\.id\}/.test(route), "the lobby menu's Show on a TV opens the sheet, for every player");
   check(/lazy\(\(\) => import\("@\/components\/tv\/TvSheet"\)/.test(route), "the sheet loads lazily");
   const tvRoute = readFileSync("src/routes/tv.tsx", "utf8");
-  check(/createFileRoute\("\/tv"\)/.test(tvRoute) && /TV_POLL_MS/.test(tvRoute) && /ensureSession\(\)/.test(tvRoute), "the /tv route polls the view");
+  check(/createFileRoute\("\/tv"\)/.test(tvRoute) && /TV_POLL_MS/.test(tvRoute) && /createTvSession\(\)/.test(tvRoute), "the /tv route polls the view");
+  // 8 Dec 2026: the route no longer waits for the guest sign-in (tvSession.ts runs ensureSession, best effort).
+  check(/ensureSession/.test(readFileSync("src/lib/tv/tvSession.ts", "utf8")) && !/await ensureSession\(\)/.test(tvRoute), "the TV's guest sign-in is best effort: the route never awaits ensureSession");
   const limits = readFileSync("src/lib/duel/rateLimit.server.ts", "utf8");
   check(/TV_VIEW_LIMIT[^\n]*failClosed: true/.test(limits) && /IP_TV_VIEW_LIMIT[^\n]*failClosed: true/.test(limits) && /TV_CODE_LIMIT[^\n]*failClosed: true/.test(limits), "views and codes are rate limited, closed on failure");
   const fns = readFileSync("src/lib/tv/tv.functions.ts", "utf8");
   check(/withinRateLimit\(client, context\.userId, TV_VIEW_LIMIT\)/.test(fns) && /withinIpRateLimit\(IP_TV_VIEW_LIMIT, client\)/.test(fns), "each view is counted per device and per network");
+}
+
+/* ------------------------------------------------------------ 8. no silent hang (8 Dec 2026) */
+{
+  const { createTvSession } = await import("../src/lib/tv/tvSession");
+  const { TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_SIGN_IN_RETRY_MS, TV_SIGN_IN_WAIT_MS } = await import("../src/lib/tv/tv");
+  const never = () => new Promise<never>(() => undefined);
+  const instant = () => Promise.resolve();
+  // A sign-in that never answers (Turnstile's script stuck on an old TV): the first poll waits its limit, then goes on.
+  const waits: number[] = [];
+  const stuck = createTvSession({ signIn: never, sleep: (ms) => (waits.push(ms), instant()) });
+  check((await stuck.settle(TV_SIGN_IN_WAIT_MS)) === false && waits[0] === TV_SIGN_IN_WAIT_MS, "a sign-in that never answers lets the first poll go ahead after TV_SIGN_IN_WAIT_MS, unsigned");
+  // A sign-in the server refuses: false at once, never thrown.
+  const refused = createTvSession({ signIn: () => Promise.reject(new Error("Couldn’t get started on this device. Try again.")), sleep: never });
+  check((await refused.settle(TV_SIGN_IN_WAIT_MS)) === false, "a refused sign-in answers false and never throws");
+  const ok = createTvSession({ signIn: () => Promise.resolve("user-id"), sleep: never });
+  check((await ok.settle(TV_SIGN_IN_WAIT_MS)) === true, "a sign-in that works answers true");
+  // One attempt at a time, tried again only after TV_SIGN_IN_RETRY_MS, and never again while one is still under way.
+  let calls = 0;
+  let clock = 1_000;
+  const flaky = createTvSession({ signIn: () => (calls++, Promise.reject(new Error("no"))), now: () => clock, sleep: never });
+  await flaky.settle(TV_SIGN_IN_WAIT_MS);
+  await flaky.settle(TV_SIGN_IN_WAIT_MS);
+  check(calls === 1, "polls share one sign-in attempt");
+  clock += TV_SIGN_IN_RETRY_MS - 1;
+  flaky.retryIfDue();
+  check(calls === 1, "no new attempt before TV_SIGN_IN_RETRY_MS");
+  clock += 1;
+  flaky.retryIfDue();
+  await new Promise<void>((r) => setTimeout(r, 0)); // the attempt starts a microtask later
+  check(calls === 2, "a failed sign-in is tried again after TV_SIGN_IN_RETRY_MS");
+  let stuckCalls = 0;
+  clock = 5_000;
+  const underway = createTvSession({ signIn: () => (stuckCalls++, never()), now: () => clock, sleep: instant });
+  await underway.settle(1);
+  clock += 10 * TV_SIGN_IN_RETRY_MS;
+  underway.retryIfDue();
+  check(stuckCalls === 1, "a sign-in still under way is never started again");
+  // The line: plain words, what to do, and when it shows.
+  check(TV_FAILS_BEFORE_LINE >= 2 && TV_FAILS_BEFORE_LINE <= 5, `the line waits for a few failed polls (${TV_FAILS_BEFORE_LINE}), not the first`);
+  check(/couldn’t connect/.test(TV_CONNECT_LINE) && /another browser/.test(TV_CONNECT_LINE) && !/…|\.\.\./.test(TV_CONNECT_LINE) && TV_CONNECT_LINE.length <= 80, `the line says it plainly: ${TV_CONNECT_LINE}`);
+  const route = readFileSync("src/routes/tv.tsx", "utf8");
+  check(/data-tv-connect/.test(route) && /fails >= TV_FAILS_BEFORE_LINE/.test(route) && /setFails\(0\)/.test(route), "the entry shows the line after TV_FAILS_BEFORE_LINE failed polls and clears it on an answer (tv-connect-check draws it)");
 }
 
 t.finish();
