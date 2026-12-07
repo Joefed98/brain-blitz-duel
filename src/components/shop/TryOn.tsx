@@ -39,7 +39,7 @@ export function TryOnCard({ items }: { items: readonly ShopCard[] }) {
   if (!worn.length) return null;
   return (
     <div className="shop-tryon-card" data-shop-tryon-card={worn.map((i) => i.id).join(" ")}>
-      <PlayerCard look={look} name={own.name} playerNumber={own.playerNumber} title={null} />
+      <PlayerCard look={look} name={own.name} playerNumber={own.playerNumber} title={null} liveArt />
     </div>
   );
 }

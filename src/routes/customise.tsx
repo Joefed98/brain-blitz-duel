@@ -253,6 +253,7 @@ function CustomiseScreen() {
               title={mine ? titleName(title) : null}
               badges={mine ? cardBadges : undefined}
               label="Your card, as it will look"
+              liveArt
             />
             <Segmented<Tab>
               label="Customise"
@@ -464,7 +465,7 @@ function CustomiseScreen() {
                                 {RARITY_LABEL[item.rarity]}
                               </span>
                             ) : null}
-                            {slot === "name-colour" ? <FitText data-names="" className="cz-name-line"><NamePiece id={item.id} name={name} /></FitText> : <CardPiece id={item.id} />}
+                            {slot === "name-colour" ? <FitText data-names="" className="cz-name-line"><NamePiece id={item.id} name={name} /></FitText> : <CardPiece id={item.id} liveArt />}
                             <span className="cz-item-name">{item.name}</span>
                             <span className="cz-item-sub" data-wrap-ok>
                               {owned ? (

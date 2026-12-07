@@ -17,6 +17,8 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { useArtRest } from "../artRest";
+
 import { PlayerIconSvg } from "@/components/duel/playerIcons";
 import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
 
@@ -93,9 +95,12 @@ function ArtWindow({ artId, prefix, founder, box, children }: { artId: string; p
     () => ({ left: `calc(${box.l} * var(--jzcard-u))`, top: `calc(${box.t} * var(--jzcard-u))`, width: `calc(${w} * var(--jzcard-u))`, height: `calc(${h} * var(--jzcard-u))` }),
     [box.l, box.t, w, h],
   );
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef);
   return (
     <span className="jzcard-win" style={style} data-card-window="" data-crop={`${crop.x.toFixed(2)} ${crop.y.toFixed(2)} ${crop.w.toFixed(2)} ${crop.h.toFixed(2)}`}>
       <svg
+        ref={artRef}
         className="jzcard-art"
         viewBox={`${crop.x.toFixed(3)} ${crop.y.toFixed(3)} ${crop.w.toFixed(3)} ${crop.h.toFixed(3)}`}
         preserveAspectRatio="xMidYMid meet"

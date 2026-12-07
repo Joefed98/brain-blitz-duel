@@ -18,6 +18,8 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 
+import { useArtRest } from "./artRest";
+
 import { useFitName } from "./fitName";
 
 import { Emblem, type Tier } from "@/design/art";
@@ -133,9 +135,12 @@ export function PlayerCard({
   label,
   className,
   fitName = false,
+  liveArt = false,
 }: {
   look: CardLook;
   name: string;
+  /** The card art's light loops (Shop's try-on, Customise); elsewhere it plays a pass, then rests (artRest.ts). */
+  liveArt?: boolean;
   /** The account's player number (the pill until wave 3), or null. */
   playerNumber: number | null;
   /**
@@ -191,6 +196,8 @@ export function PlayerCard({
   const nameRef = useFitCardName(name);
   const ranked = !guest && rank ? rank : null;
   const pill = guest ? "Guest" : playerNumber && playerNumber > 0 ? playerNumberLabel(playerNumber) : null;
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef, liveArt);
   return (
     <div
       role="img"
@@ -204,6 +211,7 @@ export function PlayerCard({
     >
       <div className="pcard-in" aria-hidden="true">
         <svg
+          ref={artRef}
           className="pcard-svg"
           viewBox="0 0 300 112"
           preserveAspectRatio="none"
@@ -273,7 +281,7 @@ export function PlayerCard({
  * One piece of a card on its own (Customise's tiles): a card art, or a frame over the Joulz Navy card art, with no
  * avatar or name, at the tile's width.
  */
-export function CardPiece({ id }: { id: string }) {
+export function CardPiece({ id, liveArt = false }: { id: string; /** The art's light loops (Customise); elsewhere a pass, then rest. */ liveArt?: boolean }) {
   ensureCardStyles();
   const prefix = `pp${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-`;
   const frame = FRAMES[id];
@@ -286,9 +294,11 @@ export function CardPiece({ id }: { id: string }) {
     }),
     [id, prefix, frame, n],
   );
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef, liveArt);
   return (
     <span className="pcard cz-item-preview" aria-hidden="true" data-piece={id}>
-      <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={frame?.style} dangerouslySetInnerHTML={html} />
+      <svg ref={artRef} className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={frame?.style} dangerouslySetInnerHTML={html} />
     </span>
   );
 }
@@ -349,6 +359,8 @@ export function MiniCard({ look, size = 48, label }: { look: CardLook; size?: nu
   const avatar = look.avatar ?? DEFAULT_AVATAR;
   const avatarHtml = useMemo(() => ({ __html: avatarMarkup(avatar, `${prefix}v-`) }), [avatar.id, avatar.colour, avatar.gem, prefix]);
   const box = useMemo(() => ({ width: `${size}px`, height: `${size}px` }), [size]);
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef);
   return (
     <span
       className="pcard pcard-mini"
@@ -362,7 +374,7 @@ export function MiniCard({ look, size = 48, label }: { look: CardLook; size?: nu
       data-avatar={avatar.id}
       data-avatar-colour={avatar.colour}
     >
-      <svg className="pcard-svg" viewBox="0 0 112 112" preserveAspectRatio="none" style={frame.style} dangerouslySetInnerHTML={ends} />
+      <svg ref={artRef} className="pcard-svg" viewBox="0 0 112 112" preserveAspectRatio="none" style={frame.style} dangerouslySetInnerHTML={ends} />
       <span className="pcard-mini-av" dangerouslySetInnerHTML={avatarHtml} />
     </span>
   );
@@ -418,6 +430,8 @@ export function CardStrip({
   const nameBox = useRef<HTMLSpanElement>(null);
   const nameText = useRef<HTMLSpanElement>(null);
   useFitName(fitName ? nameBox : NO_BOX, nameText, fitName ? fitKey : null);
+  const artRef = useRef<SVGSVGElement>(null);
+  useArtRest(artRef);
   // With fitName the name is a box and its text (the hook measures both); without it, the markup is as before.
   const nameInner = fitName ? (
     <span ref={nameText} data-fit-text="">
@@ -442,7 +456,7 @@ export function CardStrip({
       className="pcard pcard-strip"
     >
       <span className="pcard-in" style={STRIP_UNITS} aria-hidden="true">
-        <svg className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
+        <svg ref={artRef} className="pcard-svg" viewBox="0 0 300 112" preserveAspectRatio="none" style={FRAMES[known.frame]!.style} dangerouslySetInnerHTML={svgHtml} />
         <span className="pcard-row" ref={rowRef}>
           <span className="pcard-av" dangerouslySetInnerHTML={avatarHtml} />
           {nameStyle ? (

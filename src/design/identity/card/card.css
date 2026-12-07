@@ -206,3 +206,10 @@
 @keyframes jzcard-lightpass { from { transform: translateX(-120%); } to { transform: translateX(230%); } }
 @media (prefers-reduced-motion: reduce) { .jzcard-lightpass { display: none; } }
 [data-battery-saver] .jzcard-lightpass { display: none; }
+
+/* Card art light at rest (Joe, 7 Dec 2026; src/design/identity/artRest.ts): after its short pass the art's own light holds
+   still where it is until the card scrolls back into view or is tapped. */
+svg[data-art-rest],
+svg[data-art-rest] * {
+  animation-play-state: paused !important;
+}
