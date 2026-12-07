@@ -38,8 +38,11 @@ type Rect = { x: number; y: number; w: number; h: number };
 
 /** The band from the world's bottom edge to the screen's bottom, full width, tucked SCENE_TUCK under the world (null when none). */
 export function fillBelow(view: ArenaSceneView): Rect | null {
-  const h = view.bottom - view.worldH;
-  return h > 0.01 ? { x: view.left, y: view.worldH - SCENE_TUCK, w: view.right - view.left, h: h + SCENE_TUCK } : null;
+  // A world cut at its foot (a HUD band given to the panel) ends at the box's bottom, not at its own: the fill starts there,
+  // so no black strip is left between the box and the screen's bottom (lane F, 4 Dec 2026).
+  const edge = view.boxBottom !== undefined ? Math.min(view.worldH, view.boxBottom) : view.worldH;
+  const h = view.bottom - edge;
+  return h > 0.01 ? { x: view.left, y: edge - SCENE_TUCK, w: view.right - view.left, h: h + SCENE_TUCK } : null;
 }
 
 /** The gap between the arena box's top and a centred world, tucked under it (null when none). */
