@@ -42,8 +42,8 @@ const { commentaryDoc } = await import("./sound-lane-d/commentary-doc");
 /* ------------------------------------------------------------------ 1. the data */
 const manifest = SOUND_MANIFEST as Record<string, { channel: string; frequency: number; ms: number; url: string | null } | undefined>;
 const moments = Object.keys(data.COMMENTARY_MOMENTS);
-check(moments.length === 11, `11 moments (${moments.length})`);
-check(data.COMMENTARY_LINES.length === 25, `25 lines (${data.COMMENTARY_LINES.length})`);
+check(moments.length === 12, `12 moments (${moments.length})`); // Changed with Joe's approval, 7 Dec 2026 (stage 9 PR 6: standingsPerfect)
+check(data.COMMENTARY_LINES.length === 28, `28 lines (${data.COMMENTARY_LINES.length})`); // Changed with Joe's approval, 7 Dec 2026 (stage 9 PR 6: three perfect-round lines)
 const ids = new Set(data.COMMENTARY_LINES.map((l) => l.id));
 check(ids.size === data.COMMENTARY_LINES.length, "every line id is unique");
 check(new Set(data.COMMENTARY_LINES.map((l) => l.text)).size === data.COMMENTARY_LINES.length, "every line's text is unique");
@@ -58,7 +58,8 @@ for (const l of data.COMMENTARY_LINES) {
   check(l.id === `voice.cm.${l.moment}.${l.id.split(".").pop()}`, `${l.id}: named for its moment`);
   const e = manifest[l.id];
   // Changed with Joe's approval, 5 Dec 2026 (commentator recordings set)
-  check(!!e && e.channel === "voice" && e.url === `/sounds/${l.id}.mp3` && e.frequency === 0 && e.ms === l.ms, `${l.id}: a voice slot playing its recording, of the data's length`);
+  // Changed with Joe's approval, 7 Dec 2026 (stage 9 PR 6): a line not yet recorded is a silent slot (url null).
+  check(!!e && e.channel === "voice" && e.url === (l.recorded ? `/sounds/${l.id}.mp3` : null) && e.frequency === 0 && e.ms === l.ms, `${l.id}: a voice slot playing its recording (silent until recorded), of the data's length`);
   check(l.text.length <= 48 && l.ms >= 1000 && l.ms <= 3500, `${l.id}: short enough to record (${l.text.length} characters, ${l.ms} ms)`);
   check(!/\d/.test(l.text), `${l.id}: says no number`);
   check(!/\b(you've|you|your)\b/i.test(l.text) || /^standings(Climb|Slip)/.test(l.moment), `${l.id}: speaks to "you" only on the player's own climb and slip`);
