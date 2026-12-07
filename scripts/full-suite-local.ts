@@ -31,7 +31,12 @@
  *
  * Called by the shell script; not meant to be run by hand:
  *   bun scripts/full-suite-local.ts --sha <sha> --jobs <n> --slots <dir,dir…> --out <dir> [--pr <n>] [--chromium <path>]
- *        [--full] [--only <shard,…>] [--isolate on|off] [--dry-run] [--probe]
+ *        [--full] [--only <shard,…>] [--checks <entry,…>] [--isolate on|off] [--dry-run] [--probe]
+ *
+ * --checks (7 Dec 2026, Joe): named check entries (`nav-check.ts`, `theme-check.tsx@57/80`…), run one at a time, each
+ * alone in the first slot, through the same path the re-run rule uses (scripts/run-checks.ts with the entry, the same
+ * timeout scale, lean guarded dev servers, the private network). The table is the same; the last line says SUBSET,
+ * never FULL SUITE PASSED. No re-run follows: each has already run alone.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, createWriteStream } from "node:fs";
@@ -177,6 +182,11 @@ const timeoutScale = (() => {
 })();
 
 const only = (opt("only") ?? "").split(",").filter(Boolean);
+const checks = (opt("checks") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+if (checks.length && only.length) {
+  console.error("--checks and --only can't be used together");
+  process.exit(2);
+}
 if (!sha || slots.length === 0 || !out) {
   console.error("usage: see the header of scripts/full-suite-local.ts (the shell script calls it)");
   process.exit(2);
@@ -221,7 +231,30 @@ if (empty.length) warnings.push(`shards with nothing to run in this commit: ${em
 // Heaviest first (most checks), so the long ones don't start last.
 const queue = [...toRun].sort((a, b) => b.entries.length - a.entries.length);
 const totalChecks = toRun.reduce((n, p) => n + p.entries.length, 0);
-const partial = only.length > 0;
+// --checks: each entry with the shard that holds it in the full suite (for the table), refused if it names no check.
+type Picked = { shard: string; entry: string };
+const picked: Picked[] = [];
+{
+  const bad: string[] = [];
+  for (const entry of checks) {
+    const m = entry.match(/^([^@]+?)(?:@(\d+)\/(\d+))?$/);
+    const file = m?.[1] ?? "";
+    const k = m?.[2] ? Number(m[2]) : 0;
+    const n = m?.[3] ? Number(m[3]) : 0;
+    if (!m || !/-check\.tsx?$/.test(file) || !existsSync(join(first, "scripts", file)) || (m[2] !== undefined && (k < 1 || n < 1 || k > n))) {
+      bad.push(entry);
+      continue;
+    }
+    const home = planned.find((p) => p.entries.includes(entry)) ?? planned.find((p) => p.entries.some((e) => e.split("@")[0] === file));
+    picked.push({ shard: home?.shard ?? "checks", entry });
+  }
+  if (bad.length) {
+    console.error(`--checks names entries that are not checks in this commit (a file in scripts/ ending -check.ts or -check.tsx, then @k/n for a part): ${bad.join(", ")}`);
+    process.exit(2);
+  }
+}
+const partial = only.length > 0 || picked.length > 0;
+const subsetLabel = picked.length ? `checks ${picked.map((c) => c.entry).join(", ")}` : only.join(", ");
 
 const label = pr ? `PR #${pr}, ${sha.slice(0, 10)}` : sha.slice(0, 10);
 const depth = full ? "full depth (CHECKS_FULL=1)" : "quick depth";
@@ -231,7 +264,9 @@ function header(): string[] {
     `Full suite, local run — ${label}`,
     `Commit:   ${sha}`,
     `Depth:    ${depth}`,
-    `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
+    picked.length
+      ? `Checks:   ${picked.length} named check entr${picked.length === 1 ? "y" : "ies"} (--checks), one at a time, each alone${isolate ? (dry ? ", in a private network if this machine allows it" : ", in its own network namespace") : ""}`
+      : `Shards:   ${toRun.length} (${totalChecks} check entries), ${jobs} at a time${isolate ? (dry ? ", each in a private network if this machine allows it" : ", each in its own network namespace") : ""}${partial ? "; ONLY " + only.join(", ") : ""}`,
     `Machine:  ${cpus().length} cores, ${Math.round(totalMb / 1024)} GB RAM${cgroupMb !== null && cgroupMb < totalMb ? `, limited to ${(cgroupMb / 1024).toFixed(1)} GB by its container` : ""}, kernel ${release()}`,
     ...(timeoutScale !== 1 ? [`Timeouts: every check's default limit x${timeoutScale} (300 s -> ${300 * timeoutScale} s; JOULZ_TIMEOUT_SCALE=${timeoutScale}, ${small ? "this machine has under 12 GB" : "set by hand"}); checks with their own limit keep it`] : []),
     `Servers:  dev-server heap limit ${devHeapMb(jobs)} MB${guardOn ? `, guarded (scripts/full-suite-local/: lean dev servers without TanStack Start's import-protection cache, a server that stops is restarted and logged; ${small ? "this machine has under 12 GB" : "forced on"})` : small ? ", NOT guarded (JOULZ_VITE_GUARD=off)" : " (as the workflow; this machine has the memory it was written for)"}`,
@@ -239,6 +274,13 @@ function header(): string[] {
   ];
 }
 
+if (dry && picked.length) {
+  console.log(header().join("\n"));
+  console.log("\nDry run: nothing is installed or run. The checks, in the order they would run, each alone:\n");
+  for (const c of picked) console.log(`  ${c.entry.padEnd(44)} (${c.shard === "checks" ? "in no full-suite shard" : `full suite: ${c.shard}`})`);
+  console.log(`\nThen: the table and a SUBSET line (never FULL SUITE PASSED); no re-run follows, each has already run alone.`);
+  process.exit(0);
+}
 if (dry) {
   console.log(header().join("\n"));
   console.log("\nDry run: nothing is installed or run. The shards, in the order they would start:\n");
@@ -392,7 +434,27 @@ async function worker(slotIndex: number) {
   }
 }
 
-await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
+// --checks: one entry at a time in the first slot, exactly as the re-run rule runs one (and nothing else at the time).
+const pickedResults = new Map<string, { result: CheckResult; stops: number }>();
+if (picked.length) {
+  const slot = slots[0]!;
+  let n = 0;
+  for (const c of picked) {
+    n++;
+    prepareSlot(slot);
+    const name = `check-${n}`;
+    const t0 = Date.now();
+    console.log(`[${clock()}] ${n}/${picked.length}: ${c.entry} starts, alone`);
+    await run(slot, ["bun", "scripts/run-checks.ts", `--json=ci-results/${name}.json`, c.entry], join(out, "logs", `${name}.log`), c.entry);
+    const result = readResults(slot, name).find((r) => r.file === c.entry) ?? { file: c.entry, status: "fail" as Status, ms: Date.now() - t0 };
+    keepArtifacts(slot, name);
+    const stops = serverStops(slot).length;
+    if (stops) serverRestarts.set(`${c.entry} (${name})`, serverStops(slot));
+    pickedResults.set(c.entry, { result, stops });
+    shardWall.push({ shard: c.entry, ms: Date.now() - t0, slot: 1 });
+    console.log(`[${clock()}] ${c.entry}: ${result.status} in ${mins(result.ms)}`);
+  }
+} else await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
 
 // ------------------------------------------------------------------ the standing re-run rule
 const hasFailLine = (output = "") => /^FAIL(?:\s|:)|^[1-9]\d* CHECK\(S\) FAILED|^[1-9]\d* failures;|^[1-9]\d* failed\s*$/m.test(output);
@@ -464,7 +526,12 @@ if (retries.length) {
 }
 
 // ------------------------------------------------------------------ the table
-for (const p of toRun) {
+for (const c of picked) {
+  const got = pickedResults.get(c.entry);
+  if (!got) rows.push({ shard: c.shard, check: c.entry, status: "not run", ms: 0, note: "the run stopped before this check" });
+  else rows.push({ shard: c.shard, check: c.entry, status: got.result.status, ms: got.result.ms, note: got.stops ? `run alone; its dev server was stopped and restarted ${got.stops} time(s)` : "run alone" });
+}
+for (const p of picked.length ? [] : toRun) {
   const results = firstResults.get(p.shard) ?? [];
   for (const entry of p.entries) {
     const r = results.find((x) => x.file === entry);
@@ -490,7 +557,7 @@ const cw = Math.max(5, ...rows.map((r) => r.check.length));
 lines.push(`${w(14, "SHARD")} ${w(cw, "CHECK")} ${w(8, "RESULT")} TIME`);
 for (const r of rows)
   lines.push(`${w(14, r.shard)} ${w(cw, r.check)} ${w(8, r.status)} ${r.status === "not run" ? "—" : mins(r.ms)}${r.note ? `   [${r.note}]` : ""}`);
-lines.push("", "Shards (wall time, slot):");
+lines.push("", picked.length ? "Checks (wall time, each alone):" : "Shards (wall time, slot):");
 for (const s of [...shardWall].sort((a, b) => b.ms - a.ms)) lines.push(`  ${w(14, s.shard)} ${mins(s.ms)}  (slot ${s.slot})`);
 const sumMs = shardWall.reduce((n, s) => n + s.ms, 0);
 lines.push("", `Total: ${mins(wallMs)} wall, ${mins(sumMs)} of shard time, ${jobs} at a time.`);
@@ -501,8 +568,8 @@ if (reran.size)
 lines.push(`Logs: ${join(out, "logs")}`, "");
 const final = partial
   ? failed.length
-    ? `SUBSET FAILED (only ${only.join(", ")}; not a full-suite result): ${failed.map((r) => `${r.check} [${r.shard}] ${r.status}`).join(", ")}`
-    : `SUBSET PASSED at ${sha} (only ${only.join(", ")}; this is NOT a full-suite result)`
+    ? `SUBSET FAILED (only ${subsetLabel}; not a full-suite result): ${failed.map((r) => `${r.check} [${r.shard}] ${r.status}`).join(", ")}`
+    : `SUBSET PASSED at ${sha} (only ${subsetLabel}; this is NOT a full-suite result)`
   : failed.length
     ? `FAILED: ${failed.map((r) => `${r.check} [${r.shard}] ${r.status}`).join(", ")}`
     : `FULL SUITE PASSED at ${sha}`;
