@@ -90,7 +90,8 @@ const check = (ok: boolean, what: string) => {
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of 2b, the light theme on every page, Joe's brief:
   // was "the light theme reaches only the navigation frame"): light on the whole page, game screens kept dark.
   check(
-    /:root\[data-theme="light"\] \{/.test(tokens) && /:root\[data-theme="light"\] :is\(\.game-screen, \[data-skin-off\], \.pcard\) \{/.test(tokens),
+    // Changed with Joe's approval, 7 Dec 2026 (#617 adds the callout host to the kept-dark list, as game-motifs-check).
+    /:root\[data-theme="light"\] \{/.test(tokens) && /:root\[data-theme="light"\] :is\(\.game-screen, \[data-skin-off\], \.pcard(?:, \.feel-callout-host)?\) \{/.test(tokens),
     "the light theme reaches every page, game screens and game art kept dark",
   );
 
@@ -131,6 +132,10 @@ const check = (ok: boolean, what: string) => {
     "card.tsx": "Profile: a tap on your card",
     // Added 14 Nov 2026 (the Games session): the full challenges list, its own page.
     "challenges.tsx": "More: Challenges",
+    // Changed with Joe's approval, 7 Dec 2026 (Stage 8 #580's one-game challenge link and Stage 3 #619's room TV, each in
+    // its owning session's words).
+    "c.$code.tsx": "a one-game challenge link (Challenge a friend on a practice, room or rated reveal, or the Daily's results once the day closes)",
+    "tv.tsx": "a room's ⋯ menu: Show on a TV (the sheet gives the address to open on a TV or laptop, which then enters the room's TV code)",
   };
   for (const file of readdirSync("src/routes").filter((f) => f.endsWith(".tsx")))
     check(file in ROUTES, `route ${file} has an entry point (${ROUTES[file] ?? "none"})`);
