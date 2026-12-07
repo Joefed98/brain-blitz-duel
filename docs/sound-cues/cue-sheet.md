@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 34 | 0 | 987 | 1021 |
+| game event | 37 | 0 | 984 | 1021 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 200 | 1 | 1614 | 1815 |
+| **all** | 203 | 1 | 1611 | 1815 |
 
 ## Silent and placeholder cues
 
@@ -723,6 +723,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `rated.promote` |
 | `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `rated.promoteSweep` |
 | `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `rated.demote` |
+
+### voice
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsPerfect.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsPerfect.1` |
+| `voice.cm.standingsPerfect.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPerfect.2` |
+| `voice.cm.standingsPerfect.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPerfect.3` |
 
 ## Music by screen and game
 
@@ -3053,9 +3061,6 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `voice.cm.standingsPerfect.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPerfect.1` | 1400 | game event | `voice.cm.standingsPerfect.1` |
-| `voice.cm.standingsPerfect.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPerfect.2` | 2200 | game event | `voice.cm.standingsPerfect.2` |
-| `voice.cm.standingsPerfect.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsPerfect.3` | 2000 | game event | `voice.cm.standingsPerfect.3` |
 | `voice.cm.standingsTight.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.1` | 2000 | game event | `voice.cm.standingsTight.1` |
 | `voice.cm.standingsTight.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.2` | 2600 | game event | `voice.cm.standingsTight.2` |
 | `voice.cm.standingsTight.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | recorded sound | `voice.cm.standingsTight.3` | 2200 | game event | `voice.cm.standingsTight.3` |
@@ -3275,9 +3280,6 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shared.ui.error` | effects | `shared.ui.error` | 480 |
 | `brand.logo` | effects | `brand.logo` | 1480 |
 | `brand.chime` | effects | `brand.chime` | 795 |
-| `voice.cm.standingsPerfect.1` | voice | `voice.cm.standingsPerfect.1` | 1400 |
-| `voice.cm.standingsPerfect.2` | voice | `voice.cm.standingsPerfect.2` | 2200 |
-| `voice.cm.standingsPerfect.3` | voice | `voice.cm.standingsPerfect.3` | 2000 |
 | `voice.cm.standingsTight.1` | voice | `voice.cm.standingsTight.1` | 1973 |
 | `voice.cm.standingsTight.2` | voice | `voice.cm.standingsTight.2` | 2594 |
 | `voice.cm.standingsTight.3` | voice | `voice.cm.standingsTight.3` | 2153 |
