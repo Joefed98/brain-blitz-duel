@@ -31,14 +31,11 @@ import {
 } from "./asyncRoom.server";
 import { gameIndexOf, recordChallengeEvent } from "./betaRecord.server";
 import { CHALLENGE_MAX_PLAYERS, CHALLENGE_ROOM_KIND } from "./challenge";
-import {
-  CHALLENGE_CREATE_PER_HOUR,
-  challengeByCode,
-  challengeById,
-  challengesMadeLastHour,
-  storeChallenge,
-  type ChallengeRow,
-} from "./challenge.server";
+// challenge.server.ts is loaded when needed (as challenge.functions.ts does): it imports generate.server.ts, and a static
+// import from here made the production build's generate.server chunk a shared one with mangled export names
+// (standard-live-check reads `gradeAnswer` and `buildRoomPuzzles` from it by name; src/lib/round/deal.server.ts).
+import type { ChallengeRow } from "./challenge.server";
+const challengeServer = () => import("./challenge.server");
 import { oneGameRefParts, roundAnswersIn, type OneGameInfo, type OneGameSource } from "./oneGameChallenge";
 import { isPlayable, puzzlePrepMs, puzzleTimeLimitMs } from "./registry";
 import { mergePuzzle } from "./secrets";
@@ -164,6 +161,7 @@ async function fromAsync(client: Db, userId: string, source: OneGameSource, nowM
     if (nowMs < msOf(room.closes_at)) return { ok: false, message: "Today’s Daily can be shared as a challenge once the day is over." };
   } else {
     // "Challenge them back": a one-game challenge only (a friend challenge's set is shared by its own link).
+    const { challengeById } = await challengeServer();
     const found = await challengeById(client, room.id);
     if (room.kind !== CHALLENGE_ROOM_KIND || found?.meta.source !== "result") return NOT_YOURS;
   }
@@ -200,6 +198,7 @@ export async function createOneGameChallenge(
   if ("ok" in loaded) return loaded;
   const { puzzle, row, seed } = loaded;
   if (!isPlayable(puzzle.type) || flagged(row.extra) || !Number.isFinite(row.score)) return NOT_YOURS;
+  const { CHALLENGE_CREATE_PER_HOUR, challengesMadeLastHour, storeChallenge } = await challengeServer();
   if ((await challengesMadeLastHour(client, userId, nowMs)) >= CHALLENGE_CREATE_PER_HOUR)
     return { ok: false, message: "That’s a lot of challenges. Try again in a while." };
   const score = Math.max(0, Math.min(200, Math.round(row.score)));
@@ -226,6 +225,7 @@ export async function createOneGameChallenge(
 
 /** What a one-game challenge's link shows this device (anything else, or a set of rounds, is "not found"). */
 export async function oneGameInfo(client: Db, code: string, viewerId: string, nowMs: number): Promise<OneGameInfo> {
+  const { challengeByCode } = await challengeServer();
   const found = await challengeByCode(client, code);
   if (!found || found.meta.source !== "result") return { found: false };
   const { room, meta } = found as { room: typeof found.room; meta: ChallengeRow };
