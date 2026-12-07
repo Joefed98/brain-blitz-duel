@@ -14,6 +14,9 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice } from "./device-emulation";
 import { FIXED_NOW, fixClock } from "./fixed-clock";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
+import { CAPTAIN_ART } from "../src/design/art/Captain";
+import { captainRender } from "../src/design/art/trophyArt";
+import { keptOnInstall } from "../src/lib/offline/assets";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -480,11 +483,17 @@ export const WAVE1_SCREENS = (): ThemeScreen[] => [
     mode: "home",
     plain: true,
     go: async (page) => {
-      // The app's offline worker keeps every public file (Captain Joulz's pictures included); the harness has
-      // none, so the pictures are fetched while online, as the worker would have kept them.
-      await page.evaluate(() =>
+      // The app's offline worker downloads Captain Joulz's pictures on install (keptOnInstall, src/lib/offline/assets.ts);
+      // the harness has no worker, so the pictures it would have downloaded are fetched while online. What the Captain
+      // draws is read from the app (captainRender, CAPTAIN_ART) and only what the worker really installs is fetched: a
+      // picture it left to be kept once shown stays unloaded here, and the check fails, as it does for a phone offline on
+      // its first visit.
+      const installed = [captainRender("ready"), captainRender("win"), CAPTAIN_ART.ready, CAPTAIN_ART.win].filter(
+        (src): src is string => !!src && keptOnInstall(src),
+      );
+      await page.evaluate((paths) =>
         Promise.all(
-          ["/art/captain-joulz-ready.svg", "/art/captain-joulz-win.svg"].map(
+          paths.map(
             (src) =>
               new Promise<void>((resolve) => {
                 const img = new Image();
@@ -497,6 +506,7 @@ export const WAVE1_SCREENS = (): ThemeScreen[] => [
               }),
           ),
         ),
+        installed,
       );
       // The real OnlineOnly (live on Play) follows the browser's connection.
       await page.context().setOffline(true);
