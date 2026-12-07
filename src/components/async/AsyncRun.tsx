@@ -7,6 +7,9 @@ import { GameLayout, PhoneShell, isArcadeScreenType } from "@/components/duel/Ph
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { FrameScore } from "@/components/duel/GameFrame";
+import { setRaceStripFeed } from "@/lib/gameFrame/raceStripFeed";
+import { liveScoreMax } from "@/lib/live/packet";
+import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { FinishedPingStrip } from "@/components/duel/FinishedPings";
 import { ordinal } from "@/lib/duel/ordinal";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
@@ -40,7 +43,6 @@ import {
 } from "@/lib/duel/catalogue";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
-import { useCrowdBed } from "@/lib/sound/useCrowdBed";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { setFinalRound } from "@/lib/feel/finalRound";
@@ -48,6 +50,7 @@ import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "
 import { roundMusicFor } from "@/lib/fx/theme";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
+import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { holdMusicBed, loadGameSounds, loadSoundGroup, playLock, releaseRoomMusic, stopWarning10, unlockAudio } from "@/lib/sound";
 import type { SubmitMeta } from "@/puzzles/types";
 import type { ChallengeRoundBoard } from "@/lib/duel/challenge";
@@ -118,6 +121,7 @@ export function AsyncRun({
   onDone,
   leave,
   rivals,
+  ghost,
 }: {
   roomId: string;
   /** "Daily Puzzle": the intro's and play header's name for the run. */
@@ -127,6 +131,12 @@ export function AsyncRun({
   leave: ReactNode;
   /** A friend challenge's earlier players (rivals.tsx); a run with none plays alone, as the daily does. */
   rivals?: AsyncRivals | undefined;
+  /**
+   * A one-game challenge's challenger (stage 8 PR 8): their score, fixed when the link was made, raced as a ghost. The
+   * header says "Challenge from Sam" with their score under yours; an arcade round's race strip carries your live run
+   * score (published by the stage, display only) beside their mark.
+   */
+  ghost?: ChallengeGhost | undefined;
 }) {
   const [step, setStep] = useState<Step>({ kind: "loading" });
   const [view, setView] = useState<AsyncAttemptView | null>(null);
@@ -300,6 +310,8 @@ export function AsyncRun({
       return;
     }
     if (server < window_.timeoutAt || sender.claimed(sendKey)) return;
+    // Stage 12's shared finish: "At the buzzer" over the board as the draft goes.
+    playTimeoutFinish(step.puzzle.type, drafts.current(stateKey), sendKey);
     noteSignatureSubmit(step.puzzle.type);
     sender.send(
       sendKey,
@@ -330,6 +342,8 @@ export function AsyncRun({
     pingKey,
   );
   const looks = useMemo(() => (rivals ? rivalLooks(rivals.roster.players) : new Map()), [rivals]);
+
+  useGhostRace(ghost, step.kind === "puzzle" && !sent ? step.puzzle.type : null);
 
   const latest = useRef({ step, clockDeadline, stateKey });
   latest.current = { step, clockDeadline, stateKey };
@@ -435,8 +449,7 @@ export function AsyncRun({
     step.kind === "puzzle"
       ? roundMusicRemaining(msRemaining, runMs, clockStart, server, arcadeMsRemaining)
       : null;
-  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed and the bigger crowd, for the whole round.
-  // The Daily has no crowd of its own, so its final round brings one (a room's is mounted by the room route).
+  // The final round's sound (Lane D, src/lib/sound/finalRound.ts): its faster bed, for the whole round.
   // One value (lane B's signal, components/moments/lastRoundSignal.ts): the run's last round, from its intro to its reveal.
   const finalNow =
     roundCount > 0 && isFinalRound(stepRound, roundCount) && (step.kind === "intro" || step.kind === "starting" || step.kind === "puzzle" || step.kind === "reveal");
@@ -450,7 +463,6 @@ export function AsyncRun({
     return () => setFinalRound(null);
   }, [finalNow, step.kind, puzzle?.type]);
   useFinalRoundSound(finalNow);
-  useCrowdBed({ on: finalNow, big: finalNow, live: step.kind === "puzzle" });
   useRoundMusic(
     {
       key:
@@ -587,13 +599,14 @@ export function AsyncRun({
     pingStrip = pings.length ? <FinishedPingStrip pings={pings} looks={looks} lines={2} /> : null;
     place = `${ordinal(mine?.position ?? 1)} of ${rivals.roster.players.length}`;
   }
+  if (ghost) place = `${ghost.name} ${ghost.score}`;
   const frameScore = <FrameScore value={totalSoFar} note={place} />;
   return (
     <PhoneShell constrained gameScreen play gameType={shownPuzzle.type}>
       <GameLayout
         ping={pingStrip}
         // A friend challenge counts its rounds like a room; the daily says so.
-        label={rivals ? `Round ${step.round} of ${roundCount}` : "Daily"}
+        label={ghost ? `Challenge from ${ghost.name}` : rivals ? `Round ${step.round} of ${roundCount}` : "Daily"}
         level={puzzleLevel(shownPuzzle)}
         title={puzzleName(shownPuzzle.type)}
         onHelp={() => setHelpOpen(true)}
@@ -603,7 +616,8 @@ export function AsyncRun({
             <TimerBar
               msRemaining={sent ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
               totalMs={runMs ?? timeLimitMs}
-              endedEarly={runMs !== null && arcadeEndedEarly(runMs)}
+              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (sent && msRemaining > 250)}
+              runOver={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !sent}
             />
           ) : undefined
@@ -652,4 +666,46 @@ export function AsyncRun({
       </GameLayout>
     </PhoneShell>
   );
+}
+
+/** A one-game challenge's challenger, raced as a ghost (stage 8 PR 8). */
+export interface ChallengeGhost {
+  name: string;
+  score: number;
+  /** Their room colour and this player's (`PLAYER_COLOURS` swatches) for the race strip's dots. */
+  colour: string;
+  myColour: string;
+}
+
+/**
+ * The ghost race: while an arcade round of a one-game challenge is live, the race strip shows this player's running score
+ * (the stage's published score, read four times a second) against the challenger's fixed one, on the game's own scale. Display only:
+ * nothing is sent, and the score shown at the end is the server's.
+ */
+function useGhostRace(ghost: ChallengeGhost | undefined, type: PuzzleType | null): void {
+  const arcade = !!type && isArcadeScreenType(type);
+  const name = ghost?.name;
+  const score = ghost?.score ?? 0;
+  const colour = ghost?.colour;
+  const myColour = ghost?.myColour;
+  useEffect(() => {
+    if (!name || !arcade || !colour || !myColour || !type) return;
+    // On the game's own scale, as a room's race strip (live/packet.ts).
+    const max = liveScoreMax(type);
+    const release = wantLiveScore();
+    const draw = () =>
+      setRaceStripFeed({
+        racers: [
+          { id: "ghost", colour, progress: Math.min(1, score / max) },
+          { id: "me", colour: myColour, progress: Math.min(1, (readLiveScore() ?? 0) / max), me: true },
+        ],
+      });
+    draw();
+    const id = window.setInterval(draw, 250);
+    return () => {
+      window.clearInterval(id);
+      setRaceStripFeed(null);
+      release();
+    };
+  }, [name, arcade, type, score, colour, myColour]);
 }

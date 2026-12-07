@@ -1,5 +1,5 @@
 /**
- * The round games' icons as pictures for the results card (resultCard.ts), the same picture GameIcon
+ * The round games' icons as pictures for the share cards (src/lib/share/cards), the same picture GameIcon
  * shows: a game's tile scene image (public/tiles, tileSceneUrl) drawn as is; for a game without one,
  * its line drawing (gameIcons/conceptIcons.tsx): its GameIcon is mounted off screen and its <svg>
  * turned into a picture (styles that come from CSS — colours, currentColor — are

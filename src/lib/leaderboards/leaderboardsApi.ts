@@ -7,6 +7,7 @@ import type {
   BoardPeriod,
   BoardScope,
   BoardVisibility,
+  DailyAroundPage,
   DailyBoardKind,
   DailyBoardPage,
   DailyBoardScope,
@@ -50,6 +51,9 @@ export const leaderboardsApi = {
     call(async () => (await fns()).aroundBoardFn({ data: input }) as Promise<Answer<{ page: AroundBoardPage }>>),
   daily: (input: { kind: DailyBoardKind; day?: string; scope: DailyBoardScope }) =>
     call(async () => (await fns()).dailyTopBoardFn({ data: input }) as Promise<Answer<{ page: DailyBoardPage }>>),
+  /** A Daily board opened on you. A stand-in without it (or a server without the Stage 7 PR 2 migration) answers the plain refusal. */
+  dailyAround: (input: { kind: DailyBoardKind; day?: string }) =>
+    call(async () => (await fns()).dailyAroundBoardFn({ data: input }) as Promise<Answer<{ page: DailyAroundPage }>>),
   visibility: () =>
     call(async () => (await fns()).boardVisibilityFn() as Promise<Answer<{ visibility: BoardVisibility }>>),
   setVisibility: (show: boolean | null) =>

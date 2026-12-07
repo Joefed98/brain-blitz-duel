@@ -67,7 +67,7 @@ export const GAMES_SCREENS = (sizes: ThemeViewport[], allSizes: ThemeViewport[])
       sizes,
       // Changed with Joe's approval, 22 Nov 2026 (P2, Shelves · All): no category chips; the screen scrolls to the Logic shelf. Was the Logic chip pressed.
       go: async (page: Page) => {
-        await page.locator("[data-games-shelf='logic']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 22 Nov 2026
+        await page.locator("[data-games-shelf='think']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Think it through, the Logic games' mood. Was the Logic shelf.
         await page.waitForTimeout(300);
       },
     },

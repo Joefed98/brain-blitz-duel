@@ -58,8 +58,12 @@ ok(
 );
 ok(WORDMARK_WEIGHT === 900 && WORDMARK_STRETCH === 118, "wordmark.ts: 900 at 118 %");
 ok(!/\.ap-wordmark-last/.test(css), "no gold last letter in app-pages.css");
-const card = readFileSync("src/lib/share/resultCard.ts", "utf8");
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 6: the share cards replace resultCard.ts; every card draws through
+// the one frame, src/lib/share/cards/frame.ts, which draws the one wordmark).
+const card = readFileSync("src/lib/share/cards/frame.ts", "utf8");
 ok(/wordmarkCanvasFont\(/.test(card) && /WORDMARK_TEXT/.test(card) && /loadWordmarkFace\(\)/.test(card) && !/APP_NAME\.slice/.test(card), "the share card draws the one wordmark");
+const CARD_FILES = ["challenge", "room", "back", "weekly", "daily", "series"].map((k) => readFileSync(`src/lib/share/cards/${k}.ts`, "utf8"));
+ok(CARD_FILES.every((f) => /drawFrame\(c, card\.foot\)/.test(f) && !/wordmarkCanvasFont|WORDMARK_TEXT|fillText\(\s*APP_NAME/.test(f)), "every share card is drawn in the one frame (its wordmark from wordmark.ts), none drawing a wordmark of its own");
 // The share card's gold and black are the tokens: no gold or near-black literal of its own.
 const cardColours = card.match(/#[0-9A-Fa-f]{6}\b/g) ?? [];
 const OLD_GOLD_BLACK = ["#07070A", "#F2C75C", "#FFE7A3", "#B9862A", "#E2AE3E", "#FFE07A", "#C9971F", "#1A1405", "#000000"];

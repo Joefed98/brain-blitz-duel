@@ -16,6 +16,7 @@
  *
  *   bun scripts/fission-carry-check.ts      (~1 min)
  */
+import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { bot as burstBot } from "./arcade-skill-bands/bots/burst";
@@ -76,8 +77,8 @@ section("Rooms deal burstRev 10 (was 9)");
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (bigger atoms,
 // a new play), so the deal and the help compare exactly with it; burstRev 9 stays proved below.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next two lines read burstRev 14.
-ok(generateBurst().burstRev === BURST_REV_SMALL, "rooms deal burstRev 14 (burstRev 13 with the middle atoms; burstRev 11 before the Retro overhaul; was 9)");
-ok(LIVE_BANDS.burst.rev === BURST_REV_SMALL && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 14 (was 9); ROUND_MAX 200");
+ok(generateBurst().burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge; burstRev 13 with the middle atoms; burstRev 11 before the Retro overhaul; was 9)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 15 (was 9); ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 ok(burstWorldHFor(BURST_REV_CARRY) === BURST_TALL_H, "the 390 × 650 world");
 for (let n = 0; n < 4; n++) {
   const seed = spec.seedFor(n);

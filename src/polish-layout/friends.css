@@ -362,3 +362,56 @@
     margin-inline: auto;
   }
 }
+
+/* Stage 6 PR 8 (Joe, 5 Dec 2026: rows show the card art band): a player's band across the row up to its button, the
+   online dot on the band's top-left corner, the status line under it. As rooms, no box round a band's row: the panel's
+   fill and dividers go. */
+.fr-plate {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.fr-plate-band {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.fr-plate-band .fr-dot {
+  top: 6px;
+  right: auto;
+  bottom: auto;
+  left: 6px;
+  z-index: 2;
+  border-color: var(--jz-card-base);
+}
+.fr-plate .fr-sub {
+  padding-left: var(--jz-space-4);
+}
+.fr-row-open:has(> .fr-plate),
+.fr-request-who:has(> .fr-plate) {
+  align-items: stretch;
+}
+.jz-panel:has(.fr-plate) {
+  background: none;
+}
+.jz-panel:has(.fr-plate) .jz-row {
+  padding-inline: 0;
+}
+.jz-panel:has(.fr-plate) .jz-row::before {
+  display: none;
+}
+/* An invite's or a challenge's row: no button round the player, so the band's column takes the row's room itself. */
+.jz-row > .fr-plate {
+  flex: 1 1 auto;
+}
+/* A player with no look read (colour and initial) in a row with no button round them. */
+.jz-row > .fr-badge-wrap + .fr-who-text {
+  flex: 1 1 auto;
+}
+/* The row's button (Join, Challenge, Play, More) in one fixed slot, so every band in a list ends at the same place. */
+.jz-row:has(.fr-plate) > :last-child:not(:first-child) {
+  flex: 0 0 104px;
+  justify-content: center;
+}

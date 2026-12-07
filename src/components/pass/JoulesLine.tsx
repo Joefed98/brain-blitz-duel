@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { joulesSince } from "@/lib/pass/passApi";
+import { playCueSlot } from "@/lib/sound";
 
 import { JoulesBolt } from "./JoulesBolt";
 
@@ -29,6 +30,11 @@ export function JoulesLine({ sinceMs }: { sinceMs: number | null }) {
       clearTimeout(timer);
     };
   }, [sinceMs, playerNumber]);
+  // N123 (Lane D, group 3): the line appearing, once per result (it is drawn only when there are Joules to show).
+  const shown = joules !== null && joules > 0;
+  useEffect(() => {
+    if (shown) playCueSlot("moment.pass.joules");
+  }, [shown]);
   if (joules === null || joules <= 0) return null;
   return (
     <p className="joules-line" data-joules-line={joules}>

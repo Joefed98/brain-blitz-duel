@@ -395,6 +395,8 @@ export interface Standing {
   points?: number;
   roundPoints?: number;
   roundPlace?: number;
+  /** Knockout rooms only: the round this player went out in (absent while still in). */
+  outRound?: number;
   name: string;
   status: PlayerStatus;
   /** Running total through the round being shown. */
@@ -412,7 +414,7 @@ export interface Standing {
 
 /** A room's places (ranking.ts: points on Placings rooms, then the total, then less time; level rows share a place). */
 function rank(
-  rows: { slot: number; total: number; answerMs: number; points?: number }[],
+  rows: { slot: number; total: number; answerMs: number; points?: number; stage?: number; stageScore?: number }[],
 ): { slot: number; position: number }[] {
   // Placings rows rank by points first; Total score rows carry no points, so this is the old order exactly.
   return placesOf(rows.map((row) => ({ ...row, timeMs: row.answerMs }))).map(({ row, place }) => ({
@@ -476,8 +478,20 @@ export function standings(
   details: Map<number, { summary: string; detail: string[] }> = new Map(),
   tie?: TieRounds,
   mode: ScoringMode = "total",
+  /**
+   * Knockout rooms only (stage 9 PR 4): each knocked-out slot's round out. Places come from the shared ranking with
+   * the stage first (ranking.ts); every other room passes nothing and ranks exactly as before.
+   */
+  knockout?: ReadonlyMap<number, number>,
 ): Standing[] {
   const inRoom = players.filter((p) => p.status !== "left");
+  const stageOf = (slot: number, through: number) => {
+    if (!knockout) return {};
+    const out = knockout.get(slot);
+    return out !== undefined && out <= through
+      ? { stage: out, stageScore: resultFor(results, slot, out)?.score ?? 0 }
+      : { stage: through + 1, stageScore: 0 };
+  };
   const placings = mode === "placings";
   const slots = inRoom.map((p) => ({ slot: p.player_slot }));
   const pointsNow = placings ? placingPointsThrough(results, slots, throughRound) : null;
@@ -488,6 +502,7 @@ export function standings(
     total: totalScoreThrough(results, p.player_slot, throughRound),
     answerMs: answerMsThrough(results, p.player_slot, throughRound, tie),
     ...(pointsNow ? { points: pointsNow.get(p.player_slot) ?? 0 } : {}),
+    ...stageOf(p.player_slot, throughRound),
   }));
   const positions = new Map(rank(rows).map((r) => [r.slot, r.position]));
 
@@ -496,6 +511,7 @@ export function standings(
     total: totalScoreThrough(results, p.player_slot, throughRound - 1),
     answerMs: answerMsThrough(results, p.player_slot, throughRound - 1, tie),
     ...(pointsBefore ? { points: pointsBefore.get(p.player_slot) ?? 0 } : {}),
+    ...stageOf(p.player_slot, throughRound - 1),
   }));
   const previous = new Map(rank(previousRows).map((r) => [r.slot, r.position]));
 
@@ -511,6 +527,7 @@ export function standings(
         roundCorrect: row ? row.is_correct : null,
         answerMs: answerMsThrough(results, p.player_slot, throughRound, tie),
         position: positions.get(p.player_slot) ?? inRoom.length,
+        ...(knockout && (knockout.get(p.player_slot) ?? Infinity) <= throughRound ? { outRound: knockout.get(p.player_slot)! } : {}),
         previousPosition: throughRound > 1 ? (previous.get(p.player_slot) ?? null) : null,
         summary: details.get(p.player_slot)?.summary ?? "No answer",
         detail: details.get(p.player_slot)?.detail ?? [],

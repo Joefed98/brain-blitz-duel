@@ -21,6 +21,8 @@ import { renderToString } from "react-dom/server";
 
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { revealShown } from "@/components/duel/ArcadeReveal";
+import { RevealBreakdownRows } from "@/components/duel/RevealBreakdown";
+import { breakdownRows } from "@/lib/duel/revealBreakdown";
 import { ARCADE_REVEAL_TYPES, buildArcadeReveal, type ArcadeRevealData } from "@/lib/arcade/reveal";
 import { crossGame, crossTotalLanes, CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "@/lib/arcade/cross";
 import { bubbleGame, bubRemaining } from "@/lib/arcade/bubble";
@@ -142,7 +144,7 @@ for (const type of [...ACTIVE_PUZZLE_TYPES, ...RETIRED_PUZZLE_TYPES]) {
         continue; // the server rejects this submission, so no row is stored
       }
       const stored = { ...graded, answer: graded.answer ?? "" };
-      let html: string;
+      let html = "";
       try {
         html = render(puzzle, stored);
       } catch (error) {
@@ -154,6 +156,14 @@ for (const type of [...ACTIVE_PUZZLE_TYPES, ...RETIRED_PUZZLE_TYPES]) {
         failures.push(`${type}: stored ${stored.score}, reveal shows ${shown.join(",") || "nothing"}`);
       }
       const reveal = (stored.extra as Record<string, unknown> | null)?.["reveal"] as { lines: string[] } | undefined;
+      // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): the breakdown is the sheet "See breakdown" opens
+      // (portalled, so not in the reveal's own markup): its rows are drawn from the same stored lines, each carrying its
+      // line (data-line), and checked as rendered with the reveal; the reveal must offer the tap that opens it.
+      if (reveal?.lines.length) {
+        const rows = breakdownRows(revealShown(reveal as ArcadeRevealData, stored.score).lines, stored.score);
+        if (rows.length > 1 && !html.includes("data-reveal-summary")) failures.push(`${type}: stored breakdown with no "See breakdown" tap`);
+        html += renderToString(<RevealBreakdownRows rows={rows} />);
+      }
       if (ARCADE_REVEAL_TYPES.includes(type)) {
         const first = reveal?.lines[0] ?? "";
         // Oct 2026 score-band rounds: the breakdown ends on the stored total (scoreBands.ts bandLines).

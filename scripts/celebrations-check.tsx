@@ -389,9 +389,11 @@ for (const mineFirst of [true, false]) {
   check(!view.host.querySelector(".charge-meter-label") && (view.host.textContent ?? "") === "", "the meter has a label of its own (the line above it says the count)");
   check(!sounds.length, "the meter makes a sound when it first draws");
   await view.rerender(React.createElement(ChargeMeter, { players: 4 }));
-  check(sounds.join() === "crackle" && !requests.some((r) => r.kind === "burst"), `a join: ${sounds.join()}`);
+  // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N049, the lobby meter sounds meterFill):
+  check(sounds.join() === "meterFill" && !requests.some((r) => r.kind === "burst"), `a join: ${sounds.join()}`);
   await view.rerender(React.createElement(ChargeMeter, { players: 3 }));
-  check(sounds.join() === "crackle", "a leave crackles");
+  // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N049, the lobby meter sounds meterFill):
+  check(sounds.join() === "meterFill", "a leave crackles");
   await view.rerender(React.createElement(ChargeMeter, { players: MAX_PLAYERS }));
   await wait(700);
   check(requests.filter((r) => r.kind === "burst").length === 1 && sounds.includes("chime"), "filling the room does not spark once");
@@ -457,7 +459,8 @@ for (const mineFirst of [true, false]) {
   C.goStrike();
   C.sparkBurst(1, 10, 10);
   check(!requests.length, `reduced motion: ${requests.map((r) => r.kind).join(",")}`);
-  check(sounds.join() === "zap,thunder", `reduced motion: GO's zap and thunder are not all that sounds (${sounds.join()})`);
+  // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, group 2, N061, GO sounds one go):
+  check(sounds.join() === "go", `reduced motion: GO's sound is not all that sounds (${sounds.join()})`);
   reset();
   C.heroDance(1);
   C.heroGrand(1);
@@ -522,7 +525,7 @@ for (const mineFirst of [true, false]) {
   const slots = Object.values(C.CELEBRATION_SOUND_SLOTS).flat();
   for (const slot of slots) {
     const entry = (SOUND_MANIFEST as Record<string, { channel: string; url: string | null; frequency: number }>)[slot];
-    check(!!entry && entry.channel === "effects" && /^\/sounds\/sfx_[a-z_0-9]+\.mp3$/.test(entry.url ?? "") && entry.frequency === 0, `${slot}: not an effects slot on an sfx_ file (no beep)`);
+    check(!!entry && entry.channel === "effects" && /^\/sounds\/(sfx_[a-z_0-9]+|shared\.celebrate\.[A-Za-z0-9]+)\.mp3$/.test(entry.url ?? "") && entry.frequency === 0, `${slot}: not an effects slot on an sfx_ or shared.celebrate.* file (no beep)`);
   }
   C.resetCelebrationMemory();
   const turns = Array.from({ length: 7 }, () => C.nextCrackleSlot());

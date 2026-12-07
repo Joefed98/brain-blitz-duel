@@ -18,6 +18,8 @@ src/lib/fx/newGameSounds.data.ts, which this script writes from the report.
 
 A recipe whose file Joe has since recorded (sound batch 1, docs/sound-cues/sounds-batch-1.csv) is not synthesised: its
 file is his recording (scripts/sound-batch-1/process.py), only measured here for the data file.
+A recipe whose file one of Joe's picks replaced (Lane D, 5 Dec 2026; listed in picked.txt beside this script) is treated the
+same way: never overwritten, only measured.
 """
 import json, os, sys, zlib
 
@@ -706,15 +708,6 @@ def _(r):
 def _(r):
     n = n_of(0.06)
     return pulse(glide(2200, 900, n, 0.6), n, 0.25) * env(n, 0.001, 0.07, 0.01) * 0.45
-
-
-@sound("burst.gameOver", ["burst.gameOver"], "game over: a slow falling four-note phrase")
-def _(r):
-    n = n_of(0.75)
-    f = steps([523.25, 466.16, 415.3, 349.23], 0.15, n)
-    f = np.where(tt(n) > 0.45, f * glide(1.0, 0.85, n, 1.0), f)
-    v = env(n, 0.002, 0.75, 0.45)
-    return pulse(f, n, 0.5) * v * 0.45 + tri(f / 2, n) * v * 0.3
 
 
 @sound("burst.freezeCaught", ["burst.freezeCaught"], "a freeze caught: an icy shimmer of high notes")
@@ -1875,7 +1868,16 @@ def recorded_files(root):
     out = set()
     for path in sorted(glob.glob(os.path.join(root, "docs", "sound-cues", "sounds-batch-*.csv"))):
         out |= {r["file"] for r in csv.DictReader(open(path, newline="")) if not r.get("note", "").startswith("TO RECORD")}
-    return out
+    return out | picked_files()
+
+
+def picked_files():
+    """Files Joe's own picks replaced (Lane D, 5 Dec 2026): scripts/sound-review-nov-2026/picked.txt, one name a line. Like a
+    recorded file, one is never synthesised here, only measured for the data file."""
+    path = os.path.join(HERE, "picked.txt")
+    if not os.path.exists(path):
+        return set()
+    return {line.strip() for line in open(path) if line.strip() and not line.startswith("#")}
 
 
 def measured(name, outdir):

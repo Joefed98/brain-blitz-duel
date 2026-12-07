@@ -266,3 +266,54 @@ export const challengeFollowupFn = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/* -------------------------------------------------------------------------- */
+/*  One-game challenges (stage 8 PR 8; oneGameChallenge.ts): any graded result  */
+/*  becomes a challenge to play the same deal, opened at /c/<CODE>.             */
+/* -------------------------------------------------------------------------- */
+
+/** Makes (or finds) the one-game challenge for a stored result the caller owns. Rate limited. */
+export const challengeFromResultFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { kind: string; ref: string; displayName: string; colour?: number | null; icon?: string | null }) => {
+    const b = record(input);
+    return compact({ kind: text(b["kind"], SHORT_MAX, "kind"), ref: text(b["ref"], SHORT_MAX, "ref"), displayName: text(b["displayName"], NAME_MAX, "displayName"), colour: maybe(b["colour"], (x) => numIn(x, -NUMBER_MAX, NUMBER_MAX, "colour")), icon: maybe(b["icon"], (x) => text(x, SHORT_MAX, "icon")) });
+  })
+  .handler(async ({ data, context }) => {
+    const { oneGameSourceFrom } = await import("./oneGameChallenge");
+    const source = oneGameSourceFrom(data.kind, data.ref);
+    if (!source) return { ok: false as const, message: "That result can’t be turned into a challenge." };
+    const player = await playerFrom(data, context.userId);
+    if ("error" in player)
+      return { ok: false as const, message: player.error, nameRefused: "nameRefused" in player, suggestions: "suggestions" in player ? player.suggestions : undefined };
+    const client = await db();
+    const { CHALLENGE_CREATE_LIMIT, IP_CHALLENGE_CREATE_LIMIT, withinIpRateLimit, withinRateLimit } = await import("./rateLimit.server");
+    if (!(await withinRateLimit(client, context.userId, CHALLENGE_CREATE_LIMIT)))
+      return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
+    if (!(await withinIpRateLimit(IP_CHALLENGE_CREATE_LIMIT, client)))
+      return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
+    const { createOneGameChallenge } = await import("./oneGameChallenge.server");
+    return createOneGameChallenge(client, context.userId, source, player.who, Date.now());
+  });
+
+/** What a one-game challenge's link shows this device; `opened` counts the link's first opening (beta). */
+export const oneGameInfoFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { code: string; opened?: boolean }) => {
+    const b = record(input);
+    return compact({ code: text(b["code"], CODE_MAX, "code"), opened: optional(b["opened"], (x) => bool(x, "opened")) });
+  })
+  .handler(async ({ data, context }) => {
+    const code = challengeCodeFrom(data.code);
+    if (!code) return { found: false as const };
+    const client = await db();
+    const { ROOM_LOOKUP_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT))) return { found: false as const };
+    const { oneGameInfo } = await import("./oneGameChallenge.server");
+    const info = await oneGameInfo(client, code, context.userId, Date.now());
+    if (data.opened && info.found && !info.isCreator) {
+      const { recordChallengeEvent } = await import("./betaRecord.server");
+      await recordChallengeEvent(client, { room_id: info.roomId, code, user_id: context.userId, event: "link_opened" });
+    }
+    return info;
+  });

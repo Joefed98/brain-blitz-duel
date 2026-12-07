@@ -463,7 +463,7 @@ export interface ChallengeEventRow {
   code: string | null;
   user_id: string;
   event: ChallengeEvent;
-  source?: "play" | "room" | null;
+  source?: "play" | "room" | "result" | null;
 }
 
 export async function recordChallengeEvent(client: Db, row: ChallengeEventRow): Promise<void> {

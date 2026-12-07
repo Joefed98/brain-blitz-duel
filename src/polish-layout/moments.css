@@ -53,10 +53,9 @@
   animation-duration: 700ms;
 }
 .duel-lineup-name {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Never cut (stage 6 PR 7): FitName shrinks the name, then gives it two lines. */
+  width: 120px;
+  text-align: center;
   font-family: var(--jz-font);
   font-size: 15px;
   font-weight: var(--jz-weight-bold);

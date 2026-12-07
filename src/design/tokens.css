@@ -506,7 +506,34 @@
  * .game-screen: intros, live rounds, reveals), a game's own art inside a page ([data-skin-off]: reveal boards,
  * replays) and the player card (.pcard: its approved art is drawn for a dark card) take the dark values again, with the aliases rebuilt on them; while one is up the page edge is the dark
  * edge too.
+ * The answer reveal's tier word (.feel-callout-host, 5 Dec 2026) is the combo callout's own word, so it takes them too.
  */
+/*
+ * The light card look (stage 8 PR 3, Joe 4 Dec 2026): on the light theme the winner reveal's podium cards, blank and
+ * named, are pale cards (the light panels' white face, a hairline edge, dark ink) instead of the dark card object.
+ * Only the scene's cards: the card elsewhere stays dark in every theme (card.css).
+ */
+:root[data-theme="light"] .jz-scene .jzcard {
+  --jz-card-base: #FFFFFF;
+  --jz-card-ink: #0B1020;
+  --jz-card-ink-2: #39425F;
+  --jz-card-ink-3: #59617F;
+  --jz-card-edge: #C9CFDD;
+  --jz-card-socket: #E4E7F0;
+  --jz-card-pill: rgb(255 255 255 / 0.85);
+  --jz-card-pill-edge: rgb(11 16 32 / 0.14);
+  --jz-card-scrim: rgb(255 255 255 / 0.95);
+  --jz-card-scrim-mid: rgb(255 255 255 / 0.9);
+  --jz-card-scrim-low: rgb(255 255 255 / 0.45);
+  --jz-card-scrim-none: rgb(255 255 255 / 0);
+  --jz-card-shadow: rgb(255 255 255 / 0.85);
+  --jz-card-acc-neutral: #4A5470;
+  --jz-card-acc-neutral-soft: rgb(74 84 112 / 0.35);
+  --jz-card-acc-gold: #7A5C1C;
+  --jz-card-acc-gold-soft: rgb(122 92 28 / 0.4);
+  --jz-card-star-off: #BFC6D6;
+  box-shadow: 0 4px 14px rgb(11 16 32 / 0.1);
+}
 :root[data-theme="light"]:has(.game-screen) {
   --screen-edge: #070709;
 }
@@ -524,7 +551,7 @@
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
 }
-:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard) {
+:root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) {
   /* Game screens keep the bright motif colours (stage 12). */
   --jz-motif-word: var(--category-word);
   --jz-motif-number: var(--category-number);
@@ -591,4 +618,7 @@
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
   --screen-edge: #070709;
+  /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
+     combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */
+  --jz-heat: var(--jz-level-hard);
 }

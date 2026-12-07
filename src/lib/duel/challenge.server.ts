@@ -100,13 +100,17 @@ export interface ChallengeRow {
   room_id: string;
   code: string;
   created_by: string;
-  source: "play" | "room";
+  source: "play" | "room" | "result";
   source_duel_id: string | null;
   source_game_index: number | null;
   selected_categories: string[];
   round_count: number;
   created_at: string;
   expires_at: string;
+  /** A one-game challenge's stored result (stage 8 PR 8, oneGameChallenge.ts); empty on the others. */
+  result_kind?: string | null;
+  result_ref?: string | null;
+  challenger_score?: number | null;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -176,17 +180,19 @@ export async function challengesMadeLastHour(
 }
 
 /** Stores a dealt challenge under a fresh code (a clash with an existing code draws again). */
-async function storeChallenge(
+export async function storeChallenge(
   client: Db,
   input: {
     userId: string;
     seed: number;
     puzzles: PuzzleData[];
     nowMs: number;
-    source: "play" | "room";
+    source: "play" | "room" | "result";
     sourceDuelId?: string | null;
     sourceGameIndex?: number | null;
     categories: readonly string[];
+    /** A one-game challenge's stored result (oneGameChallenge.server.ts). */
+    result?: { kind: string; ref: string; score: number } | null;
   },
 ): Promise<{ room: AsyncRoomRow; meta: ChallengeRow }> {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -219,6 +225,9 @@ async function storeChallenge(
       round_count: input.puzzles.length,
       created_at: iso(input.nowMs),
       expires_at: room.closes_at,
+      ...(input.result
+        ? { result_kind: input.result.kind, result_ref: input.result.ref, challenger_score: input.result.score }
+        : {}),
     };
     const { error } = await insertChallenge(client, meta);
     if (error) throw dbError(error, "challenge");

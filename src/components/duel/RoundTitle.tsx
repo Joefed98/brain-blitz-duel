@@ -24,11 +24,14 @@ export function RoundTitle({
   round,
   totalRounds,
   type,
+  note,
 }: {
   startedAt: number;
   round: number;
   totalRounds: number;
   type: PuzzleType;
+  /** A line under the category, fading with it: a knockout room's "2 players knocked out this round" (stage 9 PR 4). */
+  note?: string | null;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const categoryLine = useRef<HTMLParagraphElement>(null);
@@ -120,6 +123,11 @@ export function RoundTitle({
           <GameMotif type={type} size={20} data-round-title-motif="" style={{ display: "inline-block", width: "1em", height: "1em", verticalAlign: "-0.14em", marginRight: "0.35em" }} />
           {category.toUpperCase()}
           {rich ? <RoundStrip round={round} totalRounds={totalRounds} /> : null}
+          {note ? (
+            <span className="round-title-note" data-knockout-title-note>
+              {note}
+            </span>
+          ) : null}
         </p>
       </div>
     </div>

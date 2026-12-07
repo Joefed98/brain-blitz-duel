@@ -10,7 +10,8 @@
 import { FitText } from "@/components/app/FitText";
 import { useEffect, useState } from "react";
 
-import { MiniCard, type CardLook } from "@/design/identity";
+import type { CardLook } from "@/design/identity";
+import { PlayerDisc } from "@/design/identity/card";
 import type { RatedMatch, RatedPlayer, RatedStakes } from "@/lib/rated/backend";
 import { backendNow } from "@/lib/rated/ratedApi";
 import { bestOfLabel, pickLabel } from "@/lib/rated/rules";
@@ -82,7 +83,7 @@ export function RatedMatchHeader({
 function Side({ side, you = false }: { side: HeaderSide; you?: boolean }) {
   return (
     <div className="rt-mh-side" data-mh-side={you ? "me" : "them"}>
-      <MiniCard look={side.look} size={52} />
+      <PlayerDisc player={{ kind: "card", name: you ? "You" : side.name, look: side.look }} size={52} />
       <span className="rt-mh-text">
         <FitText className="rt-mh-name">
           {you ? "You" : side.name}

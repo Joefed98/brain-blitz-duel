@@ -5,11 +5,14 @@
 # for a non-developer. Same shape as scripts/deploy-local.sh. Runs in WSL2 Ubuntu on Windows (or any Linux).
 #
 #   bash scripts/full-suite-local.sh <PR number or commit sha> [--jobs N] [--dry-run] [--full] [--only shard,shard]
+#                                   [--checks entry,entry]
 #
 #   --jobs N        shards at a time (default: from this machine's cores and memory)
 #   --dry-run       list what would run; install nothing, run nothing
 #   --full          full depth for the slow checks (CHECKS_FULL=1), as the workflow's manual "full" option
 #   --only a,b      run only those shards (the result then says SUBSET, never FULL SUITE PASSED)
+#   --checks a,b    run only those check entries, one at a time, each alone (e.g. nav-check.ts,theme-check.tsx@57/80),
+#                   as the re-run rule runs one; the result says SUBSET, never FULL SUITE PASSED
 #   --keep          keep the worktrees afterwards (to look at a failure)
 #
 # The commit is checked out into separate git worktrees under ~/.joulz/full-suite/work (your own working tree is never
@@ -32,6 +35,7 @@ DRY=0
 FULL=0
 KEEP=0
 ONLY=""
+CHECKS=""
 PRETEND=""
 PRETEND_STOP=""
 while [ $# -gt 0 ]; do
@@ -45,12 +49,15 @@ while [ $# -gt 0 ]; do
     --pretend-server-stop) [ $# -ge 2 ] || fail "--pretend-server-stop needs a check entry"; PRETEND_STOP="$2"; shift 2;;  # test only: the small-machine re-run rule
     --only) [ $# -ge 2 ] || fail "--only needs shard names, e.g. --only play5,play6"; ONLY="$2"; shift 2;;
     --only=*) ONLY="${1#--only=}"; shift;;
-    -h|--help) sed -n 2,17p "$0"; exit 0;;
+    --checks) [ $# -ge 2 ] || fail "--checks needs check entries, e.g. --checks nav-check.ts,theme-check.tsx@57/80"; CHECKS="$2"; shift 2;;
+    --checks=*) CHECKS="${1#--checks=}"; shift;;
+    -h|--help) sed -n 2,20p "$0"; exit 0;;
     -*) fail "unknown option: $1";;
     *) [ -z "$TARGET" ] || fail "one PR number or commit, not two"; TARGET="$1"; shift;;
   esac
 done
 [ -n "$TARGET" ] || fail "usage: bash scripts/full-suite-local.sh <PR number or commit sha> [--jobs N] [--dry-run] [--full] [--only shard,shard]"
+[ -z "$ONLY" ] || [ -z "$CHECKS" ] || fail "--only and --checks can't be used together"
 case "$JOBS" in ""|[1-9]|[1-9][0-9]) ;; *) fail "--jobs must be a whole number from 1";; esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -110,6 +117,7 @@ make_slot() {
 
 RUNNER=(bun "$ROOT/scripts/full-suite-local.ts")
 if [ -n "$ONLY" ]; then RUNNER+=(--only "$ONLY"); fi
+if [ -n "$CHECKS" ]; then RUNNER+=(--checks "$CHECKS"); fi
 if [ "$FULL" = 1 ]; then RUNNER+=(--full); fi
 if [ -n "$PRETEND" ]; then RUNNER+=(--pretend-timeout "$PRETEND"); fi
 if [ -n "$PRETEND_STOP" ]; then RUNNER+=(--pretend-server-stop "$PRETEND_STOP"); fi
@@ -144,6 +152,8 @@ AUTO=$(( CORES / 2 )); MEM_JOBS=$(( MEM_MB / 4096 ))
 [ "$AUTO" -gt 8 ] && AUTO=8
 echo "This machine: $CORES cores, $((MEM_MB / 1024)) GB memory available to Linux. Safe default: $AUTO shard(s) at a time."
 [ -n "$JOBS" ] || JOBS="$AUTO"
+# --checks runs one entry at a time, alone, so one worktree is all it needs.
+if [ -n "$CHECKS" ]; then JOBS=1; echo "--checks: one check at a time, each alone (one worktree)."; fi
 if [ "$JOBS" -gt "$AUTO" ]; then echo "Note: --jobs $JOBS is more than the safe default ($AUTO); frame-rate checks may fail from load alone."; fi
 
 # ------------------------------------------------------------------ dry run: the plan only (no install, nothing runs)

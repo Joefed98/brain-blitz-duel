@@ -24,13 +24,13 @@ import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
-import { snakeStepTicksOf, type SnakeState } from "@/lib/arcade/snake";
-import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, type BrkState } from "@/lib/arcade/breaker";
-import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, type RallyState } from "@/lib/arcade/rally";
+import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
+import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
+import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
 import type { Pin4State } from "@/lib/arcade/pinball4";
-import { burstRadius, burstCeiling, burstFloorY, type BurstState } from "@/lib/arcade/burst";
-import { BEAT_COMBO_TIERS, beatFallOf, BEAT_JUDGE_PENDING, type BeatState } from "@/lib/arcade/beat";
+import { burstRadius, burstCeiling, burstFloorY, burstLivesOf, type BurstState } from "@/lib/arcade/burst";
+import { BEAT_COMBO_TIERS, beatFallOf, BEAT_JUDGE_PENDING, BEAT_RUN_TICKS, BEAT_V9_RUN_TICKS, type BeatState } from "@/lib/arcade/beat";
 import { BINTOSS_AIM, BINTOSS_FLY, BINTOSS_NARROW_FROM, BINTOSS_THROWS, BINTOSS_WAIT, type BinTossState } from "@/lib/arcade/binToss";
 import type { TiltState } from "@/lib/arcade/tilt";
 import { tiltPitLip } from "@/lib/arcade/tiltLip";
@@ -44,7 +44,23 @@ import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junc
 import { skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_RUN_TICKS, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
-import { inkFailedOnBlock } from "@/lib/arcade/inkBridge.renderer";
+import { inkFailedOnBlock, inkShowsFinish } from "@/lib/arcade/inkBridge.renderer";
+import { pyramidShowsFinish } from "@/lib/arcade/cards/pyramid.renderer";
+import { fiveHandsShowsFinish } from "@/lib/arcade/cards/fiveHands.renderer";
+import { tripeaksShowsFinish } from "@/lib/arcade/cards/tripeaks.renderer";
+import { freecellShowsFinish } from "@/lib/arcade/cards/freecell.renderer";
+import { mahjongShowsFinish } from "@/lib/arcade/mahjong.renderer";
+import { minigolfShowsFinish } from "@/lib/arcade/minigolf.renderer";
+import { poolShowsFinish } from "@/lib/arcade/pool.renderer";
+import { freekickShowsFinish } from "@/lib/arcade/freekick.renderer";
+import { racingShowsTimeUp } from "@/lib/arcade/racingFx.renderer";
+import { tiltShowsFinish } from "@/lib/arcade/tiltArt.renderer";
+import { arcadeFxMomentUntil, arcadeFxNow } from "@/lib/arcade/arcadeFx.renderer";
+import { orbitEndedInHold } from "@/lib/arcade/orbit.renderer";
+import type { OrbitRev3State } from "@/lib/arcade/orbitRev3";
+import { swingAssaultCounts } from "@/lib/arcade/swing";
+import { bubbleShowsFinish } from "@/lib/arcade/bubble.renderer";
+import { btShowsFinish } from "@/lib/arcade/ballTrackArt.renderer";
 import { BULLSEYE_ARROWS, type BullseyeState } from "@/lib/arcade/bullseye";
 import type { BubState } from "@/lib/arcade/bubble";
 import { SLICE_SPECIAL_NONE, type SliceState } from "@/lib/arcade/slice";
@@ -144,9 +160,11 @@ const AMBIENCE_VOLUME = 0.22;
 export function orbitSounds(): GameSounds<OrbitState> {
   let prev: OrbitState | null = null;
   const announced = new Set<number>();
+  const finish = plaqueFinish("orbit", "orbit3");
   return {
     frame(state, running) {
       beginFrame("orbit", state);
+      finish(orbitEndedInHold(state as unknown as OrbitRev3State));
       if (running) ensureSlotLoop("orbit.ambience", "arc_space_ambience", AMBIENCE_VOLUME);
       else stopSlotLoop("orbit.ambience", "arc_space_ambience");
       if (prev && state.tick > prev.tick) {
@@ -241,9 +259,11 @@ export function swingSounds(): GameSounds<SwingState> {
   // Stage 2: the end's tally (the count last sounded) and the pterodactyl's screech held for its shadow to cross.
   let tallied = -1;
   let screechDue = -1;
+  const finish = plaqueFinish("swing");
   return {
     frame(state, running) {
       beginFrame("swing", state);
+      finish(state.ended !== 0 && (state.sections?.length ?? 0) > 0 && swingAssaultCounts(state).sections < swingAssaultCounts(state).sectionTotal);
       // Stage 2 (15 Nov 2026): a press that grabbed nothing (swingPress.ts judges it a few ticks on).
       if (running && observeSwingPress(state)) effectCue("swing.outOfReach");
       // The end: one tick of the tally for each stretch counted up (the renderer's count, swingEndTally).
@@ -361,6 +381,7 @@ export function wavefrontSounds(): GameSounds<WavState> {
   return {
     frame(state, running) {
       beginFrame("wavefront", state);
+      if (prev && state.tick >= prev.tick) retroFinishSound("wavefront", state.ended !== 0 && !state.bossKilled, prev.ended !== 0 && !prev.bossKilled, 200);
       loopCue("wavefront.danger", running && wavDanger(state));
       // wavRev 14: the charge-up hum while a hold is charging the heavy shot (stops on the lift or the run's end).
       loopCue("wavefront.charge", running && !!state.charge && (state.chargeAt ?? 0) > 0 && state.ended === 0, 0.5);
@@ -543,6 +564,7 @@ export function hoverSounds(): GameSounds<HoverState> {
     frame(state, running) {
       beginFrame("hover", state);
       start(running);
+      if (prev && state.tick >= prev.tick) retroFinishSound("hover", state.crashed, prev.crashed, 200);
       if (prev && state.tick < prev.tick) { clean = 0; scraped = -1; }
       // Stage 3 of the Retro overhaul: a run flown to the end flies off the top (the round-end payoff).
       if (prev && hoverSurvived(state) && !hoverSurvived(prev)) effectCue("hover.flyOff");
@@ -597,6 +619,8 @@ export function snakeSounds(): GameSounds<SnakeState> {
     frame(state, running) {
       beginFrame("snake", state);
       start(running);
+      const snakeBanked = (n: SnakeState) => !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
+      if (prev && state.tick >= prev.tick) retroFinishSound("snake", snakeBanked(state), snakeBanked(prev), state.dead ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         if (state.dead && !prev.dead) { sfx("snake.dead", "arc_retro_explode"); feel("impact"); }
         // snakeRev 15: a forgiven crash (the comet holds still; its stand-in the crash's own sound, softer).
@@ -642,6 +666,9 @@ export function beatSounds(): GameSounds<BeatState> {
     frame(state, running) {
       beginFrame("beat", state);
       start(running);
+      const beatBanked = (b: BeatState) =>
+        !(b.chart.ticks.length > 0 && b.maxCombo >= b.chart.ticks.length) && b.tick >= (b.exp ? BEAT_V9_RUN_TICKS : BEAT_RUN_TICKS);
+      if (prev && state.tick >= prev.tick) retroFinishSound("beat", beatBanked(state), beatBanked(prev));
       if (prev && state.tick > prev.tick) {
         // A combo of 10 or more broken: its glow bands vanish (its own file stands in for the miss).
         const broke = prev.combo >= 10 && state.combo < prev.combo;
@@ -691,6 +718,8 @@ export function breakerSounds(): GameSounds<BrkState> {
     frame(state, running) {
       beginFrame("breaker", state);
       start(running);
+      const brkBanked = (b: BrkState) => !b.cleared && (b.tick >= BRK_RUN_TICKS || Boolean(b.out));
+      if (prev && state.tick >= prev.tick) retroFinishSound("breaker", brkBanked(state), brkBanked(prev));
       if (prev && state.tick < prev.tick) { volley = 0; lastBreak = -999; }
       // Stage 3: the wall cleared, the time left ticking into speed points (the round-end payoff).
       if (prev && state.cleared && !prev.cleared) effectCue("breaker.timeToPoints");
@@ -753,6 +782,34 @@ function later(ms: number, play: () => void): void {
   else if (typeof setTimeout !== "undefined") setTimeout(play, ms);
 }
 
+/**
+ * Stage 12 F4: the Retro family's every-run finish sounds as its marquee opens (`delayMs` after the run's end, matching
+ * the marquee's own delay): the game's `<game>.finish` slot once it has a file, the streak flourish until then.
+ */
+function retroFinishSound(game: string, now: boolean, before: boolean, delayMs = 0): void {
+  if (now && !before) later(delayMs, () => ownCue(`${game}.finish`, "shared.celebrate.streak"));
+}
+
+/**
+ * Stage 12 F5 (5 Dec 2026): the Action and Strategy plaque's sound, once as the plaque stamps in: the game's own
+ * `<game>.finish` recording once set, the shared streak flourish until then (as the Retro family's).
+ */
+function plaqueFinish(game: string, fxGame = game): (shows: boolean) => void {
+  let seen = false;
+  return (shows) => {
+    // Joe's rule (5 Dec 2026): the game's own moment first, so the sound waits for its last banner, as the plaque does.
+    if (shows && !seen && arcadeFxNow() >= arcadeFxMomentUntil(fxGame)) {
+      ownCue(`${game}.finish`, "shared.celebrate.streak");
+      seen = true;
+    } else if (!shows) seen = false;
+  };
+}
+
+/** A game's finish sound played from its stage (Gemstone's, beside the goal ticks): the same `<game>.finish` as above. */
+export function playGameFinish(game: string): void {
+  ownCue(`${game}.finish`, "shared.celebrate.streak");
+}
+
 /** Pinball's multiball start sounds this far apart, one for each extra ball released. */
 const PIN_MULTIBALL_STAGGER_MS = 120;
 
@@ -806,9 +863,9 @@ export function pinballSounds(): GameSounds<PinState> {
           if ((p4.jackpots ?? 0) > (q4.jackpots ?? 0) || (p4.skills ?? 0) > (q4.skills ?? 0)) sfx("shared.celebrate.chime", "correct", 0.9);
         }
         const over = state.lost >= pinBallsOf(state as never) && prev.lost < pinBallsOf(state as never) && state.tick < pinRunTicksOf(state);
-        if (over) effectCue("pinball.gameOver");
+        // Stage 12 F4: no falling "game over" phrase: the run's end plays the finish as the counter rolls (below).
         if (state.lost > prev.lost) feel("impact");
-        if (state.lost > prev.lost && !(over && cueHasFile("pinball.gameOver"))) sfx("pinball.ballLost", "arc_retro_explode");
+        if (state.lost > prev.lost) sfx("pinball.ballLost", "arc_retro_explode");
         if (state.live && !prev.live) sfx("pinball.launch", "arc_bounce", 0.8);
         if (state.bumps > prev.bumps) sfx("pinball.bumperHit", "arc_retro_hit", 0.8, 1, true);
         if (state.slings > prev.slings) sfx("pinball.sling", "arc_retro_blip", 0.6, 1.3, true);
@@ -845,6 +902,8 @@ export function rallySounds(): GameSounds<RallyState> {
     frame(state, running) {
       beginFrame("rally", state);
       start(running);
+      const rallyEnded = (r: RallyState) => r.dead || r.tick >= RALLY_RUN_TICKS;
+      if (prev && state.tick >= prev.tick) retroFinishSound("rally", rallyEnded(state), rallyEnded(prev), state.dead ? 200 : 0);
       if (prev && state.tick < prev.tick) rally = 0;
       if (prev && state.tick > prev.tick) {
         if ((state.lostAt ?? 0) > (prev.lostAt ?? 0)) rally = 0;
@@ -903,8 +962,11 @@ export function burstSounds(): GameSounds<BurstState> {
     frame(state, running) {
       beginFrame("burst", state);
       start(running);
+      const burstBanked = (b: BurstState) => b.ended !== 0 && !b.done && !(b.ended === 1 && b.lives === burstLivesOf(b) && b.cleared >= 4);
+      if (prev && state.tick >= prev.tick) retroFinishSound("burst", burstBanked(state), burstBanked(prev), state.ended === 2 ? 200 : 0);
       if (prev && state.tick > prev.tick) {
-        if (state.ended === 2 && prev.ended !== 2) { sfx("burst.gameOver", "arc_retro_explode"); feel("impact"); }
+        // Stage 12 F4: the last life lost sounds as a life lost; the RUN BANKED marquee's finish follows (no game-over sting).
+        if (state.ended === 2 && prev.ended !== 2) { sfx("burst.lifeLost", "arc_lose_life"); feel("impact"); }
         else if (state.lives < prev.lives) { sfx("burst.lifeLost", "arc_lose_life"); feel("impact"); effectCue("burst.lifeIconBreak"); }
         // The Retro overhaul, stage 2: a split pitched by the atom's size (the biggest lowest).
         if (state.hits > prev.hits) sfx("burst.hit", "arc_retro_hit", 0.8, BURST_SPLIT_RATES[state.popSize] ?? 1, true);
@@ -1042,9 +1104,11 @@ const TILT_ROLL_SPEED = 40;
 export function tiltSounds(): GameSounds<TiltState> {
   let prev: TiltState | null = null;
   const knock = toyKnock("tilt.knock");
+  const finish = plaqueFinish("tilt");
   return {
     frame(state, running) {
       beginFrame("tilt", state);
+      finish(tiltShowsFinish(state));
       toyRoll("tilt.roll", running && Math.abs(state.vx) + Math.abs(state.vy) > TILT_ROLL_SPEED);
       if (prev && state.tick > prev.tick) {
         if (state.caught && !prev.caught) { sfx("tilt.caught", "arc_crash"); feel("impact"); }
@@ -1086,9 +1150,11 @@ export function tiltSounds(): GameSounds<TiltState> {
 
 export function ballTrackSounds(course?: BtCourse): GameSounds<BtState> {
   let prev: BtState | null = null;
+  const finish = plaqueFinish("balltrack");
   return {
     frame(state, running) {
       beginFrame("balltrack", state);
+      finish(btShowsFinish(state, state.rev) && !running && state.tick > 0);
       toyRoll("balltrack.roll", running && state.balls.some((b) => b.cell >= 0));
       if (prev && state.tick > prev.tick) {
         // The Strategy overhaul (15 Nov 2026): a light success haptic for a marble home.
@@ -1153,9 +1219,11 @@ export function skylinePerfectRate(streak: number): number {
 
 export function skylineSounds(): GameSounds<SkylineState> {
   let prev: SkylineState | null = null;
+  const finish = plaqueFinish("skyline");
   return {
     frame(state) {
       beginFrame("skyline", state);
+      finish(state.missed || state.tick >= SKYLINE_RUN_TICKS);
       if (prev && state.tick > prev.tick) {
         if (state.blocks.length > prev.blocks.length) {
           sfx("skyline.drop", "arc_clank", 0.8, 1, true);
@@ -1205,9 +1273,11 @@ const INK_ROLL_SPEED = 40;
 export function inkBridgeSounds(): GameSounds<InkState> {
   let prev: InkState | null = null;
   let armed = -1;
+  const finish = plaqueFinish("inkbridge");
   return {
     frame(state, running) {
       beginFrame("inkbridge", state);
+      finish(inkShowsFinish(state));
       loopCue("inkbridge.coinRoll", running && !!state.dropping && state.ball.on >= 0 && Math.abs(state.ball.sp) > INK_ROLL_SPEED, 0.25);
       if (prev && state.tick > prev.tick) {
         // Keep one draw sound after the first segment of each stroke.
@@ -1264,9 +1334,11 @@ const WAVES_VOLUME = 0.18;
 export function bubbleSounds(): GameSounds<BubState> {
   let prev: BubState | null = null;
   let lastPop = -1e9;
+  const finish = plaqueFinish("bubble");
   return {
     frame(state, running) {
       beginFrame("bubble", state);
+      finish(bubbleShowsFinish(state));
       if (running) ensureSlotLoop("bubble.waves", "arc_sea_waves", WAVES_VOLUME);
       else stopSlotLoop("bubble.waves", "arc_sea_waves");
       if (prev && state.tick > prev.tick) {
@@ -1433,9 +1505,11 @@ const SURFACE_VOLUME = 0.32;
 /** Minigolf: the putt, rails and logs, boulders and planters (a bush rustles in a planter), the roll, a splash, the cup and a birdie. */
 export function minigolfSounds(): GameSounds<MinigolfState> {
   let prev: MinigolfState | null = null;
+  const finish = plaqueFinish("minigolf");
   return {
     frame(state, running) {
       beginFrame("minigolf", state);
+      finish(minigolfShowsFinish(state));
       loopCue("minigolf.roll", running && state.phase === MG_ROLL && Math.abs(state.vx) + Math.abs(state.vy) > MG_STOP_V * 4, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         if (prev.phase === MG_AIM && state.phase === MG_ROLL) {
@@ -1507,9 +1581,11 @@ function minigolfStruck(s: MinigolfState): "rail" | "rock" | "planter" {
 /** Speed Pool: the cue (soft or hard), ball on ball, cushions, pockets, fouls, the chalk at the start and the black. */
 export function poolSounds(): GameSounds<PoolState> {
   let prev: PoolState | null = null;
+  const finish = plaqueFinish("pool");
   return {
     frame(state) {
       beginFrame("pool", state);
+      finish(poolShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         if (prev.tick === 0) effectCue("pool.chalk");
         if (prev.phase === POOL_AIM && state.phase === POOL_ROLL) {
@@ -1897,9 +1973,11 @@ function strokeBow(pts: readonly { x: number; y: number }[]): number {
 
 export function freekickSounds(): GameSounds<FreekickState> {
   let prev: FreekickState | null = null;
+  const finish = plaqueFinish("freekick");
   return {
     frame(state, running) {
       beginFrame("freekick", state);
+      finish(freekickShowsFinish(state));
       loopCue("freekick.crowd", running, CROWD_VOLUME);
       if (prev && state.tick > prev.tick && state.freekickRev >= FREEKICK_REV_5) layeredSound(prev, state, running);
       if (prev && state.tick > prev.tick) {
@@ -1948,9 +2026,11 @@ export function racingSounds(): GameSounds<RacingState> {
   let prev: RacingState | null = null;
   let started = false;
   let squealing = false;
+  const finish = plaqueFinish("racing");
   return {
     frame(state, running) {
       beginFrame("racing", state);
+      finish(racingShowsTimeUp(state));
       const gridded = running && state.s === 0 && state.v === 0;
       const driving = running && !gridded && state.finishTick === 0;
       loopCue("racing.idle", gridded, ENGINE_VOLUME);
@@ -2077,9 +2157,11 @@ export function mahjongSounds(): GameSounds<MahjongState> {
   let prev: MahjongState | null = null;
   let chain = 0;
   let lastPairAt = -1e9;
+  const finish = plaqueFinish("mahjong");
   return {
     frame(state) {
       beginFrame("mahjong", state);
+      finish(mahjongShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, Math.max(state.lastPairTick, state.lastShuffleTick, state.lastUndoTick ?? 0, state.lastResetTick ?? 0), false, false);
         if (state.pairs > prev.pairs) {
@@ -2113,9 +2195,11 @@ export function mahjongSounds(): GameSounds<MahjongState> {
 /** Free Cell: a move placed, a card home, the auto moves home, a refused tap and the solve. */
 export function freecellSounds(): GameSounds<FcState> {
   let prev: FcState | null = null;
+  const finish = plaqueFinish("freecell");
   return {
     frame(state) {
       beginFrame("freecell", state);
+      finish(freecellShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, Math.max(state.lastTick, state.noteTick ?? 0), fcNoMoves(state), fcNoMoves(prev));
         if (prev.tick === 0) effectCue("freecell.shuffle");
@@ -2181,9 +2265,11 @@ export function freecellPick(): void {
 /** Summit (TriPeaks): each run card a semitone higher than the last (up to an octave), the stock's next card, peaks, a refused tap and the clear. */
 export function tripeaksSounds(): GameSounds<TpState> {
   let prev: TpState | null = null;
+  const finish = plaqueFinish("tripeaks");
   return {
     frame(state) {
       beginFrame("tripeaks", state);
+      finish(tripeaksShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, state.ended === 3, prev.ended === 3);
         if (prev.tick === 0) effectCue("tripeaks.shuffle");
@@ -2249,9 +2335,11 @@ const PS_BIG_HAND = 10;
  */
 export function fiveHandsSounds(): GameSounds<FhState> {
   let prev: FhState | null = null;
+  const finish = plaqueFinish("fivehands");
   return {
     frame(state) {
       beginFrame("fivehands", state);
+      finish(fiveHandsShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, false, false);
         if (prev.tick === 0) effectCue("fivehands.shuffle");
@@ -2295,9 +2383,11 @@ export function fiveHandsSounds(): GameSounds<FhState> {
 export const MOON_SCROLL_TALLY_TICKS = 24;
 export function ninjaSounds(): GameSounds<NinjaState> {
   let prev: NinjaState | null = null;
+  const finish = plaqueFinish("ricochet");
   return {
     frame(state, running) {
       beginFrame("ricochet", state);
+      finish(isMoonState(state) && state.ended !== 0);
       const moon = isMoonState(state) ? (state as MoonState) : null;
       loopCue("ricochet.lanternRide", running && moon !== null && moon.mode === MODE_RIDE && moon.ended === 0);
       // The Action overhaul (15 Nov 2026): a scuff loop while sliding on moss or ice (silent until its file is set).
@@ -2377,6 +2467,8 @@ export function blockfallSounds(): GameSounds<BfState> {
         if (state.ended === 2 && prev.ended === 0) { sfx("blockfall.topOut", "arc_retro_explode", 0.8); feel("impact"); }
         // The run's end: the lines count up (after the top-out's crash when the stack topped out).
         if (state.ended !== 0 && prev.ended === 0 && state.lines > 0) later(state.ended === 2 ? TALLY_AFTER_CRASH_MS : 0, () => effectCue("blockfall.linesCount"));
+        // Stage 12 F4: a run with no lines still sounds its finish as the marquee opens.
+        if (state.ended !== 0 && prev.ended === 0 && state.lines === 0) retroFinishSound("blockfall", true, false, state.ended === 2 ? TALLY_AFTER_CRASH_MS : 0);
         // The Retro overhaul, stage 2: a refused move or turn dunks, a hard drop whooshes.
         if (state.rejects > prev.rejects) effectCue("blockfall.turnRefused", 120);
         if (bfHardDropped(prev, state, prevGhost)) effectCue("blockfall.hardDrop");
@@ -2436,9 +2528,11 @@ export function pyramidSounds(): GameSounds<PyState> {
   let prev: PyState | null = null;
   let chain = 0;
   let lastPairAt = -1e9;
+  const finish = plaqueFinish("pyramid");
   return {
     frame(state) {
       beginFrame("pyramid", state);
+      finish(pyramidShowsFinish(state));
       if (prev && state.tick > prev.tick) {
         levelCues(state, prev, state.lastTick, pyDeadEnd(state) !== null, pyDeadEnd(prev) !== null);
         if (prev.tick === 0) effectCue("pyramid.shuffle");

@@ -416,8 +416,8 @@
     overflow: hidden;
     font-size: var(--jz-size-label);
     font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
+    overflow-wrap: anywhere;
     color: var(--jz-text-2);
   }
   /* A standings row's round column ("+142", or "2nd +7" in a Placings room) and the Placings notes. */
@@ -428,14 +428,25 @@
     font-variant-numeric: tabular-nums;
     color: var(--jz-text-3);
   }
+  /* A counting round gain keeps its final width from the first frame (StandingsRow). */
+  .rs-gain-stack {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .rs-gain-stack > * {
+    grid-area: 1 / 1;
+  }
+  .rs-gain-stack > [aria-hidden] {
+    visibility: hidden;
+  }
   .rs-sub {
     overflow: hidden;
     font-size: var(--jz-size-caption);
     font-weight: 500;
     line-height: var(--jz-line-caption);
     color: var(--jz-text-3);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
+    overflow-wrap: anywhere;
   }
   .rs-total {
     font-size: var(--jz-size-heading);
@@ -935,4 +946,123 @@
 [data-round-dim] .jz-score,
 [data-round-dim] .jz-score + div {
   opacity: 0.6;
+}
+
+/* The friendly best of 3 on the two-player final (stage 8 PR 10, SeriesPanel.tsx). Tokens only. */
+.jz-series,
+.jz-series-result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  /* Room to end clear of the footer's 16 px fade (.room-footer::before) when scrolled to the end (4 Dec 2026: the pips
+     tucked under it). */
+  margin-bottom: var(--jz-space-16);
+  text-align: center;
+}
+.jz-series-result {
+  padding-bottom: var(--jz-space-8);
+}
+/* The decided series (Joe, 4 Dec 2026): its headline and score clearly bigger than the panel's other lines. */
+.jz-series-result .jz-series-head {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.jz-series-head {
+  font-weight: 700;
+  color: var(--jz-text);
+}
+.jz-series-sub {
+  font-size: 0.875rem;
+  color: var(--jz-text-2);
+}
+.jz-series-score {
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 800;
+  color: var(--jz-gold-ink);
+}
+.jz-series-pips {
+  display: flex;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  min-height: 8px;
+}
+.jz-series-pip {
+  width: 28px;
+  height: 8px;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-text-3);
+}
+.jz-series-pip[data-won] {
+  background: var(--jz-gold);
+}
+/* The offer's 15 s: a cyan ring draining round the other player's badge. */
+.jz-series-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+.jz-series-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--jz-cyan) var(--series-left, 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 22px, var(--jz-white) 23px);
+  mask: radial-gradient(circle, transparent 22px, var(--jz-white) 23px);
+}
+.jz-series-wait {
+  height: 52px;
+}
+/* FitText (src/components/app/FitText.tsx): shrinks to fit, then two lines; never "…" (Joe, 4 Dec 2026). */
+.jz-fit {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+/* The two-player final's scores (FinalResult): one grid, each side's badge, name, score and bar in rows shared with the
+   other side, so the dash between the two big scores sits in the score row's middle, centred on it (4 Dec 2026: it sat
+   low, like an underscore). Sides are `display: contents`; their parts take a column each side of the dash. */
+.jz-final-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--jz-space-12);
+  justify-items: center;
+  text-align: center;
+}
+.jz-final-side {
+  display: contents;
+}
+.jz-final-side[data-side="mine"] > * {
+  grid-column: 1;
+}
+.jz-final-side[data-side="theirs"] > * {
+  grid-column: 3;
+}
+.jz-final-side > .jz-final-badge {
+  grid-row: 1;
+}
+.jz-final-side > .jz-final-name {
+  grid-row: 2;
+}
+.jz-final-side > .jz-final-score {
+  grid-row: 3;
+}
+.jz-final-side > .jz-final-bar {
+  grid-row: 4;
+  height: 3px;
+}
+.jz-final-dash {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: center;
+  line-height: 1;
 }

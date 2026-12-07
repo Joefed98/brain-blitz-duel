@@ -33,6 +33,9 @@ import { useRatedWins } from "@/lib/profile/ratedWins";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { TrophyCabinet, TrophyShelf } from "@/components/tournaments/TournamentHub";
 import { useMyTrophies } from "@/lib/tournaments/tournamentsApi";
+import { BrainProfile } from "@/components/you/BrainProfile";
+import { YouBadges } from "@/components/you/YouBadges";
+import { YouStars } from "@/components/you/YouStars";
 
 export const Route = createFileRoute("/profile")({
   ssr: false,
@@ -60,7 +63,7 @@ const ACTIVE_GAMES = (() => {
  * you-mixed-phone): Profile and More in one page.
  *
  * An account: the player card large with Customise; the trophy shelf as one row under it; three ring gauges (rated
- * wins, stars, the Daily streak) in place of stat tiles; the strongest categories (with the three ratings, where rated play
+ * wins, stars, the Daily streak) in place of stat tiles; the badges and stars by game (stage 10 PR 10.5); the strongest categories (with the three ratings, where rated play
  * is open); four quick rows, Friends, Challenges, Badges and Help ("How it works"); then the recent matches, the season
  * and the trophy cabinet; Settings in the header. A guest: one card and one calm "Save your progress" row, nothing
  * more (30 words at most; the name a guest plays under is picked in the shared name sheet when it is needed).
@@ -226,6 +229,12 @@ function ProfileScreen() {
               />
             </div>
 
+            {/* Stage 10 PR 10.5: the badges, earned first, four across (the count opens the collection), then stars by
+                game, one started family at a time; PR 10.6's brain profile (radar and bars) between them. */}
+            <YouBadges />
+            <BrainProfile />
+            <YouStars />
+
             {/* The strongest categories and the three ratings, only where rated play is open (W3c's figures). */}
             <ProfileRatings />
 
@@ -315,7 +324,7 @@ function ProfileScreen() {
                       </span>
                       <span className="jz-row-text">
                         <span className="jz-row-title">{step.title}</span>
-                        <FitText className="jz-row-sub">
+                        <FitText className="jz-row-sub pf-step-sub">
                           {step.sub}
                         </FitText>
                       </span>

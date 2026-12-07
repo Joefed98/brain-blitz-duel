@@ -276,10 +276,11 @@ const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
 assert.doesNotMatch(route, /Opponent disconnected|dropped out of the duel/);
 // Changed with Joe's approval, 13 Nov 2026: the room screen passes its own key (seatKey.ts, Security C1b: phones read no account ids).
 assert.match(route, /canFinishNow\(players, myKey, now\)/);
+// Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
 assert.equal(
   (route.match(/\{dropout\}/g) ?? []).length,
-  4,
-  "intro, two result layouts and standings",
+  8,
+  "intro, two result layouts, standings, veto, draft, wheel and knocked-out screens",
 );
 assert.match(route, /const forfeit = forfeitOutcome\(duel, players\)/);
 assert.match(route, /const canPlayAgain = isHost && me\.status !== "left"/);

@@ -8,7 +8,9 @@
 import type {
   AroundBoardPage,
   BoardVisibility,
+  DailyAroundPage,
   DailyBoardPage,
+  DailyYesterday,
   DailyBoardScope,
   BoardPeriod,
   BoardScope,
@@ -65,6 +67,35 @@ export async function readDailyBoard(
     p_scope: input.scope,
   });
   return { data: jsonAs<DailyBoardPage>(data), error };
+}
+
+/** A Daily board opened on the viewer: their row, `span` rows above and below, the top 3 and the gap (Stage 7, PR 2). */
+export async function readDailyAround(
+  client: Db,
+  input: { viewer: string; kind: "daily_puzzle" | "daily_arcade"; day: string; span: number; now: string },
+): Promise<Result<DailyAroundPage | null>> {
+  const { data, error } = await client.rpc("daily_board_around", {
+    p_viewer: input.viewer,
+    p_kind: input.kind,
+    p_day: input.day,
+    p_span: input.span,
+    p_now: input.now,
+  });
+  return { data: jsonAs<DailyAroundPage>(data), error };
+}
+
+/** The same Daily's previous day's winner(s), for 24 hours after that board froze (null outside them). */
+export async function readDailyYesterday(
+  client: Db,
+  input: { viewer: string; kind: "daily_puzzle" | "daily_arcade"; day: string; now: string },
+): Promise<Result<DailyYesterday | null>> {
+  const { data, error } = await client.rpc("daily_board_yesterday", {
+    p_viewer: input.viewer,
+    p_kind: input.kind,
+    p_day: input.day,
+    p_now: input.now,
+  });
+  return { data: jsonAs<DailyYesterday>(data), error };
 }
 
 /** Daily Champion and Daily Top 100's counts for a player (final boards of at least the given field sizes). */

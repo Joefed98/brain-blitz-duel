@@ -189,12 +189,15 @@ const advance = server.slice(
   server.indexOf("export const advancePhaseFn"),
   server.indexOf("export type { SubmitExtra }"),
 );
+// Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 3: the last round's result goes to the winner reveal after
+// FINAL_SCORES_IN_MS, so the server passes whether this is the final round).
 assert.match(
   advance,
-  /betweenScreenDue\(room\.phase, elapsed, players, round, Date\.now\(\), hostNext\)/,
+  /betweenScreenDue\(room\.phase, elapsed, players, round, Date\.now\(\), hostNext, finalRound\)/,
 );
 assert.match(advance, /leaveBetweenRoundScreen\(client, room, round\)/);
-assert.match(advance, /allIntroReady\(players, round, Date\.now\(\)\)/);
+// Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout counts only the players still in).
+assert.match(advance, /allIntroReady\(stillInPlayers\(players, room\.format_state\), round, Date\.now\(\)\)/);
 const continueFn = server.slice(
   server.indexOf("export const continueFn"),
   server.indexOf("export const finishNowFn"),

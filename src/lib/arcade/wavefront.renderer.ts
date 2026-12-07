@@ -2,7 +2,7 @@ import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { drawStarLayers } from "./retroSpace.renderer";
 import { retroText, retroTextFloor, withRetroTextFloor } from "./retro.renderer";
-import { countUp, fxFlash, fxRing, fxShards, fxSparks, fxStreak, retroEndAge, retroFx, retroPayoffBanner } from "./retroFx.renderer";
+import { countUp, fxFlash, fxRing, fxShards, fxSparks, fxStreak, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
 import { wavBoltNearMiss } from "./retroMoments";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
@@ -49,7 +49,7 @@ import {
   wavShipY,
   wavWorldH,
   WAV_REV_TALL,
-  WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_EXPAND, WAV_REV_PHONE, WAV_REV_STD, WAV_REV_KEEP, WAV_REV_CHARGE, WAV_REV_BIG, WAV_REV_WIDE,
+  WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_EXPAND, WAV_REV_PHONE, WAV_REV_STD, WAV_REV_KEEP, WAV_REV_CHARGE, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE,
   wavBossW,
   wavCannonX,
   wavCoreOpen,
@@ -1358,6 +1358,16 @@ const wavefrontArtGameBig = new Map<string, typeof wavefrontArtGame>();
 const wavefrontArtGameWide = new Map<string, typeof wavefrontArtGame>();
 export function wavefrontArtGameFor(rev?: number | null, level?: Level | null): typeof wavefrontArtGame {
   // wavRev 16 (the wider formation): drawn by the same art (every ship from the state's own boxes).
+  // wavRev 17 (Overcharge, stage 12 O1): wavRev 16 drawn as it is, the window's edge from the shared feel layer.
+  if (rev === WAV_REV_OVERCHARGE) {
+    const key = `oc:${level ?? "normal"}`;
+    let game = wavefrontArtGameWide.get(key);
+    if (!game) {
+      game = { ...wavefrontGameFor(WAV_REV_OVERCHARGE, level), draw: drawWavefrontArt };
+      wavefrontArtGameWide.set(key, game);
+    }
+    return game;
+  }
   if (rev === WAV_REV_WIDE) {
     const key = level ?? "normal";
     let game = wavefrontArtGameWide.get(key);
@@ -1446,4 +1456,20 @@ function wavefrontEffects(ctx: CanvasRenderingContext2D, state: WavState, shipY:
     }
     if (downAge >= 700) retroPayoffBanner(ctx, WAV_WORLD_W, 420, "SECTOR CLEAR", `SHIPS ${countUp(state.shapesDown, downAge - 700)}`, downAge - 700);
   }
+  // Stage 12 F4: a run that ends without the boss down (the lives gone, the buzzer) banks it under the Retro marquee,
+  // the wave reached and the ships downed counting up, in the wave's own neon. Display only.
+  retroRunBanked(
+    ctx,
+    ctx,
+    "wavefront",
+    state.ended !== 0 && !state.bossKilled,
+    state.tick,
+    WAV_WORLD_W,
+    wavWorldH(state),
+    [
+      { label: "WAVE", value: Math.min(state.wave, WAV_V2_WAVES), suffix: ` OF ${WAV_V2_WAVES}` },
+      { label: "SHIPS", value: state.shapesDown },
+    ],
+    { accent: WAV_NEON_BY_WAVE[(Math.max(1, state.wave) - 1) % WAV_NEON_BY_WAVE.length] ?? WAV_NEON, y: wavWorldH(state) * 0.45, delayMs: 200 },
+  );
 }

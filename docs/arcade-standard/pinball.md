@@ -1,5 +1,26 @@
 # Pinball on the arcade scoring standard (pinRev 6, 29 Oct 2026)
 
+## pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`pinRev 10`** (`PIN_REV_OVERCHARGE`), Joe's rule for Overcharge (a new
+stamp per game, older rounds replay exactly, no score-band tuning). It is pinRev 9's game exactly at every level (the same proved seeds, table, flippers and lines), on exactly the seed pinRev 9 dealt,
+with one **Overcharge** window a run:
+
+- **The window:** 8 seconds (480 ticks), its start drawn once from the room seed's own Overcharge stream (`ocWindow` in
+  `src/lib/arcade/overcharge.ts`), inside 25 %–65 % of the run; the same for every player and every level of the seed,
+  never from how a run is going.
+- **Scoring:** every table point scored inside the window counts twice towards Table points (`ocExtra`; the core's straight line takes table points + those, still full at 56,000 and capped at 130, and the total at 200). J-O-U-L-Z, multiball, jackpots and ramp combos are pinRev 9's. A run that drains its last ball before the window ends as before, so the window can go unused. The reveal's line reads "31,200 table points (4,350 in Overcharge)".
+- **Built** by the shared wrapper `withOvercharge(game, units)` (overcharge.ts, O1's): the game before it, plus the window
+  on the state and the table points won inside it counted once more.
+- **On screen:** the shared game-feel layer (presentation only; since O1 for every game whose state has a window): the gold
+  edge building in the last 1.5 s before it, the steady edge, the "2× OVERCHARGE" pill and `shared.overchargeStart` during
+  it, three slow end pulses (three gentle steps under reduced motion), then the power-down haptic and
+  `shared.overchargeEnd`. The "?" help has a help-only Overcharge line.
+- **States** add `oc` and `ocExtra`, folded into the checkpoint checksum last, so every older stamp's checksums are
+  unchanged. The pin `pinballPreOvercharge` deals pinRev 9 as before.
+- **Intro demo:** a demo recorded on pinRev 6, 7, 8, 9 or 10 plays; re-recording comes in the final pass.
+- No score simulations or tuning: Joe tunes the numbers later. overcharge-o2-check proves it.
+
 ## pinRev 9 (D5's ladder, 23 Nov 2026): Normal's refit
 
 Rooms, rated play and the Daily deal **`pinRev 9`** (`PIN_REV_LADDER`, `pinball9Game`). At Normal it is pinRev 8's table,

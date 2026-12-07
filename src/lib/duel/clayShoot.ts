@@ -168,5 +168,7 @@ export function clayDepthDetail(state: ClayState) {
     doublesHit: clayDoublesHit(state),
     doublesTotal: state.lv ? state.lv.groups.length : CLAY_DOUBLES,
     streakBest: state.dp?.best ?? 0,
+    // clayRev 12 (Overcharge, stage 12 O4): the clay points the window added once more (the base reads them).
+    ...(state.oc ? { ocExtra: state.ocExtra ?? 0 } : {}),
   };
 }

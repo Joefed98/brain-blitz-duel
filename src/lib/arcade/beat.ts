@@ -20,6 +20,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -207,6 +208,9 @@ function buildChart(seed: number): { rng: number; chart: BeatChart } {
 /* ================================ State ================================ */
 
 export interface BeatState extends BandFields {
+  /** beatRev 14 (Overcharge, stage 12 O2): the run's seeded window and the judged quarters it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   /** Stage 3 of the Retro overhaul: the level's settings (retroLevels.ts), on a level's run only; absent at Normal. */
   lv?: BeatLv;
   /** Rev 2 only: the stamp, and swipe notes judged so far (hit, and missed or wrong way). */
@@ -582,6 +586,8 @@ export function beatCheckpoint(state: BeatState): BeatCheckpoint {
   if (state.ease) values.push(state.ease);
   // beatRev 11 (the scoring standard): its marker, last.
   if (state.std) values.push(state.std);
+  // beatRev 14 (Overcharge, stage 12 O2): its window and extra, last, so every beatRev 13 checksum is unchanged.
+  if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -744,6 +750,8 @@ export const beatRev2Game: ArcadeGame<BeatState, ArcadeInputEvent | null> = { ..
 
 /** Takes puzzle.beatRev; anything else is the original game. */
 export function beatGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
+  // beatRev 14 (Overcharge, stage 12 O2): beatRev 13 at the level, with one seeded window of double judged notes.
+  if (rev === BEAT_REV_OVERCHARGE) return beatOverchargeFor(level);
   // D5's ladder (23 Nov 2026): beatRev 13, the lower full lines at Normal and the lanes at a level (BEAT_LEVELS_V13).
   if (rev === BEAT_REV_LANES) return beatV13LevelGame(level);
   // Stage 3 of the Retro overhaul: beatRev 12 at a level (retroLevels.ts: the hit windows; the fall time is drawn).
@@ -911,7 +919,7 @@ export const beatTallGame: ArcadeGame<BeatState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's beatRev plays in. */
 export function beatWorldHFor(rev?: number | null): number {
-  return rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
+  return rev === BEAT_REV_OVERCHARGE || rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
 }
 
 /* ================= Scoring targets (beatRev 7, 18 Oct 2026) ================= */
@@ -1339,9 +1347,19 @@ export const BEAT_STD_SPEC: StdSpec = {
 
 /** The chart's per mille: Perfect 4, Good 3, OK 1, a miss −2 (floor 0; beatRev 12: a miss 0), over 4 × notes. */
 export function beatAccuracy(state: BeatState): number {
+  return Math.floor((1000 * beatQuarters(state)) / Math.max(1, BEAT_PERFECT_Q * beatNoteCount(state)));
+}
+
+/** The judged quarters accuracy is worked out from (a miss costs 2 before beatRev 12's floor; never below 0). */
+export function beatQuarters(state: BeatState): number {
   const missCost = state.floor ? 0 : 2;
-  const quarters = Math.max(0, BEAT_PERFECT_Q * state.perfect + BEAT_GOOD_Q * state.good + BEAT_OK_Q * state.ok - missCost * state.misses);
-  return Math.floor((1000 * quarters) / Math.max(1, BEAT_PERFECT_Q * beatNoteCount(state)));
+  return Math.max(0, BEAT_PERFECT_Q * state.perfect + BEAT_GOOD_Q * state.good + BEAT_OK_Q * state.ok - missCost * state.misses);
+}
+
+/** beatRev 14 (Overcharge): accuracy with the window's judged quarters counted once more (beatAccuracy on every other round). */
+export function beatCoreAccuracy(state: BeatState): number {
+  if (!state.oc) return beatAccuracy(state);
+  return Math.floor((1000 * (beatQuarters(state) + ocExtraOf(state))) / Math.max(1, BEAT_PERFECT_Q * beatNoteCount(state)));
 }
 
 /** Golden notes and double taps in the chart (both fixed at init from the seed). */
@@ -1356,8 +1374,10 @@ export function beatFeatureCounts(state: BeatState): { golds: number; doubles: n
 /** beatRev 11's parts (core first), or null for a state not on the standard. */
 export function beatStdParts(state: BeatState): StdPart[] | null {
   if (!state.std) return null;
-  const spec = state.fit ? BEAT_STD_SPEC_V13 : state.floor ? BEAT_STD_SPEC_V12 : BEAT_STD_SPEC;
+  const spec = state.oc ? BEAT_STD_SPEC_V14 : state.fit ? BEAT_STD_SPEC_V13 : state.floor ? BEAT_STD_SPEC_V12 : BEAT_STD_SPEC;
   const acc = beatAccuracy(state);
+  // beatRev 14: the notes judged in the Overcharge window count once more towards accuracy, under the same full line.
+  const coreAcc = beatCoreAccuracy(state);
   const { golds, doubles } = beatFeatureCounts(state);
   const notes = beatNoteCount(state);
   const fevers = state.fevers ?? 0;
@@ -1367,7 +1387,7 @@ export function beatStdParts(state: BeatState): StdPart[] | null {
   // beatRev 13: the lower full lines (a level's own where its row sets them); every older round the chart's whole count.
   const full = beatFullLines(state);
   return [
-    stdPart(spec, "core", stdLine(BEAT_V11_MAX.core, acc, full.acc), `${acc} of 1,000`),
+    stdPart(spec, "core", stdLine(BEAT_V11_MAX.core, coreAcc, full.acc), `${acc} of 1,000${state.oc ? ` (${coreAcc - acc} more in Overcharge)` : ""}`),
     stdPart(spec, "fever", stdLine(BEAT_V11_MAX.fever, Math.min(fevers, full.fevers), full.fevers), `${fevers} fever${fevers === 1 ? "" : "s"}`),
     stdPart(spec, "gold", stdLine(BEAT_V11_MAX.gold, goldsHit, full.golds), `${goldsHit} of ${golds}`),
     stdPart(spec, "double", stdLine(BEAT_V11_MAX.double, done, doubles), `${done} of ${doubles}`),
@@ -1544,6 +1564,31 @@ function beatV13LevelGame(level?: Level | null): ArcadeGame<BeatState, ArcadeInp
       inputRanges: beatInputRangesFor(lv.lanes),
     };
     beatV13ByLevel.set(level!, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (beatRev 14, stage 12 O2, 4 Dec 2026) ================= */
+
+/**
+ * beatRev 14 (docs/arcade-standard/beat.md "beatRev 14"): beatRev 13's song, chart, windows, judging and lines at every
+ * level, on the same deals, with one seeded 8 s window (overcharge.ts) in which every note judged counts twice towards
+ * Accuracy (its quarters added once more; the part's full line and cap unchanged). States add `oc` and `ocExtra`, folded
+ * into the checkpoint checksum last.
+ */
+export const BEAT_REV_OVERCHARGE = 14;
+
+/** beatRev 14's spec: beatRev 13's parts and words exactly (the help's own Overcharge line says what the window does). */
+export const BEAT_STD_SPEC_V14: StdSpec = { ...BEAT_STD_SPEC_V13, rev: BEAT_REV_OVERCHARGE };
+
+const beatOverchargeByLevel = new Map<string, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
+/** beatRev 14 at a level (Normal when none): beatRev 13's game at that level with Overcharge. */
+function beatOverchargeFor(level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
+  const key = level && level !== "normal" ? level : "normal";
+  let game = beatOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(beatV13LevelGame(key === "normal" ? null : level), beatQuarters);
+    beatOverchargeByLevel.set(key, game);
   }
   return game;
 }

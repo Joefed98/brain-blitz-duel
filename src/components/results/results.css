@@ -101,15 +101,8 @@
 .arc-meter .reveal-big-score {
   font-size: min(60px, calc(var(--arc-size, 208px) * 0.29));
 }
-/* The answer reveal's inline dial (ArcMeter inline), where the score line was: drawn inside the verdict row's padding
-   box at the row's own height, out of its flow, so the row is exactly as tall as before the meter (no answer board lays
-   out smaller: answer-board-size-check). The row keeps the minimum the score line gave it (a 30 px line) and room on its
-   right for the dial; the number small in the centre, "points" for screen readers only. */
-[data-answer-reveal] .reveal-result[data-has-meter] {
-  position: relative;
-  min-height: calc(30px + 2 * var(--jz-space-12));
-  padding-right: calc(var(--jz-space-12) + 52px);
-}
+/* The inline dial (ArcMeter inline): a small meter drawn at its box's height, the number small in the centre, "points"
+   for screen readers only. (The answer reveal drew it in its verdict row until the score band, 4 Dec 2026.) */
 .arc-meter[data-inline] {
   position: absolute;
   top: var(--jz-space-12);
@@ -142,9 +135,6 @@
   white-space: nowrap;
 }
 @media (max-height: 720px) {
-  [data-answer-reveal] .reveal-result[data-has-meter] {
-    min-height: calc(30px + 2 * var(--jz-space-8));
-  }
   .arc-meter[data-inline] {
     top: var(--jz-space-8);
     bottom: var(--jz-space-8);
@@ -216,27 +206,25 @@
   font-stretch: 115%;
   letter-spacing: -0.01em;
 }
-/* The reveal under the beat (AnswerReveal's data-beat): while the arc charges, the answer and the lines under the row
-   wait (opacity only, so the board is laid out at its final size from the first frame) and the dial's place is kept;
-   as the arc glides the board rises 24 px into place; then the dial settles in with a 2 % step, no overshoot. */
+/* The reveal under the beat (AnswerReveal's data-beat): while the arc charges, the answer and the band's words wait
+   (opacity only, so the board is laid out at its final size from the first frame) and the band arc's place is kept;
+   as the arc glides the board rises 24 px into place; then the band arc settles in with a 2 % step, no overshoot. */
 [data-beat="run"] .answer-reveal-content,
-[data-beat="run"] [data-verdict-row] ~ *,
-[data-beat="run"] .reveal-payoff {
+[data-beat="run"] .reveal-band-side {
   opacity: 0 !important;
   animation: none !important;
 }
 [data-beat="glide"] .answer-reveal-content {
   animation: jz-beat-rise 300ms var(--jz-ease) both !important;
 }
-[data-beat="glide"] [data-verdict-row] ~ *,
-[data-beat="glide"] .reveal-payoff {
+[data-beat="glide"] .reveal-band-side {
   animation: jz-beat-fade 300ms var(--jz-ease) both !important;
 }
-[data-beat="run"] .arc-meter[data-inline],
-[data-beat="glide"] .arc-meter[data-inline] {
+[data-beat="run"] [data-reveal-band] .arc-meter,
+[data-beat="glide"] [data-reveal-band] .arc-meter {
   visibility: hidden;
 }
-[data-beat="settle"] .arc-meter[data-inline] {
+[data-beat="settle"] [data-reveal-band] .arc-meter {
   animation: jz-beat-settle 140ms var(--jz-ease) both;
 }
 @keyframes jz-beat-rise {
@@ -373,4 +361,135 @@
 }
 .scores-in-tick b {
   color: var(--jz-cyan);
+}
+
+/* The answer reveal's band arc (answer reveal redesign, Joe's "A with arc", 4 Dec 2026; ArcMeter band): a 10 px arc in
+   the score's colour (--arc-colour from arcColour.ts: red, orange, yellow, green, gold) on a dark edge, with a glow in
+   its own colour (DESIGN.md rule 5's second named exception: only this arc glows). Its track is the page text at low
+   strength, 150 and 190 fine lines across it, the ★ at 175 and 200 on it in practice. */
+.arc-meter[data-band] {
+  flex: none;
+  margin-inline: 0;
+}
+.arc-meter[data-band] .arc-meter-track {
+  stroke: color-mix(in srgb, var(--jz-text) 14%, transparent);
+  stroke-width: 10;
+}
+.arc-meter[data-band] .arc-meter-edge {
+  stroke: var(--jz-arc-edge);
+  stroke-width: 14;
+}
+.arc-meter[data-band] .arc-meter-fill {
+  stroke: var(--arc-colour, var(--jz-gold));
+  stroke-width: 10;
+}
+.arc-meter[data-band] .arc-meter-band-mark {
+  stroke: color-mix(in srgb, var(--jz-text) 55%, transparent);
+  stroke-width: 2;
+}
+.arc-meter-band-star {
+  fill: var(--jz-gold);
+  stroke: var(--jz-gold);
+  stroke-width: 2;
+}
+[data-passed] > .arc-meter-band-star {
+  fill: var(--jz-arc-edge);
+}
+.arc-meter[data-band] .arc-meter-best {
+  stroke-width: 3;
+  stroke-dasharray: 3 2;
+}
+/* The big number in the band arc's centre: 46 px at the full arc, 40 on a short phone, 32 at the compact step. */
+.arc-meter[data-band] .arc-meter-centre {
+  transform: translateY(-50%);
+}
+.arc-meter[data-band] .arc-score-number {
+  font-size: min(46px, max(16px, calc(var(--arc-size) * 0.28)));
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: var(--jz-width-score);
+}
+/* The slim band arc (the fit rule's last step): a thinner stroke, so the number has room inside. */
+.arc-meter[data-band][data-slim] .arc-meter-track,
+.arc-meter[data-band][data-slim] .arc-meter-fill {
+  stroke-width: 7;
+}
+.arc-meter[data-band][data-slim] .arc-meter-edge {
+  stroke-width: 10;
+}
+/* The tier word's reel (TierReel.tsx, src/lib/results/reel.ts; Joe, 5 Dec 2026): one line, sized for the longest word
+   from the first frame. While it rolls, the landed word holds the box unseen and a strip of the words slides up behind a
+   window one line tall; once landed the word stands alone. A tier word wears the game's own look (CalloutWord, feel.css);
+   a low word, after a reel, glows softly in its arc colour a few beats (each beat back to no glow, so it rests as it was;
+   under reduced motion the global rule takes it to that end). */
+.jz-reel {
+  position: relative;
+  display: block;
+  /* The box is the column's whole width (never its own word's), so it is the same for every word. */
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.jz-reel-hold {
+  visibility: hidden;
+}
+.jz-reel-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.jz-reel-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: var(--jz-ease);
+  will-change: transform;
+}
+.jz-reel-line {
+  display: block;
+  flex: none;
+  color: var(--jz-text);
+}
+.jz-reel-word {
+  display: inline-block;
+  transform-origin: left center;
+}
+/* A tier word wears the game's own look (CalloutWord), so it takes only the landing's pop here. */
+.jz-reel[data-reel-pulse] .jz-reel-word.feel-callout-host {
+  animation: jz-reel-pop 220ms var(--jz-ease) both;
+}
+.jz-reel[data-reel-pulse] .jz-reel-word:not(.feel-callout-host) {
+  animation:
+    jz-reel-pop 220ms var(--jz-ease) both,
+    jz-reel-pulse var(--reel-beat-ms, 480ms) ease-in-out 220ms var(--reel-beats, 2) both;
+}
+@keyframes jz-reel-pop {
+  0% {
+    transform: scale(var(--reel-pop, 1));
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes jz-reel-pulse {
+  0%,
+  100% {
+    text-shadow: none;
+  }
+  50% {
+    text-shadow:
+      0 0 var(--reel-glow-px, 6px) var(--reel-glow),
+      0 0 calc(var(--reel-glow-px, 6px) * 2) color-mix(in srgb, var(--reel-glow) 45%, transparent);
+  }
+}
+/* The reel under the opening beat's arc: centred under the arc, the box the arc's width. */
+.jz-opening-beat-reel {
+  width: 100%;
+  text-align: center;
 }

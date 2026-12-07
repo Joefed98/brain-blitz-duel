@@ -23,6 +23,7 @@ import { BAND_STRICT_MARK, bandStrict, bandRetarget, bandCurveOf, BAND_TARGET_MA
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCore, stdLine, stdPartLine, stdSpecPart, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { ANG_QUARTER } from "./trig";
+import { ocBonus, ocExtraOf, ocWindow, type OcWindow } from "./overcharge";
 import {
   FP,
   ORBIT_CIRCLE,
@@ -57,6 +58,7 @@ import {
   ORBIT_REV_GRACE,
   ORBIT_REV_BIG,
   ORBIT_REV_LOST,
+  ORBIT_REV_OC,
   orbitBigPlanets,
   orbitXpRev,
   inside,
@@ -553,6 +555,9 @@ export function orbitFlightHitsHole(hole: OrbitHole, x0: number, y0: number, x1:
 }
 
 export interface OrbitRev3State extends BandFields {
+  /** orbitRev 18 (Overcharge, stage 12 O3): the run's seeded window and the sixteenths of a planet it added once more. */
+  oc?: OcWindow;
+  ocExtra?: number;
   /** Marks this as a rev3 layout for orbitCamera.ts and shared drawing helpers. */
   rev: 3;
   /** Rev 4 only: the black holes, jumps taken, planets skipped by them, and the last jump tick (render). */
@@ -945,8 +950,18 @@ function stepRev3(state: OrbitRev3State, worldW: number, input: ArcadeInputEvent
   return s;
 }
 
+/** orbitRev 18's Overcharge units: planets reached, in sixteenths (the core's count less the reach, which can fall back), never falling. */
+export function orbitOcUnits(s: Pick<OrbitRev3State, "finished" | "best">): number {
+  return s.finished ? ORBIT_STD_CORE_OF : clampInt(s.best, 0, ORBIT_TOTAL) * 16;
+}
+
 function step(state: OrbitRev3State, input: ArcadeInputEvent | null): OrbitRev3State {
-  return stepRev3(state, state.worldW, input);
+  const next = stepRev3(state, state.worldW, input);
+  // orbitRev 18 (Overcharge): every planet reached inside the window counts once more (withOvercharge's rule; the start
+  // carries the window, so every earlier state steps exactly as before).
+  if (!state.oc || next === state) return next;
+  const extra = ocBonus(next.oc, next.tick, orbitOcUnits(next) - orbitOcUnits(state));
+  return extra > 0 ? { ...next, ocExtra: (next.ocExtra ?? 0) + extra } : next;
 }
 
 function score(state: OrbitRev3State): number {
@@ -1372,7 +1387,7 @@ export function orbitWorldWFor(rev?: number | null): number {
 /** The start for a stored bank-course orbitRev (4–8), or null for an earlier one. */
 export function orbitRev3StartFor(rev: number | null | undefined, extras?: OrbitExtras | null, level?: unknown): ((planets: Planet[], worldW: number, holes: OrbitHole[]) => OrbitRev3State) | null {
   // orbitRev 17 (the lost flight): orbitRev 16's start at the stored level, with the rule on.
-  if (rev === ORBIT_REV_LOST) return (planets, worldW, holes) => initLostFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level);
+  if (rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC) return (planets, worldW, holes) => initLostFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level);
   // Levels (orbitRev 16 only): the stored level's rules; Normal and no level are initBigFrom exactly.
   if (rev === ORBIT_REV_BIG) return (planets, worldW, holes) => initLevelFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level);
   if (rev === ORBIT_REV_GRACE) return (planets, worldW, holes) => initGraceFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS);
@@ -1694,12 +1709,15 @@ export function initXpFrom(planets: Planet[], worldW: number, holes: OrbitHole[]
 }
 
 /** A stored round's start from its puzzle fields (every bank-course revision, 4–13), or null for rev 3 and earlier. */
-export function orbitStartForPuzzle(p: { orbitRev?: number | undefined; planets?: OrbitRev3CompactPlanet[] | undefined; holes?: OrbitHoleRow[] | undefined; extras?: OrbitExtrasRow | undefined; level?: unknown }): (() => OrbitRev3State) | null {
+export function orbitStartForPuzzle(p: { orbitRev?: number | undefined; planets?: OrbitRev3CompactPlanet[] | undefined; holes?: OrbitHoleRow[] | undefined; extras?: OrbitExtrasRow | undefined; level?: unknown; seed?: number | undefined }): ((seed?: number) => OrbitRev3State) | null {
   const start = orbitRev3StartFor(p.orbitRev, orbitXpRev(p.orbitRev) ? decodeOrbitExtras(p.extras) : null, p.level);
   if (!start || !p.planets || p.planets.length === 0) return null;
   const planets = decodeRev3Planets(p.planets);
   const holes = decodeOrbitHoles(p.holes ?? []);
-  return () => start(planets, ORBIT_REV3_WORLD_W, holes);
+  if (p.orbitRev !== ORBIT_REV_OC) return () => start(planets, ORBIT_REV3_WORLD_W, holes);
+  // orbitRev 18 (Overcharge, stage 12 O3): orbitRev 17's start plus the window from the room seed (the puzzle's own, else
+  // the one the engine's init is given), the same for every player.
+  return (seed?: number) => ({ ...start(planets, ORBIT_REV3_WORLD_W, holes), oc: ocWindow(p.seed ?? seed ?? 0, ORBIT_REV3_RUN_TICKS), ocExtra: 0 });
 }
 
 /* ============== The arcade scoring standard (orbitRev 13, 29 Oct 2026) ============== */
@@ -1799,10 +1817,20 @@ export function orbitLinesSpec(L: Readonly<OrbitLines>): StdSpec {
 /** orbitRev 17's parts at Normal: the stamp rooms, the Daily and rated play deal. */
 export const ORBIT_STD_V17: StdSpec = orbitLinesSpec(ORBIT_V17_LINES);
 /** A state's spec: its orbitRev 17 lines' (the level's), else ORBIT_STD. */
-export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl">): StdSpec {
+export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl" | "oc">): StdSpec {
   const L = orbitLinesOf(state);
   if (!L) return ORBIT_STD;
-  return L === ORBIT_V17_LINES ? ORBIT_STD_V17 : orbitLinesSpec(L);
+  const spec = L === ORBIT_V17_LINES ? ORBIT_STD_V17 : orbitLinesSpec(L);
+  // orbitRev 18 (Overcharge): orbitRev 17's parts and words under its own stamp.
+  return state.oc ? { ...spec, rev: ORBIT_REV_OC } : spec;
+}
+/** orbitRev 18's parts at Normal. */
+export const ORBIT_STD_V18: StdSpec = { ...ORBIT_STD_V17, rev: ORBIT_REV_OC };
+/** The words for the planets an Overcharge window added (empty with no window). */
+export function orbitOcText(state: Pick<OrbitRev3State, "oc" | "ocExtra">): string {
+  if (!state.oc) return "";
+  const planets = Math.trunc(ocExtraOf(state) / 16);
+  return ` (${planets} planet${planets === 1 ? "" : "s"} more in Overcharge)`;
 }
 
 /** orbitRev 13's breakdown on the standard (no penalty: a crash costs only the planets it leaves unreached). */
@@ -1816,7 +1844,8 @@ export function orbitStdScore(state: OrbitRev3State): StdBreakdown {
   const L = orbitLinesOf(state);
   if (L) {
     return {
-      core: stdPartLine(stdCore(ORBIT_STD), sixteenths),
+      // orbitRev 18 (Overcharge): the planets reached in the window count once more (ocExtra, in sixteenths), under the same line.
+      core: stdPartLine(stdCore(ORBIT_STD), sixteenths + ocExtraOf(state)),
       features: {
         speed: finished ? stdSpeed(stdPart("speed").max, left, L.speedFullLeft, 0) : 0,
         dust: stdLine(stdPart("dust").max, c.dust, L.dustFull),
@@ -1845,7 +1874,7 @@ function orbitStdParts(state: OrbitRev3State): BandParts {
   const units = finished ? ORBIT_TOTAL : clampInt(state.best, 0, ORBIT_TOTAL);
   const reach = finished || units >= ORBIT_TOTAL ? 0 : clampInt(state.reach ?? 0, 0, 15);
   const c = orbitXpCounts(state);
-  const text = `${finished ? "Sun reached" : `${units} / ${ORBIT_TOTAL} planets${reach ? ` and ${reach}/16 of the next` : ""}`} · ${c.dust} dust · ${c.slings} slingshot${c.slings === 1 ? "" : "s"} · ${c.threads} threaded · ${c.perfect} perfect`;
+  const text = `${finished ? "Sun reached" : `${units} / ${ORBIT_TOTAL} planets${reach ? ` and ${reach}/16 of the next` : ""}`}${orbitOcText(state)} · ${c.dust} dust · ${c.slings} slingshot${c.slings === 1 ? "" : "s"} · ${c.threads} threaded · ${c.perfect} perfect`;
   return stdBandParts(orbitStdSpecOf(state), orbitStdScore(state), units, text, finished);
 }
 

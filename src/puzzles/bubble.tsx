@@ -29,6 +29,7 @@ import {
   BUB_GOLD,
   BUB_INPUT_SHOT,
   BUB_REV_FAST,
+  BUB_REV_OC,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -40,7 +41,8 @@ import {
   bubbleWorldHFor,
   type BubState,
 } from "@/lib/arcade/bubble";
-import { drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
 import { decodeBubbleRun, encodeBubbleRun, replayBubbleRun } from "@/lib/duel/bubble";
 import { ARCADE_CRASH_FREEZE_MS, type BubblePuzzleData } from "@/lib/duel/types";
@@ -52,6 +54,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
@@ -74,6 +77,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<BubState>(bubbleGame.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => bubbleGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof bubCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
@@ -81,7 +86,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
-  const fastShots = data?.bubbleRev === BUB_REV_FAST;
+  // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
+  const fastShots = data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
@@ -164,6 +170,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       submitRef.current(encode());
     };
 
+    let plaqueHold = 0;
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
@@ -224,14 +231,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
 
       if (bubbleGame.isOver(state.current) && !submitted.current) {
-        if (state.current.dead) {
-          if (deadAt.current === null) {
-            deadAt.current = time;
-            playWrong();
-          } else if (time - deadAt.current >= ARCADE_CRASH_FREEZE_MS) {
-            finish();
-          }
-        } else {
+        // Stage 12 F5 (5 Dec 2026): a standard run (bubbleRev 11+) holds for the finish plaque, its answer the draft
+        // meanwhile (display only); older runs as before.
+        if (deadAt.current === null) plaqueHold = Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0);
+        const hold = plaqueHold;
+        if (hold <= 0) finish();
+        else if (deadAt.current === null) {
+          deadAt.current = time;
+          if (state.current.dead) playWrong();
+          draftRef.current?.(encode());
+        } else if (time - deadAt.current >= hold) {
           finish();
         }
       }

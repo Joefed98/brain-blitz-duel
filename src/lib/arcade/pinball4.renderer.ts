@@ -13,10 +13,9 @@
  * reduced motion holds every blink and pulse still.
  */
 import type { Level } from "@/lib/levels/levels";
-import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { arcadeFx, arcadeFxNoteMoment, arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { PINBALL_BULBS } from "./arcadeFxGames.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
-import { fillAbove, fillBelow, pinball4Fill } from "./arenaFills.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { pinIsExpanded, PIN_BALLS, PIN_BALL_R, PIN_MULT_MAX, pinRunTicksOf, PIN_SLING, PIN_TARGET, PIN_GATE, PIN_WALL_R, type PinSegDef, type PinState } from "./pinball";
@@ -96,8 +95,10 @@ import {
   PIN_REV_SAVE,
   pinball8For,
   pinball9For,
+  pinball10For,
   pinFlipLenOf,
   PIN_REV_LADDER,
+  PIN_REV_OVERCHARGE,
   pinBallsOf,
   pinball7Game,
   type P4Ball,
@@ -105,7 +106,7 @@ import {
 } from "./pinball4";
 import { retroBloom, retroClock, retroHud, retroScreen, retroText, retroTextFloor, retroTrail, type RetroHudItem } from "./retro.renderer";
 import { reducedMotion } from "./art.renderer";
-import { fxRing, fxSparks, retroEndAge, retroFx } from "./retroFx.renderer";
+import { fxRing, fxSparks, retroEndAge, retroFinishWait, retroFx } from "./retroFx.renderer";
 import { flipperPath } from "./pinball.renderer";
 import { PIN_FLIP_LEN, PIN_FLIP_PIVOTS, PIN_FLIP_R, pinFlipAngle } from "./pinball";
 import { arcadeReducedEffects } from "../fx/lowEnd";
@@ -803,35 +804,77 @@ function drawWorld(ctx: Ctx, s: Pin4State, key: Ctx): void {
   // Stage 3 of the Retro overhaul: at the run's end the table's points roll up like a mechanical counter (the round-end
   // payoff, on the presentation clock while the stage holds the submit; display only).
   const over = s.tick >= pinRunTicksOf(s) || s.lost >= pinBallsOf(s);
-  const rollAge = retroEndAge(key, "pinball-roll", over, s.tick);
-  if (rollAge !== null) drawCounterRoll(ctx, s.points, rollAge);
+  const endAge = retroEndAge(key, "pinball-roll", over, s.tick);
+  // Joe's rule (5 Dec 2026): the counter waits for the table's own last moment (a banner, J-O-U-L-Z's gold flashes).
+  const rollAge = endAge === null ? null : endAge - retroFinishWait("pinball", endAge);
+  if (rollAge !== null && rollAge >= 0) {
+    drawCounterRoll(ctx, s.points, rollAge);
+    // Over the dimmed table (the same line drawn above it, under the counter).
+    if (s.lost >= pinBallsOf(s) && s.tick < pinRunTicksOf(s)) retroText(ctx, "RUN BANKED", P4_WORLD_W / 2 - 12, 420 + S, 16, "#FFD24A", "center", 6);
+  }
 }
 
-/** The mechanical counter: the total's digits each spinning up through 0–9 and settling left to right. */
+/**
+ * The mechanical counter: the total's digits each spinning up through 0–9 and settling left to right. Stage 12 F4
+ * (4 Dec 2026): drawn as the backbox's marquee, half again as large (40 × 58 digits), over a dimmed table, in a neon
+ * gold frame with a glow and chasing bulbs; each digit flashes as it lands. Display only.
+ */
 function drawCounterRoll(ctx: Ctx, points: number, age: number): void {
   const digits = String(Math.max(0, Math.round(points))).padStart(6, "0");
-  const w = 26;
-  const h = 36;
-  const x0 = P4_WORLD_W / 2 - 12 - (digits.length * w) / 2;
-  const y0 = 300 + S;
+  const w = 40;
+  const h = 58;
+  const cx = P4_WORLD_W / 2 - 12;
+  const x0 = cx - (digits.length * w) / 2;
+  const y0 = 296 + S;
+  const still = reducedMotion();
+  const t = still ? 10_000 : age;
+  const fade = Math.min(1, t / 200);
+  const glowOn = !arcadeReducedEffects();
   ctx.save();
-  ctx.globalAlpha = Math.min(1, age / 200);
-  ctx.fillStyle = "rgba(10,4,24,0.86)";
-  ctx.fillRect(x0 - 10, y0 - 34, digits.length * w + 20, h + 46);
+  // The table dims behind the backbox.
+  ctx.fillStyle = `rgba(6,2,16,${(0.5 * fade).toFixed(3)})`;
+  ctx.fillRect(0, 0, P4_WORLD_W, P4_WORLD_H);
+  ctx.globalAlpha = fade;
+  const px0 = x0 - 16;
+  const py0 = y0 - 46;
+  const pw = digits.length * w + 32;
+  const ph = h + 66;
+  ctx.fillStyle = "rgba(10,4,24,0.94)";
+  ctx.fillRect(px0, py0, pw, ph);
+  ctx.shadowColor = LOCK_GOLD;
+  ctx.shadowBlur = glowOn ? 16 : 0;
   ctx.strokeStyle = LOCK_GOLD;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x0 - 10, y0 - 34, digits.length * w + 20, h + 46);
-  retroText(ctx, "TABLE TOTAL", P4_WORLD_W / 2 - 12, y0 - 26, retroTextFloor(), LOCK_GOLD, "center");
+  ctx.lineWidth = 3;
+  ctx.strokeRect(px0, py0, pw, ph);
+  ctx.shadowBlur = 0;
+  // Chasing bulbs round the frame (every third lit, stepping; still under reduced motion).
+  const step = still ? 0 : Math.floor(t / 90);
+  let k = 0;
+  const bulb = (x: number, y: number) => {
+    const lit = (k++ + step) % 3 === 0;
+    ctx.fillStyle = lit ? "#FFFFFF" : LOCK_GOLD;
+    ctx.globalAlpha = fade * (lit ? 1 : 0.45);
+    ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  };
+  for (let x = px0 + 8; x < px0 + pw - 4; x += 12) { bulb(x, py0 - 6); bulb(x, py0 + ph + 6); }
+  for (let y = py0 + 8; y < py0 + ph - 4; y += 12) { bulb(px0 - 6, y); bulb(px0 + pw + 6, y); }
+  ctx.globalAlpha = fade;
+  retroText(ctx, "TABLE TOTAL", cx, py0 + 12, retroTextFloor() + 5, LOCK_GOLD, "center", glowOn ? 6 : 0);
   for (let i = 0; i < digits.length; i++) {
     const settle = 300 + i * 160;
     const final = Number(digits[i]);
-    const spinning = age < settle;
-    const shown = spinning ? Math.floor(age / 45 + i * 3) % 10 : final;
+    const spinning = t < settle;
+    const shown = spinning ? Math.floor(t / 45 + i * 3) % 10 : final;
+    const landed = t - settle;
     ctx.fillStyle = "#1C1030";
-    ctx.fillRect(x0 + i * w + 2, y0, w - 4, h);
+    ctx.fillRect(x0 + i * w + 3, y0, w - 6, h);
     ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.fillRect(x0 + i * w + 2, y0, w - 4, 4);
-    retroText(ctx, String(shown), x0 + i * w + w / 2, y0 + 8, 20, spinning ? "rgba(255,255,255,0.6)" : "#FFFFFF", "center");
+    ctx.fillRect(x0 + i * w + 3, y0, w - 6, 6);
+    if (!spinning && landed < 220 && !still) {
+      ctx.fillStyle = `rgba(255,216,74,${(0.5 * (1 - landed / 220)).toFixed(3)})`;
+      ctx.fillRect(x0 + i * w + 3, y0, w - 6, h);
+    }
+    retroText(ctx, String(shown), x0 + i * w + w / 2, y0 + 12, 30, spinning ? "rgba(255,255,255,0.6)" : "#FFFFFF", "center", !spinning && glowOn ? 4 : 0);
   }
   ctx.restore();
 }
@@ -901,7 +944,11 @@ function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
     m = { sets, tick: s.tick, at: -Infinity };
     joulzMemory.set(key, m);
   }
-  if (sets > m.sets && s.tick > m.tick) m.at = joulzNow();
+  if (sets > m.sets && s.tick > m.tick) {
+    m.at = joulzNow();
+    // The gold flashes are the table's own moment: a finish waits for them (arcadeFxMomentUntil).
+    arcadeFxNoteMoment("pinball", arcadeFxNow() + PIN_JOULZ_FLASH_MS * 2 * PIN_JOULZ_FLASHES);
+  }
   m.sets = sets;
   m.tick = s.tick;
   const age = joulzNow() - m.at;
@@ -944,6 +991,16 @@ const pinball8ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 /** pinRev 9 (D5's ladder): pinRev 8's table and art, a level's flippers drawn at their own length (from the state). */
 const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  // pinRev 10 (Overcharge, stage 12 O2): pinRev 9's art on its Overcharge game.
+  if (rev === PIN_REV_OVERCHARGE) {
+    const key = `oc:${level ?? "normal"}`;
+    let game = pinball9ArtGames.get(key);
+    if (!game) {
+      game = { ...pinball10For(level), draw: (ctx, state, size) => draw(ctx, state, size) };
+      pinball9ArtGames.set(key, game);
+    }
+    return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
+  }
   if (rev === PIN_REV_LADDER) {
     const key = level ?? "normal";
     let game = pinball9ArtGames.get(key);
@@ -980,24 +1037,17 @@ export function pinballWorldHFor(rev?: number | null): number {
 }
 
 /**
- * The play screen's fill round the taller table: arenaFills' purple fill and lamps (pinball4Fill), with the
- * glow centred on this table.
+ * The play screen round the taller table (stage 12 N1, 5 Dec 2026; display only): the world's own surround (black under
+ * the table's deep purple glow, centred on the table) painted on past the world in the same world coordinates, so the
+ * glow runs on across every edge with no seam. No lamps, nothing moving: painted once per size.
  */
-export function pinball4GlowFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  pinball4Fill(ctx, view);
-  const above = fillAbove(view);
-  if (above) paintTable4Glow(ctx, above.x, above.y, above.w, above.h);
-  const below = fillBelow(view);
-  if (!below) return;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const g = ctx.createLinearGradient(0, below.y, 0, below.y + below.h);
-  g.addColorStop(0, "rgba(84,24,150,0)");
-  g.addColorStop(1, "rgba(84,24,150,0.28)");
-  ctx.fillStyle = g;
-  ctx.fillRect(below.x, below.y, below.w, below.h);
-  ctx.restore();
+export function pinball4Scene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const top = Math.min(0, view.boxTop ?? 0);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(view.left, top, view.right - view.left, view.bottom - top);
+  paintTable4Glow(ctx, view.left, top, view.right - view.left, view.bottom - top);
 }
+
 
 /** Every static segment, for checks that hold the art to the collision shapes. */
 export const P4_ART_SEGS: readonly PinSegDef[] = P4_SEGS;

@@ -36,6 +36,7 @@ import {
   MOON_BIG_REV,
   MOON_CHECKPOINT_KEYS,
   MOON_MID_REV,
+  MOON_OC_REV,
   MOON_REV,
   type MoonCheckpoint,
   type MoonState,
@@ -277,11 +278,24 @@ function moonLevelRun(rev: number, level: MoonLevel): typeof moonRun {
   return run;
 }
 
+const moonOcRuns = new Map<string, typeof moonRun>();
+/** ricoRev 6's run at a level (null: Normal). */
+function moonOcRun(level: MoonLevel | null): typeof moonRun {
+  const key = level ?? "normal";
+  let run = moonOcRuns.get(key);
+  if (!run) {
+    run = makeArcadeRun<MoonState, MoonCheckpoint>({ tag: "ricochet", game: moonGameFor(MOON_OC_REV, level), checkpoint: moonCheckpoint, keys: MOON_CHECKPOINT_KEYS, interval: NINJA_CHECKPOINT_INTERVAL });
+    moonOcRuns.set(key, run);
+  }
+  return run;
+}
+
 export function replayMoonRun(seed: number, raw: string, rev: number | null | undefined = MOON_REV, level?: unknown): MoonResult {
   // A stored level (ricoRev 4 and 5; absent or Normal: that stamp's Normal run exactly).
   const m = moonRevOf(rev ?? MOON_REV);
   const lvl = moonLevelOf(m, level);
-  const r = (lvl ? moonLevelRun(m, lvl) : m === MOON_MID_REV ? moonMidRun : m === MOON_BIG_REV ? moonBigRun : moonRun).replay(seed, raw);
+  // ricoRev 6 (Overcharge, stage 12 O3): ricoRev 5's run at its level, with the seeded window (moonGameFor wraps it).
+  const r = (rev === MOON_OC_REV ? moonOcRun(lvl) : lvl ? moonLevelRun(m, lvl) : m === MOON_MID_REV ? moonMidRun : m === MOON_BIG_REV ? moonBigRun : moonRun).replay(seed, raw);
   const s = r.state;
   return { ...r, metres: ninjaMetres(s), rides: s.rides, flow: s.flow, bestFlow: s.bestStreak, scrolls: s.scrolls, hits: s.hits, leaps: s.leaps, djs: s.djs };
 }

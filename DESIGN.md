@@ -131,9 +131,10 @@ is its own case, not a general licence: no other screen copies them.
   Featured's its game's `--category-*` or `--group-*`. Play friends keeps its `--jz-win` glow.
 - **The game page's poster** (PR 10.9): under the art, a light wash of the game's category colour fading to nothing
   (about 16 % at the top in dark, 14 % in light).
-- **Compete** (PR 10.4): a soft radial wash in the player's tier colour (`--jz-tier-*`) from the top right, at most
-  about 24 % in dark and 22 % in light, with a 6 % tint on the standing panel; no tier, no wash. The tier word may take
-  its tier colour.
+- **Compete** (PR 10.4, made bolder after Joe's review of 4 Dec 2026): a light in the player's tier colour
+  (`--jz-tier-*`) from the top right over a band of it down the top of the page, at most about 42 % in dark and 30 % in
+  light, over the top 760 px and scrolling with the page; the standing panel lit in the tier's colour in place of the
+  gold (a tint, a rim, the bar, the tier word), every line in it at 4.5:1 or more. Placement or no ranked play: no wash.
 - **The brain profile on You** (PR 10.6): the radar's points and each compare bar in their family's colour
   (`--category-*`, `--group-*`). The radar's filled shape keeps its faint gold outline; the UK median stays neutral, so
   you and the median differ by shape, never by colour alone.
@@ -290,13 +291,45 @@ the approved poses exist, so a screen whose mockup shows another pose uses the c
   - `MiniPlayerCard`: landscape, 40–150 px tall. It drops layers below 96 px: the Title line, signature line and
     pill go first; one pin shows from 96 px and two from 112 px. A phone fits it only up to (width − 32) × 112 / 300
     px tall.
-  - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone).
+  - `PlayerBand` (a player row's name area, Joe, 4 Dec 2026: the art people buy is seen by everyone): the card art cut
+    to the band's own shape, the frame's metal as its edge. It is `BAND_H` (60 px) tall, never under 56 or over 64:
+    the art shows clear across its top, and a 30 px strip along its bottom holds the avatar ringed in the metal, the
+    name in its name colour on a light shade under the name alone (soft edges; 4.5:1 or more on every art), and the
+    tier emblem from 180 px wide. Scores and places sit outside it. Guests, hidden players and `compact` rows (rooms of
+    11 and more) draw the chip. Its name shrinks to 10 px, then takes two lines; one that still can't fit hides the
+    avatar. `you` adds a "You" tag on the art's top-right corner, clear of the strip. Stage 7's boards can use it as it
+    is.
+  - **A player row** (Joe, 4 Dec 2026): place or medal on the left, the band across all the room up to the round
+    points and score on the right, and no box round the row (a list or lobby cell holding a band drops its panel
+    and dividers; compact rooms and all-guest lists keep theirs).
+  - `PlayerChip` (a row's name area in compact rows, and guests') and `PlayerDisc` (the avatar alone).
+  - `CardInBox` (stage 8's hand-off, stage 6 PR 9): a card fitted to a box, the full or the mini card, whichever fits
+    and covers more of it (`cardForBox`), centred; `blank` and `landing` as above (the full card has a blank too).
+    Stage 8's `CardSlot` moves the slot; this decides what stands in it.
+  - `paintCard(ctx, player, box)`: the same card on a canvas (the share image at 1080), laid out at the DOM card's
+    size and scaled, from the same crop, windows and layers; card-art-fit-check holds it to the DOM card's boxes.
+  - **Outside rooms** (stage 6 PR 8): `PlayerPlate` is a list row's name area (the band for an account, the chip for a
+    guest, a hidden player or `compact`; "(you)" after a chip's name); `PlayerCardSheet` opens the full card in a
+    sheet with the row's line under it, and draws nothing for a guest or hidden player; `OpenedCard` is the full card
+    as it opens (a sheet, a friend's profile, an invite, the sign-up welcome): it rises 10 px from 97 % over 320 ms
+    with no overshoot, and a Legendary or Founding frame (`LIGHT_PASS_FRAMES`) gets one light pass across its metal
+    900 ms later, never looping; reduced motion and Battery saver show it still. Its sounds are `card.open` and
+    `card.close` (silent until recorded). App chrome's own avatar, friends' rows and the rated header and score bug
+    draw `PlayerDisc`.
 - **Art and frame.** The card art fills the frame's window, cut round its focus point to the window's own shape and
   never stretched. The card is an object, dark in every theme: `--jz-card-*` tokens, no light values.
 - **One accent per card,** set by its frame's metal (`data-tone`). It colours the signature line, the pill's label,
   the rules, the lit stars and the pins; the tier emblem keeps its own metal as the one second tone.
-- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off
-  except the name's ellipsis.
+- **Nothing outside the card or clipped.** Nothing is drawn past the card's edge, and nothing on it is cut off.
+- **Names are never cut** (Joe, 4 Dec 2026: no "…" anywhere). `FitName` (`card/FitName.tsx`) measures a name before the
+  first paint: its own size if it fits, else smaller down to 13 px (12 px on the full card), else two lines (12 px at
+  the least). A name that still cannot fit two lines (the widest 16-character usernames in the smallest places) takes
+  the room of the mini card's avatar or the chip's disc. Names over 16 characters (none the app accepts today) may go
+  to 10 px. Use it for any player name on a screen, never `truncate`.
+- **In rooms** (stage 6 PR 7, `RoomPlayer.tsx` `RoomPlate`): rows (lobby, round results, standings, the room panel,
+  the podium's lower rows) draw `PlayerBand`, and `PlayerChip` in a room of 11 or more; a tap opens the `FullCard` in a sheet, the
+  podium and the two-player final draw `MiniPlayerCard` (1st at 96 px, the rest at 56 px), and chat, awards, pings,
+  the reveal and the lineup draw `PlayerDisc`.
 - **Tier pills** read "Tier 1"–"Tier 7" while the tier names are under review.
 - **The blank card** (`blank`) is stage 8's neutral card. `landing` lands the name and avatar with a settle; reduced
   motion and Battery saver use one crossfade instead.
@@ -372,6 +405,28 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 - **Room screens:** no tab bar; footer with chat button and the gold action, on `--jz-bg-raised`.
 - **Lists:** your row is pinned and outlined in gold; long lists show top rows, your row, then "See all".
 - **Desktop:** the existing rail and right column; same tokens and components.
+
+### Tab pages (stage 10, Dec 2026)
+
+Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 10: the tab pages" lists each PR).
+
+- **One gold action per view.** Home's hero has one gold button in every state; a game's page has one gold Play,
+  pinned (sticky) at the foot; Customise, How to play, "See all" and the rest are secondary or quiet.
+- **Nothing moves after the first frame.** A card that may arrive late keeps its height from the first paint (the
+  hero's fixed 244 px, `PlaySlot`s, the boot script's reserved cards) and draws its last known state until the server
+  answers; a state changes in place, never by pushing the page.
+- **Shelves scroll sideways** (`data-scroll-x`, the edge faded), each with its count ("All n") at the head; a grid
+  (category lists, All) is three across on a phone.
+- **Never "…".** A name or label that could be long is fitted (`FitText`), then wraps to two lines; review frames report
+  any cut text or ellipsis, and every new tab screen goes in theme-check and no-wrap-check at every size.
+- **Colour washes are named exceptions only** (section 2): today's three's glow, Compete's tier wash, the game page's
+  family wash, the brain profile's family colours. Every line over a wash keeps 4.5:1.
+- **A game's art is a dark photograph.** The poster (and any picture of a game's own world) carries `data-skin-off`, so
+  it keeps the dark tokens in the light theme; controls over it sit outside it so they keep the pressed sink.
+- **Show before you commit.** The Shop opens try-on before any buy (on your own card where the item shows on one); a
+  set shows every item before its price; the struck-through total is the only struck-through price.
+- **Real data only.** Every shelf, rival, standing and star comes from a read that exists for it, with the boards'
+  privacy (no non-friend under-18s, opted-out or blocked players); a section with nothing to show is hidden, not filled.
 
 ---
 

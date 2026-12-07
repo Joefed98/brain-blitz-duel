@@ -346,7 +346,9 @@ check(!pickTypes("retro").includes("orbit" as never), "Orbit is no longer a Retr
 check(same(pickTypes("action"), ["flip", "swing", "ricochet", "bastion", "skyline", "orbit"]) && same(pickTypes("strategy"), ["tilt", "matchup", "bubble", "inkbridge", "balltrack"]), "Action keeps Slice, Roofbound, Grappler (and Ricochet, back on 1 Nov 2026, High Rise, back on 3 Nov 2026, and Orbit, from Retro on 3 Nov 2026); Strategy is the five moved games");
 check(same(readRoomSettings(["word", "memory", "arcade"]).categories, ["word", "arcade"]), "an older room keeps its categories for its deal");
 const start = /export const startRoomFn[\s\S]*?\n {2}\}\);/.exec(fns)?.[0] ?? "";
-check(/stored\.legacy \? undefined : dealRoomRounds\(stored\.settings/.test(start) && /normaliseCategories\(room\.selected_categories\)/.test(start), "startRoomFn deals older rooms with pickRoundOrder on their categories, saved rooms from their settings");
+// Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's format rooms deal their own build first, so the legacy test
+// sits on its own line).
+check(/stored\.legacy\s*\?\s*undefined\s*:\s*dealRoomRounds\(stored\.settings/.test(start) && /normaliseCategories\(room\.selected_categories\)/.test(start), "startRoomFn deals older rooms with pickRoundOrder on their categories, saved rooms from their settings");
 const legacyDigest = createHash("sha256");
 for (const stored of LEGACY) {
   const categories = readRoomSettings(stored).categories;

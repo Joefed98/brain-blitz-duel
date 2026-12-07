@@ -134,13 +134,35 @@
   opacity: 0;
   transform: translate(-50%, -50%);
 }
+/* The answer reveal's tier word (TierReel, CalloutWord) wears the same word in a host carrying its level: the same
+   dark band behind it, so it reads over any reveal gradient as the callout does over any board. */
+.feel-callout-host {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  /* In capitals, as the game draws its words (Joe, 5 Dec 2026); the face on ::after follows it. */
+  text-transform: uppercase;
+  /* The callout's own line height (.feel-callout), so the face on ::after sits exactly on the letters; the reveal's line
+     keeps its height from the line it stands in. */
+  line-height: 1;
+}
+.feel-callout-host::before,
 .feel-callout::before {
   content: "";
   position: absolute;
-  inset: -0.18em -0.9em;
+  /* Darker and a little taller (Joe, 5 Dec 2026), so every level's colours, Overload's molten face included, reach 4.5:1
+     over the lightest board or reveal gradient: still a soft band, darkest in the middle, dark out to the letters'
+     corners and fading only beyond them. */
+  inset: -0.55em -1em;
   z-index: -1;
   border-radius: var(--jz-round);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-bg) 62%, transparent), color-mix(in srgb, var(--jz-bg) 30%, transparent) 70%, transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--jz-bg) 78%, transparent),
+    color-mix(in srgb, var(--jz-bg) 72%, transparent) 70%,
+    color-mix(in srgb, var(--jz-bg) 45%, transparent) 92%,
+    transparent
+  );
 }
 .feel-callout-times {
   font-size: 0.42em;
@@ -175,7 +197,8 @@
 
 /*
  * The callouts by level (Joe, 30 Nov 2026): a rising energy scale, classy, never cartoonish; styled by level, never by
- * word (the words may be renamed). The dark outline above stays on every level, so each reads over any board.
+ * word (the words may be renamed). Each rule also matches `.feel-callout-host[data-level]`: the answer reveal's tier
+ * word (CalloutWord, Joe 5 Dec 2026), so the reveal and the game share these rules and can never drift apart. The dark outline above stays on every level, so each reads over any board.
  *  1. cool cyan, a soft glow, calm;
  *  2. bright white-cyan, a faint shimmer of current running once along the letters;
  *  3. hot orange-gold, overheating: a molten gradient, a gentle heat shimmer, a few embers lifting off the word;
@@ -186,15 +209,18 @@
 .feel-callout-word {
   position: relative;
 }
-.feel-callout[data-level="1"] .feel-callout-word {
+.feel-callout[data-level="1"] .feel-callout-word,
+.feel-callout-host[data-level="1"] .feel-callout-word {
   color: var(--jz-cyan);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--jz-cyan) 45%, transparent));
 }
-.feel-callout[data-level="2"] .feel-callout-word {
+.feel-callout[data-level="2"] .feel-callout-word,
+.feel-callout-host[data-level="2"] .feel-callout-word {
   color: color-mix(in srgb, var(--jz-white) 72%, var(--jz-cyan));
   filter: drop-shadow(0 0 8px color-mix(in srgb, var(--jz-cyan) 60%, transparent));
 }
-.feel-callout[data-level="2"] .feel-callout-word::after {
+.feel-callout[data-level="2"] .feel-callout-word::after,
+.feel-callout-host[data-level="2"] .feel-callout-word::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
@@ -207,12 +233,14 @@
   background-clip: text;
   animation: feel-callout-current 0.8s ease-in-out 0.15s 1 both;
 }
-.feel-callout[data-level="3"] .feel-callout-word {
+.feel-callout[data-level="3"] .feel-callout-word,
+.feel-callout-host[data-level="3"] .feel-callout-word {
   color: var(--jz-heat);
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--jz-heat) 70%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--jz-red) 35%, transparent));
   animation: feel-callout-heat 0.42s ease-in-out 0.15s 2 alternate both;
 }
-.feel-callout[data-level="3"] .feel-callout-word::after {
+.feel-callout[data-level="3"] .feel-callout-word::after,
+.feel-callout-host[data-level="3"] .feel-callout-word::after {
   /* The molten face: white-hot at the top, gold, then orange into a red glow at the foot. */
   content: attr(data-text);
   position: absolute;
@@ -223,11 +251,13 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
-.feel-callout[data-level="4"] .feel-callout-word {
+.feel-callout[data-level="4"] .feel-callout-word,
+.feel-callout-host[data-level="4"] .feel-callout-word {
   color: color-mix(in srgb, var(--jz-white) 45%, var(--jz-gold));
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--jz-white) 70%, transparent)) drop-shadow(0 0 10px color-mix(in srgb, var(--jz-gold) 80%, transparent)) drop-shadow(0 0 22px color-mix(in srgb, var(--jz-gold) 40%, transparent));
 }
-.feel-callout[data-level="4"] .feel-callout-word::after {
+.feel-callout[data-level="4"] .feel-callout-word::after,
+.feel-callout-host[data-level="4"] .feel-callout-word::after {
   /* The charged face: a white-hot band through the middle of the letters, bright yellow above and below. */
   content: attr(data-text);
   position: absolute;
@@ -370,10 +400,12 @@
   .feel-callout-underglow,
   .feel-callout-crackle,
   .feel-callout-flash,
-  .feel-callout[data-level="2"] .feel-callout-word::after {
+  .feel-callout[data-level="2"] .feel-callout-word::after,
+  .feel-callout-host[data-level="2"] .feel-callout-word::after {
     display: none;
   }
   .feel-callout[data-level="3"] .feel-callout-word,
+  .feel-callout-host[data-level="3"] .feel-callout-word,
   .feel-callout-embers i,
   .feel-callout-flame,
   .feel-callout-haze,

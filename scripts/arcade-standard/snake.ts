@@ -16,7 +16,7 @@ import { roomSeed } from "../arcade-skill-bands/games";
 import {
   snakeGameFor,
   snakeStdParts,
-  SNAKE_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  SNAKE_REV_OVERCHARGE, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   SNAKE_RUN_TICKS,
   SNAKE_STD_CAPS,
   SNAKE_STD_CORE_MAX,
@@ -30,7 +30,7 @@ import type { StdEntry, StdRun } from "./entry";
 export const entry: StdEntry = {
   type: "snake",
   field: "snakeRev",
-  rev: SNAKE_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+  rev: SNAKE_REV_OVERCHARGE, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   parts: [
     { key: "core", label: `Stars eaten, a gold star counting 2 (straight line, full at ${SNAKE_V13_CORE_STARS})`, max: SNAKE_STD_CORE_MAX },
     { key: "gold", label: "Gold stars (7 dealt, full at 60 % of their whole worth, falling to 0 as it fades)", max: SNAKE_STD_CAPS.gold }, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
@@ -39,7 +39,7 @@ export const entry: StdEntry = {
     { key: "warp", label: "Warp stars (+2 a star within 2 s of a wormhole trip)", max: SNAKE_STD_CAPS.warp },
   ],
   perfect(): StdRun[] {
-    const game = snakeGameFor(SNAKE_REV_LADDER); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+    const game = snakeGameFor(SNAKE_REV_OVERCHARGE); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
     const start = game.init(roomSeed(0)) as SnakeState;
     const life = start.goldLife!;
     const golds = start.golds!.length;

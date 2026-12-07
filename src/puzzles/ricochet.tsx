@@ -1,4 +1,5 @@
 import { useGameKeys } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -33,6 +34,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { encodeMoonRun, encodeNinjaRun, isMoonRev, isNinjaRev, replayNinjaRun } from "@/lib/duel/ricochet";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -337,6 +339,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const moon = isMoonRev(data?.ricoRev);
   return (
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.ricochet.read}
       diagKey="ricochet"
       label={
         moon
@@ -367,6 +370,8 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         if (kind === "down" && !event.repeat) send({ a: left ? -1 : right ? 1 : 0, b: 0, c: 0 });
         return true;
       }}
+      // Stage 12 F5 (5 Dec 2026): Moon Climb holds its submit while the finish plaque plays (display only).
+      {...(moon ? { endHoldMs: () => finishPlaqueHoldMs("ricochet") } : {})}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />

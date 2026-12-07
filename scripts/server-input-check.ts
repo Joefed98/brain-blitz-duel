@@ -198,6 +198,23 @@ const BATCH_1: Spec[] = [
   { file: DU, name: "readyUpFn", good: RR, fields: RRF },
   { file: DU, name: "continueFn", good: { ...RR, phase: "reveal" }, fields: { ...RRF, phase: "text" } },
   { file: DU, name: "finishNowFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
+  /* Added with Joe's approval, 6 Dec 2026 (batch: stage 9's room formats, each validated through validate.ts). */
+  { file: DU, name: "castVetoFn", good: { roomId: ROOM, game: "reaction", lock: true }, fields: { roomId: "text", game: "text", lock: "bool" } },
+  { file: DU, name: "pickUnderdogFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
+  { file: DU, name: "castDraftFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
+  { file: DU, name: "underdogOptionsFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
+  { file: DU, name: "offerSeriesFn", good: { roomId: ROOM, start: "counts" }, fields: { roomId: "text", start: "text" } },
+  { file: DU, name: "answerSeriesFn", good: { roomId: ROOM, accept: true, start: "level" }, fields: { roomId: "text", accept: "bool", start: "text" } },
+  { file: DU, name: "nextSeriesGameFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
+  /* Added with Joe's approval, 6 Dec 2026 (batch: stage 3's watch reactions and stage 8's one-game challenges). */
+  { file: CH, name: "watchReactionsSentFn", good: { roomId: ROOM, round: 1 }, fields: { roomId: "text", round: "num" } },
+  {
+    file: CL,
+    name: "challengeFromResultFn",
+    good: { kind: "room", ref: "x", displayName: "Gia", colour: 3, icon: "bolt" },
+    fields: { kind: "text", ref: "text", displayName: "text", colour: "num", icon: "text" },
+  },
+  { file: CL, name: "oneGameInfoFn", good: { code: "ABCDEF", opened: true }, fields: { code: "text", opened: "bool" } },
   { file: DU, name: "heartbeatFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "revealAnswerFn", good: RR, fields: RRF },
   { file: DU, name: "rematchFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
@@ -478,10 +495,19 @@ const SPECS: Spec[] = [
     good: { kind: "puzzle", day: "2026-11-01", scope: "top100" },
     fields: { kind: "text", day: "text", scope: "text" },
   },
+  // Stage 7 PR 2 (3 Dec 2026): the Daily board opened on you.
+  {
+    file: LB,
+    name: "dailyAroundBoardFn",
+    good: { kind: "puzzle", day: "2026-11-01" },
+    fields: { kind: "text", day: "text" },
+  },
   { file: LB, name: "setBoardVisibilityFn", good: { show: null }, fields: { show: "soft" }, as: "account" },
   /* batch 4: rated */
   { file: RA, name: "ratedQueueJoinFn", good: { format: "bo3", choice: "mixed" }, fields: { format: "text", choice: "text" } },
   { file: RA, name: "ratedMatchFn", good: { matchId: P1 }, fields: { matchId: "text" } },
+  /* Added with Joe's approval, 6 Dec 2026 (batch: stage 3's rated ghost). */
+  { file: RA, name: "ratedGhostFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedOpponentScoreFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedProgressFn", good: { matchId: P1, round: 1, score: 77 }, fields: { matchId: "text", round: "num", score: "num" } },
   { file: RA, name: "ratedSettleFn", good: { matchId: P1 }, fields: { matchId: "text" } },

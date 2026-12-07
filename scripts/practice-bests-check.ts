@@ -210,10 +210,14 @@ const localStorage = {
   // Changed with Joe's approval, 14 Nov 2026 (Games catalogue replaces the Practice list): was
   // (practice.match(/<RowBest type=\{key\} \/>/g) ?? []).length === 1 plus the category lists' and preview's row(key),
   // "every practice row shows its best (category lists, preview)". Every game has one page, which shows its best.
-  check(/<li data-game-best=\{best \?\? undefined\} data-none=\{best === null \|\| undefined\} className="gm-tag">\s*Best \{best \?\? "–"\}\s*<\/li>/.test(gamePage), "the game page shows the account's best");
+  // Changed with Joe's approval, 6 Dec 2026 (stage 10 PR 10.9, the game page as a poster): was the Best pill's markup,
+  // <li data-game-best=… data-none=… className="gm-tag">Best {best ?? "–"}</li>; now the poster's Best panel, its label and value.
+  check(/<div data-game-best=\{best \?\? undefined\} data-none=\{best === null \|\| undefined\}>\s*<span className="gm-poster-stat-label">Best<\/span>\s*<b className="gm-poster-stat-value">\{best \?\? "–"\}<\/b>/.test(gamePage), "the game page shows the account's best"); // Changed with Joe's approval, 6 Dec 2026
   // Changed with Joe's approval, 14 Nov 2026 (Games catalogue replaces the Practice list): was /\{best \?\? "–"\}/ and data-none on practice.tsx's rows, 'a row with no best shows a quiet "–"'; now the game page's
   // best, drawn quieter (its text-2 colour) when there is none.
-  check(/Best \{best \?\? "–"\}/.test(gamePage) && !/No best yet/.test(gamePage) && /\.gm-tag\[data-none\] \{\s*color: var\(--jz-text-2\);/.test(readFileSync("src/polish-layout/games.css", "utf8")), 'a game with no best shows a quiet "–"');
+  // Changed with Joe's approval, 6 Dec 2026 (stage 10 PR 10.9): was /Best \{best \?\? "–"\}/ and games.css's .gm-tag[data-none] text-2 rule; now the
+  // poster's Best value, quiet (text-2) when there is none (games-poster.css).
+  check(/\{best \?\? "–"\}/.test(gamePage) && !/No best yet/.test(gamePage) && /\.gm-poster-stats \[data-none\] \.gm-poster-stat-value \{\s*color: var\(--jz-text-2\);/.test(readFileSync("src/polish-layout/games-poster.css", "utf8")), 'a game with no best shows a quiet "–"'); // Changed with Joe's approval, 6 Dec 2026
   // Changed with Joe's approval, 14 Nov 2026 (Games catalogue replaces the Practice list): retired /className="ap-best"/ with app-pages.css's
   // .ap-best width 56px / text-align right, "the best sits in one fixed-width right-aligned BEST column": the catalogue has
   // no BEST column by design (tiles show stars, the best is on the game's page).
@@ -227,8 +231,10 @@ const localStorage = {
   check(/function TileBest[\s\S]*?id=\{tileDescriptionId\(type\)\}[\s\S]*?className="sr-only"/.test(practice) && /\/>\s*\{tileExtra \? tileExtra\(type\) : null\}/.test(catalogue) && /<TileBest type=\{key\}/.test(practice), "the tile's description is left out of the button's name");
   // Changed with Joe's approval, 14 Nov 2026 (Games catalogue replaces the Practice list): was (practice.match(/aria-describedby=\{cardBestId\(key\)\}/g) ?? []).length === 1
   // and /aria-label=\{PUZZLE_REGISTRY\[key\]\.name\}/, "every card's button is named its game and described by its best".
+  // Changed with Joe's approval, 6 Dec 2026 (batch: #593's personal shelves add their shelf to a tile's name there; the
+  // catalogue's own tiles keep exactly the game's name).
   const tileBest = /function TileBest[\s\S]*?\n\}\n/.exec(practice)?.[0] ?? "";
-  check((catalogue.match(/aria-describedby=\{tileDescriptionId\(type\)\}/g) ?? []).length === 1 && /aria-label=\{nameOf\(type\)\}/.test(catalogue) && /PUZZLE_REGISTRY\[type\]\.name/.test(catalogue) && /\{`\$\{starCountOf\(progress, type\)\} of 3 stars`\}/.test(tileBest) && !/Best /.test(tileBest.replace(/\/\*\*[\s\S]*?\*\//g, "")), "every tile's button is named its game and described by its stars");
+  check((catalogue.match(/aria-describedby=\{tileDescriptionId\(type\)\}/g) ?? []).length === 1 && /aria-label=\{(?:personal \? `\$\{nameOf\(type\)\}, \$\{personal\.label\.toLowerCase\(\)\}` : )?nameOf\(type\)\}/.test(catalogue) && /PUZZLE_REGISTRY\[type\]\.name/.test(catalogue) && /\{`\$\{starCountOf\(progress, type\)\} of 3 stars`\}/.test(tileBest) && !/Best /.test(tileBest.replace(/\/\*\*[\s\S]*?\*\//g, "")), "every tile's button is named its game and described by its stars");
 
   const reveal = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
   // Practice goals (6 Nov 2026, Joe's decision): a run that earns a mastery star plays the same moment with its star line.

@@ -305,6 +305,14 @@ button.tn-pod-card:focus-visible {
   gap: var(--jz-space-8);
   padding-bottom: var(--jz-space-16);
 }
+/* In the phone's picker sheet the list scrolls inside the sheet's 92dvh, so every category board can be reached
+   (Stage 7 PR 4, 4 Dec 2026: Sports, Cards & Board, Action and Strategy sat below a 390 × 844 screen). */
+.jz-sheet .lb-options {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--jz-space-16) + env(safe-area-inset-bottom, 0px));
+}
 .lb-options-head {
   margin-top: var(--jz-space-8);
   padding: 0 var(--jz-space-4);

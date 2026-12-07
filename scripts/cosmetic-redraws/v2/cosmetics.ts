@@ -22,7 +22,6 @@ const u = (n: number) => `calc(${n} * var(--pc-u))`;
 
 const NAME_PIECES: Record<string, string> = {
   "name-colour.chrome": "nc.chrome",
-  "name-colour.electric-orange": "nc.electric-orange",
 };
 
 export const V2_NAME_COLOURS: Record<string, { className: string; style: Record<string, string> }> = Object.fromEntries(
@@ -51,22 +50,7 @@ export const V2_NAME_COLOURS: Record<string, { className: string; style: Record<
  * filled with the rendered anodised orange and set on one crisp pixel step of burnt orange, with the dark edge; the
  * three neon colours stay neon: each letter a lit tube (a pale hot core, the colour as the glass, its light round it).
  */
-V2_NAME_COLOURS["name-colour.electric-orange"] = {
-  className: "rd2-nc",
-  style: {
-    fontFamily: "Silkscreen, Archivo, monospace",
-    fontWeight: "700",
-    fontSize: u(17),
-    // The rendered anodised orange, lifted by a sheet of its own light so thin pixel strokes stay bright.
-    backgroundImage: `linear-gradient(180deg, rgba(255,214,140,0.5) 0%, rgba(255,150,40,0.3) 50%, rgba(255,120,20,0.25) 100%), url(${IMG("nc.electric-orange")})`,
-    backgroundSize: "100% 100%",
-    backgroundPosition: "center",
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    color: "transparent",
-    filter: `drop-shadow(${u(1.5)} ${u(1.5)} 0 #C24E00) drop-shadow(${u(1)} ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(4)} rgba(255,122,24,0.4))`,
-  },
-};
+// Electric Orange's material is the third pass's (stage 12 A3, v3/card-arts.ts).
 const NEON: Record<string, [core: string, tube: string, light: string]> = {
   "name-colour.neon-pink": ["#FFE8F8", "#FF4FC8", "rgba(255,79,200,0.75)"],
   "name-colour.neon-cyan": ["#E8FDFF", "#22D8F2", "rgba(34,216,242,0.75)"],
@@ -154,11 +138,12 @@ const SIGNS = ["UNREAL", "OOPS", "BRB CRYING", "SHEESH"];
 const SIGN_W = [74, 64, 114, 74];
 const SIGN_INK = ["#FFB3EC", "#A6F6FF", "#FFC48A", "#E6FF9E"];
 
-/* Zap (keep the idea): the original's cyan bolt with speed lines, a spark and its face, now lit neon (emote3.zap is
+/* Zap (keep the idea): the original's cyan bolt with speed lines, a spark and its face, now lit neon (emote5.zap is
  * rendered on the original's own outline, so the face and lines drawn over it sit where the original's did). */
 const glowLine = (d: string, colour: string, w: number) =>
   `<path d="${d}" stroke="${colour}" stroke-width="${w * 2.6}" stroke-linecap="round" opacity="0.28" fill="none"></path><path d="${d}" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" fill="none"></path><path d="${d}" stroke="#E8FDFF" stroke-width="${w * 0.35}" stroke-linecap="round" fill="none"></path>`;
-const ZAP_SPEED = glowLine("M8 22 H20 M4 34 H18 M8 46 H20", "#22E4FF", 3);
+// Zap 6 Dec 2026: the bolt 1.25x wider (emote5.zap), so the speed lines end 5 units sooner, clear of its point.
+const ZAP_SPEED = glowLine("M4 22 H15 M1 34 H13 M4 46 H15", "#22E4FF", 3);
 const ZAP_SPARK = glowLine("M68 10 L74 4 M70 18 L78 16", "#FFE600", 2.5);
 const ZAP_FACE =
   `<path d="M40 30 L46 33 M52 27 L46 33" stroke="#06080F" stroke-width="2.4" stroke-linecap="round"></path>` +
@@ -184,11 +169,11 @@ function pixelWord(text: string, colour: string, size: number): string {
 }
 
 export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
-  "reaction.spark": [{ svg: svgOf(76, 76, imgOf("emote3.spark", 76, 76)), label: "Spark" }],
-  "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote3.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
-  "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote2.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
+  "reaction.spark": [{ svg: svgOf(76, 76, imgOf("emote5.spark", 76, 76)), label: "Spark" }],
+  "reaction.zap": [{ svg: svgOf(80, 76, ZAP_SPEED + imgOf("emote5.zap", 80, 76) + ZAP_FACE + ZAP_SPARK), label: "Zap" }],
+  "reaction.clutch": [{ svg: svgOf(118, 48, imgOf("emote4.clutch", 118, 48) + word("CLUTCH!", 59, 24, 82, "#1C1306", 19, undefined, true)), label: "CLUTCH!" }],
   "reaction.captains-calls": CALLS.map((t, i) => ({
-    svg: svgOf(CALL_W[i]!, 46, imgOf(`emote2.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
+    svg: svgOf(CALL_W[i]!, 46, imgOf(`emote4.bubble-${i}`, CALL_W[i]!, 46) + word(t, CALL_W[i]! / 2, 21, CALL_W[i]! - 22, "#121218", 13)),
     label: t,
   })),
   "reaction.retro-arcade": [
@@ -202,7 +187,7 @@ export const V2_REACTIONS: Record<string, { svg: string; label: string }[]> = {
     ).map(([t, c, size]) => ({ svg: svgOf(60, 60, imgOf("emote3.arcade", 60, 60) + pixelWord(t, c, size) + SCANLINES), label: t })),
   ],
   "reaction.neon-signs": SIGNS.map((t, i) => ({
-    svg: svgOf(SIGN_W[i]!, 40, imgOf(`emote2.sign-${i}`, SIGN_W[i]!, 40) + word(t, SIGN_W[i]! / 2, 20, SIGN_W[i]! - 22, SIGN_INK[i]!, 14, "#06080F")),
+    svg: svgOf(SIGN_W[i]!, 40, imgOf(`emote4.sign-${i}`, SIGN_W[i]!, 40) + word(t, SIGN_W[i]! / 2, 20, SIGN_W[i]! - 22, SIGN_INK[i]!, 14, "#06080F")),
     label: t,
   })),
 };
@@ -261,7 +246,7 @@ export const V2_TILE_STYLES: Record<string, { back: string; front: string; sampl
   "tile-style.circuit-trace": {
     back:
       `<defs><clipPath id="{{p}}r2tc"><rect x="3" y="3" width="84" height="84" rx="18"></rect></clipPath></defs>` +
-      `<image href="${IMG("tile2.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
+      `<image href="${IMG("tile4.circuit")}" x="3" y="3" width="84" height="84" preserveAspectRatio="xMidYMid slice" clip-path="url(#{{p}}r2tc)"></image>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="#06080F" fill-opacity="0.1"></rect>` +
       `<rect x="3" y="3" width="84" height="84" rx="18" fill="none" stroke="#3B6B5E" stroke-width="2"></rect>`,
     front: `<rect x="3" y="3" width="84" height="40" rx="18" fill="#FFFFFF" opacity="0.05"></rect>`,
@@ -289,13 +274,13 @@ export const V2_COSMETIC_PIECES: readonly string[] = [
   "fin.holographic",
   "fin.neon-glow",
   "acc.bolt3",
-  "emote3.spark",
+  "emote5.spark",
   "emote3.arcade",
-  "emote3.zap",
-  "emote2.clutch",
-  ...[0, 1, 2, 3].flatMap((i) => [`emote2.bubble-${i}`, `emote2.sign-${i}`]),
+  "emote5.zap",
+  "emote4.clutch",
+  ...[0, 1, 2, 3].flatMap((i) => [`emote4.bubble-${i}`, `emote4.sign-${i}`]),
   "cel3.spotlight",
   "cel3.shockwave",
   "cel3.circuit",
-  "tile2.circuit",
+  "tile4.circuit",
 ];

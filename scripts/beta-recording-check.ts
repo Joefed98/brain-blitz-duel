@@ -280,16 +280,17 @@ check(
   "wiring: the event is written after the answer is stored, never before",
 );
 const start = slice("export const startRoomFn", "export const setRoomModesFn");
+// Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's formats that choose first record their rounds when the choice closes; both regexes below take `if (dealt && !choosesFirst)`).
 check(
   // Changed with Joe's approval, 13 Nov 2026: the start is one transaction now (startDealtRoom, Security C1a's room claiming), so the private halves are written inside it.
-  /startDealtRoom\([\s\S]*if \(dealt\) \{[\s\S]*recordRoomEvent\(client, \{[\s\S]*event: "game_started",\s*at: startedAt,/.test(
+  /startDealtRoom\([\s\S]*if \(dealt(?: && !choosesFirst)?\) \{[\s\S]*recordRoomEvent\(client, \{[\s\S]*event: "game_started",\s*at: startedAt,/.test(
     start,
   ),
   "wiring: the host's claimed start records game_started at the stored start stamp",
 );
 check(
   // Changed with Joe's approval, 13 Nov 2026: the start is one transaction now (startDealtRoom, Security C1a's room claiming), so the private halves are written inside it.
-  /startDealtRoom\([\s\S]*if \(dealt\) \{[\s\S]*await recordRoundRecords\(\s*client,\s*room\.id,\s*roundRecords\(puzzles[\s\S]*puzzleTimeLimitMs\(/.test(
+  /startDealtRoom\([\s\S]*if \(dealt(?: && !choosesFirst)?\) \{[\s\S]*await recordRoundRecords\(\s*client,\s*room\.id,\s*roundRecords\(puzzles[\s\S]*puzzleTimeLimitMs\(/.test(
     start,
   ),
   // Changed with Joe's approval, 13 Nov 2026: the label names the one-transaction start (same reason).

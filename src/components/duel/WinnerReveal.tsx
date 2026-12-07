@@ -11,6 +11,10 @@ import { WINNER_SPEC } from "@/lib/fx/roomMoments";
 import { playSound, playVoice, stopMusicExcept, stopSound } from "@/lib/sound";
 import { prefersReducedMotion } from "@/lib/motion";
 import { RoomMomentFx } from "./RoomMomentFx";
+import { haptic } from "@/lib/haptics";
+import { sceneHapticPlan } from "@/lib/duel/winnerScene";
+import { useShowPrepareOn } from "@/components/moments/show";
+import { WinnerSceneView, sceneSkipped, type WinnerSceneProps } from "@/components/moments/show/WinnerScene";
 
 /** Shared-clock cue: skipped entirely when the player arrives after its start time. */
 function schedule(startedAt: number, atMs: number, run: () => void): (() => void) | undefined {
@@ -25,8 +29,42 @@ function schedule(startedAt: number, atMs: number, run: () => void): (() => void
   return () => clearTimeout(timer);
 }
 
+/**
+ * The winner reveal (stage 8 PR 3; Joe's plan v5, names last): with the room's moments on, one continuous scene
+ * (WinnerScene below); with them off, today's "And the winner is…" exactly, held for the scene's length. Either way the
+ * haptics are the plan's: every phone a light tick as 3rd lands and as each name drops; the winner's phone `celebrate`
+ * alone as their own name drops. Never for the bottom rows, a skip or a finished room opened later.
+ */
+export function WinnerReveal({ startedAt, scene }: { startedAt: number; scene?: WinnerSceneProps }) {
+  const on = useShowPrepareOn() && !!scene && scene.rows.length >= 2;
+  useSceneHaptics(startedAt, scene ?? null);
+  if (on) return <WinnerSceneView startedAt={startedAt} {...scene!} />;
+  return <ClassicReveal startedAt={startedAt} />;
+}
+
+/** The plan's haptics, on the shared clock (a landing already passed on arrival makes none). */
+function useSceneHaptics(startedAt: number, scene: WinnerSceneProps | null) {
+  const plan = scene?.plan ?? null;
+  const winner = !!scene && scene.rows[0]?.slot === scene.mySlot;
+  useEffect(() => {
+    if (!plan) return;
+    const landings = sceneHapticPlan(plan, winner);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const { at, pattern } of landings) {
+      const wait = startedAt + at - serverNow();
+      if (wait < 0) continue;
+      timers.push(setTimeout(() => {
+        if (sceneSkipped(startedAt)) return;
+        if (pattern === "celebrate") haptic("celebrate");
+        else haptic("tick");
+      }, wait));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [startedAt, plan, winner]);
+}
+
 /** No shell, controls or local clock: refresh resumes the shared frame. */
-export function WinnerReveal({ startedAt }: { startedAt: number }) {
+function ClassicReveal({ startedAt }: { startedAt: number }) {
   const text = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {

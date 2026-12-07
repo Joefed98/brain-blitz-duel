@@ -12,22 +12,45 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { Sheet } from "@/design/components";
 import { titleName } from "@/lib/badges/catalogue";
 
 import { nameplateLook, nameplateName, nameplateOpens, type NameplatePlayer } from "./nameplate";
+import { FitName } from "./NameFit";
 import { CardStrip, PlayerCard } from "./PlayerCard";
 
-/** A player's name area in a row. `label` overrides the written name (e.g. "Nova (you)"); never for a hidden player. */
-export function NameplateStrip({ player, label }: { player: NameplatePlayer; label?: string }) {
+/**
+ * A player's name area in a row. `label` overrides the written name (e.g. "Nova (you)"); never for a hidden player.
+ * `fitName` draws the name whole, shrunk to fit, never "…" (Joe's rule, 4 Dec 2026; the boards' rows). `fit` (the
+ * desktop room panel, 6 Dec 2026) draws it by the app's fit rule (FitText: whole at its size, else smaller down to 10 px,
+ * else two lines at 10 px; never "…"); with neither the name keeps its one line and ellipsis.
+ */
+export function NameplateStrip({
+  player,
+  label,
+  fitName = false,
+  fit = false,
+}: {
+  player: NameplatePlayer;
+  label?: string;
+  fitName?: boolean;
+  fit?: boolean;
+}) {
   if (player.kind === "hidden") {
     return (
       <span className="nameplate" data-nameplate="hidden" data-hidden-player="">
         <span className="nameplate-disc" aria-hidden="true" data-hidden-disc="" />
-        <span className="nameplate-name jz-name" data-ellipsis="" data-plain-hidden="">
-          {nameplateName(player)}
-        </span>
+        {fit ? (
+          <FitText className="nameplate-name jz-name" data-plain-hidden="">
+            {nameplateName(player)}
+          </FitText>
+        ) : (
+          <span className="nameplate-name jz-name" data-ellipsis="" data-plain-hidden="">
+            {nameplateName(player)}
+          </span>
+        )}
       </span>
     );
   }
@@ -42,9 +65,15 @@ export function NameplateStrip({ player, label }: { player: NameplatePlayer; lab
         ) : (
           <PlayerBadge look={{ colour: player.colour, icon: player.icon ?? null }} name={player.name} size={36} />
         )}
-        <span className="nameplate-name jz-name" data-ellipsis="">
-          {name}
-        </span>
+        {fitName ? (
+          <FitName className="nameplate-name jz-name" text={name} />
+        ) : fit ? (
+          <FitText className="nameplate-name jz-name">{name}</FitText>
+        ) : (
+          <span className="nameplate-name jz-name" data-ellipsis="">
+            {name}
+          </span>
+        )}
       </span>
     );
   }
@@ -56,6 +85,7 @@ export function NameplateStrip({ player, label }: { player: NameplatePlayer; lab
         playerNumber={player.playerNumber ?? null}
         tier={player.tier ?? null}
         badges={player.card.badges}
+        fitName={fitName || fit}
       />
     </span>
   );
@@ -69,16 +99,19 @@ export function NameplateSheet({
   player,
   onClose,
   children,
+  fitName = false,
 }: {
   player: NameplatePlayer | null;
   onClose: () => void;
   children?: ReactNode;
+  /** The card's name whole, shrunk to fit, never "…" (PlayerCard's `fitName`). */
+  fitName?: boolean;
 }) {
   if (!nameplateOpens(player)) return null;
   return (
     <Sheet onClose={onClose} title={player.name} closeLabel="Close card" data={{ "data-card-sheet": "" }}>
       <div className="nameplate-sheet" data-names="">
-        <NameplateFullCard player={player} />
+        <NameplateFullCard player={player} fitName={fitName} />
         {children ? <p className="nameplate-sheet-line">{children}</p> : null}
       </div>
     </Sheet>
@@ -89,7 +122,7 @@ export function NameplateSheet({
  * A player's full card as their row opens it (A2's PlayerCard with title and badges), for a sheet that holds more than
  * the card (the lobby's report reasons). Nothing for a player who may not be opened.
  */
-export function NameplateFullCard({ player }: { player: NameplatePlayer | null | undefined }) {
+export function NameplateFullCard({ player, fitName = false }: { player: NameplatePlayer | null | undefined; fitName?: boolean }) {
   if (!nameplateOpens(player)) return null;
   return (
     <PlayerCard
@@ -99,6 +132,7 @@ export function NameplateFullCard({ player }: { player: NameplatePlayer | null |
       title={titleName(player.card.title)}
       badges={player.card.badges}
       label={`${player.name}’s card`}
+      fitName={fitName}
     />
   );
 }

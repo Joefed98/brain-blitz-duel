@@ -10,6 +10,7 @@
  * now" forfeit). Games before this was added, games this device left before the end and games on
  * another device are not counted.
  */
+import { roomKnockout } from "./roomFormats/knockout";
 import { roomScoringMode } from "./scoringMode";
 import { useEffect } from "react";
 
@@ -116,6 +117,8 @@ export function gameRecord(
     undefined,
     roomTieRounds(duel.puzzles_public),
     roomScoringMode(duel),
+    // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
+    roomKnockout(duel),
   );
   const place = forfeit
     ? forfeit.winner.player_slot === me.player_slot

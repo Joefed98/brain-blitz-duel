@@ -8,7 +8,7 @@ import { Icon, Panel, Row, Segmented, Sheet, SwitchKnob, type IconName } from "@
 import { ARROW_PAD_GAMES, setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import type { PuzzleType } from "@/lib/duel/types";
 import { MENU_DIRECTION_GAMES, useDirectionControls } from "@/lib/directionControls";
-import { isMuted, isMusicMuted, onSoundSettingsChange, setMusicMuted, setMuted } from "@/lib/sound";
+import { isMuted, isMusicMuted, onSoundSettingsChange, playCueSlot, setMusicMuted, setMuted } from "@/lib/sound";
 import { enterFullscreen, exitFullscreen, fullscreenSupported, useFullscreen } from "@/lib/gameFrame/screenMode";
 import { landscapeOffered, setLandscape, useLandscapeChosen } from "@/lib/gameFrame/landscape";
 
@@ -67,12 +67,14 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
                 label="Sound effects"
                 icon={sound.muted ? "sound-off" : "sound"}
                 on={!sound.muted}
+                menuSound
                 onChange={(on) => setMuted(!on)}
               />
               <SwitchRow
                 label="Music"
                 icon={sound.musicMuted ? "music-off" : "music"}
                 on={!sound.musicMuted}
+                menuSound
                 onChange={(on) => setMusicMuted(!on)}
               />
               <VolumeSliders />
@@ -165,14 +167,29 @@ function SwitchRow({
   icon,
   on,
   onChange,
+  menuSound = false,
 }: {
   label: string;
   icon: IconName;
   on: boolean;
   onChange: (on: boolean) => void;
+  /** Joe's decision of 6 Dec 2026 (N141): the sound and music switches make one sound for on and off (moment.menu.switch) in place of the app's switch-on and switch-off sounds. */
+  menuSound?: boolean;
 }) {
   return (
-    <Row as="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+    <Row
+      as="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      {...(menuSound ? { "data-no-ui-sound": "" } : {})}
+      onClick={() => {
+        // Turning a channel off: the sound first, while it can still be heard; turning it on: after, once it is.
+        if (menuSound && on) playCueSlot("moment.menu.switch");
+        onChange(!on);
+        if (menuSound && !on) playCueSlot("moment.menu.switch");
+      }}
+    >
       <Icon name={icon} size={20} tone="text-2" />
       <span className="jz-row-title flex-1">{label}</span>
       <SwitchKnob on={on} />

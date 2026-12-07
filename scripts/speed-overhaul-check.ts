@@ -283,7 +283,9 @@ const stamp = (type: "tendrop" | "clayshoot", field: string) => (generatePuzzle(
   check(/>Needed</.test(reveal("chainTap")) && />You tapped</.test(reveal("chainTap")), "Chain: the charm needed beside the one tapped");
   check(/size=\{44\}/.test(reveal("numberHunt")) && /h-80/.test(reveal("numberHunt")), "Ascend: the board drawn large");
   const answerReveal = read("src/components/duel/AnswerReveal.tsx");
-  check(/SPEED_VISUAL_REVEAL_TYPES[^\n]*\["tendrop", "whack", "clayshoot"\]/.test(answerReveal) && /!SPEED_VISUAL_REVEAL_TYPES\.has\(puzzle\.type\)/.test(answerReveal), "Tenfall, Bonk and Pull! show their picture beside the stored breakdown");
+  // Changed with Joe's approval, 6 Dec 2026 (batch: #640's breakdown sheet draws every game's picture whenever the answers
+  // are in, and the stored breakdown in its sheet, so the picture no longer depends on the set).
+  check(/SPEED_VISUAL_REVEAL_TYPES[^\n]*\["tendrop", "whack", "clayshoot"\]/.test(answerReveal) && /\) : answersReady \? \(\s*<RevealGameViewsProvider/.test(answerReveal), "Tenfall, Bonk and Pull! show their picture beside the stored breakdown");
 }
 
 /* ------------------------------------------------------------------ 9. Ascend: a solved run always says solved */

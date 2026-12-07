@@ -17,6 +17,8 @@ const runZone = makeArcadeRun<BfState, BfCheckpoint>({ tag: "blockfall", game: b
  * stamp (blockfallRev 3, D5's ladder: the levels' own table; blockfallRev 2's levels replay on theirs). */
 const runZoneByLevel = new Map<string, typeof runZone>();
 function runZoneFor(level?: Level | null, rev?: number | null): typeof runZone {
+  // blockfallRev 4 (Overcharge, stage 12 O1): its own runner at every level, Normal included.
+  if ((rev ?? 2) >= 4) return runOverchargeFor(level);
   if (!level || level === "normal") return runZone;
   const stamp = (rev ?? 2) >= 3 ? 3 : 2;
   const key = `${stamp}:${level}`;
@@ -24,6 +26,17 @@ function runZoneFor(level?: Level | null, rev?: number | null): typeof runZone {
   if (!r) {
     r = makeArcadeRun<BfState, BfCheckpoint>({ tag: "blockfall", game: blockfallGameFor(stamp, level), checkpoint: bfCheckpoint, keys: BF_CHECKPOINT_KEYS, interval: BF_CHECKPOINT_INTERVAL });
     runZoneByLevel.set(key, r);
+  }
+  return r;
+}
+
+const runOverchargeByLevel = new Map<string, typeof runZone>();
+function runOverchargeFor(level?: Level | null): typeof runZone {
+  const key = level && level !== "normal" ? level : "normal";
+  let r = runOverchargeByLevel.get(key);
+  if (!r) {
+    r = makeArcadeRun<BfState, BfCheckpoint>({ tag: "blockfall", game: blockfallGameFor(4, level), checkpoint: bfCheckpoint, keys: BF_CHECKPOINT_KEYS, interval: BF_CHECKPOINT_INTERVAL });
+    runOverchargeByLevel.set(key, r);
   }
   return r;
 }

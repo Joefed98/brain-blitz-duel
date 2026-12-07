@@ -38,12 +38,12 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Each band: hud-bands-check's highest draw (lowest, for a foot band) on 28 Nov 2026, effects playing as on screen,
   // less 3 units because it draws a frame every half second, and never more than first measured from the constants.
   // Meteor: a star's pop flies up to 23.9 (the board itself from SNAKE_BOARD_Y = 44).
-  snake: { top: 20, stamp: ["snakeRev", 16] },
+  snake: { top: 20, stamp: ["snakeRev", 17] },
   // Breaker: the ball's glow and a brick's burst reach 31.1.
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
   breaker: { top: 28, stamp: ["brkRev", 14] },
   // Pinball: a bumper's glow reaches 23.1.
-  pinball: { top: 20, stamp: ["pinRev", 9] },
+  pinball: { top: 20, stamp: ["pinRev", 10] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 15] },
@@ -52,7 +52,9 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // visible table (arcadeFx inset). Cut with the panels hidden too.
   tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.
-  mahjong: { top: 39, stamp: ["mahjongRev", 2, 3] },
+  // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
+  // and every level deals it, so its band is theirs.
+  mahjong: { top: 39, stamp: ["mahjongRev", 4] },
 };
 
 /**

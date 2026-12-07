@@ -14,14 +14,17 @@ import { drawRealTile, mahjongTableImage, realArtReady } from "./cards/realArt.r
 import { drawOutline, drawSparks, easeInOut, FxTimeline, shakeX } from "./cards/cardsFx.renderer";
 import { drawHudPillRow } from "./hudPill.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
+import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { MAHJONG_FX } from "./arcadeFxGames.renderer";
 import { reducedMotion } from "./art.renderer";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import {
   mahjongBlockers,
   mahjongCleared,
+  MAHJONG_RUN_TICKS,
   mahjongFree,
   mahjongGameAt,
+  MAHJONG_REV_OC,
   mahjongGameFor,
   mahjongHintPair,
   mahjongLayoutOf,
@@ -430,6 +433,30 @@ function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
 export function drawMahjong(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize, view?: MahjongView): void {
   LAY = mahjongLayoutOf(s.face);
   arcadeFx(ctx, MAHJONG_FX, s, () => drawMahjongWorld(ctx, s, view), size);
+  // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
+  if (view && mahjongShowsFinish(s)) drawMahjongFinish(ctx, s, size);
+}
+
+/** Stage 12 F6 (5 Dec 2026): a run the buzzer ends with tiles left ends on the family plaque (a clear keeps its shower). */
+export const mahjongShowsFinish = (s: MahjongState): boolean => !mahjongCleared(s) && s.tick >= (s.endAt ?? MAHJONG_RUN_TICKS);
+
+/** The plaque: pairs matched counting up out of the deal's, the tiles cleared and shuffles under it (display only). */
+function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize): void {
+  drawFinishPlaque(
+    ctx,
+    size.width,
+    size.height,
+    finishPlaqueAge(ctx, s.tick, "mahjong"),
+    {
+      count: { value: s.pairs, after: ` / ${s.face.length / 2}` },
+      line: "PAIRS MATCHED",
+      chips: [
+        { label: "Tiles cleared", value: s.pairs * 2 },
+        { label: "Shuffles", value: s.shuffles },
+      ],
+    },
+    { still: reducedMotion(), cy: size.height * 0.42 },
+  );
 }
 
 /** Starts stage 2's effects from what changed since the last frame. */
@@ -623,17 +650,24 @@ function drawMahjongFx(ctx: CanvasRenderingContext2D, fx: FxTimeline): void {
 const MAHJONG_ART_GAME: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(1), draw: drawMahjong };
 const MAHJONG_ART_GAME_V2: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(2), draw: drawMahjong };
 export function mahjongArtGameFor(rev?: number | null, view?: MahjongView, level?: string | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  const base = level ? levelArtGame(rev, level) : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
+  const base = level ? levelArtGame(rev, level) : rev === MAHJONG_REV_OC ? mahjongOcArtGame() : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
   return view ? { ...base, draw: (ctx, s, size) => drawMahjong(ctx, s, size, view) } : base;
 }
 
 export { MAHJONG_TILES, MAHJONG_TILE_W, MAHJONG_TILE_H };
 
+/** mahjongRev 4 Normal's art game (one object, made on first use). */
+let MAHJONG_ART_GAME_OC: ArcadeGame<MahjongState, ArcadeInputEvent | null> | null = null;
+function mahjongOcArtGame(): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  return (MAHJONG_ART_GAME_OC ??= { ...mahjongGameFor(MAHJONG_REV_OC), draw: drawMahjong });
+}
+
 /** One art game per level (a stage resets its run when its game object changes). */
 const LEVEL_ART = new Map<string, ArcadeGame<MahjongState, ArcadeInputEvent | null>>();
 function levelArtGame(rev: number | null | undefined, level: string): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
   // Keyed by revision too (D6: a mahjongRev 3 level deal plays other rules than a rev 2 one).
-  const key = `${level}:${(rev ?? 0) >= 3 ? 3 : 2}`;
+  // mahjongRev 4 (Overcharge): its own game object, rev 3's play with the window.
+  const key = `${level}:${rev === MAHJONG_REV_OC ? MAHJONG_REV_OC : (rev ?? 0) >= 3 ? 3 : 2}`;
   let g = LEVEL_ART.get(key);
   if (!g) LEVEL_ART.set(key, (g = { ...mahjongGameAt(rev, level), draw: drawMahjong }));
   return g;

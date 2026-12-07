@@ -32,6 +32,8 @@ import { logicArt } from "./logicArt";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { count, type Achieved } from "@/lib/finish/achieved";
+import type { PuzzleData } from "@/lib/duel/types";
 
 /** SVG units: one cell, and the margin round the dots. */
 const U = 100;
@@ -78,6 +80,33 @@ function edgesAlong(size: number, a: number, b: number): number[] {
   return out;
 }
 
+
+/** Stage 12 F3: the solve's trace goes once round the loop in this long (ms). */
+export const FENCES_TRACE_MS = 460;
+
+/** Each line's place going once round the loop from its first line (lines off a single loop keep edge order). */
+export function fencesLoopOrder(size: number, lines: ReadonlySet<number>): Map<number, number> {
+  const at = new Map<number, number>();
+  if (!lines.size) return at;
+  const byDot = new Map<number, number[]>();
+  for (const e of lines) for (const d of edgeDots(size, e)) byDot.set(d, [...(byDot.get(d) ?? []), e]);
+  const sorted = [...lines].sort((a, b) => a - b);
+  for (const first of sorted) {
+    if (at.has(first)) continue;
+    let edge: number | undefined = first;
+    let dot = edgeDots(size, first)[1];
+    while (edge !== undefined && !at.has(edge)) {
+      at.set(edge, at.size);
+      const next: number | undefined = (byDot.get(dot) ?? []).find((n) => n !== edge && !at.has(n));
+      if (next === undefined) break;
+      const [p, q] = edgeDots(size, next);
+      dot = p === dot ? q : p;
+      edge = next;
+    }
+  }
+  return at;
+}
+
 export function FencesBoard({
   size,
   clues,
@@ -112,6 +141,10 @@ export function FencesBoard({
   const dots = (size + 1) * (size + 1);
   const stroke = small ? 14 : 12;
   let order = 0;
+  // Stage 12 F3 (Joe, 5 Dec 2026; display only): each line's place going once round the loop, so the solve traces it in
+  // bold gold (CSS under [data-logic-solved]).
+  const loopAt = useMemo(() => fencesLoopOrder(size, lines), [size, lines]);
+  const loopStep = loopAt.size > 1 ? Math.min(12, FENCES_TRACE_MS / loopAt.size) : 0;
   return (
     <svg
       ref={svgRef}
@@ -169,7 +202,12 @@ export function FencesBoard({
             x2={b![0]}
             y2={b![1]}
             strokeWidth={stroke}
-            style={{ "--fences-i": order++ % 40, "--fences-h": isHorizontal(size, e) ? 0 : 1 } as CSSProperties}
+            style={{
+              "--fences-i": order++ % 40,
+              "--fences-h": isHorizontal(size, e) ? 0 : 1,
+              "--fences-loop-at": `${Math.round((loopAt.get(e) ?? 0) * loopStep)}ms`,
+              "--fences-sw": stroke,
+            } as CSSProperties}
           />
         );
       })}
@@ -519,6 +557,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
 /* --------------------------------------------------------------- the reveal */
 
+/** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
+function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
+  if (puzzle.type !== "fences") return null;
+  // Lines on the loop (the reveal's tally); the public half (no loop) counts the numbers met.
+  const mine = decodeFences(answer, puzzle.size);
+  const myEdges = mine.flatMap((s, e) => (s === FENCES_LINE ? [e] : []));
+  if (puzzle.solution?.length) {
+    const of = new Set(puzzle.solution).size;
+    // Lines on the loop less lines off it, as the grader's credit: drawing every edge never reads as the loop.
+    const t = tallySets(myEdges, puzzle.solution, "lines");
+    return count(fencesSolved(puzzle, answer) ? of : t.right - t.wrong, of, "lines right", { one: "line right" });
+  }
+  const mySet = new Set(myEdges);
+  const met = puzzle.clues.filter((c, cell) => c >= 0 && cellLineCount(puzzle.size, cell, mySet) === c).length;
+  return count(met, puzzle.clues.filter((c) => c >= 0).length, "numbers met", { one: "number met" });
+}
+
 function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "fences") return null;
   const n = fencesEdgeCount(puzzle.size);
@@ -568,4 +623,5 @@ export const fencesPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  achieved,
 };

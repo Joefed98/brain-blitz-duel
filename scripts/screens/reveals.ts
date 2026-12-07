@@ -15,12 +15,18 @@ export const openYourRun = async (page: Page): Promise<void> => {
   await page.waitForTimeout(300);
 };
 
+/** The room reveal slides from "Your run" to "Room" by itself (Joe's room flow, 5 Dec 2026): wait for it to arrive. */
+export const awaitRoomView = async (page: Page): Promise<void> => {
+  await page.waitForSelector('[data-reveal-view="room"]:not([hidden]) [data-chart-panel]', { timeout: 10_000 });
+  await page.waitForTimeout(600);
+};
+
 export default function revealScreens(): ThemeScreen[] {
   return [
     // A room's puzzle reveal (Box Six, 10 players) and arcade reveal (Gemstone, four part lines, 10 players), on the
-    // Room view it opens on and on "Your run".
+    // Room view it slides to by itself (Joe's room flow, 5 Dec 2026) and on "Your run".
     { name: "reveal template: puzzle, 10 players", mode: "room", plain: true, room: room("in_progress", "reveal", { players: 10 }), waitMs: 1500, sizes: ALL_SIZES },
-    { name: "reveal template: arcade, 10 players", mode: "room", plain: true, room: room("in_progress", "reveal", { arcade: true, players: 10, revealParts: true }), waitMs: 1500, sizes: ALL_SIZES },
+    { name: "reveal template: arcade, 10 players", mode: "room", plain: true, room: room("in_progress", "reveal", { arcade: true, players: 10, revealParts: true }), waitMs: 1500, sizes: ALL_SIZES, go: awaitRoomView },
     { name: "reveal template: arcade, 10 players, your run", mode: "room", plain: true, room: room("in_progress", "reveal", { arcade: true, players: 10, revealParts: true }), waitMs: 1500, sizes: ALL_SIZES, go: openYourRun },
   ];
 }
