@@ -115,6 +115,8 @@
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
  *
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
+ *    Changed with Joe's approval, 7 Dec 2026 (the batch's answer-board fit fix): only "reveal150" re-recorded with
+ *    --record-off: its footer's four player-disc spans gain `inline-flex`; nothing else changed, every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
