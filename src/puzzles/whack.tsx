@@ -60,6 +60,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { preloadSpeedArt, speedArtFor } from "@/lib/fx/speedArt";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("bonk"));
@@ -111,6 +112,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<WhackState>(whackGame.init(seed));
   // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2: the race strip).
   useLiveScorePublisher(() => whackGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);

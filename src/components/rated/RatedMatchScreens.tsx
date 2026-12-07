@@ -22,10 +22,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
-import { PlayerCard } from "@/design/identity";
+import { soundCue } from "@/lib/fx/soundCues";
+import { FitName, PlayerCard } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
-import { loadSoundGroup, playCueSlot } from "@/lib/sound";
-import { goStrike } from "@/lib/fx/celebrations";
+import { cueHasFile, loadSoundGroup, playCueSlot } from "@/lib/sound";
+import { celebrationsOn, goStrike } from "@/lib/fx/celebrations";
 import type { RatedMatch, RatedPlayer, RatedResult, SearchProgress } from "@/lib/rated/backend";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import {
@@ -38,13 +39,14 @@ import {
   rematchSecondsLeft,
   wonLostText,
 } from "@/lib/rated/rules";
-import { changeText, divisionBar, PLACEMENT_MATCHES, ratingText } from "@/lib/rated/tierDisplay";
+import { changeText, demotionLines, divisionBar, lastGraceLine, PLACEMENT_MATCHES, ratingText, upFromLine } from "@/lib/rated/tierDisplay";
 import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { stakesText } from "./RatedMatchHeader";
 import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
+import { TierMoment } from "./TierMoment";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
 export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
@@ -127,11 +129,12 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
     sent.current = true;
     recordRatedEvent({ event: "vs_shown", source: match.source.kind });
     loadSoundGroup("room");
-    // The slam lands at 750 ms (rated.css .rt-vs-mark); the room's flash sound on it, silent when not decoded yet, and
-    // the plate lands with the existing GO strike (P3, 22 Nov 2026; plan section 1.3; nothing under Reduce Motion).
+    // The slam lands at 750 ms (rated.css .rt-vs-mark); the plate lands with the GO strike (P3, 22 Nov 2026; plan section 1.3;
+    // nothing under Reduce Motion), its one sound Joe's pick for the slam (N094, 5 Dec 2026; it stood in the room's flash, the zap
+    // and the thunder), silent when not decoded yet.
     const t = window.setTimeout(() => {
-      playCueSlot("room.prepare.flash");
-      goStrike();
+      if (celebrationsOn()) goStrike("vs");
+      else playCueSlot("shared.celebrate.vs");
     }, 750);
     return () => window.clearTimeout(t);
   }, [match.source.kind]);
@@ -247,6 +250,16 @@ export function MatchResult({
   const them = match.them.username;
   const rematchLeft = rematchSecondsLeft(result.rematchUntil, nowMs);
   const nextPlacement = placing && result.placementResults!.length < PLACEMENT_MATCHES ? result.placementResults!.length + 1 : null;
+  // Stage 7 PR 3: how this match moved the tier (W3a's before and after), once placed.
+  const move = !placing && result.rating ? (result.tierMove ?? null) : null;
+  const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
+  const moveSound = useRef(false);
+  useEffect(() => {
+    if (moveSound.current || !move) return;
+    moveSound.current = true;
+    if (move.kind === "divisionUp") soundCue("rated.divisionUp");
+    else if (move.kind === "demoted") soundCue("rated.demote");
+  }, [move]);
 
   return (
     <div className="rt-screen rt-result" data-rated-screen={placing ? "placement-result" : "result"} data-outcome={result.outcome}>
@@ -259,11 +272,14 @@ export function MatchResult({
             "A draw"
           ) : (
             <>
-              {/* A long name truncates; "wins" always shows (no-wrap-check). */}
-              <span className="rt-cut-name" data-ellipsis>
-                {them}
-              </span>{" "}
-              wins
+              {/* The whole title shrinks together to fit, never "…" (Joe's rule, 4 Dec 2026): "wins" always shows, at the
+                  name's size, so a 16-character name isn't drawn small beside a large "wins" (no-wrap-check). */}
+              <FitName className="rt-title-fit" text={`${them} wins`}>
+                <span data-result-name="">
+                  {them}
+                </span>{" "}
+                wins
+              </FitName>
             </>
           )}
         </h1>
@@ -302,6 +318,16 @@ export function MatchResult({
             <Change value={result.rating.change} big />
           </div>
           <DivisionBarView rank={result.rating.after} />
+          {move && (move.kind === "promoted" || move.kind === "divisionUp") ? (
+            <p className="rt-tier-line" data-tier-move={move.kind}>
+              {upFromLine(move)}
+            </p>
+          ) : null}
+          {graceLine ? (
+            <p className="rt-grace-line" data-grace-last>
+              {graceLine}
+            </p>
+          ) : null}
           {result.rating.puzzles || result.rating.arcade ? (
             <div className="rt-rating-sides" data-side-changes>
               {result.rating.puzzles ? (
@@ -320,6 +346,8 @@ export function MatchResult({
           ) : null}
         </Panel>
       ) : null}
+
+      {move?.kind === "demoted" && result.rating ? <KindDemotion rank={result.rating.after} lines={demotionLines(move, result.rating.after.rating)} /> : null}
 
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
@@ -399,7 +427,26 @@ export function MatchResult({
           </Button>
         ) : null}
       </div>
+      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} /> : null}
     </div>
+  );
+}
+
+/**
+ * The kind demotion (Stage 7 PR 3): no red and never "demoted". Where you are, how close the way back is, and that your
+ * season peak stays; the tier's own emblem beside it.
+ */
+function KindDemotion({ rank, lines }: { rank: NonNullable<RatedResult["rating"]>["after"]; lines: { title: string; body: string } }) {
+  return (
+    <Panel pad className="rt-kind" data-tier-move="demoted">
+      <RankEmblem rank={rank} size={44} />
+      <span className="rt-kind-text">
+        <span className="rt-kind-title" data-one-line>
+          {lines.title}
+        </span>
+        <span className="rt-kind-body">{lines.body}</span>
+      </span>
+    </Panel>
   );
 }
 
@@ -437,7 +484,7 @@ function ChallengeButton({
     kind: "idle",
   });
   if (state.kind === "ready")
-    return <ChallengeShareButton code={state.code} kind="invite" total={total} rounds={rounds} label={`Challenge ${shortName(them)}`} />;
+    return <ChallengeShareButton code={state.code} kind="invite" total={total} rounds={rounds} label={`Challenge ${them}`} fitLabel />;
   return (
     <span className="rt-challenge">
       <Button
@@ -454,20 +501,14 @@ function ChallengeButton({
           );
         }}
       >
-        Challenge{" "}
-        <span className="rt-cut-name" data-ellipsis>
-          {them}
-        </span>
+        {/* The whole label shrinks to fit, never "…" (Joe's rule, 4 Dec 2026), as the result title does. */}
+        <FitName className="jz-fit-label" text={`Challenge ${them}`}>
+          Challenge <span data-challenge-name="">{them}</span>
+        </FitName>
       </Button>
       {state.kind === "error" ? <span className="rt-error">{state.message}</span> : null}
     </span>
   );
-}
-
-/** A name inside a fixed label (the share button's): up to 12 characters, then an ellipsis. */
-function shortName(name: string): string {
-  const chars = [...name];
-  return chars.length > 12 ? `${chars.slice(0, 11).join("")}…` : name;
 }
 
 /* ------------------------------------------------------------------ the reveal (mockup 13) */
@@ -483,6 +524,10 @@ export function PlacementReveal({
   onTiers: () => void;
   share?: ReactNode;
 }) {
+  // Lane D, N099 (5 Dec 2026): placement complete, the tier reveal: one sound as the screen opens.
+  useEffect(() => {
+    soundCue("moment.rated.placement");
+  }, []);
   return (
     <div className="rt-screen rt-reveal" data-rated-screen="reveal" data-tier={reveal.rank.tier}>
       <div className="rt-reveal-rays" aria-hidden="true" />
@@ -563,7 +608,11 @@ function RatingCountUp({ to, change }: { to: number; change: number }) {
   useEffect(() => {
     const el = ghost.current;
     if (!counting || !el) return;
-    const stop = countUpText(el, Math.round(to - change), Math.round(to), { format: ratingText, ms: 900 });
+    // Lane D, N098 (5 Dec 2026): Joe's pick for the count-up plays once as it starts, in place of the kit's ticks and landing
+    // pop (silent), when its file is decoded; until then the kit's own sounds.
+    const own = cueHasFile("moment.rated.ratingCount");
+    if (own) playCueSlot("moment.rated.ratingCount");
+    const stop = countUpText(el, Math.round(to - change), Math.round(to), { format: ratingText, ms: 900, silent: own });
     const done = window.setTimeout(() => setCounting(false), 1100);
     return () => {
       stop();

@@ -1,7 +1,7 @@
 # Sound cues: UI sounds
 
 Lane D, stage 11 (29 Nov 2026). A very short, quiet sound for a completed tap on app chrome, from `src/lib/sound/uiSounds.ts`
-(installed by `installSoundCueBridge`). The files are **synthesised placeholders** (`bun scripts/sound-lane-d/make-ui.ts`:
+(installed by `installSoundCueBridge`). The files are **synthesised placeholders** (`scripts/sound-lane-d/make-ui.ts (deleted 5 Dec 2026, when Joe's picks replaced its files)`:
 sine waves, no samples, no third-party audio); Joe makes the real ones after the current waves and they go into the same
 slots (the brief is [joe-sound-list.md](joe-sound-list.md)). They sit in the `core` group, so the first tap fetches them
 (about 6.5 KB in all); a tap before they decode is silent.

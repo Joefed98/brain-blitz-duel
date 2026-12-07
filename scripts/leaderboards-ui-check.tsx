@@ -204,8 +204,9 @@ async function mount(ui: React.ReactElement) {
   check($(".lb-day-title")?.textContent === "Today, Sat 7 Nov", `the day's heading (${$(".lb-day-title")?.textContent})`);
   check($("[data-daily-summary]")?.textContent?.includes("You came 118th of 118") === true && $("[data-daily-summary]")?.textContent?.includes("694, top 100%") === true, "You came 118th of 118 · 694, top 100%");
   const rows = $$("[data-leaderboards-screen] > [data-board-list] > ol:first-child > li");
-  check(rows.length === 100 && rows[0]?.querySelector(".lb-time")?.textContent === "4:12" && rows[0]?.querySelector(".lb-value")?.textContent === "1,184", "100 rows with time and score");
-  check(rows[2]?.textContent?.includes("Hidden player") === true, "privacy as sent");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): the top 3 are drawn once, on the podium; the rows start at 4th.
+  check(rows.length === 97 && $$("[data-board-podium] > li").length === 3 && rows[0]?.querySelector(".lb-time")?.textContent === "5:00" && rows[0]?.querySelector(".lb-value")?.textContent === "1,100", "the top 3 once, on the podium; then 97 rows from 4th with time and score");
+  check($$("[data-board-podium] > li")[2]?.textContent?.includes("Hidden player") === true, "privacy as sent");
   check($("[data-board-pinned]")?.textContent?.includes("6:40") === true && text().includes("…"), "your own row pinned below, after a gap");
   check($("[data-day-next]")?.hasAttribute("disabled") === true, "no next day after today");
   await click($("[data-day-prev]"));
@@ -217,7 +218,8 @@ async function mount(ui: React.ReactElement) {
   check(calls.some((c) => c.fn === "daily" && c.data["kind"] === "arcade"), "the Daily Arcade");
   await click($('[data-scope="friends"]'));
   await settle();
-  check($$("[data-leaderboards-screen] > [data-board-list] li").length === 2, "the friends chip");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 3: the top three shown once): two friends are both on the podium, so no rows repeat them.
+  check($$("[data-board-podium] > li").length === 2 && $$("[data-leaderboards-screen] > [data-board-list] li").length === 0, "the friends chip");
   root.unmount();
 }
 
@@ -271,11 +273,12 @@ async function mount(ui: React.ReactElement) {
   });
   const root = await mount(React.createElement(screens.RatingBoardsScreen, { onBack: () => {}, isAccount: true }));
   const main = $$("[data-leaderboards-screen] > [data-board-list] > ol:first-child > li");
-  const strip = main[0]?.querySelector("[data-card-strip]");
-  check(!!strip && strip.getAttribute("data-frame") === "frame.gold" && strip.getAttribute("data-name-colour") === "name-colour.gold-leaf" && strip.getAttribute("data-card-art") === "card-art.bolt-stripes", "a row is the player's nameplate strip: card art, frame, name colour");
-  check(!!strip?.querySelector('[data-card-tier="top500"]') && !!strip?.querySelector('[data-card-badge="flawless"]') && !!main[2]?.querySelector('[data-card-strip] [data-card-tier="storm"]'), "with the tier emblem and badges");
-  check(main.every((li) => !li.querySelector("[data-card-strip] .lb-value, [data-card-strip] .lb-place, [data-card-strip] [data-jz='medal']")), "places and scores stay outside the strip (cosmetics in the name area only)");
-  check(main[1]?.hasAttribute("data-hidden-player") === true && !main[1]?.querySelector("[data-card-strip]") && !main[1]?.querySelector("[data-open-card]") && main[1]?.textContent?.includes("Hidden player") === true, "a hidden player: Hidden player, no card, nothing to open");
+  // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
+  const strip = main[0]?.querySelector("[data-card-size='band']");
+  check(!!strip && strip.getAttribute("data-frame") === "frame.gold" && strip.querySelector("[data-card-name]")?.getAttribute("data-name-colour") === "name-colour.gold-leaf" && strip.getAttribute("data-card-art") === "card-art.bolt-stripes", "a row is the player's card band: card art, frame, name colour");
+  check(!!strip?.querySelector('[data-card-tier="top500"]') && !!main[2]?.querySelector('[data-card-size="band"] [data-card-tier="storm"]'), "with the tier emblem (badges show on the card a row opens)");
+  check(main.every((li) => !li.querySelector("[data-card-size='band'] .lb-value, [data-card-size='band'] .lb-place, [data-card-size='band'] [data-jz='medal']")), "places and scores stay outside the band (cosmetics in the name area only)");
+  check(main[1]?.hasAttribute("data-hidden-player") === true && !main[1]?.querySelector("[data-card-size='band'], [data-card-strip]") && !main[1]?.querySelector("[data-open-card]") && main[1]?.textContent?.includes("Hidden player") === true, "a hidden player: Hidden player, no card, nothing to open");
   const podium = $$("[data-board-podium] > li");
   check(podium.length === 3 && podium.map((p) => p.getAttribute("data-podium-place")).join() === "1,2,3", "the top 3 above the rows, in place order (1st first on a phone)");
   check(!!podium[0]?.querySelector("[data-player-card]") && !!podium[2]?.querySelector("[data-player-card]") && !podium[1]?.querySelector("[data-player-card]") && podium[1]?.textContent?.includes("Hidden player") === true, "full cards for visible players, Hidden player with no card in its place");

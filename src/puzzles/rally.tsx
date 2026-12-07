@@ -4,12 +4,11 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_LIVES } from "@/lib/arcade/rally";
 import { auditEventAt } from "@/lib/arcade/auditInput";
-import { rallyAmbient, rallyFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
-import { rallyArtGame } from "@/lib/arcade/rally.renderer";
+import { rallyArtGame, rallyScene } from "@/lib/arcade/rally.renderer";
 import { rallySounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
@@ -50,6 +49,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still (rallyRev 10): the pink pads, a gold bonus target with its countdown ring, a return aimed at it. */
 /**
@@ -86,6 +86,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<RallyState>(rallyGame.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => rallyGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof rallyCheckpoint>[]>([]);
   const wanted = useRef<number | null>(null);
@@ -260,7 +262,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyFill} ambient={rallyAmbient}>
+    <ArcadeArenaSlot width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"

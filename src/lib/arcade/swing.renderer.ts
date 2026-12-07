@@ -1,4 +1,5 @@
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
 import { swingFxFor } from "./arcadeFxGames.renderer";
@@ -759,6 +760,19 @@ function drawSwingArtWorld(ctx: CanvasRenderingContext2D, state: SwingState, siz
   hero.face = speed > 0 ? vx / speed : 0;
   hero.core = dead ? "#FF4D5E" : null;
   hero.gentle = still;
+  // Stage 3 PR 4: the other players' ghosts, under the hero, on the same rig in the same pose (none unless a room's live
+  // stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) {
+      const gx = sx(g.gx);
+      const gy = g.gy / FP;
+      drawGhostFigure(ctx, g, { x: gx - 12, y: gy - 14, w: 24, h: 28 }, (c) => {
+        c.translate(gx - fx, gy - fy);
+        drawHero(c, hero);
+      }, SWING_WORLD_W);
+    }
+  }
   // swingRev 14: back on the start ledge after a miss, the hero blinks for the respawn hold (steady with reduced motion).
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
@@ -1814,6 +1828,20 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   // A soft light round the hero so it reads against the leaves, then (the Action overhaul, 15 Nov 2026) a dark pool
   // under the figure itself, so its gold and black read at once against leaves, trunks, water or the deep shade: a
   // backlit silhouette. The figure is already as large as its 10 px hit circle allows (art-check's Grappler allowance).
+  // Stage 3 PR 4: the other players' ghosts, under the hero, on the same rig in the same pose (none unless a room's live
+  // stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) {
+      const gx = sx(g.gx);
+      const gy = g.gy / FP;
+      drawGhostFigure(ctx, g, { x: gx - 14 * heroK, y: gy - 18 * heroK, w: 28 * heroK, h: 34 * heroK }, (c) => {
+        c.translate(gx, gy);
+        if (heroK !== 1) c.scale(heroK, heroK);
+        drawHero(c, hero);
+      }, W);
+    }
+  }
   drawSpeedStreak(ctx, state, fx, fy, heroK, still, lite);
   if (!lite) drawJungleGlow(ctx, fx, fy, 30 * heroK, "rgba(255,230,150,0.3)", "rgba(255,230,150,0.1)");
   drawJungleGlow(ctx, fx, fy - 2 * heroK, 20 * heroK, "rgba(3,10,6,0.62)", "rgba(3,10,6,0.36)");

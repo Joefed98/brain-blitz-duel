@@ -24,6 +24,7 @@
 import { clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
+import { ocExtraOf, withOvercharge, type OcFields } from "./overcharge";
 
 /* ============================== Constants ============================== */
 
@@ -1086,7 +1087,7 @@ export interface MoonFields {
   /** ricoRev 4 and 5's level (absent: Normal, so every Normal state is exactly today's). */
   lvl?: MoonLevel;
 }
-export type MoonState = NinjaState & MoonFields & { tower: NinjaTower & { ledges: MoonLedge[]; sky: MoonSky[] } };
+export type MoonState = NinjaState & MoonFields & OcFields & { tower: NinjaTower & { ledges: MoonLedge[]; sky: MoonSky[] } };
 
 function freshMoon(tower: MoonState["tower"], rev = MOON_REV, level: MoonLevel | null = null): MoonState {
   const b = ninjaBodyFor(rev);
@@ -1752,9 +1753,12 @@ export function moonStdParts(state: MoonState): StdPart[] | null {
   // ricoRev 5: each part on a straight line to its own full line (Normal's MOON_MID_LINES, a level's its own).
   const L = moonLinesFor(state.rev, state.lvl);
   if (L) {
-    const lspec = moonStdSpecFor(state.rev, state.lvl ?? null);
+    const base5 = moonStdSpecFor(state.rev, state.lvl ?? null);
+    // ricoRev 6 (Overcharge, stage 12 O3): the metres climbed in the window count once more (ocExtra), under the same full line.
+    const lspec = state.oc ? { ...base5, rev: MOON_OC_REV } : base5;
+    const oc = ocExtraOf(state);
     return [
-      stdPart(lspec, "core", stdLine(L.coreMax, m, L.fullM), `${m} m`),
+      stdPart(lspec, "core", stdLine(L.coreMax, m + oc, L.fullM), `${m} m${state.oc ? ` (${oc} m more in Overcharge)` : ""}`),
       stdPart(lspec, "flow", stdLine(L.flowMax, state.flow, L.flowFull), `best Flow ×${state.bestStreak}`),
       stdPart(lspec, "rides", stdLine(L.ridesMax, state.rides, L.ridesFull), `${state.rides} / ${moonSkyCount(state)}`),
       stdPart(lspec, "scrolls", stdLine(L.scrollsMax, state.scrolls, L.scrollsFull), `${state.scrolls} / ${MOON_SCROLLS}`),
@@ -1821,7 +1825,8 @@ export interface MoonCheckpoint {
 export function moonCheckpoint(s: MoonState): MoonCheckpoint {
   const snap = { tick: s.tick, mode: s.mode, wall: s.wall, x: s.x, y: s.y, best: s.best, hits: s.hits, rides: s.rides, flow: s.flow, scrolls: s.scrolls };
   let checksum = 0x811c9dc5;
-  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft]) {
+  // ricoRev 6 (Overcharge, stage 12 O3) folds its window and extra in last, so every earlier checksum is unchanged.
+  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : [])]) {
     checksum ^= v | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -1855,6 +1860,7 @@ export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
 const MOON_LEVEL_GAMES = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
 /** Moon Climb's game for a stamp (rev 3, 4 or 5) and, on rev 4 and 5, a stored level (absent or Normal: that stamp's Normal game). */
 export function moonGameFor(rev: number | null | undefined, level?: unknown): ArcadeGame<MoonState, ArcadeInputEvent | null> {
+  if (rev === MOON_OC_REV) return moonOverchargeFor(level);
   const r = moonRevOf(rev);
   const lvl = moonLevelOf(r, level);
   if (!lvl) return r === MOON_MID_REV ? moonMidGame : r === MOON_BIG_REV ? moonBigGame : moonGame;
@@ -1867,4 +1873,27 @@ export function moonGameFor(rev: number | null | undefined, level?: unknown): Ar
 /** The ninja climb's game for a stamp (rev 2, 3, 4 or 5) and its stored level (rev 4 and 5). */
 export function ninjaGameFor(rev: number | null | undefined, level?: unknown): ArcadeGame<NinjaState, ArcadeInputEvent | null> {
   return ((rev ?? 0) >= MOON_REV ? moonGameFor(rev, level) : ninjaGame) as ArcadeGame<NinjaState, ArcadeInputEvent | null>;
+}
+
+/* ================= Overcharge (ricoRev 6, stage 12 O3, 4 Dec 2026) ================= */
+
+/**
+ * ricoRev 6 (docs/arcade-standard/ricochet.md "ricoRev 6"): ricoRev 5's play exactly at every level, on the same towers,
+ * with one seeded 8 s window (overcharge.ts) in which every metre climbed counts twice towards Height (its full line and
+ * cap unchanged). States add `oc` and `ocExtra`, folded into the checkpoint checksum last; `rev` stays 5, as its play
+ * (the 30 × 60 ninja, its towers and lines) reads it, so moonRevOf maps 6 to 5.
+ */
+export const MOON_OC_REV = 6;
+export const MOON_OC_STD_SPEC: StdSpec = { ...MOON_MID_STD_SPEC, rev: MOON_OC_REV };
+
+const moonOverchargeByLevel = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
+/** ricoRev 6 at a level (Normal when none): ricoRev 5's game there, with Overcharge. */
+function moonOverchargeFor(level?: unknown): ArcadeGame<MoonState, ArcadeInputEvent | null> {
+  const key = moonLevelOf(MOON_MID_REV, level) ?? "normal";
+  let game = moonOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(moonGameFor(MOON_MID_REV, level), (s) => ninjaMetres(s));
+    moonOverchargeByLevel.set(key, game);
+  }
+  return game;
 }

@@ -51,15 +51,18 @@ function whackRows(extra: Extra): Rows | null {
   const wrong = num(extra?.["wrong"]) ?? 0;
   const bombs = num(extra?.["bombs"]) ?? 0;
   const empty = num(extra?.["empty"]) ?? 0;
-  const depth = extra?.["depth"] as { base?: number; combo?: number; diamonds?: number; comboBest?: number; diamondHits?: number; diamondTotal?: number } | undefined;
+  const depth = extra?.["depth"] as { base?: number; combo?: number; diamonds?: number; comboBest?: number; diamondHits?: number; diamondTotal?: number; ocExtra?: number } | undefined;
   if (hits === null || !total || !depth || num(depth.base) === null) return null;
-  const share = Math.floor((2 * WHACK_HIT_POINTS * hits + total) / (2 * total)) + (hits >= total ? WHACK_PERFECT_BONUS : 0);
+  // whackRev 6 (Overcharge): the targets bonked in the window count once more (capped at all of them).
+  const oc = num(depth.ocExtra);
+  const counted = oc === null ? hits : Math.min(total, hits + oc);
+  const share = Math.floor((2 * WHACK_HIT_POINTS * counted + total) / (2 * total)) + (counted >= total ? WHACK_PERFECT_BONUS : 0);
   const steps = [share, share - wrong * WHACK_WRONG_PENALTY, share - wrong * WHACK_WRONG_PENALTY - bombs * WHACK_BOMB_PENALTY, share - wrong * WHACK_WRONG_PENALTY - bombs * WHACK_BOMB_PENALTY - empty * WHACK_EMPTY_PENALTY];
   const mapped = steps.map((v) => bandMapTotal(WHACK_BANDS_MAP, clamp(v, 0, 150)));
   if (mapped[3] !== depth.base) return null;
   const diamondsMax = WHACK_DIAMOND_POINTS * (num(depth.diamondTotal) ?? 0);
   return rows(
-    [part("Hits", `${hits} of ${total}`, mapped[0]!, 150), mapped[0]!],
+    [part("Hits", `${hits} of ${total}${oc === null ? "" : ` (${oc} more in Overcharge)`}`, mapped[0]!, 150), mapped[0]!],
     wrong > 0 ? [cost("Wrong colour", plural(wrong, "tap", "taps"), mapped[0]! - mapped[1]!), mapped[1]! - mapped[0]!] : null,
     bombs > 0 ? [cost("Hedgehogs", plural(bombs, "hit", "hits"), mapped[1]! - mapped[2]!), mapped[2]! - mapped[1]!] : null,
     empty > 0 ? [cost("Empty taps", plural(empty, "tap", "taps"), mapped[2]! - mapped[3]!), mapped[3]! - mapped[2]!] : null,
@@ -76,18 +79,21 @@ function clayRows(extra: Extra, rev: number | undefined): Rows | null {
   const emptyShots = num(extra?.["emptyShots"]) ?? 0;
   const emptyCost = num(extra?.["emptyShotCost"]) ?? 0;
   const clays = num(extra?.["total"]) ?? CLAY_CONFIG.clays;
-  const depth = extra?.["depth"] as { base?: number; doubles?: number; streak?: number; doublesHit?: number; doublesTotal?: number; streakBest?: number } | undefined;
+  const depth = extra?.["depth"] as { base?: number; doubles?: number; streak?: number; doublesHit?: number; doublesTotal?: number; streakBest?: number; ocExtra?: number } | undefined;
   if (orange === null || gold === null || !depth || num(depth.base) === null) return null;
-  const v0 = clayScore(orange, gold, 0, rev, 0);
-  const v1 = clayScore(orange, gold, birds, rev, 0);
-  const v2 = clayScore(orange, gold, birds, rev, emptyShots);
+  // clayRev 12 (Overcharge): the window's clay points count with the hits total (capped at 150), each cost taken after it.
+  const oc = num(depth.ocExtra);
+  const withOc = (v: number) => (oc === null ? v : clamp(v + oc, 0, 150));
+  const v0 = withOc(clayScore(orange, gold, 0, rev, 0));
+  const v1 = withOc(clayScore(orange, gold, birds, rev, 0));
+  const v2 = withOc(clayScore(orange, gold, birds, rev, emptyShots));
   const [m0, m1, m2] = [v0, v1, v2].map((v) => bandMapTotal(CLAY_QUICK_HIT_MAP, v)) as [number, number, number];
   const quick = depth.base! - m2;
   if (quick < 0 || quick > CLAY_QUICK_POINTS) return null;
   const hit = orange + gold;
   const doublesMax = CLAY_DOUBLE_POINTS * CLAY_DOUBLES;
   return rows(
-    [part("Clays", `${hit} of ${clays}`, m0, 150 - CLAY_QUICK_POINTS), m0],
+    [part("Clays", `${hit} of ${clays}${oc === null ? "" : ` (${oc} clay points more in Overcharge)`}`, m0, 150 - CLAY_QUICK_POINTS), m0],
     birds > 0 ? [cost("Birds", plural(birds, "bird hit", "birds hit"), m0 - m1), m1 - m0] : null,
     emptyCost > 0 ? [cost("Empty shots", `${emptyShots - CLAY_FREE_EMPTY_SHOTS} past the ${CLAY_FREE_EMPTY_SHOTS} free`, m1 - m2), m2 - m1] : null,
     [part("Quick shots", hit > 0 ? "clays hit soon after launch" : "no clays hit", quick, CLAY_QUICK_POINTS), quick],

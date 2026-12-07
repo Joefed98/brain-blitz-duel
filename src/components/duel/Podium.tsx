@@ -11,9 +11,11 @@ import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "@/lib/duel/ty
 import { tieMarks } from "@/lib/duel/tieDisplay";
 import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
 import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
-import { haptic } from "@/lib/haptics";
-import { playVoice, queueVoice } from "@/lib/sound";
+import { prefersReducedMotion } from "@/lib/motion";
+import { soundCue } from "@/lib/fx/soundCues";
+import { playVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
+import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
 import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
 import { captionFor } from "@/lib/sound/commentaryCaption";
 import { fx } from "@/lib/fx";
@@ -38,20 +40,22 @@ import { AnimatedScore } from "./AnimatedScore";
 import { ConfettiBurst } from "./ArcadeCelebration";
 import { Dots } from "./Dots";
 import { Medal } from "./Medal";
-import { PlayerBadge } from "./PlayerBadge";
 import { PodiumAwards } from "./PodiumAwards";
-import { PodiumCards, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
-import { NameplateStrip, nameplateOpens } from "@/design/identity";
+import { PodiumCards, RoomMiniCard, RoomPlate, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
+import { nameplateOpens } from "@/design/identity";
 import { CommentaryCaption } from "./CommentaryCaption";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { PodiumBlock } from "@/design/art";
 import { Button, Icon } from "@/design/components";
+import { FitName } from "@/design/identity/card/FitName";
 
 /** Every total on the podium counts up from 0 over this long (celebrations: from the round before). */
 const COUNT_UP_MS = 1200;
 /** Celebrations: the hero steps up once the gold block has popped in. */
 const PODIUM_HERO_DELAY_MS = 450;
+/** The medals' drop sound starts as the first (bronze) one begins to fall (room-screens.css podium-medal-drop: 250, 550, 850 ms). */
+const PODIUM_MEDAL_SOUND_MS = 250;
 
 function Plinth({
   standing,
@@ -90,9 +94,9 @@ function Plinth({
           challenge's podium) the plinth keeps the player's colour and initial above the block. */}
       {inRoom ? null : (
         <>
-          <PlayerBadge look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
+          <RoomMiniCard slot={standing.slot} look={looks.get(standing.slot)} name={standing.name} size={place === 1 ? 30 : 26} />
           {/* No card here, so the name keeps its place above the block (the panel holds the total alone). */}
-          <span className="jz-name max-w-full truncate jz-text-caption font-semibold text-foreground">{standing.name}</span>
+          <FitName text={standing.name} min={12} className="jz-name max-w-full jz-text-caption font-semibold text-foreground" />
         </>
       )}
       {/* Joe, 30 Nov 2026: only the total sits in the block's recessed panel, large and centred; in a room the name
@@ -109,7 +113,7 @@ function Plinth({
               durationMs={COUNT_UP_MS}
               quiet
               skip={skip}
-              countSound={celebrate}
+              countSound={celebrate ? "moment.podium.countUp" : false}
               className="jz-score pod-total tabular-nums"
             />
           </>
@@ -183,6 +187,12 @@ export function Podium({
   const scope = useCelebrationScope();
   const skipped = useTapToSkip(celebrate);
   const root = useRef<HTMLDivElement>(null);
+  // Lane D, N077 (5 Dec 2026): the medals drop bronze, silver, gold with one sound (no drop, no sound, under reduced motion).
+  useEffect(() => {
+    if (!celebrate || prefersReducedMotion()) return;
+    const timer = window.setTimeout(() => soundCue("room.podium.medals"), PODIUM_MEDAL_SOUND_MS);
+    return () => window.clearTimeout(timer);
+  }, [celebrate]);
   const { displayRows, rowRef, nodes } = useFlipRows(rows, {
     from: celebrate ? previousStandingOrder(rows) : rows,
     slideMs: COUNT_UP_SLIDE_MS,
@@ -215,20 +225,22 @@ export function Podium({
     cued.current = true;
     fx.onPodium();
     // The winner hears "you win" (a shared first place "draw", 3 Nov 2026); everyone else "GG".
-    playVoice(sharedFirst ? "voice.draw" : won ? "voice.youWin" : "gg");
+    // Joe's decision of 6 Dec 2026 (N075): the end lines (draw, photo finish, clean sweep) have a sting just before them.
+    const firstLine = sharedFirst ? "voice.draw" : won ? "voice.youWin" : "gg";
+    if (sharedFirst) playEndLine("voice.draw", END_LINE_STING.podium);
+    else playVoice(firstLine);
     // The room's end lines (roomVoices.ts), after that one: a shared first place is a draw for
     // everyone watching too; else the top two's totals 1–5 apart are a photo finish (only here, at the
     // room's end, Joe's decision); else one player taking every round is a clean sweep.
     const firstShared = rows.filter((r) => r.position === 1).length > 1;
-    if (firstShared && !sharedFirst) queueVoice("voice.draw");
-    else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueVoice("voice.photoFinish");
-    else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueVoice("voice.cleanSweep");
+    if (firstShared && !sharedFirst) queueEndLine("voice.draw", END_LINE_STING.podium, firstLine);
+    else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueEndLine("voice.photoFinish", END_LINE_STING.podium, firstLine);
+    else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>
       captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => rankThrough(results, rows.map((r) => r.slot), slot, 2) }),
     );
-    // Haptics (lib/haptics.ts): the winner's phone celebrates.
-    if (won) haptic("celebrate");
+    // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const marks = tieMarks(rows.map(placedOf));
@@ -295,12 +307,11 @@ export function Podium({
               >
                 <Medal place={row.position} shared={mark?.shared} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex min-w-0 items-center gap-1">
+                  <span className="flex min-w-0 flex-wrap items-center gap-1">
                     {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
                     <span className="room-player">
-                      <NameplateStrip player={plateOf(row.slot, row.name, look)} />
+                      <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
                     </span>
-                    {isMe ? <span className="rs-you shrink-0 jz-text-caption">(you)</span> : null}
                     {row.status === "inactive" ? <LeftTag /> : null}
                   </span>
                   {mark?.note ? <span data-tie-note className="rs-sub">{mark.note}</span> : null}
@@ -311,7 +322,7 @@ export function Podium({
                   durationMs={COUNT_UP_MS}
                   quiet
                   skip={skipped}
-                  countSound={celebrate}
+                  countSound={celebrate ? "moment.podium.countUp" : false}
                   className="jz-score rs-total"
                 />
                 <Icon name="chevron-down" size={20} tone="text-3" className={`shrink-0 transition-transform ${open === row.slot ? "rotate-180" : ""}`} />
@@ -331,7 +342,7 @@ export function Podium({
                     return (
                       <div key={entry.round} className="flex min-h-9 items-center gap-2.5 py-0.5 jz-text-caption">
                         {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={26} /> : <span className="h-[26px] w-[26px]" />}
-                        <span className="min-w-0 flex-1 truncate jz-em-detail">{puzzleName(type)}</span>
+                        <span className="min-w-0 flex-1 break-words jz-em-detail" data-wrap-ok="">{puzzleName(type)}</span>
                         {placing ? (
                           <>
                             <span data-round-place className="rs-gain font-normal">

@@ -541,3 +541,359 @@ button.lb-top3-in {
   justify-content: flex-end;
   font-size: var(--jz-size-caption);
 }
+
+/* ---------------------------------------------------------------- Stage 7, PR 2: the Daily board (Joe, 30 Nov 2026) */
+/* The headed columns: Place, Player, Score, Time (time used, the tie-break), each column lined up with the rows below
+   it. `slim` over the board opened on you (the slim rows' 52 px place column), `full` over the top 100 and friends. */
+/* A tight Daily row (4 Dec 2026, Joe: the name comes first): smaller gaps and place column give the nameplate more room. */
+[data-time-last] .lb-row-in {
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-8) var(--jz-space-12);
+}
+[data-time-last] .lb-place {
+  width: 36px;
+  flex: 0 0 36px;
+}
+[data-time-last] .lb-value {
+  min-width: 52px;
+  text-align: right;
+}
+[data-time-last] .lb-time {
+  width: 40px;
+  flex: 0 0 40px;
+  text-align: right;
+}
+.lb-colh {
+  display: flex;
+  align-items: center;
+  margin-bottom: calc(-1 * var(--jz-space-4));
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-caption);
+}
+.lb-colh[data-colh="slim"] {
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
+}
+.lb-colh[data-colh="full"] {
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12);
+}
+.lb-colh-place {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.lb-colh[data-colh="slim"] .lb-colh-place {
+  min-width: 52px;
+  text-align: right;
+}
+.lb-colh[data-colh="full"] .lb-colh-place {
+  width: 36px;
+  text-align: center;
+}
+.lb-colh-player {
+  min-width: 0;
+  flex: 1;
+}
+.lb-colh-score {
+  min-width: 52px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+.lb-colh-time {
+  width: 40px;
+  flex: 0 0 40px;
+  text-align: right;
+}
+.lb-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+}
+.lb-meta-row > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-meta-row > span:last-child {
+  flex: 0 0 auto;
+}
+/* Yesterday's winner: the previous day's 1st on their chip, on a solid panel, for 24 hours after their board froze. */
+.lb-yest {
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-surface);
+}
+.lb-yest-in {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-8) var(--jz-space-16) var(--jz-space-8) var(--jz-space-12);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.lb-yest-in {
+  cursor: pointer;
+}
+.lb-yest-in .lb-chip-mark {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+.lb-yest-text {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.lb-yest-head {
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-caption);
+  white-space: nowrap;
+}
+.lb-yest-name {
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-black);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-yest-side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lb-yest-date {
+  color: var(--jz-text-3);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
+  white-space: nowrap;
+}
+/* Joint winners that don't fit: "Juniper and 2 others"; a line still too wide shrinks whole (FitName), never "…". */
+.lb-yest-more {
+  flex: 0 0 auto;
+  white-space: pre;
+}
+/* The full line, measured off screen against the space it has. */
+.lb-yest-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-black);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Every joint winner's card in one sheet. */
+.lb-winners-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lb-winners-list > li[data-hidden-player] {
+  min-height: 44px;
+}
+.lb-yest[data-hidden-player] .lb-yest-probe {
+  font-weight: var(--jz-weight-medium);
+}
+.lb-yest[data-hidden-player] .lb-yest-name {
+  color: var(--jz-text-3);
+  font-weight: var(--jz-weight-medium);
+}
+
+/* ------------------------------------------------------------------ category boards (Stage 7, PR 4, 4 Dec 2026)
+   Each category board in its own colour: a band of the category's --category-* token fading into the page behind the
+   title and the #1 player's card (CategoryLead). Text sits on the solid surface the band fades from. */
+.lb-catlead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-12);
+  border-radius: var(--jz-radius-sm);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lb-cat) 22%, var(--jz-surface)) 0%,
+    color-mix(in srgb, var(--lb-cat) 8%, transparent) 70%,
+    transparent 100%
+  );
+}
+.lb-catlead-title,
+.lb-category-title {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.lb-catlead-title {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-bold);
+  line-height: 18px;
+}
+.lb-catlead-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--lb-cat);
+}
+.lb-catlead-first {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.lb-catlead-caption {
+  margin: 0;
+  padding: 0 var(--jz-space-4);
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------ King of the Hill (Stage 7, PR 6, 4 Dec 2026)
+   A game's hill panel at the bottom of its page (the king's row leading the board, the only place the king shows) and,
+   at its top after a hill run, what the run did. Calm: the crown is the level crown, no glow or motion. */
+/* The hill's rows run the panel's width with narrower place and score columns (two digits, scores to 200), so a
+   16-character name keeps its room; the column heads line up with them. */
+.hl-panel > [data-board-around],
+.hl-panel > .hl-yours,
+.hl-panel > .lb-colh {
+  margin-inline: calc(-1 * var(--jz-space-12));
+}
+.hl-panel > [data-board-around],
+.hl-panel > .hl-yours > [data-board-around] {
+  border-radius: 0;
+}
+.hl-panel .lb-slim .lb-place,
+.hl-panel .lb-colh[data-colh="slim"] .lb-colh-place {
+  min-width: 36px;
+}
+.hl-panel [data-time-last] .lb-value,
+.hl-panel .lb-colh-score {
+  min-width: 40px;
+}
+.hl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  margin-top: var(--jz-space-16);
+  padding: var(--jz-space-12);
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.hl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+}
+.hl-title {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin: 0;
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+}
+.hl-sub,
+.hl-rule,
+.hl-note,
+.hl-rule {
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-medium);
+}
+.hl-run {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin: 0;
+  min-height: 44px;
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  line-height: 18px;
+}
+.hl-run-text {
+  flex: 1;
+  min-width: 0;
+}
+.hl-run[data-hill-run="king"] {
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}
+/* The king's row on a game's hill board: the crown and "King of the Hill" under the name. */
+.hl-crown-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-4);
+  color: var(--jz-gold-ink);
+  font-weight: var(--jz-weight-bold);
+}
+
+/* ------------------------------------------------------------------ The card band on every board row (4 Dec 2026)
+   Joe's row layout (4 Dec 2026, as stage 6's rooms): place on the left, the player's 60 px card band (stage 6's
+   PlayerBand: art showing above a strip with the avatar, name and tier emblem) across the whole middle, the score (and
+   the Daily's time) on the right; no box round a band's row: a list holding bands loses its panel, its dividers and your
+   row's fill (your place stays gold, the band carries "You"). Rows with no card and hidden players keep the disc. */
+.lb-band {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.lb-board:has([data-banded]),
+.lb-rows:has(> [data-banded]) {
+  background: none;
+}
+.lb-rows:has(> [data-banded]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.lb-rows:has(> [data-banded]) > li {
+  border-top: 0;
+  background: none;
+  box-shadow: none;
+}
+.lb-slim[data-banded] .lb-slim-in {
+  height: auto;
+  min-height: 46px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.lb-slim[data-banded][data-me] .lb-slim-in {
+  height: auto;
+}
+.lb-row[data-banded] .lb-row-in {
+  min-height: 0;
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-4);
+}
+.lb-slim-who[data-row-band] {
+  gap: 2px;
+}
+.lb-slim[data-me] .lb-slim-who[data-row-band] .lb-slim-gap {
+  padding-left: var(--jz-space-4);
+}

@@ -21,6 +21,7 @@
  *   bun scripts/snake-rev10-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -60,8 +61,8 @@ const touching = (a: number, b: number) => Math.abs(r(a) - r(b)) <= 1 && Math.ab
 // snakeRev 10 itself stays proved below.
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 13 (the edges
 // wrap, the core full at 36), one above snakeRev 12; the help reads its core line.
-ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_LADDER && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026, snakeRev 10 before the arcade scoring standard)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
-ok(LIVE_BANDS.snake.rev === SNAKE_REV_LADDER && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE, "the help reads snakeRev 12 on SNAKE_V12_BAND_CURVE (snakeRev 10: SNAKE_V9_BAND_CURVE)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok((generatePuzzle("snake") as any).snakeRev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): snakeRev 17, snakeRev 16's play with Overcharge */ && SNAKE_REV_LADDER === SNAKE_REV_12 + 4 /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 15 (14's rocks in three sizes, the first crash forgiven) */, "rooms deal snakeRev 12 (snakeRev 11 before 1 Nov 2026, snakeRev 10 before the arcade scoring standard)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
+ok(LIVE_BANDS.snake.rev === SNAKE_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.snake.curve === SNAKE_V13_BAND_CURVE, "the help reads snakeRev 12 on SNAKE_V12_BAND_CURVE (snakeRev 10: SNAKE_V9_BAND_CURVE)"); // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16)
 ok(ROUND_MAX.snake === 200, "ROUND_MAX: Meteor is 200");
 ok(snakeWorldWForRev(SNAKE_REV_10) === SNAKE_V9_WORLD_W && snakeWorldHForRev(SNAKE_REV_10) === SNAKE_V9_H, "snakeRev 10 plays in snakeRev 9's world");
 

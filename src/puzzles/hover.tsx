@@ -1,4 +1,6 @@
 import { useGameKeys } from "@/lib/desktop";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -37,7 +39,7 @@ import {
 } from "@/lib/arcade/hover";
 import { decodeHoverRun, encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { HOVER_CRASH_FREEZE_MS, type HoverPuzzleData } from "@/lib/duel/types";
-import { hoverArtGame, hoverNightFill } from "@/lib/arcade/hover.renderer";
+import { hoverArtGame, hoverNightFill, hoverSkyIndex } from "@/lib/arcade/hover.renderer";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { playSound } from "@/lib/sound";
 
@@ -46,6 +48,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: the disc and two pillars with a gap. */
 /**
@@ -83,14 +86,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<HoverState>(hoverGame.init(seed));
+  // Stage 3 PR 4: this run as the other players' ghost, while a room's live feed asks (display only).
+  useLiveGhostPublisher(() => (state.current ? COURSE_GHOSTS.hover.read(state.current) : null));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
   useLiveScorePublisher(() => hoverGame.score(state.current));
+  // Stage 3 PR 8: the log a finished player follows (read only).
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, taps: inputs.current }));
   const inputs = useRef<number[]>([]);
   const checkpoints = useRef<ReturnType<typeof hoverCheckpoint>[]>([]);
   const pending = useRef(0);
   const submitted = useRef(false);
   const crashedAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // Stage 12 N1: the sky's gate colour, so the fill round the course repaints only when the nebula changes (every 7 gates).
+  const [skyIdx, setSkyIdx] = useState(0);
+  const skyRef = useRef(0);
 
   // Callbacks and the lock live in refs so the loop is never torn down and
   // restarted mid-run: a restart used to reset the accumulator and drop the
@@ -131,6 +141,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     pending.current = 0;
     submitted.current = false;
     crashedAt.current = null;
+    skyRef.current = 0;
+    setSkyIdx(0);
     forceRedraw((n) => n + 1);
   }, [seed]);
 
@@ -190,6 +202,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }
       }
 
+      const sky = hoverSkyIndex(state.current);
+      if (sky !== skyRef.current) {
+        skyRef.current = sky;
+        setSkyIdx(sky);
+      }
       reportArcadeTick(state.current.tick, hoverGame.isOver(state.current));
       feedback(state.current, hoverGame.isOver(state.current));
       sounds.frame(state.current, !hoverGame.isOver(state.current) && !lockedRef.current);
@@ -277,7 +294,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill}>
+    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)} sceneKey={skyIdx}>
       <div ref={wrap} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}

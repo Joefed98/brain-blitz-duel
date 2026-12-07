@@ -1,6 +1,6 @@
 /**
  * Design foundation F4's review images (a tool, not a check): the share card drawn by the real card
- * code (src/lib/share/resultCard.ts) in Chromium, beside copies of the new app icon, the solve burst's
+ * code (src/lib/share/cards/, the room card) in Chromium, beside copies of the new app icon, the solve burst's
  * logo, two launch screens and the link preview, plus one contact sheet. Writes
  * screenshots/brand-f4-nov-2026/ (or --out=<dir>).
  *
@@ -35,36 +35,33 @@ try {
   const practice = THEME_SCREENS.find((s) => s.name === "practice list")!;
   const { context, page } = await openThemeScreen(browser, server.origin, practice, { ...VIEWPORTS[0]!, scale: 1 });
   const url = await page.evaluate(async () => {
-    const { drawResultCard, loadCardFonts, CARD_W, CARD_H } = await import(/* @vite-ignore */ "/src/lib/share/resultCard.ts");
-    const { gameIconImages } = await import(/* @vite-ignore */ "/src/components/share/gameIconImages.tsx");
+    const { drawShareCard, CARD_W, CARD_H } = await import(/* @vite-ignore */ "/src/lib/share/cards/index.ts");
+    const { loadCardFonts } = await import(/* @vite-ignore */ "/src/lib/share/cards/frame.ts");
+    const { loadCardArt } = await import(/* @vite-ignore */ "/src/lib/share/cards/art.ts");
     const games = ["swing", "sudoku", "cross", "flip", "matchup", "hover"];
     await loadCardFonts();
-    const icons = await gameIconImages(games);
+    // The room card (stage 8 PR 6's share cards; this tool drew resultCard.ts before them).
+    const card = {
+      kind: "room",
+      brag: "Beat Ali by 54",
+      player: { name: "Sam", colour: "#8A65F0", sub: null },
+      place: 1,
+      players: 4,
+      total: 742,
+      roomLine: "Room K7QM · 6 rounds",
+      top: [
+        { place: 1, name: "Sam", total: 742 },
+        { place: 2, name: "Ali", total: 688 },
+        { place: 3, name: "Jo", total: 612 },
+      ],
+      games,
+      foot: "Can you beat 742? joulz.uk/duel/K7QM",
+    } as const;
+    const assets = await loadCardArt(card as never);
     const canvas = document.createElement("canvas");
     canvas.width = CARD_W;
     canvas.height = CARD_H;
-    drawResultCard(
-      canvas.getContext("2d")!,
-      {
-        title: "Joulz",
-        lines: [],
-        link: "",
-        place: 1,
-        total: 742,
-        players: 4,
-        rounds: 6,
-        top: [
-          { place: 1, name: "Sam", total: 742 },
-          { place: 2, name: "Ali", total: 688 },
-          { place: 3, name: "Jo", total: 612 },
-        ],
-        games,
-        roomCode: "K7QM",
-        duelId: "shots",
-        gameIndex: 0,
-      },
-      icons,
-    );
+    drawShareCard(canvas.getContext("2d")!, card as never, assets);
     return canvas.toDataURL("image/png");
   });
   writeFileSync(join(OUT, "share-card-1080x1350.png"), Buffer.from(url.split(",")[1]!, "base64"));

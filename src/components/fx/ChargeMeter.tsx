@@ -13,7 +13,7 @@ const FILL_MS = 520;
  * the lobby's "{n} of 16 players" line (it has no label of its own), filled players / MAX_PLAYERS, read
  * out as that line already says. Its height is fixed
  * (20 px), so it is there from the first frame and nothing below it moves. A join eases the fill
- * up with a soft crackle; the room filling up sparks once along the bar. Display only.
+ * up with its sound (Joe's pick, N049, 5 Dec 2026; it was a rotating crackle); the room filling up sparks once along the bar. Display only.
  */
 export function ChargeMeter({ players }: { players: number }) {
   const scope = useCelebrationScope();
@@ -24,7 +24,7 @@ export function ChargeMeter({ players }: { players: number }) {
     const before = previous.current;
     previous.current = players;
     if (before === null || players <= before) return;
-    celebrationSound("crackle");
+    celebrationSound("meterFill");
     if (players < MAX_PLAYERS) return;
     const timer = window.setTimeout(() => {
       sparkBurstOn(scope, track.current, { row: true, count: 60 });

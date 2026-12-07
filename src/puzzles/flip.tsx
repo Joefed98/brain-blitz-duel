@@ -1,4 +1,5 @@
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   flipCheckpoint,
@@ -15,6 +16,7 @@ import { FLIP_TIME_MS, type FlipPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
+import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
 import { flipSounds } from "@/lib/fx/gameSounds";
 import { flipEndHoldMs } from "@/lib/arcade/flipFx";
 import { flipRunTimeline } from "@/lib/duel/flipTimeline";
@@ -49,8 +51,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FlipPuzzleData | null = puzzle.type === "flip" ? puzzle : null;
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
   const game = flipArtGameFor(data?.flipRev, puzzleLevel(data));
+  // Stage 12 N3: start loading Captain Joulz's run sheet with the stage, so the runner has it from the first frames.
+  captainRunSheet();
   return (
     <ArcadeCanvasStage
+      ghost={COURSE_GHOSTS.flip.read}
       diagKey="flip"
       label={gameDisplayName("flip")}
       background={FLIP_BG}

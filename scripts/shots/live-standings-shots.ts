@@ -6,7 +6,7 @@
  * race feed's readings, liveSeats.ts), since the harness opens no live channel. One contact sheet each to
  * screenshots/live-standings-dec-2026/ (or --out=<dir>).
  *
- *   bun scripts/shots/live-standings-shots.ts [--out=<dir>]
+ *   bun scripts/shots/live-standings-shots.ts [--out=<dir>] [--only=breaker,breaker-chat,box-six,breaker-reactions]
  */
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,6 +21,17 @@ const OUT = args.find((a) => a.startsWith("--out="))?.slice(6) ?? "screenshots/l
 const SIZES = [[375, 667], [390, 844]] as const;
 const THEMES = ["dark", "light"] as const;
 const NAMES = ["Me", "Ali", "Sam", "Kit", "Jo"];
+// The room's player cards by seat (window.__harnessRoomCards): four accounts on their card bands, Jo a guest on the plain chip.
+const card = (colour: number, cardArt: string, frame: string) => ({ avatarId: "captain-joulz", colour, gem: null, cardArt, frame, nameColour: null, badges: [], title: "rookie" });
+const ROOM_CARDS = {
+  cards: {
+    p1: { card: card(7, "card-art.neon-skyline", "frame.gold"), playerNumber: 42, tier: "volt" },
+    p2: { card: card(12, "card-art.neon-city", "frame.neon-circuit"), playerNumber: 44, tier: null },
+    p3: { card: card(20, "card-art.sunset", "frame.bronze"), playerNumber: 45, tier: "surge" },
+    p4: { card: card(3, "card-art.galaxy", "frame.silver"), playerNumber: 51, tier: "spark" },
+  },
+  hiddenOutside: [],
+};
 
 const iso = (ms: number) => new Date(ms).toISOString();
 function room(type: string, puzzle: unknown) {
@@ -52,7 +63,7 @@ const MESSAGES = [
   { id: "m2", duel_id: "d0000000-0000-4000-8000-000000000001", sender_user_id: "u1", sender_name: "Me", text: "Sam’s catching up", created_at: iso(Date.now() - 6_000) },
 ];
 
-async function shot(browser: Browser, origin: string, type: string, w: number, h: number, theme: string, chat: boolean): Promise<Buffer> {
+async function shot(browser: Browser, origin: string, type: string, w: number, h: number, theme: string, chat: boolean, reactions = false): Promise<Buffer> {
   const puzzle = puzzleFor(type);
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await context.addInitScript(DEVICE_INIT);
@@ -63,13 +74,14 @@ async function shot(browser: Browser, origin: string, type: string, w: number, h
       (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: r.puzzles, verdict: { isCorrect: true, score: 118 }, latencyMs: 50, submissions: [], verdictAt: null, room: r.room };
       // The harness's chat: the sheet drawn open with messages (scripts/safe-area-harness.tsx).
       if (r.messages.length) Object.assign(window, { __harnessChatMessages: r.messages, __harnessChatOpen: true });
+      Object.assign(window, { __harnessRoomCards: r.cards });
       try {
         localStorage.setItem("duelz_onboarding_seen", "1");
       } catch {
         /* the harness works without it */
       }
     },
-    { puzzles: { [type]: puzzle }, room: room(type, puzzle), messages: chat ? MESSAGES : [] },
+    { puzzles: { [type]: puzzle }, room: room(type, puzzle), messages: chat ? MESSAGES : [], cards: ROOM_CARDS },
   );
   await page.goto(`${origin}/safe-area.html?mode=room`, { timeout: 180_000 });
   await page.waitForSelector("[data-live-standings]", { timeout: 120_000 });
@@ -86,6 +98,33 @@ async function shot(browser: Browser, origin: string, type: string, w: number, h
       store.setLiveSeats(mine);
     });
   if (chat) await page.waitForSelector("[data-chat-held-note]", { timeout: 20_000 });
+  // Stage 3 PR 6: two reactions caught mid-rise from Ali's and Sam's rows, and the line a player sees as they finish. The
+  // harness opens no Realtime channel and stubs the server, so they are drawn here with the components' own markup and
+  // classes (ReactionFloat.tsx, LiveStandings.tsx), each frozen part-way through its rise.
+  if (reactions)
+    await page.evaluate(() => {
+      const layer = document.querySelector("[data-reaction-floats]");
+      const title = document.querySelector(".live-standings-title");
+      if (title && !document.querySelector("[data-live-reactions-line]")) {
+        const line = document.createElement("p");
+        line.setAttribute("data-live-reactions-line", "");
+        line.className = "live-standings-note";
+        line.textContent = "3 reactions while you played";
+        title.before(line);
+      }
+      for (const [slot, emoji, name, at] of [["2", "🔥", "Ali", 300], ["1", "😂", "You", 230]] as const) {
+        const row = document.querySelector<HTMLElement>(`[data-live-slot="${slot}"]`);
+        const list = row?.parentElement;
+        if (!layer || !row || !list) continue;
+        const top = list.offsetTop + row.offsetTop - list.scrollTop + row.offsetHeight / 2;
+        const float = document.createElement("span");
+        float.className = "live-reaction-float";
+        float.setAttribute("data-reaction-float", emoji);
+        float.style.cssText = `top:${top}px;--live-reaction-rise:${top}px;animation-delay:-${at}ms;animation-play-state:paused`;
+        float.innerHTML = `<span class="live-reaction-emoji" style="font-size:21px">${emoji}</span><span class="live-reaction-name">${name}</span>`;
+        layer.append(float);
+      }
+    });
   await page.waitForTimeout(900);
   const png = await page.screenshot();
   await context.close();
@@ -118,9 +157,11 @@ mkdirSync(OUT, { recursive: true });
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-live-standings-shots", buildId: "live-standings-shots" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
 try {
-  for (const [name, type, chat] of [["breaker", "breaker", false], ["breaker-chat", "breaker", true], ["box-six", "sudoku", false]] as const) {
+  const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
+  for (const [name, type, chat, reactions] of [["breaker", "breaker", false, false], ["breaker-chat", "breaker", true, false], ["box-six", "sudoku", false, false], ["breaker-reactions", "breaker", false, true]] as const) {
+    if (only && !only.includes(name)) continue;
     const frames: { label: string; png: Buffer }[] = [];
-    for (const [w, h] of SIZES) for (const theme of THEMES) frames.push({ label: `${w}×${h} ${theme}`, png: await shot(browser, server.origin, type, w, h, theme, chat) });
+    for (const [w, h] of SIZES) for (const theme of THEMES) frames.push({ label: `${w}×${h} ${theme}`, png: await shot(browser, server.origin, type, w, h, theme, chat, reactions) });
     await sheet(frames, `${OUT}/${name}.jpg`);
     console.log(`  ${name}: ${frames.length} frames`);
   }

@@ -21,6 +21,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdCappedPenalty, stdFinal, stdLine, stdLivesCharged } from "./arcadeStandard";
+import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
 
 /* ============================== Constants ============================== */
@@ -249,6 +250,9 @@ export interface BurstIcon {
 }
 
 export interface BurstState extends BandFields {
+  /** burstRev 15 (Overcharge, stage 12 O1): the run's seeded window and the atoms it added once more (overcharge.ts). */
+  oc?: OcWindow;
+  ocExtra?: number;
   /**
    * Stage 3 of the Retro overhaul: the level's settings (retroLevels.ts), on a level's run only; absent at Normal. On
    * burstRev 14 (`small`) they are BURST_LEVELS_SMALL's (the waves and the full lines too).
@@ -741,6 +745,8 @@ export function burstCheckpoint(state: BurstState): BurstCheckpoint {
   if (state.big) values.push(state.big);
   // burstRev 14 (D5): the middle atoms' marker and the stamp, last, so every earlier checksum is unchanged (and 14's differ from 13's).
   if (state.small) values.push(state.small, BURST_REV_SMALL);
+  // burstRev 15 (Overcharge, stage 12 O1): its window and extra, last.
+  if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   let checksum = 0x811c9dc5;
   for (const value of values) {
     checksum ^= value | 0;
@@ -897,6 +903,7 @@ const burstGameV2: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...burstG
 export function burstGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
   // burstRev 14 (D5): burstRev 13 with the middle atoms; at a level (D5, 23 Nov 2026) BURST_LEVELS_SMALL's waves, lives,
   // atom size, quick time, free misses and full lines (burstSmallLevelGame).
+  if (rev === BURST_REV_OVERCHARGE) return burstOverchargeFor(level);
   if (rev === BURST_REV_SMALL) return level === "easy" || level === "hard" || level === "expert" ? burstSmallLevelGame(level) : burstSmallGame;
   // Stage 3 of the Retro overhaul: burstRev 13 at a level (retroLevels.ts: lives, atom size, quick time, free misses).
   if (rev === BURST_REV_BIG) return withRetroLevel(burstBigGame, retroLevelSettings("burst", level), (st, lv) => ({ ...st, lives: lv.lives }));
@@ -959,7 +966,7 @@ export const burstTallGame: ArcadeGame<BurstState, ArcadeInputEvent | null> = { 
 
 /** The drawn world's height (the floor, px) a stored round's burstRev plays in. */
 export function burstWorldHFor(rev?: number | null): number {
-  return rev === BURST_REV_SMALL || rev === BURST_REV_BIG || rev === BURST_REV_WIDE || rev === BURST_REV_AIM || rev === BURST_REV_STD || rev === BURST_REV_CARRY || rev === BURST_REV_CLEAN || rev === BURST_REV_TALL || rev === BURST_REV_TARGET || rev === BURST_REV_STRICT ? BURST_TALL_H : BURST_FLOOR_Y;
+  return rev === BURST_REV_OVERCHARGE || rev === BURST_REV_SMALL || rev === BURST_REV_BIG || rev === BURST_REV_WIDE || rev === BURST_REV_AIM || rev === BURST_REV_STD || rev === BURST_REV_CARRY || rev === BURST_REV_CLEAN || rev === BURST_REV_TALL || rev === BURST_REV_TARGET || rev === BURST_REV_STRICT ? BURST_TALL_H : BURST_FLOOR_Y;
 }
 
 /* ================= Scoring targets (burstRev 5, 18 Oct 2026) ================= */
@@ -1749,7 +1756,8 @@ export function burstStdParts(state: BurstState): { core: number; clear: number;
   // burstRev 14 (D5, 23 Nov 2026): Normal's (or the level's) own full lines for the wave clears and the golden atoms, and
   // a level's for the core (burstSmallLines); every older revision exactly as before.
   const lines = state.small ? burstSmallLines(state) : null;
-  const core = bandPoints(bandCurve([0, lines ? lines.core : atoms], [0, BURST_V10_CORE_MAX]), state.hits);
+  // burstRev 15: the atoms popped in the Overcharge window count once more (ocExtra), under the same full line.
+  const core = bandPoints(bandCurve([0, lines ? lines.core : atoms], [0, BURST_V10_CORE_MAX]), state.hits + ocExtraOf(state));
   const clear = lines ? Math.min(BURST_V10_CLEAR_MAX, Math.floor((BURST_V10_CLEAR_MAX * (state.clearPts ?? 0)) / lines.clear)) : Math.min(BURST_V10_CLEAR_MAX, state.clearPts ?? 0);
   const gold = lines ? stdLine(BURST_V10_GOLDEN_MAX, burstGoldenCount(state), lines.gold) : Math.min(BURST_V10_GOLDEN_MAX, BURST_V10_GOLDEN_PTS * burstGoldenCount(state));
   if (state.aim) {
@@ -1780,7 +1788,7 @@ export function burstStdBandParts(state: BurstState): BandParts {
     bonus: p.clear + p.gold,
     penalty: p.lives + p.misses,
     finished: state.done === 1,
-    text: `${state.hits} of ${p.atoms} atoms`,
+    text: `${state.hits} of ${p.atoms} atoms${state.oc ? ` (${ocExtraOf(state)} in Overcharge)` : ""}`,
     bonusText: `Wave clears ${p.clear} · golden atoms ${p.gold}`,
     penaltyText: state.aim ? burstV11PenaltyText(state, p) : `${lost} ${lost === 1 ? "life" : "lives"} lost × ${BURST_V10_LIFE_COST}`,
   };
@@ -1935,6 +1943,24 @@ function burstSmallLevelGame(level: "easy" | "hard" | "expert"): ArcadeGame<Burs
       },
     };
     burstSmallByLevel.set(level, game);
+  }
+  return game;
+}
+
+/* ================= Overcharge (burstRev 15, stage 12 O1, 3 Dec 2026) ================= */
+
+/**
+ * burstRev 15 (docs/arcade-standard/burst.md "burstRev 15"): burstRev 14's play and lines at every level, on the same proved
+ * deals, with one seeded 8 s window (overcharge.ts) in which every atom popped counts twice towards the core.
+ */
+export const BURST_REV_OVERCHARGE = 15;
+const burstOverchargeByLevel = new Map<string, ArcadeGame<BurstState, ArcadeInputEvent | null>>();
+function burstOverchargeFor(level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = burstOverchargeByLevel.get(key);
+  if (!game) {
+    game = withOvercharge(burstGameFor(BURST_REV_SMALL, level), (state) => state.hits);
+    burstOverchargeByLevel.set(key, game);
   }
   return game;
 }

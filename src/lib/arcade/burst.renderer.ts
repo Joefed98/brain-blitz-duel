@@ -1,4 +1,6 @@
 import { successFrame, SUCCESS_ACCENTS, SUCCESS_PARTICLES, SUCCESS_TICKS } from "./success.renderer";
+import { worldContinuedScene } from "./worldContinued.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { burstFxFor } from "./arcadeFxGames.renderer";
@@ -13,7 +15,7 @@ import {
   BURST_REV,
   BURST_REV_BAND,
   burstFloorY,
-  BURST_REV_TALL, BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_CLEAN, BURST_REV_CARRY, BURST_REV_STD, BURST_REV_AIM, BURST_REV_WIDE, BURST_REV_BIG, BURST_REV_SMALL,
+  BURST_REV_TALL, BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_CLEAN, BURST_REV_CARRY, BURST_REV_STD, BURST_REV_AIM, BURST_REV_WIDE, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE,
   BURST_V9_GOLDEN_LIFE,
   burstV9ClearNow,
   burstV10ClearNow,
@@ -430,6 +432,34 @@ function beamHalo(ctx: CanvasRenderingContext2D, x: number, top: number, height:
 }
 
 /**
+ * The play screen round the arena (stage 12 N1, 5 Dec 2026; display only): Fission's own sky (its green glows and
+ * stars, settling to black at the floor and the sides) continued past the world, reflected at its edges so there is no
+ * seam. Static: painted once per size.
+ */
+const burstScenes = new Map<number, (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void>();
+export function burstScene(floorY: number): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  let scene = burstScenes.get(floorY);
+  if (!scene) {
+    const sky = worldContinuedScene(`fission-space:${floorY}`, (c) => paintSpace(c, floorY));
+    scene = (ctx, view) => {
+      sky(ctx, view);
+      // Under the floor the ground's own dark teal (the floor's soft edge) settles into the continued sky, so the floor
+      // stays a soft edge and never a line between two blacks.
+      const h = view.bottom - view.worldH;
+      if (h <= 0.01) return;
+      const g = ctx.createLinearGradient(0, view.worldH, 0, view.worldH + Math.min(h, 56));
+      g.addColorStop(0, "#0B2722");
+      g.addColorStop(0.3, "rgba(6,21,15,0.85)");
+      g.addColorStop(1, "rgba(6,21,15,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(view.left, view.worldH - 1, view.right - view.left, Math.min(h, 56) + 1);
+    };
+    burstScenes.set(floorY, scene);
+  }
+  return scene;
+}
+
+/**
  * Polish A1: Fission's sky, painted once per arena height (backdrop): near-black with a deep green
  * glow rising from the ground and a fainter one overhead, and a pixel starfield; it settles to the
  * ground's dark teal at the floor (where the screen fill takes over) and to black at the sides.
@@ -471,6 +501,8 @@ const burstArtGameV13: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...bu
 /** burstRev 14 (D5): burstRev 13 with the middle atoms (drawn from the state, burstRadius, as burstRev 13). */
 const burstArtGameV14: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...burstGameFor(BURST_REV_SMALL), draw };
 export function burstArtGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
+  // burstRev 15 (Overcharge, stage 12 O1): burstRev 14 drawn as it is, the window's edge from the shared feel layer.
+  if (rev === BURST_REV_OVERCHARGE) return { ...burstGameFor(BURST_REV_OVERCHARGE, level), draw };
   if (rev === BURST_REV_SMALL) return level && level !== "normal" ? { ...burstGameFor(BURST_REV_SMALL, level), draw } : burstArtGameV14;
   // Stage 3 of the Retro overhaul: a level's burstRev 13 (its own init), drawn as Normal's.
   if (rev === BURST_REV_BIG && level && level !== "normal") return { ...burstGameFor(BURST_REV_BIG, level), draw };

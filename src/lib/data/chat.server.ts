@@ -130,3 +130,25 @@ export async function broadcastRoomReaction(
   const { error } = await client.rpc("room_send_reaction", { p_duel_id: roomId, p_payload: payload });
   return { data: null, error };
 }
+
+/**
+ * Stage 3 PR 6: a reaction in the room's puzzle phase. public.room_watch_reaction (service role only) sends it on the
+ * round's watch topic when the sender's result for the round is stored and counts it ("watch"), refuses it while the
+ * sender still plays ("playing"), and outside the puzzle phase sends nothing ("chat": the caller uses the chat topic).
+ */
+export async function sendWatchReaction(
+  client: Db,
+  roomId: string,
+  slot: number,
+  payload: { emoji: string; playerId: string | null; name: string; slot: number },
+): Promise<Result<"watch" | "playing" | "chat" | null>> {
+  const { data, error } = await client.rpc("room_watch_reaction", { p_duel_id: roomId, p_slot: slot, p_payload: payload });
+  const route = data === "watch" || data === "playing" || data === "chat" ? data : null;
+  return { data: route, error };
+}
+
+/** How many watch reactions the room's current game had in a round (public.room_watch_reactions_sent). */
+export async function readWatchReactionsSent(client: Db, roomId: string, round: number): Promise<Result<number>> {
+  const { data, error } = await client.rpc("room_watch_reactions_sent", { p_duel_id: roomId, p_round: round });
+  return { data: typeof data === "number" ? data : 0, error };
+}

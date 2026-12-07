@@ -1,0 +1,126 @@
+/**
+ * The room TV (stage 3, 4 Dec 2026; docs/live/README.md "The room TV"): a TV or second screen in the same place as a room
+ * shows the room for everyone in it. A seated player makes a TV code (tvCodeFn); the TV opens joulz.uk/tv, enters it and
+ * polls tvViewFn, which answers this view, built on the server under the room's own rules (tv.server.ts). Display only:
+ * nothing here is read by a sim, a grader, a deal, a ranking or a timer. Shared rules and the view's shape; pure.
+ */
+import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+
+export const TV_CODE_LENGTH = 6;
+const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$`);
+/** A code is good for 12 hours from its making (one evening's games, Play again included). */
+export const TV_CODE_TTL_MS = 12 * 60 * 60 * 1000;
+/** How often the TV asks for the room (ms). */
+export const TV_POLL_MS = 2000;
+/**
+ * A TV whose requests keep failing says so (8 Dec 2026): after this many polls in a row that fail (no answer at all, as opposed
+ * to the server's refusals, which have their own lines) the entry screen shows TV_CONNECT_LINE, and the TV keeps trying behind it.
+ */
+export const TV_FAILS_BEFORE_LINE = 3;
+/** How long the first poll waits for the TV's own guest sign-in (ms): the sign-in is best effort, never needed to see the room. */
+export const TV_SIGN_IN_WAIT_MS = 3000;
+/** How long after a failed sign-in the TV tries it again (ms): a TV browser that can't sign in is not asked every poll. */
+export const TV_SIGN_IN_RETRY_MS = 60_000;
+export const TV_CONNECT_LINE = "This screen couldn’t connect. Try a laptop or another browser.";
+/** Where the TV is opened. */
+export const TV_PATH = "/tv";
+
+/** A typed code as the server reads it: capitals, spaces and dashes dropped; null when it can't be a code. */
+export function normaliseTvCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const code = raw.toUpperCase().replace(/[\s-]/g, "");
+  return TV_CODE_RE.test(code) ? code : null;
+}
+
+/** "ABC DEF": the code as shown, in two halves. */
+export function tvCodeShown(code: string): string {
+  return code.length === TV_CODE_LENGTH ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export interface TvPlayer {
+  slot: number;
+  name: string;
+  colour: number | null;
+  icon: string | null;
+  /** Their answer for the current round is stored (`submitted_round`; never a score). */
+  finished: boolean;
+  /** Missed rounds in a row (status inactive). */
+  away: boolean;
+}
+
+export interface TvStanding {
+  slot: number;
+  name: string;
+  /** The room's total (or placing points) through the last round everyone may read. */
+  total: number;
+  position: number;
+}
+
+export interface TvRoundScore {
+  slot: number;
+  name: string;
+  score: number;
+}
+
+export interface TvView {
+  ok: true;
+  roomCode: string;
+  status: "waiting" | "countdown" | "in_progress" | "finished";
+  phase: string;
+  round: number;
+  roundCount: number;
+  /** The current round's game, once its round has begun (never a later round's). */
+  game: { type: string; name: string } | null;
+  /** The current round's category from its round title on (as the phones' round title shows it), never a later round's. */
+  category: string | null;
+  /** The phase's start and the round's clock, server ms, for the timer; serverNow to line the TV's clock up. */
+  phaseStartedAtMs: number | null;
+  timeLimitMs: number | null;
+  serverNowMs: number;
+  players: TvPlayer[];
+  /** Standings through `standingsThrough` (0: none yet). */
+  standings: TvStanding[];
+  standingsThrough: number;
+  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal). */
+  roundScores: TvRoundScore[] | null;
+  /** The final round's results are held (its results screen, before the winner reveal). */
+  finalHeld: boolean;
+  /**
+   * Live scores (5 Dec 2026): the room's live topic while its race strip shows rivals' live scores (an arcade round that
+   * publishes one, its puzzle phase, never the final round, never a rated or tournament room), and the game's maximum;
+   * null otherwise. The TV reads it only (tvLive.ts); nothing on it is ever an answer or a stored score.
+   */
+  live: { topic: string; scoreMax: number; startMs: number; endMs: number } | null;
+  /**
+   * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
+   * and slides each card from its old place to its new one, as the phones' standings do.
+   */
+  previousStandings: { slot: number; total: number; position: number }[];
+  /** The room's picks as its lobby shows them ("Mixed", "Logic, Pattern, Retro"), for Prepare to Duel. */
+  picks: string;
+  /** Once the whole game is open (the winner reveal on): how it ended, for the TV's closing voice lines. */
+  ending: { photoFinish: boolean; cleanSweep: boolean; sharedFirst: boolean } | null;
+}
+
+export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };
+
+export const TV_NO_CODE: TvAnswer = { ok: false, reason: "code" };
+
+/** The line the TV shows for a refusal. */
+export function tvRefusalLine(reason: "code" | "ended" | "busy"): string {
+  if (reason === "ended") return "That room has closed. Ask for a new TV code.";
+  if (reason === "busy") return "Too many tries. Wait a minute, then try again.";
+  return "That code isn’t right. Check it on the phone.";
+}
+
+/**
+ * The players' cards for the TV (the look pass, 5 Dec 2026): seat slot → stage 6's seat card (card art, frame, avatar,
+ * name colour, badges, tier). A seat missing here is drawn on its colour and initial, as a guest is. Asked for once and
+ * again only when the seats change (tvCardsFn), never on every poll.
+ */
+export type TvCards = Record<string, import("@/lib/identity/roomCards").RoomSeatCard>;
+
+/** The seats a card answer is for: it's asked for again when this changes (someone joins or leaves). */
+export function tvSeatKey(view: Pick<TvView, "players">): string {
+  return view.players.map((p) => `${p.slot}:${p.name}`).join("|");
+}

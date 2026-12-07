@@ -454,6 +454,12 @@ button.cz-gem {
   width: 22px;
   height: 22px;
 }
+/* On a tight row the name comes first: badges (last first), then the tier emblem, dropped by CardStrip's fit take no room. */
+.pcard-strip .pcard-strip-badges[hidden],
+.pcard-strip .pcard-strip-badges img[hidden],
+.pcard-strip .pcard-strip-tier[hidden] {
+  display: none;
+}
 
 /* ------------------------------------------------------------------ the mini card (lists) */
 .pcard.pcard-mini {
@@ -522,6 +528,13 @@ button.cz-gem {
   /* The page's 16 px side gutter: the card's frame and glow drew to the screen's edges (4 Dec 2026). */
   padding: 0 var(--jz-space-16) var(--jz-space-16);
 }
+.room-card-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding-bottom: var(--jz-space-16);
+}
 .nameplate-sheet-line {
   margin: 0;
   color: var(--jz-text-2);
@@ -537,14 +550,48 @@ button.cz-gem {
 .room-player {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 128px;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--jz-space-8);
+  gap: var(--jz-space-4) var(--jz-space-8);
 }
+/* Stage 6 PR 7: the chip keeps at least 128 px for the name (two lines of a 16-character name); a tag beside it ("Round
+   won", "(you)", "Left") wraps under it when the row is short of room. */
 .room-player > .nameplate,
+.room-player > .jzcard-chip,
+.room-player > .jzcard-band,
 .room-player-open {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 128px;
+}
+/* The card band (Joe's row layout, 4 Dec 2026): place on the left, the band across all the room up to the round points
+   and score, a tag ("Left", "Round won") under it. */
+.room-player:has(.jzcard-band),
+.room-player > .jzcard-band,
+.room-player-open:has(> .jzcard-band) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* No box round a band's row: the band is its centrepiece (the list's panel, its dividers, a lobby cell's box and the
+   room panel's own-row fill go; compact rooms and all-guest lists keep them, having no band). */
+.rs-list:has(.jzcard-band) {
+  gap: 4px;
+  background: none;
+}
+.rs-list:has(.jzcard-band) > .rs-row::before {
+  display: none;
+}
+.rs-grid > .rs-cell:has(.jzcard-band) {
+  background: none;
+}
+.dk-rp-player[data-me]:has(.jzcard-band) {
+  background: none;
+}
+/* Round results (Joe, 4 Dec 2026): the band runs to the round's score; the tier's bolts sit under the score number. */
+.rs-list:has(.jzcard-band) .round-score-cell {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 2px;
 }
 .room-player-open {
   display: flex;
@@ -593,7 +640,8 @@ button.cz-gem {
   height: 30px !important;
   flex-basis: 30px;
 }
-/* The room podium's full cards (RoomPlayer PodiumCards): 1st across the width, 2nd and 3rd side by side. */
+/* The room podium's cards (RoomPlayer PodiumCards; stage 6 PR 7): 1st a 96 px mini card across the middle, 2nd and 3rd
+   (and the two-player final's pair) 56 px mini cards side by side; each card keeps its own width. */
 .room-podium-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -605,19 +653,15 @@ button.cz-gem {
 .room-podium-card {
   min-width: 0;
 }
+.room-podium-card {
+  display: flex;
+  justify-content: center;
+}
 .room-podium-card[data-podium-card="1"] {
   grid-column: 1 / -1;
-  justify-self: center;
-  /* A card's own proportions at most twice its natural width, so a wide screen never draws it huge. */
-  width: min(100%, 360px);
-}
-.room-podium-cards:not([data-pair]) .room-podium-card:not([data-podium-card="1"]) {
-  justify-self: center;
-  width: min(100%, 260px);
 }
 .room-podium-open {
   display: block;
-  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -626,11 +670,6 @@ button.cz-gem {
 }
 .room-podium-plain {
   display: flex;
-  min-height: 56px;
-  align-items: center;
-  padding: var(--jz-space-8) var(--jz-space-12);
-  border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
 }
 .room-podium-cards[data-pair] .room-podium-card[data-podium-card="1"] {
   grid-column: auto;
@@ -689,6 +728,48 @@ button.cz-gem {
 /* The player's name in a name-colour preview: a name line (it may end in an ellipsis on a narrow tile). */
 .cz-name-line {
   display: contents;
+}
+
+/* A name kept whole (useFitName, FitName; Joe's rule of 4 Dec 2026): its font is cut to fit, down to 10 px, then it
+   takes two lines; never cut with "…". The doubled attribute outranks a row's own one-class ellipsis rule. */
+[data-fit-name][data-fit-name] {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+[data-fit-name][data-fit-lines="2"] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.15;
+}
+/* A button's label fitted whole (FitName in a Button, an inline flex row): a block that may shrink to the button's width;
+   ShareResultButton's `fitLabel` wraps it in its aria-live span, which shrinks the same way. */
+.jz-fit-live,
+.jz-fit-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+/* The two-player final's nameplates (FitText): shrink, then two lines; never "…" (Joe, 4 Dec 2026). */
+.nameplate-name.jz-fit {
+  flex: 1 1 auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+/* The two-player final's chips: the badge above the name, so a 16-character name fits the chip's width. */
+.room-podium-cards[data-pair] .room-podium-plain {
+  justify-content: center;
+}
+.room-podium-cards[data-pair] .room-podium-plain .nameplate {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+  width: 100%;
+  text-align: center;
+}
+.room-podium-cards[data-pair] .room-podium-plain .nameplate-name.jz-fit {
+  flex: 0 0 auto;
+  width: 100%;
 }
 /* The full card's name never ends in "…" (Joe, 4 Dec 2026): PlayerCard's useFitCardName shrinks it to 10 px, then two
    lines; the generated card CSS's ellipsis stays for the strip's own name only. */

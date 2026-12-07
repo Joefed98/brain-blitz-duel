@@ -12,7 +12,6 @@ Cues for moments every game shares. Convention: [README.md](README.md). No audio
 | `shared.roundResults` | The room's Round results screen appears (`RoundResult`, `RoundResultsTable`, once on mount): every player but the round's top scorer, who hears `round_won` instead (never both). In a two-player room the loser's "round lost" or the tie's "tie" voice line follows it. Sound batch 4 (`room.roundResults.mp3`). | 0.9 s |
 | `shared.help.open` | An in-game "?" help sheet opens. | instant |
 | `shared.help.close` | An in-game "?" help sheet closes (close button, tap outside or Escape). | instant |
-| `shared.reject` | Not played since 15 Nov 2026 (the November game reviews, [review-nov-2026.md](review-nov-2026.md)): every shake `puzzleReject()` paints (Operator, Chroma Lines, Labyrinth, Lamplighter, Counterweight, Slider, Heave, Cryptogrid, and every game's own `animate-shake`: Shikaku, Tents, Trail, Gridlock, Tessellate…) now sounds the quiet `wrong` once (`playRejectWrong`); the slot keeps its file for the other cues that share `ui.nope.mp3`. | 200 ms |
 
 Where they fire: `src/lib/fx/signature.ts` (beat and perfect burst), `src/lib/fx/useSignature.ts` (the rooms and practice verdict point), `src/lib/fx/arcade.ts` (the arcade run-end point), `src/components/duel/PuzzleInstructions.tsx` (help sheet).
 
@@ -43,7 +42,7 @@ target length with a 15 ms fade, mono 44.1 kHz 112 kbps, levelled to sfx_joulz_z
 | `shared.celebrate.streakBig` | The 30-day streak banner. `sfx_streak_flourish_big.mp3`. | 2.0 s |
 | `shared.celebrate.logoCharge` | The app header's logo charges in, only if sound is already unlocked (an iPhone blocks sound before the first tap: the app's first charge-in is silent); none under reduced motion. `sfx_logo_charge.mp3`. | 0.69 s |
 | `shared.celebrate.heroDance` | The hero's dance on a reveal of 190–199 (rooms, practice, daily), as it comes on; with reduced motion it plays with the still hero. Shares `sfx_streak_flourish.mp3`. | 1.2 s |
-| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with `heroRun`'s whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Shares `sfx_streak_flourish_big.mp3`. | 2.0 s |
+| `shared.celebrate.heroGrand` | The hero's lap of the screen on a reveal of 200, with `heroRun`'s whoosh as it starts (no whoosh under reduced motion, where the hero stands still). Its own file, `shared.celebrate.heroGrand.mp3` (Joe's pick N013, 5 Dec 2026). | 2.3 s |
 | `shared.celebrate.firework` | Unused since 1 Dec 2026 (the 200 lap's fireworks dropped, Joe: no sparkles); was each firework as it burst. Shares `sfx_meter_crackle_1.mp3`, at 0.6. | 0.45 s |
 
 ## Reveal tiers (stage 4 PR 4.3, 1 Dec 2026)
@@ -57,6 +56,19 @@ for the top tier only, the puzzle reveal's opening beat). Silent until Joe's rec
 | `shared.tier.supercharged` | The arc passes 175: Supercharged lands, a step up from Charged. | 0.7 s |
 | `shared.tier.overload` | The arc passes 190: Overload lands, under the held gold edge. | 0.9 s |
 | `shared.tier.lightning` | The arc reaches 200: Lightning lands with the Surge, the sonic logo's family. | 1.2 s |
+| `shared.tier.reel` | The tier word's reel: a soft tick as each word rolls in while the arc counts up ("Warming up", "Nearly there", then the tiers). | 0.12 s |
+
+## Rating tier moments (Stage 7 PR 3, 4 Dec 2026)
+
+The rated result's tier moments (`src/components/rated/TierMoment.tsx`, `RatedMatchScreens.tsx`), from W3a's tier
+before and after the match. Silent until Joe's recordings, except a division up, which plays the moment card's file.
+
+| Cue | Trigger | Length | Until recorded |
+|---|---|---|---|
+| `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. | about 1.2 s | silent |
+| `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). | about 0.9 s | silent |
+| `rated.divisionUp` | A division up within a tier: the quiet "Up from …" line on the result. | about 0.5 s | `shared.momentcard.mp3` |
+| `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. | about 0.7 s | silent |
 
 ## Race lanes (stage 4 PR 4.8, 3 Dec 2026)
 
@@ -75,3 +87,17 @@ until Joe's recording (`url: null`).
 | Cue | Trigger | Length |
 |---|---|---|
 | `show.daily.star` | A star tile's bar (175 and over) finishes charging, once per star tile, in turn (620 ms + 80 ms a tile + 600 ms after the results open); never on reduced motion. | 0.5 s |
+
+## The player card (stage 6 PR 8, 5 Dec 2026)
+
+The full card opening from a row, a chip or a podium card (`OpenedCard` in `src/design/identity/card/PlayerPlate.tsx`),
+and the card's moments that stage 6 PRs 5 and 6 bring. Silent until Joe's recordings (`url: null`).
+
+| Cue | Trigger | Length |
+|---|---|---|
+| `card.open` | A player's full card opens (a sheet, a friend's profile): a soft card-on-felt slide with a faint metal tick. | 0.45 s |
+| `card.close` | The card's sheet closes. | 0.3 s |
+| `card.mastery` | A new mastery title writes in on the card (PR 5): a low two-note bell. | 0.9 s |
+| `card.pin` | A pin drops into the showcase (PR 6): an enamel pin click. | 0.25 s |
+| `card.star` | A star lights on the card's constellation (PR 5): one soft chime. | 0.5 s |
+| `card.crown` | The Expert crown is set (PR 5): a brass chord. | 0.8 s |

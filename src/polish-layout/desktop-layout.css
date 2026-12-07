@@ -445,6 +445,12 @@
     max-width: 960px;
     max-height: none;
   }
+  /* The answer reveal (answer reveal PR 5, 5 Dec 2026): wide enough for a puzzle's score column beside its board and an
+     arcade picture across the centre; after the wide rule above, which it ties (the canvas's Wide board: a 552 px board, a 920 px chart at 1440×900). */
+  [data-layout="desktop"][data-reveal-screen]:not([data-arcade-play]) > [data-shell-column="game"] {
+    max-width: 960px;
+    max-height: none;
+  }
   /* Tall and rotated worlds are capped so a canvas stays a size every desktop draws at 60 fps
      (arcade-play-check --desktop: rotated worlds capped at 1,000 px across; a turned world across the whole 1,844 px centre at 1920 wide, or Apex 760
      wide, drew at 30-40 fps); the scenery still runs out to the edges. */

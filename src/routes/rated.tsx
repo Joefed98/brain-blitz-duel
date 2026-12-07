@@ -118,9 +118,9 @@ function RatedScreen() {
       const found = await backend.search(p, n, (progress) => !ctrl.signal.aborted && setPhase({ kind: "searching", progress }), ctrl.signal);
       if (ctrl.signal.aborted || found === null) return;
       if ("ok" in found) return setPhase({ kind: "error", message: found.message });
-      // A 1v1 shows VS; a format without it (W3d) goes straight to the games.
-      if (screensFor(found.format)?.vs === false) return enterRoom(found);
-      setPhase({ kind: "vs", match: found });
+      // Straight to the games (stage 8 PR 3, Joe 1 Dec 2026): a 1v1's one versus is the room's Prepare to Duel (stage 8
+      // PR 2), so /rated draws no VS of its own; a format without one (W3d) went straight there already.
+      return enterRoom(found);
     } catch {
       if (!ctrl.signal.aborted) setPhase({ kind: "error", message: "Couldn’t find a match. Try again." });
     }
@@ -216,7 +216,7 @@ function RatedScreen() {
             const until = Date.parse(result.rematchUntil ?? "");
             while (b && Date.now() < until + 2000) {
               const r = await b.rematch(result.match.id).catch(() => null);
-              if (r?.state === "agreed") return setPhase({ kind: "vs", match: r.match });
+              if (r?.state === "agreed") return enterRoom(r.match);
               if (!r || r.state === "closed") return;
               await new Promise((res) => setTimeout(res, 1000));
             }

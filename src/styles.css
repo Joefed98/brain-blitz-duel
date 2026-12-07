@@ -45,6 +45,7 @@
 @import "./polish-layout/app-pages.css";
 @import "./polish-layout/practice-goals.css";
 @import "./polish-layout/room-screens.css";
+@import "./polish-layout/room-formats.css";
 @import "./polish-layout/commentary.css";
 @import "./polish-layout/celebrations.css";
 @import "./polish-layout/readability.css";
@@ -56,6 +57,7 @@
 @import "./polish-layout/friends.css";
 @import "./polish-layout/leaderboards.css";
 @import "./polish-layout/shop.css";
+@import "./polish-layout/shop-s10.css";
 @import "./polish-layout/cosmetics.css";
 @import "./polish-layout/pass.css";
 @import "./polish-layout/seasons.css";
@@ -73,6 +75,7 @@
 @import "./polish-layout/profile.css";
 @import "./polish-layout/you.css";
 @import "./polish-layout/games.css";
+@import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";
 @import "./polish-layout/compete.css";
 @import "./polish-layout/home-play.css";

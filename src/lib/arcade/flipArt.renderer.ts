@@ -1,4 +1,5 @@
 import { successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { flipFxFor } from "./arcadeFxGames.renderer";
@@ -18,6 +19,7 @@ import { drawActionHud } from "./actionHud.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { sceneBelow, sceneFill, sceneSides, type ArenaSceneView } from "./arenaScene.renderer";
+import { CAPTAIN_RUN_FRAMES, captainRunPlacement, captainRunSheet } from "./captainRunSheet";
 import { HERO_NO_GROW, ROOFBOUND_HERO_GROW, ROOFBOUND_HERO_HEADROOM_PX, drawHero, heroGrow, heroPose, type HeroPose } from "./hero.renderer";
 
 const FP = 256;
@@ -827,6 +829,9 @@ export function drawFlipPool(ctx: CanvasRenderingContext2D, a: number, b: number
  * Opens the runner's frame (saved; the caller restores): the clip to its collision box, rev 2's
  * lamp-lit backing, then the translate, flip rotation and rev 2's 1.65 scale both figures use.
  */
+/** Set while a ghost is drawn: the figure alone, with no lamp-lit backing. */
+let ghostFigure = false;
+
 function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number, sink: number | null, dead: boolean, angle: number): boolean {
   const box = runnerBox(state);
   const big = state.rev === FLIP_REV;
@@ -840,7 +845,7 @@ function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number,
   ctx.beginPath();
   ctx.rect(RUNNER_X - box.half, y - box.h / 2 - room, box.half * 2, box.h + room * 2);
   ctx.clip();
-  if ((big || flow) && !(dead && sink === null)) {
+  if ((big || flow) && !ghostFigure && !(dead && sink === null)) {
     // Rev 2: a soft lamp-lit backing inside the box so the runner stands out from the rock (brighter on flipRev 11/12).
     const halo = ctx.createRadialGradient(RUNNER_X, y, 2, RUNNER_X, y, box.h / 2);
     halo.addColorStop(0, flow ? "rgba(255,236,180,0.55)" : "rgba(255,228,161,0.32)");
@@ -854,6 +859,9 @@ function runnerFrame(ctx: CanvasRenderingContext2D, state: FlipState, y: number,
   if (big) ctx.scale(1.65, 1.65);
   return big;
 }
+
+/** Sim ticks a run-sheet frame shows (eight frames, a stride cycle about half a second). */
+const CAPTAIN_RUN_TICKS = 4;
 
 /** Roofbound's hero pose (the stick figure's joints, 3.4 px head, 2.4 px stick), refilled every frame. */
 const runnerHero = Object.assign(heroPose(), { headR: 3.4, stick: 2.4 });
@@ -871,6 +879,18 @@ export function drawRunnerHero(ctx: CanvasRenderingContext2D, state: FlipState, 
   const upright = state.side === 0 ? 0 : Math.PI;
   const angle = !still && state.flipT > 0 ? upright + (state.side === 0 ? -1 : 1) * Math.PI * (1 - progress) : upright;
   const big = runnerFrame(ctx, state, y, sink, dead, angle);
+  // Stage 12 N3 (5 Dec 2026, display only): on the live revisions (flipRev 11+) the runner is Captain Joulz's run cycle
+  // from the A1 rig, fitted inside the runner's collision box (its soles on the box's floor), once the sheet has loaded;
+  // a crash keeps the drawn figure's red core, and the icons, stills and checks (no image) draw the figure as before.
+  const sheet = pose === runnerHero && state.flow && !dead ? captainRunSheet() : null;
+  if (sheet) {
+    const box = runnerBox(state);
+    const frame = still ? 0 : state.flipT > 0 ? 2 : Math.floor(state.tick / CAPTAIN_RUN_TICKS) % CAPTAIN_RUN_FRAMES;
+    const p = captainRunPlacement(frame, box.half, box.h);
+    ctx.drawImage(sheet, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.dw, p.dh);
+    ctx.restore();
+    return;
+  }
   const stride = still || state.flipT > 0 || dead ? 0 : Math.sin(state.tick * 0.5) * 1.5;
   const h = pose;
   h.scale = big ? 1.65 : 1;
@@ -1375,6 +1395,24 @@ function drawFlipArtWorld(ctx: CanvasRenderingContext2D, state: FlipState, size:
   const blink = state.grace && (state.inv ?? 0) > 0 && state.ended === 0 && !still && Math.floor(state.tick / 4) % 2 === 0;
   // Stage 2 (display only, flipRev 11–13): the flip's two-frame motion trail behind the runner.
   if (state.flow && !blink) drawFlipTrail(ctx, state, still, sink);
+  // Stage 3 PR 4: the other players' ghosts, under the runner (none unless a room's live stage set a source).
+  const ghosts = courseGhostsNow();
+  if (ghosts.length) {
+    const box = runnerBox(state);
+    const room = state.rev === FLIP_REV ? ROOFBOUND_HERO_HEADROOM_PX : 0;
+    for (const g of nearestCourseGhosts(ghosts, state.x, y)) {
+      const gx = toScreen(g.gx);
+      // On the ceiling or the floor by which half of the cave it stands in; upright, mid-stride (the player's own rig).
+      const side = g.gy < (ceilAt(gx) + floorAt(gx)) / 2 ? 1 : 0;
+      const ghostState = { ...state, side, flipT: 0, ended: 0 } as FlipState;
+      drawGhostFigure(ctx, g, { x: gx - box.half, y: g.gy - box.h / 2 - room, w: box.half * 2, h: box.h + room * 2 }, (c) => {
+        c.translate(gx - RUNNER_X, 0);
+        ghostFigure = true;
+        drawRunnerHero(c, ghostState, g.gy, still, null);
+        ghostFigure = false;
+      }, FLIP_WORLD_W);
+    }
+  }
   if (blink) ctx.globalAlpha = 0.35;
   // Stage 2: the flip's slight stretch along its arc (inside the clip, at most 1.3 px past the box: the bounds rule's 2).
   const stretch = state.flow && !still ? flipStretch(state) : 0;
@@ -1608,8 +1646,10 @@ function drawTrails(ctx: CanvasRenderingContext2D, state: FlipState, toScreen: (
     const high = ceilAt(x) + lift;
     return low + ((high - low) * f) / 1000;
   };
-  // flipRev 11 (3 Nov 2026): the trails are a faint guide only (never taken, no score): drawn at 40 %, the stars unlit.
-  const faint = state.flow ? 0.4 : 1;
+  // Stage 12 N3 (Joe's notes, 5 Dec 2026): no faint star lines on the live revisions (flipRev 11+ deals no stars; the
+  // trails were a guide only, never taken and never scored, drawn at 40 % from 3 Nov 2026).
+  if (state.flow) return;
+  const faint = 1;
   v8.trails.forEach((trail, i) => {
     const bits = state.trailGot?.[i] ?? 0;
     if (bits === (1 << FLIP_V8_TRAIL_STARS) - 1) return;

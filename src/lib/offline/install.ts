@@ -9,6 +9,7 @@
  * Save-Data, a metered or 2G-class connection or with Battery saver, nothing while a room, daily or challenge is
  * on screen (packs.ts offlineDownloadAllowed); and after a new build only the files that changed.
  */
+import { playCueSlot } from "../sound";
 import { installOnlineMarker } from "./online";
 import { offlineDownloadAllowed, readPacks, topUpPacks } from "./packs";
 import { practiceStarted } from "./packGrowth";
@@ -42,8 +43,20 @@ export function syncOffline(): Promise<void> {
   });
 }
 
+/**
+ * N134 (Lane D, group 3): one sound as the connection drops (the slim offline banner appears) and as it comes back (it
+ * goes). Never over a live game screen or arcade play screen (the banner is never drawn there either); a change
+ * the browser reports twice sounds once (the slot's play cap).
+ */
+function connectionChanged(): void {
+  if (document.querySelector("[data-game-stage], [data-arcade-play]")) return;
+  playCueSlot("moment.offline.change");
+}
+
 export function installOfflinePractice(): () => void {
   const stopMarker = installOnlineMarker();
+  window.addEventListener("offline", connectionChanged);
+  window.addEventListener("online", connectionChanged);
   const stopWorker = installOfflineWorker(fillAtInstall);
   const kick = () => void syncOffline().catch(() => {});
   const first = window.setTimeout(kick, FIRST_SYNC_MS);
@@ -56,6 +69,8 @@ export function installOfflinePractice(): () => void {
   window.addEventListener("online", kick);
   document.addEventListener("visibilitychange", onVisible);
   return () => {
+    window.removeEventListener("offline", connectionChanged);
+    window.removeEventListener("online", connectionChanged);
     stopMarker();
     stopWorker();
     window.clearTimeout(first);

@@ -112,6 +112,10 @@ cd ~/joulz && git checkout main && git pull --ff-only
 bash scripts/deploy-local.sh ~/.joulz/deploy.env
 ```
 
+Then check the sha it prints on the "Deploying …" line against the one the captain gave. A detached checkout of
+exactly that commit works too (`git fetch origin main && git checkout --detach <sha>`), but only while it is still
+origin/main's commit; anything else is refused before anything runs.
+
 It stops to show the migrations it will apply, then asks you to **type DEPLOY**. Anything else stops it with nothing
 changed.
 

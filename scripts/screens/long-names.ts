@@ -39,7 +39,7 @@ const final = () => {
 
 const openCard = async (page: Page) => {
   await page.locator("[data-open-card]").nth(1).click();
-  await page.locator("[role=dialog] [data-player-card]").waitFor({ timeout: 10_000 });
+  await page.locator("[role=dialog] [data-card-open] [data-card-size=full]").waitFor({ timeout: 10_000 });
   await page.waitForTimeout(1_200);
 };
 
