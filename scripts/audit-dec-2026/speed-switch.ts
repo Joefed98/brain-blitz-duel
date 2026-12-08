@@ -32,7 +32,7 @@ const STEPS: [string, (p: Page) => Promise<unknown>][] = [
   ["game page → Games (Back)", back],
   ["Games → Compete (tab)", tab("Compete")],
   ["Compete → Leaderboards", nav("/leaderboards")],
-  ["Leaderboards → You (tab)", tab("You")],
+  ["Leaderboards → You", nav("/profile")],
   ["You → Settings", btn(/^Settings$/)],
   ["Settings → Home (tab)", nav("/")],
   ["Home → Daily", btn(/Play: Daily Puzzle/)],

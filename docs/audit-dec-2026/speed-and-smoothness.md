@@ -216,6 +216,54 @@ Causes, from the code and the long tasks' timing:
 - **Crazy Golf, Pinball, Home Run, Curl Champ, Tilt, Cryptogrid**: 0.5–1.6 s tasks during the countdown, while ~200
   sound files decode and the stage mounts.
 
+## 3. Page switches
+
+`speed-switch.ts`: a fresh guest opens Home, waits, then walks 20 switches with real taps (tab bar, a tile, Back,
+buttons; router navigation where a page has no link to tap), twice: **pass 1** is each page's first visit this
+session, **pass 2** a return visit. Five runs a profile, medians / worst, ms from the tap. "First change" is the
+first change to the page after the tap; until then the old page stays on screen, frozen. CLS stayed 0.
+
+| Switch | 390@3 normal, p1 | 390@3 normal, p2 | 390@3 **4×**, p1 | 390@3 **4×**, p2 | 390@3 4× Fast 3G, p2 | 1440 normal, p2 | In between |
+|---|---|---|---|---|---|---|---|
+| **Home → Games (tab)** | **993** / 1,087 | 231 / 281 | **2,534 / 3,189** | **1,014 / 1,507** | 1,115 / 1,603 | 402 / 530 | old page frozen |
+| **You → Games (tab)** | 217 / 259 | 221 / 271 | **954 / 1,659** | **876 / 939** | 1,090 / 1,411 | 374 / 424 | old page frozen |
+| **game page → Games (Back)** | 178 / 259 | 150 / 175 | **908 / 1,647** | **795 / 1,516** | 744 / 1,446 | 351 / 411 | old page frozen |
+| **Games → a game's page (tile)** | 200 / 253 | 126 / 137 | **1,054 / 1,688** | 491 / 531 | 352 / 468 | 132 / 149 | skeleton, then the page |
+| Games → Compete (tab) | 184 / 201 | 114 / 128 | 763 / 1,053 | 432 / 567 | 328 / 421 | 125 / 140 | skeleton |
+| Games → Home (tab) | 104 / 118 | 96 / 119 | 436 / 514 | 340 / 406 | 546 / 619 | 109 / 132 | old page frozen |
+| Home → Challenges | 76 / 87 | 51 / 65 | 347 / 823 | 257 / 481 | 251 / 395 | 63 / 79 | old page frozen |
+| You → Settings | 117 / 153 | 72 / 85 | 392 / 529 | 234 / 326 | 224 / 315 | 83 / 102 | old page frozen |
+| Home → Daily | 183 / 213 | 113 / 149 | 470 / 634 | 230 / 292 | 156 / 722 | 103 / 125 | skeleton |
+| Compete → Leaderboards | 88 / 110 | 63 / 73 | 266 / 320 | 188 / 254 | 66 / 91 (skeleton until a ≈600 ms call) | 68 / 77 | skeleton |
+| Profile → Home (tab) | 54 / 60 | 55 / 60 | 170 / 306 | 179 / 196 | 197 / 242 | 59 / 61 | |
+| Home → You (tab) | 56 / 79 | 56 / 63 | 129 / 195 | 149 / 153 | 155 / 174 | 63 / 73 | |
+| Leaderboards → You | 53 / 58 | 14 / 15 | 170 / 216 | 68 / 77 | 76 / 107 | 18 / 20 | |
+| Settings → Home, Daily → Home, Challenges → Friends | 29–46 | 10–27 | 125–171 | 43–132 | 34–133 | 12–28 | |
+
+**The lag Joe's testers felt is the Games tab.** Every switch onto the Games catalogue (from a tab, or Back from a
+game's page) freezes the old page for 0.8–1.0 s on a 4× phone, every time, and 2.5 s (worst 3.2 s) the first time.
+Nothing on screen changes until the whole catalogue has been drawn. The rest of the app's switches are under
+300 ms on a 4× phone on return visits, except You → Settings and Home → Challenges on a first visit (350–390 ms).
+
+Causes:
+
+- **The Games catalogue draws everything in one go.** Each switch onto it runs one main-thread task of 1.1–1.4 s
+  on the 4× phone (0.25–0.3 s at normal speed): every shelf, mood and tile (`src/components/games/GamesCatalogue.tsx`,
+  83 games plus the hero, Close to a star, Not tried yet and eight moods, `GameTile` with its fitted name and stars
+  on each). There is no first frame with the top of the page and the rest after.
+- **The first visit also loads the practice round's code.** Home → Games makes the browser fetch 169 code chunks
+  (counted with a request listener; `speed-switch.ts`'s own byte count misses them) and run them: Tempo's sim,
+  every arcade sim through `bandParts.ts`, the help copy, the arcade effects. On a Fast 3G link that is the same
+  1.1 MB that makes the Games page's first open slow (section 1): roughly 6 s of transfer, estimated from its size,
+  on top of the 2.5 s. (The local server's HTTP/1.1 makes a measured 3G figure for this one step unreliable.)
+- **Server calls on 3G.** Switches that ask the server (Compete, Leaderboards, the Daily, a game's page, Home) wait
+  one round trip each, ≈580–600 ms on Fast 3G; each of these shows a skeleton meanwhile, so the switch itself is
+  quick and the content arrives later. None of them waits for a code chunk after the first visit.
+
+Guests are sent from Customise to You and from the Shop to Home (the Shop is off for them, `useShopOn`): both
+redirects take under 200 ms on a 4× phone, but each first draws the page it was asked for (a skeleton) and then
+the other.
+
 ## Progress log (for a later session)
 
-- Sections 1–2 done. Next: section 3 (`speed-switch.ts`). Raw outputs of the runs are not kept in the repo.
+- Sections 1–3 done. Next: section 4 (`speed-taps.ts`), then 6 (`speed-server.ts --save`) and 12 (`speed-cold.ts`).
