@@ -665,6 +665,34 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
   was not measured here (rebuilding it would replace the build every other section uses), so this is a pointer, not a
   finding: see "Not measured".
 
+## 13. Poor connections and failures
+
+How slow links feel is in sections 1, 3 and 6 (first opens of 10–63 s at 4×–6× on Fast 3G and the poor link; 0.6 s a
+server call on Fast 3G, 3–6 s a word or move check on the poor link). This section is what happens when a call fails
+or stalls (`speed-failures.ts`: 390×844 @3, 4× CPU, a practice round of Eagle Eye, 2 runs a case; the failures were
+made in the browser, on the local build).
+
+| Case | What the player sees | Until something usable |
+|---|---|---|
+| **The deal stalls 20 s** | "Making a puzzle" and nothing else, the whole time | **20.5 s**, then the round starts as normal |
+| **The deal fails** (connection reset, device online) | Back on the game's page with "**No Eagle Eye games are saved for offline play yet.**" | Never: the page is usable, but the message blames offline play and offers no retry |
+| The grade fails | The offline result card ("Score pending" with a clock), then "Confirmed" a few seconds later through the queue | Immediate; the queued run is graded on the next send |
+| The grade stalls 20 s | The reveal at once (the phone's own board), the score fills in when the grade lands | 65–71 ms |
+| The connection drops for 10 s mid-round | Nothing during play; the reveal at the buzzer | 110–263 ms |
+
+- **What held:** a round is never lost to a bad link. A failed grade falls back to the offline queue
+  (`practice.tsx:606`, `OfflineRunResult.tsx`) and is confirmed when the next send gets through; a drop during play
+  is invisible; the reveal does not wait on the grade.
+- **A stalled deal waits without limit and without a word.** The phone gives the live deal 10 s
+  (`LIVE_DEAL_TIMEOUT_MS`, `practice.tsx:113`), then tries a saved pack, and with none (every new player, section 11)
+  goes back to waiting on the same request (`practice.tsx:504`), still showing "Making a puzzle". On the poor link a
+  stranger's first Play can sit there for as long as the request takes. Should fix: after the 10 s, say it is slow
+  and offer Try again.
+- **A failed deal blames offline play.** With no pack, any failed deal ends in "No {game} games are saved for offline
+  play yet." (`practice.tsx:507-515`), even online, where the truth is "Couldn't reach the server". There is no Try
+  again: the player has to tap Play again on the page, which they may not think to do. Should fix (wording and a
+  retry). Proof: `screenshots/audit-dec-2026/speed-and-smoothness/deal-failed-says-offline.webp`.
+
 ## Progress log (for a later session)
 
-- Sections 1–12 done. Next: 13 (poor connections), then the summary, top 20 and not-measured list. Earlier plan: 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–13 done. Next: the five-worst summary, the first-five-minutes strip in the report, the findings, the top 20 and the not-measured list.
