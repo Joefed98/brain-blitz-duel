@@ -301,6 +301,115 @@ old phones. What stands out:
   Two taps show the response only after the next page is drawn: the avatar (0.9 s to the profile) and the You
   tab from Games (0.9 s), because the old page stays until then.
 
+## 5. Games in motion
+
+### Arcade games
+
+`scripts/arcade-perf.ts` (the existing profiler) against the production build: practice, seeded taps and swipes,
+6 s of live play after a 0.4 s warm-up (what a player sees in the first seconds of a round), 390×844. Each cell is
+**fps / 95th-percentile frame gap ms / longest frame ms**; (R1) or (R2) means reduced effects had switched on by the
+end of the run. Headless Chromium rasterises canvases **in software on the throttled main thread**, so at 4× and
+6× these are pessimistic next to a phone drawing on its GPU; read the slowed columns as a ranking, not as a phone's
+frame rate. Canvases are capped at pixel ratio 2 (`canvasRatio`, `src/lib/battery.ts`), so ratio 3 draws the same
+pixels as ratio 2. Ordered by 4× at ratio 2, worst first.
+
+| Game | 1×, ratio 2 | 4×, ratio 2 | 6×, ratio 2 | 1×, ratio 3 | 4×, ratio 3 |
+|---|---|---|---|---|---|
+| Apex | 18 / 67 / 225 | 4 / 400 / 904 | 3 / 483 / 1299 | 38 / 50 / 189 (R1) | 4 / 300 / 855 |
+| Grappler | 54 / 33 / 85 (R1) | 7 / 167 / 462 | 5 / 267 / 655 | 49 / 33 / 96 (R1) | 7 / 167 / 405 |
+| Roofbound | 55 / 33 / 72 (R1) | 8 / 167 / 445 | 6 / 217 / 624 | 54 / 33 / 85 (R1) | 8 / 200 / 501 |
+| Tilt | 50 / 33 / 111 (R1) | 8 / 167 / 489 | 5 / 267 / 671 | 52 / 33 / 106 (R1) | 9 / 167 / 524 |
+| Orbit | 58 / 17 / 66 (R1) | 8 / 167 / 391 | 6 / 200 / 654 | 60 / 17 / 105 | 13 / 100 / 283 |
+| Gemstone | 53 / 33 / 104 (R1) | 9 / 150 / 404 | 5 / 233 / 666 | 55 / 33 / 58 (R1) | 9 / 133 / 362 |
+| Crazy Golf | 57 / 17 / 251 (R1) | 10 / 133 / 333 | 6 / 217 / 565 | 51 / 33 / 348 (R1) | 10 / 133 / 356 |
+| Summit | 60 / 17 / 41 | 11 / 150 / 396 | 7 / 167 / 462 | 56 / 33 / 69 (R1) | 10 / 133 / 380 |
+| Thirteen | 57 / 17 / 66 (R1) | 11 / 117 / 355 | 9 / 150 / 442 | 55 / 33 / 60 (R1) | 11 / 133 / 394 |
+| Five Hands | 58 / 17 / 71 (R1) | 12 / 133 / 360 | 8 / 183 / 422 | 58 / 17 / 65 (R1) | 14 / 117 / 316 |
+| Top Bins | 59 / 17 / 104 (R1) | 12 / 117 / 348 | 8 / 183 / 435 | 58 / 17 / 66 (R1) | 13 / 100 / 282 |
+| Coral Pop | 60 / 17 / 67 | 12 / 117 / 297 | 7 / 233 / 500 | 60 / 17 / 38 | 11 / 133 / 427 |
+| Pinball | 60 / 17 / 37 | 12 / 117 / 295 | 7 / 233 / 484 | 59 / 17 / 84 (R1) | 15 / 100 / 241 |
+| Wavefront | 60 / 17 / 84 | 13 / 100 / 311 | 7 / 200 / 548 | 60 / 17 / 111 | 14 / 100 / 282 |
+| Blockzone | 60 / 17 / 49 | 14 / 100 / 326 | 8 / 183 / 400 | 59 / 17 / 66 | 14 / 100 / 298 |
+| Free Cell | 57 / 33 / 75 (R1) | 14 / 100 / 276 | 9 / 150 / 375 | 60 / 17 / 43 | 12 / 117 / 317 |
+| Ball Tracker | 55 / 33 / 83 | 14 / 233 / 806 | 8 / 383 / 851 | 55 / 33 / 119 | 14 / 250 / 612 |
+| Meteor | 60 / 17 / 64 | 15 / 100 / 331 | 9 / 150 / 366 | 60 / 17 / 82 | 17 / 83 / 227 |
+| Moon Climb | 60 / 17 / 54 | 15 / 83 / 247 | 8 / 183 / 434 | 57 / 17 / 62 (R1) | 12 / 100 / 319 |
+| High Rise | 60 / 17 / 46 | 17 / 67 / 203 | 10 / 133 / 353 | 60 / 17 / 64 | 17 / 83 / 210 |
+| Breaker | 60 / 17 / 32 | 18 / 83 / 242 | 11 / 117 / 277 | 60 / 17 / 28 | 21 / 67 / 165 (R1) |
+| Tempo | 60 / 17 / 31 | 19 / 83 / 228 | 10 / 150 / 402 | 60 / 17 / 28 | 35 / 67 / 204 (R1) |
+| Cue Ball | 60 / 17 / 31 | 19 / 67 / 173 | 12 / 117 / 333 | 60 / 17 / 33 | 17 / 83 / 226 |
+| Hover | 60 / 17 / 28 | 21 / 100 / 223 | 16 / 100 / 204 | 60 / 17 / 28 | 23 / 83 / 141 |
+| Home Run | 60 / 17 / 62 | 31 / 67 / 256 (R2) | 15 / 100 / 248 | 60 / 17 / 30 | 32 / 50 / 224 (R2) |
+| Fission | 60 / 17 / 43 | 33 / 67 / 160 (R2) | 12 / 133 / 286 | 60 / 17 / 29 | 44 / 50 / 130 (R2) |
+| Rally | 60 / 17 / 31 | 35 / 50 / 207 (R2) | 10 / 133 / 324 | 60 / 17 / 28 | 39 / 50 / 162 (R2) |
+| Spacewalk | 60 / 17 / 27 | 38 / 50 / 264 (R2) | 15 / 100 / 281 | 60 / 17 / 25 | 43 / 50 / 233 (R1) |
+| Rainbow Bridge | 60 / 17 / 31 | 39 / 50 / 146 (R2) | 11 / 133 / 333 | 60 / 17 / 28 | 33 / 67 / 189 (R1) |
+| Iron Wall | 60 / 17 / 25 | 39 / 50 / 207 (R2) | 22 / 83 / 207 (R2) | 60 / 17 / 26 | 37 / 50 / 197 (R2) |
+| Mahjong Solitaire | 60 / 17 / 50 | 42 / 50 / 231 (R2) | 30 / 67 / 251 (R2) | 58 / 17 / 64 | 32 / 67 / 231 (R2) |
+| Curl Champ | 60 / 17 / 27 | 46 / 34 / 216 (R2) | 20 / 83 / 217 (R1) | 60 / 17 / 34 | 44 / 33 / 217 (R2) |
+
+Minefield, Tenfall, Bonk and Pull! were not reached (the profiler stops on Letterfall, a retired game whose Ready
+never shows).
+
+**What this shows**
+
+- **At normal speed every game but Apex holds 50–60 fps.** **Apex draws 18 fps at ratio 2 (38 at ratio 3, a noisy
+  pair) even at normal speed**, the only game under 30 there; its scenery and haze are drawn every frame on a
+  780×1,456 canvas (`src/lib/arcade/racing.renderer.ts`; on a computer it is capped to 340×634 for this reason,
+  `maxWorldWidth`, but not on a phone).
+- **Reduced effects switches on at normal speed for ten games** (Grappler, Roofbound, Tilt, Orbit, Gemstone, Crazy
+  Golf, Thirteen, Five Hands, Top Bins, Free Cell at ratio 2), against the rule that it never does
+  (`src/lib/fx/lowEnd.ts`). In this headless browser a normal-speed frame of those games takes more than the
+  governor's budget in software raster, so this may not happen on a phone's GPU; it is worth Joe watching for the
+  sharper/softer switch on a mid-range Android.
+- **At 4× and ratio 2, 24 of 32 games are under 30 fps**, and in its first 6 s of play the governor stepped down
+  for only 8 of them. Given 4 s first (October's method, ratio 1) it steps down for nearly all and most reach
+  45–58 fps, so a slow phone's **first seconds of every round** run at 8–20 fps before the governor catches up.
+
+**Held or slipped since October** (`docs/arcade-lowend-oct-2026.md`, same method: ratio 1, 4 s warm-up, 4×):
+
+| Game | October after | Now | |
+|---|---|---|---|
+| Roofbound | 45 | **27** | slipped, now under 30 |
+| Grappler | 50 | **32** | slipped |
+| Tilt | 50 | **33** | slipped |
+| Gemstone | 46 | **35** | slipped |
+| Orbit | 46 | **38** | slipped |
+| High Rise | 52 | 43 | slipped |
+| Wavefront | (not in October) | 32 | |
+| Meteor | (not in October) | 47 | |
+| Ball Tracker | 36 | 46 | better |
+| Coral Pop, Hover, Rally, Breaker, Fission, Pinball, Rainbow Bridge | 41–58 | 46–57 | held |
+| Tempo, Spacewalk | (not in October) | 56, 59 | |
+
+The five that slipped most are the ones redrawn in the November overhauls (Grappler's jungle, Tilt's walnut and
+rendered marbles, Gemstone's rendered gems, Orbit's Blender planets, Roofbound's basalt and lava), all drawn each
+frame on the same main thread.
+
+**Touch to frame.** Not measured directly. The sim applies a touch on its next tick and the next frame draws it, so
+the delay is about one or two frame gaps: at 4× and ratio 2 the 95th-percentile gaps above (100–170 ms for the
+worst dozen) mean a touch takes up to 0.2–0.4 s to show in their first seconds.
+
+### Puzzles
+
+`speed-puzzle-input.ts`: 16 puzzles on the 4× phone, 12 taps spread over the board each (moves and misses), Event
+Timing tap → next paint and input delay, and the long tasks during play.
+
+| Puzzle | Tap → paint, median / worst | Input delay, median / worst | Long tasks in 20 s (longest) |
+|---|---|---|---|
+| **Matchmaker** (`pairmatch`) | **112 / 160** | 35 / 149 | 9 (101) |
+| **Lightbender** (`laser`) | **96 / 160** | 50 / 128 | 8 (102) |
+| **Pipeline** (`pipes`) | **92 / 240** | 44 / 81 | 10 (125) |
+| **Cryptogrid** (`codeword`) | **80 / 184** | 18 / 116 | 9 (106) |
+| Loopline (`fences`) | 44 / 96 | 16 / 65 | 2 (55) |
+| Interlock (`tilegrid`) | 28 / 96 | 26 / 90 | 7 (88) |
+| Island Link (`bridges`) | 28 / 40 | 21 / 39 | 0 |
+| Nonogram, Hanoi, Colour Flood, Eagle Eye | 24 / 48–136 | 14–18 / 33–46 | 2–8 (≤106) |
+| Box Six, Gridlock, Flow, Forage, Kakuro | 16–20 / 40–152 | 14–17 / 29–84 | 0–6 (≤94) |
+
+Most puzzles answer a tap within two frames on a 4× phone. The four over the yardstick run a 100 ms task every few
+seconds while idle (animations or timers in their boards), which the next tap then waits behind.
+
 ## Progress log (for a later session)
 
-- Sections 1–4 done. Next: section 5 (`scripts/arcade-perf.ts --url=http://127.0.0.1:4494`), 6 (`speed-server.ts --save`), 12 (`speed-cold.ts`).
+- Sections 1–5 done. Next: 6 (`speed-server.ts --save`), then 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
