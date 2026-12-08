@@ -539,6 +539,41 @@ the reveal's opening beat play (automation skips it unless the page sets `__DUEL
 - The room's own moments (Prepare to Duel, round titles, standings, the winner reveal, the podium) belong to the rooms
   lane and were not measured.
 
+## 9. A long session
+
+`speed-long.ts`: one fresh guest, 390×844 @3, normal CPU, fast link, plays 30 practice rounds over 15 games in turn
+(Orbit, Gridlock, Nucleus, Tempo, Flow, Meteor, Interlock, Pinball, Box Six, Grappler, Flash, Gemstone, Free Cell,
+Curl Champ, Pipeline, then the same 15 again): each game's page, Play, eight taps, the round played out to its reveal,
+the reveal's Back to the list; then every tab. After each round, garbage collected, it reads the JS heap, DOM
+counters and the audio decoded so far (decodeAudioData wrapped: the decoded buffers' size, added up; this is
+decoding *work*, not what is still held, since the app lets go of games older than the last two). One run: these are
+single readings, not medians.
+
+| After | Play → playable | JS heap | DOM nodes | Event listeners | Documents | Audio decoded so far |
+|---|---|---|---|---|---|---|
+| The list, before any round | – | 15.8 MB | 2,823 | 485 | 1 | 0 |
+| Round 1 (Orbit) | 3,452 ms | 21.4 MB | 634 | 518 | 1 | 134.7 MB (245 files) |
+| Round 5 | 3,434 ms | 24.1 MB | 665 | 530 | 1 | 220.6 MB |
+| Round 10 | 3,595 ms | 28.0 MB | 675 | 534 | 1 | 331.1 MB |
+| Round 15 (Pipeline) | 3,482 ms | 30.9 MB | **2,234** | 546 | **34** | 422.9 MB |
+| Round 16 (Orbit again) | 3,452 ms | 31.2 MB | 2,234 | 546 | 34 | 455.4 MB (+15 files, +32 MB) |
+| Round 20 | 3,408 ms | 31.7 MB | 2,240 | 546 | 34 | 539.3 MB |
+| Round 30 | 3,497 ms | 32.5 MB | 2,201 | 546 | 34 | 741.7 MB (637 files) |
+| After every tab | – | 33.1 MB | 2,184 | 444 | 34 | 761.2 MB |
+
+- **No slowdown over 30 rounds.** Play → playable stayed at 3.2–3.6 s from the first round to the last; intervals
+  (4), canvases (1) and listeners (≈546) did not grow with rounds. The heap grew 16 → 31 MB over the first 15 rounds
+  and only 1.6 MB over the next 15: caches filling, then flat. No leak of rounds or games found.
+- **33 detached documents appeared at round 15 and stayed** (1 → 34, with 1,500 DOM nodes). Nothing under `src/`
+  creates documents (no `DOMParser` or `createHTMLDocument`), so the likely source is a library or images parsed as
+  documents (SVG); it did not grow after. A pointer to look at, not a measured cost.
+- **Every round re-decodes sounds.** Decoding work grew by about 21 MB a round, and a game played again decoded its
+  own files again (round 16, Orbit: 15 files, 32 MB), because only the last two games' sounds are kept
+  (`KEPT_GAMES`, `sound.ts:133`). On a phone that is CPU and battery at every intro; what is *held* stays bounded by
+  design, but was not read directly (Chromium does not report decoded audio memory).
+- The first round from a cold list loads the whole Games route's sounds (245 files, 135 MB decoded) because the first
+  tap decodes `core`, the game its own and `voice`, and the list had already queued the shared set (section 7).
+
 ## 12. The server's own start
 
 A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
@@ -566,4 +601,4 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
 
 ## Progress log (for a later session)
 
-- Sections 1–8 and 12 done (12 inserted out of order; put 9–11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–9 and 12 done (12 inserted out of order; put 10–11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
