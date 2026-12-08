@@ -25,7 +25,7 @@ for (const [cpu, net] of [[1, "fast"], [4, "fast"], [4, "3g"]] as [number, Net][
     try {
       await s.page.goto(`${ORIGIN}/`, { timeout: 120_000 });
       await sleep(3000);
-      await s.page.locator('[data-tab="practice"], a[href="/practice"]').first().click();
+      await s.page.getByRole("link", { name: "Games", exact: true }).first().click();
       await sleep(15_000);
       const a = await s.page.evaluate(() => (window as unknown as { __snd: { t0: number; done: number[] } }).__snd);
       const d = a.done.map((x) => x - a.t0).sort((x, y) => x - y);
