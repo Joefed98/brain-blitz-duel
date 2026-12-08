@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 34 | 0 | 984 | 1018 |
+| game event | 37 | 0 | 984 | 1021 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 200 | 1 | 1611 | 1812 |
+| **all** | 203 | 1 | 1611 | 1815 |
 
 ## Silent and placeholder cues
 
@@ -723,6 +723,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `rated.promote` |
 | `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `rated.promoteSweep` |
 | `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `rated.demote` |
+
+### voice
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `voice.cm.standingsPerfect.1` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `voice.cm.standingsPerfect.1` |
+| `voice.cm.standingsPerfect.2` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2200 | game event | `voice.cm.standingsPerfect.2` |
+| `voice.cm.standingsPerfect.3` | Standings (Standings.tsx) [commentary.md] |  | 5–40 (per move) | silent | none | 2000 | game event | `voice.cm.standingsPerfect.3` |
 
 ## Music by screen and game
 
@@ -3194,9 +3202,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `round9` | voice | `round9` | 2616 |
 | `round10` | voice | `round10` | 2587 |
 | `round11` | voice | `round11` | 2661 |
+| `winner_drumroll` | effects | `winner_drumroll` | 3817 |
+| `winner_crash` | effects | `winner_crash` | 2151 |
 | `winnerIs` | voice | `winnerIs` | 1871 |
-| `winner_drumroll` | effects | `winner_drumroll` | 4000 |
-| `winner_crash` | effects | `winner_crash` | 2480 |
 | `lobby_loop` | music | `music.lobby` | loop |
 | `music_bubble` | music | `music.bubble` | loop |
 | `music_matchup` | music | `music.matchup` | loop |

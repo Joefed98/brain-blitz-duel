@@ -8,6 +8,7 @@
  * `ms` is the length to aim for, the manifest's figure until a file's own length replaces it.
  */
 export type CommentaryMoment =
+  | "standingsPerfect"
   | "standingsTight"
   | "standingsPull"
   | "standingsFinal"
@@ -25,12 +26,19 @@ export interface CommentaryLine {
   moment: CommentaryMoment;
   text: string;
   ms: number;
+  /** Whether its recording is in public/sounds (false: a silent slot, `url: null`, until Joe records it). */
+  recorded: boolean;
 }
 
-const line = <M extends CommentaryMoment, N extends number>(moment: M, n: N, text: string, ms: number) =>
-  ({ id: `voice.cm.${moment}.${n}`, moment, text, ms }) as const;
+const line = <M extends CommentaryMoment, N extends number>(moment: M, n: N, text: string, ms: number, recorded = true) =>
+  ({ id: `voice.cm.${moment}.${n}`, moment, text, ms, recorded }) as const;
 
 export const COMMENTARY_LINES = [
+  // Stage 9 PR 6 (6 Dec 2026): someone else's perfect round (your own 200 stays the announcer's). Not recorded yet
+  // (Duelz v3, Joe's sound list): silent slots until their files are added and `false` dropped.
+  line("standingsPerfect", 1, "A perfect round!", 1400, false),
+  line("standingsPerfect", 2, "Flawless. Not a single slip!", 2200, false),
+  line("standingsPerfect", 3, "That's as good as it gets!", 2000, false),
   line("standingsTight", 1, "Nothing between the top two!", 1973),
   line("standingsTight", 2, "It's neck and neck at the top.", 2594),
   line("standingsTight", 3, "Barely anything in it up front.", 2153),
@@ -63,11 +71,12 @@ export const COMMENTARY_VOICE_IDS: readonly CommentaryVoiceId[] = COMMENTARY_LIN
 
 /** The manifest's slots for the lines: voice channel, each playing its recording (public/sounds/<id>.mp3, 5 Dec 2026). */
 export const COMMENTARY_SLOTS = Object.fromEntries(
-  COMMENTARY_LINES.map((l) => [l.id, { channel: "voice", frequency: 0, ms: l.ms, url: `/sounds/${l.id}.mp3` }]),
-) as Record<CommentaryVoiceId, { channel: "voice"; frequency: 0; ms: number; url: string }>;
+  COMMENTARY_LINES.map((l) => [l.id, { channel: "voice", frequency: 0, ms: l.ms, url: l.recorded ? `/sounds/${l.id}.mp3` : null }]),
+) as Record<CommentaryVoiceId, { channel: "voice"; frequency: 0; ms: number; url: string | null }>;
 
 /** Where each moment fires and when (docs/sound-cues/commentary.md has the same table). */
 export const COMMENTARY_MOMENTS: Record<CommentaryMoment, { screen: "standings" | "podium" | "duel final"; when: string }> = {
+  standingsPerfect: { screen: "standings", when: "Another player scored a perfect round (200) this round; your own 200 is the announcer's." },
   standingsTight: { screen: "standings", when: "From round 2 on, the top two totals are 0–8 points apart." },
   standingsPull: { screen: "standings", when: "From round 3, before the last: the leader is 120 or more points clear of second." },
   standingsFinal: { screen: "standings", when: "After the round before the last: the top two are within 40 points." },
