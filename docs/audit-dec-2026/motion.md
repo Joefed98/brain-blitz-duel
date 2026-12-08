@@ -1,6 +1,6 @@
 # Motion audit (Dec 2026, report only)
 
-**Status: in progress.** Nothing under `src/`, `supabase/` or `.github/` was changed; no check, fixture or existing
+**Status: complete (report only).** Nothing under `src/`, `supabase/` or `.github/` was changed; no check, fixture or existing
 script was touched; `bun.lock` is unchanged. Everything here was filmed in headless Chromium on this machine. **None
 of it was seen on a phone**, and headless Chromium has no graphics chip, so nothing here says how anything *feels*:
 it says what the frames show.
@@ -8,6 +8,46 @@ it says what the frames show.
 Sibling reports this one does not repeat: the speed lane (`docs/audit-dec-2026/speed-and-smoothness.md` on
 `claude/hopeful-franklin-tb6z9b`, findings named **S-F1…S-F20** below) and the rooms lane
 (`docs/audit-dec-2026/rooms-and-tv.md` on `claude/inspiring-fermat-gsah18`, findings **R-F1…R-F22**).
+
+## Summary
+
+**The five worst errors**
+
+1. **Sheets never play their way out** (M1). They slide in over 280 ms as designed, then vanish in one frame on ✕,
+   scrim or Escape, because most callers unmount them instead of closing them. Every sheet in the app feels like it
+   breaks on close. ([film](../../screenshots/audit-dec-2026/motion/01-sheet-close-one-frame.webp))
+2. **Under Reduce Motion the reveal's answer board is the wrong size** (M17): about half size at 176, and at 200 first
+   twice its size and cut off at the screen's edges, then snapping small. The one setting meant to make things calmer
+   makes the result screen look broken.
+   ([200](../../screenshots/audit-dec-2026/motion/04-reduced-motion-board-size-200.webp),
+   [176](../../screenshots/audit-dec-2026/motion/05-reduced-motion-board-size-176.webp))
+3. **The winner's name runs off the screen mid-word** at the end of the winner reveal (M15): "Me with a long n", the
+   very last beat of the biggest moment.
+   ([film](../../screenshots/audit-dec-2026/motion/06-winner-name-cut.webp))
+4. **Tap-through: a quick double tap on Home's Join presses the Rooms page's Join** (M4), which lands in the same place
+   with no transition between, so the player gets "Room codes are 4 characters" and a shake 200 ms after their first
+   tap. ([film](../../screenshots/audit-dec-2026/motion/03-join-tap-through.webp))
+5. **Back loses your place, or your tap** (M3, M19): the phone's own Back (and an edge swipe) from a game's page drops
+   the Games list from 1,200 px to 162 px with no transition; the page's own Back keeps it but a tap on it while the
+   tile is still flying is swallowed.
+   ([scroll](../../screenshots/audit-dec-2026/motion/02-browser-back-loses-scroll.webp),
+   [lost tap](../../screenshots/audit-dec-2026/motion/09-back-lost-during-flight.webp))
+
+**The five best improvements** (section 10)
+
+1. One page transition for every pushed page and its Back (a short slide-and-fade on the existing tokens), mirrored,
+   with the old page leaving instead of cutting to black (I1).
+2. Let every sheet close with its designed 200 ms exit, and give "How to play" the shared sheet (I2).
+3. Fly the game's art from wherever it is tapped (Home's today's pick, Challenges, search) into its poster, and back
+   (I3).
+4. Give Prepare to Duel's last 4 s something to build towards: the Charge filling the VS bolt to a Surge on the
+   hand-over to round 1 (I4).
+5. Tab bar: a moving gold current marker and tap-the-current-tab-to-scroll-to-top (I5).
+
+## How to read a finding
+
+Each finding: **what**, **where** (screen, size, speed, setting), **how bad** (wrong / rough / could be better),
+**proof**, **likely cause**, **fix size** (small / medium / large). Section numbers are where the measurements are.
 
 ## How it was captured
 
@@ -190,7 +230,10 @@ harness.
 | Box Six | 260 | 410 | 1,228 | 2,241 | 3,322 | a cut | 1,421 | 162 |
 | Meteor | 573 | 709 | 1,467 | 2,468 | 3,494 | "RUN BANKED" card, then a cut | 245 | 130 |
 
-(Gemstone and High Rise: see the progress log if the rows are missing.)
+| Gemstone | 497 | 594 | 1,500 | 2,518 | 3,559 | a cut | 242 | 219 |
+| High Rise | 530 | 645 | 1,345 | 2,395 | 3,372 | a cut | 249 | 124 |
+
+At 4× (Flash): intro 784 ms, "3" 1,050, "2" 1,619, "1" 2,549, playable 4,007: **the "3" is on screen 570 ms** against ≈1,000 for the others (M23).
 
 What the frames show:
 
@@ -342,8 +385,129 @@ the code), app chrome and the reveal/room screens, game art excluded:
   elements with a blanket transition fire 0.01 ms transitions on `tab-size`, `top`, `min-height` and `padding` every
   frame (351 on the versus screen alone): harmless, but a sign of `transition: all`.
 
+## 10. Where it could be better
+
+Suggestions only, each built from what exists.
+
+| # | Idea | Built from | Size |
+|---|---|---|---|
+| I1 | One transition for every pushed page (Settings, Leaderboards, the Daily, Challenges, Rooms, a tournament) and its Back: the new page slides in 16 px and fades over `--jz-dur-page`, Back mirrors it; the old page fades out over the same time instead of cutting to black. Use the view transition the game page already has (`screenSwap.ts`) for all of them, browser Back included. | `--jz-dur-page`, `--jz-ease`, `screenSwap.ts` | medium |
+| I2 | Every sheet keeps its 200 ms exit (keep `Sheet` mounted with `open={false}`); "How to play" moves onto the shared `Sheet` (drag, scrim, the same timing) | `Sheet`, `--jz-dur-sheet-out` | small |
+| I3 | The tile-to-poster flight from Home's today's pick, Challenges, search results and the Games hero (today only the Games grid flies) | `sharedElement.ts` | small |
+| I4 | Prepare to Duel: after the VS lands, fill the bolt between the cards with the Charge over the remaining 4 s and strike a Surge on the hand-over | `Charge`, `Surge`, `showTimings.ts` | medium |
+| I5 | The tab bar's current marker slides between tabs (the gold under the icon) and a tap on the current tab scrolls to the top | `--jz-dur-select`, `TabBar` | small |
+| I6 | The buzzer → reveal hand-over: a 150 ms Arc across the screen instead of a one-frame cut, so the round visibly *ends* | `Arc` | small |
+| I7 | Standings rows: a Spark on each climb (the code has `sparkBurstOn`; the frames showed it only on 1st) | `Spark`, `celebrations.ts` | small |
+| I8 | Skeletons the shape of what replaces them (Compete's board panel, the Daily), crossfaded over `--jz-fast`, never a one-frame swap | `Skeleton` | small |
+| I9 | Late pictures (the player card's art and frame, the tab bar's 3D icons, tile pictures) fade in over `--jz-fast` with their box reserved | tokens | small |
+| I10 | The press: one press per control (drop the global scale on components that already sink), released on the same curve it went down on | `utilities.css`, `components.css` | small |
+| I11 | The round title: the numeral strikes in with a Spark on the hairline at its centre, the way the final round punches; round titles read as calm next to the final | `Spark`, `rfx-*` | small |
+| I12 | Counting numbers everywhere a score lands outside a reveal (Profile's stars total, the Pass's Joules, the Shop's coins after a buy) on `--jz-dur-count` | `FxCountUp` | small |
+| I13 | Play again: carry the score dial into the new round's countdown ring (the reveal's ring becomes the 3-2-1's ring) | `ArcMeter`, the countdown's rings | large |
+| I14 | Compete's tier wash and standing panel: arrive with the panel's Arc struck once, then rest | `Arc` | small |
+| I15 | The launch splash: hold only until the page is ready on a re-open or deep link (the full charge once per install) | `LaunchSplash.tsx` | small |
+
+## Findings
+
+| # | What | Where | How bad | Proof | Likely cause | Fix |
+|---|---|---|---|---|---|---|
+| M1 | Sheets vanish in one frame on close | every sheet mounted only while open (save-your-progress, the game menu, the TV sheet…), 390×844 | wrong | sections 2; film 01 | callers unmount (`ProfileCard.tsx:117`, `SaveProgress.tsx:122`), so vaul's `data-state="closed"` exit (`components.css:1230`) never runs | small |
+| M2 | Pushed pages cut in, and their Back fades the tab back in | Settings, Leaderboards, the Daily, Challenges, Rooms | rough | section 1 table | only tab pages and `railTab` pages get `data-page-enter` (`PhoneShell.tsx:546`) | medium |
+| M3 | The phone's Back from a game's page loses the Games scroll (1,200 → 162 px), no transition | Games, 390×844, any speed | wrong | section 1; film 02 | popstate path re-renders the catalogue without restoring scroll; the app's own Back keeps it (`practice.tsx:315-327`) | small |
+| M4 | Double tap on Home's Join presses Rooms' Join (error + shake) | Home → Rooms | wrong | section 2; film 03 | the two Join buttons share a place and the route change is instant | small |
+| M5 | The game page's name, Back and ? appear only after the flight lands | Games → game page, normal | rough | film 08 (315–473 ms) | the poster's text sits in the root snapshot under the flying art (`sharedElement.ts`) | small |
+| M6 | At 4× the poster is an empty black box for a frame before the art lands; at 4× Back freezes the page 1.2 s before anything moves | Games, 4× | rough | films 07, 17 | the view transition holds the old picture while the catalogue renders (S-F2) | medium |
+| M7 | Pictures pop in late with no fade (player card art, tab bar icons, tiles) | You, Compete, Home, full loads | rough | section 3; film 14 | images not preloaded, no reserved fade | small |
+| M8 | One-frame skeleton flash on the Daily, its shapes unlike the page | Home → Daily | rough | film 12 | skeleton shown for a single frame before data | small |
+| M9 | The launch splash holds a drawn page for 0.9 s on every full load | every reload and deep link | could be better | section 3; film 14 | `SPLASH_MIN_MS` 900 (`LaunchSplash.tsx:21`) | small |
+| M10 | Compete's board panel collapses (≈140 px) and the section below jumps up to 248 px when data lands | Compete, 4× and a slow server | rough | section 3, 7; film 13 | skeleton taller than the real content | small |
+| M11 | Shared components get two presses (94 %, or sink + shrink), half eased and half snapped on release | chips, tiles, tabs, icon and gold buttons | rough | section 4 | global press (`utilities.css:120-167`) doesn't exclude `.jz-btn`, `.jz-chip`, `.jz-tile`, `.jz-tab`, `.jz-seg` | small |
+| M12 | Gridlock shows the plain board again for ≈0.3 s between "At the buzzer" and the reveal | Gridlock, practice | rough | film 10 | the buzzer card is removed before the reveal mounts | small |
+| M13 | Two "Warming up" / tier words on screen during the opening beat's glide | every reveal with celebrations on | rough | film 11 | `OpeningBeat.tsx` and the resting `ArcMeter` both draw the word during the glide | small |
+| M14 | Prepare to Duel is still for its last 4.4 s (only a thin bar moves) | rooms, harness | could be better | section 6; film 15 | the lineup lands by 1.6 s of 6 s | medium |
+| M15 | The winner's name is cut at the screen edge mid-word | winner reveal, 6 players, 390×844 | wrong | film 06 | the names-last line isn't fitted (`FitName` not used in `WinnerScene.tsx`) | small |
+| M16 | The stage backdrop's warmth transition restarts every frame | winner reveal | rough | section 6 | per-frame `warmth` (`WinnerScene.tsx:133`) into a 450 ms transition (`backdrop.css:31`) | small |
+| M17 | Under Reduce Motion the reveal board is the wrong size (half; or double and clipped, then half) | room reveal at 176 and 200, Reduce Motion | wrong | section 8; films 04, 05 | `useRevealFit` measured while the beat's reduced form sizes the content differently | medium |
+| M18 | Overshoot easings on app chrome | Home's PlaySlots, reveal, podium, final, round results, live standings, Flash's bars | rough | section 9 | `animate-pop-in`, `tag-slam`, `word-scale-in`, `stamp-in`, `podium-award-in`, `sr-bar-in` | small |
+| M19 | A tap on the game page's Back while the flight runs is lost | Games → game page | rough | section 7; film 09 | the view transition's layer covers the page during the swap | small |
+| M20 | Two Reduce Motion behaviours for page changes (cut vs 120 ms crossfade) and Home's own fade survives Battery saver | tabs and the game page | rough | section 8 | the global 0.01 ms rule vs `transitions.css`'s calm form; `hp-arrive` isn't under `useMomentEnter` | small |
+| M21 | In-match screens run two entrance fades at once (`phase-in` 200 ms ease-out and `moment-fade` 360 ms `--jz-ease`) | reveal, podium, final | could be better | section 9 | both applied to nested elements | small |
+| M22 | "How to play" appears and disappears in one frame, closes only by ✕/backdrop/Escape | a game's page, intros | rough | section 2 | hand-built overlay (`PuzzleInstructions.tsx:222`), not `Sheet` | small |
+| M23 | The countdown's "3" is shortened when the intro mounts late (570 ms at 4× on Flash; High Rise's "2" 700 ms at normal) | game starts | rough | section 5 | the countdown runs on a fixed clock from the intro's start; a late mount eats the first digit (see S-F6) | small |
+
+## Two ranked lists
+
+**Wrong** (most harmful first)
+
+1. M1 Sheets vanish on close.
+2. M17 Reduce Motion draws the reveal board at the wrong size.
+3. M15 The winner's name cut mid-word.
+4. M4 Join tap-through.
+5. M3 Browser Back loses the Games scroll.
+
+**Could be better** (biggest lift first; rough items included)
+
+1. I1 / M2 One mirrored transition for every pushed page and Back.
+2. M11 / I10 One press per control.
+3. M13 The opening beat's doubled words.
+4. M19 The lost Back tap during the flight.
+5. M12 Gridlock's board flashing back before the reveal.
+6. M7 / I9 Late pictures fading in.
+7. M10 / I8 Skeletons that match their content.
+8. M18 No overshoot on chrome.
+9. I3 The flight from every tile.
+10. M14 / I4 Prepare to Duel's build.
+11. I5 The tab bar's marker and scroll-to-top.
+12. M5 The poster's text arriving with the flight.
+13. M16 The backdrop's warmth.
+14. M20 One Reduce Motion behaviour.
+15. M9 / I15 A shorter splash on re-opens.
+
+## Filmstrips
+
+All in `screenshots/audit-dec-2026/motion/` (WebP, 672 KB in all), each titled with its moment, size and speed, the
+time under each frame:
+
+- `01-sheet-close-one-frame.webp` (M1) · `02-browser-back-loses-scroll.webp` (M3) · `03-join-tap-through.webp` (M4)
+- `04-reduced-motion-board-size-200.webp`, `05-reduced-motion-board-size-176.webp` (M17)
+- `06-winner-name-cut.webp` (M15) · `07-game-page-flight-4x.webp`, `08-game-page-flight-normal.webp` (M5, M6)
+- `09-back-lost-during-flight.webp` (M19) · `10-gridlock-board-returns-before-reveal.webp` (M12)
+- `11-opening-beat-overlap.webp` (M13) · `12-daily-skeleton-flash.webp` (M8)
+- `13-tab-switch-black-and-board-collapse-4x.webp` (M2, M10) · `14-launch-splash-and-late-card-art.webp` (M7, M9)
+- `15-prepare-to-duel-still.webp` (M14) · `16-reveal-200-full-motion.webp` (section 6) · `17-game-page-back-frozen-4x.webp` (M6)
+
+## For Joe's phone (what headless Chromium can't judge)
+
+1. Open and close three sheets (You → Customise card as a guest; a game's ✕ menu; Share on a result): do they slide
+   *out*, or vanish?
+2. Settings → Reduce Motion on (iPhone: Accessibility → Motion), play a practice round to a good score in a room or
+   practice: is the answer board its normal size on the reveal?
+3. Win a 6-player room with a long name: is your name whole at the end of the winner reveal?
+4. Games: scroll down, open a game, then swipe back from the screen's edge: where does the list land? Then tap the
+   page's own Back *while* the art is still flying.
+5. Home: double-tap Join quickly.
+6. Do the tab switches feel like a fade from black, or a flash? (Each new tab fades in from nothing over 0.22 s.)
+7. Press a chip, a game tile and the gold Play button and hold: do they sink and shrink more than a row does?
+8. A reload and a room link: is the 0.9 s launch bolt welcome every time?
+9. Is the first frame of a cold open white or dark on the iPhone home-screen app?
+10. Sheets with the keyboard up (Join's code box in the Rooms page, a chat message): does the sheet ride above it?
+11. Sound: leave a winner reveal or a 200 reveal half way (Back): does its sound stop with it?
+12. A new best, a star and a badge in the same practice run: do the moments queue or pile up?
+
+## Not covered
+
+- Real phones, real GPU raster, iOS WebKit (nothing here was on a phone).
+- Tier promotion and tier down, badge earned, pass level-up, new best and star, a Daily streak, Overcharge in the
+  header, finished pings (need accounts, rated matches or live state the harness can't stage); the Shop, Customise
+  and Friends pages' transitions (accounts and testers only); toasts.
+- Sound when a moment is left mid-way; two moments falling due together.
+- The keyboard under a sheet (no on-screen keyboard headless).
+- The standings tap-to-skip capture failed (its filmstrip came out blank); the winner reveal's skip works (a tap at
+  1.4 s jumps to the final frame, names in place).
+- The Daily played to its end, and the room reveal at 4×.
+
 ## Progress log (for a later session)
 
-- Done: sections 1–9 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
+- Done: everything above (sections 1–10, findings, lists, filmstrips, Joe's checklist; normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
   (gitignored), scripts in `scripts/audit-dec-2026/motion-*.ts`; start the environment with
   `bun scripts/audit-dec-2026/motion-env.ts` after a production build (see "How it was captured").

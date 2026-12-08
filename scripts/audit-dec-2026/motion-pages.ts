@@ -73,6 +73,20 @@ const STEPS: Step[] = [
     },
     act: back,
   },
+  {
+    name: "Games scrolled 1200 px: tile → page → browser Back",
+    from: "/practice",
+    prep: async (o) => {
+      await o.page.mouse.wheel(0, 1200);
+      await o.page.waitForTimeout(600);
+      const ids = await o.page.$$eval("[data-practice-game]", (els) =>
+        els.filter((e) => { const r = e.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 120; }).map((e) => e.getAttribute("data-practice-game")),
+      );
+      await o.page.locator(`[data-practice-game="${ids[0]}"]`).first().click();
+      await o.page.waitForTimeout(1500);
+    },
+    act: historyBack,
+  },
   { name: "Games: game of the week card → page", from: "/practice", act: click('button:has-text("game of the week"), [aria-label*="game of the week"]') },
   { name: "Compete → Leaderboards", from: "/tournaments", act: click('text="See the Rating board"') },
   {
