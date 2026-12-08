@@ -439,7 +439,7 @@ each connection (`speed-words.ts`, desktop window so the keyboard types, 3–6 c
 | Word or move check, key to board | Fast | Fast 3G | Poor |
 |---|---|---|---|
 | Strikeout move check (5 keys) | 51 / 59 ms | 605 / 623 ms | **4,148 / 6,185 ms** |
-| Nucleus word check (1–3 words) | 14,837 ms (first word, see below) | 633 / 639 ms | 1,870 ms |
+| Nucleus word check (1–3 words) | 18 / 27 ms (replay in browser) | 633 / 639 ms | 1,870 ms |
 
 What this says:
 
@@ -450,8 +450,9 @@ What this says:
   Nucleus word takes about 0.6 s to show; on the poor link 3–6 s. Each check also takes a rate-limit RPC before it
   looks anything up (`practice.functions.ts:509-553`, `practiceLimit("check")`), so on the live database it is two
   database round trips, not one.
-- **The first word check on this server took 14.8 s** (fast connection, warm page). It is the server loading the
-  dictionary module on first use; later checks were 7–18 ms. Section 12 times it on a cold server.
+- One Nucleus run on the fast connection saw a single 14.8 s wait from Enter to a server response. It did not repeat:
+  a cold server answers its first word check in 43–58 ms (section 12), so it was most likely another request the script
+  caught (a background call) or the round still loading. Treat it as unexplained noise, not a finding.
 - **Repeated reads.** One ordinary session called `appVersionFn` 11 times, `getMyPracticeProgressFn` 9 times and
   `dailyStatusFn` 6 times. Each is cheap here, but on Fast 3G each is about 0.6 s of a shared connection, and the
   progress read is 5 database calls each time.
@@ -466,6 +467,31 @@ Phone-first, server-confirms candidates (the server still grades and stores; the
 | Strikeout, Cryptogrid, Swapword | each key or move waits for `practiceCheckMovesFn` | **No.** The board view needs the private half (the answer); sending it would leak the solution. Keep the server; show the typed letter at once (it already does) and the verdict when it lands. |
 | Everything else | graded once at the end | Already phone-first. |
 
+## 12. The server's own start
+
+A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
+isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 runs; `--word-first` 2 more runs).
+
+| First call on a fresh server | Cold (3 runs) | Warm |
+|---|---|---|
+| Listening | 143–244 ms | – |
+| First page drawn on the server (`/practice`) | 149–191 ms | 9–11 ms |
+| **First practice deal** | **1,283–1,562 ms** | 23–36 ms |
+| First grade (after a deal) | 61–70 ms | 25–33 ms |
+| Word check, before any deal | 43–58 ms | 8–12 ms |
+| Word / move check after a deal | 6–8 ms | 5–9 ms |
+| Memory after these | about 405 MB | – |
+
+- **The first deal on a new server waits about 1.4 s** while the server loads its generators (`generate.server`, 9.0 MB,
+  plus the puzzle banks, 1.9 MB, and the dictionary, 0.9 MB; November's audit measured 9.1 MB, so this held). Every
+  later deal is about 25 ms. On Cloudflare each new isolate pays this again; how often players meet a cold isolate was
+  not measured (it needs the live logs).
+- The answer path itself is light now: a word check on a fresh server is under 60 ms, the grade under 70 ms. November's
+  fix (the grade in its own file, `gradeAnswer.server.ts`) held.
+- The server's memory after one of each call is about 405 MB on Node. Workers allow 128 MB an isolate; the Worker build
+  was not measured here (rebuilding it would replace the build every other section uses), so this is a pointer, not a
+  finding: see "Not measured".
+
 ## Progress log (for a later session)
 
-- Sections 1–6 done. Next: 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–6 and 12 done (12 inserted out of order; put 7–11 before it). Next: 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).

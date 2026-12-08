@@ -2,7 +2,7 @@
  * Speed audit (Dec 2026), report only: the server's own start. Starts a fresh copy of the built node server
  * (.output, port 4593, the harness's REST stand-in from speed-env.ts), then times its first answers: the first page,
  * the first practice deal, the first grade and the first word check (requests captured by speed-server.ts --save),
- * each twice (cold, then warm). A module hook records every server file loaded so far, so the code each first call
+ * each twice (cold, then warm). With SPEED_HOOK=1 a module hook records every server file loaded so far, so the code each first call
  * pulls in is measured in bytes. Node is not a Workers isolate: the bytes carry over, the times only roughly.
  *   bun scripts/audit-dec-2026/speed-cold.ts <captured.json> <rest url> [--runs=3]
  */
@@ -41,7 +41,7 @@ async function call(c: { url: string; method: string; headers: Record<string, st
 for (let i = 0; i < runs; i++) {
   if (existsSync(LOG)) rmSync(LOG);
   const t0 = performance.now();
-  const proc = spawn("node", ["--import", HOOK, ".output/server/index.mjs"], {
+  const proc = spawn("node", [...(process.env.SPEED_HOOK ? ["--import", HOOK] : []), ".output/server/index.mjs"], {
     stdio: "ignore",
     env: { ...process.env, PORT: "4593", HOST: "127.0.0.1", NITRO_PORT: "4593", NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SUPABASE_URL: restUrl!, SUPABASE_PUBLISHABLE_KEY: ANON_KEY, PRACTICE_SEAL_KEY: "" },
   });
@@ -52,15 +52,16 @@ for (let i = 0; i < runs; i++) {
   const l0 = loadedBytes();
   console.log(`run ${i + 1}: listening after ${Math.round(up)} ms (${l0.files} files, ${MB(l0.bytes)} MB loaded)`);
   console.log("  " + (await call({ url: "http://127.0.0.1:4494/practice", method: "GET", headers: {}, body: null }, "first page (/practice, server-drawn)")));
+  if (process.argv.includes("--word-first")) console.log("  " + (await call(pick("practiceCheckWordFn"), "word check before any deal")));
   console.log("  " + (await call(pick("practiceGenerateFn"), "first practice deal")));
   console.log("  " + (await call(pick("practiceGradeFn"), "first practice grade")));
   console.log("  " + (await call(pick("practiceCheckWordFn"), "first word check")));
   console.log("  " + (await call(pick("practiceCheckMovesFn"), "first move check")));
   const rss = Number(readFileSync(`/proc/${proc.pid}/status`, "utf8").match(/VmRSS:\s+(\d+)/)?.[1] ?? 0);
   console.log(`  memory (RSS) after these: ${Math.round(rss / 1024)} MB`);
-  proc.kill();
+  proc.kill("SIGKILL");
   await new Promise((r) => setTimeout(r, 800));
 }
 let total = 0;
-for (const f of readFileSync(LOG, "utf8").trim().split("\n")) void f;
+if (existsSync(LOG)) for (const f of readFileSync(LOG, "utf8").trim().split("\n")) void f;
 void total; void writeFileSync;
