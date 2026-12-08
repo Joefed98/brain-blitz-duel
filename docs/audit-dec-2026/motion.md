@@ -104,8 +104,48 @@ The shared `Sheet` (vaul) is specified as in 280 ms on `--jz-ease-out`, out 200 
 - **Toasts** were not reached as a guest on a fresh device (chat toast, "Copied"); their timing tokens exist
   (`--jz-dur-toast-in/out`). Not judged.
 
+## 3. Loading into content
+
+Each page loaded fresh (after one warm visit) and by an in-app tap, at normal speed and 4×.
+
+| Page (full load) | First paint (normal / 4×) | Last pixel change (normal / 4×) | Layout shift | Pictures after first paint |
+|---|---|---|---|---|
+| Home | 236 / 568 ms | 1,147 / 1,770 | none | two tile pictures at 436 / 1,710 ms |
+| Games | 236 / 684 | 1,462 / 3,761 | none | |
+| Compete | 408 / 412 | 1,139 / 1,612 | none | **the tab bar's four icons and the trophy at 707 / 1,325 ms** |
+| You | 332 / 440 | 1,308 / 2,152 | none | **the player card's art and frame at 1,117–1,130 / 1,923 ms** |
+| A game's page (Flash, Interlock) | 248–304 / 380–752 | ≈1,150 / ≈2,500 | none | |
+| Leaderboards | 296 / 344 | 1,139 / 1,355 | 0.027 (the footer as rows land) | board pictures at 683 / 1,092 |
+| Daily | 220 / 696 | 1,113 / 1,975 | none | |
+| Challenges | 252 / 564 | 1,143 / 2,197 | none | game pictures at 670–684 / 1,785 |
+| Settings | 228 / 512 | 1,140 / 1,207 | **0.109** (the Sound and Appearance groups move at 556 ms) | |
+
+What the frames show:
+
+- **The launch splash holds pages that are already drawn** (M9). Every full load (a cold open, a reload, a room or
+  challenge link, a notification tap) shows the charging bolt for at least 900 ms (`SPLASH_MIN_MS`,
+  `src/components/nav/LaunchSplash.tsx:21`) and fades over 200 ms, although the page under it painted at 220–410 ms.
+  The bolt is lovely the first time; on every reload or deep link it is 0.7–1 s of waiting. CLAUDE.md describes it as
+  "only until hydration"; the code holds it for a fixed time.
+- **A one-frame skeleton flash** (M8): Home → Daily Puzzle card shows a skeleton for one frame (≈35 ms at 526 ms)
+  whose blocks don't match the page that replaces it, then the real page. Not a fade, a flicker.
+- **Compete's board skeleton collapses** (M10): the Leaderboards panel's skeleton is a tall box; the real content
+  (for a new player "The board fills as rated matches are played.") is one line, so the panel shrinks and "See the
+  Rating board" jumps up about 140 px while the page is still fading in (4× filmstrip, 1,066 → 1,126 ms). The trophy
+  picture beside "Tournaments open soon" pops in a frame later than its text.
+- **Pictures popping in late** (M7): on a full load of You the page and card outline draw first and the card's art
+  and frame land one to two frames later (≈160 ms at normal speed, ≈800 ms at 4×); on Compete and You the tab bar's
+  3D icons arrive after the labels (empty tab bar icons for ≈300 ms at normal, ≈600 ms at 4×). Nothing reserves or
+  fades them: they snap in.
+- **Settings' groups shift** 0.109 (the only page with a real layout shift on load): something above the Sound group
+  arrives at ≈556 ms and pushes the groups down.
+- **No font change seen:** Archivo is preloaded and arrives before first paint (174–331 ms) on every page; no text
+  changed face in any frame.
+- **The first frame of a load in this capture is white** (190–291 ms) because the capture starts from a blank tab;
+  whether a phone shows white before the dark page is not judged here (checklist).
+
 ## Progress log (for a later session)
 
-- Done: sections 1 and 2 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
+- Done: sections 1, 2 and 3 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
   (gitignored), scripts in `scripts/audit-dec-2026/motion-*.ts`; start the environment with
   `bun scripts/audit-dec-2026/motion-env.ts` after a production build (see "How it was captured").
