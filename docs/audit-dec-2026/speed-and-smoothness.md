@@ -467,6 +467,49 @@ Phone-first, server-confirms candidates (the server still grades and stores; the
 | Strikeout, Cryptogrid, Swapword | each key or move waits for `practiceCheckMovesFn` | **No.** The board view needs the private half (the answer); sending it would leak the solution. Keep the server; show the typed letter at once (it already does) and the verdict when it lands. |
 | Everything else | graded once at the end | Already phone-first. |
 
+## 7. Sound
+
+Static figures from the built manifest and the files themselves (`speed-sounds.ts`: each slot's group from
+`soundSlotGroup`, sizes on disk, decoded size from ffprobe's duration × channels × 44.1 kHz × 4 bytes, the Web Audio
+buffer's size), then timings in the browser (`speed-first-sound.ts`, 390×844 at pixel ratio 3, 5 runs a row).
+
+| What gets decoded | Files | On the wire | Decoded in memory | November |
+|---|---|---|---|---|
+| **The first tap anywhere (group `core`)** | **129** | **1.4 MB** | **21.6 MB** | 50 files, 605 KB, ≈9 MB |
+| A room (`room`) | 37 | – | 16.2 MB | – |
+| Voice lines (`voice`, rooms and moments) | 46 | – | 16.9 MB | – |
+| Arcade shared (`arcade`) | 51 | – | 10.7 MB | – |
+| Puzzle shared (`puzzle`) | 9 | – | 2.2 MB | – |
+| **A game's start (its own slots, plus `voice` and the shared set), median of 83 games** | **195** | **3.6 MB** | **41.8 MB** | – |
+| The heaviest game start (Grappler) | 262 | – | 59.7 MB | – |
+
+| From the first tap (the Games tab) | Normal CPU, fast | 4× CPU, fast | 4× CPU, Fast 3G |
+|---|---|---|---|
+| First sound decoded and playable | 224 / 311 ms | 1,151 / 1,386 ms | 2,065 / 2,078 ms |
+| Half the `core` group decoded | 1,787 / 1,911 ms | 4,382 / 5,106 ms | – |
+| All 131 `core` files decoded | 2,082 / 2,227 ms | **4,903 / 5,588 ms** | **only 6 of 131 after 15 s** |
+| Opening Tilt's page → its sounds decoded | 1,840 / 2,009 ms | **8,888 / 12,030 ms** | 12,343 / 14,579 ms |
+
+(median / worst of 5 runs; the 3G row's figures are noisy, since only a handful of files arrived in the 15 s window)
+
+- **What slipped:** November's fix cut the first tap's decode from ≈107 MB to ≈9 MB. It has crept back to 21.6 MB
+  and 129 files, because new shared slots (moments, tiers, celebrations, page sounds) were filed under `core`. The
+  first tap on the tab bar (`AppTabBar.tsx:85` calls `unlockAudio()`) starts them all, five decodes at a time
+  (`DECODE_CONCURRENCY`, `sound.ts:131`), on the main thread's audio decoder while the Games page is being built:
+  the same moment section 3 found the 2.5 s freeze.
+- **A game start decodes about 42 MB** (median), because each game's intro asks for its own slots plus the whole
+  `voice` group and the arcade or puzzle shared set (`loadGameSounds`, `sound.ts:390`). Two games are kept
+  (`KEPT_GAMES`, `sound.ts:133`), so a phone holds two games' sounds plus every group: roughly 80–110 MB of decoded
+  audio in a long session (section 9 measures it). On an older phone that is the memory that gets a tab reloaded.
+- A sound asked for before its file is decoded is silent (by design, so nothing waits); the table above says how long
+  after the first tap the app can actually make its sounds.
+- Nothing waits for sound: no start, tap or reveal was held by a decode in any run (section 2's quick start has no
+  Ready to wait on `gameSoundsReady`).
+- **On a 4× phone the first five seconds after the first tap are partly silent**, and a game's own sounds take 9–12 s
+  to decode after its page opens, so a quick Play (the 3-2-1 starts at once, section 2) plays its opening seconds
+  without its own effects. On Fast 3G the core set is still arriving 15 s in: a stranger on a poor link hears
+  almost nothing for the first minute.
+
 ## 12. The server's own start
 
 A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
@@ -494,4 +537,4 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
 
 ## Progress log (for a later session)
 
-- Sections 1–6 and 12 done (12 inserted out of order; put 7–11 before it). Next: 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–7 and 12 done (12 inserted out of order; put 8–11 before it). Next: 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
