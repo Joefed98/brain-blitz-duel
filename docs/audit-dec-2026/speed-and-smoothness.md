@@ -151,6 +151,71 @@ browser reads without waking any script. Even with the worker blocked, the Games
 88 KB, preloaded on every page), the tiles and the other public files are `public, max-age=0, must-revalidate`:
 every open revalidates each of them (one round trip each, 304), so a returning player on 3G still waits on them.
 
+## 2. First tap to playing
+
+### The shortest path for a newcomer
+
+A fresh browser on Home sees one hero card, "NEW HERE · Gridlock · A quick first game", with one gold **Play**. That
+single tap goes to `/practice?game=unblock&quick=1`, shows "Making a puzzle", then the 3-2-1, then the board: **one
+tap from Home to a playable game**. Local build, 390×844 @3, fast link; ms from the Play tap (Home's own open in
+section 1).
+
+| Phone | Home usable | Play → first visible response | Play → 3-2-1 | Play → playable | Runs |
+|---|---|---|---|---|---|
+| Normal | 596–743 | ≈150 ("Making a puzzle") | 1,222–2,067 (median 1,519) | 4,167–4,837 (median 4,435) | 5 |
+| 4× | 1,396–1,671 | ≈150 | 3,000–5,000 (probe) / 3,715 | ≈6,700–8,000 | 4 clean |
+| 6× | 2,413–2,977 | ≈200 | 5,720–6,285 | 8,731–9,404 | 2 clean |
+
+(Seven of ten 4× and 6× runs of `speed-first-five.ts` stalled in the script itself, on a Ready button that showed
+and went; a separate probe of three more 4× runs confirmed the app's own timings above.)
+
+Of the 3.7 s between the tap and the 3-2-1 on a 4× phone, almost all is **loading and running the Games route's
+1.7 MB of code**, which Home did not need until now (section 1). From a game's own page, where that code is
+already loaded, the same tap takes 0.5–1.3 s (below). The 3-2-1 itself is a fixed 3 s.
+
+### Every live game: Play on its page to playable
+
+`speed-start.ts`: one fresh browser per game (a newcomer's first game of that kind), 390×844 @3, **4× CPU**, fast
+link, the game's page open and settled, then Play. All **83** live games ran; none failed. The quick start never
+shows Ready, so **no game's start waits on its sounds** (the 4 s `SOUND_WAIT_MS` hold only applies to the full
+intro's Ready, `src/lib/useGameSoundsReady.ts`); the flip side is in section 7.
+
+| | Median | Worst |
+|---|---|---|
+| Play → first visible response | 144 ms | 235 ms (Ascend) |
+| Play → 3-2-1 | 762 ms | 3,291 ms (Spacewalk) |
+| Play → playable | 3,880 ms | 6,127 ms (Spacewalk) |
+| The deal (`practiceGenerateFn`, server) | 16 ms | 628 ms (Kakuro), 413 ms (Hanoi), 324 ms (Topsy-Turvy) |
+| The game's own code on top of the Games route | 16 KB gzip | 43 KB (Orbit); already fetched by the game's page |
+| Sound files fetched from Play | 195 | 262 |
+
+**The ten slowest games to start** (4×). "3-2-1 stall" is how much longer than its 3 s the countdown took: the
+digits freeze while the main thread is blocked.
+
+| Game | Own code | First response | 3-2-1 at | Playable at | 3-2-1 stall | Longest task | Sound files |
+|---|---|---|---|---|---|---|---|
+| Spacewalk (`cross`) | 35 KB | 150 | **3,291** | **6,127** | none | **2,751** | 65 |
+| Rainbow Bridge (`inkbridge`) | 38 KB | 201 | 851 | 5,818 | **+1,967** | 1,819 | 108 |
+| Crazy Golf (`minigolf`) | 39 KB | 110 | 617 | 5,196 | **+1,579** | 1,584 | 193 |
+| Pinball (`pinball`) | 34 KB | 150 | 1,252 | 5,018 | **+766** | 1,314 | 160 |
+| Home Run (`homerun`) | 40 KB | 125 | 666 | 4,687 | **+1,021** | 666 | 238 |
+| Cryptogrid (`codeword`) | 10 KB | 172 | 774 | 4,530 | **+756** | 940 | 193 |
+| Grappler (`swing`) | 41 KB | 153 | **2,178** | 4,481 | none | 1,651 | 28 |
+| Hanoi (`tower`) | 6 KB | 181 | 1,271 | 4,386 | none | 398 | 196 |
+| Curl Champ (`curling`) | 40 KB | 143 | 583 | 4,383 | **+800** | 513 | 233 |
+| Tilt (`tilt`) | 37 KB | 147 | 620 | 4,370 | **+750** | 777 | 217 |
+
+Causes, from the code and the long tasks' timing:
+
+- **Courses built on the main thread inside the 3-2-1.** RoundIntro builds Grappler's, Roofbound's, Moon Climb's
+  and Rainbow Bridge's courses 120 ms after the intro opens (`src/components/duel/RoundIntro.tsx:58-61, 252-289`).
+  That was designed for the full 33 s intro; since the quick start (14 Nov) the intro lasts 3 s, so a 1.6–1.8 s
+  build lands in the countdown and freezes it (Rainbow Bridge +2.0 s) or delays it (Grappler's 3-2-1 at 2.2 s).
+- **Spacewalk** has no prepare hook: a 2.75 s task when its stage starts (likely its course and traffic being
+  built in the sim's init).
+- **Crazy Golf, Pinball, Home Run, Curl Champ, Tilt, Cryptogrid**: 0.5–1.6 s tasks during the countdown, while ~200
+  sound files decode and the stage mounts.
+
 ## Progress log (for a later session)
 
-- Section 1 done. Next: section 2 (`speed-start.ts`, every game from Play to the first playable frame).
+- Sections 1–2 done. Next: section 3 (`speed-switch.ts`). Raw outputs of the runs are not kept in the repo.

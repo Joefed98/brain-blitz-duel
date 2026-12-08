@@ -18,7 +18,7 @@ for (const game of games) {
   const s = await newSession({ device: PHONE_M, cpu, net, init: "localStorage.setItem('duelz-terms:v1', JSON.stringify({agreedAt: Date.now(), version: 1}))" });
   try {
     await s.page.goto(`${ORIGIN}/practice?page=${game}`, { timeout: 90_000 });
-    const play = s.page.locator("[data-game-page-play] button, button[data-game-page-play]").first();
+    const play = s.page.locator("button[data-game-page-play]").first();
     await play.waitFor({ timeout: 60_000 });
     await sleep(net === "fast" ? 2500 : 6000);
     s.resetBytes();
@@ -33,7 +33,7 @@ for (const game of games) {
         now: performance.now(),
         cd: !!document.querySelector(".intro-countdown-number"),
         st: !!document.querySelector("[data-game-stage]"),
-        rd: [...document.querySelectorAll("button")].some((b) => /^ready$/i.test(b.textContent?.trim() ?? "")),
+        rd: [...document.querySelectorAll("button")].some((b) => /^ready$/i.test(b.textContent?.trim() ?? "") && !(b as HTMLButtonElement).disabled),
       }));
       if (r.cd && countdown == null) countdown = r.now;
       if (r.rd && ready == null) ready = r.now;
