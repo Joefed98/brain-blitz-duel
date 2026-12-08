@@ -247,8 +247,103 @@ dev server with the network stubbed), not under automation, at 390×844, with ce
   fixtures): tier promotion and tier down, a badge earned, a pass level-up, practice's new best and star, a Daily
   streak, Overcharge starting and ending in the header, finished pings (the rooms lane's R-F5 covers their place).
 
+## 7. Interruptions
+
+`scripts/audit-dec-2026/motion-interrupt.ts`, 390×844, normal speed.
+
+| What was done | What happened | Ends right? |
+|---|---|---|
+| Games, Compete and You tapped 80 ms apart from Home | nothing drawn for 1.1 s (the Games page's render blocks all three taps, S-F2), then You fades in; Games and Compete are never shown | ✔ ends on You, fully visible |
+| The current tab tapped again | nothing at all (no scroll to top, no response) | ✔ (could be better: section 10) |
+| **The game page's Back tapped 100 ms into the tile's flight** | **the tap is lost**: the flight finishes and the page stays open (M19). During a view transition the browser draws the transition's own layer over the page, so a tap in those ~300 ms reaches nothing. | ✘ the player has to tap Back again |
+| A second tile tapped 60 ms after the first | the first game's page opens; the second tap is lost the same way | ✔ (as expected) |
+| The window turned (390×844 → 844×390) 100 ms into the flight | the flight finishes, the page lays out for the new size, nothing left named or faded | ✔ |
+| The app frozen (hidden) 100 ms into the flight and woken 1 s later | the transition completes on waking; nothing stuck | ✔ |
+| Slow server (every server call held 2.5 s), Home → Compete | the page fades in at once, then at 2.8 s the boards' skeleton is replaced and the section below **jumps 248 px** (M10) | ✔ ends right, with a jump |
+| Reload 150 ms into a tab's fade | a normal fresh load (with the launch splash) | ✔ |
+
+Not done here: Back in the middle of a big moment, and two moments falling due together (the harness serves one screen
+at a time).
+
+## 8. Reduce Motion and Battery saver
+
+Sections 1 and 6 were run again with each switched on (sections 2–5 in part).
+
+**Reduce Motion.**
+
+- **Pages:** the global rule (`src/styles.css`, "every animation and transition jumps to its end") makes every tab
+  switch a cut: the 220 ms fade becomes 0.01 ms. DESIGN.md section 7 says Reduce Motion is "a 120 ms crossfade to the
+  final state" (`--jz-dur-reduced`); only the game page's view transition does that (its calm form: 120 ms, nothing
+  flies). Two different reduced behaviours for page changes.
+- **Moments end in the right state:** standings draw their final order and totals from the first frame (200 ms);
+  the podium is still by 267 ms; Prepare to Duel and the final round are still by 170 ms; the winner reveal keeps its
+  order (rows, podiums, counts, names last) but each step appears without motion, ending at ≈7.8 s as in full motion.
+  No score, place or result goes missing.
+- **M17, the answer board is drawn at the wrong size under Reduce Motion** (wrong): on the room reveal at 176 the
+  Box Six board is drawn at about half the size it has in full motion (and the reveal's header cuts "SUPERCHAR…" for a
+  frame); at 200 it is first drawn **about twice its size, overflowing its tray and cut at the screen's edges** for
+  ≈0.8 s (1.7 s in the filmstrip), then snaps down to the small size; at 4.2 s the room chart's labels are drawn over the
+  board for a frame. The board's fit (`useRevealFit`, `src/components/duel/AnswerReveal.tsx`) is measured while the
+  opening beat's reduced form has the content at another size (`data-beat`), so it settles on the wrong scale. Stage 4's
+  answer-board-size-check measures the board in full motion only.
+- The game page's flight becomes the calm crossfade (120 ms) ✔. Every press still scales (to 97 %, instantly) ✔.
+
+**Battery saver.**
+
+- Tab pages lose the page fade (`useMomentEnter` is off under reduced effects) and become cuts, but **Home keeps its
+  own section arrival** (`hp-arrive`, 320 ms staggered) and the hero's sheen: Home is the only tab page that still fades
+  in (rough, consistency).
+- The game page's flight becomes the calm 120 ms crossfade ✔.
+- The winner reveal, standings and reveal still run their sequences, with fewer effects (no surge flash at 200,
+  `lastChange` 3.35 s against 6.2 s); Prepare to Duel's lineup is the same.
+
+## 9. Consistency: every duration and easing in use
+
+Read from the browser's computed timings of every animation and transition that ran during sections 1–8 (not from
+the code), app chrome and the reveal/room screens, game art excluded:
+
+| Duration | Easing | Where | On token? |
+|---|---|---|---|
+| 70 / 160 ms | `--jz-ease-out` | raised buttons' press and release | ✔ |
+| 120 ms | `--jz-ease` | `.press`, `.jz-press`, hover brightness, Battery saver / calm crossfades | ✔ |
+| 120 ms | `ease` | Box Six cells' colour | ✘ easing |
+| 180 ms | `ease-out` | `fx-pop` on the reveal's score and verdict tick | ✘ both |
+| 200 ms | `ease-out` | `phase-in` (every in-match screen), `round-in` (the intro and the stage) | ✘ easing (`--jz-base` is 200) |
+| 210 ms | `cubic-bezier(0.2, 0.8, 0.25, 1)` | Gridlock's cars | game art |
+| **220 ms** | **`ease-out`** | **the tab pages' fade** (`moments.css:173`) | ✘ easing; the value is `--jz-dur-page` written as a literal |
+| 220 ms | `--jz-ease` | the view transition's page crossfade | ✔ |
+| 280 ms | `--jz-ease` / `--jz-ease-out` | the tile's flight; sheets in | ✔ |
+| 300 ms | `--jz-ease` | the opening beat's fade and rise | ✔ (`--jz-base`/`--jz-slow` would fit) |
+| 320 ms | `--jz-ease-out` | Home's sections (`hp-arrive`) | ✔ token, ✘ a second fade on one page |
+| 320 ms | `--jz-ease` | standings rows sliding, medals, `jz-show-fade` | ✔ (`--jz-slow`) |
+| 340 ms | `cubic-bezier(0.22, 1, 0.36, 1)` | the reveal content's `rise-settle` | ✘ easing |
+| 360 ms | `--jz-ease` | `moment-fade` on reveal, podium, final | ✘ duration |
+| 360 ms | **`cubic-bezier(0.2, 1.2, 0.4, 1)`** | Flash's reveal bars | ✘ **overshoot on chrome** |
+| 380 ms | `ease-in` / `--jz-ease-out` | the GO bolt | moment |
+| 420 ms | `--jz-ease` | `moment-rise` (round results), `jz-show-arrive` | ✔ (`--jz-dur-reward`) |
+| 450 ms | `--jz-ease` | the stage backdrop's warmth | ✔, but restarted every frame (M16) |
+| 500 / 520 ms | `ease-out` / `--jz-ease-out` | spark particles | effect |
+| 540 ms | `ease-in-out` | the reveal tray's filter | ✘ both |
+| 90 / 110 / 170 ms | `ease-out`, `--jz-ease-out`, `ease-in` | the GO word in and out | moment |
+| 1,000–3,000 ms | `linear`, `ease-out` | room moments (rays, rails, rings, surge, charge) | the theatrical moments DESIGN.md allows |
+
+- **Overshoot ("bounce") easings on app chrome** (M18): `animate-pop-in` (`styles.css:1316`, 1.4 overshoot) on
+  Home's PlaySlot cards, the answer reveal and the podium; `animate-tag-slam` (`styles.css:1268`, 1.5) on round
+  results; `animate-word-scale-in` (1.3) on the podium and final result; `animate-stamp-in` (1.4) on live standings and
+  the room route; `podium-award-in` (1.2, `styles.css:2121`); `sr-bar-in` (1.2). DESIGN.md: "No bounce easing on app
+  chrome." (The Logic, Word and Speed boards' own pops are game art and are allowed.)
+- **The same kind of move timed differently:** a page entering is 220 ms ease-out (tabs), 220 ms `--jz-ease` (the view
+  transition), 0 ms (every pushed page), 520 ms (Home); a screen entering in a match is 200 ms ease-out (`phase-in`) and
+  360 ms `--jz-ease` (`moment-fade`) **at the same time on the same screen**; "a thing popping in" is 180 ms ease-out
+  (`fx-pop`), 220 ms `--jz-ease` (`jz-reel-pop`), 260 ms overshoot (`pop-in`).
+- **Size or position animated where a transform would do** (none were seen running at normal speed; from the code):
+  the gold Play bar's press animates `inset` and `padding` (`src/polish-layout/nav.css:147`), the rated search bar
+  animates `width` (`rated.css:549`), the onboarding dots `width` (`settings.css:229`). Under Reduce Motion several
+  elements with a blanket transition fire 0.01 ms transitions on `tab-size`, `top`, `min-height` and `padding` every
+  frame (351 on the versus screen alone): harmless, but a sign of `transition: all`.
+
 ## Progress log (for a later session)
 
-- Done: sections 1–6 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
+- Done: sections 1–9 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
   (gitignored), scripts in `scripts/audit-dec-2026/motion-*.ts`; start the environment with
   `bun scripts/audit-dec-2026/motion-env.ts` after a production build (see "How it was captured").
