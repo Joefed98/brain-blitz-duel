@@ -264,6 +264,43 @@ Guests are sent from Customise to You and from the Shop to Home (the Shop is off
 redirects take under 200 ms on a 4× phone, but each first draws the page it was asked for (a skeleton) and then
 the other.
 
+## 4. Taps and input
+
+`speed-taps.ts`: on a settled page, a real touch (CDP) on one control; the browser's Event Timing entry for that
+tap gives the **time to the next paint** (input delay + handler + rendering) and the **input delay** (how long the
+tap waited for the main thread); plus the first change to the page's content. 390×844 @3, **4×** phone, five fresh
+guests each, medians / worst. Class-only changes (the press sink, a spinner's class) are not in "first content
+change", so the next paint is the better measure of "the tap shows a response".
+
+| Control | Tap → next paint | Input delay | Handler | First content change | Against 100 ms |
+|---|---|---|---|---|---|
+| **Games: a category chip ("All")** | **1,368 / 1,440** | 142 / 163 | **1,142 / 1,197** | 808 / 923 | fails ×14 |
+| **Home: Daily Puzzle card** | **720 / 1,008** | 83 / 101 | **603 / 866** | 1,367 / 1,907 | fails ×7 |
+| Games: search button | 480 / 536 | 134 / 177 | 272 / 334 | 440 / 469 | fails |
+| Tab: You (from Games) | 376 / 512 | 101 / 122 | 61 / 73 | 944 / 1,166 | fails |
+| Home: avatar (guest) | 280 / 352 | 87 / 93 | 143 / 188 | 872 / 1,047 | fails |
+| You: Customise card (guest sheet) | 208 / 256 | 55 / 65 | 110 / 158 | 164 / 214 | fails |
+| Home: Create (Play friends) | 184 / 256 | 85 / 135 | 66 / 78 | 520 / 540 | fails |
+| Tab: Games (from Home) | 160 / **1,456** | 37 / 96 | 8 / **720** | **2,700 / 2,816** | fails (the page, section 3) |
+| You: Settings | 152 / 232 | 68 / 96 | 48 / 94 | 481 / 557 | fails |
+| Game page: Play | 128 / 200 | 55 / 97 | 41 / 57 | 92 / 148 | borderline |
+| Home: Join (Play friends) | 128 / 152 | 67 / 79 | 40 / 50 | 342 / 624 | borderline |
+| Settings: a switch | 96 / 112 | 68 / 76 | 23 / 25 | (attribute only) | passes |
+| Games: a tile | 88 / 160 | 34 / 90 | 6 / 10 | not measured (the tile tapped sat below the fold) | passes |
+
+At normal phone speed every figure is about a quarter of these; the yardstick is mainly broken on mid-range and
+old phones. What stands out:
+
+- **Every chip tap on Games redraws the whole catalogue** (1.1 s of handler on a 4× phone), the same draw as the
+  tab switch in section 3. Filtering 83 games should touch a handful of rows.
+- **Home's Daily cards do 0.6–0.9 s of work in the tap itself** before anything changes, then open the Daily page.
+- **Input delay of 55–140 ms on every page at rest**: the main thread is rarely idle on a 4× phone even with
+  nothing happening (see section 10's timers), so each tap waits before its handler starts.
+- **No control waits for the server before responding.** Create shows its loading state at once (the room is
+  made behind it, `HomeSections.tsx` `loading={busy}`), and the switches that ask the server show a skeleton.
+  Two taps show the response only after the next page is drawn: the avatar (0.9 s to the profile) and the You
+  tab from Games (0.9 s), because the old page stays until then.
+
 ## Progress log (for a later session)
 
-- Sections 1–3 done. Next: section 4 (`speed-taps.ts`), then 6 (`speed-server.ts --save`) and 12 (`speed-cold.ts`).
+- Sections 1–4 done. Next: section 5 (`scripts/arcade-perf.ts --url=http://127.0.0.1:4494`), 6 (`speed-server.ts --save`), 12 (`speed-cold.ts`).
