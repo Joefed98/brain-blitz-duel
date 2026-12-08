@@ -26,6 +26,131 @@
   `speed-budget.ts` (route download sizes from the build's manifest), `speed-requests.ts`, `speed-first-open.ts`,
   `speed-make-room.ts` (a room on the local harness only), `speed-start.ts`, `speed-switch.ts`.
 
+## 1. First open, as a stranger
+
+A fresh browser with nothing stored. "First paint" is first contentful paint; "usable" is when React has hydrated
+the page (taps do nothing before it); "settled" is the last change to the page before a second of quiet (real
+content replacing placeholders). Medians of five runs (three for the poor link), worst after the slash; ms from
+navigation. Layout shift (CLS) was **0.000 on every page, every profile**: no jumps anywhere in section 1.
+
+### Download per entry page (from the build, before any game is played)
+
+`scripts/audit-dec-2026/speed-budget.ts` (the static imports each route needs before its first screen; gzip -9).
+`scripts/perf-budget.ts` no longer runs (the build's manifest is now minified, and it fails with "route __root__
+not in the manifest"), so CLAUDE.md's figure was last measurable on 8 Nov.
+
+| Route | Files | Raw | Gzip | Requests in the browser | Bytes in the browser |
+|---|---|---|---|---|---|
+| November after speed fix 1 (Play tab) | 58 | 1,519 KB | 419 KB | | |
+| **Home `/` today** | 135 | 2,314 KB | **584 KB** (+39 %) | 157–162 | 950–961 KB |
+| **Games `/practice` today** (also a game's page) | 304 | 5,480 KB | **1,691 KB** | 317–410 | 2.1–2.7 MB |
+| Daily `/daily` | 310 | 5,518 KB | 1,708 KB | 322–328 | 2.1 MB |
+| Room link `/duel/<code>` | 329 | 5,761 KB | 1,789 KB | 340–345 | 2.2 MB |
+| You `/profile` | 188 | 3,518 KB | 1,011 KB | | |
+| Compete, Shop, Leaderboards, Challenges | 130–143 | ≈2,300 KB | ≈585 KB | | |
+| Every client file in the build | 645 | 8,685 KB | 2,723 KB | | |
+
+Bytes in the browser include CSS, the font, images and tiles: the global stylesheet alone is 824 KB raw / 135 KB
+gzip (`styles-*.css`, render-blocking on every page; it was part of 473 KB of CSS in November) and the Games page
+also fetches 83 tile images (419 KB) on its first open.
+
+**What grew since November, and why**
+
+- **The Games tab now downloads almost the whole practice round, every arcade sim among it.** The catalogue lives
+  in the same route as practice play (`src/routes/practice.tsx`), so opening Games fetches the round's code before
+  anyone taps a game: Tempo's sim (`beat`, 115 KB gzip), the arcade effects (`arcadeFxGames.renderer`, 122 KB), the
+  help copy (`instructions`, 57 KB), Crazy Golf's sim and renderer (141 KB), Grappler, Pinball and more. The paths:
+  `practice → signature.ts → bandParts.ts`, which imports every arcade sim for its band constants
+  (`src/lib/fx/signature.ts:30`, `src/lib/arcade/bandParts.ts:8-31`); `practice → useCrashContext /
+  GameParts → instructions`. November's speed fix 1 left these "still shared (follow-up)"; the follow-up was not
+  done, and since the Games pages (14 Nov) the catalogue pays for it.
+- **Home grew 165 KB gzip** (419 → 584): the player card and cosmetics art (`cosmetics-*.js`, 564 KB raw / 53 KB
+  gzip, mostly `src/design/identity/playerCardArt.data.ts`, 399 KB of SVG text, for the avatar and the card),
+  game motifs (`motifs.data`, 48 KB raw), the bottom sheet (`Sheet`, 63 KB raw), `PlayerCard`, `GameIcon`. The
+  gzip figure flatters the art: it is still about 0.5 MB of JavaScript strings for the phone to parse.
+- **Request count.** Home makes 140 JavaScript requests (November: 58 files in all). Over HTTP/2 that costs little
+  on a fast link but each extra wave of chunks found only after the one before parsed is a round trip on 3G.
+- **Still there from November:** the render-blocking Google Fonts stylesheet on every page for Retro's pixel font
+  (`src/routes/__root.tsx:116-121`, finding 14). These runs blocked it; see the font row below.
+
+### Timings, local build (CPU-bound profiles, fast link)
+
+| Page | Profile | Bytes | First paint | Usable | Settled | Long tasks (sum) | Placeholder shown |
+|---|---|---|---|---|---|---|---|
+| Home | 390×844 @3, normal | 951 KB | 328 / 404 | 607 / 750 | 1,256 / 1,387 | 53 / 155 | skeleton 5 of 5 |
+| Games | 390×844 @3, normal | 2,500 KB | 308 / 340 | 1,381 / 1,734 | 1,471 / 1,794 | 470 / 724 | none |
+| Daily link | 390×844 @3, normal | 2,087 KB | 304 / 352 | 1,163 / 1,197 | 1,223 / 1,292 | 170 / 178 | skeleton |
+| Room link | 390×844 @3, normal | 2,176 KB | 296 / 540 | 1,142 / 1,453 | 1,268 / 1,452 | 163 / 270 | skeleton |
+| Home | 375×667 @2, **4×** | 921 KB | 512 / 984 | 1,389 / 2,062 | 1,951 / 2,621 | 576 / 800 | skeleton |
+| Games | 375×667 @2, **4×** | 2,068 KB | 544 / 568 | **3,929 / 4,115** | 1,345 / 1,451 | **3,046 / 3,329** | none |
+| A game's page | 375×667 @2, **4×** | 2,068 KB | 636 / 692 | **4,230 / 4,574** | 1,539 / 2,295 | 3,273 / 3,409 | none |
+| Daily link | 375×667 @2, **4×** | 2,087 KB | 672 / 768 | 3,170 / 3,873 | 3,311 / 4,052 | 1,343 / 1,952 | skeleton |
+| Room link | 375×667 @2, **4×** | 2,176 KB | 720 / 748 | 2,607 / 2,882 | 2,606 / 2,881 | 1,116 / 1,199 | skeleton |
+| A game's page (Gridlock) | 390×844 @3, normal | 2,103 KB | 260 / 320 | 1,010 / 1,118 | 1,211 / 1,280 | 238 / 304 | skeleton |
+| Home | 1440×900, normal | 923 KB | 324 / 348 | 556 / 616 | 1,213 / 1,275 | 53 / 105 | skeleton |
+| Games | 1440×900, normal | 2,502 KB | 296 / 316 | 1,483 / 1,679 | 1,817 / 2,089 | 764 / 887 | none |
+| A game's page | 1440×900, normal | 2,114 KB | 316 / 388 | 1,157 / 1,273 | 1,286 / 1,406 | 299 / 351 | skeleton |
+
+(The 4× "game's page" row above opened `?page=gridlock`, which is not an id, so it drew the catalogue; Gridlock is
+`unblock`. The rows for `unblock` are the 390@3 and 1440 ones and the live 3G row.)
+
+On a 4× phone with a perfect connection, the Games page paints at about 0.5 s and then **ignores taps for another
+3.4 s** while 3 s of main-thread work (parsing and running the practice round's code) finishes; its "settled" is
+earlier than "usable" because the server-drawn page is already complete, it just doesn't respond.
+
+### Timings, joulz.uk over HTTP/2 (slow links)
+
+Static files only (all data-making calls refused, so content that needs the server stays on its placeholder:
+"settled" here is not real content). This machine reaches joulz.uk through a proxy that adds ≈0.4 s to the first
+response, so every live figure carries that on top of the throttling.
+
+| Page | Profile | Bytes | First paint | Usable |
+|---|---|---|---|---|
+| Home | 390@3, normal, unthrottled | 961 KB | 3,360 / 3,740 (proxy) | 3,781 / 4,090 |
+| Home | 390@3, 4×, Fast 3G | 961 KB | **5,840–7,408** | **10,075–11,660** |
+| Games | 390@3, 4×, Fast 3G | 2,109 KB | 6,728–8,464 | **19,943–22,097** |
+| A game's page | 390@3, 4×, Fast 3G | 2,291 KB | 7,656 / 9,580 | 18,529 / 20,802 |
+| Daily link | 390@3, 4×, Fast 3G | 2,128 KB | 7,208 / 9,088 | (not reached in 30 s) |
+| Room link | 390@3, 4×, Fast 3G | 2,218 KB | 10,544 / 11,268 | 20,296 / 20,774 |
+| Home | 375@2, **6×, poor** | 943 KB | **19,824 / 21,176** | **32,156 / 32,882** |
+| Games | 375@2, **6×, poor** | 2,108 KB | 23,256 / 23,456 | **62,632 / 62,952** |
+| Home, Google Fonts allowed | 390@3, 4×, Fast 3G | 962 KB | 7,536 / 8,060 | 11,887 / 12,390 |
+
+The 3G rows were run in two batches of the same page: Home's first paint was 5.8 s in one and 7.4 s in the other,
+so treat ±1.5 s as noise. Allowing the Google Fonts stylesheet changed nothing measurable here (inside that noise;
+Google's servers are close to this machine). On a phone it is a second origin to look up and connect to before the
+first paint; not measured.
+
+Against the yardstick (usable within 3 s on the 4× phone on Fast 3G) **every entry page fails, by 3–7× **. Home
+is bandwidth-bound: 961 KB at ≈1.4 Mbit/s is about 5.5 s of transfer before anything else. The game pages and the
+room and Daily links download over 2 MB and become usable at about 20 s.
+
+### Second open
+
+Local build, HTTP cache on (Playwright turns the HTTP cache off while request routing is set, so these runs set no
+routes), with the offline worker as it ships and with it blocked. Five runs, medians / worst.
+
+| Page | Profile | First open, usable | Second open, usable (worker on, as shipped) | Second open, usable (worker blocked) |
+|---|---|---|---|---|
+| Home | 390@3 normal | 619 | **585 / 617** (first paint 336) | 222 / 277 (first paint 112) |
+| Games | 390@3 normal | 1,239 | **1,249 / 1,732** | 673 / 841 |
+| Home | 375@2 4× | 1,789 | **1,420 / 1,626** | 918 / 983 |
+| Games | 375@2 4× | 4,949 | **4,061 / 5,174** | 2,971 / 3,397 |
+
+A returning player's open is **0.4–1.1 s slower with the offline worker in charge** than it would be from the
+browser's own cache. From the second open the worker controls the page, and its fetch handler answers every
+same-origin file itself (`src/lib/offline/sw.template.js:108-157`): the page through `navigation()` (a network fetch
+with a 4 s timeout, then a kept copy) and each of the 150–400 files through `cacheFirst` (a Cache Storage lookup,
+then the network, then a `cache.put` of a copy). The files are already `immutable` in the HTTP cache, which the
+browser reads without waking any script. Even with the worker blocked, the Games page on a 4× phone needs about
+3 s of main-thread work on every open, cached or not: the practice round's code still has to be parsed and run.
+
+### Cache headers on joulz.uk
+
+`/assets/*` are `public, max-age=31536000, immutable` (good). The page, the font (`/fonts/archivo-var-latin.woff2`,
+88 KB, preloaded on every page), the tiles and the other public files are `public, max-age=0, must-revalidate`:
+every open revalidates each of them (one round trip each, 304), so a returning player on 3G still waits on them.
+
 ## Progress log (for a later session)
 
-- Section 1: local CPU profiles measured (normal and 4× on a fast link); joulz.uk slow-network runs next.
+- Section 1 done. Next: section 2 (`speed-start.ts`, every game from Play to the first playable frame).

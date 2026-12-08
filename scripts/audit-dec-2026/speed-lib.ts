@@ -86,7 +86,7 @@ export interface Session {
 export async function newSession(opts: { device: Device; net?: Net; cpu?: number; turnstileMs?: number; storageState?: string; init?: string }): Promise<Session> {
   const b = await getBrowser();
   const ctx = await b.newContext({
-    serviceWorkers: LIVE ? "block" : "allow",
+    serviceWorkers: LIVE || process.env.SPEED_NO_SW ? "block" : "allow",
     viewport: { width: opts.device.w, height: opts.device.h },
     deviceScaleFactor: opts.device.dpr,
     isMobile: opts.device.mobile,
@@ -96,8 +96,9 @@ export async function newSession(opts: { device: Device; net?: Net; cpu?: number
       ? "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
       : undefined,
   });
-  await ctx.route(/challenges\.cloudflare\.com/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAKE_TURNSTILE(opts.turnstileMs ?? TURNSTILE_MS) }));
-  await ctx.route(/fonts\.googleapis\.com|fonts\.gstatic\.com|sentry|tally\.so/, (r) => r.abort());
+  // Playwright turns the HTTP cache off while any route is set: SPEED_NO_ROUTES (local only) keeps it on.
+  if (!process.env.SPEED_NO_ROUTES || LIVE) await ctx.route(/challenges\.cloudflare\.com/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAKE_TURNSTILE(opts.turnstileMs ?? TURNSTILE_MS) }));
+  if (!process.env.SPEED_NO_ROUTES || LIVE) await ctx.route(process.env.SPEED_ALLOW_GFONTS ? /sentry|tally\.so/ : /fonts\.googleapis\.com|fonts\.gstatic\.com|sentry|tally\.so/, (r) => r.abort());
   if (LIVE) {
     await ctx.route(/supabase\.(co|in)|\/_serverFn|\/csp-report|\/sw\.js|\/api\//, (r) => r.abort());
     await ctx.addInitScript("navigator.sendBeacon = () => true;");
