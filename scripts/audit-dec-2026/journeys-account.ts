@@ -15,6 +15,9 @@ const mail = async (to: string) => {
 };
 const TERMS = "localStorage.setItem('duelz-terms:v1', JSON.stringify({agreedAt: new Date().toISOString(), version: 1}))";
 const out: Record<string, unknown> = {};
+const RUN = String(Date.now() % 100000).padStart(5, "0");
+const LONG_EMAIL = process.env.J_EMAIL ?? `long${RUN}@example.com`;
+const LONG_NAME = process.env.J_NAME ?? `Abcdefghijk${RUN}`;
 const say = async (j: J, label: string, shot?: string) => {
   const a = await j.audit(label);
   const screen = await j.page.locator("[data-account-screen]").first().getAttribute("data-account-screen").catch(() => null);
@@ -70,9 +73,11 @@ if (all || want.has("signup")) {
   // A guest plays one practice round (a best of 0), then signs up from the Friends gate with a 16-letter username.
   const j = await open(PHONE, { init: TERMS });
   await j.go("/practice?game=reaction");
-  await j.wait(70_000);
-  await j.page.locator("[data-reveal-screen]").first().waitFor({ timeout: 60_000 }).catch(() => {});
-  await say(j, "signup-guest-reveal");
+  if (!process.env.J_SKIP_ROUND) {
+    await j.wait(70_000);
+    await j.page.locator("[data-reveal-screen]").first().waitFor({ timeout: 60_000 }).catch(() => {});
+    await say(j, "signup-guest-reveal");
+  }
   await j.go("/friends");
   await j.tap("Sign in");
   await j.wait(1200);
@@ -83,15 +88,21 @@ if (all || want.has("signup")) {
   await j.page.click("[data-account-email]").catch(() => {});
   await j.wait(1000);
   await say(j, "signup-1 email", "s3-signup-1");
-  const state = await toInbox(j, "long@example.com", "Abcdefghijklmnop");
+  const state = await toInbox(j, LONG_EMAIL, LONG_NAME);
   await say(j, `signup-2 inbox (username ${state})`, "s3-signup-2");
   await j.page.fill("#account-code", "000000").catch(() => {});
   await j.wait(3000);
   await say(j, "signup-3 wrong code", "s3-signup-3");
-  await j.page.reload();
-  await j.wait(3000);
-  await say(j, "signup-4 reload at inbox", "s3-signup-4");
-  const m = await mail("long@example.com");
+  if (!process.env.J_NO_RELOAD) {
+    await j.page.reload();
+    await j.wait(3000);
+    await say(j, "signup-4 reload at inbox", "s3-signup-4");
+    // Start again with the same address after the reload.
+    await j.page.click("[data-account-email]").catch(() => {});
+    const again = await toInbox(j, LONG_EMAIL, LONG_NAME);
+    await say(j, `signup-4b same email again (${again})`, "s3-signup-4b");
+  }
+  const m = await mail(LONG_EMAIL);
   if (await j.page.locator("#account-code").isVisible().catch(() => false)) {
     await j.page.fill("#account-code", m?.token ?? "");
     await j.wait(4000);
@@ -107,7 +118,7 @@ if (all || want.has("signup")) {
   await j.wait(5000);
   await say(j, "signup-8 daily with a 16-letter username", "s3-signup-8");
   await j.ctx.storageState({ path: `${RAW}/account-long.json` });
-  console.log("profile:", q("select username, player_number from public.profiles where username='Abcdefghijklmnop'"));
+  console.log("profile:", q(`select username, player_number from public.profiles where username='${LONG_NAME}'`));
   await j.ctx.close();
 }
 
@@ -166,7 +177,7 @@ if (all || want.has("under13")) {
 if (all || want.has("taken")) {
   const j = await open(PHONE, { init: TERMS });
   await j.go("/account?start=email&from=/");
-  const state = await toInbox(j, "taken@example.com", "abcdefghijklmnop");
+  const state = await toInbox(j, "taken@example.com", process.env.J_TAKEN ?? "abcdefghijk00000");
   await say(j, `taken username (${state})`, "s3-taken");
   await j.ctx.close();
 }
@@ -196,13 +207,13 @@ if (all || want.has("signin")) {
     await j.go("/account?from=/profile");
     await j.page.click("[data-account-email]").catch(() => {});
     await ready(j, "#account-email");
-    await j.page.fill("#account-email", "long@example.com");
+    await j.page.fill("#account-email", process.env.J_EMAIL ?? LONG_EMAIL);
     await j.page.click("[data-account-send]");
     await j.wait(3000);
     await say(j, `signin-${withGuest ? "guest" : "fresh"}-a`, `s3-signin-${withGuest ? "guest" : "fresh"}-a`);
     await j.page.click("[data-account-warn-continue]").catch(() => {});
     await ready(j, "#account-code");
-    const m = await mail("long@example.com");
+    const m = await mail(LONG_EMAIL);
     await j.page.fill("#account-code", m?.token ?? "");
     await j.wait(4000);
     await say(j, `signin-${withGuest ? "guest" : "fresh"}-b`, `s3-signin-${withGuest ? "guest" : "fresh"}-b`);
@@ -225,7 +236,7 @@ if (all || want.has("delete")) {
   const del2 = await j.tap(/delete/i);
   await j.wait(3000);
   await say(j, `delete-1 (${del2})`, "s3-delete-1");
-  console.log("deletion_requested_at:", q("select deletion_requested_at from public.profiles where username='Abcdefghijklmnop'"));
+  console.log("deletion_requested_at:", q(`select deletion_requested_at from public.profiles where username='${LONG_NAME}'`));
   await j.go("/");
   await say(j, "delete-2 home after", "s3-delete-2");
   await j.ctx.close();
