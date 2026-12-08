@@ -510,6 +510,33 @@ buffer's size), then timings in the browser (`speed-first-sound.ts`, 390×844 at
   without its own effects. On Fast 3G the core set is still arriving 15 s in: a stranger on a poor link hears
   almost nothing for the first minute.
 
+## 8. Reveals and big moments
+
+The practice answer reveal after a round played with no input (`speed-reveal.ts`, 390×844 at pixel ratio 3, fast
+connection; Eagle Eye, a 30 s puzzle, and Pinball, an arcade run that drains on its own). "Round end → reveal" is from
+the stage leaving to the reveal on screen; frames are counted over the reveal's first 4 s. Rows marked "beat on" let
+the reveal's opening beat play (automation skips it unless the page sets `__DUELZ_ALLOW_REVEAL_BEAT__`).
+
+| Reveal | CPU | Round end → reveal (median / worst) | Frames a second (lowest) | Worst frame | Long tasks in the first 4 s | Layout shift |
+|---|---|---|---|---|---|---|
+| Eagle Eye | normal | 24 / 35 ms | 60 (60) | 17 / 50 ms | 107 ms | 0 |
+| Eagle Eye | 4× | 107 / 237 ms | 58 (57) | 83 / 150 ms | 348 / 433 ms | 0 |
+| Pinball | normal | 10 / 35 ms | 60 (60) | 17 / 17 ms | 54 ms | 0 |
+| Pinball | 4× | 98 / 159 ms | 57 (56) | 100 / 100 ms | 366 / 467 ms | 0 |
+| Eagle Eye, beat on | normal | 34 / 48 ms | 60 (60) | 17 ms | 112 ms | 0 |
+| Eagle Eye, beat on | 4× | 122 / 146 ms | 58 (58) | 84 / 100 ms | 340 / 408 ms | 0 |
+| Pinball, beat on | normal | 23 / 31 ms | 60 (60) | 25 / 33 ms | 63 ms | 0 |
+| Pinball, beat on | 4× | 77 / 125 ms | 57 (55) | 92 / 133 ms | 356 / 446 ms | 0 |
+
+- **Reveals held.** The reveal is on screen within a quarter of a second of the buzzer even at 4×, runs near 60 fps
+  through its count-up, and nothing jumps. The worst frame at 4× (83–150 ms) is the reveal's own mount: one hitch as it
+  appears, then smooth.
+- These runs score near 0 (no input), so the tier moments (150+), the Captain's run and dance, the hero at 200 and
+  "New best" did not fire. Their costs were measured in October (`celebrations-perf.ts`) and were not re-measured here
+  (it runs on the dev server's room harness, which is the rooms lane's ground): see "Not measured".
+- The room's own moments (Prepare to Duel, round titles, standings, the winner reveal, the podium) belong to the rooms
+  lane and were not measured.
+
 ## 12. The server's own start
 
 A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
@@ -537,4 +564,4 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
 
 ## Progress log (for a later session)
 
-- Sections 1–7 and 12 done (12 inserted out of order; put 8–11 before it). Next: 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–8 and 12 done (12 inserted out of order; put 9–11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
