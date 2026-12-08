@@ -3,6 +3,7 @@
  * its page with no input until the clock (or the run) ends, then the reveal's first 4 s are judged: the time from the
  * round's end (the stage leaving) to the reveal on screen, frames a second and the worst frame (requestAnimationFrame
  * gaps), long tasks and layout shift. Games: Eagle Eye (a 30 s puzzle) and Pinball (an arcade run that drains).
+ * SPEED_BEAT=1 lets the reveal's opening beat play (automation skips it unless the page allows it).
  *   bun scripts/audit-dec-2026/speed-reveal.ts [--runs=5] [--cpus=1,4] [--games=symscan,pinball]
  */
 import { closeBrowser, median, newSession, ORIGIN, PHONE_M, sleep, worst } from "./speed-lib";
@@ -17,6 +18,7 @@ const INIT = `(() => {
   requestAnimationFrame(loop);
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) R.lt.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) R.cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch {}
+  if (${JSON.stringify(!!process.env.SPEED_BEAT)}) window.__DUELZ_ALLOW_REVEAL_BEAT__ = true;
   localStorage.setItem('duelz-terms:v1', JSON.stringify({ agreedAt: Date.now(), version: 1 }));
 })()`;
 for (const game of games) {
@@ -47,7 +49,7 @@ for (const game of games) {
         await s.ctx.close();
       }
     }
-    console.log(`${game.padEnd(8)} ${cpu}x round end → reveal ${median(gap)}/${gap.length ? worst(gap) : "-"} ms | reveal's first 4 s: ${median(fps)} fps (lowest ${fps.length ? Math.min(...fps) : "-"}), worst frame ${median(wf)}/${wf.length ? worst(wf) : "-"} ms, long tasks ${median(lt)}/${lt.length ? worst(lt) : "-"} ms, CLS ${median(cls)} (${gap.length} runs)`);
+    console.log(`${process.env.SPEED_BEAT ? "beat on " : ""}${game.padEnd(8)} ${cpu}x round end → reveal ${median(gap)}/${gap.length ? worst(gap) : "-"} ms | reveal's first 4 s: ${median(fps)} fps (lowest ${fps.length ? Math.min(...fps) : "-"}), worst frame ${median(wf)}/${wf.length ? worst(wf) : "-"} ms, long tasks ${median(lt)}/${lt.length ? worst(lt) : "-"} ms, CLS ${median(cls)} (${gap.length} runs)`);
   }
 }
 await closeBrowser();
