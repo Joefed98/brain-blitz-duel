@@ -144,8 +144,40 @@ What the frames show:
 - **The first frame of a load in this capture is white** (190–291 ms) because the capture starts from a blank tab;
   whether a phone shows white before the dark page is not judged here (checklist).
 
+## 4. Small touches
+
+Every kind of tappable control on Home, Games, a game's page, Compete, You, Leaderboards, Settings, Challenges, the
+Daily and Rooms was pressed (pointer down), its computed look sampled while held, then slid off and released without
+a click (`scripts/audit-dec-2026/motion-press.ts`; 42 controls at 390×844, 59 at 1440×900 with hover and keyboard
+focus). **Every control responds within the first frame of the press; none is dead.** But the same press means
+different things:
+
+| Kind | Held (computed) | Release | Source |
+|---|---|---|---|
+| Rows, cards, the avatar, poster buttons, "All 12", Daily cards (`.press`) | 97 % and a little brighter | eases back 120 ms | `styles.css:972` |
+| Rows in Settings and the Daily (`.jz-row`) | 97 % and a lighter fill | snaps back | the global press (`utilities.css:120-167`) |
+| Quiet buttons ("See the Rating board", "Customise card") | 97 % and a faint fill | snaps back | the global press |
+| **Chips, segmented buttons, tabs, game tiles, the radio tabs on Compete** | **94 %**: their own `transform: scale(0.97)` *and* the global `scale: 0.97` | transform eases 160 ms, scale snaps | `components.css:37-40` plus `utilities.css:120-167` |
+| **Icon buttons (Search, Back)** | **94 %**, the same double | the same split | `components.css:249-251` plus the global press |
+| **Gold and secondary buttons** | sink 4 px onto the ledge *and* shrink to 97 % | ledge eases, shrink snaps | `components.css:33-36` plus the global press |
+
+- **M11, the press is applied twice to the shared components** (rough). The global press in
+  `src/design/utilities.css:120-167` excludes only `.press` and `.jz-press`, not the components that already have a
+  pressed transform (`.jz-btn`, `.jz-chip`, `.jz-tile`, `.jz-seg > button`, `.jz-tab`), so those shrink 6 % or sink
+  *and* shrink, and on release half the effect snaps (the global one is an animation, removed on release) while the
+  other half eases. DESIGN.md asks for one press (a raised button sinking onto its ledge, everything else 97 %).
+  The `.jz-row` press snaps back while the `.press` rows ease back: the same kind of row released two ways.
+- **Hover (computer):** every control but the rail's current tab brightens (`filter: brightness(1.15)` over 120 ms);
+  rail rows and rows add a fill. Consistent.
+- **Keyboard focus (computer):** a 3 px outline on most controls, **2 px on the `.press` rows, pips and the Daily's
+  Play**; and **no outline on any gold button or the rail's Play** (the gold face's ring is meant to show on
+  `::before`; this capture read only the element's own outline, so whether a ring shows is for Joe to look at).
+- Count-ups, bars filling, stars landing and selection moving are inside games and reveals: sections 5 and 6.
+- The tab bar was not pressed by the script (it sits in the bottom strip the script avoids); from the CSS it is a
+  `.jz-tab` and gets the same 94 % double press.
+
 ## Progress log (for a later session)
 
-- Done: sections 1, 2 and 3 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
+- Done: sections 1–4 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
   (gitignored), scripts in `scripts/audit-dec-2026/motion-*.ts`; start the environment with
   `bun scripts/audit-dec-2026/motion-env.ts` after a production build (see "How it was captured").
