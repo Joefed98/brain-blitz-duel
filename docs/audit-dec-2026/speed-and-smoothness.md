@@ -602,6 +602,44 @@ wrapper installed before the app, each named by the code file that set it), netw
 - Hidden pages add about 0.1–0.2 callbacks a second from the request helper's timeouts (`net/request.ts`); none
   makes a request.
 
+## 11. The offline download
+
+`speed-offline.ts`: a fresh phone (390×844 @3, 4× CPU, the page on a fast link) finishes its first practice round
+(Eagle Eye), taps the reveal's Back to the list, then at once opens Tilt's page and taps Play; 3 runs with the
+download allowed (`__DUELZ_ALLOW_PACKS__`, as offline-check does) and 3 with it off (the automation default). Every
+request the service worker made was counted. CDP cannot slow a service worker's own fetches, so the download ran at
+local speed; the Fast 3G line below is worked out from its size, not measured.
+
+| | Download on | Download off |
+|---|---|---|
+| When it starts | **at once: within 0.1 s of Back** on the first finished round's list | – |
+| What the worker fetches in the next 60 s | **2,866 files, 43.9 MB** (in about 10 s here) | 87 files, 2.9 MB (the page's own requests passing through) |
+| Tilt: Play → playable, 4× CPU, fast link | **5,096 / 5,145 ms** | 4,429 / 4,508 ms |
+| Estimated on Fast 3G (≈200 KB/s) | ≈3.5 minutes of download, sharing the link with the next round's code and sounds | – |
+
+Static, from the built worker's list (`CONFIG` in the built `sw.js`):
+
+| | Today | November |
+|---|---|---|
+| App files kept (code, fonts, pages) | 1,791 files, 17.8 MB | – |
+| Media kept up front (sounds 35.9 MB, tiles, art) | 1,175 files, 36.8 MB | – |
+| **Total the first download asks for** | **about 54.6 MB** | 27.7 MB |
+| Media fetched only when played (`lazyMedia`) | 882 files, 66 MB | – |
+
+- **The download starts at the worst moment.** November moved it to "after the first finished practice round", which
+  held; but it starts the instant the player is back on the list (`src/routes/practice.tsx:330-338`, 300 ms after the
+  list shows), which is exactly when a new player taps their second game. On the fast link it already makes that
+  start 0.7 s slower at 4× CPU (+15 %: the worker storing 44 MB competes with the page); on a slow link it competes
+  for the connection for minutes. Rooms, the Daily and challenges hold it off (`packs.ts:150-170`), practice rounds do
+  not: once started it runs through the second and third rounds.
+- **It re-downloads what the page already has.** Every file is fetched with `cache: "reload"`
+  (`src/lib/offline/sw.template.js:197`), bypassing the browser's HTTP cache, so the Games code and the ~200 sound
+  files the first round just fetched come down a second time. Only files already in the worker's own caches are
+  reused (`matchAnyApp`, `sw.template.js:288`).
+- **It has doubled since November** (27.7 → 54.6 MB), mostly sounds: every new game's recordings are kept up front.
+- The 2G / Save-Data / metered / Battery saver rules (`packGrowth.ts`) held; the browser checks here report as none of
+  those, so they were not exercised.
+
 ## 12. The server's own start
 
 A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
@@ -629,4 +667,4 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
 
 ## Progress log (for a later session)
 
-- Sections 1–10 and 12 done (12 inserted out of order; put 11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–12 done. Next: 13 (poor connections), then the summary, top 20 and not-measured list. Earlier plan: 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
