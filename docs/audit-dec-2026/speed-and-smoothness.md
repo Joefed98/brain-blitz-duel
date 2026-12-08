@@ -410,6 +410,62 @@ Timing tap → next paint and input delay, and the long tasks during play.
 Most puzzles answer a tap within two frames on a 4× phone. The four over the yardstick run a 100 ms task every few
 seconds while idle (animations or timers in their boards), which the next tap then waits behind.
 
+## 6. Waiting on the server
+
+Measured on the production build against the harness's local PostgreSQL (so database time is near zero and the
+numbers are the server's own work plus the connection). "Replay" is `speed-server.ts`: every call a Games → practice
+round → reveal session made, captured and replayed 10 times against a warm server. "In browser" is the same call
+seen from the page at normal speed on a fast connection (median / worst). Word checks were also timed key-to-board on
+each connection (`speed-words.ts`, desktop window so the keyboard types, 3–6 checks a row: small samples, noisy).
+
+| Call | Replay ms (median / worst) | Database calls | In browser ms | Times called in one session |
+|---|---|---|---|---|
+| practiceGradeFn | 32 / 39 | 7 | 43 | once a round |
+| practiceGenerateFn (the deal) | 26 / 58 | 1 | 70 / 129 | once a round |
+| practiceStartFn | 7 / 9 | 1 | 104 / 145 | once a round |
+| getMyPracticeProgressFn | 14 | 5 | 31 / 104 | **9** |
+| appVersionFn | 3 | 0 | 97 / 224 | **11** |
+| dailyStatusFn | 10 / 14 | 2 | 35 / 171 | **6** |
+| earlyAccessFn | 3 | 0 | – | 5 |
+| getIntroDemoFn (GET) | 8 / 9 | 1 (9 at most) | 69 / 162 | 4 |
+| hillBoardFn | 14 / 19 | 2 | 63 / 69 | once a game page |
+| aroundBoardFn | 14 / 15 | 3 (11 at most) | – | once a board |
+| ratingBoardFn | 12 / 15 | 3 | – | once a board |
+| dailyBoardFn | 9 / 11 | 1 | – | once |
+| featuredTodayFn | 2 / 3 | 0 | – | once |
+| practiceCheckWordFn | 7 / 11 | 1 (6 at most) | 18 / 27 | **once a word** |
+| practiceCheckMovesFn | 8 / 9 | 1 (6 at most) | 25 | **once a move** |
+
+| Word or move check, key to board | Fast | Fast 3G | Poor |
+|---|---|---|---|
+| Strikeout move check (5 keys) | 51 / 59 ms | 605 / 623 ms | **4,148 / 6,185 ms** |
+| Nucleus word check (1–3 words) | 14,837 ms (first word, see below) | 633 / 639 ms | 1,870 ms |
+
+What this says:
+
+- **The server itself is quick.** No warm call takes more than 60 ms of server time; the grade (7 database calls) is
+  the heaviest. On the live database each call adds London round trips, so the database-call column matters more than
+  the milliseconds: the grade's 7 and the progress read's 5 are the ones to watch.
+- **Word and move checks wait a whole round trip per key or word.** On Fast 3G every Strikeout letter and every
+  Nucleus word takes about 0.6 s to show; on the poor link 3–6 s. Each check also takes a rate-limit RPC before it
+  looks anything up (`practice.functions.ts:509-553`, `practiceLimit("check")`), so on the live database it is two
+  database round trips, not one.
+- **The first word check on this server took 14.8 s** (fast connection, warm page). It is the server loading the
+  dictionary module on first use; later checks were 7–18 ms. Section 12 times it on a cold server.
+- **Repeated reads.** One ordinary session called `appVersionFn` 11 times, `getMyPracticeProgressFn` 9 times and
+  `dailyStatusFn` 6 times. Each is cheap here, but on Fast 3G each is about 0.6 s of a shared connection, and the
+  progress read is 5 database calls each time.
+- **practiceStartFn is on the round's critical path** (104 ms median in browser for 7 ms of server work): the phone
+  asks for the start token as the clock starts; it overlaps the 3-2-1, so players do not see it today.
+
+Phone-first, server-confirms candidates (the server still grades and stores; the phone only shows sooner):
+
+| Game | Today | Could the phone answer first? |
+|---|---|---|
+| Forage (`wordhunt`), Interlock (`tilegrid`), Slider (`wordslide`), Nucleus (`wordsmith`) | each word waits for `practiceCheckWordFn` | **Yes.** They need only "is this a dictionary word"; Letterfall already ships an exact packed copy (`public/wordfall/`, 344 KB, 152 KB gzip). The server still re-checks on the grade. |
+| Strikeout, Cryptogrid, Swapword | each key or move waits for `practiceCheckMovesFn` | **No.** The board view needs the private half (the answer); sending it would leak the solution. Keep the server; show the typed letter at once (it already does) and the verdict when it lands. |
+| Everything else | graded once at the end | Already phone-first. |
+
 ## Progress log (for a later session)
 
-- Sections 1–5 done. Next: 6 (`speed-server.ts --save`), then 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–6 done. Next: 7, 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
