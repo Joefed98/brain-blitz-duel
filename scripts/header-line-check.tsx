@@ -2,7 +2,7 @@
  * The header build (stage 2a, 30 Nov 2026; src/components/frame/FrameLabel.tsx, HeaderLine.tsx, header-line.css, PhoneShell's header).
  * No browser, ~1 s. Fails unless the chosen design (docs/design/header-line-mockups, version B at 52 px) is what the code says:
  *  1. the label: a short category-colour line (2 x 14 px, --category-accent) 4 px before a 14 px motif, then the name in 13 px regular
- *     muted text on one line with an ellipsis; no tall stripe at the header's left edge and no category dot or word in the live header;
+ *     muted text on one line, too long shrinking to 10 px then taking two lines with the round line under it, never "…"; no tall stripe at the header's left edge and no category dot or word in the live header;
  *  2. the sizes: the live header 52 px, the strip one width (`100cqw - 139px`: 204 px at 375, 219 px at 390), the ring 28 px, the chip
  *     44 x 8 px, the menu 36 x 44, the number's line 24 px (Overcharge's sub-line clears the bar);
  *  3. the markup: the live header's left cell holds the label, the round line and the ping, the strip is drawn only in a room's arcade
@@ -45,7 +45,8 @@ const shell = read("src/components/duel/PhoneShell.tsx");
   check(/width:\s*2px/.test(line) && /height:\s*14px/.test(line) && /background:\s*var\(--category-accent\)/.test(line) && /margin-right:\s*-2px/.test(line), "the category line is 2 x 14 px in --category-accent, 4 px from the motif (the 6 px gap less 2)");
   check(/gap:\s*6px/.test(rule(css, ".game-frame-label")), "the label's flex gap is 6 px");
   const text = rule(css, ".game-frame-label-text");
-  check(/font-size:\s*13px/.test(text) && /font-weight:\s*var\(--jz-weight-regular\)/.test(text) && /color:\s*var\(--jz-text-3\)/.test(text) && /white-space:\s*nowrap/.test(text) && /text-overflow:\s*ellipsis/.test(text), "the name is 13 px regular, muted, one line, an ellipsis if too long");
+  // Changed with Joe's approval, 5 Dec 2026 (the no-"…" rule): the name fits (FitText) or takes two lines, never an ellipsis.
+  check(/font-size:\s*13px/.test(text) && /font-weight:\s*var\(--jz-weight-regular\)/.test(text) && /color:\s*var\(--jz-text-3\)/.test(text) && !/text-overflow:\s*ellipsis/.test(text) && /<FitText data-frame-name="" className="game-frame-label-text">/.test(read("src/components/frame/FrameLabel.tsx")) && /\.game-frame-header:has\(\.game-frame-label-text\[data-fit-wrap\]\) \.game-frame-line\s*\{\s*top:\s*29px;/.test(css), "the name is 13 px regular, muted, one line; too long, it shrinks to 10 px, then takes two lines with the round line under it, never \"…\"");
   check(!/game-frame-left(\[[^\]]*\])?::before/.test(css) && !/game-frame-titles::before/.test(read("src/components/frame/score-bug.css")), "no tall stripe at the header's left edge");
 }
 
