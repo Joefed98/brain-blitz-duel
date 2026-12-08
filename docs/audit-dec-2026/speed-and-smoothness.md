@@ -574,6 +574,34 @@ single readings, not medians.
 - The first round from a cold list loads the whole Games route's sounds (245 files, 135 MB decoded) because the first
   tap decodes `core`, the game its own and `voice`, and the list had already queued the shared set (section 7).
 
+## 10. Idle and hidden
+
+`speed-idle.ts`: 390×844 @3, normal CPU, each page opened fresh and settled, then 30 s left alone, then 30 s with the
+page hidden (the app's own `visibilitychange` handling; headless Chromium does not throttle a hidden page, so this
+shows what the app asks for, not what a phone would let run). Counted: animation frames, timer callbacks (a counting
+wrapper installed before the app, each named by the code file that set it), network requests and DOM changes.
+
+| Page | Visible: frames a second | Timer callbacks a second | Requests | DOM changes | Hidden: frames | Hidden: timers a second | Hidden: requests |
+|---|---|---|---|---|---|---|---|
+| Home `/` | 0 | 0.5 | 0 | 0 | 0 | 0.7 | 0 |
+| Games `/practice` | 0 | 0.5 | 0 | 0 | 0 | 0.7 | 0 |
+| A game's page (Orbit) | 0 | 0.5 | 0 | 0 | 0 | 0.7 | 0 |
+| Compete | 0 | 0.5 | 0 | 0 | 0 | 0.6 | 0 |
+| You | 0 | 0.5 | 0 | 0 | 0 | 0.6 | 0 |
+| Leaderboards | 0 | 0.5 | 0 | 0 | 0 | 0.6 | 0 |
+| Daily | 0 | 0.6 | 0 | 0 | 0 | 0.7 | 0 |
+| Challenges | 0 | 0.5 | 0 | 0 | 0 | 0.6 | 0 |
+| Settings | 0 | 0.5 | 0 | 0 | 0 | 0.6 | 0 |
+
+- **Held from November and October's battery work:** every page goes fully quiet. No animation frames, no DOM
+  changes, no requests in 30 s visible or hidden; the live ring, the logo and the tiles' motion all stop.
+- **The one thing that keeps ticking is the offline worker's handover poll**: `getRegistration()` every 2 s on every
+  page, visible or hidden, for the life of the tab (`src/lib/offline/serviceWorker.ts:51, 183`). It is cheap, but it
+  is the only timer left, and it wakes the CPU 30 times a minute in the background. Pausing it while hidden is a
+  one-line change. Nice to have.
+- Hidden pages add about 0.1–0.2 callbacks a second from the request helper's timeouts (`net/request.ts`); none
+  makes a request.
+
 ## 12. The server's own start
 
 A fresh copy of the built server (`node .output/server/index.mjs`, the same code as the Worker but on Node, not a Workers
@@ -601,4 +629,4 @@ isolate), on the harness's database, then its first answers (`speed-cold.ts`, 3 
 
 ## Progress log (for a later session)
 
-- Sections 1–9 and 12 done (12 inserted out of order; put 10–11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
+- Sections 1–10 and 12 done (12 inserted out of order; put 11 before it). Next: 11 (`speed-offline.ts`), 9 (`speed-long.ts`), 10 (`speed-idle.ts`), 12 (`speed-cold.ts`).
