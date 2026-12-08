@@ -1,7 +1,72 @@
 # Speed and smoothness audit (Dec 2026)
 
-**Status: in progress.** Sections are added and pushed one at a time. Report only: nothing under `src/`,
-`supabase/` or `.github/` was changed.
+**Status: complete (report only).** Nothing under `src/`, `supabase/` or `.github/` was changed; no check, fixture or
+existing script was touched; `bun.lock` is unchanged. Every figure was measured in headless Chromium on this
+machine, with the CPU and network slowed through DevTools; **none of it was measured on a phone** (Joe does all phone
+testing). "4×" and "6×" are CPU slowdowns standing in for a mid-range and an old phone. Figures are median / worst of
+at least 5 runs unless a table says otherwise.
+
+## The five worst things
+
+1. **The Games tab is the slow heart of the app.** Its route is 1.7 MB of gzipped code, because the practice round's
+   code (every arcade sim, through `bandParts.ts`) loads with the catalogue, and the catalogue redraws all 83 games
+   in one task. On a 4× phone the switch onto Games freezes the old page for **2.5 s the first time and 0.8–1.0 s
+   every time after**, a category chip takes **1.4 s** to respond, and on joulz.uk at 4× on Fast 3G the Games page
+   (and every game's page, and a room link) is not usable for **20–22 s**. This is the lag testers felt.
+2. **A stranger's first open is 3–4 times over the yardstick on a slow link.** joulz.uk's Home at 4× on Fast 3G
+   paints at 5.8–7.4 s and is usable at **10–12 s** (yardstick 3 s); on a poor link at 6×, 32 s. Home's own code grew
+   39 % since November (419 → 584 KB gzip), with 824 KB of global CSS and 399 KB of player-card art on the first
+   screen.
+3. **Arcade games stutter on slower phones, and six slipped since October.** At 4× (in software raster, so
+   pessimistic) **24 of 32 games are under 30 fps in a round's first seconds** before reduced effects catches up;
+   **Apex runs at 18 fps even at normal speed**; Roofbound, Grappler, Tilt, Gemstone, Orbit and High Rise lost 9–18 fps
+   since October's low-end work (Roofbound now 27). Ten games switch to reduced effects at normal speed.
+4. **Game starts freeze their own countdown, and the first seconds are silent.** Rainbow Bridge's and Grappler's
+   courses are built inside the 3 s countdown (Rainbow Bridge's 3-2-1 stalls 2 s); Spacewalk runs a 2.75 s task as it
+   starts. The first tap now decodes 129 sound files (21.6 MB, up from about 9 MB in November) and each game's start
+   about 42 MB more; at 4× a game's own sounds are ready only 9–12 s after its page opens.
+5. **The offline download lands on a new player's second game.** It starts within 0.1 s of the first finished
+   round's Back, asks for **about 55 MB** (double November's 28 MB), re-downloads what the page already has
+   (`cache: "reload"`), and slows the next game's start by 0.7 s at 4× even on a fast link; on Fast 3G it would share
+   the connection for about 3.5 minutes.
+
+Images: [first five minutes](screenshots/audit-dec-2026/speed-and-smoothness/first-five-minutes.webp) · [first open on joulz.uk](screenshots/audit-dec-2026/speed-and-smoothness/first-open-live.webp) ·
+[page switches at 4×](screenshots/audit-dec-2026/speed-and-smoothness/page-switches-4x.webp) · [slowest starts at 4×](screenshots/audit-dec-2026/speed-and-smoothness/slowest-starts-4x.webp) ·
+[arcade frame rates at 4×](screenshots/audit-dec-2026/speed-and-smoothness/arcade-fps-4x.webp) · [a failed deal blames offline play](screenshots/audit-dec-2026/speed-and-smoothness/deal-failed-says-offline.webp)
+
+## The first five minutes
+
+![A stranger's first five minutes](screenshots/audit-dec-2026/speed-and-smoothness/first-five-minutes.webp)
+
+A fresh guest on the local production build, 390×844 at pixel ratio 3 (Home's slow-link line from joulz.uk).
+
+| Step | Normal CPU | 4× CPU | 4× CPU, Fast 3G (joulz.uk) | Yardstick |
+|---|---|---|---|---|
+| Open the link: Home painted | 0.3 s | 0.5 s | 5.8–7.4 s | – |
+| Home usable | 0.6 s | 1.4 s | **10–12 s** | 3 s at 4× on Fast 3G |
+| Tap the hero's Play: first response ("Making a puzzle") | 0.15 s | 0.15 s | – | 100 ms |
+| The 3-2-1 | 1.5 s | **3.7 s** | (Games code over 3G: ≈6 s more, estimated) | – |
+| The board playable | 4.4 s | **6.7–8 s** | – | – |
+| First sound ready after the first tap | 0.2 s | 1.2 s | 2.1 s | – |
+| The game's own sounds ready | 1.8 s | **8.9 s** | 12.3 s | – |
+| Buzzer to the reveal | 0.02 s | 0.1 s | – | – |
+| Back to the list: the offline download starts | at once | at once | (shares the link for ≈3.5 min) | – |
+| The next game: Play to playable | 4.4 s | 5.1 s (4.4 s without the download) | – | – |
+
+## November's audit: what held and what slipped
+
+| November item (`docs/audit-nov-2026/performance.md`) | Now | |
+|---|---|---|
+| 1. Every page downloads every game | Home 584 KB gzip (November after the fix 419 KB); Games 1.7 MB | **slipped** |
+| 2. The offline worker downloads ≈30 MB with no check | Waits for the first finished round, respects 2G / Save-Data / metered; but 55 MB and it starts at the next game | partly held |
+| 5. The first tap decodes ≈100 MB of sound | Fixed to ≈9 MB in November, now 21.6 MB and 129 files | **slipped** |
+| 6. No request timeouts | Timeouts in place; but a stalled practice deal waits without limit (section 13) | partly held |
+| 7. Server cold start | First deal on a new server 1.3–1.6 s, generators 9.0 MB (9.1); the grade path stayed light | held |
+| 11. Practice grade waits on beta logging | Grade 32 ms warm, 61–70 ms cold | held |
+| 14. Render-blocking Google Fonts | Still on every page | not done |
+| 15. AsyncRun 10 Hz, idle timers | Every page idle at 0 fps and 0.5 timers a second | held |
+| October's low-end arcade work | 7 games held, 6 slipped (section 5) | **slipped** |
+| 3, 4, 8, 9, 12, 13 (rooms, realtime) | The rooms lane's ground | not measured here |
 
 ## How it was measured
 
@@ -24,7 +89,10 @@
   figures from the local build.
 - **Scripts** (new, `scripts/audit-dec-2026/speed-*.ts`, none of them a check): `speed-env.ts`, `speed-lib.ts`,
   `speed-budget.ts` (route download sizes from the build's manifest), `speed-requests.ts`, `speed-first-open.ts`,
-  `speed-make-room.ts` (a room on the local harness only), `speed-start.ts`, `speed-switch.ts`.
+  `speed-make-room.ts` (a room on the local harness only), `speed-start.ts`, `speed-switch.ts`, `speed-taps.ts`,
+  `speed-game-chunks.ts`, `speed-puzzle-input.ts`, `speed-first-five.ts`, `speed-server.ts`, `speed-words.ts`,
+  `speed-sounds.ts`, `speed-first-sound.ts`, `speed-reveal.ts`, `speed-long.ts`, `speed-idle.ts`, `speed-offline.ts`,
+  `speed-cold.ts`, `speed-failures.ts`, and `speed-charts.py` / `speed-strip.py` for the images.
 
 ## 1. First open, as a stranger
 
@@ -296,8 +364,9 @@ old phones. What stands out:
 - **Every chip tap on Games redraws the whole catalogue** (1.1 s of handler on a 4× phone), the same draw as the
   tab switch in section 3. Filtering 83 games should touch a handful of rows.
 - **Home's Daily cards do 0.6–0.9 s of work in the tap itself** before anything changes, then open the Daily page.
-- **Input delay of 55–140 ms on every page at rest**: the main thread is rarely idle on a 4× phone even with
-  nothing happening (see section 10's timers), so each tap waits before its handler starts.
+- **Input delay of 55–140 ms on every page at rest.** Section 10 found the pages quiet (no frames, 0.5 timers a
+  second), so this is not the app's own background work; it is most likely the 4× throttle on the browser's own
+  input path. Read it as a floor every tap pays on a slow phone, not as a finding.
 - **No control waits for the server before responding.** Create shows its loading state at once (the room is
   made behind it, `HomeSections.tsx` `loading={busy}`), and the switches that ask the server show a skeleton.
   Two taps show the response only after the next page is drawn: the avatar (0.9 s to the profile) and the You
@@ -693,6 +762,99 @@ made in the browser, on the local build).
   again: the player has to tap Play again on the page, which they may not think to do. Should fix (wording and a
   retry). Proof: `screenshots/audit-dec-2026/speed-and-smoothness/deal-failed-says-offline.webp`.
 
+## Findings
+
+Each finding: what, where, how bad, proof, likely cause, expected gain, fix size (S a day or less, M a few days, L more).
+
+**F1. The Games route carries the practice round's code.** Where: Games tab, every game's page, room and Daily links. How bad: **blocker**. Proof: Games 1,691 KB gzip vs Home 584 KB (section 1); usable 20–22 s at 4× on Fast 3G on joulz.uk; first switch 2.5 s at 4× (section 3). Likely cause: `src/lib/fx/signature.ts:30` → `src/lib/arcade/bandParts.ts:8-31` imports every arcade sim for band constants; `useCrashContext` / `GameParts` → instructions pull the help copy. Expected gain: ≈1.1 MB gzip off the Games route; Games usable on 3G from ≈21 s to roughly Home's ≈11 s; the first switch about 1 s faster at 4×. Fix size: M.
+
+**F2. The Games catalogue redraws all 83 games in one task.** Where: Switching onto Games, chips, Back from a game's page. How bad: **blocker**. Proof: 1.1–1.4 s main-thread task at 4× per switch; chip tap → paint 1,368 ms (sections 3, 4). Likely cause: `src/components/games/GamesCatalogue.tsx` renders every shelf, mood and `GameTile` (fitted name, stars) synchronously; chips re-render the whole list. Expected gain: 0.8–1.0 s off every switch and chip tap at 4× (draw the visible shelves first, filter rows instead of rebuilding). Fix size: M.
+
+**F3. Home's first screen is heavy.** Where: Every first open. How bad: **blocker**. Proof: Home 584 KB gzip (+39 % on November), 135 files; usable 10–12 s at 4× on Fast 3G live (section 1). Likely cause: `src/design/identity/playerCardArt.data.ts` (399 KB) on Home; global CSS 824 KB raw / 135 KB gzip (`src/styles.css` and its imports). Expected gain: ≈200 KB gzip off Home: 1–2 s on Fast 3G. Fix size: M.
+
+**F4. Apex draws 18 fps at normal speed.** Where: Apex on every phone. How bad: **should fix**. Proof: 18 fps at ratio 2, 1× (section 5). Likely cause: `src/lib/arcade/racing.renderer.ts` paints scenery and haze every frame at 780×1,456; the computer's 340×634 cap (`maxWorldWidth`) does not apply on phones. Expected gain: to 50–60 fps at normal speed (cache the static backdrop, cap the canvas). Fix size: M.
+
+**F5. Arcade rounds start at 8–20 fps on slow phones; six games slipped since October.** Where: The first seconds of every arcade round at 4×. How bad: **should fix**. Proof: 24 of 32 under 30 fps in the first 6 s at 4×; Roofbound 45→27, Grappler 50→32, Tilt 50→33, Gemstone 46→35, Orbit 46→38, High Rise 52→43 (section 5). Likely cause: `src/lib/fx/lowEnd.ts` steps down only after sustained slow frames; the November redraws (jungle, walnut, rendered gems, planets, basalt) are heavier per frame. Expected gain: smooth first seconds if a phone that was slow last round starts in reduced effects; the six back over 40 fps. Fix size: M.
+
+**F6. Courses built inside the 3-2-1; Spacewalk's long start.** Where: Rainbow Bridge, Grappler, Roofbound, Moon Climb, Spacewalk. How bad: **should fix**. Proof: Rainbow Bridge's countdown +2.0 s, Grappler's at 2.2 s, Spacewalk a 2.75 s task (section 2). Likely cause: `src/components/duel/RoundIntro.tsx:58-61, 252-289` build 120 ms after the intro opens, which since the quick start is inside the 3 s countdown; Spacewalk has no prepare hook. Expected gain: 1.5–2.7 s off those starts at 4× (build on the game's page, or off the main thread). Fix size: S.
+
+**F7. The first tap and each game start decode too much sound.** Where: Every first tap; every game start. How bad: **should fix**. Proof: core 129 files / 21.6 MB decoded (November ≈9 MB); a game start ≈42 MB; game sounds ready 8.9 s after its page at 4× (section 7). Likely cause: new shared slots filed under group `core` (`soundSlotGroup`, `src/lib/sound.ts:104`); `loadGameSounds` (`sound.ts:390`) adds the whole `voice` group. Expected gain: first sounds ready about 3× sooner; tens of MB less audio memory. Fix size: S.
+
+**F8. The offline download starts at the new player's second game and re-downloads.** Where: After the first finished practice round. How bad: **should fix**. Proof: 2,866 files / 43.9 MB at once; the next start 4.4 → 5.1 s at 4× (section 11); 54.6 MB in all (November 27.7). Likely cause: `src/routes/practice.tsx:330-338` kicks `syncOffline()` 300 ms after the list; `src/lib/offline/sw.template.js:197` fetches with `cache: "reload"`. Expected gain: no slowdown of the second game; ≈5 MB less transfer; on 3G no minutes of shared link. Fix size: S.
+
+**F9. A stalled deal waits without a word; a failed one blames offline play.** Where: Practice Play on a bad link, every new player. How bad: **should fix**. Proof: "Making a puzzle" for the whole 20 s stall; "No Eagle Eye games are saved for offline play yet." while online, no retry (section 13). Likely cause: `src/routes/practice.tsx:113, 504` (after the 10 s timeout it waits on the same request); `practice.tsx:507-515` (the message). Expected gain: a clear message and a Try again; fewer players giving up. Fix size: S.
+
+**F10. Word checks wait a full round trip, plus a rate-limit call.** Where: Forage, Interlock, Slider, Nucleus (and Strikeout, Cryptogrid, Swapword moves). How bad: **should fix**. Proof: ≈0.6 s a word on Fast 3G, 1.9–6 s on the poor link (section 6). Likely cause: `src/lib/duel/practice.functions.ts:509-553`: `practiceLimit("check")` RPC, then the dictionary, per word. Expected gain: instant feedback for the four dictionary-only games with a packed dictionary on the phone (Letterfall's, 152 KB gzip), the server still grading. Fix size: M.
+
+**F11. The offline worker slows second opens.** Where: Every return visit. How bad: **should fix**. Proof: Home usable 585 vs 222 ms, Games 1,249 vs 673 ms with the worker on vs blocked (section 1). Likely cause: `src/lib/offline/sw.template.js:108-157`: navigations and kept files go through the worker's cache-first path. Expected gain: ≈0.4–0.6 s off each return open at normal speed. Fix size: S.
+
+**F12. Home's Daily cards do 0.6–0.9 s of work in the tap.** Where: Home → Daily at 4×. How bad: **should fix**. Proof: tap → paint 720 ms, handler 603 ms (section 4). Likely cause: likely `openFromHome` (`src/components/home/HomeSections.tsx:35-38`): `unlockAudio()` (the first tap's 129 decodes queued) and the Daily route rendered in the same task. Expected gain: the card responds within 100 ms. Fix size: S.
+
+**F13. The first deal on a fresh server waits ≈1.4 s.** Where: The first player on each new Worker isolate. How bad: **nice**. Proof: 1,283–1,562 ms cold vs 23–36 ms warm (section 12). Likely cause: loading `generate.server` (9.0 MB), the puzzle banks (1.9 MB) and the dictionary (0.9 MB) on first use. Expected gain: ≈1.3 s off the unlucky first deal. Fix size: M.
+
+**F14. The same reads asked for many times.** Where: Every session. How bad: **nice**. Proof: one session: `appVersionFn` 11×, `getMyPracticeProgressFn` 9× (5 database calls each), `dailyStatusFn` 6× (section 6). Likely cause: each screen asks for itself (`useProgress.ts`, the Daily card, the updater). Expected gain: fewer round trips on 3G (≈0.6 s each). Fix size: S.
+
+**F15. Public files revalidate on every visit.** Where: Fonts, tiles, the page on joulz.uk. How bad: **nice**. Proof: `public, max-age=0, must-revalidate` on the font, tiles and other public files (section 1). Likely cause: Cloudflare / Worker headers for `public/` files (assets are immutable already). Expected gain: one round trip a file saved on return visits where the worker isn't serving them. Fix size: S.
+
+**F16. The Google Fonts stylesheet still loads on every page.** Where: Every page. How bad: **nice**. Proof: still requested; no measurable difference here (section 1). Likely cause: `src/routes/__root.tsx:116-121`, for Retro's pixel font only. Expected gain: a render-blocking request less on first paint. Fix size: S.
+
+**F17. Sounds are re-decoded for every round.** Where: Long sessions. How bad: **nice**. Proof: ≈21 MB of decoding a round; a game played again re-decodes (section 9). Likely cause: `KEPT_GAMES = 2` (`src/lib/sound.ts:133`) lets older games' sounds go. Expected gain: less CPU and battery per intro; keep a few more small games. Fix size: S.
+
+**F18. Four puzzles miss 100 ms a tap.** Where: Matchmaker, Lightbender, Pipeline, Cryptogrid at 4×. How bad: **nice**. Proof: 80–112 ms median, up to 240 ms (section 5). Likely cause: a 100 ms task every few seconds in each board while idle. Expected gain: taps under 100 ms on slow phones. Fix size: S.
+
+**F19. Back during a practice round doesn't leave it.** Where: Any practice round. How bad: **should fix**. Proof: the address drops to the list, the round keeps playing (found while scripting section 9). Likely cause: `src/routes/practice.tsx:297-299`: the game's page follows the URL, the round's stage does not. Expected gain: Back does what a player expects. Fix size: S.
+
+**F20. The offline worker's handover poll never stops.** Where: Every page, visible or hidden. How bad: **nice**. Proof: `getRegistration()` every 2 s, the only timer left on an idle page (section 10). Likely cause: `src/lib/offline/serviceWorker.ts:51, 183`. Expected gain: no wakeups while hidden. Fix size: S.
+
+## Ranked top 20
+
+| Rank | Finding | How bad | Fix size |
+|---|---|---|---|
+| 1 | F1. The Games route carries the practice round's code | blocker | M |
+| 2 | F2. The Games catalogue redraws all 83 games in one task | blocker | M |
+| 3 | F3. Home's first screen is heavy | blocker | M |
+| 4 | F4. Apex draws 18 fps at normal speed | should fix | M |
+| 5 | F5. Arcade rounds start at 8–20 fps on slow phones; six games slipped since October | should fix | M |
+| 6 | F6. Courses built inside the 3-2-1; Spacewalk's long start | should fix | S |
+| 7 | F7. The first tap and each game start decode too much sound | should fix | S |
+| 8 | F8. The offline download starts at the new player's second game and re-downloads | should fix | S |
+| 9 | F9. A stalled deal waits without a word; a failed one blames offline play | should fix | S |
+| 10 | F10. Word checks wait a full round trip, plus a rate-limit call | should fix | M |
+| 11 | F11. The offline worker slows second opens | should fix | S |
+| 12 | F12. Home's Daily cards do 0.6–0.9 s of work in the tap | should fix | S |
+| 13 | F19. Back during a practice round doesn't leave it | should fix | S |
+| 14 | F13. The first deal on a fresh server waits ≈1.4 s | nice | M |
+| 15 | F14. The same reads asked for many times | nice | S |
+| 16 | F17. Sounds are re-decoded for every round | nice | S |
+| 17 | F18. Four puzzles miss 100 ms a tap | nice | S |
+| 18 | F15. Public files revalidate on every visit | nice | S |
+| 19 | F16. The Google Fonts stylesheet still loads on every page | nice | S |
+| 20 | F20. The offline worker's handover poll never stops | nice | S |
+
+## Not measured
+
+- **Any real phone.** Everything is headless Chromium with DevTools slowdowns; Joe does the phone testing. iOS Safari
+  (WebKit, the home-screen app) in particular was not measured at all.
+- **Real GPU raster.** Headless Chromium draws canvases in software on the throttled main thread, so section 5's slowed
+  figures are pessimistic; whether reduced effects really switches on at normal speed on a phone is open.
+- **The real Turnstile challenge** (stood in by a 700 ms answer; `challenges.cloudflare.com` was unreachable here).
+- **Packet loss and flaky links.** CDP shapes bandwidth and latency only.
+- **joulz.uk's server, database and isolates.** Server timings are on Node against a local PostgreSQL; how often a
+  player meets a cold Worker isolate, and the Worker build's memory against the 128 MB limit, need the live logs and a
+  Cloudflare build.
+- **The HTTP cache behind this machine's proxy**: second opens on joulz.uk re-downloaded everything, so return-visit
+  figures come from the local build only.
+- **The service worker on a slow link** (CDP cannot slow a worker's own fetches): section 11's 3G figure is worked
+  out from size.
+- **Decoded audio actually held in memory** (Chromium does not report it); section 9 reports decoding work.
+- **The tier moments, the Captain's run and dance, the 200 moment and "New best"** at speed: the no-input runs here
+  never earned them, and `celebrations-perf.ts` runs on the rooms harness.
+- **Rooms and the room TV** (another lane), beyond the time a room link takes to open; and the Daily and challenge
+  flows past their first screens.
+- **Minefield, Tenfall, Bonk and Pull!** in the arcade profiler (it stops at Letterfall, a retired game).
+- **Touch to frame** in arcade games, directly (estimated from frame gaps).
+- **Battery and heat** over a long session.
+
 ## Progress log (for a later session)
 
-- Sections 1–13 done. Next: the five-worst summary, the first-five-minutes strip in the report, the findings, the top 20 and the not-measured list.
+- Complete: sections 1–13, the five worst, the first five minutes, the findings, the top 20 and the not-measured list.
