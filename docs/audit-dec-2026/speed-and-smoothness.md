@@ -242,8 +242,10 @@ first change to the page after the tap; until then the old page stays on screen,
 
 **The lag Joe's testers felt is the Games tab.** Every switch onto the Games catalogue (from a tab, or Back from a
 game's page) freezes the old page for 0.8–1.0 s on a 4× phone, every time, and 2.5 s (worst 3.2 s) the first time.
-Nothing on screen changes until the whole catalogue has been drawn. The rest of the app's switches are under
-300 ms on a 4× phone on return visits, except You → Settings and Home → Challenges on a first visit (350–390 ms).
+Nothing on screen changes until the whole catalogue has been drawn. Switches *leaving* the Games page are slow too
+on a 4× phone (to a game's page 491 ms, to Compete 432 ms, to Home 340 ms on a return visit): taking the catalogue
+down is part of the cost. Everywhere else the app's switches are under 300 ms on a 4× phone on return visits, and
+350–390 ms on a first visit to You → Settings and Home → Challenges.
 
 Causes:
 

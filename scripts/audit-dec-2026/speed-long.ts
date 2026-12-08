@@ -29,7 +29,13 @@ const INIT = `(() => {
 })();`;
 const s = await newSession({ device: PHONE_M, cpu, init: INIT });
 await s.cdp.send("HeapProfiler.enable");
-const nav = (to: string) => s.page.evaluate((t) => (self as unknown as { __TSR_ROUTER__: { navigate: (o: { to: string }) => Promise<unknown> } }).__TSR_ROUTER__.navigate({ to: t }), to);
+const nav = (to: string) =>
+  s.page.evaluate((t) => {
+    const [path, query] = t.split("?");
+    const search = Object.fromEntries(new URLSearchParams(query ?? ""));
+    return (self as unknown as { __TSR_ROUTER__: { navigate: (o: { to: string; search: unknown }) => Promise<unknown> } }).__TSR_ROUTER__.navigate({ to: path!, search });
+  }, to);
+const ROUNDS = Number(process.argv.find((a) => a.startsWith("--rounds="))?.slice(9) ?? 30);
 async function measure(label: string, startMs: number | null) {
   await s.cdp.send("HeapProfiler.collectGarbage");
   await sleep(300);
@@ -44,7 +50,7 @@ async function measure(label: string, startMs: number | null) {
 await s.page.goto(`${ORIGIN}/practice`);
 await sleep(5000);
 await measure("before any round", null);
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < ROUNDS; i++) {
   const game = GAMES[i % GAMES.length]!;
   try {
     await nav(`/practice?page=${game}`);
@@ -57,7 +63,10 @@ for (let i = 0; i < 30; i++) {
     const t1 = await s.page.evaluate(() => performance.now());
     const box = await s.page.locator("[data-game-stage]").boundingBox();
     for (let k = 0; k < 8 && box; k++) { await s.page.mouse.click(box.x + box.width * (0.3 + 0.05 * k), box.y + box.height * 0.5); await sleep(900); }
-    await s.page.goBack();
+    // Play the round out (Back during a practice round leaves it running), then the reveal's own Back to the list.
+    await s.page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 180_000 });
+    await sleep(2000);
+    await s.page.locator("[data-practice-reveal-actions] button").filter({ hasText: /back/i }).first().click();
     await sleep(1500);
     await measure(`round ${i + 1} (${game})`, Math.round(t1 - t0));
   } catch (e) {
