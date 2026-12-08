@@ -176,8 +176,79 @@ different things:
 - The tab bar was not pressed by the script (it sits in the bottom strip the script avoids); from the CSS it is a
   `.jz-tab` and gets the same 94 % double press.
 
+## 5. Into a game and out
+
+Six games in practice, untouched (so every score is 0 and the reveal is a 0 reveal): Flash (Speed), Gridlock
+(Pattern), Box Six (Logic), Meteor (Retro), Gemstone (Strategy), High Rise (Action), at 390×844 normal speed, Flash
+and Meteor again at 4× (`scripts/audit-dec-2026/motion-game.ts`). Scored reveals are filmed in section 6 on the room
+harness.
+
+| Game | Play → intro | "3" | "2" | "1" | Playable (stage + timer) | Buzzer → reveal | Reveal still moving at | Play again: first change |
+|---|---|---|---|---|---|---|---|---|
+| Flash | 224 ms | 319 | 1,219 | 2,211 | 3,262 | a cut | 1,346 ms | 115 ms |
+| Gridlock | 286 | 441 | 1,259 | 2,276 | 3,338 | the "At the buzzer" card, then **the plain board again**, then a cut (M12) | 5,059 | 123 |
+| Box Six | 260 | 410 | 1,228 | 2,241 | 3,322 | a cut | 1,421 | 162 |
+| Meteor | 573 | 709 | 1,467 | 2,468 | 3,494 | "RUN BANKED" card, then a cut | 245 | 130 |
+
+(Gemstone and High Rise: see the progress log if the rows are missing.)
+
+What the frames show:
+
+- **The way in is tidy and consistent.** Play goes straight to the intro in 0.2–0.6 s (Meteor shows a black
+  "Making a puzzle…" screen for 0.5 s first), the 3-2-1 lands one a second on the dot (about 1,000 ms apart in every
+  game), the charge fills the bolt, GO strikes with a green edge flash, and the stage fades in (`round-in`, 200 ms
+  ease-out). The countdown's own pieces (charge 600 ms, halo 600 ms, rings 420 ms) are on `--jz-ease`; the GO word's
+  in (110 ms) and out (170 ms ease-in) and the round's fade (200 ms ease-out) are off-token literals.
+- **M12, Gridlock goes back to the board for a beat before the reveal** (rough): "At the buzzer: 0 of 1 car
+  cleared" shows for ~1 s, then *disappears* and the plain, unmarked board is drawn again for ~0.3 s (−100 → +100 ms
+  in the filmstrip), then the reveal cuts in. It reads as the game un-ending.
+- **M13, the opening beat overlaps itself** (rough; with celebrations on): the reveal's big dial counts up in the
+  middle of the screen, then glides to its corner while the board rises; for 300–500 ms both the travelling dial's
+  "Warming up" / tier word and the resting dial's are on screen at once, over the half-faded board (Flash at 800 ms,
+  Gridlock at 800 ms). `src/components/duel/OpeningBeat.tsx` and the resting `ArcMeter` both draw the word during the
+  glide.
+- **The buzzer → reveal hand-over is a hard cut everywhere** (one frame): no exit for the play screen, no entrance
+  beyond the reveal's own 200 ms `phase-in` and 360 ms `moment-fade` (two fades on the same screen, one ease-out, one
+  `--jz-ease`).
+- **Play again** responds in 115–162 ms and goes straight into the 3-2-1 (no page between).
+- **Flash's reveal bars bounce** (`sr-bar-in`, `cubic-bezier(0.2, 1.2, 0.4, 1)`, `src/polish-speed/speed-overhaul.css:134`):
+  an overshoot on app chrome (section 9).
+- **The Daily** was not played to its end (a run is six rounds); its way in is the same RoundIntro.
+
+## 6. Big moments
+
+Filmed on the room screen harness the checks use (`scripts/safe-area-harness.tsx` via `scripts/theme-screens.ts`, a
+dev server with the network stubbed), not under automation, at 390×844, with celebrations on
+(`scripts/audit-dec-2026/motion-moments.ts`). Time zero is the first frame the screen is drawn. The harness page takes
+≈2.5 s to draw on the dev server, so each fixture's phase clock was moved 2.5 s later to line up with what is filmed.
+
+| Moment | Its table in the code | What the frames show |
+|---|---|---|
+| Prepare to Duel, 2 players | 6.0 s (`DUEL_START_MS`); the versus screen inside it (`showTimings.ts`) | lineup cards by 0.9 s, the Arc and VS by 1.6 s; **then nothing moves but a thin progress bar for 4.4 s** (M14). No lightning strikes were drawn on the harness. |
+| Prepare to Duel, 6 players | same | cards land by 1.2 s, then still (same) |
+| Round title (round 1) | `ROUND_TITLE_MS`; rays 2.95 s, hairline 2.7 s, numeral 2.4 s | title in by 0.7 s, slow rays; reads calm, not theatrical |
+| Final round | rings, rails, 18 sparks, punch 520 ms | everything lands by 1.95 s; the strongest of the titles |
+| Winner reveal, 6 players | `scenePlan(6)`: rows, podiums, count, names last (9.55 s) | rows 6 → 4 at 0 / 450 / 900 ms, podiums rise 1.35–1.65 s, counts 3.5–6.5 s, names last at ≈8.2 s; ends 7.35 s after the first frame plus the names. **The winner's name runs off the screen's edge, cut mid-word** ("Me with a long n", M15). |
+| Winner reveal, 2 players | `scenePlan(2)` 6.3 s | last change 4.1 s |
+| Podium, 6 players | medals drop bronze (250 ms), silver (550), gold (850), the sweep at 1,250 ms | as the table, everything still by 1.05 s plus the sweep and the banner (1.74 s) |
+| Standings, 6 players | `STANDINGS_REVEAL_END_MS` 2.3 s | rows land last to 2nd, 1st with its sweep; still by 1.85 s ✔ |
+| Round results, 6 players | `moment-rise` 420 ms, 60 ms apart | still by 650 ms ✔ |
+| Reveal 120 / 176 / 192 / 200 | `sequencePlan` (charge 200 ms + min(1,400, 600 + score × 4)) | the dial counts in the centre, holds at each tier mark (150 "Charged" sat on screen ≈400 ms at 176), glides to its corner by ≈1.25 s, the board rises; the room view ("Room", the race lanes) replaces the board at 3.7 s. At 200 a gold surge washes the whole screen yellow for ≈1 s (1.0–2.0 s) and a gold edge holds for 2.4 s; the Captain's lap is drawn on the celebration canvas and was too small at this size to judge frame by frame. |
+
+- **M16, the stage backdrop's warmth restarts its transition every frame** (rough): the winner scene passes a new
+  `warmth` on every rendered frame (`src/components/moments/show/WinnerScene.tsx:133,174`), and the backdrop eases
+  `--bd-warmth` over 450 ms (`src/design/backdrop.css:31`), so the transition was restarted 49 times in 0.8 s
+  (384 → 1,184 ms) and again at 1.73 s. The light always lags the scene by up to 450 ms instead of following it.
+- **Two moments at once:** on the reveal at 200, the perfect-moment name ("No pencil"), the tier callout
+  ("Overload", with its flash), the surge, the gold edge and the hero all start inside the first 1.3 s; they don't
+  wait for one another. New best + star + badge together could not be staged on the harness (checklist).
+- **Tap to skip, leaving mid-moment, Reduce Motion and Battery saver:** section 8.
+- **Not filmed** (each needs an account, a rated match or a live game state the harness can't give without new
+  fixtures): tier promotion and tier down, a badge earned, a pass level-up, practice's new best and star, a Daily
+  streak, Overcharge starting and ending in the header, finished pings (the rooms lane's R-F5 covers their place).
+
 ## Progress log (for a later session)
 
-- Done: sections 1–4 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
+- Done: sections 1–6 (normal and 4×, 1440×900 for section 1). Raw frames and JSON in `.shots/motion/`
   (gitignored), scripts in `scripts/audit-dec-2026/motion-*.ts`; start the environment with
   `bun scripts/audit-dec-2026/motion-env.ts` after a production build (see "How it was captured").
