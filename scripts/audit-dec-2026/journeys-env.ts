@@ -27,6 +27,7 @@ const server = spawn("node", [".output/server/index.mjs"], {
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SUPABASE_URL: rest.url, SUPABASE_PUBLISHABLE_KEY: ANON_KEY, PRACTICE_SEAL_KEY: "",
   },
 });
+let slowMs = 0;
 const TEXT = /text|javascript|json|css|svg|xml|webmanifest/;
 Bun.serve({
   port: PROXY_PORT,
@@ -35,6 +36,9 @@ Bun.serve({
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/__speed/rest-log") return Response.json({ n: rest.log.length, log: rest.log.slice(Number(url.searchParams.get("from") ?? 0)) });
+    if (url.pathname === "/__j/mail") return Response.json(rest.mail);
+    if (url.pathname === "/__j/slow") { slowMs = Number(url.searchParams.get("ms") ?? 0); return Response.json({ slowMs }); }
+    if (slowMs > 0 && (url.pathname.startsWith("/_serverFn") || url.pathname.startsWith("/rest/v1"))) await new Promise((r) => setTimeout(r, slowMs));
     if (url.pathname.startsWith("/realtime/")) return new Response("no realtime here", { status: 404 });
     const toRest = url.pathname.startsWith("/rest/v1") || url.pathname.startsWith("/auth/v1");
     const target = toRest ? `${rest.url}${url.pathname}${url.search}` : `http://127.0.0.1:${SERVER_PORT}${url.pathname}${url.search}`;
