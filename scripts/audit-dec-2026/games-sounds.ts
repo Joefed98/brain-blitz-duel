@@ -16,6 +16,7 @@ import { writeFileSync } from "node:fs";
 import { SOUND_MANIFEST } from "../../src/lib/fx/manifest";
 import { NEW_GAME_SOUND_FILES } from "../../src/lib/fx/newGameSounds";
 import { PUZZLE_CATALOGUE, PUZZLE_TYPES, RETIRED_TYPES } from "../../src/lib/duel/catalogue";
+import { roundMusicFor } from "../../src/lib/fx/theme";
 
 const out = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
 const live = PUZZLE_TYPES.filter((t) => !RETIRED_TYPES.has(t));
@@ -29,8 +30,11 @@ const rows = live.map((type) => {
     count[kind(e)]!++;
     if (kind(e) === "silent" && !k.startsWith("music_")) silent.push(k);
   }
-  const bed = (SOUND_MANIFEST as any)[`music_${type}`];
-  return { type, name: PUZZLE_CATALOGUE[type].name, slots: slots.length, ...count, bed: bed ? kind(bed) : "none", bedUrl: bed?.url ?? null, silent };
+  // The bed the round really plays (the app's own roundMusicFor): the game's own, a borrowed track or the category's.
+  const bedId = roundMusicFor(type, PUZZLE_CATALOGUE[type].category as any);
+  const bed = bedId ? (SOUND_MANIFEST as any)[bedId] : null;
+  const bedKind = !bedId ? (type === "beat" ? "own track (tick-locked)" : "none") : !bed?.url ? "slot with no file" : bedId === `music_${type}` ? "own" : `shared (${bedId})`;
+  return { type, name: PUZZLE_CATALOGUE[type].name, slots: slots.length, ...count, bed: bedKind, bedUrl: bed?.url ?? null, silent };
 });
 if (out) writeFileSync(out, JSON.stringify(rows, null, 1));
 for (const r of rows) console.log(`${r.name.padEnd(22)} slots ${String(r.slots).padStart(3)} file ${String(r.file).padStart(3)} placeholder ${String(r.placeholder).padStart(3)} stand-in ${String(r["stand-in"]).padStart(3)} silent ${String(r.silent.length).padStart(3)} bed ${r.bed}`);
