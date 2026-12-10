@@ -1,0 +1,11 @@
+# Games audit, Dec 2026: raw data
+
+Report only. The figures and measurements behind `docs/audit-dec-2026/games.md`, as the tools in
+`scripts/audit-dec-2026/games-*.ts` wrote them (gzipped JSON). Not read by the app or by any check.
+
+- `games.json`: the live games from main, with the audit's groups A, B and C.
+- `figures/<game>.json`: games-figures.ts (every level; average, strong and perfect players; server grades).
+- `level-texts.json`: games-level-texts.ts (each level's words beside the deals' clocks).
+- `sounds.json`: games-sounds.ts. `rooms.json`: games-rooms.ts. `overcharge.log`: games-overcharge.ts.
+- `number-human/<game>.json`: scripts/number-human-tune.ts (the Number family's level-aware players).
+- `browse-390x844.tar.gz`: games-browse.ts results (one JSON per game and level).
