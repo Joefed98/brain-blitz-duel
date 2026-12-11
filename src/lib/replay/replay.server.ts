@@ -5,6 +5,7 @@
  * replay any other way. The database client is passed in, so
  * scripts/replay-access-check.ts can drive this exact code with a stub.
  */
+import { dbError, isUuid } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { isRemovedType } from "@/lib/duel/removedGames";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
@@ -45,9 +46,13 @@ export interface ReplayRound {
 export type ReplayResponse<T> = { ok: true; data: T } | { ok: false; message: string };
 
 async function load(client: Db, roomId: string, userId: string) {
-  const { data: me } = await readPlayer(client, roomId, userId);
+  if (!isUuid(roomId)) return null;
+  const { data: me, error: meError } = await readPlayer(client, roomId, userId);
+  // L12 (Dec 2026): a failed read is the database's (retryable), never "You are not part of this room".
+  if (meError) throw dbError(meError, "replay player");
   if (!me) return null;
-  const { data: room } = await readRoom(client, roomId);
+  const { data: room, error: roomError } = await readRoom(client, roomId);
+  if (roomError) throw dbError(roomError, "replay room");
   if (!room) return null;
   return room;
 }

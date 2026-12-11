@@ -1439,6 +1439,44 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     check(typeof again.score === "number", "practice once: a new deal is graded with any answer");
   });
 
+  // L12 (load and safety audit, Dec 2026): a failing database or sign-in server is said as retryable, never as final.
+  await section("honest errors", async () => {
+    const { DB_ERROR_MESSAGE } = await import("../src/lib/duel/dbError");
+    const { AUTH_UNAVAILABLE_MESSAGE, authUnavailable } = await import("../src/integrations/supabase/auth-middleware");
+    check(
+      authUnavailable({ name: "AuthRetryableFetchError", status: 0 }) && authUnavailable({ name: "AuthApiError", status: 503 }) &&
+        authUnavailable({ name: "AuthApiError", status: 429 }) && !authUnavailable({ name: "AuthApiError", status: 401 }) &&
+        !authUnavailable({ name: "AuthInvalidJwtError", status: 400 }),
+      "honest errors: a failing sign-in server is unavailable; a bad token stays invalid",
+    );
+    const saved = process.env["SUPABASE_URL"];
+    process.env["SUPABASE_URL"] = "http://127.0.0.1:9"; // nothing listens: the sign-in check can't be made
+    try {
+      check(
+        await rejects(call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali), new RegExp(AUTH_UNAVAILABLE_MESSAGE.slice(0, 20))),
+        "honest errors: an unreachable sign-in server answers 'try again', never 'Invalid token'",
+      );
+    } finally {
+      process.env["SUPABASE_URL"] = saved;
+    }
+    q(`REVOKE SELECT ON public.duel_players FROM service_role`);
+    try {
+      check(
+        await rejects(call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali), new RegExp(DB_ERROR_MESSAGE.slice(0, 20))),
+        "honest errors: a failed read of the room's players is retryable, never 'You are not part of this room'",
+      );
+      const chatted = await call(chat.sendRoomMessageFn, { roomId, text: "hello" }, tok.ali).then(
+        (r: { message?: string }) => r.message ?? "",
+        (e: Error) => e.message,
+      );
+      check(chatted === DB_ERROR_MESSAGE, `honest errors: nor "You're not in this room" from chat (${chatted})`);
+    } finally {
+      q(`GRANT SELECT ON public.duel_players TO service_role`);
+    }
+    const back = await call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali).then(() => "ok", (e: Error) => e.message);
+    check(!/part of this room|try again|another go/i.test(back), `honest errors: the room works again once the database answers (${back})`);
+  });
+
   /* --------------------------------------------- recordInputType's failures */
   await section("input type", async () => {
     captured.length = 0;

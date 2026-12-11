@@ -230,7 +230,9 @@ async function requireParticipant(
   userId: string,
 ): Promise<DuelPlayerRow> {
   if (!isUuid(roomId)) throw new Error("You are not part of this room.");
-  const { data } = await readPlayer(client, roomId, userId);
+  const { data, error } = await readPlayer(client, roomId, userId);
+  // L12 (Dec 2026): a failed read is the database's, said as a retryable error, never "You are not part of this room".
+  if (error) throw dbError(error, "requireParticipant");
   if (!data) throw new Error("You are not part of this room.");
   return data;
 }

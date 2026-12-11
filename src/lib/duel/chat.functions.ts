@@ -38,7 +38,11 @@ interface Sender {
  */
 async function senderRow(_client: Db, roomId: string, userId: string): Promise<Sender | null> {
   const { readChatSender } = await import("@/lib/data/players.server");
-  const { data } = await readChatSender(await admin(), roomId, userId);
+  const { dbError, isUuid } = await import("./dbError");
+  if (!isUuid(roomId)) return null;
+  const { data, error } = await readChatSender(await admin(), roomId, userId);
+  // L12 (Dec 2026): a failed read is the database's (retryable), never "You're not in this room".
+  if (error) throw dbError(error, "chat sender");
   return data ?? null;
 }
 
