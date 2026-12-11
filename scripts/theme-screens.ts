@@ -1228,7 +1228,8 @@ export async function openThemeScreen(
     await page.goto(url, { timeout: 90_000 });
   }
   // The Games session (14 Nov 2026): the catalogue's tiles, or a game's page (?page=).
-  if (screen.mode === "practice")
+  // (A ?game= link opens the round's intro instead of the catalogue: its own `go` waits for it; look fixes, Dec 2026.)
+  if (screen.mode === "practice" && !screen.search?.["game"])
     await page.locator("[data-practice-game], [data-game-page]").first().waitFor({ timeout: 60_000 });
   else await page.waitForSelector("#root *", { timeout: 60_000 });
   if (viewport.app) await emulateDevice(page, IPHONE11_APP);

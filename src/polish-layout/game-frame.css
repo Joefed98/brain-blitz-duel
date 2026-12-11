@@ -88,6 +88,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The intro's context line is FitText (never "…", games audit G2): it shrinks to 10 px, then takes two lines, the left
+   column growing to hold them (the name keeps its 22 px, the line sits under it). */
+.game-frame-context-text.jz-fit {
+  overflow: visible;
+  text-overflow: clip;
+}
+.game-frame-context-text.jz-fit[data-fit-wrap] {
+  line-height: 11px;
+}
+.game-frame-left:has(.game-frame-context-text[data-fit-wrap]) {
+  height: 56px;
+  gap: 1px;
+}
 /* A long context ("Attention, Round 2 of 6") drops the category word where the half is narrow; the dot stays. */
 @container (max-width: 160px) {
   .game-frame-context[data-fit="short"] .game-frame-cat {

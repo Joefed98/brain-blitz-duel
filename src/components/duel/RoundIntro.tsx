@@ -12,6 +12,7 @@ const STRATEGY_ART_PREFIXES: Partial<Record<string, readonly string[]>> = {
   balltrack: ["bt-", "marble-gloss"],
 };
 import { useGameDef } from "@/lib/duel/gameLoader";
+import { FitText } from "@/components/app/FitText";
 import { GameIntroExample } from "@/components/duel/GameParts";
 import { levelStarsOf } from "@/lib/practice/progress";
 import { practiceProgressNow } from "@/lib/practice/useProgress";
@@ -365,9 +366,11 @@ export function RoundIntro({
           <span className="game-frame-context">
             {/* Stage 12: the game's motif in the category dot's place, 14 px inside the 16 px line. */}
             {hasMotif(type) ? <GameMotif type={type} size={14} data-intro-motif="" /> : <span aria-hidden="true" className="game-frame-dot" />}
-            <span className="game-frame-context-text">
+            {/* Never "…" (games audit G2, Dec 2026: "Arcade, Prac…" beside the level badge at 375): the line shrinks to fit,
+                to 10 px, then takes two lines. */}
+            <FitText className="game-frame-context-text">
               {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
-            </span>
+            </FitText>
             {levelsOf(type).length > 1 || puzzleLevel(puzzle) !== "normal" ? <LevelMark level={puzzleLevel(puzzle)} label className="intro-level-mark" /> : null}
           </span>
         </div>
