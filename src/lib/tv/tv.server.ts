@@ -19,7 +19,8 @@ import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
-import { FINAL_SCORES_IN_MS } from "@/lib/duel/roomFlow";
+import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
+import { withPresence } from "@/lib/duel/presence.server";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
@@ -91,7 +92,9 @@ export async function tvViewFor(client: Db, code: string, nowMs: number, sound =
   if (!room || !live(room)) return { ok: false, reason: "ended" };
   if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
   const { data: playerRows } = await readPlayers(client, room.id);
-  const players = (playerRows ?? []).filter((p) => p.status !== "left");
+  const inRoom = (playerRows ?? []).filter((p) => p.status !== "left");
+  // The final screens mark players who have gone (F10): only then is the heartbeat read.
+  const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const { data: resultRows } = await readRoomResults(client, room.id);
   // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
   const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
@@ -227,6 +230,7 @@ export function buildTvView(
   // The table before the last open round, for the TV's count-up and slide (the show, 5 Dec 2026).
   const before = tableThrough(through - 1);
   const finalOpen = through >= 1 && through >= roundCount;
+  const finalShown = room.status === "finished" || room.phase === "winner_reveal";
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
   const roundOpen = round >= 1 && replayRoundClosed(room, round);
   return {
@@ -256,7 +260,11 @@ export function buildTvView(
         finished: playing && p.submitted_round === round,
         away: p.status === "inactive",
       })),
-    standings: table.map((s) => ({ slot: s.slot, name: s.name, total: s.points ?? s.total, position: s.position })),
+    standings: table.map((s) => {
+      const row = { slot: s.slot, name: s.name, total: s.points ?? s.total, position: s.position };
+      const p = finalShown ? players.find((x) => x.player_slot === s.slot) : undefined;
+      return p && goneAtEnd(p, nowMs) ? { ...row, left: true } : row;
+    }),
     standingsThrough: through,
     previousStandings: before.map((s) => ({ slot: s.slot, total: s.points ?? s.total, position: s.position })),
     picks: picksLine(readRoomSettings(room.selected_categories).settings.picks),

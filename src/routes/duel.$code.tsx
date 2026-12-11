@@ -134,6 +134,7 @@ import {
   forfeitOutcome,
   hasContinued,
   isContinuePhase,
+  goneAtEnd,
   hostAway,
   isHere,
   roomLeadKey,
@@ -1489,13 +1490,21 @@ function DuelScreen() {
     const rivalName = rival?.display_name ?? "Opponent";
     // Leave (Home) is in the header's "⋯" menu (Polish batch R).
     const finalMenu = <RoomMenu items={[{ label: "Leave", onSelect: () => void handleLeave() }]} />;
+    // The rooms audit's F10 (Joe's option (b)): a player who has gone keeps their place and is marked "Left" (display
+    // only; the ranking and every stored result are unchanged). Never this phone's own row.
+    const goneSlot = (slot: number) => {
+      const p = roomPlayers.find((x) => x.player_slot === slot);
+      return slot !== mySlot && !!p && goneAtEnd(p, now);
+    };
     if (isMulti) {
       return withPanel(
         <div ref={podiumShell}>
           <PhoneShell skin="room" topAction={finalMenu}>
             <RoomChatSlot.Provider value={chatButton}>
             <Podium
-              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)}
+              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap).map((r) =>
+                goneSlot(r.slot) ? { ...r, status: "inactive" as const } : r,
+              )}
               looks={looks}
               awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
@@ -1536,6 +1545,7 @@ function DuelScreen() {
             opponentName={rivalName}
             myLook={looks.get(mySlot)}
             opponentLook={looks.get(opponentSlot)}
+            opponentLeft={goneSlot(opponentSlot)}
             awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
             looks={looks}
             names={new Map(players.map((p) => [p.player_slot, p.display_name]))}

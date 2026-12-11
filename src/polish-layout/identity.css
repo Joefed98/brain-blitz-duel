@@ -776,3 +776,9 @@ button.cz-gem {
 .pcard:not(.pcard-strip) .pcard-name {
   text-overflow: clip;
 }
+/* A player who has gone (the rooms audit's F10): the "Left" tag under their podium card. */
+.room-podium-card[data-left] {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-4);
+}

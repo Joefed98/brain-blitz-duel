@@ -69,6 +69,8 @@ interface FinalResultProps {
   celebrations?: ReactNode;
   /** Where this game's Joules start (the Season pass's results line, wave 2 D2; null: none). */
   joulesSinceMs?: number | null;
+  /** The opponent has gone (missed rounds or their phone went quiet): "Left" under their card (the rooms audit's F10). */
+  opponentLeft?: boolean;
   /** The opponent's slot, for their card (rooms). */
   opponentSlot?: number;
 }
@@ -85,6 +87,7 @@ export function FinalResult({
   names = new Map(),
   mySlot = 0,
   opponentSlot,
+  opponentLeft = false,
   myTotal,
   opponentTotal,
   breakdown,
@@ -176,7 +179,7 @@ export function FinalResult({
           pair
           top={[
             { slot: mySlot, name: myName, position: 1, look: myLook },
-            { slot: opponentSlot, name: opponentName, position: 2, look: opponentLook },
+            { slot: opponentSlot, name: opponentName, position: 2, look: opponentLook, left: opponentLeft },
           ]}
         />
       ) : null}

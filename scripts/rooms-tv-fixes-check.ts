@@ -10,6 +10,9 @@
  *      lines play up to TV_VOICE_LATE_MS (3 s) late, the round title's number up to TV_TITLE_VOICE_LATE_MS (1.8 s).
  *  F7. The TV's round scores take the phones' order (score, then time used) and places (level rows share; everyone on 0
  *      shares one place), not seat order.
+ *  F10. (Joe's option (b), 11 Dec 2026) A player who has gone by the end (missed rounds, or unseen AWAY_MS) keeps their
+ *      place and is marked "Left" on the final screens, phones and TV; the ranking is unchanged and a player who comes
+ *      back loses the tag.
  *
  *   bun scripts/rooms-tv-fixes-check.ts
  */
@@ -25,7 +28,8 @@ import { roundResultOrder } from "../src/lib/duel/resultPresentation";
 import { roundPlaces, tieMarks } from "../src/lib/duel/tieDisplay";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "../src/lib/duel/startPresentation";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS, type PuzzleData, type RoundResultRow } from "../src/lib/duel/types";
-import { FINAL_SCORES_IN_MS } from "../src/lib/duel/roomFlow";
+import { AWAY_MS, FINAL_SCORES_IN_MS, goneAtEnd } from "../src/lib/duel/roomFlow";
+import { standings } from "../src/lib/duel/scoring";
 import { TV_DUE_FOLLOW_MS, TV_DUE_POLL_MS, TV_POLL_MS, tvNextPollMs } from "../src/lib/tv/tv";
 import { tvPhaseDueAtMs, tvRoundScores } from "../src/lib/tv/tv.server";
 import { readFileSync } from "node:fs";
@@ -143,9 +147,38 @@ function check(ok: boolean, label: string): void {
   check(/r\.score > 0 \? `\$\{r\.shared \? "=" : ""\}\$\{r\.place\}` : ""/.test(screen), "F7: the TV labels places as the phones do (\"=2\"; none on 0)");
 }
 
+// F10: gone at the end is marked, never re-ranked.
+{
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const seen = (ago: number) => new Date(now - ago).toISOString();
+  const player = (slot: number, ago: number, status: "active" | "inactive" | "left" = "active") =>
+    ({ id: `p${slot}`, duel_id: "r", user_id: `u${slot}`, player_slot: slot, display_name: `P${slot}`, status, last_seen_at: seen(ago), joined_at: seen(60_000) }) as never;
+  check(!goneAtEnd(player(1, 1_000), now), "F10: a player seen a second ago is here");
+  check(!goneAtEnd(player(1, AWAY_MS), now), "F10: seen exactly AWAY_MS ago is still here");
+  check(goneAtEnd(player(1, AWAY_MS + 1), now), "F10: unseen longer than AWAY_MS has gone");
+  check(goneAtEnd(player(1, 0, "inactive"), now), "F10: a player who missed rounds in a row (inactive) has gone");
+  check(!goneAtEnd(player(1, 1_000), now + 0) && goneAtEnd(player(1, 1_000), now + AWAY_MS + 1_001), "F10: checked live: the same row is here, then gone");
+  // The ranking reads no presence: the same rows rank the same whoever is away.
+  const results = [1, 2, 3].map((slot) => ({ id: `r${slot}`, duel_id: "r", round_number: 1, player_slot: slot, score: [0, 90, 60, 30][slot]!, ms_remaining: 1000, is_correct: true, answer: null, extra: null, created_at: seen(0) })) as unknown as RoundResultRow[];
+  const here = standings([player(1, 0), player(2, 0), player(3, 0)], results, 1);
+  const gone = standings([player(1, 0), player(2, 60_000), player(3, 0)], results, 1);
+  check(JSON.stringify(here.map((r) => [r.slot, r.position])) === JSON.stringify(gone.map((r) => [r.slot, r.position])), "F10: a gone player keeps their place (standings read no presence)");
+  const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
+  check(/return slot !== mySlot && !!p && goneAtEnd\(p, now\);/.test(route), "F10: phones mark gone players on the final screens, never their own row");
+  check(/goneSlot\(r\.slot\) \? \{ \.\.\.r, status: "inactive" as const \} : r/.test(route) && /opponentLeft=\{goneSlot\(opponentSlot\)\}/.test(route), "F10: the podium's rows and the two-player final carry the mark");
+  const podium = readFileSync("src/components/duel/Podium.tsx", "utf8");
+  check(/left: r\.status === "inactive"/.test(podium), "F10: the podium's top cards carry the mark");
+  const cards = readFileSync("src/components/duel/RoomPlayer.tsx", "utf8");
+  check(/\{p\.left \? <LeftTag \/> : null\}/.test(cards), "F10: a gone player's podium card shows the Left tag");
+  const tvServer = readFileSync("src/lib/tv/tv.server.ts", "utf8");
+  check(/p && goneAtEnd\(p, nowMs\) \? \{ \.\.\.row, left: true \} : row/.test(tvServer) && /room\.status === "finished" \|\| room\.phase === "winner_reveal" \? await withPresence/.test(tvServer), "F10: the TV's final standings mark gone players from the heartbeat");
+  const screen = readFileSync("src/components/tv/TvScreen.tsx", "utf8");
+  check((screen.match(/data-left-tag=""/g) ?? []).length >= 2, "F10: the TV's podium and final table draw Left");
+}
+
 console.log(`rooms-tv-fixes-check: ${passes} passed, ${failures.length} failed`);
 if (failures.length) {
   console.log("FAIL");
   process.exit(1);
 }
-console.log("PASS: arcade rounds don't wait for away players' runs, the TV asks at each phase's due time and plays late lines late, and the TV's round order and places are the phones'.");
+console.log("PASS: arcade rounds don't wait for away players' runs, the TV asks at each phase's due time and plays late lines late, the TV's round order and places are the phones', and gone players are marked Left at the end.");

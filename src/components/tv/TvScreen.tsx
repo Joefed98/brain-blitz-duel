@@ -550,6 +550,11 @@ function StandingsMoment({ view, player }: { view: TvView; player: (slot: number
             >
               <span className="tv-place">{s.position <= 3 ? <Medal place={s.position} size="s" /> : s.position}</span>
               <Plate player={player(s.slot, s.name)} />
+              {s.left ? (
+                <span className="tv-left" data-left-tag="">
+                  Left
+                </span>
+              ) : null}
               <span className="tv-score">
                 <CountUp from={was?.total ?? 0} to={s.total} delayMs={500} />
               </span>
@@ -628,7 +633,7 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
             const shown = landed >= 4 - place;
             const winner = s === top[0];
             return (
-              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} data-winner={winner ? "" : undefined} className="tv-podium-place">
+              <li key={s!.slot} data-tv-podium={s!.position} data-landed={shown ? "" : undefined} data-winner={winner ? "" : undefined} data-left={s!.left ? "" : undefined} className="tv-podium-place">
                 <CardSlot
                   player={player(s!.slot, s!.name)}
                   {...(winner ? { full: TV_WINNER_CARD_W } : { height: TV_PODIUM_SIDE_H })}
@@ -656,6 +661,12 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
                       <span className="tv-podium-total">{s!.total}</span>
                     </>
                   )}
+                  {/* A player who has gone keeps the step and is marked (F10); shown once their place lands. */}
+                  {s!.left && shown ? (
+                    <span className="tv-left" data-left-tag="">
+                      Left
+                    </span>
+                  ) : null}
                 </div>
               </li>
             );

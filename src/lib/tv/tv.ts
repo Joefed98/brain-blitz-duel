@@ -73,6 +73,8 @@ export interface TvStanding {
   /** The room's total (or placing points) through the last round everyone may read. */
   total: number;
   position: number;
+  /** Gone at the end (missed rounds or their phone went quiet): "Left" on the final screens; the place stands (F10). */
+  left?: boolean;
 }
 
 export interface TvRoundScore {

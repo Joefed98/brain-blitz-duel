@@ -23,6 +23,7 @@ import type { PlayerLook } from "@/lib/duel/playerLook";
 import { roomNameplate, type RoomCardsAnswer, type RoomSeatCard } from "@/lib/identity/roomCards";
 // A function declaration, so the import cycle (Standings → StandingsRow → RoomPlayer) is safe.
 import { isCompactRoom } from "./Standings";
+import { LeftTag } from "./LeftTag";
 
 
 interface RoomCardsValue {
@@ -238,7 +239,7 @@ export function PodiumCards({
   top,
   pair = false,
 }: {
-  top: readonly { slot: number; name: string; position: number; look: PlayerLook | undefined }[];
+  top: readonly { slot: number; name: string; position: number; look: PlayerLook | undefined; left?: boolean }[];
   /** The two-player final: both cards side by side, the same size. */
   pair?: boolean;
 }) {
@@ -250,7 +251,7 @@ export function PodiumCards({
         const player = roomNameplate(p.name, p.look, ctx.seatOf(p.slot));
         const card = <MiniPlayerCard player={cardPlayerFromNameplate(player)} height={!pair && i === 0 ? 96 : 56} />;
         return (
-          <li key={p.slot} className="room-podium-card" data-podium-card={i + 1} data-place={p.position}>
+          <li key={p.slot} className="room-podium-card" data-podium-card={i + 1} data-place={p.position} data-left={p.left ? "" : undefined}>
             {nameplateOpens(player) ? (
               <button type="button" className="room-podium-open press" data-open-card data-skin-off="" aria-label={`${p.name}. Open card`} onClick={() => ctx.open(player)}>
                 {card}
@@ -258,6 +259,7 @@ export function PodiumCards({
             ) : (
               <span className="room-podium-plain">{card}</span>
             )}
+            {p.left ? <LeftTag /> : null}
           </li>
         );
       })}
