@@ -10,7 +10,7 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** sections 1 and 2. **Not reached yet:** sections 3 to 8, the summary table, the top 30, the game cards
+**Reached so far:** sections 1 to 3. **Not reached yet:** sections 4 to 8, the summary table, the top 30, the game cards
 and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
@@ -199,3 +199,413 @@ level line; the intro says 120 s and the timer read "119 seconds remaining". Pic
 **Levels with no level line.** Most games' intros and game pages carry a level line; these show the level only in the
 "?" help's "Levels:" line and the game page's lever picture: Tessellate, Pipeline, Colour Flood, Shikaku and most
 Retro and Action games (their level change is in the help, which is correct). Not a mismatch; listed for completeness.
+
+## Section 3: The figures per level
+
+**How.** `games-figures.ts` dealt 8 rounds a level through the room path (`level-tune.ts`'s `dealAt`) and played each with
+the existing players, graded by the server's own code: arcade games the skill-band bots at Average and at Elite held to
+the human limits ("strong", 0.25 s to react and 0.15 s to move), plus the Perfect bot on 2–3 deals; puzzles the
+puzzle-fairness kits at Average and Near-perfect ("strong") plus a flawless kit player; Ascend and Don't Break the Chain
+the level-aware players of `speed-levels-tune.ts`; the Number family `scripts/number-human-tune.ts`. The whole tables are
+in the last section, "Figures for Joe's tuning". This report gives no verdict on any level's difficulty and no target.
+
+**Flags (only the kinds asked for).**
+
+- **A level the strong player never finishes** (0 of 8): Coral Pop Expert (the reef never cleared; the perfect bot's
+  best 180, so on these deals no measured player finished it), Trail Expert, Hover Expert and Fission Expert (in these
+  three the perfect player did finish, at 200). No level was found that cannot be finished at all, except as the Coral
+  Pop sample shows. Eight games have no finish at all
+  (the run always lasts to the buzzer: Forage, Gemstone, High Rise, Meteor, Pinball, Rally, Spacewalk, Tempo); they are
+  marked "no finish" and not flagged.
+- **Played runs scoring 0** (the average player, 8 runs a level): Island Link Easy 1, Normal 2, Hard 5, Expert 6 (median
+  0 at Hard and Expert); Lightbender Normal 1, Hard 3, Expert 5 (median 0 at Expert); Bomb Defusal Easy 1, Hard 4,
+  Expert 4 (median 0 at Hard and Expert); Checkout Expert (the Number tool's average person: median 0; the kit: 3 of 8);
+  Safe Cracker Normal 2, Hard 3; Gridlock Normal, Hard and Expert 1 each; Tents and Trees Expert 1. These are puzzles
+  whose unfinished credit is 0 when nothing correct is in place; a played run at 0 is what the kit's average player
+  produced, not a fault proved in the grader.
+- **Levels out of order with their neighbours** (a median more than 5 points above the easier level's):
+  - Average player: Nucleus Hard 72 above Normal 54; Slider Expert 194 above Hard 186; Forage Hard 67 above Normal 53 and
+    Expert 95 above Hard 67; Tessellate Normal 73 above Easy 48; Heave Expert 34 above Hard 25; Double Take Expert 65
+    above Hard 54; Breaker Hard 127 above Normal 76 and Expert 151 above Hard 127; Pinball Hard 66 above Normal 38; Tilt
+    Expert 45 above Hard 13.
+  - Strong player: Nucleus Expert 200 above Hard 180; Forage Expert 200 above Hard 176; Ascend Expert 200 above Hard
+    191; Blockzone Hard 197 above Normal 182; Rally Expert 192 above Hard 156; Tempo Hard 198 above Normal 189; Spacewalk
+    Hard 197 above Normal 190; Apex Expert 199 above Hard 186; Crazy Golf Expert 199 above Hard 188; Gemstone Hard 195
+    above Normal 164; Five Hands Expert 173 above Hard 160.
+  - With 8 runs a level a gap of 5–15 points can be noise; the Breaker, Tilt and Forage gaps are larger than that.
+- **A perfect run under 200.** The perfect bots (2–3 deals) did not reach 200 on Gemstone Hard (190) and Expert (164),
+  Coral Pop Normal (189), Hard (197) and Expert (180), Cue Ball Easy (195), Orbit Expert (194), Tenfall Normal and Hard
+  (193) and Expert (197), Pipeline at every level (196–199), Strikeout Normal (196) and Hard (190), Checkout Hard (198)
+  and Expert (193). The bots are not oracles: each game's own check proves 200 with its oracle where one exists (for
+  example the Strategy and Cards & Board level checks), so this is a measure of the bots, not a proof that 200 cannot be
+  reached.
+- **A game with no tool to measure it properly.**
+  - *Minefield* (Logic): its skill-band bot is written for the Normal world (its spec has no level-aware game), so at
+    Easy, Hard and Expert it plays Normal's plan against another board; its figures at those levels (191 / 133 / 85
+    average) are not a fair measure.
+  - *Exact* Hard and Expert: the generic Exact kit plays only the first of a Hard or Expert round's targets (65 and 43 at
+    best); the Number tool's figures are used instead.
+  - The group C games were not measured (section 1 only, as asked).
+
+**No figure differed between the phone and the server, and no deal or run failed** (section 1).
+
+<!-- LATER SECTIONS -->
+
+## Figures for Joe's tuning
+
+Section 3's figures, one table per family: medians of 8 deals a level ("strong" finished: of 8; "perfect best": the best
+of the perfect player's 2–3 runs). "no finish": the run always lasts to the buzzer. Flags are only those listed in
+section 3. No recommendations.
+
+#### Word
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Roundabout | Easy | 100 | 181 | 8/8 | 200 |  |
+| Roundabout | Normal | 61 | 181 | 8/8 | 200 |  |
+| Roundabout | Hard | 48 | 177 | 8/8 | 200 |  |
+| Roundabout | Expert | 37 | 166 | 6/8 | 200 |  |
+| Strikeout | Easy | 188 | 196 | 8/8 | 196 |  |
+| Strikeout | Normal | 105 | 196 | 8/8 | 196 |  |
+| Strikeout | Hard | 39 | 185 | 8/8 | 190 |  |
+| Strikeout | Expert | 36 | 183 | 6/8 | 200 |  |
+| Swapword | Easy | 195 | 200 | 8/8 | 200 |  |
+| Swapword | Normal | 173 | 200 | 8/8 | 200 |  |
+| Swapword | Hard | 56 | 200 | 8/8 | 200 |  |
+| Swapword | Expert | 33 | 192 | 8/8 | 200 |  |
+| Nucleus | Easy | 155 | 180 | 3/8 | 200 |  |
+| Nucleus | Normal | 54 | 180 | 6/8 | 200 |  |
+| Nucleus | Hard | 72 | 180 | 4/8 | 200 | average median above Normal (72 > 54) |
+| Nucleus | Expert | 72 | 200 | 5/8 | 200 | strong median above Hard (200 > 180) |
+| Interlock | Easy | 189 | 200 | 8/8 | 200 |  |
+| Interlock | Normal | 116 | 200 | 8/8 | 200 |  |
+| Interlock | Hard | 84 | 197 | 8/8 | 200 |  |
+| Interlock | Expert | 41 | 189 | 8/8 | 200 |  |
+| Slider | Easy | 190 | 200 | 8/8 | 200 |  |
+| Slider | Normal | 189 | 200 | 8/8 | 200 |  |
+| Slider | Hard | 186 | 200 | 8/8 | 200 |  |
+| Slider | Expert | 194 | 200 | 8/8 | 200 | average median above Hard (194 > 186) |
+| Forage | Easy | 135 | 200 | no finish | 200 |  |
+| Forage | Normal | 53 | 182 | no finish | 200 |  |
+| Forage | Hard | 67 | 176 | no finish | 200 | average median above Normal (67 > 53) |
+| Forage | Expert | 95 | 200 | no finish | 200 | average median above Hard (95 > 67); strong median above Hard (200 > 176) |
+| Lookout | Easy | 168 | 200 | 8/8 | 200 |  |
+| Lookout | Normal | 154 | 200 | 8/8 | 200 |  |
+| Lookout | Hard | 63 | 169 | 8/8 | 200 |  |
+| Lookout | Expert | 26 | 170 | 8/8 | 200 |  |
+
+#### Number
+
+From `scripts/number-human-tune.ts` (its average and elite people under the human limits), the level-aware Number tool; "Perfect best (kit)" from the flawless kit player.
+
+| Game | Level | Average median | Strong median | Strong finished | Strong runs at 200 | Perfect best (kit) | Flags |
+|---|---|---|---|---|---|---|---|
+| Exact | Easy | 200 | 200 | 8/8 | 8/8 | 200 |  |
+| Exact | Normal | 171 | 200 | 8/8 | 8/8 | 200 |  |
+| Exact | Hard | 65 | 200 | 8/8 | 5/8 | – (the kit plays one target) |  |
+| Exact | Expert | 33 | 168 | 6/8 | 1/8 | – (the kit plays one target) |  |
+| Ballpark | Easy | 147 | 200 | 8/8 | 6/8 | 200 |  |
+| Ballpark | Normal | 87 | 200 | 8/8 | 8/8 | 200 |  |
+| Ballpark | Hard | 60 | 199 | 8/8 | 4/8 | 200 |  |
+| Ballpark | Expert | 47 | 197 | 8/8 | 3/8 | 200 |  |
+| Counterweight | Easy | 196 | 200 | 8/8 | 8/8 | 200 |  |
+| Counterweight | Normal | 95 | 200 | 8/8 | 7/8 | 200 |  |
+| Counterweight | Hard | 62 | 196 | 8/8 | 2/8 | 200 |  |
+| Counterweight | Expert | 31 | 198 | 8/8 | 3/8 | 200 |  |
+| Integer Pyramid | Easy | 196 | 200 | 8/8 | 8/8 | 200 |  |
+| Integer Pyramid | Normal | 50 | 195 | 8/8 | 2/8 | 200 |  |
+| Integer Pyramid | Hard | 34 | 199 | 8/8 | 4/8 | 200 |  |
+| Integer Pyramid | Expert | 31 | 178 | 6/8 | 2/8 | 200 |  |
+| Checkout | Easy | 198 | 200 | 8/8 | 8/8 | 200 |  |
+| Checkout | Normal | 50 | 200 | 8/8 | 8/8 | 200 |  |
+| Checkout | Hard | 53 | 200 | 8/8 | 7/8 | 198 |  |
+| Checkout | Expert | 0 | 197 | 8/8 | 2/8 | 193 | average median 0 |
+| Kakuro | Easy | 180 | 200 | 8/8 | 8/8 | 200 |  |
+| Kakuro | Normal | 80 | 200 | 8/8 | 8/8 | 200 |  |
+| Kakuro | Hard | 65 | 198 | 8/8 | 3/8 | 200 |  |
+| Kakuro | Expert | 53 | 184 | 7/8 | 1/8 | 200 |  |
+
+#### Speed
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Ascend | Easy | 174 | 200 | 8/8 | 200 |  |
+| Ascend | Normal | 157 | 200 | 8/8 | 200 |  |
+| Ascend | Hard | 65 | 191 | 8/8 | 200 |  |
+| Ascend | Expert | 46 | 200 | 8/8 | 200 | strong median above Hard (200 > 191) |
+| Bonk | Easy | 113 | 200 | 2/8 | 200 |  |
+| Bonk | Normal | 102 | 198 | 2/8 | 200 |  |
+| Bonk | Hard | 86 | 198 | 4/8 | 200 |  |
+| Bonk | Expert | 51 | 197 | 2/8 | 200 |  |
+| Flash | Easy | 175 | 200 | 8/8 | 200 |  |
+| Flash | Normal | 134 | 200 | 8/8 | 200 |  |
+| Flash | Hard | 64 | 200 | 8/8 | 200 |  |
+| Flash | Expert | 16 | 200 | 8/8 | 200 |  |
+| Don’t Break the Chain | Easy | 16 | 200 | 5/8 | 200 |  |
+| Don’t Break the Chain | Normal | 10 | 70 | 2/8 | 200 |  |
+| Don’t Break the Chain | Hard | 8 | 59 | 1/8 | 200 |  |
+| Don’t Break the Chain | Expert | 7 | 51 | 2/8 | 200 |  |
+| Tenfall | Easy | 180 | 190 | 8/8 | 200 |  |
+| Tenfall | Normal | 99 | 186 | 8/8 | 193 |  |
+| Tenfall | Hard | 65 | 186 | 8/8 | 193 |  |
+| Tenfall | Expert | 61 | 176 | 8/8 | 197 |  |
+| Pull! | Easy | 106 | 200 | 8/8 | 200 |  |
+| Pull! | Normal | 79 | 200 | 8/8 | 200 |  |
+| Pull! | Hard | 64 | 200 | 8/8 | 200 |  |
+| Pull! | Expert | 46 | 200 | 6/8 | 200 |  |
+
+#### Pattern
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Tessellate | Easy | 48 | 200 | 8/8 | 200 |  |
+| Tessellate | Normal | 73 | 200 | 8/8 | 200 | average median above Easy (73 > 48) |
+| Tessellate | Hard | 44 | 189 | 8/8 | 200 |  |
+| Tessellate | Expert | 43 | 178 | 7/8 | 200 |  |
+| Pipeline | Easy | 189 | 195 | 8/8 | 199 |  |
+| Pipeline | Normal | 75 | 192 | 8/8 | 197 |  |
+| Pipeline | Hard | 59 | 186 | 8/8 | 196 |  |
+| Pipeline | Expert | 43 | 168 | 8/8 | 197 |  |
+| Gridlock | Easy | 200 | 200 | 8/8 | 200 |  |
+| Gridlock | Normal | 41 | 200 | 8/8 | 200 | 1 played run(s) at 0 |
+| Gridlock | Hard | 37 | 194 | 8/8 | 200 | 1 played run(s) at 0 |
+| Gridlock | Expert | 29 | 189 | 8/8 | 200 | 1 played run(s) at 0 |
+| Chroma Lines | Easy | 176 | 200 | 8/8 | 200 |  |
+| Chroma Lines | Normal | 74 | 199 | 8/8 | 200 |  |
+| Chroma Lines | Hard | 52 | 191 | 8/8 | 200 |  |
+| Chroma Lines | Expert | 45 | 170 | 8/8 | 200 |  |
+| Skid | Easy | 188 | 200 | 8/8 | 200 |  |
+| Skid | Normal | 63 | 197 | 8/8 | 200 |  |
+| Skid | Hard | 50 | 193 | 8/8 | 200 |  |
+| Skid | Expert | 36 | 190 | 8/8 | 200 |  |
+| Heave | Easy | 184 | 200 | 8/8 | 200 |  |
+| Heave | Normal | 60 | 199 | 8/8 | 200 |  |
+| Heave | Hard | 25 | 196 | 8/8 | 200 |  |
+| Heave | Expert | 34 | 187 | 7/8 | 200 | average median above Hard (34 > 25) |
+| Lightbender | Easy | 170 | 200 | 8/8 | 200 |  |
+| Lightbender | Normal | 40 | 200 | 8/8 | 200 | 1 played run(s) at 0 |
+| Lightbender | Hard | 20 | 187 | 8/8 | 200 | 3 played run(s) at 0 |
+| Lightbender | Expert | 0 | 184 | 8/8 | 200 | 5 played run(s) at 0 |
+| Topsy-Turvy | Easy | 192 | 200 | 8/8 | 200 |  |
+| Topsy-Turvy | Normal | 83 | 200 | 8/8 | 200 |  |
+| Topsy-Turvy | Hard | 41 | 198 | 8/8 | 200 |  |
+| Topsy-Turvy | Expert | 35 | 198 | 8/8 | 200 |  |
+
+#### Logic
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Colour Flood | Easy | 195 | 200 | 8/8 | 200 |  |
+| Colour Flood | Normal | 107 | 200 | 8/8 | 200 |  |
+| Colour Flood | Hard | 69 | 198 | 8/8 | 200 |  |
+| Colour Flood | Expert | 31 | 197 | 8/8 | 200 |  |
+| Shikaku | Easy | 167 | 200 | 8/8 | 200 |  |
+| Shikaku | Normal | 62 | 200 | 8/8 | 200 |  |
+| Shikaku | Hard | 34 | 185 | 8/8 | 200 |  |
+| Shikaku | Expert | 28 | 168 | 8/8 | 200 |  |
+| Box Six | Easy | 168 | 200 | 8/8 | 200 |  |
+| Box Six | Normal | 68 | 200 | 8/8 | 200 |  |
+| Box Six | Hard | 55 | 191 | 8/8 | 200 |  |
+| Box Six | Expert | 37 | 173 | 8/8 | 200 |  |
+| Hanoi | Easy | 173 | 200 | 8/8 | 200 |  |
+| Hanoi | Normal | 79 | 200 | 8/8 | 200 |  |
+| Hanoi | Hard | 45 | 192 | 8/8 | 200 |  |
+| Hanoi | Expert | 32 | 184 | 8/8 | 200 |  |
+| Polypotions | Easy | 179 | 200 | 8/8 | 200 |  |
+| Polypotions | Normal | 65 | 200 | 8/8 | 200 |  |
+| Polypotions | Hard | 42 | 191 | 8/8 | 200 |  |
+| Polypotions | Expert | 35 | 186 | 8/8 | 200 |  |
+| Safe Cracker | Easy | 184 | 200 | 8/8 | 200 |  |
+| Safe Cracker | Normal | 123 | 200 | 8/8 | 200 | 2 played run(s) at 0 |
+| Safe Cracker | Hard | 31 | 195 | 8/8 | 200 | 3 played run(s) at 0 |
+| Safe Cracker | Expert | 25 | 189 | 8/8 | 200 |  |
+| Mosaic | Easy | 103 | 200 | 8/8 | 200 |  |
+| Mosaic | Normal | 82 | 198 | 8/8 | 200 |  |
+| Mosaic | Hard | 41 | 187 | 8/8 | 200 |  |
+| Mosaic | Expert | 30 | 181 | 8/8 | 200 |  |
+| Minefield | Easy | 191 | 200 | 8/8 | 200 |  |
+| Minefield | Normal | 188 | 200 | 8/8 | 200 |  |
+| Minefield | Hard | 133 | 200 | 8/8 | 200 |  |
+| Minefield | Expert | 85 | 199 | 7/8 | 200 |  |
+| Tents and Trees | Easy | 157 | 200 | 8/8 | 200 |  |
+| Tents and Trees | Normal | 72 | 200 | 8/8 | 200 |  |
+| Tents and Trees | Hard | 31 | 190 | 8/8 | 200 |  |
+| Tents and Trees | Expert | 21 | 175 | 5/8 | 200 | 1 played run(s) at 0 |
+| Lamplighter | Easy | 163 | 200 | 8/8 | 200 |  |
+| Lamplighter | Normal | 49 | 198 | 8/8 | 200 |  |
+| Lamplighter | Hard | 34 | 185 | 8/8 | 200 |  |
+| Lamplighter | Expert | 27 | 177 | 7/8 | 200 |  |
+| Trail | Easy | 176 | 200 | 8/8 | 200 |  |
+| Trail | Normal | 76 | 200 | 8/8 | 200 |  |
+| Trail | Hard | 23 | 102 | 1/8 | 200 |  |
+| Trail | Expert | 18 | 96 | 0/8 | 200 |  |
+| Loopline | Easy | 158 | 200 | 8/8 | 200 |  |
+| Loopline | Normal | 76 | 200 | 8/8 | 200 |  |
+| Loopline | Hard | 43 | 192 | 8/8 | 200 |  |
+| Loopline | Expert | 29 | 169 | 8/8 | 200 |  |
+| Regions | Easy | 177 | 200 | 8/8 | 200 |  |
+| Regions | Normal | 95 | 198 | 8/8 | 200 |  |
+| Regions | Hard | 36 | 185 | 8/8 | 200 |  |
+| Regions | Expert | 31 | 165 | 5/8 | 200 |  |
+| Island Link | Easy | 111 | 200 | 8/8 | 200 | 1 played run(s) at 0 |
+| Island Link | Normal | 14 | 200 | 8/8 | 200 | 2 played run(s) at 0 |
+| Island Link | Hard | 0 | 188 | 8/8 | 200 | 5 played run(s) at 0 |
+| Island Link | Expert | 0 | 159 | 5/8 | 200 | 6 played run(s) at 0 |
+
+#### Arcade: Retro
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Hover | Easy | 138 | 200 | 8/8 | 200 |  |
+| Hover | Normal | 45 | 200 | 6/8 | 200 |  |
+| Hover | Hard | 25 | 193 | 2/8 | 200 |  |
+| Hover | Expert | 18 | 190 | 0/8 | 200 |  |
+| Breaker | Easy | 72 | 200 | 6/8 | 200 |  |
+| Breaker | Normal | 76 | 170 | 4/8 | 200 |  |
+| Breaker | Hard | 127 | 170 | 2/8 | 200 | average median above Normal (127 > 76) |
+| Breaker | Expert | 151 | 155 | 2/8 | 200 | average median above Hard (151 > 127) |
+| Wavefront | Easy | 183 | 200 | 8/8 | 200 |  |
+| Wavefront | Normal | 169 | 195 | 8/8 | 200 |  |
+| Wavefront | Hard | 147 | 195 | 7/8 | 200 |  |
+| Wavefront | Expert | 152 | 190 | 5/8 | 200 |  |
+| Meteor | Easy | 160 | 200 | no finish | 200 |  |
+| Meteor | Normal | 122 | 196 | no finish | 200 |  |
+| Meteor | Hard | 92 | 191 | no finish | 200 |  |
+| Meteor | Expert | 37 | 185 | no finish | 200 |  |
+| Pinball | Easy | 148 | 200 | no finish | 200 |  |
+| Pinball | Normal | 38 | 193 | no finish | 200 |  |
+| Pinball | Hard | 66 | 185 | no finish | 200 | average median above Normal (66 > 38) |
+| Pinball | Expert | 25 | 127 | no finish | 200 |  |
+| Blockzone | Easy | 166 | 200 | 8/8 | 200 |  |
+| Blockzone | Normal | 89 | 182 | 7/8 | 200 |  |
+| Blockzone | Hard | 54 | 197 | 5/8 | 200 | strong median above Normal (197 > 182) |
+| Blockzone | Expert | 32 | 90 | 1/8 | 200 |  |
+| Rally | Easy | 190 | 200 | no finish | 200 |  |
+| Rally | Normal | 160 | 193 | no finish | 200 |  |
+| Rally | Hard | 149 | 156 | no finish | 200 |  |
+| Rally | Expert | 97 | 192 | no finish | 200 | strong median above Hard (192 > 156) |
+| Tempo | Easy | 139 | 200 | no finish | 200 |  |
+| Tempo | Normal | 115 | 189 | no finish | 200 |  |
+| Tempo | Hard | 96 | 198 | no finish | 200 | strong median above Normal (198 > 189) |
+| Tempo | Expert | 94 | 198 | no finish | 200 |  |
+| Spacewalk | Easy | 137 | 200 | no finish | 200 |  |
+| Spacewalk | Normal | 132 | 190 | no finish | 200 |  |
+| Spacewalk | Hard | 80 | 197 | no finish | 200 | strong median above Normal (197 > 190) |
+| Spacewalk | Expert | 64 | 164 | no finish | 200 |  |
+| Fission | Easy | 185 | 195 | 7/8 | 200 |  |
+| Fission | Normal | 149 | 195 | 6/8 | 200 |  |
+| Fission | Hard | 76 | 195 | 3/8 | 200 |  |
+| Fission | Expert | 17 | 187 | 0/8 | 200 |  |
+
+#### Arcade: Sports
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Cue Ball | Easy | 107 | 180 | 8/8 | 195 |  |
+| Cue Ball | Normal | 79 | 165 | 7/8 | 200 |  |
+| Cue Ball | Hard | 46 | 170 | 8/8 | 200 |  |
+| Cue Ball | Expert | 39 | 145 | 7/8 | 200 |  |
+| Apex | Easy | 141 | 200 | 7/8 | 200 |  |
+| Apex | Normal | 128 | 196 | 7/8 | 200 |  |
+| Apex | Hard | 72 | 186 | 7/8 | 200 |  |
+| Apex | Expert | 51 | 199 | 7/8 | 200 | strong median above Hard (199 > 186) |
+| Crazy Golf | Easy | 160 | 198 | 8/8 | 200 |  |
+| Crazy Golf | Normal | 147 | 192 | 7/8 | 200 |  |
+| Crazy Golf | Hard | 128 | 188 | 7/8 | 200 |  |
+| Crazy Golf | Expert | 116 | 199 | 5/8 | 200 | strong median above Hard (199 > 188) |
+| Curl Champ | Easy | 102 | 195 | 8/8 | 200 |  |
+| Curl Champ | Normal | 80 | 190 | 8/8 | 200 |  |
+| Curl Champ | Hard | 85 | 195 | 8/8 | 200 |  |
+| Curl Champ | Expert | 52 | 133 | 8/8 | 200 |  |
+
+#### Arcade: Action
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Iron Wall | Easy | 172 | 200 | 8/8 | 200 |  |
+| Iron Wall | Normal | 156 | 200 | 8/8 | 200 |  |
+| Iron Wall | Hard | 131 | 197 | 7/8 | 200 |  |
+| Iron Wall | Expert | 106 | 194 | 5/8 | 200 |  |
+| Grappler | Easy | 158 | 200 | 8/8 | 200 |  |
+| Grappler | Normal | 81 | 198 | 8/8 | 200 |  |
+| Grappler | Hard | 77 | 200 | 8/8 | 200 |  |
+| Grappler | Expert | 44 | 199 | 8/8 | 200 |  |
+| Moon Climb | Easy | 182 | 200 | 8/8 | 200 |  |
+| Moon Climb | Normal | 135 | 200 | 8/8 | 200 |  |
+| Moon Climb | Hard | 86 | 200 | 8/8 | 200 |  |
+| Moon Climb | Expert | 57 | 192 | 8/8 | 200 |  |
+| High Rise | Easy | 173 | 200 | no finish | 200 |  |
+| High Rise | Normal | 74 | 200 | no finish | 200 |  |
+| High Rise | Hard | 42 | 200 | no finish | 200 |  |
+| High Rise | Expert | 26 | 188 | no finish | 200 |  |
+| Roofbound | Easy | 161 | 200 | 8/8 | 200 |  |
+| Roofbound | Normal | 122 | 200 | 8/8 | 200 |  |
+| Roofbound | Hard | 62 | 188 | 8/8 | 200 |  |
+| Roofbound | Expert | 13 | 188 | 8/8 | 200 |  |
+| Orbit | Easy | 136 | 199 | 8/8 | 200 |  |
+| Orbit | Normal | 91 | 199 | 8/8 | 200 |  |
+| Orbit | Hard | 78 | 173 | 4/8 | 200 |  |
+| Orbit | Expert | 67 | 176 | 3/8 | 194 |  |
+
+#### Arcade: Strategy
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Gemstone | Easy | 161 | 200 | no finish | 200 |  |
+| Gemstone | Normal | 120 | 164 | no finish | 200 |  |
+| Gemstone | Hard | 79 | 195 | no finish | 190 | strong median above Normal (195 > 164) |
+| Gemstone | Expert | 77 | 164 | no finish | 164 |  |
+| Coral Pop | Easy | 171 | 195 | 6/8 | 200 |  |
+| Coral Pop | Normal | 78 | 176 | 4/8 | 189 |  |
+| Coral Pop | Hard | 47 | 177 | 3/8 | 197 |  |
+| Coral Pop | Expert | 20 | 96 | 0/8 | 180 | no strong or perfect run finished |
+| Rainbow Bridge | Easy | 167 | 200 | 8/8 | 200 |  |
+| Rainbow Bridge | Normal | 88 | 190 | 8/8 | 200 |  |
+| Rainbow Bridge | Hard | 76 | 188 | 8/8 | 200 |  |
+| Rainbow Bridge | Expert | 63 | 185 | 8/8 | 200 |  |
+| Tilt | Easy | 134 | 200 | 8/8 | 200 |  |
+| Tilt | Normal | 126 | 199 | 8/8 | 200 |  |
+| Tilt | Hard | 13 | 194 | 5/8 | 200 |  |
+| Tilt | Expert | 45 | 127 | 1/8 | 200 | average median above Hard (45 > 13) |
+
+#### Attention
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Double Take | Easy | 169 | 200 | 8/8 | 200 |  |
+| Double Take | Normal | 75 | 200 | 8/8 | 200 |  |
+| Double Take | Hard | 54 | 190 | 8/8 | 200 |  |
+| Double Take | Expert | 65 | 180 | 8/8 | 200 | average median above Hard (65 > 54) |
+| Labyrinth | Easy | 173 | 200 | 8/8 | 200 |  |
+| Labyrinth | Normal | 60 | 197 | 8/8 | 200 |  |
+| Labyrinth | Hard | 43 | 198 | 8/8 | 200 |  |
+| Labyrinth | Expert | 37 | 193 | 8/8 | 200 |  |
+| Bomb Defusal | Easy | 182 | 200 | 8/8 | 200 | 1 played run(s) at 0 |
+| Bomb Defusal | Normal | 81 | 200 | 8/8 | 200 |  |
+| Bomb Defusal | Hard | 0 | 200 | 8/8 | 200 | 4 played run(s) at 0 |
+| Bomb Defusal | Expert | 0 | 199 | 8/8 | 200 | 4 played run(s) at 0 |
+| Matchmaker | Easy | 178 | 200 | 8/8 | 200 |  |
+| Matchmaker | Normal | 62 | 199 | 8/8 | 200 |  |
+| Matchmaker | Hard | 27 | 196 | 8/8 | 200 |  |
+| Matchmaker | Expert | 22 | 193 | 8/8 | 200 |  |
+
+#### Arcade: Cards & Board
+
+| Game | Level | Average median | Strong median | Strong finished | Perfect best | Flags |
+|---|---|---|---|---|---|---|
+| Mahjong Solitaire | Easy | 175 | 200 | 8/8 | 200 |  |
+| Mahjong Solitaire | Normal | 140 | 200 | 8/8 | 200 |  |
+| Mahjong Solitaire | Hard | 99 | 199 | 8/8 | 200 |  |
+| Mahjong Solitaire | Expert | 78 | 144 | 7/8 | 200 |  |
+| Free Cell | Easy | 189 | 200 | 8/8 | 200 |  |
+| Free Cell | Normal | 105 | 198 | 8/8 | 200 |  |
+| Free Cell | Hard | 52 | 196 | 8/8 | 200 |  |
+| Free Cell | Expert | 13 | 191 | 8/8 | 200 |  |
+| Summit | Easy | 135 | 197 | 8/8 | 200 |  |
+| Summit | Normal | 135 | 198 | 8/8 | 200 |  |
+| Summit | Hard | 70 | 198 | 8/8 | 200 |  |
+| Summit | Expert | 60 | 191 | 8/8 | 200 |  |
+| Five Hands | Easy | 170 | 200 | 8/8 | 200 |  |
+| Five Hands | Normal | 169 | 187 | 8/8 | 200 |  |
+| Five Hands | Hard | 60 | 160 | 8/8 | 200 |  |
+| Five Hands | Expert | 19 | 173 | 8/8 | 200 | strong median above Hard (173 > 160) |
