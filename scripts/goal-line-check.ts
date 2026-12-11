@@ -39,7 +39,7 @@ try {
   for (const viewport of SIZES)
     for (const type of TYPES) {
       const key = `${type} ${viewport.name}`;
-      const screen: ThemeScreen = { name: "puzzle round", mode: "room", room: room("in_progress", "puzzle", { puzzleType: type, rounds: 1, answer: "" }), waitMs: 700, plain: true };
+      const screen: ThemeScreen = { name: "puzzle round", mode: "room", room: room("in_progress", "puzzle", { puzzleType: type, rounds: 1 }), waitMs: 700, plain: true };
       try {
         const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
         try {
