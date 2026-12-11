@@ -4,61 +4,18 @@
  *    the tap; screenSwap's `tapThrough` hands it to the control; before, the flight finished and the page stayed open).
  *  - M3: the phone's own Back (and an edge swipe: a popstate) from a game's page returns to the Games list at the place
  *    it was left (before, it landed 1,000 px up), as the page's own Back does.
- * The real app in headless Chromium on the check harness, 390x844 and 375x667, with the view transitions allowed.
+ * The real app in headless Chromium on its own dev server (real-app-lib.ts), 390x844 and 375x667, with the view transitions allowed.
  *
  *   bun scripts/games-back-check.ts
  */
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { startRealApp } from "./real-app-lib";
 
 const SIZES: { name: string; w: number; h: number }[] = [
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
 ];
-const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
-if (!CHROMIUM) {
-  console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
-  process.exit(1);
-}
-// The real app on its own dev server (the router's history and scroll restoration are the thing under test).
-const PORT = 5840 + Math.floor(Math.random() * 300);
-const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
-const origin = `http://127.0.0.1:${PORT}`;
-for (let i = 0; ; i++) {
-  try {
-    if ((await fetch(`${origin}/practice`)).ok) break;
-  } catch {
-    /* not up yet */
-  }
-  if (i > 120) throw new Error("dev server did not start");
-  await new Promise((r) => setTimeout(r, 1000));
-}
-const { chromium } = await import("playwright");
-const browser = await chromium.launch({ executablePath: CHROMIUM });
-type Page = import("playwright").Page;
-function INIT(): void {
-  const w = window as unknown as Record<string, unknown>;
-  w["__DUELZ_ALLOW_TRANSITIONS__"] = true;
-  w["__DUELZ_ALLOW_SPLASH__"] = false;
-  try {
-    localStorage.setItem("duelz-terms:v1", JSON.stringify({ at: "2026-11-01" }));
-  } catch {
-    /* none */
-  }
-}
-async function open(viewport: { w: number; h: number }) {
-  const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, hasTouch: true });
-  const page: Page = await context.newPage();
-  await page.addInitScript(INIT);
-  await page.goto(`${origin}/practice`, { waitUntil: "load", timeout: 180_000 });
-  await page.waitForSelector("[data-practice-game] button", { timeout: 180_000 });
-  await page.waitForFunction(() => {
-    const el = document.querySelector("[data-practice-game] button");
-    return !!el && Object.keys(el).some((key) => key.startsWith("__react"));
-  }, null, { timeout: 120_000 });
-  await page.waitForTimeout(1200);
-  return { context, page };
-}
+const app = await startRealApp();
+const open = (viewport: { w: number; h: number }) => app.open("/practice", viewport, "[data-practice-game] button");
 const failures: string[] = [];
 let checks = 0;
 const check = (ok: boolean, message: string) => {
@@ -131,12 +88,7 @@ try {
     }
   }
 } finally {
-  await browser.close();
-  try {
-    process.kill(-(proc.pid as number));
-  } catch {
-    /* gone */
-  }
+  await app.close();
 }
 if (failures.length) {
   for (const f of failures) console.log(`FAIL ${f}`);
