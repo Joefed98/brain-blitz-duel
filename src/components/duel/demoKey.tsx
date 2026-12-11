@@ -85,6 +85,6 @@ export function DevKeyStatus({ status }: { status: DemoKeyStatus }) {
   if (status === "none") return null;
   const text =
     status === "checking" ? "Dev: checking key…" : status === "accepted" ? "Dev: key accepted" : status === "refused" ? "Dev: key refused" : "Dev: check failed";
-  return <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{text}</p>;
+  return <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{text}</p>; // design-lint-ignore: moved unchanged (F1)
 }
 
