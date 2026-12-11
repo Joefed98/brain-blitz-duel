@@ -4,7 +4,8 @@
  * swapping the text) and the score chips of the games with more than four parts (Iron Wall, Coral Pop, Orbit, Summit).
  * Run it on the branch (`--tag=after`) and in a worktree of the commit before (`--tag=before`).
  *
- *   bun scripts/shots/fixes-look-g2g5.ts --tag=after [--out=screenshots/fixes-dec-2026/look]
+ *   bun scripts/shots/fixes-look-g2g5.ts --tag=after [--out=screenshots/fixes-dec-2026/look] [--only=g5]
+ *   (--only=g5: just the score chips, of Orbit, Iron Wall and Strikeout, at all three sizes)
  */
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -29,7 +30,8 @@ const SIZES = [
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
 ];
-const G5_GAMES = ["bastion", "bubble", "orbit", "tripeaks"];
+const only = arg("only");
+const G5_GAMES = only === "g5" ? ["orbit", "bastion", "strikeout"] : ["bastion", "bubble", "orbit", "tripeaks"];
 
 const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && existsSync(path)));
 if (!CHROMIUM) {
@@ -43,9 +45,9 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
   for (const viewport of SIZES) {
-    for (const type of ["sudoku", "chain", ...G5_GAMES] as PuzzleType[]) {
-      if (viewport.w !== 320 && type === "chain") continue;
-      if (viewport.w === 320 && type !== "sudoku" && type !== "chain" && type !== "bastion") continue;
+    for (const type of [...(only === "g5" ? [] : ["sudoku", "chain"]), ...G5_GAMES] as PuzzleType[]) {
+      if (!only && viewport.w !== 320 && type === "chain") continue;
+      if (!only && viewport.w === 320 && type !== "sudoku" && type !== "chain" && type !== "bastion") continue;
       const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       await context.addInitScript(DEVICE_INIT);
       const example = bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type));

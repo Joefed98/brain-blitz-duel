@@ -11,20 +11,39 @@ const ICON: Record<ScoreKind, "check" | "timer" | "streak" | "rewards" | "star">
   bonus: "star",
 };
 
+/** The smallest the chips' text is drawn (Joe's rule, 11 Dec 2026: shrink to fit, never under 10 px). */
+export const CHIP_MIN_PX = 10;
+
 /**
- * Keep the chips on ONE line (Joe, 29 Nov 2026: no second line on any size). When they do not fit, chips drop their word
- * label and keep the icon and the number, the SMALLEST parts first (the largest keep their word longest: they matter most; Joe, 29 Nov 2026), one at a time until the line fits; the full wording stays
- * in the "?" help and is still read to a screen reader (the `sr-only` text is never dropped). Done on the DOM in a layout
- * effect (before paint), re-run when the row's width changes; React never owns `data-bare`, so a re-render does not undo it.
+ * Keep the chips on ONE line, every one with its name (Joe, 11 Dec 2026: shrink the text, never below 10 px, never drop a
+ * name, never "…"). The chips' text and icons step down together a pixel at a time (`--chip-size`) from their own size to 10
+ * px; if that is not enough the gaps and padding close up (`data-tight`), then the letters narrow along Archivo's width axis
+ * (`data-condensed`, the same 10 px), then the icons, which are decoration, go (`data-no-icons`; each chip still says "Name: up to N" to a
+ * screen reader). Only past that, a row squeezed far beyond any phone, do chips drop their word label, the SMALLEST parts first, one at a time (they keep icon and number; the full
+ * wording stays in the "?" help and is read to a screen reader). Done on the DOM in a layout effect (before paint), re-run when
+ * the row's width changes; React never owns `data-bare`, `data-tight`, `data-condensed`, `data-no-icons` or `--chip-size`, so a re-render does not undo them.
+ * Returns how many chips lost their word.
  */
 export function fitOneLine(list: HTMLElement): number {
   const chips = [...list.querySelectorAll<HTMLElement>(".score-chip")];
   chips.forEach((c) => c.removeAttribute("data-bare"));
+  list.removeAttribute("data-tight");
+  list.removeAttribute("data-condensed");
+  list.removeAttribute("data-no-icons");
+  list.style.removeProperty("--chip-size");
+  const overflows = () => list.scrollWidth > list.clientWidth + 0.5;
+  if (overflows()) {
+    const natural = parseFloat(getComputedStyle(chips[0] ?? list).fontSize) || 15;
+    for (let size = Math.floor(natural) - 1; size >= CHIP_MIN_PX && overflows(); size--) list.style.setProperty("--chip-size", `${size}px`);
+    if (overflows()) list.setAttribute("data-tight", "");
+    if (overflows()) list.setAttribute("data-condensed", "");
+    if (overflows()) list.setAttribute("data-no-icons", "");
+  }
   const amountOf = (c: HTMLElement) => Number(c.querySelector(".score-chip-amount")?.textContent ?? 0);
   // Smallest first; of equal amounts the later one in the text goes first (the earlier keeps its word).
   const order = chips.map((c, i) => ({ c, i, a: amountOf(c) })).sort((x, y) => x.a - y.a || y.i - x.i);
   let dropped = 0;
-  while (dropped < order.length && list.scrollWidth > list.clientWidth + 0.5) {
+  while (dropped < order.length && overflows()) {
     order[dropped]!.c.setAttribute("data-bare", "");
     dropped++;
   }
