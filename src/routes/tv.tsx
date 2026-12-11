@@ -173,7 +173,7 @@ function TvPage() {
       }}
     >
       <h1 className="tv-entry-title">Show a room on this screen</h1>
-      <p className="tv-entry-note">On a phone in the room, open the lobby’s menu and tap Show on a TV. Then enter its code here.</p>
+      <p className="tv-entry-note">On a phone in the room, open the room’s ⋯ menu and tap Show on a TV. Then enter its code here.</p>
       <CodeInput
         aria-label="TV code"
         value={typed}

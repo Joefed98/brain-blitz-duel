@@ -1248,9 +1248,33 @@ function DuelScreen() {
         finishInSeconds={ratedMatchId || canFinishNow(players, myKey, now) ? undefined : finishNowInSeconds(players, myKey, now)}
       />
     ) : null;
+  // "Show on a TV" during the game too (the rooms audit's F12; the server makes a code for any live room): in every room
+  // "⋯" menu a game screen already has, and on the between-round screens for the host as well, never as a second menu in a
+  // game's own header.
+  const tvItem: RoomMenuItem = { label: "Show on a TV", onSelect: () => setTvOpen(true) };
+  const tvSheet = tvOpen ? (
+    <Suspense fallback={null}>
+      <TvSheet roomId={duel.id} onClose={() => setTvOpen(false)} />
+    </Suspense>
+  ) : null;
   // Guests can leave a game between rounds (the host's leave would close the room).
   const leaveAction =
-    duel.status === "in_progress" && !isHost ? <LeaveGameButton onLeave={handleLeave} /> : undefined;
+    duel.status === "in_progress" && !isHost ? (
+      <>
+        <LeaveGameButton onLeave={handleLeave} items={[tvItem]} />
+        {tvSheet}
+      </>
+    ) : undefined;
+  // The between-round and format screens: the same menu, and for the host the TV item alone.
+  const roomAction =
+    duel.status === "in_progress" && isHost ? (
+      <>
+        <RoomMenu items={[tvItem]} />
+        {tvSheet}
+      </>
+    ) : (
+      leaveAction
+    );
 
   // The computer layout's room panel (31 Oct 2026, presentation only): drawn by PhoneShell on the right
   // from 1024 px wide (RoomPanelSlot), never on a phone or tablet; every screen below supplies it.
@@ -1287,7 +1311,7 @@ function DuelScreen() {
   const vetoState = phase === "veto" || phase === "veto_reveal" ? vetoStateOf(duel.format_state) : null;
   if (duel.status === "in_progress" && vetoState && phaseStart !== null) {
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction}>
+      <PhoneShell skin="room" topAction={roomAction}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {phase === "veto" ? (
@@ -1313,7 +1337,7 @@ function DuelScreen() {
     const nameOf = (slot: number) =>
       me && slot === me.player_slot ? "You" : (players.find((p) => p.player_slot === slot)?.display_name ?? "Your opponent");
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction} backdrop={phase === "draft_reveal" ? 0.7 : 0.25}>
+      <PhoneShell skin="room" topAction={roomAction} backdrop={phase === "draft_reveal" ? 0.7 : 0.25}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {phase === "draft" ? (
@@ -1345,7 +1369,7 @@ function DuelScreen() {
     const wheelUp = phase === "underdog_reveal" || phase === "mystery_reveal";
     const landed = wheelUp && now - phaseStart >= WHEEL_SPIN_MS;
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction} backdrop={wheelUp ? (landed ? 0.9 : 0.45) : 0.25}>
+      <PhoneShell skin="room" topAction={roomAction} backdrop={wheelUp ? (landed ? 0.9 : 0.45) : 0.25}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {mysteryState?.game ? (
@@ -1571,7 +1595,7 @@ function DuelScreen() {
   if (meOut && me && (phase === "intro" || phase === "puzzle" || phase === "reveal")) {
     const outRound = knockoutMap?.get(me.player_slot) ?? round - 1;
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.25} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.25} topAction={roomAction}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           <KnockoutWatcher
@@ -1727,7 +1751,7 @@ function DuelScreen() {
     const scoresAreIn = round >= duel.round_count && !ratedBetween;
     if (isMulti || ratedBetween || scoresAreIn) {
       return withPanel(
-        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
+        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={roomAction}>
           {dropout}
           {scoresAreIn ? ratedHeader : null}
           {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1761,7 +1785,7 @@ function DuelScreen() {
       );
     }
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={roomAction}>
         {dropout}
         {ratedHeader}
         {puzzle ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1820,7 +1844,7 @@ function DuelScreen() {
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={roomAction}>
         {dropout}
         {ratedHeader}
         {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1885,9 +1909,10 @@ function DuelScreen() {
   const clockActive = clockStart !== null && now >= clockStart;
   const Stage = puzzle ? GameStage : null;
   // Live "finished" pings (finishedPings.ts): over the frame header's name and context line; never
-  // the board, the timer or the score.
+  // the board, the timer or the score. A puzzle's strip runs the header's width under the timer bar, one 24 px line
+  // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
   const pingStrip = finishedPings.length ? (
-    <FinishedPingStrip pings={finishedPings} looks={looks} lines={2} />
+    <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
   // A player still playing has chat held (stage 3 PR 5): no dot until they finish; the dot stays for the intro and reveal.

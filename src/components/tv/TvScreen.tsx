@@ -15,6 +15,7 @@ import { pickLabel } from "@/lib/duel/roomSettings";
 import { INTRO_MS, type PuzzleType } from "@/lib/duel/types";
 import { roundMomentSpec } from "@/lib/fx/roomMoments";
 import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
+import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
 import type { TvCards, TvView } from "@/lib/tv/tv";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
@@ -355,6 +356,10 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
   if (moment === "prepare") return <section data-tv-moment="prepare" className="tv-moment" aria-label="Prepare to Duel" />;
   if (moment === "title") return <RoundTitleMoment view={view} />;
   if (moment === "intro") return <IntroMoment view={view} />;
+  // After the winner reveal, a room of more than three shows its whole final table (the rooms audit's F11: 4th down were
+  // never shown); the reveal itself keeps the podium. Nothing slides: the table stands as it finished.
+  if (moment === "podium" && view.standings.length > 3)
+    return <StandingsMoment view={{ ...view, previousStandings: view.standings }} player={player} />;
   if (moment === "podium" || moment === "winner") return <Podium view={view} player={player} landAt={landAt} now={now} />;
   if (moment === "round") return <RoundScores view={view} now={now} player={player} loadReplay={loadReplay} />;
   if (moment === "standings") return <StandingsMoment view={view} player={player} />;
@@ -655,6 +660,8 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
               </li>
             );
           })}
+          {/* Two players: an empty third step keeps the winner in the middle (the rooms audit's F11). */}
+          {order.length === 2 ? <li aria-hidden="true" className="tv-podium-place" style={{ width: miniWidthFor(TV_PODIUM_SIDE_H) }} /> : null}
         </ol>
         <GoldRule className="tv-podium-rule" play={!still} delayMs={300} style={{ left: "2%", width: "96%" }} />
       </div>
