@@ -501,7 +501,7 @@ export function SignUpFlow({
             <Row key={line} title={line} />
           ))}
         </Panel>
-        <p className="acct-hint">Practice bests and stars on this phone stay on this phone whoever is signed in.</p>
+        <p className="acct-hint">Stars and practice bests belong to the account you sign in to, so this guest’s won’t show while you’re signed in.</p>
         <div className="acct-grow" />
         <div className="acct-actions">
           <Button variant="gold" size={52} block data-account-warn-continue onClick={() => go("inbox")}>
