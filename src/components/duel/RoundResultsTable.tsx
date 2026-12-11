@@ -142,7 +142,8 @@ export function RoundResultsTable({
                 data-left={row.status === "inactive" ? "" : undefined}
               >
                 {/* Last round: no positions, so the overall winner stays hidden until the reveal. */}
-                {!finalRound && mark && <Medal place={Number(mark.label.replace("=", ""))} shared={mark.shared} />}
+                {/* A round scored 0 takes no medal (the rooms audit's F7: everyone on 0 shares the place). */}
+                {!finalRound && mark && row.roundScore > 0 ? <Medal place={Number(mark.label.replace("=", ""))} shared={mark.shared} /> : !finalRound ? <span aria-hidden="true" /> : null}
                 <span className="min-w-0 self-center">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="flex min-w-0 flex-1 flex-col">

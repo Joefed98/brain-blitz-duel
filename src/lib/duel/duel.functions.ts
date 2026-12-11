@@ -18,7 +18,8 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, isContinuePhase } from "./roomFlow";
+import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
+import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
 import {
   acceptOffer,
@@ -101,6 +102,7 @@ import {
   disbandRoom,
   disbandStaleRoom,
   finishAfterWinnerReveal,
+  handOverFinishedRoom,
   insertRoom,
   moveTimedPhase,
   pullIntroStart,
@@ -1115,9 +1117,13 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "puzzle") {
-      const answered = await activeAnsweredCount(client, room.id, round, players, room.format_state);
-      // Everyone in, or the clock (arcade rounds wait a little longer for a late run): roomClose.ts.
-      const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length);
+      const slots = await answeredSlots(client, room.id, round);
+      const answered = waitingOn.filter((p) => slots.has(p.player_slot)).length;
+      // Everyone in, or the clock (arcade rounds wait a little longer for a late run, but not for players who are away,
+      // the rooms audit's F3): roomClose.ts.
+      const missing = waitingOn.filter((p) => !slots.has(p.player_slot));
+      const missingAllAway = missing.length > 0 && missing.every((p) => !isHere(p, Date.now()));
+      const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length, missingAllAway);
       if (reason) {
         const at = await setPhase(client, room.id, round, "puzzle", "reveal");
         if (at)
@@ -1729,8 +1735,21 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
     if (seriesActive(ctx.series)) return { ok: false as const, message: SERIES_CARRIES_ON };
   }
 
+  // The host's phone has gone (the rooms audit's F1): the player leading the room in their place (roomLeadKey: the
+  // lowest seat still here once the host has been away AWAY_MS) may play again; they become the host just before the
+  // reset, after every refusal below (rated and tournament rooms are never touched).
+  let standIn = false;
   if (room.host_user_id !== context.userId) {
-    return { ok: false as const, message: "Waiting for the host to play again." };
+    const seen = await getPlayersSeen(client, room.id);
+    const now = Date.now();
+    standIn =
+      !fromSeries &&
+      room.status === "finished" &&
+      me.status !== "left" &&
+      !!room.host_user_id &&
+      hostAway(room, seen, now) &&
+      seen.find((p) => isSeat(p, roomLeadKey(room, seen, now)))?.user_id === context.userId;
+    if (!standIn) return { ok: false as const, message: "Waiting for the host to play again." };
   }
   // A rated match's room (wave 3, W3b) is never played again: its rematch is a new rated match (ratedRematchFn).
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
@@ -1746,6 +1765,11 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   if (await isTournamentRoom(client, room.id)) return { ok: false as const, message: "Arena duels carry on from the Arena." };
   // A host who left (and forfeited) can't restart: the reset removes left players.
   if (me.status === "left") return { ok: false as const, message: "You left this game." };
+  if (standIn) {
+    const { data: moved, error: moveError } = await handOverFinishedRoom(client, room.id, room.host_user_id!, context.userId);
+    if (moveError) throw dbError(moveError, "duel");
+    if (!moved) return { ok: false as const, message: "Waiting for the host to play again." };
+  }
   // Read a forfeit's outcome before the reset clears statuses and results.
   const { data: resultRows } = await readRoomResults(client, room.id);
   const roomPlayers = await getPlayers(client, room.id);

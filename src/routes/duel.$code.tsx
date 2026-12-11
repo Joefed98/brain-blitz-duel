@@ -122,7 +122,7 @@ import { serverNow, toMs } from "@/lib/duel/clock";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
 import { createRoomSender } from "@/lib/duel/roomSend";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
-import { roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
+import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
 import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/duel/resultPresentation";
 import {
   absentRivals,
@@ -134,6 +134,10 @@ import {
   forfeitOutcome,
   hasContinued,
   isContinuePhase,
+  goneAtEnd,
+  hostAway,
+  isHere,
+  roomLeadKey,
   waitedOn,
   FINAL_SCORES_IN_MS,
 } from "@/lib/duel/roomFlow";
@@ -507,6 +511,8 @@ function DuelScreen() {
   // wait a little longer for a run still being played (roomClose.ts); the room moves on 800 ms later.
   const deadline = puzzleStart === null ? null : puzzleStart + roomTimeoutMs(puzzle);
   const closesAt = puzzleStart === null ? null : puzzleStart + roomPuzzleCloseMs(puzzle);
+  // Everyone still missing is away (the rooms audit's F3): the room moves on at the round's own time-out and grace.
+  const awayClosesAt = puzzleStart === null ? null : puzzleStart + roomAwayCloseMs(puzzle);
   const showTimer = puzzleShowsTimer(puzzle);
   const timeLimitMs = puzzleTimeLimitMs(puzzle);
   const clockDeadline = clockStart === null ? null : clockStart + timeLimitMs;
@@ -557,6 +563,15 @@ function DuelScreen() {
   const answeredThisRound = results.filter(
     (r) => r.round_number === round && roomPlayers.some((p) => p.player_slot === r.player_slot && p.status === "active" && !isKnockedOut(knockout, p.player_slot)),
   ).length;
+  const missingAllAway = (() => {
+    const missing = roomPlayers.filter(
+      (p) =>
+        p.status === "active" &&
+        !isKnockedOut(knockout, p.player_slot) &&
+        !results.some((r) => r.round_number === round && r.player_slot === p.player_slot),
+    );
+    return missing.length > 0 && missing.every((p) => !isHere(p, now));
+  })();
   const roundDetails = new Map(
     (currentReveal ? currentReveal.players : []).map((detail) => [detail.playerSlot, detail]),
   );
@@ -697,8 +712,11 @@ function DuelScreen() {
   )
     ? `Best: ${currentReveal!.correctAnswer}`
     : null;
-  /** Only the host drives the standings screen on; timers do the rest. */
-  const leads = isHost;
+  /**
+   * Who drives the timed hand-overs: the host, or, once the host has been away AWAY_MS (10 s), the player in the
+   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 2.5 s after a step is due.
+   */
+  const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
@@ -779,7 +797,10 @@ function DuelScreen() {
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
     else if (phase === "puzzle")
-      due = answeredThisRound >= activeCount || (closesAt !== null && now > closesAt);
+      due =
+        answeredThisRound >= activeCount ||
+        (closesAt !== null && now > closesAt) ||
+        (missingAllAway && awayClosesAt !== null && now > awayClosesAt);
     else if (phase === "reveal") due = elapsed >= roomRevealMs(puzzle);
     else if (phase === "result")
       due =
@@ -825,6 +846,8 @@ function DuelScreen() {
     answeredThisRound,
     activeCount,
     closesAt,
+    awayClosesAt,
+    missingAllAway,
   ]);
 
   // The correct answer only exists on the client once the round has ended.
@@ -1226,9 +1249,33 @@ function DuelScreen() {
         finishInSeconds={ratedMatchId || canFinishNow(players, myKey, now) ? undefined : finishNowInSeconds(players, myKey, now)}
       />
     ) : null;
+  // "Show on a TV" during the game too (the rooms audit's F12; the server makes a code for any live room): in every room
+  // "⋯" menu a game screen already has, and on the between-round screens for the host as well, never as a second menu in a
+  // game's own header.
+  const tvItem: RoomMenuItem = { label: "Show on a TV", onSelect: () => setTvOpen(true) };
+  const tvSheet = tvOpen ? (
+    <Suspense fallback={null}>
+      <TvSheet roomId={duel.id} onClose={() => setTvOpen(false)} />
+    </Suspense>
+  ) : null;
   // Guests can leave a game between rounds (the host's leave would close the room).
   const leaveAction =
-    duel.status === "in_progress" && !isHost ? <LeaveGameButton onLeave={handleLeave} /> : undefined;
+    duel.status === "in_progress" && !isHost ? (
+      <>
+        <LeaveGameButton onLeave={handleLeave} items={[tvItem]} />
+        {tvSheet}
+      </>
+    ) : undefined;
+  // The between-round and format screens: the same menu, and for the host the TV item alone.
+  const roomAction =
+    duel.status === "in_progress" && isHost ? (
+      <>
+        <RoomMenu items={[tvItem]} />
+        {tvSheet}
+      </>
+    ) : (
+      leaveAction
+    );
 
   // The computer layout's room panel (31 Oct 2026, presentation only): drawn by PhoneShell on the right
   // from 1024 px wide (RoomPanelSlot), never on a phone or tablet; every screen below supplies it.
@@ -1265,7 +1312,7 @@ function DuelScreen() {
   const vetoState = phase === "veto" || phase === "veto_reveal" ? vetoStateOf(duel.format_state) : null;
   if (duel.status === "in_progress" && vetoState && phaseStart !== null) {
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction}>
+      <PhoneShell skin="room" topAction={roomAction}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {phase === "veto" ? (
@@ -1291,7 +1338,7 @@ function DuelScreen() {
     const nameOf = (slot: number) =>
       me && slot === me.player_slot ? "You" : (players.find((p) => p.player_slot === slot)?.display_name ?? "Your opponent");
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction} backdrop={phase === "draft_reveal" ? 0.7 : 0.25}>
+      <PhoneShell skin="room" topAction={roomAction} backdrop={phase === "draft_reveal" ? 0.7 : 0.25}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {phase === "draft" ? (
@@ -1323,7 +1370,7 @@ function DuelScreen() {
     const wheelUp = phase === "underdog_reveal" || phase === "mystery_reveal";
     const landed = wheelUp && now - phaseStart >= WHEEL_SPIN_MS;
     return withPanel(
-      <PhoneShell skin="room" topAction={leaveAction} backdrop={wheelUp ? (landed ? 0.9 : 0.45) : 0.25}>
+      <PhoneShell skin="room" topAction={roomAction} backdrop={wheelUp ? (landed ? 0.9 : 0.45) : 0.25}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           {mysteryState?.game ? (
@@ -1435,20 +1482,29 @@ function DuelScreen() {
     // A "Finish now" ending: the same recorded outcome the room's history keeps.
     const forfeit = forfeitOutcome(duel, players);
     const iWonForfeit = forfeit?.winner.player_slot === me.player_slot;
-    // A host who left can't restart the room (the reset removes left players).
-    const canPlayAgain = isHost && me.status !== "left";
+    // A host who left can't restart the room (the reset removes left players). Once the host has gone, the player
+    // leading the room in their place offers Play again (the server makes them the host first; rematchFn).
+    const canPlayAgain = (isHost || (leads && hostAway(duel, players, now))) && me.status !== "left";
     // The other player in a two-player game, even after they left.
     const rival = opponent ?? players.find((p) => p.player_slot === opponentSlot) ?? null;
     const rivalName = rival?.display_name ?? "Opponent";
     // Leave (Home) is in the header's "⋯" menu (Polish batch R).
     const finalMenu = <RoomMenu items={[{ label: "Leave", onSelect: () => void handleLeave() }]} />;
+    // The rooms audit's F10 (Joe's option (b)): a player who has gone keeps their place and is marked "Left" (display
+    // only; the ranking and every stored result are unchanged). Never this phone's own row.
+    const goneSlot = (slot: number) => {
+      const p = roomPlayers.find((x) => x.player_slot === slot);
+      return slot !== mySlot && !!p && goneAtEnd(p, now);
+    };
     if (isMulti) {
       return withPanel(
         <div ref={podiumShell}>
           <PhoneShell skin="room" topAction={finalMenu}>
             <RoomChatSlot.Provider value={chatButton}>
             <Podium
-              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)}
+              rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap).map((r) =>
+                goneSlot(r.slot) ? { ...r, status: "inactive" as const } : r,
+              )}
               looks={looks}
               awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
@@ -1489,6 +1545,7 @@ function DuelScreen() {
             opponentName={rivalName}
             myLook={looks.get(mySlot)}
             opponentLook={looks.get(opponentSlot)}
+            opponentLeft={goneSlot(opponentSlot)}
             awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
             looks={looks}
             names={new Map(players.map((p) => [p.player_slot, p.display_name]))}
@@ -1548,7 +1605,7 @@ function DuelScreen() {
   if (meOut && me && (phase === "intro" || phase === "puzzle" || phase === "reveal")) {
     const outRound = knockoutMap?.get(me.player_slot) ?? round - 1;
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.25} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.25} topAction={roomAction}>
         {dropout}
         <RoomChatSlot.Provider value={chatButton}>
           <KnockoutWatcher
@@ -1704,7 +1761,7 @@ function DuelScreen() {
     const scoresAreIn = round >= duel.round_count && !ratedBetween;
     if (isMulti || ratedBetween || scoresAreIn) {
       return withPanel(
-        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
+        <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={roomAction}>
           {dropout}
           {scoresAreIn ? ratedHeader : null}
           {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1738,7 +1795,7 @@ function DuelScreen() {
       );
     }
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.25} gameType={puzzle?.type} topAction={roomAction}>
         {dropout}
         {ratedHeader}
         {puzzle ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1797,7 +1854,7 @@ function DuelScreen() {
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={leaveAction}>
+      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={roomAction}>
         {dropout}
         {ratedHeader}
         {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
@@ -1862,9 +1919,10 @@ function DuelScreen() {
   const clockActive = clockStart !== null && now >= clockStart;
   const Stage = puzzle ? GameStage : null;
   // Live "finished" pings (finishedPings.ts): over the frame header's name and context line; never
-  // the board, the timer or the score.
+  // the board, the timer or the score. A puzzle's strip runs the header's width under the timer bar, one 24 px line
+  // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
   const pingStrip = finishedPings.length ? (
-    <FinishedPingStrip pings={finishedPings} looks={looks} lines={2} />
+    <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
   // A player still playing has chat held (stage 3 PR 5): no dot until they finish; the dot stays for the intro and reveal.

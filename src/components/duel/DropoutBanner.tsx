@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { soundCue } from "@/lib/fx/soundCues";
 
 import { ConfirmDialog } from "./ConfirmDialog";
-import { RoomMenu } from "./RoomFooter";
+import { RoomMenu, type RoomMenuItem } from "./RoomFooter";
 
 /**
  * Shown when everyone else has left or dropped out of a game in progress.
@@ -100,12 +100,12 @@ export function DropoutBanner({
 }
 
 /** A guest's way out (the "⋯" menu's Leave) of a game in progress, with a confirm. */
-export function LeaveGameButton({ onLeave }: { onLeave: () => Promise<void> }) {
+export function LeaveGameButton({ onLeave, items = [] }: { onLeave: () => Promise<void>; items?: RoomMenuItem[] }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <>
-      {/* In the header's "⋯" menu (Polish batch R). */}
-      <RoomMenu items={[{ label: "Leave", onSelect: () => setConfirming(true), danger: true }]} />
+      {/* In the header's "⋯" menu (Polish batch R), after any other room items (Show on a TV, the rooms audit's F12). */}
+      <RoomMenu items={[...items, { label: "Leave", onSelect: () => setConfirming(true), danger: true }]} />
       {confirming && (
         <ConfirmDialog
           title="Leave this game?"

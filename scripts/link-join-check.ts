@@ -91,7 +91,7 @@ assert.match(route, /onLeave=\{\(\) => setConfirmLeave\(true\)\}/);
 assert.match(route, /confirmLeave && \(\s*<ConfirmDialog/);
 assert.match(
   route,
-  /duel\.status === "in_progress" && !isHost \? <LeaveGameButton onLeave=\{handleLeave\} \/>/,
+  /duel\.status === "in_progress" && !isHost \? \(\s*<>\s*<LeaveGameButton onLeave=\{handleLeave\} items=\{\[tvItem\]\} \/>/,
 );
 const leaveButton = readFileSync("src/components/duel/DropoutBanner.tsx", "utf8");
 assert.match(leaveButton, /export function LeaveGameButton[\s\S]*<ConfirmDialog/);

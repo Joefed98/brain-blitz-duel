@@ -34,6 +34,14 @@ import { TV_BEDS, type TvMoment } from "@/lib/tv/tvShow";
 
 /** A moment's sound plays only if the TV is there for it (a TV opened late, or reloaded, never replays one). */
 const LATE_MS = 1_000;
+/**
+ * The voice lines a TV a moment behind the phones still plays, late rather than never (the rooms audit's F2, Dec 2026: the
+ * TV polls, so it can reach a moment up to two seconds after the phones did). "Prepare to duel" and "Time's up" up to 3 s
+ * late (Prepare to Duel lasts 6 s, the reveal at least 9 s); the round title's number up to 1.8 s (its 3 s title is over
+ * before a later line would end).
+ */
+export const TV_VOICE_LATE_MS = 3_000;
+export const TV_TITLE_VOICE_LATE_MS = 1_800;
 
 /** When the TV's podium names land, and the winner's crash with them (tvLayout's scene, stage 8's timings). */
 export interface TvWinnerBeats {
@@ -92,12 +100,13 @@ export function useTvSound(view: TvView, moment: TvMoment, on: boolean, now: () 
       if (due < -lateMs) return;
       timers.push(setTimeout(fn, Math.max(0, due)));
     };
-    if (moment === "prepare") at(DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"));
+    if (moment === "prepare")
+      at(DUEL_START_VOICE_MS, () => now() - started < DUEL_START_MS && playVoice("prepareToDuel"), TV_VOICE_LATE_MS);
     if (moment === "title") {
       const voice: VoiceId | null = final ? "finalRound" : view.round >= 1 && view.round <= 11 ? (`round${view.round}` as VoiceId) : null;
-      if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), ROUND_TITLE_VOICE_CUTOFF_MS - ROUND_TITLE_VOICE_MS);
+      if (voice) at(ROUND_TITLE_VOICE_MS, () => playVoice(voice), Math.max(ROUND_TITLE_VOICE_CUTOFF_MS, TV_TITLE_VOICE_LATE_MS) - ROUND_TITLE_VOICE_MS);
     }
-    if (moment === "reveal") at(0, () => playVoice("voice.timesUp"));
+    if (moment === "reveal") at(0, () => playVoice("voice.timesUp"), TV_VOICE_LATE_MS);
     if (moment === "round" && view.roundScores?.length) {
       at(0, () => playCueSlot("shared.roundResults"));
       // The round's top score: its tier sting (shared.tier.*) as the scores finish counting up.
