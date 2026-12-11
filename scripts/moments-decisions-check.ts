@@ -146,7 +146,7 @@ for (const [slot, [n, ms, bytes]] of Object.entries(NEW)) {
   const file = `public/sounds/${slot}.mp3`;
   check(!!entry && entry.channel === "effects", `${n} ${slot}: an effects slot`);
   check(entry?.frequency === 0 && !entry?.fallback, `${n} ${slot}: no tone or stand-in, so a missing file is silence`);
-  check(sound.soundSlotGroup(slot) === "core" && sound.soundSlotGame(slot) === null, `${n} ${slot}: a shared core slot`);
+  check(sound.soundSlotGroup(slot) === (sound.playsBeforeAnyRound(slot) ? "core" : "moments") && sound.soundSlotGame(slot) === null, `${n} ${slot}: a shared slot, in the core group if it can play before a first round's intro, else the moments group (loaded with the first round's intro, never the first tap)`);
   check(entry?.url === `/sounds/${slot}.mp3` && existsSync(file), `${n} ${slot}: its file is set and in public/sounds`);
   check(doc.includes(`| \`${slot}\` |`) && doc.includes(n), `${n} ${slot}: a row in moments-decisions.md`);
   if (!entry || !existsSync(file)) continue;

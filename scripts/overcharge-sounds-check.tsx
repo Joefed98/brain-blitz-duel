@@ -48,7 +48,7 @@ for (const { slot, minMs, maxMs } of SLOTS) {
   const file = `public/sounds/${slot}.mp3`;
   check(!!entry && entry.channel === "effects", `${slot}: an effects slot`);
   check(entry?.frequency === 0 && !entry?.fallback, `${slot}: no tone or stand-in, so a missing file is silence`);
-  check(sound.soundSlotGroup(slot) === "core", `${slot}: in the core group (the first tap fetches it)`);
+  check(sound.soundSlotGroup(slot) === "moments", `${slot}: in the moments group (loaded with the first round's intro, never the first tap)`);
   check(entry?.url === `/sounds/${slot}.mp3` && existsSync(file), `${slot}: its file is set and in public/sounds`);
   check((entry?.volume ?? 1) <= 0.7, `${slot}: plays at ${entry?.volume} (quiet: 0.7 or less)`);
   check(!!entry?.gapMs && entry.gapMs >= 300, `${slot}: a play cap so a double call never stutters`);
