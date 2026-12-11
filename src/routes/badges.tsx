@@ -1,13 +1,14 @@
 import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { BadgeCollection } from "@/components/badges/BadgeCollection";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { ProfilePageHead, backToProfile } from "@/components/profile/ProfilePageHead";
 import { SectionHeader, Skeleton } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
-import { useMyBadges } from "@/lib/badges/badgesApi";
+import { LoadFailed } from "@/components/app/LoadFailed";
+import { refreshBadges, useMyBadges } from "@/lib/badges/badgesApi";
 import { BADGE_BY_SLUG, CARD_BADGE_SLOTS, badgeArtUrl } from "@/lib/badges/catalogue";
 import { APP_NAME } from "@/lib/brand";
 
@@ -28,7 +29,8 @@ export const Route = createFileRoute("/badges")({
 function BadgesScreen() {
   const router = useRouter();
   const account = useAccount();
-  const { live, badges } = useMyBadges();
+  const { live, badges, failed } = useMyBadges();
+  const [retrying, setRetrying] = useState(false);
   useEffect(() => {
     if (account.kind !== "unknown" && account.kind !== "account") void router.navigate({ to: "/profile", replace: true });
   }, [account.kind, router]);
@@ -41,7 +43,21 @@ function BadgesScreen() {
           title="Badges"
           onBack={() => backToProfile(router as never)}
         />
-        {!live || !mine ? (
+        {!live && failed && !mine ? (
+          // The badges' own call failed (journeys B13): say so, with Try again, instead of a card that never fills.
+          <LoadFailed
+            layout="card"
+            home={false}
+            title="Couldn’t load your badges"
+            body="Check your signal, then try again."
+            code="badges_load_failed"
+            busy={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              void refreshBadges().finally(() => setRetrying(false));
+            }}
+          />
+        ) : !live || !mine ? (
           <Skeleton kind="card" />
         ) : (
           <>

@@ -3255,6 +3255,28 @@ outside the repo.
     Stars, the four levels as pips, the level line in words, How to play, Challenges, and one gold Play, sticky at the
     foot. Posters are not in the offline download (`keepPublicFile`); with no signal the tile shows. game-page-poster-check.
   - *10.10*: these docs. Each PR's frames are in `screenshots/stage10-*-dec-2026/`.
+- **Journeys fixes** (11 Dec 2026, `docs/audit-dec-2026/journeys-and-bugs.md` B2–B17; presentation, words and device storage
+  only, no game's rules, scoring, deal or stamp, no stored data): a failure is no longer told as something else.
+  `LoadFailed` (`src/components/app/LoadFailed.tsx`: Captain Joulz, a title, one line, Try again, Back home; never an
+  error's text) is the one "it didn't load" screen: the Daily's first call, a room link's preview, a one-game and a
+  friend-challenge link's lookup (`limited` on the server's refused-lookup answer, `OneGameInfo` / `ChallengeInfo`),
+  Badges (`BadgesState.failed`) and the Daily archive; a practice deal that fails with a connection says "Couldn’t get a
+  {game} game" with Try again (`noticeRetry`), never "not saved for offline play". `plainFailure`
+  (`src/lib/net/failureText.ts`) shows only a server's own whole sentence, so Create a room never shows "Invariant
+  failed". The app's own Back is `backOrHome` (`src/lib/nav/appBack.ts`: the router's own `canGoBack`, else the page's
+  fallback, replacing it) on every page that used `window.history.length`; Back during a practice round ends the round.
+  The beta terms are asked at the tap (`useTermsFirst`, `TermsScreen`'s `onDecline` "Not now"), after a room or challenge
+  link is known to be usable; `TermsGate` is no longer used by the link pages. A mistyped sign-in code says "That code
+  didn’t work" (Supabase sends `otp_expired` for both); the sign-in warning no longer promises bests stay on the phone;
+  rating boards, Compete's board link and You's "Rated wins" wait for `useRatedPlayOpen()` (rated play off: "Rated play
+  isn’t open yet"); the Daily archive says "Coming with Joulz Plus" while `PLUS_FOR_EVERYONE` is off; the Daily plays a
+  round in one tab (`runLease.ts`, `RunLeaseGate`: a lease in local storage renewed every 2 s, 20 s to run out, "Play
+  here instead"); sign-up keeps its step, email, name, colour and birthday in the tab's session storage
+  (`signUpDraft.ts`, 30 minutes, cleared on leaving; the browser's Back inside sign-up is unchanged); the worker's offline
+  page reloads on `online` and Practice's own never links to itself. journeys-fixes-check (~2 s, happy-dom); screens
+  `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
+  `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
+  (`screenshots/fixes-dec-2026/journeys/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

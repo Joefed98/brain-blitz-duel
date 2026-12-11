@@ -121,7 +121,7 @@ export const challengeInfoFn = createServerFn({ method: "POST" })
     const client = await db();
     const { ROOM_LOOKUP_LIMIT, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT)))
-      return { found: false as const };
+      return { found: false as const, limited: true as const };
     const { challengeInfo } = await import("./challenge.server");
     const info = await challengeInfo(client, code, context.userId, Date.now());
     if (data.opened && info.found && !info.isCreator) {
@@ -308,7 +308,7 @@ export const oneGameInfoFn = createServerFn({ method: "POST" })
     if (!code) return { found: false as const };
     const client = await db();
     const { ROOM_LOOKUP_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-    if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT))) return { found: false as const };
+    if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT))) return { found: false as const, limited: true as const };
     const { oneGameInfo } = await import("./oneGameChallenge.server");
     const info = await oneGameInfo(client, code, context.userId, Date.now());
     if (data.opened && info.found && !info.isCreator) {

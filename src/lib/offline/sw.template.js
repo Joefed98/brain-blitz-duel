@@ -140,7 +140,7 @@ async function navigation(request, url) {
     const kept = await caches.match(path, { ignoreSearch: true });
     if (kept) return kept;
   }
-  return offlinePage();
+  return offlinePage(path);
 }
 
 async function cacheFirst(request, cacheName, ignoreSearch) {
@@ -433,13 +433,19 @@ function withTimeout(promise, ms) {
   });
 }
 
-function offlinePage() {
+function offlinePage(path) {
+  // Practice itself with no kept page (a phone that has not finished a practice round yet): a button to Practice would
+  // open this same page again (journeys B17), so it says what to do and offers to try again instead.
+  const onPractice = path === "/practice";
+  const lines = onPractice
+    ? "<h1>You’re offline</h1><p>Practice games are saved on this phone after you have played one with a signal. Connect, and this page comes back by itself.</p><a href=\"/practice\" data-offline-retry>Try again</a>"
+    : "<h1>You’re offline</h1><p>Rooms, tournaments, the daily and challenges need a connection. Practice still works.</p><a href=\"/practice\" data-offline-practice>Go to Practice</a>";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0B0B0F"><title>Joulz – offline</title><style>
 @font-face{font-family:Archivo;src:url("/fonts/archivo-var-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
 html,body{margin:0;height:100%;background:#07070A;color:#F5F5F7;font-family:Archivo,system-ui,-apple-system,sans-serif}
 main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
 h1{margin:0;font-size:26px;font-weight:800}p{margin:0;max-width:300px;font-size:15px;line-height:1.4;color:#BDBDCC}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:14px;background:linear-gradient(180deg,#F7D77E,#E2B23F);color:#151006;font-weight:800;font-size:16px;text-decoration:none}
-</style></head><body><main data-offline-page><h1>You're offline</h1><p>Rooms, tournaments, the daily and challenges need a connection. Practice still works.</p><a href="/practice" data-offline-practice>Go to Practice</a></main></body></html>`;
+</style></head><body><main data-offline-page>${lines}</main><script>addEventListener("online",function(){location.reload()})</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }

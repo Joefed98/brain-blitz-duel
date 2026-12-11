@@ -1,5 +1,6 @@
 import { dailyResultRef } from "@/lib/duel/oneGameChallenge";
 import { FitText } from "@/components/app/FitText";
+import { LoadFailed } from "@/components/app/LoadFailed";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -10,6 +11,7 @@ import { termsAgreed } from "@/lib/beta/terms";
 import { AsyncResults } from "@/components/async/AsyncResults";
 import { dailyStreakLine } from "@/components/async/DailyGrid";
 import { AsyncRun } from "@/components/async/AsyncRun";
+import { RunLeaseGate } from "@/components/async/RunLeaseGate";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
 import { DAILY_REF } from "@/lib/share/dailyShare";
@@ -190,11 +192,16 @@ function DailyScreen() {
     return () => window.clearInterval(id);
   }, []);
 
+  // The Daily's first call failed (journeys fixes B2): say so, with Try again, instead of a skeleton for ever.
+  const [statusFailed, setStatusFailed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const refresh = useCallback(async () => {
     try {
       setStatus(await dailyStatus());
+      setStatusFailed(false);
     } catch {
       setStatus((current) => current ?? null);
+      setStatusFailed(true);
     }
   }, []);
   useEffect(() => {
@@ -316,17 +323,21 @@ function DailyScreen() {
           setAskTerms(false);
           void play();
         }}
+        onDecline={() => setAskTerms(false)}
       />
     );
 
   if (mode.kind === "run") {
+    // One tab plays a round: the Daily open in a second tab says so instead of playing it twice (journeys B16).
     return (
-      <AsyncRun
-        roomId={mode.roomId}
-        title={DAILY_TITLE[kind]}
-        onDone={finished}
-        leave={backButton}
-      />
+      <RunLeaseGate roomId={mode.roomId} leave={() => setMode({ kind: "board" })}>
+        <AsyncRun
+          roomId={mode.roomId}
+          title={DAILY_TITLE[kind]}
+          onDone={finished}
+          leave={backButton}
+        />
+      </RunLeaseGate>
     );
   }
   if (mode.kind === "results") {
@@ -357,7 +368,19 @@ function DailyScreen() {
   if (!status) {
     return (
       <PhoneShell skin="play">
-        <SkeletonPage label="Loading the daily" rows={3} card />
+        {statusFailed ? (
+          <LoadFailed
+            title="Couldn’t load the Daily"
+            body="Check your signal, then try again."
+            busy={retrying}
+            onRetry={() => {
+              setRetrying(true);
+              void refresh().finally(() => setRetrying(false));
+            }}
+          />
+        ) : (
+          <SkeletonPage label="Loading the daily" rows={3} card />
+        )}
       </PhoneShell>
     );
   }

@@ -114,7 +114,8 @@ export type ChallengeState =
 
 /** What a challenge link shows before playing (challengeInfo). */
 export type ChallengeInfo =
-  | { found: false }
+  /** `limited`: the lookup was refused for asking too often (journeys B5): not "not found". */
+  | { found: false; limited?: true }
   | {
       found: true;
       code: string;

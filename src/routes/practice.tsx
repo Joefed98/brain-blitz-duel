@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { WaitingLine } from "@/components/duel/Dots";
-import { Icon } from "@/design/components";
+import { Button, Icon } from "@/design/components";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
 import { FirstGameWin } from "@/components/games/FirstGameWin";
@@ -386,6 +386,8 @@ function PracticeScreen() {
   const firstRun = useRef(false);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** A deal that failed with a connection can be asked for again from its notice (journeys B4). */
+  const [noticeRetry, setNoticeRetry] = useState<(() => void) | null>(null);
   const online = useOnline();
   const offlineStore = useOfflinePractice();
   const grading = useRef(false);
@@ -471,6 +473,7 @@ function PracticeScreen() {
       setRecording(null);
       exampleRun.current = exampleMode;
       setNotice(null);
+      setNoticeRetry(null);
       setOfflineRunId(null);
       packSeed.current = null;
       // The game's own code (gameLoader.ts), fetched alongside the deal (the service worker's copy offline), so the
@@ -483,10 +486,15 @@ function PracticeScreen() {
       let made: Made | null = null;
       let live: Promise<Made | null> | null = null;
       let slow = false;
+      // The deal was asked for and failed (journeys B4): with a connection, that is not "not saved for offline play".
+      let liveFailed = false;
       if (isOnline() || exampleMode) {
         live = practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillRun.current ? { hill: true } : level !== NORMAL ? { level } : {}) } }).then(
           (m) => m as Made,
-          () => null,
+          () => {
+            liveFailed = true;
+            return null;
+          },
         );
         try {
           made = await withTimeout(live, LIVE_DEAL_TIMEOUT_MS);
@@ -505,8 +513,12 @@ function PracticeScreen() {
       if (!made && slow && live) made = await live;
       if (!made) {
         const name = PUZZLE_REGISTRY[next].name;
+        const failedOnline = liveFailed && isOnline();
+        setNoticeRetry(failedOnline ? () => () => void load(next, quick, levelOverride, hill) : null);
         setNotice(
-          ONLINE_ONLY_TYPES.has(next)
+          failedOnline
+            ? `Couldn’t get a ${name} game. Check your signal, then try again.`
+            : ONLINE_ONLY_TYPES.has(next)
             ? `${name} is online only.`
             : hillRun.current
               ? `${name}’s hill needs a connection.`
@@ -518,6 +530,8 @@ function PracticeScreen() {
         setStage("list");
         return;
       }
+      // Back while the deal was coming ended this round already (journeys B14).
+      if (introCancelled.current) return;
       setPuzzle(made.puzzle as PuzzleData);
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
@@ -566,6 +580,18 @@ function PracticeScreen() {
     setHelpOpen(false);
     setStage("list");
   }, [stateKey]);
+
+  // Back during a round (journeys B14): the address drops from the game's page to the catalogue, so the round that was
+  // being played ends with it, instead of carrying on under the Games list. A round in its reveal is over already.
+  const lastPage = useRef(search.page);
+  useEffect(() => {
+    const before = lastPage.current;
+    lastPage.current = search.page;
+    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle")) {
+      stopWarning10();
+      cancelIntro();
+    }
+  }, [search.page, stage, cancelIntro]);
 
   const prepMs = puzzlePrepMs(puzzle ?? undefined);
   const durationMs = puzzleDurationMs(puzzle ?? undefined);
@@ -788,6 +814,7 @@ function PracticeScreen() {
                 server={serverChallenges}
                 account={serverChallenges?.account ?? isAccountNow}
                 notice={notice}
+                onNoticeRetry={noticeRetry}
                 mark={pageMark}
                 onBack={closePage}
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
@@ -854,6 +881,13 @@ function PracticeScreen() {
               {notice ? (
                 <p role="status" data-practice-notice className="jz-panel jz-empty-line">
                   {notice}
+                  {noticeRetry ? (
+                    <span className="mt-2 block">
+                      <Button variant="secondary" size={44} onClick={noticeRetry} data-practice-notice-retry>
+                        Try again
+                      </Button>
+                    </span>
+                  ) : null}
                 </p>
               ) : null}
               {demoKey ? (
