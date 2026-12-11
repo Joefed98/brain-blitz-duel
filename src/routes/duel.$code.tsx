@@ -122,7 +122,7 @@ import { serverNow, toMs } from "@/lib/duel/clock";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
 import { createRoomSender } from "@/lib/duel/roomSend";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
-import { roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
+import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
 import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/duel/resultPresentation";
 import {
   absentRivals,
@@ -135,6 +135,7 @@ import {
   hasContinued,
   isContinuePhase,
   hostAway,
+  isHere,
   roomLeadKey,
   waitedOn,
   FINAL_SCORES_IN_MS,
@@ -509,6 +510,8 @@ function DuelScreen() {
   // wait a little longer for a run still being played (roomClose.ts); the room moves on 800 ms later.
   const deadline = puzzleStart === null ? null : puzzleStart + roomTimeoutMs(puzzle);
   const closesAt = puzzleStart === null ? null : puzzleStart + roomPuzzleCloseMs(puzzle);
+  // Everyone still missing is away (the rooms audit's F3): the room moves on at the round's own time-out and grace.
+  const awayClosesAt = puzzleStart === null ? null : puzzleStart + roomAwayCloseMs(puzzle);
   const showTimer = puzzleShowsTimer(puzzle);
   const timeLimitMs = puzzleTimeLimitMs(puzzle);
   const clockDeadline = clockStart === null ? null : clockStart + timeLimitMs;
@@ -559,6 +562,15 @@ function DuelScreen() {
   const answeredThisRound = results.filter(
     (r) => r.round_number === round && roomPlayers.some((p) => p.player_slot === r.player_slot && p.status === "active" && !isKnockedOut(knockout, p.player_slot)),
   ).length;
+  const missingAllAway = (() => {
+    const missing = roomPlayers.filter(
+      (p) =>
+        p.status === "active" &&
+        !isKnockedOut(knockout, p.player_slot) &&
+        !results.some((r) => r.round_number === round && r.player_slot === p.player_slot),
+    );
+    return missing.length > 0 && missing.every((p) => !isHere(p, now));
+  })();
   const roundDetails = new Map(
     (currentReveal ? currentReveal.players : []).map((detail) => [detail.playerSlot, detail]),
   );
@@ -784,7 +796,10 @@ function DuelScreen() {
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
     else if (phase === "puzzle")
-      due = answeredThisRound >= activeCount || (closesAt !== null && now > closesAt);
+      due =
+        answeredThisRound >= activeCount ||
+        (closesAt !== null && now > closesAt) ||
+        (missingAllAway && awayClosesAt !== null && now > awayClosesAt);
     else if (phase === "reveal") due = elapsed >= roomRevealMs(puzzle);
     else if (phase === "result")
       due =
@@ -830,6 +845,8 @@ function DuelScreen() {
     answeredThisRound,
     activeCount,
     closesAt,
+    awayClosesAt,
+    missingAllAway,
   ]);
 
   // The correct answer only exists on the client once the round has ended.

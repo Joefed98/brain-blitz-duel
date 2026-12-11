@@ -18,7 +18,7 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, roomLeadKey } from "./roomFlow";
+import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
 import {
@@ -1117,9 +1117,13 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "puzzle") {
-      const answered = await activeAnsweredCount(client, room.id, round, players, room.format_state);
-      // Everyone in, or the clock (arcade rounds wait a little longer for a late run): roomClose.ts.
-      const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length);
+      const slots = await answeredSlots(client, room.id, round);
+      const answered = waitingOn.filter((p) => slots.has(p.player_slot)).length;
+      // Everyone in, or the clock (arcade rounds wait a little longer for a late run, but not for players who are away,
+      // the rooms audit's F3): roomClose.ts.
+      const missing = waitingOn.filter((p) => !slots.has(p.player_slot));
+      const missingAllAway = missing.length > 0 && missing.every((p) => !isHere(p, Date.now()));
+      const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length, missingAllAway);
       if (reason) {
         const at = await setPhase(client, room.id, round, "puzzle", "reveal");
         if (at)
