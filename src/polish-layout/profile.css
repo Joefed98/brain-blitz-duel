@@ -581,6 +581,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--jz-space-12);
 }
+.pf-gauges[data-gauges="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .pf-gauge-slot {
   display: flex;
   min-width: 0;

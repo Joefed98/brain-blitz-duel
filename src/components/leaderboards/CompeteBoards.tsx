@@ -4,6 +4,7 @@
  * them when you aren't among them (the server's `me`), then a quiet link to the whole board. The Daily top 100 is one
  * of the tabs and nothing more. Everything is the server's answer (leaderboardsApi): nothing here ranks anyone.
  */
+import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -29,6 +30,7 @@ type Loaded = { rows: BoardRow[]; me: BoardRow | null; note: string | null } | {
 
 export function CompeteBoards() {
   const router = useRouter();
+  const ratedOpen = useRatedPlayOpen();
   const [tab, setTab] = useState<CompeteTab>("joulz");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [openCard, openRow, closeCard] = useOpenCard();
@@ -54,9 +56,9 @@ export function CompeteBoards() {
     void leaderboardsApi.rating({ board: tab, scope: "global", period: "season" }).then((a) => {
       if (n !== ask.current) return;
       if (!a.ok) return setLoaded({ failed: a.message });
-      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : "The board fills as rated matches are played." });
+      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as rated matches are played." : "Rated play isn’t open yet." });
     });
-  }, [tab]);
+  }, [tab, ratedOpen]);
 
   const openWhole = () => {
     if (tab === "daily")
@@ -112,9 +114,12 @@ export function CompeteBoards() {
           </>
         )}
       </Panel>
-      <Button variant="quiet" size={48} block onClick={openWhole} data-compete-board-open={tab}>
-        {tab === "daily" ? "See the Daily top 100" : `See the ${label} board`}
-      </Button>
+      {/* A rating board with rated play closed has nothing to open (journeys B11). */}
+      {tab === "daily" || ratedOpen ? (
+        <Button variant="quiet" size={48} block onClick={openWhole} data-compete-board-open={tab}>
+          {tab === "daily" ? "See the Daily top 100" : `See the ${label} board`}
+        </Button>
+      ) : null}
       <CardSheet row={openCard} onClose={closeCard} />
     </section>
   );
