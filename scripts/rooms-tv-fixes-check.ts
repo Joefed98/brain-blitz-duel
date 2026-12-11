@@ -169,7 +169,7 @@ function check(ok: boolean, label: string): void {
   const podium = readFileSync("src/components/duel/Podium.tsx", "utf8");
   check(/left: r\.status === "inactive"/.test(podium), "F10: the podium's top cards carry the mark");
   const cards = readFileSync("src/components/duel/RoomPlayer.tsx", "utf8");
-  check(/\{p\.left \? <LeftTag \/> : null\}/.test(cards), "F10: a gone player's podium card shows the Left tag");
+  check(/<span className="room-podium-box">\s*\{shown\}\s*<LeftTag \/>/.test(cards), "F10: a gone player's podium card shows the Left tag on its corner");
   const tvServer = readFileSync("src/lib/tv/tv.server.ts", "utf8");
   check(/p && goneAtEnd\(p, nowMs\) \? \{ \.\.\.row, left: true \} : row/.test(tvServer) && /room\.status === "finished" \|\| room\.phase === "winner_reveal" \? await withPresence/.test(tvServer), "F10: the TV's final standings mark gone players from the heartbeat");
   const screen = readFileSync("src/components/tv/TvScreen.tsx", "utf8");

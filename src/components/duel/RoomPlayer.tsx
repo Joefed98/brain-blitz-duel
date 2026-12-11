@@ -252,14 +252,25 @@ export function PodiumCards({
         const card = <MiniPlayerCard player={cardPlayerFromNameplate(player)} height={!pair && i === 0 ? 96 : 56} />;
         return (
           <li key={p.slot} className="room-podium-card" data-podium-card={i + 1} data-place={p.position} data-left={p.left ? "" : undefined}>
-            {nameplateOpens(player) ? (
-              <button type="button" className="room-podium-open press" data-open-card data-skin-off="" aria-label={`${p.name}. Open card`} onClick={() => ctx.open(player)}>
-                {card}
-              </button>
-            ) : (
-              <span className="room-podium-plain">{card}</span>
-            )}
-            {p.left ? <LeftTag /> : null}
+            {(() => {
+              const shown = nameplateOpens(player) ? (
+                <button type="button" className="room-podium-open press" data-open-card data-skin-off="" aria-label={`${p.name}${p.left ? ", left" : ""}. Open card`} onClick={() => ctx.open(player)}>
+                  {card}
+                </button>
+              ) : (
+                <span className="room-podium-plain">{card}</span>
+              );
+              // A player who has gone (F10): the tag on the card's corner, in a box only they get, so everyone else's
+              // markup and the page's layout are unchanged.
+              return p.left ? (
+                <span className="room-podium-box">
+                  {shown}
+                  <LeftTag />
+                </span>
+              ) : (
+                shown
+              );
+            })()}
           </li>
         );
       })}
