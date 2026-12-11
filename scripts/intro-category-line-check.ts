@@ -14,11 +14,19 @@
 import { existsSync, mkdirSync } from "node:fs";
 
 import { startSafeAreaServer } from "./safe-area-server";
-import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, type ThemeScreen, type ThemeViewport } from "./theme-screens";
+import { DEVICE_INIT } from "./device-emulation";
+import { ONBOARDING_KEY } from "../src/lib/onboarding";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import { bankedIntroExample } from "../src/lib/duel/puzzleBank.server";
+import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
+import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { CHROMIUM_PATHS, fixThemeClock, type ThemeViewport } from "./theme-screens";
 
 const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 if (shots) mkdirSync(shots, { recursive: true });
-// The harness has one game's practice intro (Box Six, "Logic, Practice"); at 360 it is as crowded as the audit's Arcade,
+// Practice intros of four games drawn on the harness (their own deals): the category line and the level badge are measured.
 // Attention, Number and Pattern games are at 375 (a longer category name, one more word).
 const SIZES: ThemeViewport[] = [
   { name: "320x568", w: 320, h: 568 },
@@ -26,7 +34,9 @@ const SIZES: ThemeViewport[] = [
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
 ];
-const CASES = [{ type: "sudoku", arcade: false }];
+// Box Six is the short name; the others have names that take two lines on the narrowest half (Don’t Break the Chain, Integer
+// Pyramid) and the arcade's longest category line.
+const CASES = [{ type: "sudoku" }, { type: "chain" }, { type: "numpyramid" }, { type: "bastion" }];
 /** null: the line as dealt. */
 const VARIANTS: (string | null)[] = [null, "Attention, Practice", "Attention, Round 2 of 6"];
 
@@ -63,6 +73,7 @@ const BROKEN_WORDS = (selectors: string[]) =>
     }),
   );
 
+const pub = (p: PuzzleData) => splitPuzzle(p).pub as PuzzleData;
 const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && existsSync(path)));
 if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
@@ -78,17 +89,36 @@ try {
   for (const viewport of SIZES)
     for (const c of CASES) {
       const key = `${c.type} ${viewport.name}`;
-      // Practice's intro is the long one: the back arrow, "Arcade, Practice", the level badge and the best with its stars.
-      const screen: ThemeScreen = {
-        name: "practice round intro",
-        mode: "practice",
-        search: { game: c.type },
-        go: async (page) => {
-          await page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: 40_000 });
+      // Practice's intro is the long one: the back arrow, "Logic, Practice", the level badge and the best with its stars.
+      const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+      await context.addInitScript(DEVICE_INIT);
+      const type = c.type as PuzzleType;
+      const example = bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type));
+      await context.addInitScript(
+        (r) => {
+          (window as unknown as { __harness: unknown }).__harness = r.harness;
+          localStorage.setItem(r.key, "1");
         },
-        waitMs: 300,
-      };
-      const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
+        {
+          key: ONBOARDING_KEY,
+          harness: {
+            puzzles: { [type]: pub(withSeededRandom(41, () => generatePuzzle(type))) },
+            verdict: { isCorrect: true, score: 150 },
+            latencyMs: 50,
+            submissions: [],
+            verdictAt: null,
+            room: null,
+            search: { game: type },
+            demos: {},
+            demoDelayMs: 200,
+            example: pub(example),
+          },
+        },
+      );
+      const page = await context.newPage();
+      await page.goto(`${server.origin}/safe-area.html?mode=practice`, { timeout: 180_000 });
+      await page.locator(".round-intro").waitFor({ timeout: 120_000 });
+      await page.waitForTimeout(800);
       try {
         const found = await page.waitForSelector(".round-intro .game-frame-context-text", { timeout: 15_000 }).then(() => true, () => false);
         if (!found) {
@@ -136,6 +166,10 @@ try {
               lineTop: tr.top,
               broken: brokenWords([".round-intro .game-frame-context-text", ".round-intro .round-intro-title", ".round-intro .intro-level-mark"]),
               // The level badge stays inside its half, clear of the line (beside it or under it) and of the right-hand group.
+              // Nothing cut by the half that holds it: a name squeezed shorter than its own text (the half was a fixed 44 px, so
+              // the name shrank to 9 px and showed its lower half) or drawn outside it.
+              nameClipped: !!name && (name.scrollHeight > name.clientHeight + 1 || (!!nr && (nr.top < left.top - 1 || nr.bottom > left.bottom + 1))),
+              markClipped: !!mark && (mark.bottom > left.bottom + 1 || mark.top < left.top - 1),
               markOutside: !!mark && mark.right > left.right + 1,
               markOnLine: !!mark && mark.left < tr.right - 1 && mark.right > tr.left + 1 && mark.top < tr.bottom - 1 && mark.bottom > tr.top + 1,
               leftOverRight: !!right && left.right > right.left + 1,
@@ -151,6 +185,8 @@ try {
           for (const w of m.broken) failures.push(`${label}: a word is broken across lines, ${w}`);
           if (m.size < 10) failures.push(`${label}: the category line is ${m.size}px, under 10 px`);
           if (m.lineTop < m.nameBottom - 1) failures.push(`${label}: the category line is drawn over the game's name`);
+          if (m.nameClipped) failures.push(`${label}: the game's name sticks out of its half of the header (clipped)`);
+          if (m.markClipped) failures.push(`${label}: the level badge sticks out of its half of the header (clipped)`);
           if (m.markOutside) failures.push(`${label}: the level badge is drawn past its half of the header`);
           if (m.markOnLine) failures.push(`${label}: the level badge is drawn over the category line`);
           if (m.leftOverRight) failures.push(`${label}: the name's half runs into the best and the menu`);

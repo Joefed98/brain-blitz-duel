@@ -111,7 +111,12 @@
 }
 /* A header half too narrow to keep the longest category word whole at 10 px beside the badge (a 320 px phone: the half is
    145 px, the badge 88): the badge moves under the line, left-aligned with the dot, and the line has the whole half. The
-   narrowest half that keeps "Attention," whole at 10 px beside the badge is 168 px, so the rule starts there. */
+   narrowest half that keeps "Attention," whole at 10 px beside the badge is 168 px, so the rule starts there. The half grows
+   to hold the badge's row (it was a fixed 44 px, which clipped the name above it). */
+.round-intro .game-frame-left {
+  height: auto;
+  min-height: 44px;
+}
 @container (max-width: 168px) {
   .round-intro .game-frame-context {
     flex-wrap: wrap;
@@ -120,10 +125,22 @@
   .round-intro .game-frame-context .intro-level-mark {
     margin-left: 0;
   }
-}
-.game-frame-left:has(.game-frame-context-text[data-fit-wrap]) {
-  height: 56px;
-  gap: 1px;
+  /* A name on two lines leaves the 60 px header no height for a badge row: the badge stays beside the line as its bars
+     alone, its word (Normal, Hard…) still read aloud, and the line keeps the room it needs. */
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context {
+    flex-wrap: nowrap;
+  }
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context .intro-level-mark {
+    margin-left: var(--jz-space-8);
+  }
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context .jz-level-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* A long context ("Attention, Round 2 of 6") drops the category word where the half is narrow; the dot stays. */
 @container (max-width: 160px) {
