@@ -1408,6 +1408,37 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     check(notFound.found === false, "one-game: a friend challenge's code isn't a one-game link");
   });
 
+  // L9 (load and safety audit, Dec 2026): a practice deal is graded with one answer; a retry of that answer still works.
+  await section("practice deal once", async () => {
+    const practice = await import("../src/lib/duel/practice.functions");
+    const dealt = await call(practice.practiceGenerateFn, { type: "tilegrid" }, tok.dee);
+    const first = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(typeof first.score === "number", "practice once: the first answer is graded");
+    const retry = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(retry.score === first.score, "practice once: the same answer again (a retry) is graded as before");
+    check(
+      await rejects(
+        call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "AAAA", msRemaining: 59_000 }, tok.dee),
+        new RegExp(practice.PRACTICE_GRADED.slice(0, 20)),
+      ),
+      "practice once: a different answer on a graded deal is refused (no second try with the solution in hand)",
+    );
+    const queuedOther = await call(practice.practiceGradeQueuedFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "AAAA", msRemaining: 59_000 }, tok.dee);
+    check(queuedOther.status === "rejected" && queuedOther.reason === "graded", "practice once: nor down the offline queue");
+    const queuedSame = await call(practice.practiceGradeQueuedFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(queuedSame.status === "graded" && queuedSame.score === first.score, "practice once: an offline run sent again is graded as before");
+    const other = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.ali);
+    check(other.score === first.score, "practice once: the deal's own answer from another device is still the same grade");
+    check(
+      q(`SELECT count(*) FROM public.practice_graded_deals`) !== "0" &&
+        q(`SELECT bool_and(char_length(deal_key) = 64 AND char_length(answer_key) = 64) FROM public.practice_graded_deals`) === "t",
+      "practice once: only digests are kept, never the token or the answer",
+    );
+    const fresh = await call(practice.practiceGenerateFn, { type: "tilegrid" }, tok.dee);
+    const again = await call(practice.practiceGradeFn, { puzzle: fresh.puzzle, sealed: fresh.sealed, answer: "AAAA", msRemaining: 1_000 }, tok.dee);
+    check(typeof again.score === "number", "practice once: a new deal is graded with any answer");
+  });
+
   /* --------------------------------------------- recordInputType's failures */
   await section("input type", async () => {
     captured.length = 0;

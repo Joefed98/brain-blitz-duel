@@ -63,6 +63,33 @@ function validType(type: string): PuzzleType {
 /** What a retired game's deal or grade answers (catalogue.ts RETIRED_TYPES: out of the app, 13 Nov 2026). */
 export const PRACTICE_RETIRED = "That game isn’t available any more.";
 
+/** A deal already graded with a different answer (L9, Dec 2026). */
+export const PRACTICE_GRADED = "That round has already been scored. Play again for a new one.";
+
+const hex = async (text: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+/**
+ * One answer per deal (L9, Dec 2026; 20261211130000_practice_deal_once.sql): false when this sealed deal was already
+ * graded with a different answer. The same answer again (a retry, an offline run sent twice) is true, graded as before.
+ * Fails open (no database, or the claim can't be made), as practice's other server bookkeeping does.
+ */
+async function dealOnce(sealed: string, answer: string): Promise<boolean> {
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"] || !sealed) return true;
+  try {
+    const { claimPracticeDeal } = await import("@/lib/data/practice.server");
+    const admin = await (await import("@/lib/data/db.server")).adminDb();
+    const { data, error } = await claimPracticeDeal(admin, await hex(sealed), await hex(answer));
+    if (error) console.warn(`[practice] deal claim: ${error.message} (allowed)`);
+    return data !== "other";
+  } catch (err) {
+    console.warn(`[practice] deal claim: ${err instanceof Error ? err.message : String(err)} (allowed)`);
+    return true;
+  }
+}
+
 /** A game Practice may deal and grade: a live id that isn't retired (validType stays for the dev demo saves). */
 function playableType(type: string): PuzzleType {
   const valid = validType(type);
@@ -250,6 +277,8 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     // A retired game is never graded (a deal dealt before it retired counts for nothing).
     if (!isPlayable(data.puzzle?.type)) throw new Error(PRACTICE_RETIRED);
     const { priv, pub, example, dealtAt, hill } = await openDealOrThrow(data.sealed, data.puzzle);
+    // One answer per deal (L9): a deal graded once (its solution handed back) is never graded with another answer.
+    if (!(await dealOnce(data.sealed, data.answer))) throw new Error(PRACTICE_GRADED);
     const puzzle = mergePuzzle(pub, priv);
     // The claim held to the server's receipt, as in a room (practiceReceipt.ts).
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
@@ -501,6 +530,8 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     // without the digest, or a deal that differs, is answered "rejected".
     const opened = await openDeal(data.sealed, data.puzzle);
     if (!opened) return { status: "rejected" as const, reason: "deal" };
+    // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
+    if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
     const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill);
     return { status: "graded" as const, ...graded };
   });
