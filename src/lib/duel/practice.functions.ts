@@ -289,6 +289,9 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const { practiceStartMs } = await import("./practiceReceipt");
     const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
     noteSlowArcadeRun({ mode: "practice", puzzle, startMs: practiceStartMs({ dealtAt, startAt, nowMs }), nowMs, dealtAtMs: dealtAt });
+    // The early-arrival trial (L8, log only): a run that arrived before its own play could have finished.
+    const { noteEarlyArcadeRun } = await import("@/lib/round/wallClock.server");
+    noteEarlyArcadeRun({ mode: "practice", puzzle, startMs: practiceStartMs({ dealtAt, startAt, nowMs }), nowMs, extra: result.extraJson ? (JSON.parse(result.extraJson) as Record<string, unknown>) : null });
     await recordPracticeEvent("game_finished", data.sealed, async () => {
       const { playedMs } = await import("@/lib/data/events.server");
       const { puzzleTimeLimitMs } = await import("./catalogue");

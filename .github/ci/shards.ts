@@ -464,6 +464,8 @@ export const SHARDS: Record<string, string[]> = {
     "ops-watch-check.ts",
     // forget-user-check (L18, Dec 2026, ~10 s): a deleted account's id is in no table, on PostgreSQL.
     "forget-user-check.ts",
+    // arcade-early-check (L8, Dec 2026, ~3 s): the early-arrival trial, log only, on PostgreSQL.
+    "arcade-early-check.ts",
     // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
     "room-veto-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),

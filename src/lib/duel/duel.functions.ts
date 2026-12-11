@@ -1244,6 +1244,9 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     if (room.phase === "puzzle") {
       const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
       noteSlowArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, roomId: room.id, playerId: context.userId });
+      // The early-arrival trial (L8, log only): a run that arrived before its own play could have finished.
+      const { noteEarlyArcadeRun } = await import("@/lib/round/wallClock.server");
+      noteEarlyArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, extra: graded.extra as Record<string, unknown> | null | undefined, roomId: room.id, playerId: context.userId });
     }
     if (clamped) {
       console.warn(

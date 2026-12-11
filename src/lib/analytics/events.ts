@@ -164,6 +164,10 @@ export const ANALYTICS_EVENTS = [
   // props.dropped_ticks, props.run_ticks); never a score.
   "arcade_run_slow",
   "arcade_run_timed",
+  // The early-arrival trial (L8, 11 Dec 2026, log only; src/lib/round/wallClock.ts arcadeEarlyArrival,
+  // 20261211130500_analytics_arcade_early.sql): the server's, a room, practice, Daily, challenge or Score Attack arcade
+  // run that arrived before its own play could have finished (game, mode, props.run_ms, played_ms, early_ms).
+  "arcade_run_early",
 ] as const;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
 
