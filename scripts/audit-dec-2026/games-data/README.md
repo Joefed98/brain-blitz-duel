@@ -10,3 +10,5 @@ Report only. The figures and measurements behind `docs/audit-dec-2026/games.md`,
 - `number-human/<game>.json`: scripts/number-human-tune.ts (the Number family's level-aware players).
 - `browse-390x844.json.gz`: games-browse.ts results at 390×844 (one entry per game and level); `wordslide-normal-first-run.json.gz` the first Slider Normal run (see section 1).
 - `figures-c/<game>.json`: the group C games at Normal only.
+- `browse-375x667.json.gz`: games-browse.ts at 375×667 (Normal for every game, every level for the 32 games whose board
+  changes size). `first-seconds.json.gz`: games-first-seconds.ts (section 6).

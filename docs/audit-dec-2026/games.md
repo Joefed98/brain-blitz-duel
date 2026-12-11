@@ -10,8 +10,8 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** sections 1 to 5, 7 and 8. **Not reached yet:** section 6, the summary table, the top 30, the game cards
-and the figures (in progress; this line is updated with each section).
+**Reached:** all eight sections, the summary, the ranked findings, the game cards and the figures. **Not reached:**
+nothing; the limits of each measurement are below and in each section.
 
 ## How it was measured, and the limits
 
@@ -47,11 +47,350 @@ and the figures (in progress; this line is updated with each section).
 - **King of the Hill.** Every game page in this local run said "We couldn't load the hill". The cause was not traced
   (most likely the local database stand-in, which serves only the query shapes the checks use); it is not judged here
   and not counted as a finding. Worth a look on the live app.
-- **Earlier reports** are not repeated: speed (`S-F…`, `speed-and-smoothness.md` on `claude/hopeful-franklin-tb6z9b`),
-  rooms and TV (`R-F…`, `rooms-and-tv.md` on `claude/inspiring-fermat-gsah18`), motion (`M…`, `motion.md` on
-  `claude/serene-curie-va869b`), journeys (`B…`, `journeys-and-bugs.md` on `claude/dreamy-brown-t1ebcc`).
+- **Earlier reports** are not repeated: speed (S-F1 to S-F20, `speed-and-smoothness.md` on `claude/hopeful-franklin-tb6z9b`),
+  rooms and TV (R-F1 to R-F25, `rooms-and-tv.md` on `claude/inspiring-fermat-gsah18`), motion (M1 to M23, `motion.md` on
+  `claude/serene-curie-va869b`), journeys (B1 to B26, `journeys-and-bugs.md` on `claude/dreamy-brown-t1ebcc`).
 
-## Section 1: Does it work
+## Summary: every game, a verdict per section
+
+"fine": nothing found; "minor": nice-to-have findings only; "should fix": at least one should-fix finding; "–": not
+measured for this game (group C has section 1 only; section 6 is group A only; section 8 is a sample of 12). "see S-F5":
+the speed report measured it. Nothing reached "blocker".
+
+| Game | Group | 1 Works | 2 Levels | 3 Figures | 4 Screen | 5 Intro and reveal | 6 First seconds | 7 Sound | 8 Rooms |
+|---|---|---|---|---|---|---|---|---|---|
+| Roundabout | A | fine | fine | fine | should fix | minor | fine | fine | fine |
+| Strikeout | A | fine | fine | fine | fine | minor | fine | fine | fine |
+| Swapword | A | fine | fine | fine | fine | minor | fine | fine | – |
+| Exact | A | fine | should fix | minor | should fix | minor | fine | fine | fine |
+| Ballpark | A | fine | should fix | fine | should fix | minor | fine | fine | – |
+| Ascend | A | fine | fine | fine | should fix | minor | fine | fine | fine |
+| Bonk | A | fine | fine | fine | fine | minor | fine | fine | fine |
+| Tessellate | A | fine | fine | fine | should fix | minor | fine | fine | fine |
+| Pipeline | A | fine | fine | fine | should fix | minor | fine | fine | – |
+| Colour Flood | A | fine | should fix | fine | fine | minor | fine | fine | – |
+| Shikaku | A | fine | fine | fine | should fix | minor | fine | fine | fine |
+| Hover | A | fine | fine | fine | should fix | should fix | see S-F5 | minor | – |
+| Breaker | A | fine | fine | should fix | should fix | minor | see S-F5 | minor | fine |
+| Wavefront | A | fine | fine | fine | should fix | should fix | see S-F5 | fine | – |
+| Meteor | A | fine | fine | fine | should fix | should fix | see S-F5 | minor | – |
+| Pinball | A | fine | fine | fine | should fix | should fix | see S-F5 | minor | – |
+| Blockzone | A | fine | fine | fine | should fix | minor | see S-F5 | fine | – |
+| Cue Ball | A | fine | fine | fine | should fix | should fix | see S-F5 | fine | fine |
+| Iron Wall | A | fine | fine | fine | should fix | should fix | see S-F5 | fine | fine |
+| Grappler | A | fine | fine | fine | should fix | minor | see S-F5 | minor | fine |
+| Moon Climb | A | fine | fine | fine | should fix | minor | see S-F5 | minor | – |
+| Gemstone | A | fine | fine | fine | should fix | should fix | see S-F5 | fine | fine |
+| Coral Pop | A | fine | fine | should fix | should fix | should fix | see S-F5 | minor | – |
+| Nucleus | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Interlock | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Slider | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Counterweight | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Flash | B | fine | fine | fine | fine | minor | – | fine | – |
+| Double Take | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Forage | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Gridlock | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Box Six | B | fine | should fix | fine | fine | minor | – | fine | – |
+| Chroma Lines | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Skid | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Heave | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Lightbender | B | fine | fine | should fix | should fix | minor | – | fine | – |
+| Hanoi | B | fine | should fix | fine | fine | minor | – | fine | – |
+| Labyrinth | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Polypotions | B | fine | should fix | fine | minor | minor | – | fine | – |
+| Safe Cracker | B | fine | should fix | fine | fine | minor | – | fine | – |
+| Bomb Defusal | B | fine | fine | should fix | should fix | minor | – | fine | – |
+| Topsy-Turvy | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Don’t Break the Chain | B | fine | fine | fine | fine | minor | – | fine | – |
+| Mosaic | B | fine | should fix | fine | fine | minor | – | fine | – |
+| Matchmaker | B | fine | fine | fine | should fix | minor | – | fine | – |
+| High Rise | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Minefield | B | fine | should fix | minor | fine | minor | – | fine | – |
+| Mahjong Solitaire | B | fine | should fix | fine | should fix | minor | – | fine | – |
+| Apex | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Free Cell | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Summit | B | fine | should fix | fine | should fix | should fix | – | fine | – |
+| Five Hands | B | fine | should fix | fine | should fix | minor | – | fine | – |
+| Crazy Golf | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Curl Champ | B | fine | fine | fine | should fix | minor | – | minor | – |
+| Rally | B | fine | fine | fine | should fix | minor | – | minor | – |
+| Tempo | B | fine | fine | fine | should fix | should fix | – | fine | – |
+| Spacewalk | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Tents and Trees | B | fine | fine | fine | fine | minor | – | fine | – |
+| Lamplighter | B | fine | fine | fine | minor | minor | – | fine | – |
+| Roofbound | B | fine | fine | fine | should fix | minor | – | minor | – |
+| Rainbow Bridge | B | fine | fine | fine | should fix | should fix | – | minor | – |
+| Fission | B | fine | fine | fine | should fix | minor | – | minor | – |
+| Orbit | B | fine | fine | fine | should fix | should fix | – | minor | – |
+| Tilt | B | fine | fine | should fix | should fix | minor | – | minor | – |
+| Lookout | B | fine | fine | fine | minor | minor | – | fine | – |
+| Tenfall | B | fine | fine | fine | fine | minor | – | fine | – |
+| Pull! | B | fine | fine | fine | fine | minor | – | minor | – |
+| Integer Pyramid | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Trail | B | fine | fine | fine | fine | minor | – | fine | – |
+| Checkout | B | fine | should fix | should fix | should fix | minor | – | fine | – |
+| Loopline | B | fine | fine | fine | fine | minor | – | fine | – |
+| Regions | B | fine | fine | fine | fine | minor | – | fine | – |
+| Island Link | B | fine | fine | should fix | fine | minor | – | fine | – |
+| Kakuro | B | fine | fine | fine | should fix | minor | – | fine | – |
+| Operator | C | fine | should fix | – | – | – | – | – | – |
+| Brimful | C | fine | – | – | – | – | – | – | – |
+| Eagle Eye | C | fine | – | – | – | – | – | – | – |
+| Tally | C | fine | – | – | – | – | – | – | – |
+| Cryptogrid | C | fine | should fix | – | – | – | – | – | – |
+| Home Run | C | fine | – | – | – | – | – | – | – |
+| Top Bins | C | fine | – | – | – | – | – | – | – |
+| Thirteen | C | fine | – | – | – | – | – | – | – |
+| Ball Tracker | C | fine | – | – | – | – | – | – | – |
+
+## Top findings, ranked
+
+24 findings across all games (fewer than 30 were found; nothing reached "blocker"). Ranked by severity, then by how many players see it.
+
+**G1. The game page says the round lasts Normal's time ("Number, 75 seconds") while the round runs another (Exact Expert 120 s; Summit Expert 32 s against 60 shown). On Exact Expert the same page also says "in 120 seconds".**  
+Severity: should fix. Games: Exact, Ballpark, Checkout, Colour Flood, Box Six, Hanoi, Polypotions, Safe Cracker, Mosaic, Minefield, Mahjong Solitaire, Summit, Five Hands, Operator, Cryptogrid. Level: the levels listed in section 2. Proof: Section 2's table, 24 places; `g2-exact-expert.webp`. Fix size: small. Section 2.
+
+**G2. The intro's category line is cut with "…" ("Arcade, Prac…") on 54 games: B15's cut, found here in every category but Word, Speed and Logic.**  
+Severity: should fix. Games: (all 32 arcade games), (every Number, Attention and Pattern game). Level: Normal, 375×667 (Attention at 390×844 too). Proof: `s4-iron-wall-intro-category-cut-375.webp`, `s4-bomb-intro-category-cut-390.webp`. Fix size: small. Section 4.
+
+**G3. The goal line above the board is cut with "…" ("Use the numbers to make the tar…") because it shares its row with the progress count.**  
+Severity: should fix. Games: Exact, Shikaku, Pipeline. Level: Exact and Shikaku Hard and Expert, Pipeline Expert, 375×667. Proof: `s4-exact-hard-goal-cut-375.webp`, `s4-shikaku-expert-goal-cut-375.webp`. Fix size: small. Section 4.
+
+**G4. The reveal takes points off as "Penalties −10" (−90 in one Expert run) with no line saying which fouls they were.**  
+Severity: should fix. Games: Cue Ball. Level: every level. Proof: Section 5: "Your balls 140 · Black 0 · Pots in a row 10 · Speed 20 · Penalties −90 · Total 80". Fix size: small. Section 5.
+
+**G5. The intro's score row shows four parts that add up to less than the "Up to 200 points" above it (Orbit 177); some chips lose their names to fit (Orbit's "★ 15", "★ 12"; Iron Wall's at 375).**  
+Severity: should fix. Games: Orbit, Iron Wall, Coral Pop, Summit, Tempo, Pinball, Hover, Meteor, Gemstone, Rainbow Bridge, Wavefront. Level: every level. Proof: Section 5's table; `intro-score-orbit.webp`, `intro-score-iron-wall.webp`. Fix size: small. Section 5.
+
+**G6. Intros show a still picture instead of a demo for most games: the recorded demo runs (Word, Number, Speed, Attention, Logic, Action, Cards & Board, Strategy, Retro, Sports) wait for the manual "Save intro demos" workflow, which has never been run.**  
+Severity: should fix. Games: (70 games with a still). Level: every level, live app. Proof: Section 5; 0 runs of the workflow on GitHub; fixtures under `scripts/fixtures/*-demos.json`. Fix size: small. Section 5.
+
+**G7. No measured player cleared the reef on the 8 deals: strong 0 of 8, the perfect bot's best 180 (on Normal and Hard the perfect bot did not reach 200 either: 189 and 197).**  
+Severity: should fix. Games: Coral Pop. Level: Expert. Proof: Section 3, Strategy table. Fix size: medium (to look into). Section 3.
+
+**G8. The average player scores more on Hard (127) and Expert (151) than on Normal (76): figures out of order with their neighbours.**  
+Severity: should fix. Games: Breaker. Level: Hard and Expert. Proof: Section 3, Retro table. Fix size: medium (to look into). Section 3.
+
+**G9. The average player's median is 13 on Hard and 45 on Expert: Expert above Hard.**  
+Severity: should fix. Games: Tilt. Level: Hard and Expert. Proof: Section 3, Strategy table. Fix size: medium (to look into). Section 3.
+
+**G10. The average player's played runs score 0 often enough that the median is 0 (Island Link Hard and Expert, Lightbender Expert, Bomb Defusal Hard and Expert, Checkout Expert).**  
+Severity: should fix. Games: Island Link, Lightbender, Bomb Defusal, Checkout. Level: Hard and Expert (Island Link from Easy). Proof: Section 3: zero counts per level. Fix size: medium (to look into). Section 3.
+
+**G11. The coloured numbers in the puzzles' label-and-value pills measure 4.0–4.33:1 at 13–15 px, just under 4.5:1 (Gridlock's Undo and Reset labels too).**  
+Severity: should fix. Games: Roundabout, Interlock, Slider, Forage, Nucleus, Gridlock, Skid, Pipeline, Heave, Topsy-Turvy, Lightbender, Ascend. Level: every level. Proof: `s4-gridlock-hud-390.webp`; section 4. Fix size: small (one token). Section 4.
+
+**G12. Average-player medians out of order by more than 5 points (Nucleus Hard 72 over Normal 54; Forage Expert 95 over Hard 67; Pinball Hard 66 over Normal 38; Tessellate Normal 73 over Easy 48).**  
+Severity: nice. Games: Nucleus, Slider, Forage, Tessellate, Heave, Double Take, Pinball. Level: see section 3. Proof: Section 3 flags. Fix size: none (for Joe's tuning). Section 3.
+
+**G13. Strong-player medians out of order by more than 5 points (Rally Expert 192 over Hard 156; Gemstone Hard 195 over Normal 164).**  
+Severity: nice. Games: Ascend, Blockzone, Rally, Tempo, Spacewalk, Apex, Crazy Golf, Gemstone, Five Hands, Nucleus, Forage. Level: see section 3. Proof: Section 3 flags. Fix size: none (for Joe's tuning). Section 3.
+
+**G14. The strong player finished none of 8 runs (the perfect player did, at 200).**  
+Severity: nice. Games: Trail, Hover, Fission. Level: Expert. Proof: Section 3. Fix size: none (for Joe's tuning). Section 3.
+
+**G15. No fair measuring tool: its skill-band bot plays Normal's plan at every level, so its Easy, Hard and Expert figures are not a measure of the level.**  
+Severity: nice. Games: Minefield. Level: Easy, Hard, Expert. Proof: Section 3. Fix size: medium (a level-aware bot). Section 3.
+
+**G16. The generic Exact kit plays only the first target of a Hard or Expert round (best 65 and 43); figures taken from the Number tool instead.**  
+Severity: nice. Games: Exact. Level: Hard, Expert. Proof: Section 3. Fix size: small (a level-aware kit). Section 3.
+
+**G17. The intro's demo plays Normal's board while the round deals a bigger or tighter one (the cards and Strategy games show their still at a level instead).**  
+Severity: nice. Games: Tessellate, Pipeline, Chroma Lines, Skid, Topsy-Turvy, Gridlock, Lightbender, Box Six, Colour Flood, Hanoi, Mosaic, Polypotions, Safe Cracker. Level: Hard and Expert. Proof: Section 5. Fix size: small. Section 5.
+
+**G18. Text under 11 px: Lookout's intro picture letters 9 px, Lamplighter's intro "Before" and "After" 10 px, the bundled demos' "Demo" label 10 px, Polypotions' reveal line and Matchmaker's "Best streak" 10 px.**  
+Severity: nice. Games: Lookout, Lamplighter, Polypotions, Matchmaker, Tessellate. Level: every level. Proof: `s4-lookout-intro-letters-390.webp`, `s4-tessellate-demo-label-390.webp`. Fix size: small. Section 4.
+
+**G19. Some numbered discs touch or overlap their neighbour by up to 13 × 12 px; every number stays readable.**  
+Severity: nice. Games: Ascend. Level: Easy, Hard, Expert. Proof: `s4-ascend-discs-touch-390.webp`. Fix size: small. Section 4.
+
+**G20. The "Pick a weight first" note covers the middle HUD pill while it shows.**  
+Severity: nice. Games: Counterweight. Level: every level. Proof: `s4-counterweight-toast-over-pills-390.webp`. Fix size: small. Section 4.
+
+**G21. Sound slots with no file beyond the Stage 12 pair (Moon Climb 5, Grappler 4, Breaker 3, Roofbound 3, the others 2): silent unless code plays a shared sound there.**  
+Severity: nice. Games: Moon Climb, Breaker, Roofbound, Grappler, Coral Pop, Rainbow Bridge, Fission, Orbit, Tilt, Pull!, Curl Champ. Level: every level. Proof: Section 7 table. Fix size: small each (recordings). Section 7.
+
+**G22. Meteor is the only arcade game without its own music bed (it plays the borrowed `music_eatgrow`).**  
+Severity: nice. Games: Meteor. Level: every level. Proof: Section 7. Fix size: small (a recording). Section 7.
+
+**G23. The puzzle's board and controls sit at the bottom with a large empty band above (Gridlock: about 250 px). By design (phone-gap-check); listed because the brief asks about large gaps.**  
+Severity: nice. Games: (Pattern, Logic, Attention, Number puzzles). Level: every level. Proof: `s4-gridlock-gap-390.webp`. Fix size: none. Section 4.
+
+**G24. The perfect bots reached under 200 on some deals (Gemstone Hard 190, Expert 164; Cue Ball Easy 195; Orbit Expert 194; Tenfall 193–197; Pipeline 196–199; Strikeout 190–196; Checkout 193–198). The bots are not oracles; each game's own check proves 200.**  
+Severity: nice. Games: (every game). Level: Normal and the levels tried. Proof: Section 3. Fix size: none. Section 3.
+
+
+## The games, one card each
+
+**Roundabout** (Word, group A). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix).
+
+**Strikeout** (Word, group A). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Swapword** (Word, group A). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Exact** (Number, group A). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G3 goal line cut with … at 375 px (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G16 kit plays one target (nice); G23 board low with an empty band above (by design) (nice).
+
+**Ballpark** (Number, group A). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Ascend** (Speed, group A). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G13 strong medians out of order (nice); G19 discs touch (nice).
+
+**Bonk** (Speed, group A). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Tessellate** (Pattern, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G12 average medians out of order (nice); G17 intro demo shows Normal's board at a level (nice); G18 text under 11 px (nice); G23 board low with an empty band above (by design) (nice).
+
+**Pipeline** (Pattern, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G3 goal line cut with … at 375 px (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Colour Flood** (Logic, group A). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Shikaku** (Logic, group A). Section 1 passed at every level. Findings: G3 goal line cut with … at 375 px (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Hover** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G14 strong player finished none at Expert (nice). Overcharge window not seen in the browser (the scripted run ended first).
+
+**Breaker** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G8 average player scores more on Hard and Expert (should fix); G21 silent sound slots (nice).
+
+**Wavefront** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Meteor** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G22 no music bed of its own (nice).
+
+**Pinball** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G12 average medians out of order (nice). Overcharge window not seen in the browser (the scripted run ended first).
+
+**Blockzone** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Cue Ball** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G4 fouls not named in the reveal (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Iron Wall** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Grappler** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Moon Climb** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Gemstone** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Coral Pop** (Arcade, group A). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G7 Expert reef never cleared in the sample (should fix); G21 silent sound slots (nice).
+
+**Nucleus** (Word, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G12 average medians out of order (nice); G13 strong medians out of order (nice).
+
+**Interlock** (Word, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix).
+
+**Slider** (Word, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G12 average medians out of order (nice).
+
+**Counterweight** (Number, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G20 note covers a HUD pill (nice); G23 board low with an empty band above (by design) (nice).
+
+**Flash** (Speed, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Double Take** (Attention, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G12 average medians out of order (nice); G23 board low with an empty band above (by design) (nice).
+
+**Forage** (Word, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G12 average medians out of order (nice); G13 strong medians out of order (nice).
+
+**Gridlock** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Box Six** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Chroma Lines** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Skid** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Heave** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G12 average medians out of order (nice); G23 board low with an empty band above (by design) (nice).
+
+**Lightbender** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G10 average player's median is 0 (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Hanoi** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Labyrinth** (Attention, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Polypotions** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G18 text under 11 px (nice); G23 board low with an empty band above (by design) (nice).
+
+**Safe Cracker** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Bomb Defusal** (Attention, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G10 average player's median is 0 (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Topsy-Turvy** (Pattern, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G11 HUD pill numbers just under 4.5:1 (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Don’t Break the Chain** (Speed, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Mosaic** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G17 intro demo shows Normal's board at a level (nice); G23 board low with an empty band above (by design) (nice).
+
+**Matchmaker** (Attention, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G18 text under 11 px (nice); G23 board low with an empty band above (by design) (nice).
+
+**High Rise** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Minefield** (Logic, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G15 no level-aware bot (nice); G23 board low with an empty band above (by design) (nice).
+
+**Mahjong Solitaire** (Arcade, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Apex** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Free Cell** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Summit** (Arcade, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Five Hands** (Arcade, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Crazy Golf** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Curl Champ** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Rally** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice). Overcharge window not seen in the browser (the scripted run ended first).
+
+**Tempo** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Spacewalk** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G13 strong medians out of order (nice).
+
+**Tents and Trees** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Lamplighter** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G18 text under 11 px (nice); G23 board low with an empty band above (by design) (nice).
+
+**Roofbound** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Rainbow Bridge** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Fission** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G14 strong player finished none at Expert (nice); G21 silent sound slots (nice).
+
+**Orbit** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G5 intro score row adds up to under 200 (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Tilt** (Arcade, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G9 average player's Expert above Hard (should fix); G21 silent sound slots (nice).
+
+**Lookout** (Word, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G18 text under 11 px (nice).
+
+**Tenfall** (Speed, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix).
+
+**Pull!** (Speed, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G21 silent sound slots (nice).
+
+**Integer Pyramid** (Number, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Trail** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G14 strong player finished none at Expert (nice); G23 board low with an empty band above (by design) (nice).
+
+**Checkout** (Number, group B). Section 1 passed at every level. Findings: G1 game page shows the wrong seconds (should fix); G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G10 average player's median is 0 (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Loopline** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Regions** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Island Link** (Logic, group B). Section 1 passed at every level. Findings: G6 intro shows a still, demo waits for the workflow (should fix); G10 average player's median is 0 (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Kakuro** (Number, group B). Section 1 passed at every level. Findings: G2 intro category line cut with … (should fix); G6 intro shows a still, demo waits for the workflow (should fix); G23 board low with an empty band above (by design) (nice).
+
+**Operator** (Number, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error. The game page shows the wrong seconds at Hard and Expert (G1).
+
+**Brimful** (Number, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Eagle Eye** (Attention, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Tally** (Attention, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Cryptogrid** (Word, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error. The game page shows the wrong seconds at Hard and Expert (G1).
+
+**Home Run** (Arcade, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Top Bins** (Arcade, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Thirteen** (Arcade, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+**Ball Tracker** (Arcade, group C). Group C (to retire): section 1 only, at Normal. Deals, plays and grades without an error.
+
+## The sections in detail
+
+### Section 1: Does it work
 
 **Result: every live game works at every level it offers. No blocker, and no failure.** 305 browser rounds (74 games
 in groups A and B at all four levels, and the 9 group C games at Normal) and 5,655 server-side rounds (8 deals a
@@ -158,7 +497,7 @@ level, every player) were played:
 | Thirteen | C | – | pass | – | – |
 | Ball Tracker | C | – | pass | – | – |
 
-## Section 2: Levels tell the truth
+### Section 2: Levels tell the truth
 
 **How.** `games-level-texts.ts` dealt 4 rounds of every game at every level through the room path and compared the
 clock in each deal (`timeLimitMs`, or the run length for arcade games) with three texts: the game page's "N seconds"
@@ -203,7 +542,7 @@ level line; the intro says 120 s and the timer read "119 seconds remaining". Pic
 "?" help's "Levels:" line and the game page's lever picture: Tessellate, Pipeline, Colour Flood, Shikaku and most
 Retro and Action games (their level change is in the help, which is correct). Not a mismatch; listed for completeness.
 
-## Section 3: The figures per level
+### Section 3: The figures per level
 
 **How.** `games-figures.ts` dealt 8 rounds a level through the room path (`level-tune.ts`'s `dealAt`) and played each with
 the existing players, graded by the server's own code: arcade games the skill-band bots at Average and at Elite held to
@@ -252,7 +591,7 @@ in the last section, "Figures for Joe's tuning". This report gives no verdict on
 
 **No figure differed between the phone and the server, and no deal or run failed** (section 1).
 
-## Section 4: The screen at 375×667 and 390×844
+### Section 4: The screen at 375×667 and 390×844
 
 **How.** Every browser round of sections 1 and 4 was scanned in the page (`games-browse.ts`: text under 11 px, text cut
 with "…" by CSS or typed, text off the screen's edge, controls within 12 px of the bottom, overlapping controls, contrast
@@ -312,7 +651,7 @@ and no HUD number shown twice. New at this size:
 **Contact sheets**, one per category or arcade group, Normal at both sizes (intro, play and reveal for every game):
 `screenshots/audit-dec-2026/games/sheet-<category>-390x844.webp` and `sheet-<category>-375x667.webp`.
 
-## Section 5: Intro and reveal
+### Section 5: Intro and reveal
 
 **How.** From the 305 browser rounds of section 1 (intro text, `[data-intro-demo]`, `[data-intro-still]`, the reveal's
 text, breakdown rows and picture), `games-breakdown.ts` (each server grade's stored breakdown lines added up against
@@ -361,9 +700,36 @@ Penalties −90 · Total 80".
 **Run picture or solution.** Shown in every one of the 305 reveals (the run picture for arcade games, the solution or the
 final board for puzzles).
 
-<!-- SECTION 6 -->
+### Section 6: First seconds (group A)
 
-## Section 7: Sound and feel
+**How.** The speed report already measured Play → playable at 4× CPU for every game and the arcade games' frame rate in
+their first seconds at 1× and 4× (S-F5: 24 of 32 arcade games under 30 fps at 4×, among them Hover, Breaker, Meteor,
+Grappler and Gemstone). Not measured there: the group A puzzles and Bonk frame by frame, and Play → playable at normal
+speed. `games-first-seconds.ts` did that on the local production build: a fresh browser each run, 390×844 at pixel
+ratio 3, the game's page settled, then Play; Play → playable is the tap to the live stage after the 3-2-1; frames are
+counted by `requestAnimationFrame` over the live round's first 5 s; 3 runs each at CPU 1× and 4×, medians. Headless
+Chromium draws in software, so 4× is harsher than a phone's GPU; nothing here was measured on a phone.
+
+**Result: no finding.** Every one held 59–60 frames a second in its first 5 s at both speeds, with no frame later than
+67 ms and at most one long task. Play → playable is 3.4–3.9 s, almost all of it the intro's own 3-2-1.
+
+| Game | Play → playable 1× | 4× | fps 1× | fps 4× | Slowest frame 4× | Long tasks 4× |
+| --- | --- | --- | --- | --- | --- | --- |
+| Roundabout | 3,467 ms | 3,552 ms | 60 | 59 | 33 ms | 0 |
+| Strikeout | 3,433 ms | 3,446 ms | 60 | 60 | 33 ms | 0 |
+| Swapword | 3,418 ms | 3,674 ms | 60 | 59 | 67 ms | 1 |
+| Exact | 3,388 ms | 3,762 ms | 60 | 60 | 33 ms | 0 |
+| Ballpark | 3,430 ms | 3,746 ms | 60 | 60 | 33 ms | 0 |
+| Ascend | 3,430 ms | 3,477 ms | 60 | 60 | 33 ms | 0 |
+| Bonk | 3,419 ms | 3,876 ms | 60 | 59 | 33 ms | 0 |
+| Tessellate | 3,440 ms | 3,669 ms | 60 | 60 | 33 ms | 0 |
+| Pipeline | 3,445 ms | 3,652 ms | 60 | 59 | 67 ms | 0 |
+| Colour Flood | 3,430 ms | 3,480 ms | 60 | 60 | 33 ms | 0 |
+| Shikaku | 3,420 ms | 3,528 ms | 60 | 59 | 50 ms | 0 |
+
+The 12 group A arcade games are covered by S-F5 and not measured again here.
+
+### Section 7: Sound and feel
 
 **How.** `games-sounds.ts` reads the sound manifest as the app does (with the new-game set applied) and counts each live
 game's slots (`<game>.<event>`): "own file" a recording of its own, "new-game set file" one of the stand-in files made
@@ -469,7 +835,7 @@ game's code plays a shared sound in its place (not traced).
 | Kakuro | B | 10 | 8 | 0 | 2 | – | shared: music_number_2 | none in the game |
 
 
-## Section 8: Rooms
+### Section 8: Rooms
 
 **How.** `games-rooms.ts` runs the app's real room server functions on the server-function harness's local PostgreSQL
 (all migrations applied; the method of `server-functions-check`), with two signed-in guests in each room. Nine rooms,
@@ -497,9 +863,8 @@ For all 12 targets the room score equals practice's score for the same input, an
 | Sports | Cue Ball | 143, 143 | 143 |
 
 **Limits.** Server side only: no phone drew these rounds, so this proves grading and dealing, not the room screens
-(the rooms report covers those, R-F…). Rooms deal Normal only, so no other level was tried.
+(the rooms report covers those). Rooms deal Normal only, so no other level was tried.
 
-<!-- LATER SECTIONS -->
 
 ## Figures for Joe's tuning
 
