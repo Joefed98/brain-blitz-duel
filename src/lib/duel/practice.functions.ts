@@ -343,7 +343,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
         userId,
         puzzle: puzzle as unknown as Record<string, unknown> & { type: string },
         example,
-        claimedMsRemaining: data.msRemaining,
+        claimedMsRemaining: ms,
         timeLimitMs: puzzleTimeLimitMs(puzzle),
         graded,
       }),
