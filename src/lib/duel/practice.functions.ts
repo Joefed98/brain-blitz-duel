@@ -511,46 +511,56 @@ export const practiceCheckWordFn = createServerFn({ method: "POST" })
     const b = record(input);
     return compact({ puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, word: text(b["word"], WORD_MAX, "word"), found: listOf(b["found"], FOUND_MAX, (x, f) => text(x, WORD_MAX, f), "found"), path: optional(b["path"], (x) => listOf(x, PATH_MAX, (y, f) => whole(y, -COUNT_MAX, COUNT_MAX, f), "path")), sealed: optional(b["sealed"], (x) => text(x, SEALED_MAX, "sealed")) });  })
   .handler(async ({ data }) => {
-    if (!(await practiceLimit("check"))) return { valid: false as const, points: 0, word: "", reason: PRACTICE_BUSY };
-    const found = Array.isArray(data.found) ? data.found.slice(0, 200).map(String) : [];
-    if (data.puzzle.type === "letterwheel") {
-      const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
-      if (priv["type"] !== "letterwheel") throw new Error("That puzzle didn’t load. Try another.");
-      const puzzle = mergePuzzle(pub, priv);
-      if (puzzle.type !== "letterwheel") return { valid: false as const, points: 0, word: "" };
-      const { checkLetterWheelWord } = await import("./letterWheel");
-      const { isWord } = await import("./dictionary.server");
-      const word = String(data.word ?? "").trim().toLowerCase();
-      return checkLetterWheelWord(puzzle.words ?? [], word, found, word.length >= 3 && isWord(word));
-    }
-    if (data.puzzle.type === "wordsearch") {
-      const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
-      if (priv["type"] !== "wordsearch") throw new Error("That puzzle didn’t load. Try another.");
-      const puzzle = mergePuzzle(pub, priv);
-      if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
-      const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
-      const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
-      return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
-    }
-    if (data.puzzle.type === "wordhunt") {
-      const { checkWordHuntPath } = await import("./wordHunt.server");
-      const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
-      return checkWordHuntPath(data.puzzle.grid, path, found, wordHuntMinLength(data.puzzle));
-    }
-    if (data.puzzle.type === "tilegrid") {
-      const { checkTileGridWord } = await import("./tileGrid.server");
-      return checkTileGridWord(String(data.word ?? ""));
-    }
-    if (data.puzzle.type === "wordslide") {
-      const { checkWordSlideRow } = await import("./wordSlide.server");
-      return checkWordSlideRow(String(data.word ?? ""), wordSlideSize(data.puzzle));
-    }
-    if (data.puzzle.type !== "wordsmith") {
-      return { valid: false as const, points: 0, word: "", reason: "Not this round." };
-    }
-    const { checkWordsmithWord } = await import("./wordsmith.server");
-    return checkWordsmithWord(data.puzzle.letters, String(data.word ?? ""), found, data.puzzle.wordsmithRev, wordsmithMinLength(data.puzzle));
+    // Speed fix F10 (Dec 2026): the per-network limit is asked alongside the word's check, not before it, so a word
+    // waits for one database call less; an answer over the limit is still withheld ("busy").
+    const allowed = practiceLimit("check");
+    allowed.catch(() => undefined);
+    const answer = await checkPracticeWord(data);
+    if (!(await allowed)) return { valid: false as const, points: 0, word: "", reason: PRACTICE_BUSY };
+    return answer;
   });
+
+/** practiceCheckWordFn's check of one word (the server's dictionary and the sealed answer half). */
+async function checkPracticeWord(data: { puzzle: PuzzleData; word: string; found: string[]; path?: number[]; sealed?: string }) {
+  const found = Array.isArray(data.found) ? data.found.slice(0, 200).map(String) : [];
+  if (data.puzzle.type === "letterwheel") {
+    const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (priv["type"] !== "letterwheel") throw new Error("That puzzle didn’t load. Try another.");
+    const puzzle = mergePuzzle(pub, priv);
+    if (puzzle.type !== "letterwheel") return { valid: false as const, points: 0, word: "" };
+    const { checkLetterWheelWord } = await import("./letterWheel");
+    const { isWord } = await import("./dictionary.server");
+    const word = String(data.word ?? "").trim().toLowerCase();
+    return checkLetterWheelWord(puzzle.words ?? [], word, found, word.length >= 3 && isWord(word));
+  }
+  if (data.puzzle.type === "wordsearch") {
+    const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (priv["type"] !== "wordsearch") throw new Error("That puzzle didn’t load. Try another.");
+    const puzzle = mergePuzzle(pub, priv);
+    if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
+    const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
+    const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
+    return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
+  }
+  if (data.puzzle.type === "wordhunt") {
+    const { checkWordHuntPath } = await import("./wordHunt.server");
+    const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
+    return checkWordHuntPath(data.puzzle.grid, path, found, wordHuntMinLength(data.puzzle));
+  }
+  if (data.puzzle.type === "tilegrid") {
+    const { checkTileGridWord } = await import("./tileGrid.server");
+    return checkTileGridWord(String(data.word ?? ""));
+  }
+  if (data.puzzle.type === "wordslide") {
+    const { checkWordSlideRow } = await import("./wordSlide.server");
+    return checkWordSlideRow(String(data.word ?? ""), wordSlideSize(data.puzzle));
+  }
+  if (data.puzzle.type !== "wordsmith") {
+    return { valid: false as const, points: 0, word: "", reason: "Not this round." };
+  }
+  const { checkWordsmithWord } = await import("./wordsmith.server");
+  return checkWordsmithWord(data.puzzle.letters, String(data.word ?? ""), found, data.puzzle.wordsmithRev, wordsmithMinLength(data.puzzle));
+}
 
 /** Strikeout, Cryptogrid and Swapword practice: replays the moves against the sealed answer half. */
 export const practiceCheckMovesFn = createServerFn({ method: "POST" })
@@ -561,10 +571,16 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const type = data.puzzle?.type;
     if (type !== "strikeout" && type !== "codeword" && type !== "swapword" && !(type === "bomb" && data.puzzle.bombInstant)) return null;
-    if (!(await practiceLimit("check"))) return null;
-    const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
-    const { checkPuzzleMoves } = await import("./moves.server");
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves);
+    // Speed fix F10: the limit alongside the moves' replay, the answer withheld over it, as practiceCheckWordFn.
+    const allowed = practiceLimit("check");
+    allowed.catch(() => undefined);
+    const answer = await (async () => {
+      const { priv, pub } = await openDealOrThrow(data.sealed, data.puzzle);
+      const { checkPuzzleMoves } = await import("./moves.server");
+      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves);
+    })();
+    if (!(await allowed)) return null;
+    return answer;
   });
 
 async function demoKeyOk(key: unknown): Promise<boolean> {

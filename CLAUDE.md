@@ -69,6 +69,16 @@ outside the repo.
   catalogue's modules import the help text, bandParts or the practice round again). `signature.ts` reads the band specs
   through `bandSpecsRef.ts`. The catalogue's tile names are fitted in one batch (all tiles' writes, then reads, per step;
   settled fits cached by name and width), the same results as before.
+- **Speed fixes, PR 2** (Dec 2026, the same audit; loading, drawing and network timing only, no stamps). *L1*: a Cron
+  Trigger task that needs the app's code hands its work to the app bundle (`src/lib/serverTask.ts`: the task makes a
+  Request, the app answers only that exact object, `serverTaskAnswer.ts`), so the tournaments tick no longer builds a
+  second copy of the generator; and nitro's `compiled` hook removes server chunks the entry can't reach
+  (`src/lib/build/pruneServerOutput.ts`; Cloudflare uploads every `.mjs`). **A new task must not import the generator,
+  the puzzle bank, the dictionary or the registry** (server-task-check). *F7*: the commentator's lines are their own sound group, `commentary`, loaded by a room after its moments, never by a game's start. The celebrations and moments (every `moment.*`, `rated.*`, `show.*`, `brand.*` and `shared.*` slot but the shared UI, help and lane sounds) are the `moments` group (Joe, 11 Dec 2026), except those that can play before a first round's intro (`playsBeforeAnyRound`: sign-up, the brand sounds, the tab pages, settings, the lobby, Prepare to Duel, the rated VS screen, a Daily result reopened from Home), which stay in core (36 slots, pinned in sound-moments-check): never at the first tap (68 files, was 129), at once when a game's intro opens or a room is entered, else `MOMENTS_AFTER_CORE_MS` (1.5 s) after the first tap's core set; the intro's Ready waits for them, so a session's first reveal, tier sting or celebration is never silent (sound-moments-check). *F8/F11*: the
+  first offline download waits for 8 s on the Games list with no game page open, takes `/assets/` files from the
+  browser's cache, and the worker enables navigation preload. *F10*: a practice word or move check asks the rate limit
+  alongside the check. *F12*: the first tap's sound fetches start after the next paint; the Daily route's round and
+  results screens load lazily. *F16*: Press Start 2P is self-hosted (`gameArtFonts.css`), no Google Fonts stylesheet.
 - **`src/lib/data/` — the typed data layer** (9 Nov 2026, architecture audit B2): every Supabase table read and write
   and every RPC is a typed function in one module per area (`rooms`, `players`, `results`, `async`, `challenges`,
   `chat`, `practice`, `beta`, `limits` `.server.ts`; the phone's RLS reads in `roomReads.ts` / `chatReads.ts`; never `*.client.ts`, which the server build refuses),
