@@ -3,7 +3,7 @@
  * show the same counts). Presentation pacing only: nothing here touches
  * grading, scoring or what a round contains.
  */
-import { isSeat } from "./seatKey";
+import { hostKey, isSeat, seatKey } from "./seatKey";
 import {
   DISCONNECT_MS,
   FINISH_NOW_AWAY_MS,
@@ -43,6 +43,48 @@ export function isConnected(player: DuelPlayerRow, now: number): boolean {
 }
 
 /**
+ * Rooms and TV fixes (Dec 2026, the rooms audit's F1): a player unseen this long is away for the room's lead and the
+ * intro. Two and a half missed heartbeats (every 4 s, useDuel.ts), so one slow reply never counts anyone out.
+ */
+export const AWAY_MS = 10_000;
+
+/** Seen by the server within AWAY_MS (the lead and the intro's wait; DISCONNECT_MS is the banner's). */
+export function isHere(player: DuelPlayerRow, now: number): boolean {
+  const seen = Date.parse(player.last_seen_at);
+  return player.status !== "left" && Number.isFinite(seen) && now - seen <= AWAY_MS;
+}
+
+/**
+ * Whether the room's host is gone: their row has left, or they have been unseen for AWAY_MS. A room whose host row
+ * can't be found (removed) counts as gone.
+ */
+export function hostAway(
+  room: Parameters<typeof hostKey>[0],
+  players: readonly DuelPlayerRow[],
+  now: number,
+): boolean {
+  const key = hostKey(room);
+  const host = players.find((p) => isSeat(p, key));
+  return !host || !isHere(host, now);
+}
+
+/**
+ * Who leads the room's timed hand-overs (and may press Play again): the host while they are here; once the host is
+ * away (AWAY_MS), the player in the lowest seat who is still here. Every phone works it out from the same rows, and
+ * the server's advancePhase is idempotent, so two phones that briefly disagree can never skip a screen. Null when
+ * nobody is here.
+ */
+export function roomLeadKey(
+  room: Parameters<typeof hostKey>[0],
+  players: readonly DuelPlayerRow[],
+  now: number,
+): string | null {
+  if (!hostAway(room, players, now)) return hostKey(room);
+  const here = players.filter((p) => isHere(p, now)).sort((a, b) => a.player_slot - b.player_slot);
+  return seatKey(here[0]) ?? null;
+}
+
+/**
  * Who a Ready or Continue screen waits for: active players who are still
  * connected. Someone who has dropped out never holds the room; the screen's
  * own timer is always the maximum wait.
@@ -51,13 +93,16 @@ export function waitedOn(players: readonly DuelPlayerRow[], now: number): DuelPl
   return players.filter((p) => p.status === "active" && isConnected(p, now));
 }
 
-/** True once every player the intro waits for has tapped Ready. */
+/**
+ * True once every player the intro waits for has tapped Ready. The intro waits only for players seen within AWAY_MS
+ * (the rooms audit's F1: a phone that has gone no longer holds the intro to its full 33 s).
+ */
 export function allIntroReady(
   players: readonly DuelPlayerRow[],
   round: number,
   now: number,
 ): boolean {
-  const waiting = waitedOn(players, now);
+  const waiting = players.filter((p) => p.status === "active" && isHere(p, now));
   return waiting.length > 0 && waiting.every((p) => p.intro_ready_round >= round);
 }
 
