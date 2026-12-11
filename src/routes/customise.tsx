@@ -1,4 +1,5 @@
 import { FitText } from "@/components/app/FitText";
+import { backOrHome } from "@/lib/nav/appBack";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -229,7 +230,7 @@ function CustomiseScreen() {
       <div className="cz-page" data-customise={signedIn ? (identity.live ? "ready" : "not-ready") : "loading"}>
         <header className="cz-head">
           <span className="cz-head-title">
-            <Button variant="icon" aria-label="Back" onClick={() => router.history.back()} className="-ml-2.5">
+            <Button variant="icon" aria-label="Back" onClick={() => backOrHome(router as never, "/profile")} className="-ml-2.5">
               <Icon name="back" size={22} />
             </Button>
             <h1>Customise</h1>

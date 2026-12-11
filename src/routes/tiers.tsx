@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { backOrHome } from "@/lib/nav/appBack";
 import { useEffect, useRef, useState } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
@@ -55,7 +56,7 @@ function TiersScreen() {
       <div className="rt-page" data-tiers-page={status ? "ready" : "loading"}>
         <header className="cz-head">
           <span className="cz-head-title">
-            <Button variant="icon" aria-label="Back" onClick={() => router.history.back()} className="-ml-2.5">
+            <Button variant="icon" aria-label="Back" onClick={() => backOrHome(router as never, "/tournaments")} className="-ml-2.5">
               <Icon name="back" size={22} />
             </Button>
             <h1>Tiers</h1>

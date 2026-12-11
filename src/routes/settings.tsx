@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { backOrHome } from "@/lib/nav/appBack";
 import { useEffect, useState } from "react";
 
 import { AccountDeleted } from "@/components/account/AccountSettings";
@@ -32,8 +33,7 @@ export const Route = createFileRoute("/settings")({
 
 /** Back from Settings: the page before, or More when Settings was opened directly. */
 export function backFromSettings(router: { history?: { back(): void }; navigate(opts: never): unknown }): void {
-  if (typeof window !== "undefined" && window.history.length > 1 && router.history) router.history.back();
-  else void router.navigate({ to: "/more", replace: true } as never);
+  backOrHome(router as never, "/more");
 }
 
 function SettingsRoute() {

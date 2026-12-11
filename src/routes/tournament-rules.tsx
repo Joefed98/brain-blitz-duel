@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
+import { backOrHome } from "@/lib/nav/appBack";
 import { TournamentRulesScreen } from "@/components/tournaments/TournamentRules";
 import { APP_NAME } from "@/lib/brand";
 import { TOURNAMENT_KINDS_ON } from "@/config/tournamentConfig";
@@ -20,5 +21,5 @@ export const Route = createFileRoute("/tournament-rules")({
 function RulesPage() {
   const router = useRouter();
   const { kind } = Route.useSearch();
-  return <TournamentRulesScreen kind={kind} onBack={() => router.history.back()} />;
+  return <TournamentRulesScreen kind={kind} onBack={() => backOrHome(router as never, "/tournaments")} />;
 }

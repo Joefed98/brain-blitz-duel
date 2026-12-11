@@ -530,6 +530,8 @@ function PracticeScreen() {
         setStage("list");
         return;
       }
+      // Back while the deal was coming ended this round already (journeys B14).
+      if (introCancelled.current) return;
       setPuzzle(made.puzzle as PuzzleData);
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
@@ -578,6 +580,18 @@ function PracticeScreen() {
     setHelpOpen(false);
     setStage("list");
   }, [stateKey]);
+
+  // Back during a round (journeys B14): the address drops from the game's page to the catalogue, so the round that was
+  // being played ends with it, instead of carrying on under the Games list. A round in its reveal is over already.
+  const lastPage = useRef(search.page);
+  useEffect(() => {
+    const before = lastPage.current;
+    lastPage.current = search.page;
+    if (before && !search.page && (stage === "loading" || stage === "intro" || stage === "puzzle")) {
+      stopWarning10();
+      cancelIntro();
+    }
+  }, [search.page, stage, cancelIntro]);
 
   const prepMs = puzzlePrepMs(puzzle ?? undefined);
   const durationMs = puzzleDurationMs(puzzle ?? undefined);
