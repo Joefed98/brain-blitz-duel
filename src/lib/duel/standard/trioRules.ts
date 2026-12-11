@@ -1,0 +1,58 @@
+/**
+ * Trio's scoring numbers (Dec 2026, trioRev 1, on the puzzle scoring standard: 150 + speed + bonus, at most 200).
+ * Joe's decisions of 11 Dec 2026, every figure a starting point: each number is one named constant here, read by the
+ * server's grade (trio.server.ts), the deal, the help text and the checks. Pure, shared.
+ *
+ * A finish is reaching the goal before the buzzer; play carries on after it ("find as many as you can").
+ */
+import type { TrioLevel } from "../trio";
+
+export interface TrioLevelRule {
+  /** Trios to find for a finish (150). */
+  goal: number;
+  /** The goal reached by this many ms of play earns all the speed points; later, evenly fewer, none at the buzzer. */
+  speedFullByMs: number;
+  /** Trios beyond the goal that earn all the extras points. */
+  extrasFullAt: number;
+}
+
+/** Normal: 10 trios, speed full by 40 s (Joe's). */
+export const TRIO_NORMAL: TrioLevelRule = { goal: 10, speedFullByMs: 40_000, extrasFullAt: 6 };
+/** Easy: 6 trios (Joe's). The full-by time and the extras are mine, scaled from Normal, to be tuned. */
+export const TRIO_EASY: TrioLevelRule = { goal: 6, speedFullByMs: 30_000, extrasFullAt: 3 };
+
+export function trioRule(level: TrioLevel | undefined): TrioLevelRule {
+  return level === "easy" ? TRIO_EASY : TRIO_NORMAL;
+}
+
+/** Speed points on a finish: how early the goal was reached. */
+export const TRIO_SPEED_MAX = 30;
+/** The bonus is 20: up to this many for trios beyond the goal… */
+export const TRIO_EXTRAS_MAX = 16;
+/** …and this many for a clean table, less TRIO_CLEAN_PER_WRONG for each wrong claim. */
+export const TRIO_CLEAN_MAX = 4;
+export const TRIO_CLEAN_PER_WRONG = 2;
+
+/** Short of the goal: up to this many points by (trios found − wrong claims × TRIO_WRONG_COST) ÷ goal, at most 130. */
+export const TRIO_UNFINISHED_MAX = 130;
+/** What a wrong claim takes off the trios found, in trios (half a trio). */
+export const TRIO_WRONG_COST = 0.5;
+
+/** The unfinished credit (before rounding): `found` trios short of the goal, `wrong` wrong claims. */
+export function trioUnfinishedCredit(found: number, wrong: number, goal: number): number {
+  if (!(goal > 0)) return 0;
+  const net = Math.max(0, found - TRIO_WRONG_COST * wrong);
+  return Math.min(TRIO_UNFINISHED_MAX, (TRIO_UNFINISHED_MAX * net) / goal);
+}
+
+/** The help's SCORE lines, in plain words from the numbers above (Normal's). */
+export function trioScoreLines(level?: TrioLevel): string[] {
+  const r = trioRule(level);
+  return [
+    `Finish: find ${r.goal} trios for 150. Keep going after that.`,
+    `Speed: up to ${TRIO_SPEED_MAX} for reaching ${r.goal} by ${Math.round(r.speedFullByMs / 1000)} s, fewer the later you do.`,
+    `Extra trios: up to ${TRIO_EXTRAS_MAX} for trios beyond ${r.goal} (all of it at ${r.extrasFullAt} more).`,
+    `Clean table: up to ${TRIO_CLEAN_MAX}, ${TRIO_CLEAN_PER_WRONG} off for each wrong claim.`,
+    `Short of ${r.goal}: up to ${TRIO_UNFINISHED_MAX} by trios found, less half a trio for each wrong claim.`,
+  ];
+}
