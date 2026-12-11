@@ -1061,6 +1061,8 @@ export interface ThemeViewport {
   desktop?: boolean;
   /** Device pixel ratio for screenshots (scripts/shots/app-pages-shots.ts); 1 when unset. */
   scale?: number;
+  /** prefers-reduced-motion: reduce (look fixes, Dec 2026: the reveal under Reduce Motion). */
+  reducedMotion?: boolean;
 }
 export const VIEWPORTS: ThemeViewport[] = [
   { name: "414x896 home-screen app", w: IPHONE11_APP.w, h: IPHONE11_APP.h, app: true },
@@ -1154,6 +1156,7 @@ export async function openThemeScreen(
     ...(viewport.scale ? { deviceScaleFactor: viewport.scale } : {}),
     ...(viewport.desktop ? { hasTouch: false, isMobile: false } : { hasTouch: true }),
     ...(screen.userAgent ? { userAgent: screen.userAgent } : {}),
+    ...(viewport.reducedMotion ? { reducedMotion: "reduce" as const } : {}),
   });
   if (pageClock) await context.addInitScript(pageClock.script, pageClock.arg);
   await context.addInitScript(DEVICE_INIT);
