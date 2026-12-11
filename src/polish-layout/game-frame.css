@@ -97,6 +97,30 @@
 .game-frame-context-text.jz-fit[data-fit-wrap] {
   line-height: 11px;
 }
+/* Never a word broken (Joe, 11 Dec 2026: "Practi / ce" at 320): the line breaks only between words, not inside one. */
+.game-frame-context-text.jz-fit {
+  overflow-wrap: normal;
+}
+/* The dot (or motif) and the line move as one item; beside the level badge it shrinks exactly as the line did alone. */
+.game-frame-context-main {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+}
+/* A header half too narrow to keep the longest category word whole at 10 px beside the badge (a 320 px phone: the half is
+   145 px, the badge 88): the badge moves under the line, left-aligned with the dot, and the line has the whole half. The
+   narrowest half that keeps "Attention," whole at 10 px beside the badge is 168 px, so the rule starts there. */
+@container (max-width: 168px) {
+  .round-intro .game-frame-context {
+    flex-wrap: wrap;
+    row-gap: 1px;
+  }
+  .round-intro .game-frame-context .intro-level-mark {
+    margin-left: 0;
+  }
+}
 .game-frame-left:has(.game-frame-context-text[data-fit-wrap]) {
   height: 56px;
   gap: 1px;

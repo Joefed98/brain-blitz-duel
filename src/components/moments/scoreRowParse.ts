@@ -22,6 +22,8 @@ export interface RowEntry {
   parts: RowPart[];
   /** Parts the help lists that the row leaves to "?" (the row holds four at most, the largest first). */
   more: number;
+  /** The amounts of the parts the row leaves out, added up (0 when it leaves none): the "Other" chip's share. */
+  rest: number;
 }
 
 export const MAX_CHIPS = 4;
@@ -70,5 +72,24 @@ export function parseScoreParts(text: string | undefined, total: number, overrid
   }
   const keep = new Set([...found].sort((a, b) => b.amount - a.amount).slice(0, MAX_CHIPS));
   const parts = found.filter((p) => keep.has(p));
-  return { total, parts, more: found.length - parts.length };
+  const rest = found.filter((p) => !keep.has(p)).reduce((sum, p) => sum + p.amount, 0);
+  return { total, parts, more: found.length - parts.length, rest };
+}
+
+/** The name of the chip that holds the parts the row has no room for. */
+export const OTHER_LABEL = "Other";
+
+/**
+ * The chips the intro draws (Joe, 11 Dec 2026, G5): up to four, one line, and they ADD UP to the round's total. A game with
+ * four parts or fewer shows them all; a game with more shows its three largest by name and, as the fourth chip, "Other" with
+ * the rest (the smallest shown part and every part left out). The data above is unchanged and the "?" help still lists every part.
+ */
+export function chipsOf(entry: RowEntry): RowPart[] {
+  if (entry.more <= 0 || entry.parts.length < MAX_CHIPS) return entry.parts;
+  // The smallest part goes into "Other"; of equal amounts the later one in the text (the earlier keeps its name).
+  const ranked = entry.parts.map((p, i) => ({ p, i })).sort((a, b) => b.p.amount - a.p.amount || a.i - b.i);
+  const merged = ranked[ranked.length - 1]!;
+  const named = entry.parts.filter((_, i) => i !== merged.i);
+  const other: RowPart = { label: OTHER_LABEL, short: OTHER_LABEL, kind: "bonus", amount: merged.p.amount + entry.rest };
+  return [...named, other];
 }
