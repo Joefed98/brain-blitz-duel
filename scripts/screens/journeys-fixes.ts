@@ -61,7 +61,6 @@ export default function journeysFixesScreens(): ThemeScreen[] {
       name: "journeys: create a room, the request failed",
       mode: "rooms",
       plain: true,
-      query: "terms=0",
       globals: { __harnessCreateFails: true },
       waitMs: 700,
       go: async (page) => {
