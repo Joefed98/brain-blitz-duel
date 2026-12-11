@@ -605,7 +605,9 @@ export function unlockAudio(): void {
     unlocked = true;
     if (pendingRoundMusic) prepareRoundMusic(pendingRoundMusic);
     if (pendingBeatTrack) prepareBeatTrack();
-    loading ??= preload();
+    // The first tap's fetches start just after the tap's own task (speed fix F12, Dec 2026): starting 129 fetches
+    // inside it held the tap's response (Home's Daily card ≈170 ms at 4×). The context is still unlocked in the gesture.
+    loading ??= new Promise<void>((resolve) => setTimeout(resolve, 0)).then(preload);
     if (desiredTrack && !currentTrack) startMusic(desiredTrack.name, desiredTrack.options);
   } catch (error) {
     warnOnce("could not create the audio context", error);
