@@ -613,6 +613,11 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   asyncAttemptFn,
   asyncRevealFn,
   fetchRoomPreview,
+  // Create a room whose request fails with a library's own text (journeys fixes B6, scripts/screens/journeys-fixes.ts).
+  createRoom: async () => {
+    if ((window as unknown as { __harnessCreateFails?: boolean }).__harnessCreateFails) throw new Error("Invariant failed");
+    return { roomCode: "ABCD" };
+  },
   recordShareEventFn,
   practiceCheckWordFn,
   checkWord,

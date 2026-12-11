@@ -56,6 +56,21 @@ export default function journeysFixesScreens(): ThemeScreen[] {
     roomLink("room link, Join asks the terms", { found: true, roomCode: "ABCD", state: "lobby", playerCount: 3, maxPlayers: 16 }, { go: click("button[type=submit]") }),
     // B4: a deal that fails while online.
     { name: "journeys: game page, the deal failed", mode: "practice", plain: true, search: { page: "reaction" }, globals: { __harnessDealFails: true }, waitMs: 900, go: click("[data-game-page-play]") },
+    // B6: Create a room whose request fails with a library's own text.
+    {
+      name: "journeys: create a room, the request failed",
+      mode: "rooms",
+      plain: true,
+      query: "terms=0",
+      globals: { __harnessCreateFails: true },
+      waitMs: 700,
+      go: async (page) => {
+        const name = page.locator("input").first();
+        if (await name.count()) await name.fill("Sam");
+        await page.getByRole("button", { name: /create a room/i }).first().click();
+        await page.waitForTimeout(900);
+      },
+    },
     // B10: the archive while Plus isn't on sale.
     { name: "journeys: daily archive, Plus not open", mode: "dailyarchive", plain: true, globals: { __harnessNavAccount: ACCOUNT }, waitMs: 900 },
     // B13: the badges call fails.
