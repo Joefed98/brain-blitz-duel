@@ -492,7 +492,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
             data-first={i === 0 ? "" : undefined}
             style={{ "--rail-share": Math.max(0, Math.min(1, r.score / 200)), "--row-delay": `${i * 60}ms` } as CSSProperties}
           >
-            <span className="tv-place">{i + 1}</span>
+            <span className="tv-place">{r.score > 0 ? `${r.shared ? "=" : ""}${r.place}` : ""}</span>
             <Plate player={player(r.slot, r.name)} />
             <span className="tv-score">
               <CountUp from={0} to={r.score} delayMs={i * 60} />

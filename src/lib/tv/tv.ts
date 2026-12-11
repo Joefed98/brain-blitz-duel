@@ -13,6 +13,25 @@ export const TV_CODE_TTL_MS = 12 * 60 * 60 * 1000;
 /** How often the TV asks for the room (ms). */
 export const TV_POLL_MS = 2000;
 /**
+ * The TV also asks just after its phase is due (the rooms audit's F2, Dec 2026): this long after the due time, and once more
+ * TV_DUE_FOLLOW_MS later if the room hadn't moved yet (a hand-over a phone sends a moment late). Between them the regular
+ * poll is put back, so a TV asks about two more times a phase than before (well inside TV_VIEW_LIMIT's 400 a 10 minutes).
+ */
+export const TV_DUE_POLL_MS = 150;
+export const TV_DUE_FOLLOW_MS = 700;
+
+/**
+ * How long until the TV's next poll (ms): TV_POLL_MS, or sooner when the phase is due before then. `dueAtMs` is the view's
+ * phaseDueAtMs on the server's clock and `serverNowMs` the server's now; `followed` once the follow-up has been asked.
+ */
+export function tvNextPollMs(dueAtMs: number | null, serverNowMs: number, followed: boolean): number {
+  if (dueAtMs === null) return TV_POLL_MS;
+  const untilDue = dueAtMs + TV_DUE_POLL_MS - serverNowMs;
+  if (untilDue > 0) return Math.min(TV_POLL_MS, untilDue);
+  // Due already and the room hasn't moved: one quicker follow-up, then the regular cadence.
+  return followed ? TV_POLL_MS : Math.min(TV_POLL_MS, TV_DUE_FOLLOW_MS);
+}
+/**
  * A TV whose requests keep failing says so (8 Dec 2026): after this many polls in a row that fail (no answer at all, as opposed
  * to the server's refusals, which have their own lines) the entry screen shows TV_CONNECT_LINE, and the TV keeps trying behind it.
  */
@@ -60,6 +79,10 @@ export interface TvRoundScore {
   slot: number;
   name: string;
   score: number;
+  /** The round's place as the phones show it (score, then time used; level rows and everyone on 0 share it). */
+  place: number;
+  /** The place is shared ("=2"). */
+  shared: boolean;
 }
 
 export interface TvView {
@@ -75,6 +98,8 @@ export interface TvView {
   category: string | null;
   /** The phase's start and the round's clock, server ms, for the timer; serverNow to line the TV's clock up. */
   phaseStartedAtMs: number | null;
+  /** When the phase is due to move on by its own timer (server ms; tvPhaseDueAtMs): the TV asks again then. */
+  phaseDueAtMs: number | null;
   timeLimitMs: number | null;
   serverNowMs: number;
   players: TvPlayer[];

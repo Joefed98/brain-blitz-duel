@@ -6,7 +6,7 @@ import { Button, CodeInput } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
-import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
@@ -66,6 +66,9 @@ function TvPage() {
     // shows the room. A TV that can, as before, polls with its token (the room's watcher, for the live scores).
     const session = createTvSession();
     let first = true;
+    // The rooms audit's F2: the next poll comes just after the phase is due (tvNextPollMs), with one follow-up per phase.
+    let next = TV_POLL_MS;
+    let followedFor = "";
     setFails(0);
     const ask = async () => {
       let answered = false;
@@ -81,6 +84,11 @@ function TvPage() {
         answered = true;
         setFails(0);
         if (answer.ok) {
+          const phaseKey = `${answer.round}:${answer.phase}:${answer.phaseStartedAtMs ?? ""}`;
+          const due = answer.phaseDueAtMs ?? null;
+          const followed = followedFor === phaseKey;
+          if (due !== null && answer.serverNowMs >= due + TV_DUE_POLL_MS) followedFor = phaseKey;
+          next = tvNextPollMs(due, answer.serverNowMs, followed);
           shownFor.current = code;
           setView(answer);
           offsetRef.current = answer.serverNowMs - Date.now();
@@ -98,8 +106,11 @@ function TvPage() {
       } catch {
         /* a dropped request: try again on the next poll */
       }
-      if (live && !answered) setFails((n) => n + 1);
-      if (live) timer = setTimeout(() => void ask(), TV_POLL_MS);
+      if (live && !answered) {
+        setFails((n) => n + 1);
+        next = TV_POLL_MS;
+      }
+      if (live) timer = setTimeout(() => void ask(), next);
     };
     void ask();
     return () => {

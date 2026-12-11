@@ -13,7 +13,16 @@ import { readRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
-import { puzzleInfo, puzzleName, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import { puzzleInfo, puzzleName, puzzleTimeLimitMs, roomRevealMs } from "@/lib/duel/catalogue";
+import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
+import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
+import { roundClockMs } from "@/lib/duel/buzzer";
+import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
+import type { Standing } from "@/lib/duel/scoring";
+import { FINAL_SCORES_IN_MS } from "@/lib/duel/roomFlow";
+import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
+import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
+import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
 import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
@@ -119,6 +128,77 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) } : null;
 }
 
+/**
+ * A round's scores in the phones' own order and places (the rooms audit's F7, Dec 2026): the round score, then the time
+ * used (resultPresentation.ts roundResultOrder on the round's clock), players level on both sharing the place, everyone on
+ * 0 sharing one (tieDisplay.ts roundPlaces). The TV sorted level scores by seat before.
+ */
+export function tvRoundScores(
+  results: readonly RoundResultRow[],
+  round: number,
+  nameOf: ReadonlyMap<number, string>,
+  puzzle: PuzzleData | undefined,
+): TvView["roundScores"] {
+  const rows = results.filter((r) => r.round_number === round && nameOf.has(r.player_slot));
+  const limit = puzzle ? puzzleTimeLimitMs(puzzle) : 0;
+  const clock = roundClockMs(puzzle);
+  const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
+  const ordered = roundResultOrder(
+    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score }) as unknown as Standing),
+    times,
+  );
+  const marks = tieMarks(roundPlaces(ordered, times));
+  return ordered.map((r) => {
+    const mark = marks.get(r.slot);
+    return {
+      slot: r.slot,
+      name: nameOf.get(r.slot)!,
+      score: r.roundScore,
+      place: mark ? Number(mark.label.replace("=", "")) : 0,
+      shared: mark?.shared ?? false,
+    };
+  });
+}
+
+/**
+ * When the room's current phase is due to move on by its own timer, server ms (the rooms audit's F2, Dec 2026): the TV
+ * asks for the room again then, as well as every TV_POLL_MS, so a timed hand-over reaches it within one request rather than
+ * up to two seconds late. The phones' own lengths (duel.$code.tsx's due checks); a screen that ends early (everyone Ready
+ * or Continue) is caught by the next poll. Null outside the timed phases (the lobby, the room formats' own screens).
+ */
+export function tvPhaseDueAtMs(
+  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count">,
+  puzzle: PuzzleData | undefined,
+  winnerMs: () => number,
+): number | null {
+  const start = msOf(room.phase_started_at);
+  if (room.status !== "in_progress" || start === null) return null;
+  const final = room.current_round >= room.round_count;
+  const length =
+    room.phase === "starting"
+      ? DUEL_START_MS
+      : room.phase === "round_title"
+        ? ROUND_TITLE_MS
+        : room.phase === "intro"
+          ? INTRO_MS
+          : room.phase === "puzzle"
+            ? puzzle
+              ? roomPuzzleCloseMs(puzzle)
+              : null
+            : room.phase === "reveal"
+              ? roomRevealMs(puzzle)
+              : room.phase === "result"
+                ? final
+                  ? FINAL_SCORES_IN_MS
+                  : NEXT_ROUND_AUTO_MS
+                : room.phase === "standings"
+                  ? STANDINGS_MS
+                  : room.phase === "winner_reveal"
+                    ? winnerMs()
+                    : null;
+  return length === null ? null : start + length;
+}
+
 /** The view itself, from rows the server read (pure; tv-check proves it never carries what the room keeps back). */
 export function buildTvView(
   room: DuelRow,
@@ -160,6 +240,9 @@ export function buildTvView(
     // The round's category from its round title on (the phones' title names it; the game itself waits for the intro).
     category: titled ? puzzleInfo(titled).category : null,
     phaseStartedAtMs: msOf(room.phase_started_at),
+    phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
+      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, roomScoringMode(room)),
+    ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,
     players: players
@@ -184,12 +267,7 @@ export function buildTvView(
           sharedFirst: table.filter((s) => s.position === 1).length > 1,
         }
       : null,
-    roundScores: roundOpen
-      ? results
-          .filter((r) => r.round_number === round && nameOf.has(r.player_slot))
-          .map((r) => ({ slot: r.player_slot, name: nameOf.get(r.player_slot)!, score: r.score }))
-          .sort((a, b) => b.score - a.score || a.slot - b.slot)
-      : null,
+    roundScores: roundOpen ? tvRoundScores(results, round, nameOf, pubs[round - 1]) : null,
     finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
   };
