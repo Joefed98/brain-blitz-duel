@@ -138,7 +138,7 @@ export function IntroDemo({ type, demo, onReady }: { type: PuzzleType; demo: Arc
       style={{ aspectRatio: `${renderer.worldW} / ${worldH}` }}
     >
       <canvas role="img" ref={canvasRef} className="block h-full w-full" aria-label={`${gameDisplayName(type)} demo`} />
-      <span className="absolute right-1.5 top-1 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+      <span className="absolute right-1.5 top-1 font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">
         Demo
       </span>
     </div>

@@ -121,7 +121,7 @@
   background: color-mix(in srgb, black 58%, transparent);
   color: var(--jz-text-2);
   font-family: var(--jz-font);
-  font-size: 10px;
+  font-size: 11px; /* off the scale: a tag on the demo's corner; nothing under 11 px (Dec 2026 games audit G18) */
   font-weight: var(--jz-weight-bold);
   line-height: 14px;
   letter-spacing: 0.08em;

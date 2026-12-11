@@ -563,8 +563,10 @@
     font-weight: var(--jz-weight-bold);
     color: var(--jz-text);
   }
+  /* The category's colour lifted a fifth of the way to white, so the number reads at 4.5:1 on every category's backdrop
+     (the raw accent measured 4.0 to 4.33:1 in Roundabout, Interlock, Slider, Forage and Nucleus; Dec 2026 games audit G11). */
   .jz-status[data-tone="accent"] .jz-status-value {
-    color: var(--category-accent, var(--jz-gold));
+    color: color-mix(in srgb, var(--category-accent, var(--jz-gold)) 78%, var(--jz-white));
   }
   .jz-status[data-tone="good"] .jz-status-value {
     color: var(--jz-cyan);

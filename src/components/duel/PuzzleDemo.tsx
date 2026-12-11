@@ -485,7 +485,7 @@ function PuzzleDemoPlayer({
         </div>
       ) : null}
       <canvas ref={cursorRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-      <span className="pointer-events-none absolute right-1.5 top-1 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+      <span className="pointer-events-none absolute right-1.5 top-1 font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">
         Demo
       </span>
     </div>
