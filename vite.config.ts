@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
+import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -168,6 +169,17 @@ function withTasks(base: ReturnType<typeof nitroTasks>, ...sets: TaskSet[]) {
 
 const SERVER_BUILD = Object.assign(
   { minify: true },
+  // Speed fix L1 (Dec 2026): nitro writes server chunks nothing imports (a second copy of the app and its puzzle
+  // generator, about 21 MB) and Cloudflare uploads every .mjs in the folder; remove what the entry can't reach.
+  {
+    hooks: {
+      compiled(nitro: { options: { output: { serverDir: string } } }) {
+        const pruned = pruneServerOutput(nitro.options.output.serverDir);
+        const what = pruned.skipped ?? `${pruned.removed.length} files, ${(pruned.bytes / 1048576).toFixed(1)} MB`;
+        console.log(`[prune-server] unreachable server chunks removed: ${what}`);
+      },
+    },
+  },
   { cloudflare: { wrangler: { observability: WORKER_OBSERVABILITY } } },
   // Every set of Cron Triggers (B2's push tasks, W3a's rated standings, W3b's practice-deal purge, W4a's leaderboard
   // refresh, W4b's tournaments tick; the last two on the push sweep's */5; stage 10's brain profile on the rated

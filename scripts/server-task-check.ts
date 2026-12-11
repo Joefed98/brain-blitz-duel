@@ -7,11 +7,18 @@
  *   2. the tournaments tick hands its work to the app bundle (src/lib/serverTask.ts) and the app answers it
  *      (src/server.ts, serverTaskAnswer.ts) for every task it may hand over;
  *   3. only the exact Request a task made starts a task: a copy, a clone or a request from outside with the same URL,
- *      method and headers starts nothing.
+ *      method and headers starts nothing;
+ *   4. the build's prune (src/lib/build/pruneServerOutput.ts, nitro's compiled hook) removes exactly the code files the
+ *      entry can't reach through static, side-effect or dynamic relative imports, with their maps, keeps everything
+ *      reached and anything under node_modules, and does nothing without its entry.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+import { pruneServerOutput } from "../src/lib/build/pruneServerOutput";
 import { SERVER_TASKS, serverTaskOf, taskRequest } from "../src/lib/serverTask";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -101,6 +108,34 @@ for (const name of SERVER_TASKS) {
 }
 ok(serverTaskOf(new Request("http://joulz.internal/__joulz-task/tournaments%3Atick")) === null, "a request from outside on the task path starts nothing");
 ok(serverTaskOf(new Request("https://joulz.uk/")) === null, "an ordinary request starts nothing");
+
+// 4. The build's prune.
+{
+  const dir = mkdtempSync(join(tmpdir(), "prune-"));
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  put("index.mjs", 'import{a}from"./_chunks/a.mjs";import"./_side.mjs";const t=()=>import(`./_tasks/t.mjs`);');
+  put("_chunks/a.mjs", 'export const a=1;const b=()=>import("../_ssr/b.mjs");');
+  put("_ssr/b.mjs", "export default 2;");
+  put("_side.mjs", "globalThis.x=1;");
+  put("_tasks/t.mjs", 'import{a}from"../_chunks/a.mjs";');
+  put("_chunks/router.mjs", 'import"./gen.mjs";');
+  put("_chunks/gen.mjs", "export const big=1;");
+  put("_chunks/gen.mjs.map", "{}");
+  put("node_modules/dep/index.mjs", "export {};");
+  const pruned = pruneServerOutput(dir);
+  ok(pruned.removed.sort().join(",") === "_chunks/gen.mjs,_chunks/router.mjs", `the prune removes exactly the unreachable files (${pruned.removed.join(", ")})`);
+  for (const kept of ["index.mjs", "_chunks/a.mjs", "_ssr/b.mjs", "_side.mjs", "_tasks/t.mjs", "node_modules/dep/index.mjs"]) ok(existsSync(join(dir, kept)), `the prune keeps ${kept}`);
+  ok(!existsSync(join(dir, "_chunks/gen.mjs.map")), "the prune removes a removed file's source map");
+  rmSync(join(dir, "index.mjs"));
+  const none = pruneServerOutput(dir);
+  ok(none.removed.length === 0 && !!none.skipped && existsSync(join(dir, "_chunks/a.mjs")), "without its entry the prune removes nothing");
+  rmSync(dir, { recursive: true, force: true });
+}
+const viteConfig = readFileSync(join(ROOT, "vite.config.ts"), "utf8");
+ok(/compiled\([^)]*\)\s*\{[\s\S]{0,200}pruneServerOutput\(nitro\.options\.output\.serverDir\)/.test(viteConfig), "vite.config.ts prunes the server output in nitro's compiled hook");
 
 if (failed) {
   console.error(`FAIL server-task-check: ${failed} failed, ${passed} passed`);
