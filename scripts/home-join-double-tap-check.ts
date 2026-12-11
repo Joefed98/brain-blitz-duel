@@ -30,13 +30,25 @@ try {
       const { context, page } = await app.open("/", viewport, "[data-hp-join]");
       try {
         const home = (await page.locator("[data-hp-join]").boundingBox())!;
+        // The second tap of the double tap is fired inside the page, 150 ms after the Rooms page appears (a thumb's second
+        // tap arrives 100 to 300 ms after the first): driving it from here through several round trips lands it after the
+        // guard on a slow run, which says nothing about the fix. It taps Rooms' own Join, which on a phone sits where Home's was.
+        await page.evaluate(() => {
+          const w = window as unknown as { __secondTap?: boolean };
+          const watch = new MutationObserver(() => {
+            if (!document.querySelector("#code")) return;
+            watch.disconnect();
+            setTimeout(() => {
+              const buttons = [...document.querySelectorAll("button")].filter((b) => b.textContent?.trim() === "Join");
+              buttons[buttons.length - 1]?.click();
+              w.__secondTap = true;
+            }, 150);
+          });
+          watch.observe(document.body, { childList: true, subtree: true });
+        });
         await page.mouse.click(home.x + home.width / 2, home.y + home.height / 2);
         await page.waitForURL(/\/rooms/, { timeout: 30_000 });
-        await page.waitForSelector("#code", { timeout: 30_000 });
-        // The second tap of the double tap: it lands on Rooms' own Join (on a phone the two sit in one place, with no
-        // transition between), the moment the page is there.
-        const rooms = (await page.locator("button", { hasText: /^Join$/ }).last().boundingBox())!;
-        await page.mouse.click(rooms.x + rooms.width / 2, rooms.y + rooms.height / 2);
+        await page.waitForFunction(() => (window as unknown as { __secondTap?: boolean }).__secondTap === true, undefined, { timeout: 30_000 });
         await page.waitForTimeout(900);
         check(page.url().includes("/rooms"), `${label}: Home's Join opened the Rooms page (${page.url()})`);
         const text = await page.evaluate(() => document.body.innerText);
