@@ -99,11 +99,14 @@ function hasEffectFile(id: SoundId): boolean {
   const entry = SOUND_MANIFEST[id];
   return !!entry.url && entry.channel !== "music";
 }
-export type SoundGroup = "core" | "room" | "voice" | "arcade" | "puzzle";
+export type SoundGroup = "core" | "room" | "voice" | "arcade" | "puzzle" | "commentary";
 /** The shared group a slot (that belongs to no one game) loads with. */
 export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
+  // The commentator's lines (stage 11) are rooms' alone (standings, podium, a duel's end): a room loads them after its
+  // own moments and its games' sounds, never every game's start (speed fix F7, Dec 2026: 25 of the voice set's 46 files).
+  if (/^voice\.cm\./.test(id)) return "commentary";
   if (/^voice\./.test(id)) return "voice";
   if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
@@ -114,7 +117,7 @@ export function soundSlotGroup(id: string): SoundGroup {
 export function sharedSoundSlots(): SoundId[] {
   return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
 }
-export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle"];
+export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary"];
 /** A shared group's slots. */
 export function groupSoundSlots(group: SoundGroup): SoundId[] {
   return sharedSoundSlots().filter((id) => soundSlotGroup(id) === group);
@@ -355,16 +358,19 @@ const wantedGroups = new Set<SoundGroup>(["core"]);
 /** First tap: the core set, then any group or game asked for before the tap. */
 async function preload(): Promise<void> {
   if (!ctx) return;
+  const room = wantedGroups.has("room");
   await Promise.all([
-    ...[...wantedGroups].map((group) => loadSlots(groupSoundSlots(group))),
+    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
     ...keptGames.map((game) => loadSlots(gameSoundSlots(game))),
   ]);
+  // A room's commentary after everything its first moments need (speed fix F7).
+  if (room) await loadSlots(groupSoundSlots("commentary"));
 }
 
 /** Loads a shared group (a room's moments, the voices, the shared arcade or puzzle sounds) and keeps it. */
 export function loadSoundGroup(group: SoundGroup): void {
   wantedGroups.add(group);
-  if (ctx && unlocked) void loadSlots(groupSoundSlots(group));
+  if (ctx && unlocked) void loadSlots(groupSoundSlots(group)).then(() => group === "room" && loadSoundGroup("commentary"));
 }
 
 /** Games whose sounds are kept, oldest first (the last is the one starting). */
