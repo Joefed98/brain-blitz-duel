@@ -95,7 +95,7 @@ export function Grid({
             data-wa-tone={bad?.has(cell) ? "red" : live?.has(cell) ? "sapphire" : gold.has(cell) ? "black" : missedOnly ? "dim" : "black"}
             data-ws-found={gold.has(cell) && !bad?.has(cell) && !live?.has(cell) ? "" : undefined}
             className={`word-letter-tile flex aspect-square items-center justify-center rounded-sm font-mono font-bold ${fill} ${missedOutline}`}
-            style={{ fontSize: small ? "max(9px, 5.6cqw)" : rows === size ? `clamp(16px, calc(min(100cqw, 100cqh) * ${(0.6 / size).toFixed(4)}), 28px)` : `clamp(16px, calc(min(100cqw / ${size}, 100cqh / ${rows}) * 0.6), 28px)` }}
+            style={{ fontSize: small ? "max(11px, 5.6cqw)" : rows === size ? `clamp(16px, calc(min(100cqw, 100cqh) * ${(0.6 / size).toFixed(4)}), 28px)` : `clamp(16px, calc(min(100cqw / ${size}, 100cqh / ${rows}) * 0.6), 28px)` }}
           >
             {grid[cell]}
           </div>

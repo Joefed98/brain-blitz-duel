@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
 import { useOvercharge } from "@/lib/feel/useOvercharge";
 import { overchargeLine } from "@/lib/gameFrame/scoreBug";
@@ -12,7 +13,7 @@ import "./header-line.css";
  * jumps when Overcharge starts. A puzzle has no strip: in its final round the tag alone. Nothing to show: nothing drawn.
  *
  * Overcharge (Joe, 4 Dec 2026; display only): during the 8 s window "Double points · 6s" stands centred in the strip's place, at the
- * score's size in gold, one line (header-line.css; the score's sub-line no longer carries it in the header). In a room's arcade
+ * score's size in gold, one line (never "…": too wide, it shrinks to 10 px, then takes two lines) (header-line.css; the score's sub-line no longer carries it in the header). In a room's arcade
  * round the strip keeps its width but is hidden for the whole window, its dots held where they were (RaceStripSlot); when the window
  * ends it comes back and the dots slide to their new places. In Practice and the Daily (no strip) the text stands in the same place.
  */
@@ -27,9 +28,9 @@ export function HeaderLine({ arcade, room, final }: { arcade: boolean; room: boo
       <div data-header-line-slot className="game-frame-line-slot">
         <RaceStripSlot arcade={arcade} room={room} final={final} />
         {oc ? (
-          <span data-line-overcharge data-one-line="" className="game-frame-line-oc">
+          <FitText data-line-overcharge="" className="game-frame-line-oc">
             {overchargeLine(overcharge.msLeft)}
-          </span>
+          </FitText>
         ) : null}
       </div>
     </div>

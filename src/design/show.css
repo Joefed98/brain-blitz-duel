@@ -441,6 +441,15 @@
   font-stretch: 120%;
   color: var(--jz-text);
 }
+/* A name too long for one line at 10 px takes two (FitText's data-fit-wrap): the heading grows, its light follows. */
+.jz-scene-wins[data-fit-wrap] {
+  height: auto;
+  min-height: 38px;
+  line-height: 1.15;
+}
+.jz-scene-wins[data-fit-wrap] :is(.jz-liveword, .jz-liveword-light, .jz-liveword-pulse) {
+  white-space: normal;
+}
 .jz-scene-col[data-tall] .jz-scene-and {
   font-size: 20px;
 }

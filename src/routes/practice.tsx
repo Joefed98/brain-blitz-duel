@@ -294,9 +294,14 @@ function PracticeScreen() {
   // catalogue pushes it (Back returns to the catalogue); the URL's parameter drives it, and this state follows.
   const [pageType, setPageType] = useState<PuzzleType | null>(() => (isPlayable(search.page) ? search.page : null));
   const pushedPage = useRef(false);
-  useEffect(() => {
+  // The page follows the URL's parameter in the SAME render the router commits it (not in an effect after it): the phone's
+  // own Back (a popstate) must find the list already drawn when the router restores its scroll, or it clamps to a list
+  // that is still a page long (motion audit M3, Dec 2026).
+  const [followed, setFollowed] = useState(search.page);
+  if (followed !== search.page) {
+    setFollowed(search.page);
     setPageType(isPlayable(search.page) ? search.page : null);
-  }, [search.page]);
+  }
   const isAccountNow = useAccount().kind === "account";
   const openPage = useCallback(
     (next: PuzzleType) => {
@@ -307,7 +312,7 @@ function PracticeScreen() {
         setPageType(next);
         pushedPage.current = true;
         void navigate({ ...gamePageLink(next), state: (prev: unknown) => prev as never });
-      }, { id: next, direction: "open" });
+      }, { id: next, direction: "open" }, "[data-game-page-back]");
     },
     [navigate],
   );

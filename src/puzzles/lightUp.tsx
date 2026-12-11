@@ -241,12 +241,12 @@ export function LightUpExample() {
     <div className="flex w-full flex-col items-center gap-1">
       <div className="flex items-end justify-center gap-3">
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Before</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground">Before</span>
           <Board board={EXAMPLE} marks={before} small />
         </div>
         <span className="pb-10 text-muted-foreground">→</span>
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">After</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground">After</span>
           <Board board={EXAMPLE} marks={after} small />
         </div>
       </div>

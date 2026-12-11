@@ -38,6 +38,9 @@ import { useRoomStart } from "@/lib/home/useRoomStart";
  * code, Rejoin your last room while it is open, the next public game with Add to calendar, and Challenge a friend.
  * The late cards keep their PlaySlots (playCards.ts), reserved before the first paint, so nothing jumps.
  */
+/** How long after the page arrives an empty-code Join tap is taken for Home's double tap, ms (M4). */
+const JOIN_ARRIVAL_GUARD_MS = 450;
+
 export const Route = createFileRoute("/rooms")({
   head: () => ({ meta: [{ title: `Rooms · ${APP_NAME}` }] }),
   component: OfflineRooms,
@@ -64,6 +67,10 @@ function Rooms() {
   const accountName = useAccountName();
   const room = useRoomStart();
   const nameRef = useRef<HTMLInputElement | null>(null);
+  // M4 (motion audit, Dec 2026): Home's Join and this page's Join sit in the same place and the page change is instant, so
+  // a quick double tap on Home's lands its second tap here. An empty-code Join this soon after the page arrives is that
+  // second tap, never a try: nothing happens (no error, no shake).
+  const arrivedAt = useRef(typeof performance === "undefined" ? 0 : performance.now());
   const [look, setLook] = useState<PlayerLook>({ colour: 0, icon: null });
   const [games, setGames] = useState<PublicGame[]>([]);
   // Set after mount: until then the name row keeps the height reserved before the first paint.
@@ -190,7 +197,16 @@ function Rooms() {
                 }}
                 className="flex-1"
               />
-              <Button variant="secondary" size={50} onClick={() => start("join")} disabled={room.busy !== null} className="w-22 shrink-0">
+              <Button
+                variant="secondary"
+                size={50}
+                onClick={() => {
+                  if (code.trim().length === 0 && typeof performance !== "undefined" && performance.now() - arrivedAt.current < JOIN_ARRIVAL_GUARD_MS) return;
+                  start("join");
+                }}
+                disabled={room.busy !== null}
+                className="w-22 shrink-0"
+              >
                 {room.busy === "join" ? <Dots className="bg-foreground" /> : "Join"}
               </Button>
             </div>

@@ -91,8 +91,13 @@ function wrapProbe() {
       const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
       const tops: number[] = [];
       for (const r of rects) if (!tops.some((t) => Math.abs(t - r.top) < 4)) tops.push(r.top);
-      if (tops.length > 1)
+      // Changed with Joe's approval, 7 Dec 2026 (the no-"…" rule, first part): a name or title in FitText (.jz-fit) shrinks to
+      // 10 px, then may take two lines.
+      const fit = el.closest(".jz-fit");
+      if (tops.length > (fit ? 2 : 1))
         problems.push(`"${text}" wraps onto ${tops.length} lines in ${describe(el)}`);
+      if (fit && parseFloat(getComputedStyle(fit).fontSize) < 10)
+        problems.push(`"${text}" shrinks below 10px in ${describe(fit)}`);
       // Clipped: the text's own box, up to its single-line element, cuts it.
       let clipped: Element | null = null;
       for (let n: Element | null = el; n; n = n.parentElement) {

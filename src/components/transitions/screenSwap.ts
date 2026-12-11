@@ -40,7 +40,13 @@ function currentTarget(): EventTarget | null {
   }
 }
 
-export function swapScreen(update: () => void, plan: SharedPlan): void {
+/**
+ * While a swap runs the browser hit-tests the layer it draws over the page (the old and new screens' snapshots), so a tap
+ * on the new page lands on the root and reaches nothing (motion audit M19, Dec 2026; `pointer-events: none` on the
+ * view-transition pseudo-elements is not honoured by Chromium). `tapThrough` names a control of the new page that must
+ * not lose such a tap (the game page's Back): a click that lands on the root inside that control's box clicks it.
+ */
+export function swapScreen(update: () => void, plan: SharedPlan, tapThrough?: string): void {
   if (!transitionsAvailable() || active) {
     update();
     return;
@@ -51,9 +57,21 @@ export function swapScreen(update: () => void, plan: SharedPlan): void {
   active = true;
   root.setAttribute("data-vt", calm ? "calm" : "fade");
   let timer: number | undefined;
+  const passTap = (event: Event) => {
+    if (!tapThrough || event.target !== root || !(event instanceof MouseEvent)) return;
+    const control = document.querySelector<HTMLElement>(tapThrough);
+    if (!control) return;
+    const box = control.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+    event.preventDefault();
+    event.stopPropagation();
+    control.click();
+  };
+  if (tapThrough) document.addEventListener("click", passTap, true);
   const done = () => {
     if (!active) return;
     active = false;
+    if (tapThrough) document.removeEventListener("click", passTap, true);
     if (timer !== undefined) window.clearTimeout(timer);
     root.removeAttribute("data-vt");
     clearShared();

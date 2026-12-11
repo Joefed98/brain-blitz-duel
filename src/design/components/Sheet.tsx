@@ -1,10 +1,11 @@
-import { useEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Drawer } from "vaul";
 
 import { effectNow, effectStartedSince, playCueSlot } from "@/lib/sound";
 
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { playSheetExit } from "./sheetExit";
 
 /**
  * A bottom sheet (DESIGN.md section 5) on vaul: it follows the finger and a drag down past the
@@ -67,14 +68,27 @@ export function Sheet({
       if (!effectStartedSince(effectNow() - 350)) playCueSlot("moment.ui.sheet", 0.7);
     };
   }, [quiet, open]);
+  // M1 (motion audit, Dec 2026): a caller that unmounts the sheet instead of passing open={false} still gets its
+  // designed exit: a closing copy of the scrim and the sheet plays out and removes itself (sheetExit.ts).
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  useLayoutEffect(
+    () => () => {
+      if (openRef.current) playSheetExit(overlayRef.current, contentRef.current);
+    },
+    [],
+  );
   const keepOpen = (event: { target: EventTarget | null; preventDefault: () => void }) => {
     if (ownLayers && event.target instanceof Element && event.target.closest(ownLayers)) event.preventDefault();
   };
   return (
     <Drawer.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())} repositionInputs={repositionInputs ?? true}>
       <Drawer.Portal>
-        <Drawer.Overlay data-skin={skin} className="jz-sheet-scrim" />
+        <Drawer.Overlay ref={overlayRef} data-skin={skin} className="jz-sheet-scrim" />
         <Drawer.Content
+          ref={contentRef}
           aria-label={title}
           aria-describedby={undefined}
           data-jz="sheet"

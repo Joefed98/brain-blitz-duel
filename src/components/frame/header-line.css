@@ -61,14 +61,19 @@
 }
 .game-frame-label-text {
   min-width: 0;
-  overflow: hidden;
   font-family: var(--jz-font);
   font-size: 13px;
   font-weight: var(--jz-weight-regular);
   line-height: 16px;
   color: var(--jz-text-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+/* Never "…" (Joe's rule, 4 Dec 2026): a name too long at 10 px (FitText) takes two 12 px lines; the label grows to them and the
+   round line moves down under it, still inside the 52 px (label 3–27 px, line 29–47 px). */
+.game-frame-label-text[data-fit-wrap] {
+  line-height: 12px;
+}
+.game-frame-label:has(> .game-frame-label-text[data-fit-wrap]) {
+  height: auto;
 }
 
 /* The round line: under the label, 18 px, inside the 52 px (no height of its own). */
@@ -82,6 +87,10 @@
   gap: 8px;
   width: var(--hl-free);
   height: 18px;
+}
+/* Under a name on two lines (the label above). */
+.game-frame-header:has(.game-frame-label-text[data-fit-wrap]) .game-frame-line {
+  top: 29px;
 }
 .game-frame-header[data-game-timer="ring"] .game-frame-line {
   width: min(var(--hl-free), calc(50cqw - 22px));
@@ -151,7 +160,6 @@
   right: 0;
   left: 0;
   height: 24px;
-  overflow: hidden;
   font-family: var(--jz-font);
   font-size: min(var(--jz-size-heading), 9.4cqw);
   font-weight: var(--jz-weight-bold);
@@ -159,6 +167,8 @@
   line-height: 24px;
   color: var(--jz-gold-ink);
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+/* Never "…" (Joe's rule, 4 Dec 2026): too wide at 10 px (FitText), two 12 px lines in the same 24 px. */
+.game-frame-line-oc[data-fit-wrap] {
+  line-height: 12px;
 }
