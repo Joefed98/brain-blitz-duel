@@ -13,6 +13,9 @@ import {
 import { unlockAudio } from "@/lib/sound";
 
 import { ErrorState } from "@/components/app/ErrorState";
+import { LoadFailed } from "@/components/app/LoadFailed";
+import { PhoneShell } from "@/components/duel/PhoneShell";
+import { useTermsFirst } from "@/components/beta/useTermsFirst";
 
 import { Dots, WaitingLine } from "./Dots";
 import { Button, Input, SkeletonPage } from "@/design/components";
@@ -39,6 +42,11 @@ export function JoinFromLink({
 }) {
   const navigate = useNavigate();
   const [preview, setPreview] = useState<RoomPreview | null>(null);
+  // The lookup itself failed (journeys B5): that is not "Room not found".
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // The beta terms come at the Join tap, after the room is known to be one that can be joined (journeys B3).
+  const terms = useTermsFirst();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +55,14 @@ export function JoinFromLink({
   useEffect(() => setName(nameOrGenerated(getStoredName())), []);
   useEffect(() => {
     let cancelled = false;
+    setLookupFailed(false);
     void fetchRoomPreview(roomCode)
       .then((found) => !cancelled && setPreview(found))
-      .catch(() => !cancelled && setPreview({ found: false }));
+      .catch(() => !cancelled && setLookupFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [roomCode]);
+  }, [roomCode, attempt]);
 
   // A shared link: the lobby's join while there's a seat, else the home and its welcome card.
   const shared = typeof window !== "undefined" && isShareRef(window.location.search);
@@ -91,6 +100,15 @@ export function JoinFromLink({
     }
   };
 
+  // Agreed already: join at once; else the terms first, then the join.
+  const joinWithTerms = () => {
+    if (!(accountName ?? name).trim()) {
+      setError("Enter a display name.");
+      return;
+    }
+    terms.guard(() => void join());
+  };
+
   const home = (
     <Button
       variant="secondary"
@@ -103,16 +121,37 @@ export function JoinFromLink({
     </Button>
   );
 
-  if (!preview || redirect) return <SkeletonPage label="Loading room" rows={2} card />;
+  // The terms stand on their own screen; every other state sits in the room link's centred shell.
+  if (terms.screen) return <>{terms.screen}</>;
+  const shell = (node: React.ReactNode) => (
+    <PhoneShell skin="room">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">{node}</div>
+    </PhoneShell>
+  );
+
+  if (lookupFailed && !preview)
+    return shell(
+      <LoadFailed
+        title="Couldn’t check this room"
+        body="Check your signal, then try again."
+        code="room_lookup_failed"
+        onRetry={() => {
+          setPreview(null);
+          setAttempt((n) => n + 1);
+        }}
+      />,
+    );
+
+  if (!preview || redirect) return shell(<SkeletonPage label="Loading room" rows={2} card />);
 
   if (!preview.found) {
-    return (
+    return shell(
       // The shared not-found layout (wave 1, X2): try another code, or Back home.
       <ErrorState
         title="Room not found"
         body={`No room has the code ${roomCode}. Check it with your friend, or try another.`}
         codeBox
-      />
+      />,
     );
   }
 
@@ -126,23 +165,23 @@ export function JoinFromLink({
         : preview.state === "finished"
           ? ["This game has finished", "Ask the host to play again, then reopen the link."]
           : ["This room is closed", "The host closed it."];
-    return (
+    return shell(
       <>
         <p className="rs-code">{roomCode}</p>
         <h1 className="jz-text-title font-extrabold">{title}</h1>
         <p className="text-sm text-muted-foreground">{line}</p>
         {home}
-      </>
+      </>,
     );
   }
 
   const full = preview.playerCount >= preview.maxPlayers;
-  return (
+  return shell(
     <form
       className="flex w-full max-w-xs flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void join();
+        joinWithTerms();
       }}
     >
       <div>
@@ -204,6 +243,6 @@ export function JoinFromLink({
       >
         Home
       </Button>
-    </form>
+    </form>,
   );
 }

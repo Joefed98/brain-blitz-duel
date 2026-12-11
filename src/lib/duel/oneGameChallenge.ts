@@ -79,7 +79,8 @@ export const ONE_GAME_TERMS_LINE = "No sign-up. By playing you agree to the beta
 
 /** What the challenge link shows the device that opened it. */
 export type OneGameInfo =
-  | { found: false }
+  /** `limited`: the lookup was refused for asking too often (journeys B5): not "not found". */
+  | { found: false; limited?: true }
   | {
       found: true;
       code: string;

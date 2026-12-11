@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FinishedGameCounter, SaveProgressOffer } from "@/components/account/SaveProgress";
 import { nameOrGenerated } from "@/components/account/generatedName";
 import { ErrorState } from "@/components/app/ErrorState";
+import { LoadFailed } from "@/components/app/LoadFailed";
 import { AsyncRun, type ChallengeGhost } from "@/components/async/AsyncRun";
 import { TermsLine, agreeByPlaying } from "@/components/beta/TermsGate";
 import { challengeCard } from "@/components/challenge/ChallengeShare";
@@ -65,6 +66,7 @@ type Found = Extract<OneGameInfo, { found: true }>;
 type Mode =
   | { kind: "loading" }
   | { kind: "missing" }
+  | { kind: "failed" }
   | { kind: "landing"; info: Found }
   | { kind: "run"; info: Found }
   | { kind: "done"; info: Found };
@@ -82,12 +84,14 @@ function OneGameScreen() {
 
   const load = useCallback(async () => {
     if (!code) return setMode({ kind: "missing" });
+    setMode((current) => (current.kind === "failed" ? { kind: "loading" } : current));
     try {
       const info = await oneGameInfo(code, noteChallengeOpened(code));
-      if (!info.found) return setMode({ kind: "missing" });
+      // A refused or failed lookup is not "not found" (journeys B5): it can be tried again.
+      if (!info.found) return setMode({ kind: info.limited ? "failed" : "missing" });
       setMode(info.state === "done" && !info.isCreator ? { kind: "done", info } : { kind: "landing", info });
     } catch {
-      setMode({ kind: "missing" });
+      setMode({ kind: "failed" });
     }
   }, [code]);
   useEffect(() => void load(), [load]);
@@ -115,6 +119,15 @@ function OneGameScreen() {
   };
 
   if (mode.kind === "loading") return <SkeletonPage label="Loading the challenge" />;
+  if (mode.kind === "failed")
+    return (
+      <LoadFailed
+        title="Couldn’t open this challenge"
+        body="Check your signal, then try again."
+        code="challenge_lookup_failed"
+        onRetry={() => void load()}
+      />
+    );
   if (mode.kind === "missing")
     return (
       <ErrorState

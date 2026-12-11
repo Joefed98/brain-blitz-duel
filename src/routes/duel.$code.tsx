@@ -7,7 +7,6 @@ import { firstOwnResultMs } from "@/lib/pass/passApi";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { TermsGate } from "@/components/beta/TermsGate";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
@@ -1101,16 +1100,11 @@ function DuelScreen() {
 
   // Not in the room (a room's rows are only readable by its players): the link
   // offers a name-only join while the room is in its lobby. That join is an entry point, so the
-  // beta terms come first there (once per device); a device already in the room (its lobby, rounds,
-  // reveals or results) is never interrupted by them: it sees them at its next entry point.
+  // beta terms are asked at its Join tap (once per device, after the link says the room can be joined);
+  // a device already in the room (its lobby, rounds, reveals or results) is never interrupted by them.
   if (state.notFound || !duel || !me || (me.status === "left" && duel.status === "waiting")) {
-    return (
-      <TermsGate>
-        <Centered>
-          <JoinFromLink roomCode={roomCode} onJoined={state.refresh} />
-        </Centered>
-      </TermsGate>
-    );
+    // The link page checks the room first; the beta terms come at the Join tap (journeys B3), inside it.
+    return <JoinFromLink roomCode={roomCode} onJoined={state.refresh} />;
   }
 
   // A rated match W3b aborted (someone left before the first game's intro) closes its room: the rated screen says so
