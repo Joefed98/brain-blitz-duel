@@ -574,6 +574,13 @@ function bindLifecycle(): void {
   onPageVisibility(onAppHidden);
 }
 
+/** Runs `fn` once the frame after this task has been drawn (a plain next task where there are no frames). */
+function afterNextPaint(fn: () => void): void {
+  if (typeof requestAnimationFrame === "function" && typeof document !== "undefined" && document.visibilityState !== "hidden") {
+    requestAnimationFrame(() => setTimeout(fn, 0));
+  } else setTimeout(fn, 0);
+}
+
 /** Call from a real user gesture. Safe to call as often as you like. */
 export function unlockAudio(): void {
   if (typeof window === "undefined") return;
@@ -607,7 +614,7 @@ export function unlockAudio(): void {
     if (pendingBeatTrack) prepareBeatTrack();
     // The first tap's fetches start just after the tap's own task (speed fix F12, Dec 2026): starting 129 fetches
     // inside it held the tap's response (Home's Daily card ≈170 ms at 4×). The context is still unlocked in the gesture.
-    loading ??= new Promise<void>((resolve) => setTimeout(resolve, 0)).then(preload);
+    loading ??= new Promise<void>((resolve) => afterNextPaint(resolve)).then(preload);
     if (desiredTrack && !currentTrack) startMusic(desiredTrack.name, desiredTrack.options);
   } catch (error) {
     warnOnce("could not create the audio context", error);

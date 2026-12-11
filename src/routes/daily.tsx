@@ -1,15 +1,13 @@
 import { dailyResultRef } from "@/lib/duel/oneGameChallenge";
 import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { TermsScreen } from "@/components/beta/TermsScreen";
 import { termsAgreed } from "@/lib/beta/terms";
-import { AsyncResults } from "@/components/async/AsyncResults";
 import { dailyStreakLine } from "@/components/async/DailyGrid";
-import { AsyncRun } from "@/components/async/AsyncRun";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
 import { DAILY_REF } from "@/lib/share/dailyShare";
@@ -61,6 +59,21 @@ import { dailyTopPlaceLine, useDailyTopPlace, type DailyTopPlace } from "@/lib/l
 /** The streak on these counted and freeze-covered days (the server's rule, no new freezes used). */
 const dailyStreak = (played: string[], frozen: string[], today: string): number =>
   dailyStreakWithFreezes({ played, frozen, today, freezes: 0 }).streak;
+
+/* Speed fix F12 (Dec 2026): the Daily's round and results screens (the game frame, the stage, the reveal) load on their
+   own, warmed as soon as this page is idle, so a tap on Home's Daily card no longer loads and runs every game's code
+   before its first paint. Until one arrives the page's own loading skeleton shows. */
+const loadRun = () => import("@/components/async/AsyncRun");
+const loadResults = () => import("@/components/async/AsyncResults");
+const AsyncRun = lazy(() => loadRun().then((m) => ({ default: m.AsyncRun })));
+const AsyncResults = lazy(() => loadResults().then((m) => ({ default: m.AsyncResults })));
+function DailyLoading() {
+  return (
+    <PhoneShell skin="play">
+      <SkeletonPage label="Loading the daily" rows={3} card />
+    </PhoneShell>
+  );
+}
 
 export const Route = createFileRoute("/daily")({
   ssr: false,
@@ -152,6 +165,13 @@ function DailyScreen() {
   const [status, setStatus] = useState<DailyStatus | null>(null);
   const [board, setBoard] = useState<DailyBoardView | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "board" });
+  // Speed fix F12: the round and results screens load once this page has been drawn (idle), not in the tap.
+  useEffect(() => {
+    const warm = () => void Promise.all([loadRun(), loadResults()]).catch(() => undefined);
+    const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) idle(warm, { timeout: 2000 });
+    else window.setTimeout(warm, 800);
+  }, []);
   /** Celebrations: the streak milestone today's first daily reached, shown on its results. */
   const streakReached = useRef<number | null>(null);
   const [streakShown, setStreakShown] = useState<number | null>(null);
@@ -321,18 +341,20 @@ function DailyScreen() {
 
   if (mode.kind === "run") {
     return (
-      <AsyncRun
-        roomId={mode.roomId}
-        title={DAILY_TITLE[kind]}
-        onDone={finished}
-        leave={backButton}
-      />
+      <Suspense fallback={<DailyLoading />}>
+        <AsyncRun
+          roomId={mode.roomId}
+          title={DAILY_TITLE[kind]}
+          onDone={finished}
+          leave={backButton}
+        />
+      </Suspense>
     );
   }
   if (mode.kind === "results") {
     const me = board?.day === status?.day ? board?.me : null;
     return (
-      <>
+      <Suspense fallback={<DailyLoading />}>
       {streakShown !== null ? <StreakCelebration days={streakShown} onDone={() => setStreakShown(null)} /> : null}
       {mode.view.finished ? <FinishedGameCounter gameKey={`daily:${mode.roomId}`} from="daily" /> : null}
       <AsyncResults
@@ -350,7 +372,7 @@ function DailyScreen() {
         // Stage 8 PR 8: once the day has closed, a round's reveal offers "Challenge a friend".
         challengeFrom={(round) => (serverNow() >= mode.view.closesAt ? { kind: "daily", ref: dailyResultRef(mode.roomId, round) } : null)}
       />
-      </>
+      </Suspense>
     );
   }
 
