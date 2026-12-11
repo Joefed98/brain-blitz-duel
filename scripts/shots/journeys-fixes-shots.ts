@@ -37,7 +37,7 @@ const WANTED = [
 
 const all = await allThemeScreens();
 const screens = all.filter((s) => WANTED.some((re) => re.test(s.name)) && (!ONLY.length || ONLY.some((o) => s.name.includes(o))));
-const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-journeys-shots", buildId: "journeys-shots" });
+const server = await startSafeAreaServer({ cacheDir: process.env["JOURNEYS_SHOTS_CACHE"] ?? "node_modules/.vite-journeys-shots", buildId: "journeys-shots" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const slug = (name: string) => name.replace(/^journeys: /, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
 try {
