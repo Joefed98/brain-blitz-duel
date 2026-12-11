@@ -40,7 +40,7 @@ export function LoadFailed({
   return (
     <EmptyState
       data-load-failed
-      heading={1}
+      heading={layout === "card" ? 2 : 1}
       layout={layout}
       pose="ready"
       tone="alert"
