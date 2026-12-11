@@ -43,7 +43,7 @@ import {
   type SearchHit,
 } from "@/lib/data/friends.server";
 import { UNIQUE_VIOLATION } from "@/lib/data/db.server";
-import { withinRateLimit, type RateLimit } from "@/lib/duel/rateLimit.server";
+import { IP_FRIEND_REQUEST_LIMIT, IP_REPORT_LIMIT, withinRateLimit, withinUserAndNetwork, type RateLimit } from "@/lib/duel/rateLimit.server";
 import { REPORT_LIMIT } from "@/lib/duel/rateLimit.server";
 import { isReportReason, REPORT_THANKS } from "@/lib/safety/reports";
 import { awardBadge, cardBadgesFor } from "@/lib/badges/badges.server";
@@ -307,7 +307,7 @@ async function send(
   to: string,
   via: RequestVia,
 ): Promise<Answer<{ outcome: SendOutcome; friend: FriendCard | null }>> {
-  if (!(await limited(client, userId, FRIEND_REQUEST_LIMIT))) return refusal("busy");
+  if (!(await withinUserAndNetwork(client, userId, FRIEND_REQUEST_LIMIT, IP_FRIEND_REQUEST_LIMIT))) return refusal("busy");
   const { data, error } = await sendFriendRequest(client, { from: userId, to, via, cap: FRIENDS_CAP });
   if (error || !data) return refusal("error");
   switch (data.result) {
@@ -421,7 +421,7 @@ export async function report(client: Db, userId: string, target: unknown, reason
   if (!playerIdOk(target) || !isReportReason(reason)) return refusal("not_found");
   const reported = await accountFor(client, target);
   if (reported === NOBODY || reported === userId) return refusal("not_found");
-  if (!(await withinRateLimit(client, userId, REPORT_LIMIT))) return refusal("busy");
+  if (!(await withinUserAndNetwork(client, userId, REPORT_LIMIT, IP_REPORT_LIMIT))) return refusal("busy");
   const shown = await readFriendProfile(client, userId, reported);
   if (shown.error) return refusal("error");
   const { error } = await insertPlayerReport(client, {

@@ -3217,6 +3217,10 @@ export type Database = {
       leaderboard_set_visibility: { Args: { p_user: string; p_show: boolean | null }; Returns: boolean }
       friends_profile: { Args: { p_viewer: string; p_target: string }; Returns: Json }
       moderation_status: { Args: { p_user_id: string }; Returns: Json }
+      practice_claim_deal: { Args: { p_deal_key: string; p_answer_key: string }; Returns: string }
+      ops_watch: { Args: { p_expected: string[] }; Returns: Json }
+      async_room_account_ids: { Args: { p_room_id: string }; Returns: string[] }
+      purge_rate_limit_hits: { Args: Record<PropertyKey, never>; Returns: number }
       moderation_ack: { Args: { p_user_id: string; p_kind: string; p_detail?: Json | null }; Returns: boolean }
       moderation_note_banned_network: { Args: { p_user_id: string; p_network_key: string }; Returns: boolean }
       moderation_network_banned: { Args: { p_user_id: string; p_network_key: string }; Returns: boolean }

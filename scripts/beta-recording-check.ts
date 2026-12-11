@@ -565,8 +565,9 @@ const grade = practice.slice(
   practice.indexOf("export const practiceGradeFn"),
   practice.indexOf("export const practiceCheckWordFn"),
 );
+// Changed with Joe's approval, 11 Dec 2026 (L9 C4): a practice play records the trusted time left.
 check(
-  /practiceTrustedMs\(puzzle, data\.msRemaining, received\);\s*const graded = gradeAnswer\(puzzle, data\.answer, ms, data\.extra, bound\);[\s\S]*await recordPracticePlay\(supabaseAdmin, \(userId\) =>\s*practicePlayRow\(\{[\s\S]*claimedMsRemaining: data\.msRemaining,[\s\S]*graded,[\s\S]*\}\)[\s\S]*return \{\s*puzzle,\s*isCorrect: graded\.isCorrect,\s*score: graded\.score,/.test(
+  /practiceTrustedMs\(puzzle, data\.msRemaining, received\);\s*const graded = gradeAnswer\(puzzle, data\.answer, ms, data\.extra, bound\);[\s\S]*await recordPracticePlay\(supabaseAdmin, \(userId\) =>\s*practicePlayRow\(\{[\s\S]*claimedMsRemaining: ms,[\s\S]*graded,[\s\S]*\}\)[\s\S]*return \{\s*puzzle,\s*isCorrect: graded\.isCorrect,\s*score: graded\.score,/.test(
     grade,
   ),
   "wiring: practiceGradeFn grades exactly as before, then records the play, then returns the same result",

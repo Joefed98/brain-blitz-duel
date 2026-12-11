@@ -5,9 +5,10 @@
  * Fire-and-forget, never throws.
  */
 import { recordEvents } from "@/lib/data/events.server";
+import type { AnalyticsMode } from "@/lib/analytics/events";
 import type { PuzzleData } from "@/lib/duel/types";
 
-import { arcadeWallClock } from "./wallClock";
+import { arcadeEarlyArrival, arcadeWallClock } from "./wallClock";
 
 export function noteSlowArcadeRun(input: {
   mode: "room" | "practice";
@@ -32,6 +33,39 @@ export function noteSlowArcadeRun(input: {
       roomId: input.roomId ?? null,
       playerId: input.playerId ?? null,
       props,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The early-arrival trial's recorder (L8, Dec 2026, log only; wallClock.ts arcadeEarlyArrival has the rule): an arcade
+ * run whose answer arrived before its own play could have finished is recorded as `arcade_run_early` (mode, game, props
+ * run_ms, played_ms, early_ms). Nothing is flagged, stored on the result or changed in grading. Never throws.
+ */
+export function noteEarlyArcadeRun(input: {
+  mode: AnalyticsMode | null;
+  puzzle: PuzzleData;
+  /** The server's start for the round (ms); null or undefined when unknown (the run isn't judged). */
+  startMs: number | null | undefined;
+  nowMs: number;
+  /** The server's graded extra (its replay's endedSeconds). */
+  extra?: Record<string, unknown> | null | undefined;
+  roomId?: string | null;
+  playerId?: string | null;
+}): boolean {
+  try {
+    const reading = arcadeEarlyArrival(input.puzzle, input.startMs, input.nowMs, input.extra);
+    if (!reading || reading.earlyMs <= 0) return false;
+    recordEvents({
+      event: "arcade_run_early",
+      mode: input.mode,
+      game: input.puzzle.type,
+      roomId: input.roomId ?? null,
+      playerId: input.playerId ?? null,
+      props: { run_ms: reading.runMs, played_ms: reading.playedMs, early_ms: reading.earlyMs },
     });
     return true;
   } catch {
