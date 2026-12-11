@@ -10,7 +10,7 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** section 1. **Not reached yet:** sections 2 to 8, the summary table, the top 30, the game cards
+**Reached so far:** sections 1 and 2. **Not reached yet:** sections 3 to 8, the summary table, the top 30, the game cards
 and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
@@ -155,3 +155,47 @@ level, every player) were played:
 | Thirteen | C | – | pass | – | – |
 | Ball Tracker | C | – | pass | – | – |
 
+## Section 2: Levels tell the truth
+
+**How.** `games-level-texts.ts` dealt 4 rounds of every game at every level through the room path and compared the
+clock in each deal (`timeLimitMs`, or the run length for arcade games) with three texts: the game page's "N seconds"
+(`[data-game-seconds]`), the level line shown on the intro and the game page (`levelAbout`, `speedLevelLine`,
+`levelNote` and the cards' level text) and the "?" help's "Levels:" line. Counts and sizes named in those lines (rows,
+colours, starting letters, lives, lanes) were checked by hand against each level's settings for group A and for every
+line flagged. The browser pass then confirmed each finding on screen (game page, intro, timer).
+
+**What is right.** Every intro level line and every help "Levels:" line that names a clock or a count matches the deal,
+for every game at every level. The few automatic flags on Ascend, Pinball, Meteor and Roofbound were false: the "10" or
+"20" they caught is a per-step or per-crash figure, not the round's clock, and it is correct.
+
+**What is wrong: the game page's seconds.** The game page reads its "N seconds" from the level's settings only
+(`settings.timeLimitMs`). Where a level's clock is carried by the deal instead (a level deal that stamps its own
+`timeLimitMs`, or a cards level's own run length), the page shows Normal's clock while the round runs another. 24 places
+in 15 games:
+
+| Game | Level | Game page says | Round really runs |
+| --- | --- | --- | --- |
+| Exact | Hard / Expert | 75 s / 75 s | 100 s / 120 s |
+| Ballpark | Expert | 90 s | 75 s |
+| Checkout | Easy | 90 s | 120 s |
+| Colour Flood | Expert | 60 s | 75 s |
+| Box Six | Expert | 90 s | 75 s |
+| Hanoi | Expert | 90 s | 120 s |
+| Polypotions | Expert | 90 s | 120 s |
+| Safe Cracker | Hard / Expert | 75 s / 75 s | 90 s / 105 s |
+| Mosaic | Easy / Expert | 120 s / 120 s | 90 s / 100 s |
+| Minefield | Expert | 90 s | 105 s |
+| Mahjong Solitaire | Expert | 120 s | 110 s |
+| Summit | Easy / Hard / Expert | 60 s / 60 s / 60 s | 90 s / 45 s / 32 s |
+| Five Hands | Easy / Hard / Expert | 60 s / 60 s / 60 s | 90 s / 42 s / 30 s |
+| Operator (C) | Hard / Expert | 90 s / 90 s | 85 s / 78 s |
+| Cryptogrid (C) | Hard / Expert | 120 s / 120 s | 110 s / 80 s |
+
+The intro and the timer are right in every one of these; only the game page's seconds are wrong. On Exact Expert the
+page even contradicts itself: "Number, 75 seconds" under the art, then "Three targets in a row in 120 seconds" in the
+level line; the intro says 120 s and the timer read "119 seconds remaining". Picture (game page left, intro right):
+`screenshots/audit-dec-2026/games/g2-exact-expert.webp`.
+
+**Levels with no level line.** Most games' intros and game pages carry a level line; these show the level only in the
+"?" help's "Levels:" line and the game page's lever picture: Tessellate, Pipeline, Colour Flood, Shikaku and most
+Retro and Action games (their level change is in the help, which is correct). Not a mismatch; listed for completeness.
