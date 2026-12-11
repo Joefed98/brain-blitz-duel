@@ -8,4 +8,5 @@ Report only. The figures and measurements behind `docs/audit-dec-2026/games.md`,
 - `level-texts.json`: games-level-texts.ts (each level's words beside the deals' clocks).
 - `sounds.json`: games-sounds.ts. `rooms.json`: games-rooms.ts. `overcharge.log`: games-overcharge.ts.
 - `number-human/<game>.json`: scripts/number-human-tune.ts (the Number family's level-aware players).
-- `browse-390x844.tar.gz`: games-browse.ts results (one JSON per game and level).
+- `browse-390x844.json.gz`: games-browse.ts results at 390×844 (one entry per game and level); `wordslide-normal-first-run.json.gz` the first Slider Normal run (see section 1).
+- `figures-c/<game>.json`: the group C games at Normal only.

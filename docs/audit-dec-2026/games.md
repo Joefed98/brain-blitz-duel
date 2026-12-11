@@ -10,7 +10,8 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-<!-- REACHED -->
+**Reached so far:** section 1. **Not reached yet:** sections 2 to 8, the summary table, the top 30, the game cards
+and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
 
@@ -46,3 +47,111 @@ PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in hea
 - **Earlier reports** are not repeated: speed (`S-F…`, `speed-and-smoothness.md` on `claude/hopeful-franklin-tb6z9b`),
   rooms and TV (`R-F…`, `rooms-and-tv.md` on `claude/inspiring-fermat-gsah18`), motion (`M…`, `motion.md` on
   `claude/serene-curie-va869b`), journeys (`B…`, `journeys-and-bugs.md` on `claude/dreamy-brown-t1ebcc`).
+
+## Section 1: Does it work
+
+**Result: every live game works at every level it offers. No blocker, and no failure.** 305 browser rounds (74 games
+in groups A and B at all four levels, and the 9 group C games at Normal) and 5,655 server-side rounds (8 deals a
+level, every player) were played:
+
+- **In the browser (390×844, production build):** every round dealt, its intro showed, Ready started it, the clock ran
+  (the timer's label moved by 2–3 seconds over the 6 s of play in every round), it ended at the buzzer, the server graded
+  it with a 200 reply, and the reveal's score equalled the server's stored score. Where the phone sends its own count
+  (arcade games), the phone's score equalled the server's in every round. Not one page error, console error or failed
+  request in any round (the only lines were the audit's own blocked font and error-reporting requests, left out).
+- **On the server:** every deal built without an error at every level, every run graded without an error, and in no
+  arcade run did the phone-side sim's score differ from the server replay's.
+- **Two rounds were played again** because the audit's fast-forwarded clock, not the game, broke them: Slider at Normal
+  (the first run's grade request timed out on the jumped clock and the reveal said "Score pending"; the second run
+  passed, `wordslide-normal-first-run.json` kept in the raw data) and Mosaic at Easy (cut short when the machine
+  restarted). Neither is a finding.
+- **Limits.** The browser rounds were played with scripted taps and swipes, not a bot, so most scored low (many 0): this
+  proves the round runs end to end, not how well it plays; section 3 has the bots' and kits' scores. Nothing was tested
+  on a phone.
+
+| Game | Group | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|---|
+| Roundabout | A | pass | pass | pass | pass |
+| Strikeout | A | pass | pass | pass | pass |
+| Swapword | A | pass | pass | pass | pass |
+| Exact | A | pass | pass | pass | pass |
+| Ballpark | A | pass | pass | pass | pass |
+| Ascend | A | pass | pass | pass | pass |
+| Bonk | A | pass | pass | pass | pass |
+| Tessellate | A | pass | pass | pass | pass |
+| Pipeline | A | pass | pass | pass | pass |
+| Colour Flood | A | pass | pass | pass | pass |
+| Shikaku | A | pass | pass | pass | pass |
+| Hover | A | pass | pass | pass | pass |
+| Breaker | A | pass | pass | pass | pass |
+| Wavefront | A | pass | pass | pass | pass |
+| Meteor | A | pass | pass | pass | pass |
+| Pinball | A | pass | pass | pass | pass |
+| Blockzone | A | pass | pass | pass | pass |
+| Cue Ball | A | pass | pass | pass | pass |
+| Iron Wall | A | pass | pass | pass | pass |
+| Grappler | A | pass | pass | pass | pass |
+| Moon Climb | A | pass | pass | pass | pass |
+| Gemstone | A | pass | pass | pass | pass |
+| Coral Pop | A | pass | pass | pass | pass |
+| Nucleus | B | pass | pass | pass | pass |
+| Interlock | B | pass | pass | pass | pass |
+| Slider | B | pass | pass | pass | pass |
+| Counterweight | B | pass | pass | pass | pass |
+| Flash | B | pass | pass | pass | pass |
+| Double Take | B | pass | pass | pass | pass |
+| Forage | B | pass | pass | pass | pass |
+| Gridlock | B | pass | pass | pass | pass |
+| Box Six | B | pass | pass | pass | pass |
+| Chroma Lines | B | pass | pass | pass | pass |
+| Skid | B | pass | pass | pass | pass |
+| Heave | B | pass | pass | pass | pass |
+| Lightbender | B | pass | pass | pass | pass |
+| Hanoi | B | pass | pass | pass | pass |
+| Labyrinth | B | pass | pass | pass | pass |
+| Polypotions | B | pass | pass | pass | pass |
+| Safe Cracker | B | pass | pass | pass | pass |
+| Bomb Defusal | B | pass | pass | pass | pass |
+| Topsy-Turvy | B | pass | pass | pass | pass |
+| Don’t Break the Chain | B | pass | pass | pass | pass |
+| Mosaic | B | pass | pass | pass | pass |
+| Matchmaker | B | pass | pass | pass | pass |
+| High Rise | B | pass | pass | pass | pass |
+| Minefield | B | pass | pass | pass | pass |
+| Mahjong Solitaire | B | pass | pass | pass | pass |
+| Apex | B | pass | pass | pass | pass |
+| Free Cell | B | pass | pass | pass | pass |
+| Summit | B | pass | pass | pass | pass |
+| Five Hands | B | pass | pass | pass | pass |
+| Crazy Golf | B | pass | pass | pass | pass |
+| Curl Champ | B | pass | pass | pass | pass |
+| Rally | B | pass | pass | pass | pass |
+| Tempo | B | pass | pass | pass | pass |
+| Spacewalk | B | pass | pass | pass | pass |
+| Tents and Trees | B | pass | pass | pass | pass |
+| Lamplighter | B | pass | pass | pass | pass |
+| Roofbound | B | pass | pass | pass | pass |
+| Rainbow Bridge | B | pass | pass | pass | pass |
+| Fission | B | pass | pass | pass | pass |
+| Orbit | B | pass | pass | pass | pass |
+| Tilt | B | pass | pass | pass | pass |
+| Lookout | B | pass | pass | pass | pass |
+| Tenfall | B | pass | pass | pass | pass |
+| Pull! | B | pass | pass | pass | pass |
+| Integer Pyramid | B | pass | pass | pass | pass |
+| Trail | B | pass | pass | pass | pass |
+| Checkout | B | pass | pass | pass | pass |
+| Loopline | B | pass | pass | pass | pass |
+| Regions | B | pass | pass | pass | pass |
+| Island Link | B | pass | pass | pass | pass |
+| Kakuro | B | pass | pass | pass | pass |
+| Operator | C | – | pass | – | – |
+| Brimful | C | – | pass | – | – |
+| Eagle Eye | C | – | pass | – | – |
+| Tally | C | – | pass | – | – |
+| Cryptogrid | C | – | pass | – | – |
+| Home Run | C | – | pass | – | – |
+| Top Bins | C | – | pass | – | – |
+| Thirteen | C | – | pass | – | – |
+| Ball Tracker | C | – | pass | – | – |
+
