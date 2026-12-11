@@ -53,6 +53,7 @@ export function GamePage({
   server,
   account,
   notice,
+  onNoticeRetry = null,
   mark,
   level: chosen = NORMAL,
   onLevel,
@@ -67,6 +68,8 @@ export function GamePage({
   account: boolean;
   /** A line about this game now (offline: "No Tilt games are saved…"). */
   notice: string | null;
+  /** A failed deal's Try again (journeys B4); null for a notice that has nothing to retry. */
+  onNoticeRetry?: (() => void) | null;
   /** Offline marks on the tags (Online only, None saved). */
   mark: ReactNode;
   /** The player's level choice for this game (before the game's own offer). */
@@ -136,6 +139,13 @@ export function GamePage({
         {notice ? (
           <p role="status" data-practice-notice className="gm-page-notice">
             {notice}
+            {onNoticeRetry ? (
+              <span className="mt-2 block">
+                <Button variant="secondary" size={44} onClick={onNoticeRetry} data-practice-notice-retry>
+                  Try again
+                </Button>
+              </span>
+            ) : null}
           </p>
         ) : null}
         <div className="gm-poster-stats">
