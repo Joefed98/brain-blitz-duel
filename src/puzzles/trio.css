@@ -1,0 +1,84 @@
+/*
+ * Trio's own look (Dec 2026, trioRev 1). Tokens only; no new colour values. Cards carry our own shapes (a bolt, a wedge
+ * and a crest), one to three of them, in three colours and three fills (solid, outline, double outline). Shared CSS is
+ * untouched: this file is imported by trio.tsx alone.
+ */
+.trio-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-12);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  touch-action: manipulation;
+}
+.trio-table {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--jz-space-8);
+  width: 100%;
+}
+.trio-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 4 / 3;
+  border: 3px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  padding: 0;
+}
+.trio-card[data-selected="true"] {
+  border-color: var(--jz-cyan);
+  background: var(--jz-cyan-panel);
+}
+.trio-card[data-empty="true"] {
+  border-style: dashed;
+  opacity: 0.4;
+}
+.trio-card[data-flash="wrong"] {
+  border-color: var(--jz-loss);
+}
+.trio-card[data-flash="found"] {
+  border-color: var(--jz-win);
+}
+.trio-card svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.trio-lock {
+  width: 100%;
+  border-radius: var(--jz-radius-md);
+  padding: 8px 12px;
+  background: var(--jz-surface);
+  color: var(--jz-text-3);
+  text-align: center;
+  font: var(--jz-type-label);
+}
+.trio-lock[data-locked="true"] {
+  background: var(--jz-loss);
+  color: var(--jz-text);
+}
+.trio-example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  width: 100%;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.trio-example .trio-table {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trio-card {
+    transition: none;
+  }
+}

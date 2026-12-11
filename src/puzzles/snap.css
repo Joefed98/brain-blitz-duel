@@ -1,0 +1,128 @@
+/*
+ * Snap's own look (Dec 2026, snapRev 1). Tokens only; no new colour values. A card is a dark face with its number and
+ * a colour mark (every colour also has its own shape, so colour is never the only signal). Shared CSS is untouched:
+ * this file is imported by snap.tsx alone.
+ */
+.snap-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-12);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  touch-action: manipulation;
+}
+.snap-rule {
+  width: 100%;
+  border-radius: var(--jz-radius-md);
+  padding: 10px 14px;
+  background: var(--jz-surface);
+  color: var(--jz-text);
+  text-align: center;
+  font: var(--jz-type-heading);
+}
+.snap-rule[data-new="true"] {
+  background: var(--jz-cyan-panel);
+  color: var(--jz-cyan);
+}
+.snap-rule small {
+  display: block;
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.snap-pile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 180px;
+}
+.snap-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 132px;
+  height: 184px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  border: 3px solid var(--snap-card-colour, var(--jz-line));
+  color: var(--snap-card-colour, var(--jz-text));
+}
+.snap-card[data-role="previous"] {
+  position: absolute;
+  transform: translateX(-46px) rotate(-6deg) scale(0.86);
+  opacity: 0.55;
+}
+.snap-card[data-role="current"] {
+  position: relative;
+  transform: translateX(30px) rotate(3deg);
+}
+.snap-card[data-empty="true"] {
+  border-style: dashed;
+  color: var(--jz-text-3);
+}
+.snap-card-number {
+  font: var(--jz-type-display);
+  font-variant-numeric: tabular-nums;
+}
+.snap-card svg {
+  width: 44px;
+  height: 44px;
+}
+.snap-tap {
+  width: 100%;
+  min-height: 88px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  color: var(--jz-text);
+  font: var(--jz-type-body);
+}
+.snap-tap[data-feedback="hit"] {
+  background: var(--jz-win);
+  color: var(--jz-on-gold);
+}
+.snap-tap[data-feedback="wrong"] {
+  background: var(--jz-loss);
+  color: var(--jz-text);
+}
+.snap-tap:disabled {
+  opacity: 0.5;
+}
+.snap-example {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.snap-example-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.snap-example-row .snap-card {
+  width: 44px;
+  height: 62px;
+  gap: 2px;
+  border-width: 2px;
+}
+.snap-example-row .snap-card-number {
+  font-size: var(--jz-size-heading);
+  line-height: 1;
+}
+.snap-example-row .snap-card svg {
+  width: 16px;
+  height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-card[data-role] {
+    transition: none;
+  }
+}
