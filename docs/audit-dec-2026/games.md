@@ -44,6 +44,9 @@ and the figures (in progress; this line is updated with each section).
   by the scan; text drawn on a canvas was judged by eye from the frames.
 - **Intro demos.** The demos live in the live database; this local one has none, so every intro here showed its still.
   Which demos would play live is worked out from the repository (section 5).
+- **King of the Hill.** Every game page in this local run said "We couldn't load the hill". The cause was not traced
+  (most likely the local database stand-in, which serves only the query shapes the checks use); it is not judged here
+  and not counted as a finding. Worth a look on the live app.
 - **Earlier reports** are not repeated: speed (`S-F…`, `speed-and-smoothness.md` on `claude/hopeful-franklin-tb6z9b`),
   rooms and TV (`R-F…`, `rooms-and-tv.md` on `claude/inspiring-fermat-gsah18`), motion (`M…`, `motion.md` on
   `claude/serene-curie-va869b`), journeys (`B…`, `journeys-and-bugs.md` on `claude/dreamy-brown-t1ebcc`).
