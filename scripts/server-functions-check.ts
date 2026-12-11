@@ -1314,6 +1314,44 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     }
   });
 
+  // L6 (load and safety audit, Dec 2026): a ban follows the banned player's network to a fresh guest, for guests only.
+  await section("banned network", async () => {
+    const { BANNED_MESSAGE, NETWORK_BANNED_MESSAGE } = await import("../src/lib/safety/reports");
+    const [banned, fresh, other, account] = [uid(51), uid(52), uid(53), uid(54)];
+    q(`INSERT INTO auth.users (id) VALUES ('${banned}'), ('${fresh}'), ('${other}'), ('${account}')`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${account}', 'NetAccount', 'netaccount', 3, '1990-01-01', 99051)`);
+    q(`INSERT INTO moderation.player_state (user_id, banned_until) VALUES ('${banned}', now() + interval '30 days')`);
+    const homeNet = { "cf-connecting-ip": "203.0.113.7" };
+    const elsewhere = { "cf-connecting-ip": "198.51.100.9" };
+    await rejects(call(duel.createRoomFn, { displayName: "Banned" }, userToken(banned), homeNet), new RegExp(BANNED_MESSAGE.slice(0, 30)));
+    const noted = q(`SELECT count(*) || ',' || bool_and(until <= now() + interval '7 days 1 minute') FROM moderation.banned_networks WHERE user_id = '${banned}'`);
+    check(noted === "1,true", `banned network: the banned player's network key is noted, for 7 days at most (${noted})`);
+    check(
+      q(`SELECT network_key::text FROM moderation.banned_networks WHERE user_id = '${banned}'`) === q(`SELECT public.network_key('203.0.113.7')::text`),
+      "banned network: the key is the new-guest limit's hashed key, never the address",
+    );
+    check(
+      await rejects(call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet), new RegExp(NETWORK_BANNED_MESSAGE.slice(0, 30))),
+      "banned network: a fresh guest on that network can't make a room",
+    );
+    const joinRefused = await call(duel.joinRoomFn, { roomCode: "ABCD", displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(joinRefused.ok === false && joinRefused.message === NETWORK_BANNED_MESSAGE, "banned network: nor join one");
+    if (oneGame) {
+      const link = await call(challenge.startChallengeFn, { code: (oneGame as { code: string }).code, displayName: "Fresh" }, userToken(fresh), homeNet);
+      check(link.ok === false && link.message === NETWORK_BANNED_MESSAGE, "banned network: nor play a challenge");
+    }
+    const away = await call(duel.createRoomFn, { displayName: "Other" }, userToken(other), elsewhere);
+    check(!!away?.roomCode, "banned network: a guest on another network is unaffected");
+    check(
+      q(`SELECT public.moderation_network_banned('${account}', public.network_key('203.0.113.7'))`) === "f",
+      "banned network: an account on that network is never refused by it",
+    );
+    q(`SELECT moderation.unban('${banned}')`);
+    const after = await call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(!!after?.roomCode, "banned network: an unban lifts it at once");
+  });
+
   // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
   await section("one-game link", async () => {
     if (!oneGame) return check(false, "one-game link: no challenge was made from the room round");

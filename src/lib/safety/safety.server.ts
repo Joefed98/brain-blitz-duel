@@ -12,7 +12,7 @@ import { readProfile } from "@/lib/data/profiles.server";
 import { cleanDisplayName } from "@/lib/duel/displayName.server";
 import { checkGuestName, energyName, type Rand } from "@/lib/names/names.server";
 
-import { playerSafety } from "./moderation.server";
+import { callerNetworkStep, playerSafety } from "./moderation.server";
 import type { SafetyNotices } from "./notices";
 import { BANNED_MESSAGE } from "./reports";
 
@@ -26,6 +26,8 @@ const RENAME_NOTE = "moderation: temporary name";
  */
 export async function safetyNotices(client: Db, userId: string, rand?: Rand): Promise<SafetyNotices> {
   const status = await playerSafety(client, userId);
+  // L6 (Dec 2026): a banned player opening the app notes their network beside the ban, so a fresh guest from it is known.
+  if (status.banned) await callerNetworkStep(client, userId, true);
   let rename: SafetyNotices["rename"] = null;
   if (status.rename) {
     const { data: profile } = await readProfile(client, userId);
