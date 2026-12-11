@@ -348,6 +348,21 @@
 .game-goal-row[data-fit="tight"] .game-goal-progress {
   font-size: 13px;
 }
+/* Two lines inside the line's own 24 px (12 px / 12 px), the progress beside them: a goal too long even at 15 px is
+   whole, never cut with "…" (games audit G3). */
+.game-goal-row[data-fit="wrap"] {
+  gap: 8px;
+  font-size: 12px;
+  line-height: 12px;
+  white-space: normal;
+}
+.game-goal-row[data-fit="wrap"] .game-goal-text {
+  overflow: visible;
+  text-overflow: clip;
+}
+.game-goal-row[data-fit="wrap"] .game-goal-progress {
+  font-size: 12px;
+}
 
 /* Status chips on a live puzzle round read at 15 px (Spotlight's frame paint; Chip variant="status" is 13 px elsewhere). */
 [data-puzzle-play] .jz-status {
