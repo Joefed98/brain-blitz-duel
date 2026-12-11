@@ -31,7 +31,6 @@ import { CelebrationLayer } from "../components/fx/CelebrationLayer";
 import { SafetyNotices } from "../components/safety/SafetyNotices";
 import { FriendsPresence } from "../components/friends/FriendsPresence";
 import { celebrationsOn } from "../lib/fx/celebrations";
-import { GOOGLE_FONTS_CSS } from "../lib/offline/assets";
 import { installOfflinePractice } from "../lib/offline/install";
 import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
@@ -113,12 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         type: "font/woff2",
         crossOrigin: "anonymous" as const,
       })),
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: GOOGLE_FONTS_CSS,
-      },
+      // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
       // The app's icons (Prompt R; F4): the black logo mark on the ring-gold metal (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",

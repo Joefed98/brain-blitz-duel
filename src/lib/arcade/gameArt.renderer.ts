@@ -27,9 +27,13 @@ export function preloadGameArt(type: string): Promise<void> {
 
 /** The face several games' canvas art names (gameArtFonts.css); asked for once, so it is ready before the round. */
 export const GAME_ART_MONO = "JetBrains Mono";
+/** Retro's pixel face (RETRO_FONT), in gameArtFonts.css since speed fix F16. */
+export const GAME_ART_RETRO = "Press Start 2P";
 let artFontsAsked = false;
 function loadGameArtFonts(): void {
   if (artFontsAsked || typeof document === "undefined" || !document.fonts) return;
   artFontsAsked = true;
   for (const weight of [600, 700]) void document.fonts.load(`${weight} 16px "${GAME_ART_MONO}"`).catch(() => undefined);
+  // Retro's pixel face (speed fix F16: self-hosted, no longer loaded with every page).
+  void document.fonts.load(`16px "${GAME_ART_RETRO}"`).catch(() => undefined);
 }
