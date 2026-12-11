@@ -8,6 +8,7 @@
  */
 import { adminDb } from "@/lib/data/db.server";
 import { refreshBrainProfile } from "@/lib/data/brainProfile.server";
+import { sendServerNotice } from "@/lib/serverCrash.server";
 import { brainFamilyMap } from "@/lib/you/brainProfile";
 
 /** Hourly, at 23 minutes past (shared with rated:standings). */
@@ -16,8 +17,11 @@ export const BRAIN_PROFILE_CRONS = { "you:brain-profile": "23 * * * *" } as cons
 export async function runBrainProfileTask(): Promise<{ result: unknown }> {
   const { data, error } = await refreshBrainProfile(await adminDb(), brainFamilyMap());
   if (error) {
+    // L21 (Dec 2026): a failed refresh is reported and the run fails, so Cloudflare's Cron Events show it.
     console.warn(`[brain-profile] refresh: ${error.message}`);
-    return { result: { ok: false } };
+    const failure = new Error(`brain profile refresh failed: ${error.message}`);
+    await sendServerNotice(failure.message, "you:brain-profile", "task-brain-profile", { level: "error" });
+    throw failure;
   }
   console.log(`[brain-profile] refresh: ${JSON.stringify(data)}`);
   return { result: { ok: true, refresh: data } };

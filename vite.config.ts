@@ -143,6 +143,20 @@ const BRAIN_PROFILE_TASKS = {
   },
 };
 
+/**
+ * The daily ops watch (load and safety audit L19, L21, L23, Dec 2026): purges old rate-limit counters and tells Joe,
+ * through Sentry, about open reports and failing scheduled jobs. On the practice-deal purge's daily trigger (one Cron
+ * Trigger runs both). Kept in step with OPS_CRONS (src/lib/ops/tasks/opsWatchTask.server.ts; ops-watch-check compares).
+ */
+const OPS_TASKS = {
+  tasks: {
+    "ops:watch": { handler: fileURLToPath(new URL("./src/lib/ops/tasks/opsWatch.task.ts", import.meta.url)) },
+  },
+  scheduledTasks: {
+    "37 4 * * *": ["ops:watch"],
+  },
+};
+
 type TaskSet = { experimental?: { tasks: boolean }; tasks: Record<string, { handler: string }>; scheduledTasks: Record<string, string[]> };
 /** Every task set's tasks and schedules in one nitro option (a later set adds to, never replaces, an earlier one's). */
 function nitroTasks(...sets: TaskSet[]) {
@@ -172,7 +186,7 @@ const SERVER_BUILD = Object.assign(
   // Every set of Cron Triggers (B2's push tasks, W3a's rated standings, W3b's practice-deal purge, W4a's leaderboard
   // refresh, W4b's tournaments tick; the last two on the push sweep's */5; stage 10's brain profile on the rated
   // standings' hourly trigger), merged so none replaces another.
-  withTasks(withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS), BRAIN_PROFILE_TASKS),
+  withTasks(withTasks(withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS), BRAIN_PROFILE_TASKS), OPS_TASKS),
 ) as NitroOptions & { minify: boolean };
 
 export default defineConfig({

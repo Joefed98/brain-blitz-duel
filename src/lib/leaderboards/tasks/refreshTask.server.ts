@@ -8,6 +8,7 @@
  */
 import { adminDb } from "@/lib/data/db.server";
 import { refreshBoards } from "@/lib/data/leaderboards.server";
+import { sendServerNotice } from "@/lib/serverCrash.server";
 
 /** Every 5 minutes. */
 export const LEADERBOARD_CRONS = { "leaderboards:refresh": "*/5 * * * *" } as const;
@@ -15,8 +16,11 @@ export const LEADERBOARD_CRONS = { "leaderboards:refresh": "*/5 * * * *" } as co
 export async function runLeaderboardRefreshTask(): Promise<{ result: unknown }> {
   const { data, error } = await refreshBoards(await adminDb());
   if (error) {
+    // L21 (Dec 2026): a failed refresh is reported and the run fails, so Cloudflare's Cron Events show it.
     console.warn(`[leaderboards] refresh: ${error.message}`);
-    return { result: { ok: false } };
+    const failure = new Error(`leaderboards refresh failed: ${error.message}`);
+    await sendServerNotice(failure.message, "leaderboards:refresh", "task-leaderboards-refresh", { level: "error" });
+    throw failure;
   }
   console.log(`[leaderboards] refresh: ${JSON.stringify(data)}`);
   return { result: { ok: true, refresh: data } };

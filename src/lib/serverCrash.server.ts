@@ -64,22 +64,51 @@ function eventId(): string {
 export function reportServerError(
   error: unknown,
   where: string,
-  given: { url?: string; waitUntil?: WaitUntil | null; fetcher?: typeof fetch; now?: number } = {},
+  given: { url?: string; waitUntil?: WaitUntil | null; fetcher?: typeof fetch | undefined; now?: number } = {},
 ): boolean {
+  return send(error, where, given) !== null;
+}
+
+type Given = {
+  url?: string;
+  waitUntil?: WaitUntil | null;
+  fetcher?: typeof fetch | undefined;
+  now?: number;
+  /** Groups events into one Sentry issue (a new fingerprint is a new issue, which Sentry's alert emails about). */
+  fingerprint?: string;
+  level?: "error" | "warning";
+};
+
+/**
+ * Sends one notice from a scheduled job (L21 and L23, Dec 2026: open reports waiting, a scheduled job failing) and waits
+ * for the send, since a Cron Trigger has no request to hand it to. `fingerprint` names the Sentry issue; a new one each
+ * UK day makes Sentry's "new issue" alert email Joe once a day while the problem stands. False when nothing was sent
+ * (no DSN, or the limits).
+ */
+export async function sendServerNotice(message: string, where: string, fingerprint: string, given: Given = {}): Promise<boolean> {
+  const notice = new Error(message);
+  notice.name = "Notice";
+  const task = send(notice, where, { ...given, fingerprint, level: given.level ?? "warning" });
+  if (!task) return false;
+  await task;
+  return true;
+}
+
+function send(error: unknown, where: string, given: Given): Promise<void> | null {
   try {
     const dsn = betaValue("SENTRY_DSN");
     const parsed = dsn ? parseDsn(dsn) : null;
-    if (!parsed) return false;
+    if (!parsed) return null;
     const now = given.now ?? Date.now();
     const message = error instanceof Error ? `${error.name}:${error.message}` : String(error);
-    const key = `${where}|${message}`.slice(0, 500);
+    const key = `${where}|${given.fingerprint ?? ""}|${message}`.slice(0, 500);
     const last = recent.get(key);
-    if (last !== undefined && now - last < REPEAT_MS) return false;
+    if (last !== undefined && now - last < REPEAT_MS) return null;
     if (now - windowStart >= 60_000) {
       windowStart = now;
       inWindow = 0;
     }
-    if (inWindow >= MAX_PER_MINUTE) return false;
+    if (inWindow >= MAX_PER_MINUTE) return null;
     inWindow++;
     recent.set(key, now);
     if (recent.size > 500) recent.delete(recent.keys().next().value as string);
@@ -100,6 +129,8 @@ export function reportServerError(
     event["platform"] = "node";
     event["logger"] = "joulz-server";
     event["tags"] = { side: "server", where: where.slice(0, 80), route };
+    if (given.fingerprint) event["fingerprint"] = [given.fingerprint.slice(0, 120)];
+    if (given.level) event["level"] = given.level;
     sentLog.push(event);
     const task = (given.fetcher ?? fetch)(parsed.endpoint, {
       method: "POST",
@@ -116,9 +147,9 @@ export function reportServerError(
         /* the send still runs */
       }
     }
-    return true;
+    return task;
   } catch {
-    return false;
+    return null;
   }
 }
 
