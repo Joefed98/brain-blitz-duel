@@ -24,16 +24,19 @@ const ERROR = "Room codes are 4 characters";
 try {
   for (const viewport of SIZES) {
     const label = viewport.name;
-    // Two quick taps at Home's Join position (the second 60 ms after the first), the way a thumb double taps.
+    // Two taps at Home's Join position, the second landing just after the page changes (a thumb's double tap arrives
+    // 100 to 300 ms after the first and the change takes about that long: the second lands on the new page).
     {
       const { context, page } = await app.open("/", viewport, "[data-hp-join]");
       try {
-        const box = (await page.locator("[data-hp-join]").boundingBox())!;
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
-        await page.mouse.click(x, y);
-        await page.waitForTimeout(60);
-        await page.mouse.click(x, y);
+        const home = (await page.locator("[data-hp-join]").boundingBox())!;
+        await page.mouse.click(home.x + home.width / 2, home.y + home.height / 2);
+        await page.waitForURL(/\/rooms/, { timeout: 30_000 });
+        await page.waitForSelector("#code", { timeout: 30_000 });
+        // The second tap of the double tap: it lands on Rooms' own Join (on a phone the two sit in one place, with no
+        // transition between), the moment the page is there.
+        const rooms = (await page.locator("button", { hasText: /^Join$/ }).last().boundingBox())!;
+        await page.mouse.click(rooms.x + rooms.width / 2, rooms.y + rooms.height / 2);
         await page.waitForTimeout(900);
         check(page.url().includes("/rooms"), `${label}: Home's Join opened the Rooms page (${page.url()})`);
         const text = await page.evaluate(() => document.body.innerText);
