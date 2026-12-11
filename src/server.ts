@@ -6,6 +6,8 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
+import { serverTaskOf } from "./lib/serverTask";
+import { answerServerTask } from "./lib/serverTaskAnswer";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -85,6 +87,10 @@ async function cspReport(request: Request): Promise<Response> {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // A Cron Trigger task handed over by its own nitro task (speed fix L1, src/lib/serverTask.ts): only the exact
+      // Request object the task made, never anything from outside.
+      const task = serverTaskOf(request);
+      if (task) return await answerServerTask(task);
       if (new URL(request.url).pathname === CSP_REPORT_PATH) return secured(await cspReport(request), request);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
