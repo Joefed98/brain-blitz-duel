@@ -270,6 +270,8 @@ function submitAnswer(params: { msRemaining: number; answer: string }) {
 }
 
 async function practiceGenerateFn({ data }: { data: { type: string; level?: string } }) {
+  // A deal that fails while online (journeys fixes B4): the call throws, as a dropped request does.
+  if ((window as unknown as { __harnessDealFails?: boolean }).__harnessDealFails) throw new Error("harness: the deal failed");
   (H.generated ??= []).push({ type: data.type, ...(data.level !== undefined ? { level: data.level } : {}) });
   return { puzzle: H.puzzles[data.type], sealed: "sealed" };
 }
@@ -296,6 +298,8 @@ async function practiceGradeFn({
 
 /** The link-join preview: an open lobby with room to join. */
 async function fetchRoomPreview(roomCode: string) {
+  // The lookup itself failing (journeys fixes B5, scripts/screens/journeys-fixes.ts): the call throws, as a dropped request does.
+  if ((window as unknown as { __harnessLookupFails?: boolean }).__harnessLookupFails) throw new Error("harness: the lookup failed");
   const forced = (window as unknown as { __harnessPreview?: unknown }).__harnessPreview;
   return H.preview ?? forced ?? { found: true, roomCode, state: "lobby", playerCount: 2, maxPlayers: 10 };
 }
@@ -380,6 +384,7 @@ async function fetchPlayers() {
   return Array.from({ length: r?.players ?? 0 }, (_, i) => ({ player_slot: i + 1, status: "active", user_id: i === 0 ? SUPABASE : `u${i}` }));
 }
 async function challengeInfoFn() {
+  if ((window as unknown as { __harnessLookupFails?: boolean }).__harnessLookupFails) throw new Error("harness: the lookup failed");
   return H.challenge?.info ?? { found: false };
 }
 async function createChallengeFn() {
@@ -587,7 +592,10 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   challengeStatusFn,
   challengeInfoFn,
   // Stage 8 PR 8: the challenge link's screens (scripts/screens/challenge-link.ts); additive, see #580.
-  oneGameInfoFn: async () => (window as unknown as { __harnessOneGame?: unknown }).__harnessOneGame ?? { found: false },
+  oneGameInfoFn: async () => {
+    if ((window as unknown as { __harnessLookupFails?: boolean }).__harnessLookupFails) throw new Error("harness: the lookup failed");
+    return (window as unknown as { __harnessOneGame?: unknown }).__harnessOneGame ?? { found: false };
+  },
   challengeFromResultFn: async () => ({ ok: true, code: "K7QM2X", roomId: "challenge-room", created: true }),
   createChallengeFn,
   startChallengeFn,
@@ -744,7 +752,13 @@ if (mode === "shop") {
 // status (a page stand-in, as rated-fixture's), set before the first render.
 {
   const p = profileFixture();
-  if (p?.badges) {
+  // Badges whose call fails (journeys fixes B13).
+  if ((window as unknown as { __harnessBadgesFail?: boolean }).__harnessBadgesFail) {
+    const fail = async (): Promise<never> => {
+      throw new Error("harness: the badges call failed");
+    };
+    setBadgesBackend({ sync: fail, setCard: fail, setTitle: fail, markSeen: fail, dailyRecord: fail });
+  } else if (p?.badges) {
     const badges = p.badges;
     setBadgesBackend({
       sync: async () => badges as never,

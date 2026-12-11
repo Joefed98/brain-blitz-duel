@@ -121,12 +121,14 @@ function OneGameScreen() {
   if (mode.kind === "loading") return <SkeletonPage label="Loading the challenge" />;
   if (mode.kind === "failed")
     return (
-      <LoadFailed
-        title="Couldn’t open this challenge"
-        body="Check your signal, then try again."
-        code="challenge_lookup_failed"
-        onRetry={() => void load()}
-      />
+      <PhoneShell skin="room">
+        <LoadFailed
+          title="Couldn’t open this challenge"
+          body="Check your signal, then try again."
+          code="challenge_lookup_failed"
+          onRetry={() => void load()}
+        />
+      </PhoneShell>
     );
   if (mode.kind === "missing")
     return (
