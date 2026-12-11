@@ -1,5 +1,5 @@
 /**
- * queens-check (11 Dec 2026): Queens (working name), the first half: rules, deal, solvers and scoring, before the game
+ * queens-check (11 Dec 2026): Crowns (id `queens`), the first half: rules, deal, solvers and scoring, before the game
  * is registered. No browser; ~30 s (CHECKS_FULL=1 rebuilds the whole Expert bank, ~2 min).
  *
  *  1. Rules: encoding, neighbours, clashes, the rules met.
@@ -31,6 +31,7 @@ import {
   queensNeighbours,
   queensOrth,
   queensProgress,
+  queensProgressText,
   queensRulesMet,
   queensSolved,
   type QueensLevel,
@@ -72,6 +73,15 @@ section("1. rules");
   ok(!queensRulesMet(p, p.solution!.slice(1)), "four queens on 5 × 5 is not solved");
   const crossed = encodeQueens(decodeQueens("", 5).map((_, c) => (p.solution!.includes(c) ? QUEENS_QUEEN : QUEENS_CROSS)));
   ok(queensSolved(p, crossed), "crosses never count against a solve");
+  // Player-facing words: the game is Crowns, a placed piece a crown (Joe, 11 Dec 2026); never "queen".
+  const pt = queensProgressText(p, encodeQueens(decodeQueens("", 5).map((_, c) => (c === p.solution![0] || c === 0 ? QUEENS_QUEEN : QUEENS_EMPTY))));
+  ok(pt?.text === "1/5 crowns right" && pt.cost === "1 crown off the solution", `summary text says crowns (${pt?.text}; ${pt?.cost})`);
+  const stage = readFileSync("src/puzzles/queens.tsx", "utf8");
+  // Words a player reads: string literals with a space or a capital, aria labels and JSX text (imports, keys and ids aside).
+  const shown = [...stage.matchAll(/(?:label|aria-label)=\{?[`"]([^`"]*)[`"]|>\s*([^<>{}]*[A-Za-z][^<>{}]*)\s*<|"([A-Z][^"]* [^"]*)"/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+  const words = shown.map((t) => t.replace(/\$\{[^}]*\}?/g, ""));
+  ok(words.length > 3 && !words.some((t) => /queen/i.test(t)), `no player-facing string in the stage says queen (${words.filter((t) => /queen/i.test(t)).join(" | ")})`);
+  ok(stage.includes('label="Crowns board"'), "the stage names the board Crowns");
 }
 
 /* 2. Exact solver vs brute force ------------------------------------------- */

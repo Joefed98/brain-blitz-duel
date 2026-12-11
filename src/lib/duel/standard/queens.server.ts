@@ -1,5 +1,5 @@
 /**
- * Queens on the puzzle scoring standard (working name; 11 Dec 2026), server only. Born on the standard at `queensRev` 1,
+ * Crowns (id `queens`) on the puzzle scoring standard (11 Dec 2026), server only. Born on the standard at `queensRev` 1,
  * on the grid puzzles' row (gridRules.ts, docs/scoring-standard.md "New grid puzzles born on the standard"): a finish is
  * 150 + up to 40 for speed (full by the level's `levelFullByS`) + a clean bonus of 10, 2.5 less for each distinct wrong
  * queen the board ever held (read from the draft timeline; no timeline, no clean bonus). Unfinished is up to 120 by

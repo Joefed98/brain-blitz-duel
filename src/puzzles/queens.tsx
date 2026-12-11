@@ -1,5 +1,5 @@
 /**
- * Queens (working name; Logic, 11 Dec 2026): the stage, the reveal and the intro example. NOT REGISTERED yet: the second
+ * Crowns (id `queens`; Logic, 11 Dec 2026; Joe named it): the stage, the reveal and the intro example. NOT REGISTERED yet: the second
  * half wires `queensPuzzle` into the registry once "queens" is a PuzzleType (the props here mirror PuzzleStageProps
  * and PuzzleRevealProps with the puzzle narrowed to QueensPuzzleData).
  *
@@ -43,7 +43,7 @@ export function queensRegionColour(region: number): string {
 
 const NEXT: Record<number, number> = { [QUEENS_EMPTY]: QUEENS_CROSS, [QUEENS_CROSS]: QUEENS_QUEEN, [QUEENS_QUEEN]: QUEENS_EMPTY };
 
-/** The crown drawn for a queen, in a 100 × 100 box. */
+/** The crown drawn for a placed piece (players see crowns; the code calls them queens), in a 100 × 100 box. */
 const CROWN = "M18 72 L14 34 L34 50 L50 24 L66 50 L86 34 L82 72 Z M18 78 L82 78 L82 86 L18 86 Z";
 
 function Board({
@@ -91,7 +91,7 @@ function Board({
           <g
             key={cell}
             role="gridcell"
-            aria-label={`Row ${r + 1}, column ${c + 1}: ${s === QUEENS_QUEEN ? "queen" : s === QUEENS_CROSS ? "crossed out" : "empty"}`}
+            aria-label={`Row ${r + 1}, column ${c + 1}: ${s === QUEENS_QUEEN ? "crown" : s === QUEENS_CROSS ? "crossed out" : "empty"}`}
             data-cell={cell}
             onClick={onTap ? () => onTap(cell) : undefined}
             style={{ cursor: onTap ? "pointer" : undefined }}
@@ -146,9 +146,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: QueensStageProps) {
   const need = puzzle.size * puzzle.perLine;
   return (
     <div data-queens-stage style={{ display: "grid", gap: 12 }}>
-      <Board puzzle={puzzle} states={states} clashes={clashes} onTap={tap} label="Queens board" />
+      <Board puzzle={puzzle} states={states} clashes={clashes} onTap={tap} label="Crowns board" />
       <p style={{ textAlign: "center", margin: 0 }} aria-live="polite">
-        {queens.length}/{need} queens
+        {queens.length}/{need} {need === 1 ? "crown" : "crowns"}
       </p>
     </div>
   );

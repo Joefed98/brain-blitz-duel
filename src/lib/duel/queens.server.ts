@@ -1,5 +1,5 @@
 /**
- * Queens generator and solvers (working name; 11 Dec 2026), server only. Every board is built from the room seed salted
+ * Crowns (id `queens`) generator and solvers (11 Dec 2026), server only. Every board is built from the room seed salted
  * by type (`saltSeed(seed, "queens")`), so a room's players all get the same grid; nothing random per device.
  *
  * Build: a seeded placement of the queens (perLine in every row and column, none touching), then regions grown from

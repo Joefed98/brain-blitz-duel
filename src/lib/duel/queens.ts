@@ -1,5 +1,5 @@
 /**
- * Queens (working name; Logic, 11 Dec 2026), the rules shared by the phone (live checks), the server (grading,
+ * Crowns (id `queens`, shown as "Crowns", Joe 11 Dec 2026; Logic), the rules shared by the phone (live checks), the server (grading,
  * generation) and the reveal. Born on the puzzle scoring standard at its own stamp, `queensRev` 1.
  *
  * The board is a size × size grid cut into coloured regions. Place `perLine` queens (1, or 2 on Expert) in every row,
@@ -8,6 +8,8 @@
  *
  * Cells are numbered row by row, cell = r × size + c. The answer is one character per cell: "0" empty, "1" a queen,
  * "x" a cross (the player's note: it never counts). Pure; integers only.
+ *
+ * Player-facing text says "Crowns" (the game) and "crown(s)" (a placed piece); ids and code keep "queens".
  *
  * Not yet registered (no PuzzleType): the second half adds `QueensPuzzleData` to types.ts's union, the registry,
  * catalogue, names, levels and identity. Until then the type lives here.
@@ -209,13 +211,13 @@ export function queensWrongKeys(puzzle: QueensPuzzleData, answer: string): strin
   return queensPlaced(answer, puzzle.size).filter((c) => !sol.has(c)).map(String);
 }
 
-/** "5/7 queens right" and the cost line ("2 queens off the solution"), or null without a solution. */
+/** Player-facing: "5/7 crowns right" and the cost line ("2 crowns off the solution"), or null without a solution. */
 export function queensProgressText(puzzle: QueensPuzzleData, answer: string): { text: string; cost: string | null } | null {
   if (!puzzle.solution?.length) return null;
   const v = queensProgress(puzzle, answer);
   return {
-    text: `${v.right}/${v.total} ${v.total === 1 ? "queen" : "queens"} right`,
-    cost: v.wrong > 0 ? `${v.wrong} ${v.wrong === 1 ? "queen" : "queens"} off the solution` : null,
+    text: `${v.right}/${v.total} ${v.total === 1 ? "crown" : "crowns"} right`,
+    cost: v.wrong > 0 ? `${v.wrong} ${v.wrong === 1 ? "crown" : "crowns"} off the solution` : null,
   };
 }
 
