@@ -27,7 +27,9 @@
  * skips the wait). Rounds with no beat, and reduced motion, are never held.
  */
 import { APP_LOGO_URL } from "@/lib/brand";
-import { BAND_SPECS } from "@/lib/arcade/bandParts";
+// The band table comes through bandSpecsRef (speed fix F1, Dec 2026): importing bandParts here put every arcade sim
+// on every screen that can fire the beat (the Games catalogue, rooms). The arcade stage loads it (fx/arcade.ts).
+import { bandSpecsNow } from "@/lib/arcade/bandSpecsRef";
 import { bandTotal } from "@/lib/arcade/scoreBands";
 import { roundMaxFor, scaledToMax } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -119,7 +121,7 @@ export function signatureTierForArcadeRun(
   state: object,
   runMs: number | null,
 ): SignatureTier | null {
-  const spec = BAND_SPECS[type];
+  const spec = bandSpecsNow()?.[type];
   const s = state as { band?: number; acted?: number; tick?: number };
   if (!spec || !s.band) return null;
   try {

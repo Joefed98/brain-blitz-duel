@@ -5,7 +5,6 @@
  * game loaded on its own is exactly the game the registry holds.
  */
 import type { PuzzleDefinition } from "@/puzzles/types";
-import { removedGameDefinition } from "@/puzzles/removedGame";
 import { feedbackStage } from "@/components/duel/FeedbackStage";
 
 import { ARCADE_PHASE_SLACK_MS, puzzleInfo, type GameInfo } from "./catalogue";
@@ -55,27 +54,5 @@ function nameFromCatalogue<T extends { name: string }>(info: GameInfo, definitio
   return definition;
 }
 
-const REMOVED_DEFINITIONS = new Map<string, LoadedPuzzleDefinition & Required<Pick<PuzzleDefinition, "roundSummary" | "correctAnswer">>>();
-
-/** The read-only stand-in for a deleted game's id (removedGames.ts): its name and a notice, never a board. */
-export function removedDefinition(
-  type: string,
-): LoadedPuzzleDefinition & Required<Pick<PuzzleDefinition, "roundSummary" | "correctAnswer">> {
-  let definition = REMOVED_DEFINITIONS.get(type);
-  if (!definition) {
-    const base = removedGameDefinition(type);
-    const info = puzzleInfo(type as PuzzleType);
-    definition = {
-      ...base,
-      theme: info.theme,
-      desktop: info.desktop,
-      instructions: base.instructions!,
-      retired: true,
-      revealMs: info.revealMs,
-      roundSummary: base.roundSummary!,
-      correctAnswer: base.correctAnswer!,
-    };
-    REMOVED_DEFINITIONS.set(type, definition);
-  }
-  return definition;
-}
+// The deleted games' stand-in lives on its own (removedDefinition.ts, speed fix F1): it needs no help copy.
+export { removedDefinition } from "./removedDefinition";
