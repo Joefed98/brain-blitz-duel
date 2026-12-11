@@ -10,7 +10,7 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** sections 1, 2, 3, 5, 7 and 8. **Not reached yet:** sections 4 and 6, the summary table, the top 30, the game cards
+**Reached so far:** sections 1 to 5, 7 and 8. **Not reached yet:** section 6, the summary table, the top 30, the game cards
 and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
@@ -249,7 +249,65 @@ in the last section, "Figures for Joe's tuning". This report gives no verdict on
 
 **No figure differed between the phone and the server, and no deal or run failed** (section 1).
 
-<!-- SECTION 4 -->
+## Section 4: The screen at 375×667 and 390×844
+
+**How.** Every browser round of sections 1 and 4 was scanned in the page (`games-browse.ts`: text under 11 px, text cut
+with "…" by CSS or typed, text off the screen's edge, controls within 12 px of the bottom, overlapping controls, contrast
+under 4.5:1) on the game page, the intro, the live round and the reveal, and every frame went into a contact sheet that
+was looked at. Canvas art is not read by the scan, so canvas text was judged by eye. 390×844 is the iPhone 14's
+viewport; 375×667 the iPhone SE's. The home bar and notch were not emulated in this pass (the safe-area and
+bottom-clearance checks do that), so "near the bottom" means the layout viewport's bottom.
+
+**At 390×844 (every game, every level).** The scan found nothing cut off the screen's edge, no control within 12 px of
+the bottom or under the home bar on any game screen, and no HUD number shown twice. What it and the frames did find:
+
+- **The intro's category line is cut with "…"** on Bomb Defusal ("Attention, Practi…", picture
+  `s4-bomb-intro-category-cut-390.webp`): the longest category name beside a level badge. The same cut as journeys B15
+  (Pattern at 375 px), at 390 px; at 375 px it reaches far more games (below).
+- **HUD pill numbers just under 4.5:1.** The coloured value in the puzzles' label-and-value pills measures 4.29–4.33:1
+  (Gridlock, Skid, Pipeline, Heave, Topsy-Turvy, Roundabout's "0 / 14", Interlock, Slider, Forage, Nucleus) and 4.01:1
+  (Lightbender, Ascend), at 13–15 px. Picture: `s4-gridlock-hud-390.webp` ("Par 15"). Gridlock's Undo and Reset labels
+  4.29:1 at 14 px.
+- **Text under 11 px in intro pictures and reveals:** Lookout's intro picture letters 9 px
+  (`s4-lookout-intro-letters-390.webp`), Lamplighter's intro "Before" and "After" 10 px, the "Demo" label on the 13
+  bundled demos 10 px (`s4-tessellate-demo-label-390.webp`), Polypotions' reveal line "13 for progress · 10 % of the way"
+  10 px.
+- **Ascend's discs touch.** At Easy, Hard and Expert some numbered discs touch or overlap their neighbour by up to
+  13 × 12 px (Easy's 6 and 13: `s4-ascend-discs-touch-390.webp`); every number stays readable and tappable in the frames.
+- **Counterweight's "Pick a weight first" note sits over the HUD pills** for as long as it shows, hiding the middle
+  pill (`s4-counterweight-toast-over-pills-390.webp`).
+- **Puzzle boards sit low with a large empty band above them** (Gridlock's play screen: about 250 px of empty
+  background between the goal line and the board, `s4-gridlock-gap-390.webp`). This is the games foundation's phone
+  layout (board and controls together at the bottom, proved by phone-gap-check), listed because the brief asks about
+  large gaps; not counted as a finding.
+- **Checked and not findings:** the gold buttons (Ready, Play again) measure about 1:1 because their gold face is drawn
+  on `::before`, which a DOM scan cannot see; the dark text on them is clear in every frame. Arcade reveals whose
+  breakdown runs under the Back / Challenge / Play again footer scroll clear of it (the footer is fixed). "Wait…" in
+  Flash's intro is the game's own word, not cut text.
+
+**At 375×667 (every game at Normal, and every level of the 32 games whose board or HUD changes size with the level).**
+179 rounds. Nothing was found off the screen's edge, under the home bar or within 12 px of the bottom on any game screen,
+and no HUD number shown twice. New at this size:
+
+- **The intro's category line is cut with "…" on 54 games' intros**: all 32 arcade games ("Arcade, Prac…") and every
+  Number (8), Attention (6) and Pattern (8) game, beside the level badge (group C included). Journeys B15 found this for "Pattern, Practice" from the Home
+  tab's intro; it is the same cut in every category but Word, Speed and Logic at this width. Picture:
+  `s4-iron-wall-intro-category-cut-375.webp`.
+- **The goal line is cut with "…" during play** where the line shares its row with a progress count: Exact Hard and
+  Expert ("Use the numbers to make the tar…" beside "Stage 1 of 2", `s4-exact-hard-goal-cut-375.webp`), Shikaku Hard and
+  Expert ("Cut rectangles, one number e…" beside "1 / 150 covered", `s4-shikaku-expert-goal-cut-375.webp`) and Pipeline
+  Expert ("Connect every pipe to the sou…"). Normal fits on every one of them.
+- **The intro's score chips lose their names** where four chips don't fit: Iron Wall shows "Armour 110, ★ 30, ⏱ 20,
+  ★ 30" (same picture), as Orbit does at 390 (section 5).
+- **Text under 11 px:** Matchmaker's reveal label "Best streak" 10 px at every level; the 390 list (Lookout's and
+  Lamplighter's intro pictures, the "Demo" label, Polypotions' reveal line) holds here too.
+- **Three rounds were played again** because the fast-forwarded clock aborted their grade request (Gridlock Expert,
+  Chroma Lines Easy) or the machine stopped the runner (Mahjong Easy); the second runs passed.
+- **Boards at their largest level fit**: Shikaku's 10 × 15 Expert grid, Lookout's 10 × 12, Roundabout's 9 × 12, Ascend's
+  Expert discs and the cards and Mahjong layouts all stay inside the screen with their controls clear of the bottom.
+
+**Contact sheets**, one per category or arcade group, Normal at both sizes (intro, play and reveal for every game):
+`screenshots/audit-dec-2026/games/sheet-<category>-390x844.webp` and `sheet-<category>-375x667.webp`.
 
 ## Section 5: Intro and reveal
 
