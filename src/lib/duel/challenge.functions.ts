@@ -57,6 +57,12 @@ async function mine(client: Db, roomId: string, userId: string) {
  * Whether challenges are available (the migration applied). No session needed: the Play tab asks on
  * every visit and must not sign a visitor in.
  */
+/** A banned caller, or a guest calling from a network noted for a ban (L6, Dec 2026), or null. */
+async function banRefusal(client: Awaited<ReturnType<typeof db>>, userId: string): Promise<string | null> {
+  const { roomRefusal } = await import("@/lib/safety/moderation.server");
+  return roomRefusal(client, userId, { caller: true });
+}
+
 export const challengeStatusFn = createServerFn({ method: "POST" }).handler(async () => {
   try {
     const { challengesAvailable } = await import("./challenge.server");
@@ -77,6 +83,9 @@ export const createChallengeFn = createServerFn({ method: "POST" })
     if ("error" in player)
       return { ok: false as const, message: player.error, nameRefused: "nameRefused" in player, suggestions: "suggestions" in player ? player.suggestions : undefined };
     const client = await db();
+    // Safety (L6, Dec 2026): a banned player, or a guest on a network noted for a ban, can't make or play a challenge.
+    const refusedBan = await banRefusal(client, context.userId);
+    if (refusedBan) return { ok: false as const, message: refusedBan };
     const { CHALLENGE_CREATE_LIMIT, IP_CHALLENGE_CREATE_LIMIT, withinIpRateLimit, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, CHALLENGE_CREATE_LIMIT)))
       return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
@@ -100,6 +109,9 @@ export const challengeFromRoomFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const client = await db();
+    // Safety (L6, Dec 2026): a banned player, or a guest on a network noted for a ban, can't make or play a challenge.
+    const refusedBan = await banRefusal(client, context.userId);
+    if (refusedBan) return { ok: false as const, message: refusedBan };
     const { CHALLENGE_CREATE_LIMIT, IP_CHALLENGE_CREATE_LIMIT, withinIpRateLimit, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, CHALLENGE_CREATE_LIMIT)))
       return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
@@ -155,6 +167,9 @@ export const startChallengeFn = createServerFn({ method: "POST" })
     const player = await playerFrom(data, context.userId);
     if ("error" in player)
       return { ok: false as const, message: player.error, nameRefused: "nameRefused" in player, suggestions: "suggestions" in player ? player.suggestions : undefined };
+    // Safety (L6, Dec 2026): a banned player, or a guest on a network noted for a ban, can't make or play a challenge.
+    const refusedBan = await banRefusal(client, context.userId);
+    if (refusedBan) return { ok: false as const, message: refusedBan };
     const { CHALLENGE_START_LIMIT, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, CHALLENGE_START_LIMIT)))
       return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
@@ -287,6 +302,9 @@ export const challengeFromResultFn = createServerFn({ method: "POST" })
     if ("error" in player)
       return { ok: false as const, message: player.error, nameRefused: "nameRefused" in player, suggestions: "suggestions" in player ? player.suggestions : undefined };
     const client = await db();
+    // Safety (L6, Dec 2026): a banned player, or a guest on a network noted for a ban, can't make or play a challenge.
+    const refusedBan = await banRefusal(client, context.userId);
+    if (refusedBan) return { ok: false as const, message: refusedBan };
     const { CHALLENGE_CREATE_LIMIT, IP_CHALLENGE_CREATE_LIMIT, withinIpRateLimit, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, CHALLENGE_CREATE_LIMIT)))
       return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };

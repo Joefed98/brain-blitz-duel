@@ -23,12 +23,30 @@ const LOOKALIKES: Record<string, string> = {
   і: "i", ї: "i", ј: "j", ѕ: "s", ԁ: "d", ӏ: "l", ɡ: "g", ь: "b", п: "n", г: "r", ц: "u", ш: "w", щ: "w",
   α: "a", β: "b", γ: "y", ε: "e", η: "n", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x",
   ω: "w", μ: "u", σ: "o", ς: "c", λ: "l",
+  // L3 (Dec 2026): Latin small capitals (NFKC keeps them), dotless i and script a, and Armenian look-alikes.
+  ᴀ: "a", ʙ: "b", ᴄ: "c", ᴅ: "d", ᴇ: "e", ꜰ: "f", ɢ: "g", ʜ: "h", ɪ: "i", ᴊ: "j", ᴋ: "k", ʟ: "l", ᴍ: "m", ɴ: "n",
+  ᴏ: "o", ᴘ: "p", ǫ: "q", ʀ: "r", ꜱ: "s", ᴛ: "t", ᴜ: "u", ᴠ: "v", ᴡ: "w", ʏ: "y", ᴢ: "z", ı: "i", ɑ: "a",
+  ս: "u", օ: "o", հ: "h", ո: "n", ց: "g", ք: "p", զ: "q",
 };
+
+/**
+ * Letters drawn as symbols that NFKC leaves alone (L3, Dec 2026): the regional-indicator "flag letters"
+ * (U+1F1E6–1F1FF) and the negative circled and negative squared capitals (U+1F150–1F169, U+1F170–1F189).
+ */
+function symbolLetter(ch: string): string | null {
+  const cp = ch.codePointAt(0)!;
+  for (const start of [0x1f1e6, 0x1f150, 0x1f170]) {
+    if (cp >= start && cp < start + 26) return String.fromCharCode(97 + cp - start);
+  }
+  return null;
+}
 
 /** The name as the filters read it: accents dropped and look-alike letters turned Latin (never stored). */
 export function foldForCheck(name: string): string {
   return Array.from(cleanDisplayText(name).normalize("NFKD").replace(/\p{M}/gu, ""))
     .map((ch) => {
+      const symbol = symbolLetter(ch);
+      if (symbol) return symbol;
       const lower = ch.toLowerCase();
       const latin = LOOKALIKES[lower];
       if (!latin) return ch;

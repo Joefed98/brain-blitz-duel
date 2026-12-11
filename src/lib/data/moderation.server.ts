@@ -73,3 +73,21 @@ export async function ackModeration(
   });
   return { data: data ?? null, error };
 }
+
+/**
+ * Notes the network key of a request from a banned player beside their ban (L6, Dec 2026;
+ * 20261211120200_ban_networks.sql): the new-guest limit's hashed key, kept for the ban's length, at most 7 days. The
+ * database does nothing unless the player is banned now. Answers whether it noted one.
+ */
+export async function noteBannedNetwork(client: Db, userId: string, networkKey: string): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("moderation_note_banned_network", { p_user_id: userId, p_network_key: networkKey });
+  if (error) return missingFunction(error) ? { data: false, error: null } : { data: null, error };
+  return { data: data === true, error: null };
+}
+
+/** Whether a guest's request comes from a network noted for a ban that still stands (never an account's). */
+export async function readNetworkBanned(client: Db, userId: string, networkKey: string): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("moderation_network_banned", { p_user_id: userId, p_network_key: networkKey });
+  if (error) return missingFunction(error) ? { data: false, error: null } : { data: null, error };
+  return { data: data === true, error: null };
+}
