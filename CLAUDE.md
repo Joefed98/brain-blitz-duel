@@ -74,9 +74,7 @@ outside the repo.
   Request, the app answers only that exact object, `serverTaskAnswer.ts`), so the tournaments tick no longer builds a
   second copy of the generator; and nitro's `compiled` hook removes server chunks the entry can't reach
   (`src/lib/build/pruneServerOutput.ts`; Cloudflare uploads every `.mjs`). **A new task must not import the generator,
-  the puzzle bank, the dictionary or the registry** (server-task-check). *F6*: practice's quick start builds a seeded
-  course (`src/lib/arcade/prepareRound.ts`) under "Making a puzzle", not inside the 3-2-1. *F7*: the commentator's lines
-  are their own sound group, `commentary`, loaded by a room after its moments, never by a game's start. *F8/F11*: the
+  the puzzle bank, the dictionary or the registry** (server-task-check). *F7*: the commentator's lines are their own sound group, `commentary`, loaded by a room after its moments, never by a game's start. *F8/F11*: the
   first offline download waits for 8 s on the Games list with no game page open, takes `/assets/` files from the
   browser's cache, and the worker enables navigation preload. *F10*: a practice word or move check asks the rate limit
   alongside the check. *F12*: the first tap's sound fetches start after the next paint; the Daily route's round and

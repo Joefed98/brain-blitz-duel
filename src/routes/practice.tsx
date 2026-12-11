@@ -1,4 +1,3 @@
-import { prepareRound } from "@/lib/arcade/prepareRound";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -534,9 +533,7 @@ function PracticeScreen() {
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
       setSealed(made.sealed);
-      // A quick start's intro opens in its 3-2-1: a course built from the seed is built now, under "Making a
-      // puzzle", not inside the countdown (speed fix F6; RoundIntro's own build is then a cache hit).
-      await Promise.all([code, screens, quick ? prepareRound(made.puzzle as PuzzleData) : null]);
+      await Promise.all([code, screens]);
       setStartedAt(quick ? Date.now() - (INTRO_MS - INTRO_COUNTDOWN_MS) : Date.now());
       setStage("intro");
     },
