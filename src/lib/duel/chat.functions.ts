@@ -257,8 +257,8 @@ export const reportMessageFn = createServerFn({ method: "POST" })
     const { data: message } =
       sender.status === "left" ? { data: null } : await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? ""));
     if (!message) return { ok: false as const, message: "That message isn’t in this room." };
-    const { REPORT_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-    if (!(await withinRateLimit(supabaseAdmin, context.userId, REPORT_LIMIT)))
+    const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
+    if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { data: filed } = await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
@@ -294,8 +294,8 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     const reported = (players ?? []).find((p) => p.player_slot === Number(data.slot));
     if (!reported) return { ok: false as const, message: "That player isn’t in this room." };
     if (reported.user_id === context.userId) return { ok: false as const, message: "You can’t report yourself." };
-    const { REPORT_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-    if (!(await withinRateLimit(supabaseAdmin, context.userId, REPORT_LIMIT)))
+    const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
+    if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { insertRoomReport } = await import("@/lib/data/chat.server");
     const { data: filed } = await insertRoomReport(supabaseAdmin, {

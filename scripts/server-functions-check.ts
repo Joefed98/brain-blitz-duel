@@ -1439,6 +1439,45 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     check(typeof again.score === "number", "practice once: a new deal is graded with any answer");
   });
 
+  // L11 (load and safety audit, Dec 2026): reads that need no sign-in are counted per network, an IPv6 network is its
+  // /64, and reports are counted per network as well as per account.
+  await section("network limits", async () => {
+    const limits = await import("../src/lib/duel/rateLimit.server");
+    const economyFns = await import("../src/lib/economy/economy.functions");
+    const fill = async (address: string, limit: { bucket: string; max: number }) =>
+      q(`INSERT INTO public.rate_limit_hits (user_id, bucket, window_start, hits)
+           VALUES ('${await limits.addressKey(address)}', '${limit.bucket}', now(), ${limit.max})
+           ON CONFLICT (user_id, bucket) DO UPDATE SET window_start = now(), hits = ${limit.max}`);
+    const from = (address: string) => ({ "cf-connecting-ip": address });
+    const asked = (p: Promise<unknown>) => p.then((r) => ({ ok: true as const, r }), (e: Error) => ({ ok: false as const, message: e.message }));
+
+    const fine = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:1::5")));
+    check(fine.ok && Array.isArray(fine.r) && fine.r.length > 0, "network limits: the catalogue is read within the limit");
+    await fill("2001:db8:77:1::5", limits.IP_PUBLIC_READ_LIMIT);
+    const sameNet = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:1:aaaa:bbbb:cccc:dddd")));
+    check(
+      !sameNet.ok && sameNet.message === limits.PUBLIC_READ_BUSY,
+      `network limits: another address in the same IPv6 /64 is the same network, refused with a retryable message (${JSON.stringify(sameNet).slice(0, 120)})`,
+    );
+    const nextNet = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:2::5")));
+    check(nextNet.ok, "network limits: the next /64 is counted on its own");
+    const status = await callServerFn(challenge.challengeStatusFn, undefined, undefined, from("2001:db8:77:1::9"));
+    check(status.available === false, "network limits: over the limit a status read answers 'not available', as on a failure");
+    const noAddress = await asked(call(economyFns.getCatalogue, undefined, undefined));
+    check(noAddress.ok, "network limits: a call with no address isn't counted (fails open)");
+
+    // Reports: the account's own limit and the network's.
+    const messageId = q(`SELECT id FROM public.room_messages WHERE duel_id = '${roomId}' LIMIT 1`);
+    const before = q(`SELECT count(*) FROM public.room_reports WHERE message_id = '${messageId}'`);
+    await fill("198.51.100.77", limits.IP_REPORT_LIMIT);
+    const busy = await callServerFn(chat.reportMessageFn, { roomId, messageId }, tok.bo, from("198.51.100.77"));
+    check(
+      busy.ok === false && q(`SELECT count(*) FROM public.room_reports WHERE message_id = '${messageId}'`) === before,
+      "network limits: a network past its report limit files nothing, whichever account reports",
+    );
+    q(`DELETE FROM public.rate_limit_hits WHERE bucket IN ('${limits.IP_PUBLIC_READ_LIMIT.bucket}', '${limits.IP_REPORT_LIMIT.bucket}')`);
+  });
+
   // L12 (load and safety audit, Dec 2026): a failing database or sign-in server is said as retryable, never as final.
   await section("honest errors", async () => {
     const { DB_ERROR_MESSAGE } = await import("../src/lib/duel/dbError");

@@ -65,6 +65,9 @@ async function banRefusal(client: Awaited<ReturnType<typeof db>>, userId: string
 
 export const challengeStatusFn = createServerFn({ method: "POST" }).handler(async () => {
   try {
+    // L11: a no-sign-in read, counted per network (over the limit: "not available", as on a failure).
+    const { publicReadAllowed } = await import("./rateLimit.server");
+    if (!(await publicReadAllowed())) return { available: false };
     const { challengesAvailable } = await import("./challenge.server");
     return { available: await challengesAvailable(await db()) };
   } catch {

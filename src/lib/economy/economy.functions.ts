@@ -41,8 +41,15 @@ async function setup(userId: string, limit: "economy" | "card") {
   return { client, allowed, economy: await import("./economy.server") };
 }
 
+/** L11: a no-sign-in read, counted per network; over the limit it says so (retryable), never an empty catalogue. */
+async function publicRead(): Promise<void> {
+  const { publicReadAllowed, PUBLIC_READ_BUSY } = await import("@/lib/duel/rateLimit.server");
+  if (!(await publicReadAllowed())) throw new Error(PUBLIC_READ_BUSY);
+}
+
 /** Every catalogue item, in the catalogue's order. Cacheable: the same for everyone. */
 export const getCatalogue = createServerFn({ method: "GET" }).handler(async (): Promise<CatalogueItem[]> => {
+  await publicRead();
   const { adminDb } = await import("@/lib/data/db.server");
   const { catalogue } = await import("./economy.server");
   return catalogue(await adminDb());
@@ -50,6 +57,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(async (): 
 
 /** Every avatar's builder options (the same for everyone; no sign-in needed). */
 export const getAvatarOptions = createServerFn({ method: "GET" }).handler(async (): Promise<AvatarOptions> => {
+  await publicRead();
   const { adminDb } = await import("@/lib/data/db.server");
   const { avatarOptions } = await import("./economy.server");
   return avatarOptions(await adminDb());
