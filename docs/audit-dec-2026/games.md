@@ -10,7 +10,7 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** sections 1, 2, 3 and 5. **Not reached yet:** sections 4, 6, 7 and 8, the summary table, the top 30, the game cards
+**Reached so far:** sections 1, 2, 3, 5, 7 and 8. **Not reached yet:** sections 4 and 6, the summary table, the top 30, the game cards
 and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
@@ -299,6 +299,144 @@ Penalties −90 · Total 80".
 
 **Run picture or solution.** Shown in every one of the 305 reveals (the run picture for arcade games, the solution or the
 final board for puzzles).
+
+<!-- SECTION 6 -->
+
+## Section 7: Sound and feel
+
+**How.** `games-sounds.ts` reads the sound manifest as the app does (with the new-game set applied) and counts each live
+game's slots (`<game>.<event>`): "own file" a recording of its own, "new-game set file" one of the stand-in files made
+for Joe's recordings (`NEW_GAME_SOUND_FILES`: a library sound in the slot until the recording arrives), "silent" no file
+at all. The music bed is the one the round really plays, from the app's own `roundMusicFor`. The Overcharge window was
+watched in the browser (`games-overcharge.ts`: the page clock stepped every 250 ms through a Normal round, the header read
+for "Double points"). Counts only: nothing here says how anything sounds, and a silent slot may still make a sound if the
+game's code plays a shared sound in its place (not traced).
+
+**Findings.**
+
+- **Every game has a music bed.** 31 arcade games have their own; Meteor plays the borrowed `music_eatgrow`; Tempo's own
+  track is tick-locked to its chart; every puzzle plays its category's bed.
+- **The two Stage 12 slots, `<game>.signature` and `<game>.finish`, are silent in every game** (by design until Joe's
+  recordings: `docs/sound-cues/stage12-elevenlabs.md`). The Word games have only `signature`.
+- **Silent beyond those two** (no file, so nothing plays there unless code plays a shared sound): Moon Climb 5
+  (fallWhistle, flowBreak, scuff, scrollTally, lanternSway), Breaker 3 (ballLost, brickHit, paddle), Roofbound 3,
+  Grappler 4, Coral Pop 2 (load, pop), Rainbow Bridge 2, Fission 2, Orbit 2, Tilt 2, Pull! 2, Curl Champ 2, and one each
+  in High Rise, Gemstone, Pinball, Spacewalk, Lightbender, Tenfall and Ballpark.
+- **The Word games run almost entirely on the new-game set**: 6 to 13 of each game's slots are stand-in files, one slot
+  its own.
+- **Overcharge** (every game that has a window): shown as "Double points · 8s" in 19 of 22 games at the expected moment.
+  Hover, Pinball and Rally were not seen because the scripted run ended before the window opened (it opens between a
+  quarter and two thirds of the way through); a run that tapped every half second ended sooner still. The window itself
+  is proved in the sim by `overcharge-o1-check` and `overcharge-o2-check` (not re-run here); seeing it on screen in
+  these three needs a played-through run, which only a development build's bot hook can give.
+
+| Game | Group | Slots | Own file | New-game set file | Silent | Silent beyond signature and finish | Music bed | Overcharge window |
+|---|---|---|---|---|---|---|---|---|
+| Roundabout | A | 15 | 1 | 13 | 1 | – | shared: music_word_1 | none in the game |
+| Strikeout | A | 8 | 1 | 6 | 1 | – | shared: music_word_1 | none in the game |
+| Swapword | A | 9 | 1 | 7 | 1 | – | shared: music_word_3 | none in the game |
+| Exact | A | 9 | 7 | 0 | 2 | – | shared: music_number_1 | none in the game |
+| Ballpark | A | 12 | 8 | 1 | 3 | line | shared: music_number_3 | none in the game |
+| Ascend | A | 10 | 8 | 0 | 2 | – | shared: music_speed_2 | none in the game |
+| Bonk | A | 18 | 16 | 0 | 2 | – | shared: music_speed_3 | shown (16.75–24.25 s) |
+| Tessellate | A | 10 | 8 | 0 | 2 | – | shared: music_pattern_1 | none in the game |
+| Pipeline | A | 8 | 5 | 1 | 2 | – | shared: music_logic_2 | none in the game |
+| Colour Flood | A | 8 | 5 | 1 | 2 | – | shared: music_logic_2 | none in the game |
+| Shikaku | A | 8 | 4 | 2 | 2 | – | shared: music_logic_1 | none in the game |
+| Hover | A | 26 | 24 | 0 | 2 | – | own | not seen (the scripted run ended at 5.25 s) |
+| Breaker | A | 32 | 27 | 0 | 5 | ballLost, brickHit, paddle | own | shown (23–30.5 s) |
+| Wavefront | A | 34 | 27 | 5 | 2 | – | own | shown (28.5–35.75 s) |
+| Meteor | A | 25 | 19 | 4 | 2 | – | shared: music_eatgrow | shown (20.25–27.75 s) |
+| Pinball | A | 24 | 21 | 0 | 3 | gameOver | own | not seen (the scripted run ended at 36.5 s) |
+| Blockzone | A | 19 | 16 | 1 | 2 | – | own | shown (36.75–44 s) |
+| Cue Ball | A | 19 | 17 | 0 | 2 | – | own | none in the game |
+| Iron Wall | A | 31 | 27 | 1 | 2 | – | own | shown (24.25–29.75 s) |
+| Grappler | A | 62 | 55 | 2 | 5 | crash, grapple, rockShake, rockLand | own | none in the game |
+| Moon Climb | A | 20 | 13 | 0 | 7 | fallWhistle, flowBreak, scuff, scrollTally, lanternSway | own | shown (27.5–35 s) |
+| Gemstone | A | 22 | 19 | 0 | 3 | chestHome | own | shown (25.75–33 s) |
+| Coral Pop | A | 29 | 24 | 1 | 4 | load, pop | own | shown (46.5–53.75 s) |
+| Nucleus | B | 13 | 1 | 11 | 1 | – | shared: music_word_1 | none in the game |
+| Interlock | B | 13 | 1 | 11 | 1 | – | shared: music_word_3 | none in the game |
+| Slider | B | 9 | 1 | 7 | 1 | – | shared: music_word_3 | none in the game |
+| Counterweight | B | 12 | 8 | 2 | 2 | – | shared: music_number_2 | none in the game |
+| Flash | B | 8 | 6 | 0 | 2 | – | shared: music_speed_1 | none in the game |
+| Double Take | B | 8 | 5 | 1 | 2 | – | shared: music_attention_1 | none in the game |
+| Forage | B | 15 | 1 | 13 | 1 | – | shared: music_word_2 | none in the game |
+| Gridlock | B | 7 | 5 | 0 | 2 | – | shared: music_pattern_2 | none in the game |
+| Box Six | B | 10 | 3 | 5 | 2 | – | shared: music_logic_1 | none in the game |
+| Chroma Lines | B | 7 | 5 | 0 | 2 | – | shared: music_logic_2 | none in the game |
+| Skid | B | 11 | 8 | 1 | 2 | – | shared: music_pattern_2 | none in the game |
+| Heave | B | 8 | 4 | 2 | 2 | – | shared: music_logic_3 | none in the game |
+| Lightbender | B | 10 | 4 | 3 | 3 | gem | shared: music_pattern_3 | none in the game |
+| Hanoi | B | 11 | 8 | 1 | 2 | – | shared: music_logic_3 | none in the game |
+| Labyrinth | B | 7 | 5 | 0 | 2 | – | shared: music_attention_3 | none in the game |
+| Polypotions | B | 13 | 7 | 4 | 2 | – | shared: music_logic_3 | none in the game |
+| Safe Cracker | B | 6 | 3 | 1 | 2 | – | shared: music_logic_2 | none in the game |
+| Bomb Defusal | B | 8 | 5 | 1 | 2 | – | shared: music_logic_3 | none in the game |
+| Topsy-Turvy | B | 9 | 7 | 0 | 2 | – | shared: music_pattern_3 | none in the game |
+| Don’t Break the Chain | B | 9 | 7 | 0 | 2 | – | shared: music_speed_2 | none in the game |
+| Mosaic | B | 10 | 3 | 5 | 2 | – | shared: music_logic_1 | none in the game |
+| Matchmaker | B | 7 | 5 | 0 | 2 | – | shared: music_attention_2 | none in the game |
+| High Rise | B | 22 | 17 | 2 | 3 | drop | own | shown (20–27.5 s) |
+| Minefield | B | 12 | 7 | 3 | 2 | – | own | none in the game |
+| Mahjong Solitaire | B | 17 | 15 | 0 | 2 | – | own | shown (38.5–46 s) |
+| Apex | B | 20 | 17 | 2 | 1 | – | own | none in the game |
+| Free Cell | B | 15 | 13 | 0 | 2 | – | own | none in the game |
+| Summit | B | 15 | 13 | 0 | 2 | – | own | shown (16.25–23.75 s) |
+| Five Hands | B | 14 | 12 | 0 | 2 | – | own | none in the game |
+| Crazy Golf | B | 24 | 22 | 0 | 2 | – | own | none in the game |
+| Curl Champ | B | 19 | 15 | 0 | 4 | clack, countTick | own | none in the game |
+| Rally | B | 23 | 20 | 1 | 2 | – | own | not seen (the scripted run ended at 23.25 s) |
+| Tempo | B | 18 | 16 | 0 | 2 | – | own track (tick-locked | shown (29.25–36.5 s) |
+| Spacewalk | B | 23 | 20 | 0 | 3 | traffic | own | shown (23.5–31 s) |
+| Tents and Trees | B | 9 | 5 | 2 | 2 | – | shared: music_logic_1 | none in the game |
+| Lamplighter | B | 9 | 5 | 2 | 2 | – | shared: music_logic_1 | none in the game |
+| Roofbound | B | 42 | 35 | 1 | 5 | crash, flipUp, flipDown | own | none in the game |
+| Rainbow Bridge | B | 29 | 24 | 1 | 4 | pot, bump | own | none in the game |
+| Fission | B | 28 | 23 | 1 | 4 | gameOver, lifeLost | own | shown (46.75–49.25 s) |
+| Orbit | B | 22 | 16 | 2 | 4 | launch, crash | own | shown (44.75–51.75 s) |
+| Tilt | B | 20 | 12 | 4 | 4 | cup, gate | own | none in the game |
+| Lookout | B | 12 | 1 | 10 | 1 | – | shared: music_word_2 | none in the game |
+| Tenfall | B | 15 | 12 | 0 | 3 | refused | shared: music_number_3 | none in the game |
+| Pull! | B | 19 | 15 | 0 | 4 | goldSparkle, shatter | shared: music_speed_3 | shown (16.25–23.75 s) |
+| Integer Pyramid | B | 13 | 10 | 1 | 2 | – | shared: music_number_2 | none in the game |
+| Trail | B | 8 | 5 | 1 | 2 | – | shared: music_logic_3 | none in the game |
+| Checkout | B | 16 | 14 | 0 | 2 | – | shared: music_number_2 | none in the game |
+| Loopline | B | 11 | 9 | 0 | 2 | – | shared: music_logic_2 | none in the game |
+| Regions | B | 11 | 9 | 0 | 2 | – | shared: music_logic_1 | none in the game |
+| Island Link | B | 10 | 8 | 0 | 2 | – | shared: music_logic_3 | none in the game |
+| Kakuro | B | 10 | 8 | 0 | 2 | – | shared: music_number_2 | none in the game |
+
+
+## Section 8: Rooms
+
+**How.** `games-rooms.ts` runs the app's real room server functions on the server-function harness's local PostgreSQL
+(all migrations applied; the method of `server-functions-check`), with two signed-in guests in each room. Nine rooms,
+71 rounds, were dealt with Room settings picks chosen so that 12 group A games came up, one per category where group A
+has one (group A has no Attention and no Cards & Board game, so Speed, Action and Retro gave two or one extra). For each
+target round both players sent the same answer (a kit's answer for puzzles, a bot's input log for arcade games), and the
+same answer was graded through practice's own grading on the same deal.
+
+**Result: no finding.** In all 71 rounds both players read identical released rounds (the same deal, byte for byte).
+For all 12 targets the room score equals practice's score for the same input, and both players' stored scores are equal:
+
+| Category | Game | Room (player 1, player 2) | Practice |
+| --- | --- | --- | --- |
+| Word | Roundabout | 162, 162 | 162 |
+| Word | Strikeout | 186, 186 | 186 |
+| Number | Exact | 200, 200 | 200 |
+| Speed | Bonk | 195, 195 | 195 |
+| Speed | Ascend | 167, 167 | 167 |
+| Pattern | Tessellate | 196, 196 | 196 |
+| Logic | Shikaku | 176, 176 | 176 |
+| Retro | Breaker | 162, 162 | 162 |
+| Action | Grappler | 123, 123 | 123 |
+| Action | Iron Wall | 194, 194 | 194 |
+| Strategy | Gemstone | 173, 173 | 173 |
+| Sports | Cue Ball | 143, 143 | 143 |
+
+**Limits.** Server side only: no phone drew these rounds, so this proves grading and dealing, not the room screens
+(the rooms report covers those, R-F…). Rooms deal Normal only, so no other level was tried.
 
 <!-- LATER SECTIONS -->
 
