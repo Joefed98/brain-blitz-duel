@@ -11,6 +11,7 @@ import { termsAgreed } from "@/lib/beta/terms";
 import { AsyncResults } from "@/components/async/AsyncResults";
 import { dailyStreakLine } from "@/components/async/DailyGrid";
 import { AsyncRun } from "@/components/async/AsyncRun";
+import { RunLeaseGate } from "@/components/async/RunLeaseGate";
 import { DailyYou } from "@/components/daily/DailyYou";
 import { DailyShareButton } from "@/components/daily/DailyShareButton";
 import { DAILY_REF } from "@/lib/share/dailyShare";
@@ -327,13 +328,16 @@ function DailyScreen() {
     );
 
   if (mode.kind === "run") {
+    // One tab plays a round: the Daily open in a second tab says so instead of playing it twice (journeys B16).
     return (
-      <AsyncRun
-        roomId={mode.roomId}
-        title={DAILY_TITLE[kind]}
-        onDone={finished}
-        leave={backButton}
-      />
+      <RunLeaseGate roomId={mode.roomId} leave={() => setMode({ kind: "board" })}>
+        <AsyncRun
+          roomId={mode.roomId}
+          title={DAILY_TITLE[kind]}
+          onDone={finished}
+          leave={backButton}
+        />
+      </RunLeaseGate>
     );
   }
   if (mode.kind === "results") {
