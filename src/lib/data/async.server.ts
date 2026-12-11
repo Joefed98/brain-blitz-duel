@@ -172,3 +172,13 @@ export async function countFinishedAttempts(client: Db, roomId: string): Promise
     .not("finished_at", "is", null);
   return { data: typeof count === "number" ? count : null, error };
 }
+
+/**
+ * The account holders among a room's attempts (L15, Dec 2026: the Daily's place line counts accounts only). Null when
+ * the read fails or its migration isn't applied, so the caller keeps every attempt, as before.
+ */
+export async function readAsyncRoomAccountIds(client: Db, roomId: string): Promise<Set<string> | null> {
+  const { data, error } = await client.rpc("async_room_account_ids", { p_room_id: roomId });
+  if (error || !Array.isArray(data)) return null;
+  return new Set(data as string[]);
+}

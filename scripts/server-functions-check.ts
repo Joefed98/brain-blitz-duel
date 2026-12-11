@@ -1275,6 +1275,34 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
   });
 
   // B1 (journeys audit, Dec 2026): a 15–16-letter guest name or username plays the Daily and a challenge link.
+  // L15 (load and safety audit, Joe's decision of 11 Dec 2026): the Daily's place line counts accounts only; a guest
+  // sees where their own score would sit and is counted for nobody else.
+  await section("daily accounts only", async () => {
+    const [g1, g2, acc] = [uid(71), uid(72), uid(73)];
+    q(`INSERT INTO auth.users (id) VALUES ('${g1}'), ('${g2}'), ('${acc}')`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${acc}', 'DailyAccount', 'dailyaccount', 5, '1990-01-01', 99073)`);
+    const toks = { g1: userToken(g1), g2: userToken(g2), acc: userToken(acc) };
+    let room = "";
+    for (const [key, name] of [["g1", "Guest One"], ["g2", "Guest Two"], ["acc", "DailyAccount"]] as const) {
+      const started = await call(daily.dailyStartFn, { kind: "arcade", displayName: name }, toks[key]);
+      if (!started.ok) return check(false, `daily accounts only: ${key} starts (${JSON.stringify(started).slice(0, 120)})`);
+      room = started.roomId;
+      if (!(await playAsync(room, toks[key], `daily accounts only ${key}`))) return;
+    }
+    // Distinct totals: the first guest above the account, the second below.
+    q(`UPDATE public.async_attempts SET total_score = CASE user_id WHEN '${g1}' THEN 300 WHEN '${acc}' THEN 200 ELSE 100 END
+        WHERE room_id = '${room}' AND user_id IN ('${g1}', '${g2}', '${acc}')`);
+    const line = async (key: keyof typeof toks) =>
+      (await call(daily.dailyBoardFn, { kind: "arcade", day: "today" }, toks[key])) as { me: { rank: number | null } | null; rows: unknown[] };
+    const accLine = await line("acc");
+    check(accLine.me?.rank === 1, `daily accounts only: a guest's score above an account's takes no place on its line (${JSON.stringify(accLine.me)})`);
+    const g2Line = await line("g2");
+    check(g2Line.me?.rank === 2, `daily accounts only: a guest sees where their own score sits among the accounts (${JSON.stringify(g2Line.me)})`);
+    const g1Line = await line("g1");
+    check(g1Line.me?.rank === 1 && g1Line.rows.length <= 1, `daily accounts only: the higher guest sees its own place, and only its own row (${JSON.stringify(g1Line.me)})`);
+  });
+
   await section("long names", async () => {
     const { GUEST_NAME_MAX } = await import("../src/lib/names/username");
     const { NAME_TOO_LONG_MESSAGE } = await import("../src/lib/duel/asyncRoom.server");
