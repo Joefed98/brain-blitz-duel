@@ -178,7 +178,11 @@ export async function countFinishedAttempts(client: Db, roomId: string): Promise
  * the read fails or its migration isn't applied, so the caller keeps every attempt, as before.
  */
 export async function readAsyncRoomAccountIds(client: Db, roomId: string): Promise<Set<string> | null> {
-  const { data, error } = await client.rpc("async_room_account_ids", { p_room_id: roomId });
-  if (error || !Array.isArray(data)) return null;
-  return new Set(data as string[]);
+  try {
+    const { data, error } = await client.rpc("async_room_account_ids", { p_room_id: roomId });
+    if (error || !Array.isArray(data)) return null;
+    return new Set(data as string[]);
+  } catch {
+    return null;
+  }
 }
