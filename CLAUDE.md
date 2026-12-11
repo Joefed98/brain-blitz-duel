@@ -3588,3 +3588,12 @@ grading. See `docs/duelz-scoring-reference.md` section 14.
   are Lovable working notes, not app code.
 - Not legal advice: naming, IP, dictionary licensing and real-money items need Joe's
   adviser (see the master plan).
+
+## Helpers and models
+
+`docs/claude-code-models.md` says which model runs what and how to hand a task over. Four helpers in `.claude/agents/`:
+`extractor` (Haiku, pulls figures and lists into a table), `scoped-worker` (Sonnet, one bounded task with its files and
+checks named), `check-runner` (Sonnet, runs named checks, returns pass / fail / timeout by name) and `architect` (Fable,
+advice only). A few tool calls: do it yourself.
+- Helpers never merge, push, open a PR or decide difficulty; the session that started them does the git work.
+- A helper's result is checked before it is trusted: spot-check its figures, read its diff, re-run its key check.
