@@ -23,6 +23,7 @@ import type { AccountView } from "@/lib/account/account.server";
 import { parseDateOfBirth, UNDER_13_MESSAGE } from "@/lib/account/age";
 import { ageRefusalActive, rememberAgeRefusal } from "@/lib/account/ageGate";
 import { regionCountry } from "@/lib/account/country";
+import { clearSignUpDraft, readSignUpDraft, writeSignUpDraft } from "@/lib/account/signUpDraft";
 import { APP_NAME } from "@/lib/brand";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { rememberedLook } from "@/lib/duel/playerLook";
@@ -123,7 +124,7 @@ function flowFixture(): FlowFixture {
 export function SignUpFlow({
   start,
   account,
-  onDone,
+  onDone: onDoneProp,
 }: {
   /** Where the flow opens (the save-progress sheet goes straight to the email step). */
   start: FlowStep;
@@ -132,14 +133,22 @@ export function SignUpFlow({
   onDone: () => void;
 }) {
   const incomplete = account.kind === "incomplete";
+  // Leaving the flow forgets where it was (journeys B12).
+  const onDone = () => {
+    clearSignUpDraft();
+    onDoneProp();
+  };
   const [fixture] = useState(flowFixture);
-  const [step, setStep] = useState<FlowStep>(fixture.step ?? (incomplete ? (ageRefusalActive() ? "under13" : "username") : start));
-  const [history, setHistory] = useState<FlowStep[]>([]);
-  const [mode, setMode] = useState<Mode>(fixture.progress ? "sign-in" : "sign-up");
-  const [email, setEmail] = useState(fixture.email ?? (account.kind === "incomplete" ? (account.email ?? "") : ""));
-  const [username, setUsername] = useState(fixture.username ?? "");
-  const [colour, setColour] = useState(() => fixture.colour ?? rememberedLook().colour ?? 0);
-  const [dob, setDob] = useState(fixture.dob ?? { d: "", m: "", y: "" });
+  // A reload in the middle of signing up or in comes back to where it was (journeys B12): not for a screen check's
+  // fixture, a half-finished sign-up (its own start), an age refusal, or a guest who has just come to sign in afresh.
+  const [saved] = useState(() => (fixture.step || incomplete || ageRefusalActive() ? null : readSignUpDraft()));
+  const [step, setStep] = useState<FlowStep>(fixture.step ?? saved?.step ?? (incomplete ? (ageRefusalActive() ? "under13" : "username") : start));
+  const [history, setHistory] = useState<FlowStep[]>((saved?.history as FlowStep[] | undefined) ?? []);
+  const [mode, setMode] = useState<Mode>(fixture.progress ? "sign-in" : (saved?.mode ?? "sign-up"));
+  const [email, setEmail] = useState(fixture.email ?? saved?.email ?? (account.kind === "incomplete" ? (account.email ?? "") : ""));
+  const [username, setUsername] = useState(fixture.username ?? saved?.username ?? "");
+  const [colour, setColour] = useState(() => fixture.colour ?? saved?.colour ?? rememberedLook().colour ?? 0);
+  const [dob, setDob] = useState(fixture.dob ?? saved?.dob ?? { d: "", m: "", y: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
@@ -163,6 +172,22 @@ export function SignUpFlow({
   useEffect(() => {
     if (step === "inbox") playCueSlot("moment.account.codeSent");
   }, [step]);
+
+  // Keep the place while signing up or in (B12); forget it once the flow is over, or whenever it is not in the middle.
+  useEffect(() => {
+    if (fixture.step) return;
+    if (done || incomplete) return clearSignUpDraft();
+    writeSignUpDraft({ step, history, mode, email, username, colour, dob });
+  }, [fixture.step, step, history, mode, email, username, colour, dob, done, incomplete]);
+  // The warning needs the guest's progress, which a reload doesn't keep: ask again, and go on to the code without it if
+  // there is nothing to warn about.
+  useEffect(() => {
+    if (saved?.step !== "warn") return;
+    void loadProgress().then((shown) => {
+      if (!shown) setStep("inbox");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const go = (next: FlowStep) => {
     setError(null);
