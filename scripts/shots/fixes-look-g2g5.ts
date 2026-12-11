@@ -1,6 +1,6 @@
 /**
  * fixes-look-g2g5 (look fixes G2 and G5, Dec 2026): pictures of the round intro, practice mode, at 320x568, 375x667 and
- * 390x844: the header's category line (Box Six, "Logic, Practice", and the longest real line, "Attention, Practice", drawn by
+ * 390x844: the header's category line (Box Six, "Logic, Practice", Don’t Break the Chain's two-line name at 320, and the longest real line, "Attention, Practice", drawn by
  * swapping the text) and the score chips of the games with more than four parts (Iron Wall, Coral Pop, Orbit, Summit).
  * Run it on the branch (`--tag=after`) and in a worktree of the commit before (`--tag=before`).
  *
@@ -43,8 +43,9 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
   for (const viewport of SIZES) {
-    for (const type of ["sudoku", ...G5_GAMES] as PuzzleType[]) {
-      if (viewport.w === 320 && type !== "sudoku" && type !== "bastion") continue;
+    for (const type of ["sudoku", "chain", ...G5_GAMES] as PuzzleType[]) {
+      if (viewport.w !== 320 && type === "chain") continue;
+      if (viewport.w === 320 && type !== "sudoku" && type !== "chain" && type !== "bastion") continue;
       const context = await browser.newContext({ viewport: { width: viewport.w, height: viewport.h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
       await context.addInitScript(DEVICE_INIT);
       const example = bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type));
@@ -75,8 +76,8 @@ try {
         await page.goto(`${server.origin}/safe-area.html?mode=practice`, { timeout: 180_000 });
         await page.locator(".round-intro").waitFor({ timeout: 120_000 });
         await page.waitForTimeout(1500);
-        if (type === "sudoku") {
-          await page.screenshot({ path: `${out}/g2-wordbreak-${tag}-${viewport.name}.png`, clip: { x: 0, y: 0, width: viewport.w, height: 96 } });
+        if (type === "sudoku" || type === "chain") {
+          await page.screenshot({ path: `${out}/g2-wordbreak-${type}-${tag}-${viewport.name}.png`, clip: { x: 0, y: 0, width: viewport.w, height: 96 } });
           // The longest real line: "Attention," is the longest category word.
           await page.evaluate(() => {
             document.querySelector(".round-intro .game-frame-context-text")!.textContent = "Attention, Practice";
@@ -84,7 +85,7 @@ try {
           await page.setViewportSize({ width: viewport.w + 1, height: viewport.h });
           await page.setViewportSize({ width: viewport.w, height: viewport.h });
           await page.waitForTimeout(500);
-          await page.screenshot({ path: `${out}/g2-wordbreak-attention-${tag}-${viewport.name}.png`, clip: { x: 0, y: 0, width: viewport.w, height: 96 } });
+          await page.screenshot({ path: `${out}/g2-wordbreak-${type}-attention-${tag}-${viewport.name}.png`, clip: { x: 0, y: 0, width: viewport.w, height: 96 } });
         } else {
           await page.screenshot({ path: `${out}/g5-chips-${type}-${tag}-${viewport.name}.png` });
         }
