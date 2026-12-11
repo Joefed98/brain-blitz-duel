@@ -10,7 +10,7 @@ check). Everything ran on this machine: a production build of main against the s
 PostgreSQL. **Nothing was created on joulz.uk.** Everything here was seen in headless Chromium or measured in Node:
 **nothing here says anything works on a phone.**
 
-**Reached so far:** sections 1 to 3. **Not reached yet:** sections 4 to 8, the summary table, the top 30, the game cards
+**Reached so far:** sections 1, 2, 3 and 5. **Not reached yet:** sections 4, 6, 7 and 8, the summary table, the top 30, the game cards
 and the figures (in progress; this line is updated with each section).
 
 ## How it was measured, and the limits
@@ -248,6 +248,57 @@ in the last section, "Figures for Joe's tuning". This report gives no verdict on
   - The group C games were not measured (section 1 only, as asked).
 
 **No figure differed between the phone and the server, and no deal or run failed** (section 1).
+
+<!-- SECTION 4 -->
+
+## Section 5: Intro and reveal
+
+**How.** From the 305 browser rounds of section 1 (intro text, `[data-intro-demo]`, `[data-intro-still]`, the reveal's
+text, breakdown rows and picture), `games-breakdown.ts` (each server grade's stored breakdown lines added up against
+the stored score, 24 runs a game: 3 deals × 4 levels × average and strong), and the repository for demos the local
+database cannot hold.
+
+**Intro demos.**
+
+- **13 games play a demo** in the browser: the bundled demos (`src/lib/duel/bundledDemos/`) of Tessellate, Pipeline,
+  Chroma Lines, Skid, Topsy-Turvy, Gridlock and Lightbender (Pattern) and Box Six, Colour Flood, Hanoi, Mosaic,
+  Polypotions and Safe Cracker (Logic). Each was recorded on today's stamp and its own check proves it against today's
+  deal. They play at every level, so at Hard and Expert the intro shows Normal's board in action while the round deals a
+  bigger or tighter one (the cards and Strategy games show their still at a level instead).
+- **The other 70 games show a still** (every intro had its picture; none showed nothing). Demo runs for most of them are
+  recorded in the repository and wait for the manual "Save intro demos" workflow, which has never been run (0 runs on
+  GitHub): Word (`word-demos.json`), Number, Speed, Attention, the second Logic set, Action, Cards & Board, Strategy,
+  Retro, Crazy Golf and the Sports sets. Until it runs, the live app plays only what the live database already holds,
+  and the demo-stop rules refuse demos recorded on older stamps for every overhauled game, so these show their still
+  (worked out from the code, not seen live).
+
+**Goal, how and score lines.** Every intro's goal and how lines were read against the game's rules for group A and
+matched. The "?" help's score list adds up to 200 in every game. **The intro's score row does not**: it shows at most
+four parts, so where a game has five or six, the row's numbers add up to less than the "Up to 200 points" above it, and
+some chips lose their names to fit. At Normal, 390×844:
+
+| Game | The intro's chips add up to | Left out |
+| --- | --- | --- |
+| Orbit | 177 (Planets 130, Speed 20, ★ 15, ★ 12) | 23; the two star chips have no name |
+| Coral Pop | 180 | 20 |
+| Summit | 180 | 20 |
+| Tempo | 185 | 15 |
+| Pinball | 185 | 15 |
+| Iron Wall | 190 (Armour, Weak spots, Fast reloads, Drones) | Base intact 10 |
+| Hover, Meteor, Gemstone, Rainbow Bridge, Wavefront | 190 | 10 |
+
+Flash's row shows Reactions 200 and Steady hand 15 (215); the help explains the total is capped at 200. Pictures:
+`intro-score-orbit.webp`, `intro-score-iron-wall.webp`.
+
+**Reveal breakdowns.** In all 74 games of groups A and B the stored breakdown adds up to the stored score, every level,
+every run graded (1,776 runs). One game shows a deduction with no reason: **Cue Ball's fouls** are stored only as a total, so the reveal
+reads "Penalties −10" (−90 in one Expert run) with no line saying which fouls they were; every other penalty in the
+arcade games is named in its row (Minefield's "1 mine hit (−5)", Mahjong's "1 shuffle (−2)") as well as in the
+Penalties line. Example, Cue Ball Expert, strong player: "Your balls 140 · Black 0 · Pots in a row 10 · Speed 20 ·
+Penalties −90 · Total 80".
+
+**Run picture or solution.** Shown in every one of the 305 reveals (the run picture for arcade games, the solution or the
+final board for puzzles).
 
 <!-- LATER SECTIONS -->
 
