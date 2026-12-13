@@ -24,3 +24,23 @@ Start from today's game and upgrade it. Agreed for all four: the green felt, woo
   tile) at Easy 56, Normal 72 and Expert 88, with thicker tile edges. Win (the last pair bursts) and loss (stuck tiles
   dim, a missed pair shown) as round 1. **The Turtle is a new layout, so it needs a new `mahjongRev`** (new places,
   new backwards-built deals and their proofs); scoring is unchanged.
+
+## Round 3 (Joe's review of round 2)
+
+Free Cell and Summit are signed off. Frames in `screenshots/cards-board-gallery/round-3/`; one dark picture sheet a game
+(`sheet-<game>.png`: TODAY at 390 × 844 on the left, round 3 beside it, then one 375 × 667 shot), drawn from
+`sheet.html?game=…` by `bun scripts/shots/cards-board-gallery-sheets.mjs` after
+`bun scripts/shots/cards-board-redesign-gallery.mjs --out=round-3`.
+
+- Free Cell: the loss toast ("Need a free cell to move 2 cards") sits centred over the columns, the whole line shown
+  (in round 2 the first column's cards covered its start).
+- Summit: unchanged from round 2.
+- Mahjong: the Turtle is six columns, today's width, so it fills the felt at every level with today's tile size
+  (57–58 px on 390 × 844, 46–47 px on 375 × 667). Eight rows at every level: a head and tail row three wide, a shell
+  five wide set half a tile in, a four-wide waist with a wing tile out at full width on each side, and the layers
+  stepping in to a single top tile. Easy 56 (four layers), Normal 72 (five), Expert 88 (six). **Still needs a new
+  `mahjongRev`.** The 3D edges, the lighting and the missed-pair loss are kept.
+- Five Hands: one score on screen, the header's (the hand points times the level's multiplier). The POINTS pill is gone,
+  and on RUN BANKED the marquee's Score replaces the header's figure; the multiplier is explained there only. The win
+  keeps every card face up and lights each row in turn with its hand name and points, then the picked column, then RUN
+  BANKED. Hand names on the rows, the glowing columns before the pick and no column score before the tap are kept.

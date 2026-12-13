@@ -20,7 +20,7 @@ for (const [id, name, shot, text] of GAMES) {
   a.className = "card-link";
   strip.appendChild(a);
   const img = document.createElement("img");
-  img.src = `../../../screenshots/cards-board-gallery/round-2/${shot}-${SIZE}.png`;
+  img.src = `../../../screenshots/cards-board-gallery/round-3/${shot}-${SIZE}.png`;
   img.style.width = W * 0.6 + "px";
   img.style.height = H * 0.6 + "px";
   a.appendChild(img);

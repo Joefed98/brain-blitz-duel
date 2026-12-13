@@ -149,6 +149,19 @@ svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events:
 .h2x { font: var(--jz-type-heading); }
 .runc.slim { flex-direction: row; align-items: center; gap: 6px; padding: 0 8px; border-radius: 10px; background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,226,150,0.25); }
 .runc.slim .runl { font-size: 11px; }
+.hand.on .handp { font-size: 12px; line-height: 16px; padding: 3px 11px; background: linear-gradient(180deg, #FFF3C8, #F2C75C); box-shadow: 0 0 0 1.5px #FFE7A6, 0 0 14px 3px rgba(255,205,90,0.7); }
+/* ---- Round 3 picture sheets ---- */
+body.sheetpage { background: #07070A; }
+.sheet { padding: 22px 24px 26px; display: inline-block; }
+.sh1 { font: 900 22px/28px var(--jz-font); color: #F5F5F7; }
+.shn { font: 600 13px/18px var(--jz-font); color: #BDBDCC; margin: 4px 0 16px; max-width: 1400px; }
+.shrow { display: flex; align-items: flex-start; gap: 14px; }
+.shcell { display: flex; flex-direction: column; gap: 6px; }
+.shcell img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); display: block; }
+.shcell.today img { box-shadow: 0 0 0 2px #BDBDCC; }
+.shl { font: 800 12px/16px var(--jz-font); letter-spacing: 0.04em; color: #F2C75C; max-width: 234px; }
+.shcell.today .shl { color: #F5F5F7; }
+.shsep { width: 2px; align-self: stretch; background: rgba(255,255,255,0.12); margin: 22px 4px 0; }
 
 </style></head><body>
 <script>
@@ -339,23 +352,24 @@ function fitAll() {
 
 /* Mahjong (round 2): the phone-sized Turtle at Easy, Normal and Expert; free tiles lit, blocked tiles dimmed, clearer 3D edges. */
 function layer(z, xs, ys) { const o = []; for (const y of ys) for (const x of xs) o.push({ x, y, z }); return o; }
-/* The phone-sized Turtle (round 2): a stepped shell five tiles wide (its first and last rows three) with a wing tile out
-   on each side at its middle row, the layers stepping in (5 → 4 → 3 → 2) to a single top tile. Seven columns: the
-   shape a portrait felt fits best. x, y in half-tile units (steps of 2; odd values sit half a tile over). */
-function shell(rows, ends = [4, 6, 8]) {
-  const o = [];
-  for (let r = 0; r < rows; r++) for (const x of (r === 0 || r === rows - 1) ? ends : [2, 4, 6, 8, 10]) o.push({ x, y: 2 * r, z: 0 });
-  o.push({ x: 0, y: rows - 1, z: 0 }, { x: 12, y: rows - 1, z: 0 });
+/* The phone-sized Turtle (round 3): six columns, today's width, so the stack fills the felt edge to edge with tiles as
+   big as today's. Eight rows on every level: a head and tail row three wide, a shell five wide (set half a tile in), a
+   waist four wide at the middle with a wing tile out on each side at full width, the layers stepping in (4 → 3 → 2) to
+   a single top tile. x, y in half-tile units (steps of 2; odd values sit half a tile over). */
+function shell() {
+  const o = [], rows = [[3, 5, 7], [1, 3, 5, 7, 9], [1, 3, 5, 7, 9], [2, 4, 6, 8], [2, 4, 6, 8], [1, 3, 5, 7, 9], [1, 3, 5, 7, 9], [3, 5, 7]];
+  rows.forEach((xs, r) => xs.forEach((x) => o.push({ x, y: 2 * r, z: 0 })));
+  o.push({ x: 0, y: 7, z: 0 }, { x: 10, y: 7, z: 0 });
   return o;
 }
 const span = (a, b, step = 2) => { const o = []; for (let v = a; v <= b; v += step) o.push(v); return o; };
 const MJ_TURTLE = {
-  // Easy, 56 tiles, four layers (its first and last rows four tiles).
-  easy: [...shell(8, [3, 5, 7, 9]), ...layer(1, [3, 5, 7, 9], [5, 7, 9]), ...layer(2, [4, 6, 8], [7]), ...layer(3, [6], [7])],
+  // Easy, 56 tiles, four layers.
+  easy: [...shell(), ...layer(1, [2, 4, 6, 8], span(4, 10)), ...layer(2, [3, 5, 7], [7]), ...layer(3, [5], [7])],
   // Normal, 72 tiles, five layers.
-  normal: [...shell(9), ...layer(1, [3, 5, 7, 9], span(4, 12)), ...layer(2, [4, 6, 8], [7, 9]), ...layer(3, [5, 7], [8]), ...layer(4, [6], [8])],
-  // Expert, 88 tiles, five layers.
-  expert: [...shell(10), ...layer(1, [3, 5, 7, 9], span(4, 14)), ...layer(2, [4, 6, 8], [7, 9, 11]), ...layer(3, [5, 7], [7, 9, 11]), ...layer(4, [6], [9])],
+  normal: [...shell(), ...layer(1, [2, 4, 6, 8], span(2, 12)), ...layer(2, [3, 5, 7], [5, 7, 9]), ...layer(3, [4, 6], [7]), ...layer(4, [5], [7])],
+  // Expert, 88 tiles, six layers.
+  expert: [...shell(), ...layer(1, [2, 4, 6, 8], span(2, 12)), ...layer(2, [3, 5, 7], span(2, 12)), ...layer(3, [4, 6], [5, 7, 9]), ...layer(4, [5], [5, 7, 9]), ...layer(5, [5], [7])],
 };
 const MJ_NORMAL = MJ_TURTLE.normal;
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -388,7 +402,7 @@ function mjTable(phone, o) {
   const lx = (fw * 5) / 56, ly = (fw * 6) / 56;
   const bw = fw * kx, bh = fw * ky;
   const ox = (T.w - bw) / 2 + layers * lx, oy = (T.h - bh) / 2 + layers * ly;
-  const F = faces(slots.length, o.seed ?? 7);
+  const F = faces(slots.length, o.seed ?? 9);
   (o.faceSet || []).forEach(([i, f]) => (F[i] = f));
   const live = slots.map((s, i) => ({ ...s, i, f: F[i] })).filter((s) => !(o.gone || []).includes(s.i) && (!o.keep || o.keep.includes(s.i)));
   const order = [...live].sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
@@ -406,7 +420,7 @@ function mjTable(phone, o) {
   return { T, f: T.felt, fw, fh, at, live, freePairs };
 }
 const goneWhere = (L, f) => L.map((s, i) => (f(s) ? i : -1)).filter((i) => i >= 0);
-const GONE_PLAY = goneWhere(MJ_NORMAL, (s) => s.z === 4 || (s.z === 3) || (s.z === 0 && (s.x === 0 || s.x === 12)) || (s.z === 0 && s.y === 0) || (s.z === 1 && s.y === 4 && (s.x === 3 || s.x === 9)));
+const GONE_PLAY = goneWhere(MJ_NORMAL, (s) => s.z === 4 || (s.z === 3) || (s.z === 0 && (s.x === 0 || s.x === 10)) || (s.z === 0 && s.y === 0) || (s.z === 1 && s.y === 2 && (s.x === 2 || s.x === 8)));
 const mjFrames = [
   { id: "today-play", tag: "Today", today: true, cap: `Today: tiles about ${TODAY.mj} px wide on the jade mat; the layers read mainly from shading.`,
     draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/mahjong-${SIZE}-play2.jpg`; p.appendChild(i); } },
@@ -415,10 +429,10 @@ const mjFrames = [
       p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
       const cap = p.closest(".fig").querySelector(".cap");
       const d = Math.round((L.fw / TODAY.mj - 1) * 100);
-      cap.textContent = `New, Normal: the phone-sized Turtle, 72 tiles: a stepped shell five tiles wide with a wing tile out on each side and a single top tile (taken here). Tiles ${L.fw} px wide (today about ${TODAY.mj} px, ${d >= 0 ? "+" : ""}${d} %), filling the felt down to the buttons. Free tiles lit, blocked tiles dimmed, thicker edges and a longer shadow per layer.`;
+      cap.textContent = `New, Normal: the phone-sized Turtle, 72 tiles: a stepped shell with a wing tile out at full width on each side and a single top tile (taken here). Tiles ${L.fw} px wide (today about ${TODAY.mj} px, ${d >= 0 ? "+" : ""}${d} %), filling the felt down to the buttons. Free tiles lit, blocked tiles dimmed, thicker edges and a longer shadow per layer.`;
     } },
-  { id: "level-easy-56", tag: "New · Easy", cap: "", draw: (p) => mjLevel(p, "easy", 56, "Easy: 56 tiles, the same Turtle one row shorter (its end rows four wide) and four layers high.") },
-  { id: "level-expert-88", tag: "New · Expert", cap: "", draw: (p) => mjLevel(p, "expert", 88, "Expert: 88 tiles, one row longer than Normal and higher in the middle (five layers).") },
+  { id: "level-easy-56", tag: "New · Easy", cap: "", draw: (p) => mjLevel(p, "easy", 56, "Easy: 56 tiles, the same eight-row Turtle, four layers high.") },
+  { id: "level-expert-88", tag: "New · Expert", cap: "", draw: (p) => mjLevel(p, "expert", 88, "Expert: 88 tiles, the same eight-row Turtle stacked higher in the middle (six layers).") },
   { id: "new-play-selected", tag: "New · pair", cap: "A tile picked glows gold; the other free tiles keep their rim, so the match is easy to find.",
     draw: (p) => {
       const pre = mjTable(document.createElement("div"), { gone: GONE_PLAY, plaques: [] });
@@ -444,7 +458,7 @@ const mjFrames = [
   { id: "loss-1-stuck-missed-pair", tag: "Loss · 1", cap: "Loss: no free pair is left. The stuck tiles dim; one pair that was free together earlier is shown, linked by a dashed line.",
     draw: (p) => {
       const keep = [];
-      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 10 && s.y >= 4 && s.y <= 12) || (s.z === 1 && s.x >= 3 && s.x <= 9 && s.y >= 6 && s.y <= 10)) keep.push(i); });
+      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.y >= 2 && s.y <= 12) || (s.z === 1 && s.y >= 6 && s.y <= 8)) keep.push(i); });
       const pre = mjTable(document.createElement("div"), { keep, plaques: [] });
       const fr = pre.live.filter((t) => isFree(t, pre.live)), blocked = pre.live.filter((t) => !isFree(t, pre.live));
       const faceSet = fr.map((t, n) => [t.i, n + 3]);
@@ -474,14 +488,14 @@ const mjFrames = [
   { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: the pairs taken pay, No shuffles pays its share, Speed waits for a clear.",
     draw: (p) => {
       const keep = [];
-      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 10 && s.y >= 4 && s.y <= 12) || (s.z === 1 && s.x >= 3 && s.x <= 9 && s.y >= 6 && s.y <= 10)) keep.push(i); });
+      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.y >= 2 && s.y <= 12) || (s.z === 1 && s.y >= 6 && s.y <= 8)) keep.push(i); });
       mjTable(p, { score: 131, keep, dimAll: true, time: 0, plaques: [["Pairs", "28/36"], ["Free pairs", "0"], ["Shuffles", "0"]] });
       banked(p, [["Pairs", "116 / 150"], ["No shuffles", "15 / 20"], ["Speed", "clear only"]], 131, "No free pairs · 28 of 36 taken");
     } },
 ];
 /* A level's full deal, its caption giving the tile size against today's. */
 function mjLevel(p, key, n, text) {
-  const L = mjTable(p, { score: 0, time: 1, layout: MJ_TURTLE[key], seed: { easy: 4, normal: 7, expert: 15 }[key], plaques: [["Pairs", `0/${n / 2}`], ["Free pairs", "0"], ["Shuffles", "0"]] });
+  const L = mjTable(p, { score: 0, time: 1, layout: MJ_TURTLE[key], seed: { easy: 15, normal: 9, expert: 8 }[key], plaques: [["Pairs", `0/${n / 2}`], ["Free pairs", "0"], ["Shuffles", "0"]] });
   p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
   const d = Math.round((L.fw / TODAY.mj - 1) * 100);
   p.closest(".fig").querySelector(".cap").textContent = `${text} Tiles ${L.fw} px wide (${d >= 0 ? "+" : ""}${d} % on today).`;
@@ -512,11 +526,11 @@ function burst(f, cx, cy, r) {
 }
 const mjNotes = `
 <h2>What changes</h2>
-<p>The layout becomes a phone-sized classic Turtle at every level: a stepped shell five tiles wide (its end rows narrower)
-with a wing tile out on each side at its middle row, each layer stepping in (5, 4, 3, 2) to a single top tile.
-Easy 56 tiles over 8 rows (four layers), Normal 72 over 9 rows, Expert 88 over 10 rows (five layers). Seven columns with the
-wings: on 390 × 844 the width binds, so tiles are about 50 px (today's six-wide stack 58 px) and the shell runs down to the
-buttons; on 375 × 667 the height binds, so tiles come out a little under today's 47 px, smallest on Expert.</p>
+<p>Round 3: the phone-sized Turtle is six columns, today's width, so it fills the felt edge to edge at every level with
+tiles as big as today's. Eight rows at every level: a head and tail row three wide, a shell five wide (half a tile in from
+each side), a four-wide waist with a wing tile out at full width on each side, and the layers stepping in (4, 3, 2) to a
+single top tile. Easy 56 (four layers), Normal 72 (five) and Expert 88 (six) differ only in how high the middle is stacked.
+On 375 × 667 the eight rows make the height bind, so the stack there is a little narrower than the felt.</p>
 <p><span class="stamp">Needs a new mahjongRev</span>: a new layout means new places, new backwards-built deals and new proofs.</p>
 <p>Scoring unchanged (Pairs 150, No shuffles 20, Speed 30). Display only: free tiles lit, blocked tiles dimmed, thicker
 tile edges and a longer shadow per layer, the lit green mat on the wood rail, the burst and the stuck finish.</p>`;

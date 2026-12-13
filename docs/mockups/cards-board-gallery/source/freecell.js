@@ -146,8 +146,9 @@ const fcFrames = [
       x.textContent = "✕";
       svg.appendChild(x);
       L.f.appendChild(svg);
-      const tg = juice(L.f, 8, L.T.h - 34, "Need a free cell to move 2 cards", "pill red");
-      tg.style.maxWidth = L.T.w - 16 + "px";
+      // The toast sits over the cards (above every column), centred, the whole line shown.
+      const tg = juice(L.f, L.T.w / 2, L.T.h - 40, "Need a free cell to move 2 cards", "pill red");
+      tg.style.transform = "translateX(-50%)"; tg.style.zIndex = 950;
     } },
   { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: only Cards pays on an unfinished table; Par and Speed wait for a finish.",
     draw: (p) => {
