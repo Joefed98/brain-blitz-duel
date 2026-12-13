@@ -30,18 +30,27 @@
   const meter = (t) => (t < FEVER_AT ? t / FEVER_AT : fever(t) ? 1 - (t - FEVER_AT) / (FEVER_END - FEVER_AT) : (t - FEVER_END) / FEVER_AT);
 
   function geom(dir, W, H) {
-    const hitY = H - 110;
+    const hitY = H - 118;
     if (dir === "A") {
-      const hy = -H * 0.35;
+      // Round 3: the highway fills the width: full width at the line, 80 % at the far end (a gentle tilt), the far
+      // half foreshortened for depth; the last strips beside it are the stage's side walls.
+      const top = 50;
       return { hitY, lane: (i, v) => { // i: a lane edge 0..LANES, v: 0 at the line, 1 far away
-        const d = 1 + v * 2.0; const half = W * 0.5 * 0.96;
-        const x = W / 2 + ((i / LANES) * 2 - 1) * half / d;
-        const y = hy + (hitY - hy) / d;
-        return { x, y, s: 1 / d };
-      }, below: (i, k) => ({ x: W / 2 + ((i / LANES) * 2 - 1) * W * 0.5 * 0.96, y: hitY + k * (H - hitY) }) };
+        const sc = 1 / (1 + v * 0.25), ty = (v * 1.6) / (1 + 0.6 * v);
+        return { x: W / 2 + ((i / LANES) * 2 - 1) * (W / 2) * sc, y: hitY - (hitY - top) * ty, s: sc };
+      }, below: (i, k) => ({ x: (i / LANES) * W, y: hitY + k * (H - hitY) }) };
     }
     const lw = (W - 16) / LANES, top = 40;
     return { hitY, lane: (i, v) => ({ x: 8 + i * lw, y: hitY - v * (hitY - top), s: 1 }), below: (i, k) => ({ x: 8 + i * lw, y: hitY + k * (H - hitY) }) };
+  }
+  // today's pixel key ring: a ring of 3 px squares on a 3 px grid
+  function pixRing(ctx, cx, cy, r, col) {
+    ctx.fillStyle = col;
+    for (let a = 0; a < Math.PI * 2; a += 0.09) { const x = Math.round((cx + Math.cos(a) * r) / 3) * 3, y = Math.round((cy + Math.sin(a) * r) / 3) * 3; ctx.fillRect(x - 1, y - 1, 3, 3); }
+  }
+  function pixDisc(ctx, cx, cy, r, col) {
+    ctx.fillStyle = col;
+    for (let y = -r; y <= r; y += 3) { const hw = Math.floor(Math.sqrt(Math.max(0, r * r - y * y)) / 3) * 3; ctx.fillRect(Math.round(cx / 3) * 3 - hw, Math.round((cy + y) / 3) * 3, hw * 2, 3); }
   }
   function laneQuad(ctx, G, i, v0, v1) {
     const a = G.lane(i, v0), b = G.lane(i + 1, v0), c = G.lane(i + 1, v1), d = G.lane(i, v1);
@@ -63,27 +72,43 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, 0); ctx.lineTo(x + 6, 0); ctx.lineTo(x + sw * 200 + 60, H * 0.8); ctx.lineTo(x + sw * 200 - 60, H * 0.8); ctx.fill();
     }
     const beat = fin ? fin.beat : 1 - ((t % 500) / 500);
-    ctx.fillStyle = fv ? "rgba(255,212,90,0.18)" : "rgba(160,107,255,0.18)";
-    for (let i = 0; i < 26; i++) { const h = (0.2 + 0.8 * Math.abs(Math.sin(i * 1.7 + Math.floor(t / 250)))) * (40 + 60 * beat); ctx.fillRect(i * (W / 26), H * 0.42 - h, W / 26 - 3, h); }
+    // the stage's side walls beside the far half (no bars behind the highway): pixel LEDs in the lane colours, on the beat
+    for (const side of [0, 1]) {
+      for (let v = 0.06, k = 0; v < 1; v += 0.07, k++) {
+        const p = G.lane(side ? LANES : 0, v), x0 = side ? p.x + 3 : 0, w = side ? W - p.x - 3 : p.x - 3;
+        if (w < 3) continue;
+        const on = (k + Math.floor(t / 250)) % 3 === 0;
+        ctx.fillStyle = fv ? (on ? "#FFE48A" : "#6A4A12") : on ? LANE_COL[k % LANES] : "#2A1848";
+        ctx.globalAlpha = on ? 0.4 + 0.6 * beat : 0.8; ctx.fillRect(Math.round(x0 + w / 2) - 1, Math.round(p.y), 3, 3); ctx.globalAlpha = 1;
+      }
+    }
     // the lanes
     for (let i = 0; i < LANES; i++) {
       laneQuad(ctx, G, i, 0, 1);
       const lg = ctx.createLinearGradient(0, G.lane(0, 1).y, 0, G.hitY);
       const c = fv ? "#FFD45A" : LANE_COL[i];
-      lg.addColorStop(0, "rgba(10,8,30,0.25)"); lg.addColorStop(1, fv ? "rgba(255,212,90,0.32)" : c + "38");
-      ctx.fillStyle = lg; ctx.fill();
-      ctx.strokeStyle = fv ? "rgba(255,212,90,0.6)" : "rgba(160,170,255,0.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+      lg.addColorStop(0, fv ? "rgba(60,40,8,0.9)" : "rgba(14,10,34,0.92)"); lg.addColorStop(1, fv ? "rgba(120,86,20,0.95)" : c + "55");
+      ctx.fillStyle = "#0C0820"; ctx.fill(); ctx.fillStyle = lg; ctx.fill();
+      // today's lane-edge line in the lane's colour
+      { const a = G.lane(i, 0), d = G.lane(i, 1); ctx.strokeStyle = fv ? "rgba(255,212,90,0.7)" : LANE_COL[i] + "99"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(d.x, d.y); ctx.stroke(); }
       // the lane's key under the line (fills to the screen's foot)
       const a = G.below(i, 0), b = G.below(i + 1, 0), c2 = G.below(i + 1, 1), d = G.below(i, 1);
       const pressed = fin ? fin.press : chart.some((n) => n.lane === i && t - n.at >= 0 && t - n.at < 110);
-      // direction B's key block under the line, with today's round key ring on it
-      rr(ctx, a.x + 3, a.y + 6, b.x - a.x - 6, d.y - a.y - 10, 6);
-      const kg = ctx.createLinearGradient(0, a.y, 0, d.y); kg.addColorStop(0, pressed ? c : c + "40"); kg.addColorStop(1, "rgba(10,6,24,0.9)");
-      ctx.fillStyle = kg; ctx.fill(); ctx.strokeStyle = c; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-      const kx = (a.x + b.x) / 2, ky = G.hitY + 30, kr = Math.min(22, (b.x - a.x) * 0.34);
-      glow(ctx, c, pressed ? 22 : 8); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.stroke(); noGlow(ctx);
-      ctx.fillStyle = pressed ? "rgba(255,255,255,0.85)" : "rgba(10,6,24,0.85)"; ctx.beginPath(); ctx.arc(kx, ky, kr - 3, 0, Math.PI * 2); ctx.fill();
+      // direction B's key block under the line (round 3: a little thinner, 64 px, square pixel corners), with today's
+      // pixel key ring on it; the strip under the keys carries the perfect streak
+      const kh = 64;
+      ctx.fillStyle = "#0A0618"; ctx.fillRect(a.x, a.y, b.x - a.x, d.y - a.y);
+      const kg = ctx.createLinearGradient(0, a.y, 0, a.y + kh); kg.addColorStop(0, pressed ? c : c + "40"); kg.addColorStop(1, "rgba(10,6,24,0.95)");
+      ctx.fillStyle = kg; ctx.fillRect(a.x + 5, a.y + 6, b.x - a.x - 10, kh);
+      ctx.fillStyle = c; ctx.globalAlpha = 0.8; ctx.fillRect(a.x + 5, a.y + 6, b.x - a.x - 10, 2); ctx.fillRect(a.x + 5, a.y + 4 + kh, b.x - a.x - 10, 2); ctx.globalAlpha = 1;
+      const kx = (a.x + b.x) / 2, ky = G.hitY + 6 + kh / 2, kr = Math.min(18, (b.x - a.x) * 0.3);
+      glow(ctx, c, pressed ? 22 : 8); pixRing(ctx, kx, ky, kr, c); noGlow(ctx);
+      pixDisc(ctx, kx, ky, kr - 4, pressed ? "rgba(255,255,255,0.9)" : "rgba(10,6,24,0.9)");
+      if (!pressed) { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(Math.round(kx - kr * 0.55), Math.round(ky - kr * 0.6), 6, 3); }
     }
+    // today's scanlines across the highway
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    for (let y = G.lane(0, 1).y; y < G.hitY; y += 3) ctx.fillRect(0, Math.round(y), W, 1);
     // the hit line
     const l0 = G.lane(0, 0), l1 = G.lane(LANES, 0);
     glow(ctx, fv ? "#FFD45A" : "#FFFFFF", 16); ctx.fillStyle = fv ? "#FFE48A" : "#FFFFFF"; ctx.fillRect(l0.x, G.hitY - 2, l1.x - l0.x, 4); noGlow(ctx);
@@ -97,13 +122,15 @@
       }
       if (v < 0) continue;
       const a = G.lane(n.lane, v), b = G.lane(n.lane + 1, v);
-      const w = b.x - a.x, h = Math.max(6, 20 * a.s * (dir === "A" ? 1.6 : 1));
+      const w = b.x - a.x, h = Math.max(6, Math.round(18 * a.s));
       const col = n.g ? "#FFD45A" : fv ? "#FFE48A" : LANE_COL[n.lane];
       glow(ctx, col, 14);
       const ng = ctx.createLinearGradient(0, a.y - h, 0, a.y);
       ng.addColorStop(0, "#FFFFFF"); ng.addColorStop(1, col);
-      rr(ctx, a.x + w * 0.08, a.y - h, w * 0.84, h, Math.min(8, h / 2)); ctx.fillStyle = ng; ctx.fill(); noGlow(ctx);
-      if (n.g) { ctx.fillStyle = "#3A2600"; ctx.beginPath(); const cx = a.x + w / 2, cy = a.y - h / 2, rr2 = h * 0.32; for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? rr2 * 0.45 : rr2; ctx.lineTo(cx + Math.cos(an) * q, cy + Math.sin(an) * q); } ctx.fill(); }
+      rr(ctx, Math.round(a.x + w * 0.1), Math.round(a.y - h), Math.round(w * 0.8), h, 2); ctx.fillStyle = ng; ctx.fill(); noGlow(ctx);
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(Math.round(a.x + w * 0.1) + 2, Math.round(a.y - h) + 2, Math.round(w * 0.8) - 4, 2);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(Math.round(a.x + w * 0.1), Math.round(a.y) - 2, Math.round(w * 0.8), 2);
+      if (n.g) { ctx.fillStyle = "#3A2600"; ctx.beginPath(); const cx = a.x + w / 2, cy = a.y - h / 2, rr2 = h * 0.42; for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? rr2 * 0.45 : rr2; ctx.lineTo(cx + Math.cos(an) * q, cy + Math.sin(an) * q); } ctx.fill(); }
       if (n.d) { const o = chart.find((m) => m !== n && m.at === n.at && m.d); if (o && o.lane > n.lane) { const b2 = G.lane(o.lane, v); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(b.x - w * 0.08, a.y - h / 2 - 1.5, b2.x - b.x + w * 0.16, 3); } }
     }
     // hits: a burst on the line and the judgement beside it
@@ -122,26 +149,32 @@
     // the fever meter: a slim bar along the right edge of the highway
     if (fin) return;
     const mk = clamp(meter(t), 0, 1);
-    const mx = W - 7, my0 = G.hitY - 10, my1 = G.lane(0, 0.9).y;
+    const mx = W - 5, my0 = G.lane(0, 0.25).y, my1 = G.lane(0, 0.95).y;
     ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.fillRect(mx, my1, 4, my0 - my1);
     glow(ctx, "#FFD45A", fv ? 14 : 6); ctx.fillStyle = fv ? "#FFD45A" : "#E2C07A"; ctx.fillRect(mx, my0 - (my0 - my1) * mk, 4, (my0 - my1) * mk); noGlow(ctx);
     if (fv) callout(ctx, "FEVER ×2", W / 2, G.hitY - 64, t - FEVER_AT, "#FFD45A", 14, 1200);
+    // Round 3: the perfect streak sits under the keys, off the note path (round 2 had it large over the far lanes)
+    const st = 18 + hitsBy(t), gold = st >= 25, sy = G.hitY + 6 + 64 + 22;
+    ptext(ctx, "PERFECT STREAK", W / 2 - 8, sy, 10, gold ? "#E2C07A" : "#BDB4E8", "right");
+    ptext(ctx, `${st}`, W / 2 + 4, sy, 20, gold ? "#FFD45A" : "#FFFFFF", "left", gold ? 10 : 0);
   }
 
   Retro.page({
     id: "tempo", name: "Tempo", roundS: 75, cycle: CYCLE, restT: 5200,
-    lede: "Today’s Tempo, upgraded on the agreed note highway: the same five lane colours, round keys and purple stage, the lanes now running away to a vanishing point. Round 1’s 3D note tiles, direction B’s key blocks and the gold fever look come in; the perfect streak is the biggest thing in the HUD.",
+    lede: "Round 3: today’s Tempo on the agreed note highway, now filling the width and kept in pixel art. The same five lane colours with today’s scanlines, pixel key rings and purple stage; the lanes tilt gently away instead of narrowing to a point. Round 1’s 3D note tiles (thinner), direction B’s key blocks and the gold fever look stay; the perfect streak sits under the keys, off the note path.",
     notes: [
-      { h: "Kept from today", items: ["The five lane colours (cyan, gold, purple, blue, pink), the round key rings, the purple-to-pink stage glow, PERFECT words, the pixel-font HUD (COMBO, BONUS)."] },
-      { h: "Agreed change", items: ["The note highway: lanes in perspective, notes coming from far away and growing as they reach the line; the line and keys are full width at the bottom."] },
+      { h: "Joe’s round-2 notes, done", items: [
+        "The highway fills the width: full width at the line and 80 % at the far end (round 2 narrowed to a point); the strips beside the far half are the stage’s side walls with pixel lights.",
+        "No faint bar background: the equaliser bars behind the middle of the highway are gone.",
+        "Pixel art kept: today’s scanlines over the lanes, pixel key rings on a 3 px grid, notes with square pixel corners and today’s white top stripe, the pixel-font HUD.",
+        "Blocks a little thinner: note tiles 18 px at the line (round 2: 32), key blocks 64 px (round 2: to the foot).",
+        "The perfect streak moved off the note path: small, under the keys (PERFECT STREAK 39), where today shows 98×."] },
+      { h: "Kept from today", items: ["The five lane colours (cyan, gold, purple, blue, pink), each lane tinted to its key, the scanlines, the round key rings, the purple stage, PERFECT words, the pixel-font HUD (COMBO, BONUS)."] },
+      { h: "Agreed change", items: ["The note highway: lanes in gentle perspective, notes coming from far away and growing as they reach the line; the line and keys are full width at the bottom."] },
       { h: "From round 1 (Joe’s picks)", items: [
         "The 3D note tile: a lit tile, white on top into the lane colour, with a glow; golden notes carry a star, double taps a bar, holds a lit tail.",
-        "Direction B’s blocks: a straight key block under each lane from the line to the screen’s foot, lighting when pressed (today’s ring sits on it).",
-        "The gold fever look: lanes, notes and line warm to gold, the stage lights turn gold, a slim gold meter on the right edge, FEVER ×2 once beside the line."] },
-      { h: "Upgraded", items: [
-        "PERFECT STREAK at the moment size (48 px) under the chips, gold from 25.",
-        "Every hit bursts on the line in its lane’s colour; the judgement word sits just above the line in that lane.",
-        "Two lit layers: sweeping stage lights and an equaliser skyline pumping on the beat."] },
+        "Direction B’s blocks: a straight key block under each lane, lighting when pressed (today’s ring sits on it).",
+        "The gold fever look: lanes, notes and line warm to gold, the side lights turn gold, a slim gold meter on the right edge, FEVER ×2 once beside the line."] },
       { kind: "stamp", h: "Stamps", items: ["Display only: the chart, windows and scoring are unchanged; the highway draws the same timing on a perspective curve."] },
     ],
     finish: {
@@ -157,9 +190,12 @@
         else S.fin = { gold: false, press: false, beat: 0.6 * (1 - seg(t, 0, 1800)) };
         draw(ctx, t, W, H, "A", S);
         const G = geom("A", W, H);
+        { const sy = G.hitY + 6 + 64 + 22; // the streak strip under the keys, as in play
+          ptext(ctx, "PERFECT STREAK", W / 2 - 8, sy, 10, win ? "#E2C07A" : "#8C84B0", "right");
+          ptext(ctx, win ? "212" : "0", W / 2 + 4, sy, 20, win ? "#FFD45A" : "#8C84B0", "left", win ? 10 : 0); }
         if (win) {
           // the chord's five gold tiles fall onto the line
-          if (t < chordT) for (let i = 0; i < LANES; i++) { const v = (chordT - t) / TRAVEL, a = G.lane(i, v), b = G.lane(i + 1, v), w = b.x - a.x, h = Math.max(6, 32 * a.s); glow(ctx, "#FFD45A", 14); const ng = ctx.createLinearGradient(0, a.y - h, 0, a.y); ng.addColorStop(0, "#FFFFFF"); ng.addColorStop(1, "#FFD45A"); rr(ctx, a.x + w * 0.08, a.y - h, w * 0.84, h, Math.min(8, h / 2)); ctx.fillStyle = ng; ctx.fill(); noGlow(ctx); }
+          if (t < chordT) for (let i = 0; i < LANES; i++) { const v = (chordT - t) / TRAVEL, a = G.lane(i, v), b = G.lane(i + 1, v), w = b.x - a.x, h = Math.max(6, Math.round(18 * a.s)); glow(ctx, "#FFD45A", 14); const ng = ctx.createLinearGradient(0, a.y - h, 0, a.y); ng.addColorStop(0, "#FFFFFF"); ng.addColorStop(1, "#FFD45A"); rr(ctx, a.x + w * 0.1, a.y - h, w * 0.8, h, 2); ctx.fillStyle = ng; ctx.fill(); noGlow(ctx); }
           for (let i = 0; i < LANES; i++) { const a = G.lane(i, 0), b = G.lane(i + 1, 0), cx = (a.x + b.x) / 2; burst(ctx, cx, G.hitY, (t - chordT) / 700, "#FFD45A", 14, 60, i + 2); Retro.rings(ctx, cx, G.hitY, t - chordT - i * 40, "#FFD45A", 2, 60); }
           Retro.flash(ctx, W, H, t - chordT, "#FFD45A", 500);
           // the chord drawn as light running up the highway
@@ -185,7 +221,6 @@
       return {
         l: [{ label: "COMBO", value: `${st}`, tone: "accent" }],
         r: [{ label: "BONUS", value: `+${30 + Math.floor(t / 900)}`, tone: fever(t) ? "gold hot" : "gold" }],
-        big: `<span class="l ${st >= 25 ? "gold" : ""}">Perfect streak</span><span class="v ${st >= 25 ? "gold" : ""}">${st}</span>`,
       };
     },
     draw,

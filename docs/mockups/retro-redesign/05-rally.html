@@ -14,23 +14,26 @@
   const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
   const EX = 2000, CYCLE = EX * 5;
   // Where your returns land, in turn (u across −1…1, v up the court 0…1), and what each is worth.
+  // cu / cv: where the juice word sits, off the zone it names (round 3: "CORNER" no longer covers the corner).
   const SHOTS = [
-    { u: -0.8, v: 0.88, word: "CORNER ×3", col: "#36E2F5", pts: 3 },
-    { u: 0.5, v: 0.97, word: "PAD ×2", col: "#FF4FD8", pts: 2 },
-    { u: 0.0, v: 0.86, word: "TARGET ×5", col: "#FFD45A", pts: 5 },
-    { u: 0.8, v: 0.9, word: "CORNER ×3", col: "#36E2F5", pts: 3 },
-    { u: -0.15, v: 0.72, word: "+1", col: "#FFFFFF", pts: 1 },
+    { u: 0.5, v: 0.97, word: "PAD +2", col: "#FF4FD8", pts: 2, cu: 0.42, cv: 0.8 },
+    { u: -0.8, v: 0.9, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: -0.2, cv: 0.72 },
+    { u: 0.0, v: 0.86, word: "TARGET +5", col: "#FFD45A", pts: 5, cu: 0, cv: 0.7 },
+    { u: 0.8, v: 0.9, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: 0.2, cv: 0.72 },
+    { u: -0.15, v: 0.72, word: "+1", col: "#FFFFFF", pts: 1, cu: -0.15, cv: 0.62 },
   ];
   const RIVAL_BACK = [0.3, -0.4, 0.55, -0.2, 0.1]; // where the rival's returns come to you
   const PADS = [-0.5, 0.5]; // today's pink pads, on the far wall
-  const TARGET = [0, 0.86, 0.17];
+  const TARGET = [0, 0.86, 0.15];
 
   function proj(dir, W, H, u, v, z = 0) {
     if (dir === "A") {
-      const hy = -H * 1.1, ny = H * 0.965, hw = W * 0.48;
-      const d = 1 + v * 0.65;
-      const sc = 1 / d;
-      return { x: W / 2 + u * hw * sc, y: hy + (ny - hy) * sc - z * sc * 90, s: sc };
+      // Round 3: a gentler tilt so the court fills the width (near edge edge to edge, the far end 87 %), the side
+      // walls standing in the last strips; the far half still foreshortened for depth.
+      const ny = H - 18, fy = 102, hw = W * 0.5 - 4;
+      const sc = 1 / (1 + v * 0.15);
+      const ty = (v * 1.6) / (1 + 0.6 * v);
+      return { x: W / 2 + u * hw * sc, y: ny - (ny - fy) * ty - z * sc * 70, s: sc };
     }
     const top = 64, bot = H - 26, hw = W / 2 - 14;
     return { x: W / 2 + u * hw, y: bot - v * (bot - top) - z * 30, s: 1 };
@@ -84,9 +87,20 @@
     const fl = ctx.createRadialGradient(W / 2, H * 0.65, 10, W / 2, H * 0.65, H * 0.7); fl.addColorStop(0, "rgba(60,170,255,0.16)"); fl.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = fl; ctx.fillRect(0, 0, W, H);
     // the far wall (today's top edge, now standing up), its pink pads ×2
-    const wl = proj(dir, W, H, -1, 1), wr = proj(dir, W, H, 1, 1), wallH = 30 * wl.s * 2.2;
-    ctx.fillStyle = "#0A1E3A"; ctx.fillRect(wl.x, wl.y - wallH, wr.x - wl.x, wallH);
-    glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(wl.x, wl.y - wallH, wr.x - wl.x, 2); noGlow(ctx);
+    const wl = proj(dir, W, H, -1, 1), wr = proj(dir, W, H, 1, 1), wallH = 46;
+    ctx.fillStyle = "#0A1E3A"; ctx.fillRect(0, wl.y - wallH, W, wallH);
+    glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(0, wl.y - wallH, W, 2); noGlow(ctx);
+    // the side walls fill the strips beside the tilted court: dark blue, today's gold bulbs
+    for (const side of [-1, 1]) {
+      const n = proj(dir, W, H, side, 0), f = proj(dir, W, H, side, 1), ex = side < 0 ? 0 : W;
+      ctx.beginPath(); ctx.moveTo(ex, f.y - wallH); ctx.lineTo(f.x, f.y - wallH); ctx.lineTo(f.x, f.y); ctx.lineTo(n.x, n.y); ctx.lineTo(ex, n.y + 14); ctx.closePath();
+      const sg = ctx.createLinearGradient(ex, 0, f.x, 0); sg.addColorStop(0, "#071A33"); sg.addColorStop(1, "#0D2A4C");
+      ctx.fillStyle = sg; ctx.fill();
+      for (let v = 0, i = 0; v <= 1.001; v += 0.05, i++) {
+        const p = proj(dir, W, H, side, v), x = lerp(ex, p.x, 0.45), on = (Math.floor(t / 180) + i) % 4 === 0;
+        glow(ctx, "#FFD45A", on ? 8 : 0); ctx.fillStyle = on ? "#FFF1B8" : "#C99A2E"; ctx.fillRect(Math.round(x) - 1, Math.round(p.y) - 1, 3, 3); noGlow(ctx);
+      }
+    }
     // the court: today's blue with its scanlines and white lines
     quad(ctx, dir, W, H, -1, 0, 1, 1);
     const tg = ctx.createLinearGradient(0, proj(dir, W, H, 0, 1).y, 0, proj(dir, W, H, 0, 0).y);
@@ -114,38 +128,48 @@
       const on = lit(st.sh === SHOTS[which]);
       ctx.fillStyle = on ? "rgba(54,226,245,0.45)" : "rgba(54,226,245,0.12)"; ctx.fill();
       ctx.strokeStyle = "rgba(54,226,245,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
+      // the corner's points painted on the court, like a line marking
       const c = proj(dir, W, H, (u0 + u1) / 2, 0.9);
-      ptext(ctx, "×3", c.x, c.y, 10, "#BFFBFF", "center", 6);
+      ptext(ctx, "+3", c.x, c.y - 2, 16, on ? "#FFFFFF" : "#BFFBFF", "center", 6);
+      ptext(ctx, "PTS", c.x, c.y + 14, 10, "rgba(191,251,255,0.8)", "center");
     }
     PADS.forEach((u, i) => {
       const a = proj(dir, W, H, u - 0.16, 1), b = proj(dir, W, H, u + 0.16, 1);
       const on = lit(st.sh === SHOTS[1] && i === 1);
       glow(ctx, "#FF4FD8", on ? 26 : 12);
       rr(ctx, a.x, a.y - wallH * 0.78, b.x - a.x, wallH * 0.6, 3); ctx.fillStyle = on ? "#FFB8F0" : "#E040C8"; ctx.fill(); noGlow(ctx);
-      ptext(ctx, "×2", (a.x + b.x) / 2, a.y - wallH * 0.48, 10, "#FFFFFF", "center");
+      ptext(ctx, "+2", (a.x + b.x) / 2, a.y - wallH * 0.48, 10, "#FFFFFF", "center");
     });
     {
+      // today's gold target (gold rings, dark gaps, a gold bull), bigger and pulsing, its points above it
       const [u, v, rad] = TARGET, on = lit(st.sh === SHOTS[2]);
-      for (const [k, col] of [[1, "#FFD45A"], [0.66, "#7A5300"], [0.36, "#FFD45A"]]) {
-        disc(ctx, dir, W, H, u, v, rad * k);
-        if (k === 1) glow(ctx, "#FFD45A", 14 + 10 * Retro.pulse(t, 900) + (on ? 20 : 0));
-        ctx.fillStyle = on && k !== 0.66 ? "#FFF1B8" : col; ctx.fill(); noGlow(ctx);
+      const c = proj(dir, W, H, u, v), R = rad * (W / 2 - 4) * c.s;
+      glow(ctx, "#FFD45A", 14 + 10 * Retro.pulse(t, 900) + (on ? 20 : 0));
+      ctx.fillStyle = "#1A1204"; ctx.beginPath(); ctx.ellipse(c.x, c.y, R, R * 0.62, 0, 0, 7); ctx.fill(); noGlow(ctx);
+      for (const [k, w] of [[0.94, 4], [0.64, 4], [0.34, 0]]) {
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, R * k, R * k * 0.62, 0, 0, 7);
+        if (w) { ctx.lineWidth = w; ctx.strokeStyle = on ? "#FFF1B8" : "#FFD45A"; ctx.stroke(); } else { ctx.fillStyle = on ? "#FFF1B8" : "#FFD45A"; ctx.fill(); }
       }
-      const c = proj(dir, W, H, u, v); ptext(ctx, "×5", c.x, c.y, 10, "#3A2600", "center");
+      ptext(ctx, "+5", c.x, c.y - R * 0.62 - 10, 12, "#FFE48A", "center", 6);
     }
     // the rival and you
         paddle(ctx, dir, W, H, st.phase === 0 ? st.youU : lerp(st.youU, st.back, 0.4), 0.02, "#36E2F5", 0.24);
     // the ball: a shadow on the table, then the ball raised by its height
     const g0 = proj(dir, W, H, st.u, st.v), bp = proj(dir, W, H, st.u, st.v, st.z);
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(g0.x, g0.y, 9 * g0.s + 2, 4 * g0.s + 1, 0, 0, 7); ctx.fill();
-    const gold = true;
-    if (!ov) for (let i = 1; i < 6; i++) { const p = ballState(Math.max(0, t - i * 28)); const q = proj(dir, W, H, p.u, p.v, p.z); ctx.fillStyle = gold ? `rgba(255,212,90,${0.07 * (6 - i)})` : `rgba(124,244,255,${0.07 * (6 - i)})`; ctx.beginPath(); ctx.arc(q.x, q.y, (8 - i) * q.s + 1, 0, 7); ctx.fill(); }
-    glow(ctx, gold ? "#FFD45A" : "#7CF4FF", 18); ctx.fillStyle = gold ? "#FFE48A" : "#E9FFFF";
-    ctx.beginPath(); ctx.arc(bp.x, bp.y, Math.max(5, 9 * bp.s), 0, 7); ctx.fill(); noGlow(ctx);
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(g0.x, g0.y, 12 * g0.s + 2, 5 * g0.s + 1, 0, 0, 7); ctx.fill();
+    // round 3: a bigger ball (radius 12 px near; today 3), today's warm white-hot ball with an orange rim, pixel-stepped
+    if (!ov) for (let i = 1; i < 6; i++) { const p = ballState(Math.max(0, t - i * 28)); const q = proj(dir, W, H, p.u, p.v, p.z); ctx.fillStyle = `rgba(255,150,60,${0.08 * (6 - i)})`; ctx.beginPath(); ctx.arc(q.x, q.y, (12 - i * 1.4) * q.s + 1, 0, 7); ctx.fill(); }
+    { const br = Math.round(12 * bp.s), bx = Math.round(bp.x), by = Math.round(bp.y);
+      glow(ctx, "#FF9A3C", 20);
+      for (let yy = -br; yy <= br; yy += 2) { const hw = Math.floor(Math.sqrt(Math.max(0, br * br - yy * yy)) / 2) * 2; ctx.fillStyle = "#FF8A2A"; ctx.fillRect(bx - hw, by + yy, hw * 2, 2); }
+      noGlow(ctx);
+      const ir = br - 4;
+      for (let yy = -ir; yy <= ir; yy += 2) { const hw = Math.floor(Math.sqrt(Math.max(0, ir * ir - yy * yy)) / 2) * 2; ctx.fillStyle = "#FFE7B0"; ctx.fillRect(bx - hw, by + yy, hw * 2, 2); }
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(bx - 4, by - 6, 4, 4); }
     // the landing word beside the spot
     if (!ov && st.phase === 0) {
-      const lp = proj(dir, W, H, st.sh.u, st.sh.v);
-      callout(ctx, st.sh.word, clamp(lp.x, 70, W - 70), lp.y - 26, st.landAge, st.sh.col, 12, 900);
+      const lp = proj(dir, W, H, st.sh.u, st.sh.v), cp = proj(dir, W, H, st.sh.cu, st.sh.cv);
+      callout(ctx, st.sh.word, clamp(cp.x, 70, W - 70), cp.y, st.landAge, st.sh.col, 12, 900);
       burst(ctx, lp.x, lp.y, st.landAge / 500, st.sh.col, 10, 34, st.n);
     }
   }
@@ -153,29 +177,31 @@
   const streak = (t) => 4 + Math.floor(t / EX);
   Retro.page({
     id: "rally", name: "Rally", roundS: 60, cycle: CYCLE, restT: 2900,
-    lede: "Today’s Rally, upgraded on the agreed 3D neon court: the same blue court with its scanlines and white lines, cyan rim, pink pads, gold targets and gold bulbs, tilted away from you with the far wall standing up. Placement scoring: the far corners pay ×3, the pink pads ×2, the gold target ×5 (big, ringed, pulsing), anywhere else +1, and returns in a row build a streak.",
+    lede: "Round 3: today’s Rally on the agreed 3D neon court, now filling the width. The same blue court with its scanlines and white lines, cyan rim, pink pads, today’s gold target and today’s gold bulbs, tilted gently away from you with the far wall standing up. Placement scoring shows on the court itself: the far corners +3, the pink pads +2, the gold target +5, anywhere else +1; POINTS counts them and returns in a row build a streak.",
     notes: [
-      { h: "Kept from today", items: ["The blue court, scanlines and white lines, the cyan rim, the pink pads on the far wall, the gold target rings, the gold bulbs along the near edge, the pixel-font HUD (GOLD, PADS, STREAK)."] },
+      { h: "Joe’s round-2 notes, done", items: [
+        "The court fills the width: the near edge runs edge to edge and a gentler tilt keeps the far end at 87 %; the strips beside it are side walls with today’s gold bulbs, not dark wedges.",
+        "A bigger ball: radius 12 px near the paddle (round 2: 9, today 3), today’s warm white-hot ball with an orange rim, drawn in 2 px steps.",
+        "PLACE is now POINTS in the HUD.",
+        "“CORNER +3” and every landing word sit off the zone they name (below it, on open court).",
+        "Today’s gold target (gold rings, dark gaps, a gold bull), bigger and pulsing, with +5 above it.",
+        "The corner points are painted on the court: +3 PTS in each far corner, +2 on each pad, +5 over the target."] },
+      { h: "Kept from today", items: ["The blue court, scanlines and white lines, the cyan rim, the pink pads on the far wall, the gold target, the gold bulbs, the pixel-font HUD (GOLD, POINTS, STREAK)."] },
       { h: "Agreed change", items: ["The 3D neon court: the court tilted away like a lit table, the ball’s shadow on it, the far wall with the pads standing up. No rival paddle (today’s wall is kept)."] },
       { h: "From round 1 (Joe’s pick)", items: ["The paddle: a lit capsule, white on top fading to cyan, with a glow."] },
-      { h: "Upgraded", items: [
-        "Placement zones lit where the ball lands, with a small word beside the spot: CORNER ×3, PAD ×2, TARGET ×5, +1.",
-        "Gold targets about 60 px at the near end of the far half (today 14 px), three rings and a slow pulse.",
-        "The ball bigger (12–18 px with depth, today 6 px) with a gold trail; return streak in the HUD.",
-        "Lighting: a sheen across the court, a floor glow, arena lights; the court runs to the screen’s foot."] },
-      { kind: "stamp", h: "Needs a stamp", items: ["Placement scoring (corners ×3, pads ×2, target ×5, streak) and bigger targets: a new rallyRev with new lines. The 3D court draws the sim’s 2D court through a projection, so the bounds rule is checked in court units."] },
+      { kind: "stamp", h: "Needs a stamp", items: ["Placement scoring (corners +3, pads +2, target +5, streak) and the bigger target: a new rallyRev with new lines.", "The bigger ball is a hit-box change (radius 3 → 12 in court pixels at the paddle) unless it is drawn bigger than its hit box: either way it goes in the same new rallyRev.", "The 3D court draws the sim’s 2D court through a projection, so the bounds rule is checked in court units."] },
     ],
     score: (t) => 92 + Math.floor(t / 400),
     timeLeft: (t) => 0.48 - t / 60000,
     hud: (t) => ({
-      l: [{ label: "GOLD", value: `${9 + Math.floor(t / (EX * 2))}`, tone: "gold" }, { label: "PLACE", value: `${21 + SHOTS.slice(0, Math.floor((t + EX * 0.36) / EX)).reduce((a, s) => a + s.pts, 0)}`, tone: "accent" }],
+      l: [{ label: "GOLD", value: `${9 + Math.floor(t / (EX * 2))}`, tone: "gold" }, { label: "POINTS", value: `${21 + SHOTS.slice(0, Math.floor((t + EX * 0.36) / EX)).reduce((a, s) => a + s.pts, 0)}`, tone: "accent" }],
       r: [{ label: "STREAK", value: `${streak(t)}`, tone: streak(t) >= 5 ? "gold hot" : "" }],
     }),
     finish: {
       accent: "#36E2F5",
-      win: { kicker: "MATCH POINT", stats: [["GOLD", 19], ["PLACEMENT", 64], ["BEST STREAK", 22]], score: 192 },
+      win: { kicker: "MATCH POINT", stats: [["GOLD", 19], ["POINTS", 64], ["BEST STREAK", 22]], score: 192 },
       loss: { stats: [["GOLD", 8], ["BEST STREAK", 9]], score: 97 },
-      hud: (t, win) => ({ l: [{ label: "GOLD", value: win ? "19" : "8", tone: "gold" }, { label: "PLACE", value: win ? "64" : "31", tone: "accent" }], r: [{ label: "STREAK", value: win ? "22" : "0", tone: win ? "gold hot" : "" }] }),
+      hud: (t, win) => ({ l: [{ label: "GOLD", value: win ? "19" : "8", tone: "gold" }, { label: "POINTS", value: win ? "64" : "31", tone: "accent" }], r: [{ label: "STREAK", value: win ? "22" : "0", tone: win ? "gold hot" : "" }] }),
       // Win: the last return blazes white-gold into the gold target, which bursts and lights the bulbs. Loss: the
       // rival's return skips past your paddle off the near edge and the court dims.
       draw(ctx, t, W, H, win, S) {
@@ -196,7 +222,7 @@
           Retro.flash(ctx, W, H, t - hitT, "#FFD45A", 450);
           Retro.rings(ctx, c.x, c.y, t - hitT, "#FFD45A", 3, 120);
           burst(ctx, c.x, c.y, (t - hitT) / 700, "#FFE48A", 18, 80, 4);
-          callout(ctx, "TARGET ×5", c.x, c.y - 34, t - hitT, "#FFD45A", 12, 1200);
+          callout(ctx, "TARGET +5", c.x, proj("A", W, H, 0, 0.7).y, t - hitT, "#FFD45A", 12, 1200);
           // the near edge's bulbs all light gold
           const a = proj("A", W, H, -1, 0), b = proj("A", W, H, 1, 0), k = seg(t, hitT, hitT + 600);
           for (let x = a.x + 10; x < b.x; x += 22) { if ((x - a.x) / (b.x - a.x) > k) continue; glow(ctx, "#FFD45A", 10); ctx.fillStyle = "#FFF1B8"; ctx.fillRect(x, a.y + 5, 3, 3); noGlow(ctx); }
