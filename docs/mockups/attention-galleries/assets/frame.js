@@ -53,7 +53,7 @@
           <div class="ag-name" data-fit>${opts.name}</div>
           <div class="ag-context"><span class="ag-dot"></span><span data-fit>${opts.context ?? "Attention, practice"}</span></div>
         </div>
-        ${timerSvg(opts.timerLeft ?? 0.7, opts.timerS ?? 60)}
+        ${opts.timer === false ? '<span class="ag-timer" style="width:48px" aria-hidden="true"></span>' : timerSvg(opts.timerLeft ?? 0.7, opts.timerS ?? 60)}
         <div class="ag-head-right">
           <div class="ag-score"><span class="ag-score-label">Best</span><span class="ag-score-value">${opts.best ?? 168}</span></div>
           <button class="ag-icon-btn" aria-label="How to play">${ICON_HELP}</button>
@@ -82,6 +82,7 @@
         fitAll(root);
       },
       setTimer(left, totalS) {
+        if (opts.timer === false) return; // the game draws its own clock in its world (Bomb Defusal)
         root.querySelector(".ag-timer").outerHTML = timerSvg(left, totalS);
       },
       /** The board slot's inner box in CSS px. */

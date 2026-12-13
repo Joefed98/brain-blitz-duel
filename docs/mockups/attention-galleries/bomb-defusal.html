@@ -38,27 +38,62 @@
   const state = P.get("state") || "play";
   const flashOnly = P.get("t") === "flash";
 
-  // ---------------------------------------------------------------- one Normal bomb: 7 wires, buttons A and B, 6 steps
-  const WIRES = [
-    { c: "#FF4D4D", n: "red" }, { c: "#4D8CFF", n: "blue" }, { c: "#F2F2F2", n: "white" }, { c: "#FFE600", n: "yellow" },
-    { c: "#3DDC84", n: "green" }, { c: "#26262E", n: "black" }, { c: "#4D8CFF", n: "blue" },
-  ];
-  // Required: A first; cut 1 (red) before 7 (blue); cut 4 (yellow); cut 5 (green); B last. Don't cut 6 (black) or 3 (white).
-  const ORDER = ["bA", "w0", "w3", "w6", "w4", "bB"]; // one right order (the playback shows it)
-  const CARDS = [
-    { id: "first", acts: ["bA"], label: "Press A first" },
-    { id: "before", acts: ["w0", "w6"], label: "Cut wire 1, red, before wire 7, blue" },
-    { id: "yellow", acts: ["w3"], label: "Cut wire 4, yellow" },
-    { id: "green", acts: ["w4"], label: "Cut wire 5, green" },
-    { id: "noblack", acts: [], label: "Don’t cut wire 6, black" },
-    { id: "nowhite", acts: [], label: "Don’t cut wire 3, white" },
-    { id: "switch", acts: [], label: "Leave the switch in the middle" },
-    { id: "last", acts: ["bB"], label: "Press B last" },
-  ];
+  // ---------------------------------------------------------------- three bombs: Easy 5 wires 4 steps, Normal 7 and 6, Expert 7 and 6 with one switch move
+  const level = P.get("level") || "normal";
+  const C = { red: "#FF4D4D", blue: "#4D8CFF", white: "#F2F2F2", yellow: "#FFE600", green: "#3DDC84", black: "#26262E" };
+  const BOMBS = {
+    easy: {
+      wires: ["red", "blue", "white", "yellow", "green"],
+      order: ["bA", "w1", "w3", "bB"],
+      cards: [
+        { id: "first", acts: ["bA"], label: "Press A first" },
+        { id: "cut", n: 2, acts: ["w1"], label: "Cut wire 2, blue" },
+        { id: "cut", n: 4, acts: ["w3"], label: "Cut wire 4, yellow" },
+        { id: "dont", n: 3, acts: [], label: "Don’t cut wire 3, white" },
+        { id: "last", acts: ["bB"], label: "Press B last" },
+      ],
+      s: 90, time: "01:12", cols: 3,
+    },
+    normal: {
+      wires: ["red", "blue", "white", "yellow", "green", "black", "blue"],
+      order: ["bA", "w0", "w3", "w6", "w4", "bB"],
+      cards: [
+        { id: "first", acts: ["bA"], label: "Press A first" },
+        { id: "before", n: 1, m: 7, acts: ["w0", "w6"], label: "Cut wire 1, red, before wire 7, blue" },
+        { id: "cut", n: 4, acts: ["w3"], label: "Cut wire 4, yellow" },
+        { id: "cut", n: 5, acts: ["w4"], label: "Cut wire 5, green" },
+        { id: "dont", n: 6, acts: [], label: "Don’t cut wire 6, black" },
+        { id: "dont", n: 3, acts: [], label: "Don’t cut wire 3, white" },
+        { id: "switch", pos: "MID", acts: [], label: "Leave the switch in the middle" },
+        { id: "last", acts: ["bB"], label: "Press B last" },
+      ],
+      s: 90, time: "01:02", cols: 4,
+    },
+    expert: {
+      wires: ["yellow", "black", "red", "blue", "white", "green", "red"],
+      order: ["bA", "w2", "w5", "w0", "sR", "bB"],
+      cards: [
+        { id: "first", acts: ["bA"], label: "Press A first" },
+        { id: "before", n: 3, m: 6, acts: ["w2", "w5"], label: "Cut wire 3, red, before wire 6, green" },
+        { id: "cut", n: 1, acts: ["w0"], label: "Cut wire 1, yellow" },
+        { id: "switch", pos: "RIGHT", acts: ["sR"], label: "Move the switch right, before B" },
+        { id: "dont", n: 2, acts: [], label: "Don’t cut wire 2, black" },
+        { id: "dont", n: 5, acts: [], label: "Don’t cut wire 5, white" },
+        { id: "dont", n: 7, acts: [], label: "Don’t cut wire 7, red" },
+        { id: "oneslip", acts: [], label: "One wrong move sets it off" },
+        { id: "last", acts: ["bB"], label: "Press B last" },
+      ],
+      s: 64, time: "00:44", cols: 3,
+    },
+  }[level];
+  const WIRES = BOMBS.wires.map((n) => ({ c: C[n], n }));
+  const ORDER = BOMBS.order;
+  const CARDS = BOMBS.cards.map((c, i) => ({ ...c, key: c.id + i }));
 
-  let done = state === "win" ? ORDER.slice() : ["bA", "w0"];
-  if (state === "loss") done = ["bA", "w0", "w3"];
-  const wrong = state === "loss" ? "w5" : null; // cut the black wire
+  let done = state === "win" ? ORDER.slice() : ORDER.slice(0, 2);
+  if (state === "loss") done = ORDER.slice(0, 3);
+  const wrong = state === "loss" ? "w" + (CARDS.find((c) => c.id === "dont").n - 1) : null; // cut a wire a card said not to
+  const wrongIdx = state === "loss" ? CARDS.find((c) => c.id === "dont").n - 1 : -1;
 
   // ---------------------------------------------------------------- icons (inline SVG, game art)
   const scissors = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#EEF2FF" stroke-width="2.4" stroke-linecap="round">
@@ -83,22 +118,28 @@
   const switchIcon = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-22" y="-6" width="44" height="12" rx="6" fill="#0B0F1C" stroke="#4A5680"/>
       <circle cx="-14" cy="0" r="2" fill="#4A5680"/><circle cx="14" cy="0" r="2" fill="#4A5680"/>
       <rect x="-5" y="-14" width="10" height="16" rx="3" fill="#C9D3EA"/><rect x="-5" y="-14" width="10" height="5" rx="2.5" fill="#fff"/></g>`;
-  const ICON = {
-    first: `${key(32, 30, "A", "#C93A45")}${badge(68, 30, "1st")}`,
-    before: `${cutWire(12, 20, 22, 1, "#FF4D4D")}${arrow(48, 34)}${cutWire(64, 20, 22, 7, "#4D8CFF")}`,
-    yellow: `${cutWire(30, 20, 44, 4, "#FFE600")}`,
-    green: `${cutWire(30, 20, 44, 5, "#3DDC84")}`,
-    noblack: `${wireIcon(30, 34, 44, 6, "#3A3A48")}${scissors(56, 18, 0.8)}${nope(56, 26, 18)}`,
-    nowhite: `${wireIcon(30, 34, 44, 3, "#F2F2F2")}${scissors(56, 18, 0.8)}${nope(56, 26, 18)}`,
-    switch: `${switchIcon(48, 30)}<text x="48" y="54" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="11" fill="#B5C6DD">mid</text>`,
-    last: `${key(32, 30, "B", "#3C6FD6")}${badge(68, 30, "last")}`,
-  };
+  const skull = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-11 2a11 11 0 1 1 22 0v5h-4v4h-14v-4h-4z" fill="#EEF2FF"/><circle cx="-4.5" cy="1" r="3.2" fill="#0B0F1C"/><circle cx="4.5" cy="1" r="3.2" fill="#0B0F1C"/><path d="M-2.5 11v-3M2.5 11v-3" stroke="#0B0F1C" stroke-width="1.6"/></g>`;
+  const switchAt = (x, y, pos) => { const d = { LEFT: -13, MID: 0, RIGHT: 13 }[pos]; return `<g transform="translate(${x} ${y})"><rect x="-22" y="-6" width="44" height="12" rx="6" fill="#0B0F1C" stroke="#4A5680"/>
+      <circle cx="-13" cy="0" r="2" fill="#4A5680"/><circle cx="0" cy="0" r="2" fill="#4A5680"/><circle cx="13" cy="0" r="2" fill="#4A5680"/>
+      <rect x="${d - 5}" y="-14" width="10" height="16" rx="3" fill="#C9D3EA"/><rect x="${d - 5}" y="-14" width="10" height="5" rx="2.5" fill="#fff"/></g>`; };
+  const iconFor = (c) => ({
+    first: () => `${key(32, 30, "A", "#C93A45")}${badge(68, 30, "1st")}`,
+    last: () => `${key(32, 30, "B", "#3C6FD6")}${badge(68, 30, "last")}`,
+    before: () => `${cutWire(12, 20, 22, c.n, C[BOMBS.wires[c.n - 1]])}${arrow(48, 34)}${cutWire(64, 20, 22, c.m, C[BOMBS.wires[c.m - 1]])}`,
+    cut: () => cutWire(30, 20, 44, c.n, C[BOMBS.wires[c.n - 1]]),
+    dont: () => `${wireIcon(30, 34, 44, c.n, BOMBS.wires[c.n - 1] === "black" ? "#3A3A48" : C[BOMBS.wires[c.n - 1]])}${scissors(56, 18, 0.8)}${nope(56, 26, 18)}`,
+    switch: () => c.pos === "MID"
+      ? `${switchAt(48, 30, "MID")}<text x="48" y="54" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="11" fill="#B5C6DD">mid</text>`
+      : `${switchAt(36, 30, "RIGHT")}${arrow(68, 30)}${key(84, 30, "B", "#3C6FD6").replace("translate(84 30)", "translate(84 30) scale(.7)")}`,
+    oneslip: () => `${skull(34, 26)}<text x="66" y="34" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="17" fill="#FF6B7D">×1</text>`,
+  })[c.id]();
 
   // ---------------------------------------------------------------- frame
   const f = AG.frame({
     name: "Bomb Defusal",
-    context: "Attention, Normal",
-    timerLeft: state === "loss" ? 0.52 : state === "win" ? 0.55 : 0.7, timerS: 90, best: 176,
+    context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`,
+    timer: false, // round 2: the bomb's own lit display is the clock, so the header shows no second one
+    best: 176,
     dock: state === "play" ? `<span class="ag-chip">Tap a wire to cut it</span><button class="ag-btn">Reset</button>` : "",
   });
   f.board.classList.add("bd-board");
@@ -106,14 +147,16 @@
   fig(state === "win" ? "gold" : state === "loss" ? "loss" : undefined);
 
   const box = f.box();
-  const cardH = box.h > 560 ? 68 : 58;
+  const cardRows = Math.ceil(CARDS.length / BOMBS.cols);
+  const cardH = Math.round((box.h > 560 ? 68 : 58) * (cardRows > 2 ? 0.86 : 1));
   const cards = document.createElement("div");
   cards.className = "bd-cards";
   cards.style.setProperty("--card-h", cardH + "px");
-  cards.innerHTML = CARDS.map((c) => `<div class="bd-card" role="img" aria-label="${c.label}" data-card="${c.id}"><svg viewBox="0 0 96 60" preserveAspectRatio="xMidYMid meet">${ICON[c.id]}</svg></div>`).join("");
+  cards.style.gridTemplateColumns = `repeat(${BOMBS.cols}, minmax(0, 1fr))`;
+  cards.innerHTML = CARDS.map((c) => `<div class="bd-card" role="img" aria-label="${c.label}" data-card="${c.key}"><svg viewBox="0 0 96 60" preserveAspectRatio="xMidYMid meet">${iconFor(c)}</svg></div>`).join("");
   f.board.appendChild(cards);
   const markCards = () => CARDS.forEach((c) => {
-    const el = cards.querySelector(`[data-card="${c.id}"]`);
+    const el = cards.querySelector(`[data-card="${c.key}"]`);
     if (c.acts.length && c.acts.every((a) => done.includes(a))) el.dataset.done = ""; else delete el.dataset.done;
   });
   markCards();
@@ -125,7 +168,8 @@
   stage.append(cv, flash);
   f.board.appendChild(stage);
   const W = Math.floor(box.w);
-  const H = Math.floor(Math.min(box.h - cardH * 2 - 6 - 8, W * 1.25));
+  // the case grows with the wires: Easy's five make a shorter bomb, centred in what the cards leave
+  const H = Math.floor(Math.min(box.h - cardH * cardRows - 6 * (cardRows - 1) - 8, W * (WIRES.length > 5 ? 1.25 : 1.0)));
   const ctx = AG.canvas(cv, W, H);
 
   const R = (x, y, w, h, r, fill) => { AG.rrect(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); };
@@ -155,41 +199,84 @@
     ctx.shadowBlur = 0;
   }
 
+  let switchSpot = { x: 0, y: 0 };
   function drawCase(o = {}) {
     ctx.clearRect(0, 0, W, H);
-    // drop shadow
-    ctx.save(); ctx.filter = "blur(10px)"; R(pad + 6, pad + 14, W - 2 * pad - 12, H - 2 * pad - 8, 22, "rgba(0,0,0,0.65)"); ctx.restore();
-    // shell: brushed gunmetal with a bevel lit from above
-    R(pad, pad, W - 2 * pad, H - 2 * pad, 22, lin(0, pad, 0, H - pad, [[0, "#5E6578"], [0.08, "#454B5C"], [0.6, "#2D3240"], [1, "#1B1E28"]]));
-    R(pad + 2, pad + 2, W - 2 * pad - 4, 10, 8, "rgba(255,255,255,0.18)");
-    // hazard band across the hinge
-    ctx.save(); AG.rrect(ctx, pad + 30, pad + 3, W - 2 * pad - 60, 8, 3); ctx.clip();
-    for (let x = pad + 20; x < W; x += 16) { ctx.fillStyle = "#F2C230"; ctx.beginPath(); ctx.moveTo(x, pad + 11); ctx.lineTo(x + 8, pad + 3); ctx.lineTo(x + 16, pad + 3); ctx.lineTo(x + 8, pad + 11); ctx.fill(); }
+    // drop shadow on the purple
+    ctx.save(); ctx.filter = "blur(12px)"; R(pad + 6, pad + 16, W - 2 * pad - 12, H - 2 * pad - 8, 22, "rgba(4,2,10,0.7)"); ctx.restore();
+    // shell: machined aluminium, brushed sideways, a chamfer lit from the top left and shaded bottom right
+    R(pad, pad, W - 2 * pad, H - 2 * pad, 22, lin(0, pad, 0, H - pad, [[0, "#8A93A8"], [0.06, "#666F84"], [0.5, "#454C5E"], [1, "#2A2F3C"]]));
+    ctx.save(); AG.rrect(ctx, pad, pad, W - 2 * pad, H - 2 * pad, 22); ctx.clip();
+    const br = AG.rng(17);
+    for (let y = pad; y < H - pad; y += 1.5) { ctx.fillStyle = `rgba(255,255,255,${0.015 + br() * 0.045})`; ctx.fillRect(pad, y, W - 2 * pad, 0.7); }
+    const sheen = ctx.createLinearGradient(0, 0, W, H); sheen.addColorStop(0, "rgba(255,255,255,0.16)"); sheen.addColorStop(0.35, "rgba(255,255,255,0)"); sheen.addColorStop(0.7, "rgba(255,255,255,0.05)"); sheen.addColorStop(1, "rgba(0,0,0,0.2)");
+    ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
     ctx.restore();
-    // rivets
-    [[pad + 12, pad + 12], [W - pad - 12, pad + 12], [pad + 12, H - pad - 12], [W - pad - 12, H - pad - 12]].forEach(([x, y]) => {
-      ctx.fillStyle = "#1A1D26"; ctx.beginPath(); ctx.arc(x, y + 1, 4.5, 0, 7); ctx.fill();
-      ctx.fillStyle = lin(x - 4, y - 4, x + 4, y + 4, [[0, "#C9D3EA"], [1, "#5E6578"]]); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,0.35)"; AG.rrect(ctx, pad + 1, pad + 1, W - 2 * pad - 2, H - 2 * pad - 2, 21); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 1.5; AG.rrect(ctx, pad + 5, pad + 5, W - 2 * pad - 10, H - 2 * pad - 10, 18); ctx.stroke();
+    // corner guards: dark rubber bumpers
+    [[pad, pad, 1, 1], [W - pad, pad, -1, 1], [pad, H - pad, 1, -1], [W - pad, H - pad, -1, -1]].forEach(([x, y, sx, sy]) => {
+      ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy);
+      ctx.beginPath(); ctx.moveTo(0, 22); ctx.arcTo(0, 0, 22, 0, 22); ctx.lineTo(34, 0); ctx.lineTo(34, 7); ctx.lineTo(14, 7); ctx.arcTo(7, 7, 7, 14, 7); ctx.lineTo(7, 34); ctx.lineTo(0, 34); ctx.closePath();
+      ctx.fillStyle = "#1A1C22"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     });
-    // inner tray, sunk: inner shadow from the top
-    R(inner.x, inner.y, inner.w, inner.h, 12, lin(0, inner.y, 0, inner.y + inner.h, [[0, "#0D1018"], [1, "#171B26"]]));
+    // hazard band across the hinge, on a recessed plate
+    R(pad + 28, pad + 2, W - 2 * pad - 56, 11, 3, "#101218");
+    ctx.save(); AG.rrect(ctx, pad + 30, pad + 3.5, W - 2 * pad - 60, 8, 2); ctx.clip();
+    for (let x = pad + 20; x < W; x += 16) { ctx.fillStyle = "#F2C230"; ctx.beginPath(); ctx.moveTo(x, pad + 11.5); ctx.lineTo(x + 8, pad + 3.5); ctx.lineTo(x + 16, pad + 3.5); ctx.lineTo(x + 8, pad + 11.5); ctx.fill(); }
+    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(0, pad + 3.5, W, 2);
+    ctx.restore();
+    // cross-head screws: a sunk ring, a domed head, the cross slot catching light
+    const screw = (x, y, r = 4.6, turn = 0.4) => {
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.arc(x + 0.6, y + 1.2, r + 1.4, 0, 7); ctx.fill();
+      ctx.fillStyle = lin(x - r, y - r, x + r, y + r, [[0, "#F2F5FC"], [0.5, "#A9B1C6"], [1, "#4E5568"]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.strokeStyle = "#2B303D"; ctx.lineWidth = Math.max(1.2, r * 0.32); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-r * 0.6, 0); ctx.lineTo(r * 0.6, 0); ctx.moveTo(0, -r * 0.6); ctx.lineTo(0, r * 0.6); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.beginPath(); ctx.arc(x - r * 0.38, y - r * 0.42, r * 0.22, 0, 7); ctx.fill();
+    };
+    [[pad + 16, pad + 16], [W - pad - 16, pad + 16], [pad + 16, H - pad - 16], [W - pad - 16, H - pad - 16]].forEach(([x, y], i) => screw(x, y, 5, 0.3 + i * 0.5));
+    // inner tray, sunk: inner shadow from the top, a machined lip
+    R(inner.x - 2, inner.y - 2, inner.w + 4, inner.h + 4, 13, "rgba(255,255,255,0.12)");
+    R(inner.x, inner.y, inner.w, inner.h, 12, lin(0, inner.y, 0, inner.y + inner.h, [[0, "#0B0D14"], [1, "#161A24"]]));
     ctx.save(); AG.rrect(ctx, inner.x, inner.y, inner.w, inner.h, 12); ctx.clip();
-    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 7;
     ctx.strokeStyle = "rgba(0,0,0,1)"; ctx.lineWidth = 10; AG.rrect(ctx, inner.x - 5, inner.y - 5, inner.w + 10, inner.h + 10, 16); ctx.stroke();
     ctx.restore();
-    // circuit board under the wires
-    const pcb = { x: inner.x + 8, y: wireTop - 10, w: inner.w - 16, h: wireBot - wireTop + 20 };
-    R(pcb.x, pcb.y, pcb.w, pcb.h, 8, lin(0, pcb.y, 0, pcb.y + pcb.h, [[0, "#0F3B2A"], [1, "#0A2A1E"]]));
-    ctx.strokeStyle = "rgba(90,200,140,0.18)"; ctx.lineWidth = 1.2;
+    // circuit board under the wires: solder mask, gold traces, chips with legs, capacitors and resistors
+    const pcb = { x: inner.x + 8, y: wireTop - 12, w: inner.w - 16, h: wireBot - wireTop + 24 };
+    R(pcb.x, pcb.y, pcb.w, pcb.h, 8, lin(0, pcb.y, 0, pcb.y + pcb.h, [[0, "#124733"], [1, "#0A2C1F"]]));
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; AG.rrect(ctx, pcb.x + 0.5, pcb.y + 0.5, pcb.w - 1, pcb.h - 1, 8); ctx.stroke();
+    ctx.lineWidth = 1.3;
     const rr = AG.rng(3);
-    for (let i = 0; i < 26; i++) {
+    ctx.save(); ctx.beginPath(); ctx.rect(tl, pcb.y, tr - tl, pcb.h); ctx.clip(); // traces stay between the terminal blocks
+    for (let i = 0; i < 30; i++) {
       const y = pcb.y + 6 + rr() * (pcb.h - 12), x = pcb.x + 10 + rr() * (pcb.w - 40);
+      ctx.strokeStyle = "rgba(214,178,92,0.28)";
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14 + rr() * 30, y); ctx.lineTo(x + 24 + rr() * 30, y + (rr() - 0.5) * 20); ctx.stroke();
-      ctx.fillStyle = "rgba(226,192,122,0.35)"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(226,192,122,0.55)"; ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    const chip = (x, y, w, h) => {
+      ctx.fillStyle = "#B9BECB";
+      for (let k = 3; k < w - 2; k += 4) { ctx.fillRect(x + k, y - 2.5, 1.6, 3); ctx.fillRect(x + k, y + h - 0.5, 1.6, 3); }
+      R(x, y, w, h, 2, lin(0, y, 0, y + h, [[0, "#2E3038"], [1, "#121318"]]));
+      ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(x + 1, y + 1, w - 2, 1.5);
+      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(x + 3.5, y + 3.5, 1.2, 0, 7); ctx.fill();
+    };
+    // parts sit in the strips between the wires, never under them
+    for (let i = 0; i < WIRES.length - 1; i += 2) {
+      const yy = (wireY(i) + wireY(i + 1)) / 2;
+      chip(tl + 20 + (i * 23) % 60, yy - 4, 22, 8);
+      const cx = tr - 40 - (i * 17) % 50;
+      ctx.fillStyle = lin(cx - 4, 0, cx + 4, 0, [[0, "#2D5FB0"], [0.5, "#6E9BE8"], [1, "#1E3F78"]]); AG.rrect(ctx, cx - 4, yy - 5, 8, 10, 3); ctx.fill();
+      ctx.fillStyle = "#C9B07A"; AG.rrect(ctx, cx + 10, yy - 2, 12, 4, 2); ctx.fill();
+      ctx.fillStyle = "#7A3B26"; ctx.fillRect(cx + 13, yy - 2, 1.4, 4); ctx.fillStyle = "#1A1A1A"; ctx.fillRect(cx + 16, yy - 2, 1.4, 4);
     }
     // terminal blocks
     [tl - 18, tr + 2].forEach((x) => {
-      R(x, wireTop - 6, 16, wireBot - wireTop + 12, 4, lin(x, 0, x + 16, 0, [[0, "#2A2E3A"], [0.5, "#4A5068"], [1, "#22252F"]]));
+      R(x - 1, wireTop - 7, 18, wireBot - wireTop + 14, 4, "rgba(0,0,0,0.5)");
+      R(x, wireTop - 8, 16, wireBot - wireTop + 14, 4, lin(x, 0, x + 16, 0, [[0, "#2A2E3A"], [0.45, "#5A6280"], [1, "#22252F"]]));
+      ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 2, wireTop - 7, 12, 1.2);
     });
     // wires
     WIRES.forEach((w, i) => {
@@ -217,9 +304,15 @@
         ctx.restore();
       });
       // screws and the wire's number on the left block
+      // brass ferrules where each wire meets its block, and a brass terminal screw clamping it
+      [[tl - 2, 1], [tr - 6, -1]].forEach(([x]) => {
+        ctx.fillStyle = lin(0, y - 5, 0, y + 5, [[0, "#F6DE9A"], [0.5, "#C9963A"], [1, "#6E4E1E"]]); AG.rrect(ctx, x, y - 4.5, 8, 9, 2); ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(x + 3, y - 4.5, 1, 9);
+      });
       [tl - 10, tr + 10].forEach((x) => {
-        ctx.fillStyle = lin(x - 4, y - 4, x + 4, y + 4, [[0, "#E6ECF8"], [1, "#6B7390"]]); ctx.beginPath(); ctx.arc(x, y, 4.6, 0, 7); ctx.fill();
-        ctx.strokeStyle = "#3A3F52"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.stroke();
+        ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.arc(x + 0.5, y + 1, 5.4, 0, 7); ctx.fill();
+        ctx.fillStyle = lin(x - 5, y - 5, x + 5, y + 5, [[0, "#FFF0C2"], [0.5, "#D6A647"], [1, "#6E4E1E"]]); ctx.beginPath(); ctx.arc(x, y, 4.8, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#4A3412"; ctx.lineWidth = 1.4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - 3, y + 1); ctx.lineTo(x + 3, y - 1); ctx.stroke();
       });
       ctx.fillStyle = "#B5C6DD"; ctx.font = "800 12px Archivo"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
       ctx.fillText(String(i + 1), tl - 22, y);
@@ -231,20 +324,32 @@
     });
     // top deck: display, status LED, switch, keypad
     R(inner.x + 6, inner.y + 6, inner.w - 12, topH - 6, 10, lin(0, inner.y, 0, inner.y + topH, [[0, "#3A4052"], [1, "#262A36"]]));
-    R(inner.x + 6, inner.y + 6, inner.w - 12, 3, 2, "rgba(255,255,255,0.15)");
+    R(inner.x + 6, inner.y + 6, inner.w - 12, 3, 2, "rgba(255,255,255,0.18)");
+    ctx.save(); AG.rrect(ctx, inner.x + 6, inner.y + 6, inner.w - 12, topH - 6, 10); ctx.clip();
+    for (let yy = inner.y + 6; yy < inner.y + topH; yy += 1.5) { ctx.fillStyle = `rgba(255,255,255,${0.02 + br() * 0.035})`; ctx.fillRect(inner.x, yy, inner.w, 0.7); }
+    ctx.restore();
+    [[inner.x + 14, inner.y + topH - 8], [inner.x + inner.w - 14, inner.y + topH - 8]].forEach(([x, y]) => screw(x, y, 3.2, 1.1));
     // display
-    R(disp.x - 3, disp.y - 3, disp.w + 6, disp.h + 6, 8, "#0A0B10");
-    R(disp.x, disp.y, disp.w, disp.h, 6, lin(0, disp.y, 0, disp.y + disp.h, [[0, "#140608"], [1, "#05070A"]]));
+    R(disp.x - 5, disp.y - 5, disp.w + 10, disp.h + 10, 9, lin(0, disp.y - 5, 0, disp.y + disp.h + 5, [[0, "#1B1E27"], [1, "#4A5068"]]));
+    R(disp.x - 2, disp.y - 2, disp.w + 4, disp.h + 4, 7, "#050608");
+    R(disp.x, disp.y, disp.w, disp.h, 6, lin(0, disp.y, 0, disp.y + disp.h, [[0, "#1A0709"], [1, "#05070A"]]));
     const green = o.safe, dead = o.dead;
-    const on = green ? "#46E38A" : dead ? "#3A1418" : "#FF3B3B", off = green ? "rgba(70,227,138,0.08)" : "rgba(255,59,59,0.08)";
-    const time = o.time || "01:02";
+    const on = green ? "#46E38A" : dead ? "#3A1418" : "#FF3B3B", off = green ? "rgba(70,227,138,0.1)" : "rgba(255,59,59,0.11)"; // unlit segments show faintly, as real ones do
+    const time = o.time || BOMBS.time;
     const dw = Math.min(22, (disp.w - 30) / 4), dh = Math.min(disp.h - 14, dw * 1.8);
     let x = disp.x + (disp.w - (dw * 4 + 26)) / 2, y = disp.y + (disp.h - dh) / 2;
     [...time].forEach((ch) => {
       if (ch === ":") { ctx.fillStyle = on; ctx.shadowColor = on; ctx.shadowBlur = 8; R(x + 2, y + dh * 0.28, 4, 4, 2, on); R(x + 2, y + dh * 0.62, 4, 4, 2, on); ctx.shadowBlur = 0; x += 10; }
       else { digit(x, y, dw, dh, ch, on, off); x += dw + 4; }
     });
-    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(disp.x + 2, disp.y + 2, disp.w - 4, disp.h * 0.4);
+    // the glass: a diagonal reflection and a bright top edge; the digits' light spills onto the deck round the bezel
+    ctx.save(); AG.rrect(ctx, disp.x, disp.y, disp.w, disp.h, 6); ctx.clip();
+    const gl = ctx.createLinearGradient(disp.x, disp.y, disp.x + disp.w * 0.6, disp.y + disp.h);
+    gl.addColorStop(0, "rgba(255,255,255,0.16)"); gl.addColorStop(0.45, "rgba(255,255,255,0.04)"); gl.addColorStop(0.46, "rgba(255,255,255,0)");
+    ctx.fillStyle = gl; ctx.fillRect(disp.x, disp.y, disp.w, disp.h);
+    ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(disp.x, disp.y, disp.w, 1);
+    ctx.restore();
+    if (!dead) AG.glow(ctx, disp.x + disp.w / 2, disp.y + disp.h / 2, disp.w * 0.75, green ? "rgba(70,227,138,0.5)" : "rgba(255,59,59,0.5)", 0.22);
     // status LED
     const lx = (disp.x + disp.w + keys.bA.x - kz) / 2, ly = inner.y + topH / 2 - 10;
     const ledCol = green ? "#46E38A" : dead ? "#3A1418" : "#FF3B3B";
@@ -256,7 +361,9 @@
     const sx = lx, sy = ly + 26;
     R(sx - 20, sy - 6, 40, 12, 6, "#0B0F1C");
     [-13, 0, 13].forEach((d) => { ctx.fillStyle = "#4A5680"; ctx.beginPath(); ctx.arc(sx + d, sy, 1.8, 0, 7); ctx.fill(); });
-    R(sx - 5, sy - 13, 10, 16, 3, lin(0, sy - 13, 0, sy + 3, [[0, "#FFFFFF"], [1, "#8C96B4"]]));
+    const sd = done.includes("sR") || (o.numbers || []).includes("sR") ? 13 : 0;
+    R(sx - 5 + sd, sy - 13, 10, 16, 3, lin(0, sy - 13, 0, sy + 3, [[0, "#FFFFFF"], [1, "#8C96B4"]]));
+    switchSpot = { x: sx, y: sy };
     // keypad
     Object.entries(keys).forEach(([a, k]) => {
       const pressed = done.includes(a);
@@ -276,6 +383,7 @@
     (o.numbers || []).forEach((a, n) => {
       let x, y;
       if (a[0] === "w") { const i = +a.slice(1); x = (tl + tr) / 2 + (i % 2 ? 18 : -18); y = wireY(i) - 2; }
+      else if (a === "sR") { x = switchSpot.x + 30; y = switchSpot.y - 6; }
       else { x = keys[a].x + 18; y = keys[a].y - 20; }
       ctx.fillStyle = "#E2C07A"; ctx.shadowColor = "rgba(226,192,122,0.9)"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
@@ -294,11 +402,13 @@
     if (state !== "play") return;
     const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
     for (const [a, k] of Object.entries(keys)) if (Math.hypot(k.x - x, k.y - y) < 26 && !done.includes(a)) { done.push(a); break; }
+    if (ORDER.includes("sR") && Math.hypot(switchSpot.x - x, switchSpot.y - y) < 24 && !done.includes("sR")) done.push("sR");
     WIRES.forEach((_, i) => { if (x > tl && x < tr && Math.abs(wireY(i) + 6 - y) < 22 && !done.includes("w" + i)) done.push("w" + i); });
     markCards(); fig(); drawCase();
   });
 
   // ---------------------------------------------------------------- finishes
+  document.fonts.load('800 20px Archivo').then(() => {
   if (state === "win") {
     drawCase({ safe: true, time: "00:41" });
   } else if (state === "loss") {
@@ -314,7 +424,7 @@
       const nums = t > startPlay ? ORDER.slice(0, Math.min(ORDER.length, Math.floor((t - startPlay) / step) + 1)) : [];
       drawCase({ dead: true, time: "00:00", smoke, numbers: nums });
       CARDS.forEach((c) => {
-        const el = cards.querySelector(`[data-card="${c.id}"]`);
+        const el = cards.querySelector(`[data-card="${c.key}"]`);
         const firstIdx = c.acts.length ? Math.min(...c.acts.map((a) => nums.indexOf(a)).filter((v) => v >= 0)) : Infinity;
         if (Number.isFinite(firstIdx)) el.dataset.step = String(firstIdx + 1); else delete el.dataset.step;
         delete el.dataset.done;
@@ -325,8 +435,9 @@
       flash.style.opacity = "0.85";
       drawCase({ dead: true, time: "00:00", smoke: puffs.map((p) => ({ ...p, a: p.a * 1.3 })) });
     } else requestAnimationFrame(tick);
-  } else drawCase({ time: "01:02" });
+  } else drawCase({ time: BOMBS.time });
   AG.ready();
+  });
 })();
 </script>
 </body>
