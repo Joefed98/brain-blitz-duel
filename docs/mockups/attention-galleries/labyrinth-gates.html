@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Labyrinth B (timed gates), playable mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .lg-board { padding: 6px 6px; }
+  .lg-canvas { display: block; touch-action: none; cursor: crosshair; }
+  .lg-sq { width: 44px; padding: 0; }
+  .lg-beat { gap: 8px; }
+  .lg-beat i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--jz-win) 55%, var(--jz-loss) 55%); }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script src="assets/maze.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const demo = P.get("demo"); // play | wait | win | loss | (none: live play)
+  const COLS = 11, ROWS = 15, ROUND_S = 45;
+  // The rhythm: every gate is open 2.2 s then shut 1.8 s, on the round clock, each a third of a beat apart.
+  // The same for every player, so waiting at a gate or taking its detour is a choice.
+  const BEAT = 4000, OPEN = 2200, OFFSETS = [0, 1333, 2667];
+
+  // ---------------------------------------------------------------- build: a perfect maze, three gates on the best route,
+  // each with a detour 4–10 moves longer (searched from a fixed seed, so the page is the same every time)
+  let m, gates, start = 0, exit = COLS * ROWS - 1, par, best;
+  const edgeKey = (a, b) => (a < b ? a + ":" + b : b + ":" + a);
+  for (let seed = 401; seed < 600; seed++) {
+    m = MAZE.generate(COLS, ROWS, seed, 0.35);
+    const route = MAZE.bfs(m, start, exit);
+    if (!route || route.length < 34 || route.length > 48) continue;
+    const picks = [0.24, 0.5, 0.76].map((f) => Math.floor(route.length * f));
+    gates = picks.map((i) => ({ a: route[i], b: route[i + 1] }));
+    const gateSet = () => new Set(gates.map((g) => edgeKey(g.a, g.b)));
+    let ok = true;
+    for (const g of gates) {
+      const shut = (c, n) => edgeKey(c, n) === edgeKey(g.a, g.b);
+      const reach = new Set(); const q = [start]; reach.add(start);
+      while (q.length) { const c = q.pop(); for (const n of MAZE.neighbours(m, c, shut)) if (!reach.has(n)) { reach.add(n); q.push(n); } }
+      let bestCand = null;
+      for (let c = 0; c < COLS * ROWS; c++) {
+        if (!reach.has(c)) continue;
+        const x = c % COLS, y = (c / COLS) | 0;
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+          const n = ny * COLS + nx; if (reach.has(n)) continue;
+          if ([g.a, g.b].includes(c) || [g.a, g.b].includes(n)) continue;
+          const saved = m.open.slice();
+          MAZE.carve(m, c, n);
+          const openPath = MAZE.bfs(m, start, exit);
+          const uses = openPath.some((p, i) => i && edgeKey(openPath[i - 1], p) === edgeKey(g.a, g.b));
+          const shutPath = MAZE.bfs(m, start, exit, shut);
+          const extra = shutPath ? shutPath.length - openPath.length : 99;
+          m.open = saved;
+          if (uses && extra >= 4 && extra <= 10 && (!bestCand || Math.abs(extra - 7) < Math.abs(bestCand.extra - 7))) bestCand = { c, n, extra };
+        }
+      }
+      if (!bestCand) { ok = false; break; }
+      MAZE.carve(m, bestCand.c, bestCand.n);
+      g.detour = bestCand.extra;
+    }
+    if (!ok) continue;
+    best = MAZE.bfs(m, start, exit);
+    const set = gateSet();
+    const through = best.filter((p, i) => i && set.has(edgeKey(best[i - 1], p))).length;
+    if (through !== 3) continue;
+    par = best.length - 1;
+    window.__gatesSeed = seed;
+    break;
+  }
+  const gateOf = (a, b) => gates.findIndex((g) => edgeKey(g.a, g.b) === edgeKey(a, b));
+  const gateOpen = (k, t) => ((t + OFFSETS[k]) % BEAT) < OPEN;
+  /** The share of the gate's current phase still to run (for the lamp's ring). */
+  const phaseLeft = (k, t) => { const p = (t + OFFSETS[k]) % BEAT; return p < OPEN ? 1 - p / OPEN : 1 - (p - OPEN) / (BEAT - OPEN); };
+
+  // ---------------------------------------------------------------- state
+  let trail = [start];
+  let clockMs = 0;
+  let ended = null; // "win" | "loss"
+  let refused = null; // { k, at }
+  const t0 = performance.now();
+
+  const f = AG.frame({
+    name: "Labyrinth",
+    context: "Attention, gates",
+    timerLeft: 1, timerS: ROUND_S, best: 181,
+    dock: `<button class="ag-btn lg-sq" data-act="undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <span class="ag-chip lg-beat"><i></i>Gates open 2.2 s, shut 1.8 s</span>
+      <button class="ag-btn lg-sq" data-act="reset" aria-label="Start again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>`,
+  });
+  f.board.classList.add("lg-board");
+  const figure = () => {
+    const moves = trail.length - 1;
+    const tone = ended === "win" ? (moves <= par ? "gold" : "win") : ended === "loss" ? "loss" : moves > par ? "loss" : undefined;
+    f.setFigure({ cap: "moves", num: moves, of: par, side: ended === "loss" ? "par, time up" : "par", tone });
+  };
+
+  // ---------------------------------------------------------------- board
+  const box = f.box();
+  const cell = Math.floor(Math.min(box.w / COLS, box.h / ROWS) * 4) / 4;
+  const t = cell * 0.34;
+  const W = Math.ceil(COLS * cell + t * 2), H = Math.ceil(ROWS * cell + t * 2);
+  const cv = document.createElement("canvas"); cv.className = "lg-canvas";
+  f.board.appendChild(cv);
+  const ctx = AG.canvas(cv, W, H);
+  const o = { look: "hedge", cell, ox: t, oy: t, start, exit, exitSide: "E", seed: 21 };
+  const stat = document.createElement("canvas");
+  MAZE.paintStatic(AG.canvas(stat, W, H), m, o);
+
+  function drawGate(k, now) {
+    const g = gates[k];
+    const [ax, ay] = MAZE.centre(m, cell, g.a), [bx, by] = MAZE.centre(m, cell, g.b);
+    const mx = o.ox + (ax + bx) / 2, my = o.oy + (ay + by) / 2;
+    const horiz = ay === by; // cells side by side: the gate stands across a vertical line
+    const half = cell / 2;
+    const p1 = horiz ? [mx, my - half] : [mx - half, my];
+    const p2 = horiz ? [mx, my + half] : [mx + half, my];
+    const open = gateOpen(k, now);
+    const shake = refused && refused.k === k && now - refused.at < 450 ? Math.sin((now - refused.at) / 25) * 2 : 0;
+    ctx.save();
+    ctx.translate(horiz ? shake : 0, horiz ? 0 : shake);
+    // light on the gravel
+    AG.glow(ctx, mx, my, cell * 1.3, open ? "rgba(22,195,91,0.9)" : "rgba(255,59,92,0.9)", 0.55);
+    if (!open) {
+      // iron grille across the gap: a dark frame, upright bars catching the light, rivets
+      ctx.save();
+      ctx.translate(mx, my);
+      if (horiz) ctx.rotate(Math.PI / 2);
+      const L = cell * 1.02, T = Math.max(6, cell * 0.36);
+      ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      AG.rrect(ctx, -L / 2, -T / 2, L, T, 2); ctx.fillStyle = "#1C1F2A"; ctx.fill();
+      ctx.shadowColor = "transparent";
+      const bars = 5;
+      for (let i = 0; i < bars; i++) {
+        const x = -L / 2 + (L * (i + 0.5)) / bars;
+        ctx.fillStyle = "#5A6078"; ctx.fillRect(x - T * 0.12, -T / 2 + 1, T * 0.24, T - 2);
+        ctx.fillStyle = "#B6BCD2"; ctx.fillRect(x - T * 0.12, -T / 2 + 1, T * 0.08, T - 2);
+      }
+      ctx.fillStyle = "#3A3F52"; ctx.fillRect(-L / 2, -T * 0.1, L, T * 0.2);
+      ctx.fillStyle = "#E2C07A";
+      [-L / 2 + 3, L / 2 - 3].forEach((x) => { ctx.beginPath(); ctx.arc(x, 0, Math.max(1.2, T * 0.12), 0, Math.PI * 2); ctx.fill(); });
+      ctx.restore();
+    } else {
+      // open: the leaves folded back against the hedge
+      ctx.strokeStyle = "#2A2D3A"; ctx.lineWidth = Math.max(2, cell * 0.14); ctx.lineCap = "round";
+      [p1, p2].forEach(([px, py], i) => {
+        const sgn = i ? -1 : 1;
+        ctx.beginPath(); ctx.moveTo(px, py);
+        ctx.lineTo(px + (horiz ? cell * 0.28 : sgn * cell * 0.12), py + (horiz ? sgn * cell * 0.12 : cell * 0.28)); ctx.stroke();
+      });
+    }
+    // stone posts, the lamp on the first, and the ring counting down the phase
+    [p1, p2].forEach(([px, py]) => {
+      ctx.fillStyle = "#2E2A26"; ctx.beginPath(); ctx.arc(px + 1, py + 1.5, t * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8C8577"; ctx.beginPath(); ctx.arc(px, py, t * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#B8B1A2"; ctx.beginPath(); ctx.arc(px - t * 0.15, py - t * 0.18, t * 0.28, 0, Math.PI * 2); ctx.fill();
+    });
+    // the lamp sits on the hedge beside the first post, clear of the gap
+    const lampR = Math.max(6, cell * 0.26);
+    const lx = p1[0] + (horiz ? 0 : -lampR * 0.9), ly = p1[1] + (horiz ? -lampR * 0.9 : 0);
+    const col = open ? "#16C35B" : "#FF3B5C";
+    ctx.fillStyle = "#0B0D14"; ctx.beginPath(); ctx.arc(lx, ly, lampR + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(lx, ly, lampR - 1, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(lx, ly, lampR + 1.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * phaseLeft(k, now)); ctx.stroke();
+    // an open/shut glyph in the lamp, so colour is never the only signal
+    ctx.strokeStyle = "#04060C"; ctx.lineWidth = Math.max(1.5, lampR * 0.28);
+    ctx.beginPath();
+    if (open) { ctx.moveTo(lx - lampR * 0.45, ly); ctx.lineTo(lx - lampR * 0.1, ly + lampR * 0.38); ctx.lineTo(lx + lampR * 0.5, ly - lampR * 0.4); }
+    else { ctx.moveTo(lx - lampR * 0.45, ly); ctx.lineTo(lx + lampR * 0.45, ly); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  let winT = null, lossBest = false;
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(stat, 0, 0, W, H);
+    if (lossBest) MAZE.trail(ctx, m, o, trail, "dim");
+    else MAZE.trail(ctx, m, o, trail, "gold", winT == null ? null : Math.min(1, winT));
+    gates.forEach((_, k) => drawGate(k, now));
+    if (lossBest) MAZE.trail(ctx, m, o, best, "cyan");
+    if (winT != null && winT >= 1) {
+      const [ex, ey] = MAZE.centre(m, cell, exit);
+      AG.glow(ctx, o.ox + ex + cell * 0.6, o.oy + ey, cell * 3, "rgba(255,230,160,1)", Math.min(0.7, (winT - 1) * 1.4));
+    }
+  }
+
+  // ---------------------------------------------------------------- moving the trail
+  function canStep(a, b) {
+    if (!MAZE.neighbours(m, a).includes(b)) return false;
+    const k = gateOf(a, b);
+    if (k >= 0 && !gateOpen(k, clockMs)) { refused = { k, at: clockMs }; return false; }
+    return true;
+  }
+  function moveTo(c) {
+    if (ended) return;
+    const head = trail[trail.length - 1];
+    if (c === head) return;
+    if (trail.length > 1 && c === trail[trail.length - 2]) { trail.pop(); return figure(); }
+    // walk in a straight line towards the finger, one cell at a time
+    const hx = head % COLS, hy = (head / COLS) | 0, cx = c % COLS, cy = (c / COLS) | 0;
+    if (hx !== cx && hy !== cy) return;
+    const dx = Math.sign(cx - hx), dy = Math.sign(cy - hy);
+    let cur = head;
+    while (cur !== c) {
+      const nxt = cur + dx + dy * COLS;
+      if (trail.length > 1 && nxt === trail[trail.length - 2]) { trail.pop(); cur = nxt; continue; }
+      if (!canStep(cur, nxt)) break;
+      trail.push(nxt); cur = nxt;
+      if (nxt === exit) { finish("win"); break; }
+    }
+    figure();
+  }
+  function cellAt(e) {
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left - o.ox) / cell), y = Math.floor((e.clientY - r.top - o.oy) / cell);
+    return x < 0 || y < 0 || x >= COLS || y >= ROWS ? null : y * COLS + x;
+  }
+  let dragging = false;
+  cv.addEventListener("pointerdown", (e) => { dragging = true; cv.setPointerCapture(e.pointerId); const c = cellAt(e); if (c != null) moveTo(c); });
+  cv.addEventListener("pointermove", (e) => { if (!dragging) return; const c = cellAt(e); if (c != null) moveTo(c); });
+  cv.addEventListener("pointerup", () => (dragging = false));
+  f.dock.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (ended) return;
+    if (act === "undo" && trail.length > 1) trail.pop();
+    if (act === "reset") trail = [start];
+    figure();
+  });
+
+  function finish(kind) {
+    ended = kind;
+    figure();
+    if (kind === "win") winT = 0;
+    if (kind === "loss") lossBest = true;
+  }
+
+  // ---------------------------------------------------------------- the clock
+  let last = 0;
+  function frame(now) {
+    if (!demo || demo === "live") clockMs = now - t0;
+    if (!ended && clockMs >= ROUND_S * 1000) { clockMs = ROUND_S * 1000; finish("loss"); }
+    if (winT != null && winT < 1.6) winT += 1 / 80;
+    if (now - last > 200) { f.setTimer(Math.max(0, 1 - clockMs / (ROUND_S * 1000)), ROUND_S); last = now; }
+    draw(clockMs);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------------------------------------------------------- demo states for the screenshots (fixed clocks)
+  if (demo === "play" || demo === "wait") {
+    const k = demo === "play" ? 0 : 1;
+    const g = gates[k];
+    const upTo = best.indexOf(g.a);
+    const wantOpen = demo === "play";
+    // a moment when this gate is in the state we want to show
+    for (let ms = (k + 1) * 6000; ms < 40000; ms += 50) if (gateOpen(k, ms) === wantOpen && phaseLeft(k, ms) > 0.3 && phaseLeft(k, ms) < 0.6) { clockMs = ms; break; }
+    trail = best.slice(0, upTo + (wantOpen ? 6 : 1));
+  } else if (demo === "win") {
+    clockMs = 31400;
+    trail = best.slice();
+    finish("win");
+  } else if (demo === "loss") {
+    clockMs = ROUND_S * 1000;
+    // a run that took a gate's long way round and a dead end, and ran out of time
+    const g = gates[1];
+    const shut = (c, n) => edgeKey(c, n) === edgeKey(g.a, g.b);
+    const around = MAZE.bfs(m, g.a, exit, shut);
+    trail = best.slice(0, best.indexOf(g.a)).concat(around.slice(0, Math.floor(around.length * 0.55)));
+    finish("loss");
+  }
+  figure();
+  f.setTimer(Math.max(0, 1 - clockMs / (ROUND_S * 1000)), ROUND_S);
+  requestAnimationFrame(frame);
+  window.__gates = { seed: window.__gatesSeed, par, detours: gates.map((g) => g.detour), beat: BEAT, open: OPEN, best, cols: COLS, cell, ox: o.ox, oy: o.oy, trailLen: () => trail.length, ended: () => ended };
+  AG.ready(demo === "win" ? 0 : 50);
+})();
+</script>
+</body>
+</html>
