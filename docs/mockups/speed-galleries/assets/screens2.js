@@ -67,4 +67,23 @@ var GAMES2 = {
       { id: "loss", q: "s=loss", cap: "Loss: the missed target fades with its gap" },
     ],
   },
+  pull: {
+    title: "Pull!",
+    review: "Back on today's daytime range (blue sky, soft clouds, hills, the tree line and fence), lit warm and upgraded, with a trap house on the grass. The gun is smaller and better modelled, in two layouts so the clay area is as tall as possible: a first-person double barrel low in the frame (about a sixth of the stage), and a side-on gun along the bottom (about a twelfth). The 2-shell count and the swipe-down reload are kept.",
+    versions: { low: "Low first person", side: "Side-on" },
+    screens: [
+      { id: "low-easy", q: "v=low&lv=easy", lv: "easy", v: "low", cap: "Low first person, Easy: singles" },
+      { id: "low-normal", q: "v=low&lv=normal", lv: "normal", v: "low", cap: "Low first person, Normal: pairs, one barrel each" },
+      { id: "low-expert", q: "v=low&lv=expert", lv: "expert", v: "low", cap: "Low first person, Expert: crossing pairs from two trap houses, birds, a gold clay" },
+      { id: "low-reload", q: "v=low&s=reload", v: "low", cap: "Low first person: a swipe down breaks the gun open (~0.6 s) while clay 2 is still up" },
+      { id: "low-win", q: "v=low&s=win", v: "low", cap: "Low first person, win: the last clay bursts in slow motion" },
+      { id: "low-loss", q: "v=low&s=loss", v: "low", cap: "Low first person, loss: the bird you hit tumbles" },
+      { id: "side-easy", q: "v=side&lv=easy", lv: "easy", v: "side", cap: "Side-on, Easy: singles" },
+      { id: "side-normal", q: "v=side&lv=normal", lv: "normal", v: "side", cap: "Side-on, Normal: pairs, one barrel each" },
+      { id: "side-expert", q: "v=side&lv=expert", lv: "expert", v: "side", cap: "Side-on, Expert: crossing pairs from two trap houses, birds, a gold clay" },
+      { id: "side-reload", q: "v=side&s=reload", v: "side", cap: "Side-on: a swipe down breaks the gun open (~0.6 s) while clay 2 is still up" },
+      { id: "side-win", q: "v=side&s=win", v: "side", cap: "Side-on, win: the last clay bursts in slow motion" },
+      { id: "side-loss", q: "v=side&s=loss", v: "side", cap: "Side-on, loss: the bird you hit tumbles" },
+    ],
+  },
 };

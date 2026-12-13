@@ -118,6 +118,7 @@ K.stage((w, h) => {
   items.forEach((it, i) => {
     let extra = "";
     if (s === "loss" && i === 7) return;
+    if ((s === "play" || s === "reverse") && i === 3) return;
     out += charm(it.x, it.y, rr, it.c[0], it.c[1], v, extra);
   });
   if (s === "loss") { const it = items[7];
