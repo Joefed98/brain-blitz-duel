@@ -1,5 +1,76 @@
 [
  {
+  "slug": "r3-found",
+  "tv": false,
+  "states": [
+   "found",
+   "accepted",
+   "tape"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "r3-tape-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "round-3",
+  "sizes": null
+ },
+ {
+  "slug": "r3-bug",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "r3-career",
+  "tv": false,
+  "states": [
+   "overview",
+   "games",
+   "rivals"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
   "slug": "r2-found-a",
   "tv": false,
   "states": [
@@ -8,7 +79,8 @@
    "tape",
    "start"
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-found-b",
@@ -19,7 +91,8 @@
    "tape",
    "start"
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-tape-tv",
@@ -27,7 +100,8 @@
   "states": [
    null
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-bug-a",
@@ -39,7 +113,8 @@
    "theirs",
    "quiet"
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-bug-b",
@@ -51,7 +126,8 @@
    "theirs",
    "quiet"
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-bug-tv",
@@ -59,7 +135,8 @@
   "states": [
    null
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "r2-career",
@@ -69,7 +146,8 @@
    "games",
    "rivals"
   ],
-  "dir": "round-2"
+  "dir": "round-2",
+  "sizes": null
  },
  {
   "slug": "01-home-a",
@@ -77,7 +155,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "01-home-b",
@@ -85,7 +164,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "01-home-c",
@@ -93,7 +173,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "02-found-a",
@@ -101,7 +182,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "02-found-b",
@@ -109,7 +191,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "02-found-c",
@@ -117,7 +200,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-a",
@@ -125,7 +209,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-a-tv",
@@ -133,7 +218,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-b",
@@ -141,7 +227,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-b-tv",
@@ -149,7 +236,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-c",
@@ -157,7 +245,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "03-vs-c-tv",
@@ -165,7 +254,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-a",
@@ -173,7 +263,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-a-tv",
@@ -181,7 +272,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-b",
@@ -189,7 +281,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-b-tv",
@@ -197,7 +290,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-c",
@@ -205,7 +299,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "04-bug-c-tv",
@@ -213,7 +308,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-a",
@@ -221,7 +317,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-a-tv",
@@ -229,7 +326,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-b",
@@ -237,7 +335,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-b-tv",
@@ -245,7 +344,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-c",
@@ -253,7 +353,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "05-report-c-tv",
@@ -261,7 +362,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "06-rank-a",
@@ -271,7 +373,8 @@
    "division",
    "drop"
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "06-rank-b",
@@ -281,7 +384,8 @@
    "division",
    "drop"
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "06-rank-c",
@@ -291,7 +395,8 @@
    "division",
    "drop"
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "07-career-a",
@@ -299,7 +404,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "07-career-b",
@@ -307,7 +413,8 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  },
  {
   "slug": "07-career-c",
@@ -315,6 +422,7 @@
   "states": [
    null
   ],
-  "dir": ""
+  "dir": "",
+  "sizes": null
  }
 ]

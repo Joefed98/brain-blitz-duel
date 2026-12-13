@@ -31,14 +31,14 @@ img{display:block}
 .wide{font-stretch:115%}
 .up{text-transform:uppercase;letter-spacing:.04em}
 /* frames */
-.phone{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--jz-bg)}
+.phone{position:absolute;left:0;top:0;width:var(--pw,390px);height:var(--ph,844px);overflow:hidden;background:var(--jz-bg)}
 .tv{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--jz-bg)}
 .statusbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px 34px;font-size:15px;font-weight:700;position:relative;z-index:5}
 .statusbar i{display:inline-block;width:24px;height:11px;border:1.5px solid var(--jz-text);border-radius:3px;position:relative}
 .statusbar i:after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--jz-text);border-radius:1px}
 .homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--jz-text);opacity:.9;z-index:20}
 /* the gallery label, outside the frame */
-.glabel{position:absolute;left:410px;top:16px;width:300px;padding:14px 16px;border:1px solid var(--jz-line);border-radius:12px;background:var(--jz-surface);font-size:13px;line-height:18px;color:var(--jz-text-2)}
+.glabel{position:absolute;left:calc(var(--pw,390px) + 20px);top:16px;width:300px;padding:14px 16px;border:1px solid var(--jz-line);border-radius:12px;background:var(--jz-surface);font-size:13px;line-height:18px;color:var(--jz-text-2)}
 .tvpage .glabel{left:16px;top:1100px;width:auto;max-width:900px}
 .glabel b{display:block;color:var(--jz-text);font-size:15px;margin-bottom:4px}
 .glabel a{color:var(--jz-cyan)}
@@ -133,6 +133,8 @@ html[data-state=tier] .st-tier,html[data-state=division] .st-division,html[data-
   var q=new URLSearchParams(location.search);
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.STILL=q.has('still')||reduce;
+  if(q.get('w'))document.documentElement.style.setProperty('--pw',q.get('w')+'px');
+  if(q.get('h'))document.documentElement.style.setProperty('--ph',q.get('h')+'px');
   if(window.STILL)document.documentElement.classList.add('still');
   // Fit text: shrink to 10 px at the least, then allow two lines. Never an ellipsis.
   window.fitAll=function(root){

@@ -22,7 +22,28 @@ The data is one consistent story: NovaByte (Volt II, 1,342) beats Marlowe (Volt 
 Mixed: Strikeout 168–142, Apex 131–177, Meteor 189–160, rating +16 to 1,358. Figures marked *illustrative* below are
 not read by the app today.
 
-## Final picks after round 2 (Joe, 13 Dec 2026)
+## Final picks (Joe, 13 Dec 2026): these are what Wave 1 builds
+
+Round 3's pages are at the top of `index.html` (`r3-*.html`); their pictures are in
+`screenshots/wave-1-galleries/round-3/`, each phone screen at 375×667 and 390×844 (sizes in the file names). Earlier
+rounds stay as they were. Build starts after the fix batch merges.
+
+| Screen | Final | Page | Cost (sessions, rough) |
+|---|---|---|---|
+| 1 Home | **1 A**, the rank card with one big PLAY | `01-home-a` | 2 |
+| 2 Match found | **A, the cut**, with Joe's change: both cards the same size, the opponent's card moved down so no part of either card comes within 24 px of the gold line. The layout is worked out for the screen: the line runs through the gap between the cards, and both cards shrink together when the screen is short (measured clearance: 33.6 px at 375×667 with 133×199 cards, 32.5 px at 390×844 with 156×234 cards). The ring shrinks to stay clear of the line | `r3-found` (states found, accepted) | 2 + 2 for the server's accept step |
+| 3 Tale of the tape | **A's layout on B's background** (the versus backdrop with each player's colour from their side), 4 s, counting into game 1; the TV tape on the same background | `r3-found` (state tape), `r3-tape-tv` | 1 for the stats read (season record, form, best game) + 1 TV |
+| 4 Score bug | **B's bar with the sided line**, plus round 1's Overcharge callout where it stood (the big gold word, “Double points, 8 s” under it, held for the 8 s window). To keep it off the arena, the band under the bar is 68 px and always reserved, so the arena never moves; it is 38 px shorter than round 2's. Other events: one sided line, fading after 2 s. TV: the bar and the full feed beside the game (`r2-bug-tv`) | `r3-bug` | 2 + 1 TV |
+| 5 Match report | **5 A**, the scoreline | `05-report-a` | 2 |
+| 6 Rank moments | **6 A**, the forge | `06-rank-a` | 1–2 |
+| 7 Career | **As drawn in round 2**, with a slight gradient behind each tab, from tokens only: Overview `--jz-tier-volt`, Games `--jz-cyan`, Rivals `--jz-tier-storm`, at most 12 % over `--jz-bg` at the top, fading out by three quarters down. The lowest text contrast on the lightest point is 6.1:1 (`--jz-text-3`); red is used only in bars and crosses | `r3-career` | 3 |
+
+**Total: about 19–20 sessions** (2 + 4 + 2 + 3 + 2 + 1–2 + 3), the accept step and the two TV pages included.
+
+The gradients behind the career tabs and the bigger Overcharge band are new named exceptions for DESIGN.md (section 2's
+list and section 9) when they are built.
+
+## Round 2: picks before Joe's final changes (Joe, 13 Dec 2026)
 
 Round 2's pages are at the top of `index.html` (`r2-*.html`); their pictures are in
 `screenshots/wave-1-galleries/round-2/`, one per state. Round 1's pages and pictures are unchanged below.
