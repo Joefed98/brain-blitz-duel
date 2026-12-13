@@ -299,9 +299,11 @@ function sideHole(x, z, len, rot, prop) {
 
 // --------------------------------------------------------------------------- the course
 export function buildCourse(scene, renderer, { hole = 3 } = {}) {
-  scene.background = new THREE.Color(0x1a2048);
-  scene.fog = new THREE.Fog(0x3a3266, 18, 55);
-  scene.add(skyDome({ top: "#141b46", mid: "#5d3f86", horizon: "#ff9d63", sunDir: new THREE.Vector3(-0.5, 0.06, 1), sunColor: "#ffcf8a", sunSize: 0.03 }));
+  // one evening light in every shot: the sun just above the horizon behind the course, a warm low key with long
+  // shadows, a dusky violet sky fill, the lamps and bulbs already on
+  scene.background = new THREE.Color(0x2b2f62);
+  scene.fog = new THREE.Fog(0x6a4a74, 20, 60);
+  scene.add(skyDome({ top: "#26326e", mid: "#a8648c", horizon: "#ffad62", sunDir: new THREE.Vector3(-0.5, 0.06, 1), sunColor: "#ffcf8a", sunSize: 0.03 }));
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x4a3a6a);
@@ -311,8 +313,8 @@ export function buildCourse(scene, renderer, { hole = 3 } = {}) {
   envScene.add(strip);
   scene.environment = pmrem.fromScene(envScene, 0.04).texture;
 
-  scene.add(new THREE.HemisphereLight(0x9fb0ff, 0x2a3a22, 0.9));
-  const sun = new THREE.DirectionalLight(0xffc48a, 2.0);
+  scene.add(new THREE.HemisphereLight(0x9a8ac8, 0x2a2a1c, 0.75));
+  const sun = new THREE.DirectionalLight(0xffa25a, 1.9);
   sun.position.set(-6, 7, 22);
   sun.target.position.set(0, 0, 9);
   sun.castShadow = true;
@@ -523,3 +525,29 @@ export function aimMarks(from, to) {
 }
 
 export { lerp };
+
+// the chip's arc: dots in the air on the flight, faint shadow dots under them, a gold ring where it lands
+export function chipArc(from, to, apex = 0.9) {
+  const g = new THREE.Group();
+  const n = 16;
+  const air = new THREE.MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0.95, depthWrite: false });
+  const shade = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    const p = from.clone().lerp(to, k);
+    const y = BALL_R + 4 * apex * k * (1 - k);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), air);
+    dot.position.set(p.x, y, p.z);
+    g.add(dot);
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.026, 12), shade);
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.set(p.x + y * 0.25, 0.005, p.z - y * 0.4);
+    g.add(sh);
+  }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.18, 32), new THREE.MeshBasicMaterial({ color: 0xf2c75c, transparent: true, opacity: 0.95, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(to.x, 0.008, to.z);
+  g.add(ring);
+  g.ring = ring;
+  return g;
+}

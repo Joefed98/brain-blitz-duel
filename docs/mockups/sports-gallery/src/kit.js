@@ -202,9 +202,10 @@ export function grandstand(crowd, { w = 60, h = 14, d = 12, roof = true, lightCo
   // the seating slope
   const slopeLen = Math.hypot(h, d);
   // a texture of its own per stand (a clone made before the image loads would never upload)
-  const tex = typeof crowd === "string" ? loadTex(crowd) : crowd;
+  const tex = typeof crowd === "string" ? loadTex(crowd) : typeof crowd === "function" ? crowd(w, Math.hypot(h, d)) : crowd;
   tex.wrapS = THREE.RepeatWrapping;
-  tex.repeat.set(Math.max(1, w / 40), 1);
+  // a drawn crowd covers the whole stand once; the old photo tile repeats every 40 m
+  tex.repeat.set(typeof crowd === "string" ? Math.max(1, w / 40) : 1, 1);
   tex.offset.set(0, 0);
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(w, slopeLen),
@@ -327,6 +328,104 @@ export function particles(count, { color = 0xffffff, size = 1, additive = false,
     col[i * 3 + 2] = cc.b;
   };
   return pts;
+}
+
+// A crowd drawn for one stand from a seed: every seat its own person (shirt, skin, hair, hat or beanie, scarf), with
+// blocks of fans in team colours, raised arms, flags, phones and the odd empty seat. Nothing repeats.
+export function crowdTex(seed, widthM, slopeM, { team = ["#d8314c", "#f2c75c", "#2f6fe0"], cold = true } = {}) {
+  const R = rng(seed);
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const seatM = 0.55;
+  const rowM = 0.78;
+  const cols = Math.round(widthM / seatM);
+  const rows = Math.round(slopeM / rowM);
+  const W = Math.min(4096, cols * 30);
+  const sw = W / cols;
+  const rh = Math.round(sw * 1.6);
+  const H = Math.min(2048, rows * rh);
+  const skins = ["#f3cfb3", "#eab894", "#d49a74", "#b57a55", "#8a5638", "#5e3a26"];
+  const hairs = ["#1c1410", "#3a2516", "#6b4a2b", "#b88a4a", "#d9c08a", "#8a8a8a", "#a33a1e"];
+  const shirts = ["#e8e8ec", "#26324f", "#4a5468", "#7a2230", "#1f6b4a", "#c8a050", "#3a3a3a", "#6a7fb0", "#b0b8c8", "#8a5a9a", "#d87a2a", "#2a8aa0"];
+  return canvasTex(W, H, (g) => {
+    g.fillStyle = "#141a2a";
+    g.fillRect(0, 0, W, H);
+    // team blocks: runs of seats in one team's colour
+    const blockOf = [];
+    for (let r = 0; r < rows; r++) {
+      blockOf.push([]);
+      let c = 0;
+      while (c < cols) {
+        const len = 4 + Math.floor(R() * 14);
+        const col = R() < 0.45 ? pick(team) : null;
+        for (let i = 0; i < len && c < cols; i++, c++) blockOf[r].push(col);
+      }
+    }
+    for (let r = 0; r < rows; r++) {
+      const y0 = r * rh;
+      // the row's step and seat backs
+      g.fillStyle = r % 2 ? "#1b2338" : "#1e2740";
+      g.fillRect(0, y0 + rh * 0.78, W, rh * 0.22);
+      for (let c = 0; c < cols; c++) {
+        const x = c * sw + (R() - 0.5) * sw * 0.18;
+        const cx = x + sw / 2;
+        g.fillStyle = "#24477a";
+        g.fillRect(x + sw * 0.1, y0 + rh * 0.52, sw * 0.8, rh * 0.3);
+        if (R() < 0.06) continue; // an empty seat
+        const tall = 0.9 + R() * 0.2;
+        const standing = R() < 0.12;
+        const top = y0 + rh * (standing ? 0.12 : 0.3) * (2 - tall);
+        const shirt = blockOf[r][c] && R() < 0.85 ? blockOf[r][c] : pick(shirts);
+        // body
+        g.fillStyle = shirt;
+        const bw = sw * (0.62 + R() * 0.16);
+        g.beginPath();
+        g.roundRect(cx - bw / 2, top + rh * 0.22, bw, rh * 0.62, sw * 0.18);
+        g.fill();
+        // scarf
+        if (cold && R() < 0.3) {
+          g.fillStyle = blockOf[r][c] || pick(team);
+          g.fillRect(cx - bw * 0.42, top + rh * 0.22, bw * 0.84, rh * 0.06);
+        }
+        // arms up
+        if (R() < 0.1) {
+          g.fillStyle = shirt;
+          g.fillRect(cx - bw / 2 - sw * 0.04, top - rh * 0.12, sw * 0.12, rh * 0.38);
+          g.fillRect(cx + bw / 2 - sw * 0.08, top - rh * 0.12, sw * 0.12, rh * 0.38);
+        }
+        // head
+        const hr = sw * (0.17 + R() * 0.04);
+        g.fillStyle = pick(skins);
+        g.beginPath();
+        g.arc(cx + (R() - 0.5) * sw * 0.08, top + rh * 0.12, hr, 0, Math.PI * 2);
+        g.fill();
+        const hat = R();
+        g.fillStyle = hat < (cold ? 0.28 : 0.1) ? (blockOf[r][c] || pick(shirts)) : pick(hairs);
+        g.beginPath();
+        g.arc(cx, top + rh * 0.12 - hr * 0.25, hr * (hat < 0.28 ? 1.05 : 0.98), Math.PI, 0);
+        g.fill();
+        // a phone held up, a flag
+        if (R() < 0.04) {
+          g.fillStyle = "#e8f4ff";
+          g.fillRect(cx + bw * 0.3, top - rh * 0.04, sw * 0.16, rh * 0.14);
+        } else if (R() < 0.025) {
+          const fx = cx + sw * 0.2;
+          g.fillStyle = "#cfcfcf";
+          g.fillRect(fx, top - rh * 0.55, 2, rh * 0.7);
+          const fc = pick([["#ffffff", "#d8314c"], ["#2f6fe0", "#ffffff"], ["#f2c75c", "#1c1410"], ["#1f6b4a", "#ffffff"]]);
+          g.fillStyle = fc[0];
+          g.fillRect(fx + 2, top - rh * 0.55, sw * 0.9, rh * 0.32);
+          g.fillStyle = fc[1];
+          g.fillRect(fx + 2, top - rh * 0.55 + rh * 0.11, sw * 0.9, rh * 0.1);
+        }
+      }
+    }
+    // the stand's light: brighter at the front rows
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "rgba(0,0,0,.35)");
+    lg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = lg;
+    g.fillRect(0, 0, W, H);
+  });
 }
 
 // ---------------------------------------------------------------- the game frame (DOM)

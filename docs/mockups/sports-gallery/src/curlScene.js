@@ -1,6 +1,7 @@
 // Curl Champ in 3D: a lit arena with the sheet, neighbouring sheets, crowd stands, light rigs over the ice, granite
 // stones with gold (yours) and red handles, and the stone's throw path with and without sweeping.
-import { THREE, canvasTex, rng, loadTex, grandstand, clamp, lerp, smooth } from "./kit.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { THREE, canvasTex, rng, loadTex, grandstand, clamp, lerp, smooth, crowdTex } from "./kit.js";
 
 // sheet units: metres; x across (0 = centre line), z down the sheet (0 = the near hog line, tee at TEE)
 export const W = 4.75;
@@ -139,7 +140,7 @@ export function buildRink(scene, renderer, { crowdUrl = "assets/crowd.webp" } = 
     }
   }
   // outside the three sheets: boards, the crowd and the far wall
-  const crowd = crowdUrl;
+  void crowdUrl; // round 1 used the arena photo tile; round 2 draws every stand's crowd from its own seed
   for (const s of [-1, 1]) {
     const board = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, TEE + 30), new THREE.MeshStandardMaterial({ color: 0xf2f4f8, roughness: 0.4 }));
     board.position.set(s * (W * 1.5 + 1.2), 0.55, TEE / 2);
@@ -148,12 +149,12 @@ export function buildRink(scene, renderer, { crowdUrl = "assets/crowd.webp" } = 
     band.position.set(s * (W * 1.5 + 1.09), 0.7, TEE / 2);
     band.rotation.y = -s * Math.PI / 2;
     scene.add(band);
-    const gs = grandstand(crowd, { w: TEE + 40, h: 9, d: 9, roof: false });
+    const gs = grandstand((w, sl) => crowdTex(s > 0 ? 41 : 17, w, sl), { w: TEE + 40, h: 9, d: 9, roof: false });
     gs.position.set(s * (W * 1.5 + 3.2), 0, TEE / 2);
     gs.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(gs);
   }
-  const far = grandstand(crowd, { w: W * 3 + 10, h: 10, d: 9, roof: false });
+  const far = grandstand((w, sl) => crowdTex(73, w, sl), { w: W * 3 + 10, h: 10, d: 9, roof: false });
   far.position.set(0, 0, TEE + 7.5);
   scene.add(far);
   // the light rig: rows of bright fittings over the ice
@@ -321,3 +322,130 @@ export const HOUSE_STONES = [
   { c: "gold", x: -0.18, z: -0.88 },
   { c: "gold", x: 1.25, z: -0.35 },
 ];
+
+// ------------------------------------------------------------------ Captain Joulz in the delivery slide
+// After the approved Captain (docs/art/blender/captain-rig): black lacquer suit with gold piping, the gold cape, gold
+// gloves and boots, a black helmet with a cyan visor. Posed low in the slide: the sliding foot under the chest, the
+// trailing leg straight back, the throwing hand on the stone's handle, the other hand on a broom for balance.
+// Local units are metres; +z is down the sheet; the stone's centre sits at local (0, 0, CAPTAIN_REACH).
+export const CAPTAIN_REACH = 0.66;
+export function buildCaptain() {
+  const g = new THREE.Group();
+  const black = new THREE.MeshPhysicalMaterial({ color: 0x0b0d13, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9b25a, metalness: 1, roughness: 0.28 });
+  const capeM = new THREE.MeshStandardMaterial({ color: 0xd6a744, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
+  const visor = new THREE.MeshStandardMaterial({ color: 0x5fe6ff, emissive: 0x2fd8ff, emissiveIntensity: 1.6, roughness: 0.2 });
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const limb = (a, b, r, mat, piping = true) => {
+    const d = b.clone().sub(a);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 6, 14), mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+    m.castShadow = true;
+    g.add(m);
+    if (piping) {
+      // a gold seam along the outside of the limb
+      const p = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.22, d.length() * 0.92, 4, 8), gold);
+      p.position.copy(m.position).add(V(a.x > 0 || b.x > 0 ? r * 0.9 : -r * 0.9, r * 0.35, 0));
+      p.quaternion.copy(m.quaternion);
+      g.add(p);
+    }
+    return m;
+  };
+  const ball = (c, r, mat) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+    m.position.copy(c);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+  const J = {
+    hip: V(0, 0.42, -0.06),
+    neck: V(0, 0.64, 0.24),
+    head: V(0, 0.74, 0.38),
+    sKnee: V(-0.07, 0.36, 0.28),
+    sFoot: V(-0.07, 0.06, 0.12),
+    tKnee: V(0.15, 0.13, -0.46),
+    tFoot: V(0.19, 0.06, -0.88),
+    rSh: V(0.14, 0.61, 0.2),
+    rEl: V(0.1, 0.42, 0.44),
+    rHand: V(0.0, 0.27, CAPTAIN_REACH - 0.06),
+    lSh: V(-0.14, 0.61, 0.2),
+    lEl: V(-0.36, 0.46, 0.22),
+    lHand: V(-0.52, 0.31, 0.26),
+  };
+  // torso: chest to hips, a broad capsule with a gold belt
+  limb(J.hip, J.neck, 0.13, black, false);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.018, 8, 24), gold);
+  belt.position.copy(J.hip).lerp(J.neck, 0.18);
+  belt.quaternion.setFromUnitVectors(V(0, 0, 1), J.neck.clone().sub(J.hip).normalize());
+  g.add(belt);
+  // legs, boots
+  limb(J.hip.clone().add(V(-0.07, 0, 0)), J.sKnee, 0.065, black);
+  limb(J.sKnee, J.sFoot, 0.055, black);
+  limb(J.hip.clone().add(V(0.07, 0, 0)), J.tKnee, 0.065, black);
+  limb(J.tKnee, J.tFoot, 0.055, black);
+  for (const [f, dir] of [
+    [J.sFoot, V(0, 0, 0.12)],
+    [J.tFoot, V(0.02, -0.02, -0.1)],
+  ]) {
+    const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.12, 4, 10), gold);
+    boot.position.copy(f).add(dir.clone().multiplyScalar(0.5));
+    boot.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
+    boot.castShadow = true;
+    g.add(boot);
+  }
+  // arms, gold gloves
+  limb(J.rSh, J.rEl, 0.05, black);
+  limb(J.rEl, J.rHand, 0.045, black);
+  limb(J.lSh, J.lEl, 0.05, black);
+  limb(J.lEl, J.lHand, 0.045, black);
+  ball(J.rHand, 0.055, gold);
+  ball(J.lHand, 0.055, gold);
+  ball(J.rSh, 0.07, gold);
+  ball(J.lSh, 0.07, gold);
+  // the broom: shaft from the hand to a pad on the ice ahead and to the left
+  const padAt = V(-0.72, 0.04, 0.72);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, J.lHand.distanceTo(padAt) + 0.25), new THREE.MeshStandardMaterial({ color: 0x1b1f28, metalness: 0.6, roughness: 0.3 }));
+  sh.position.copy(J.lHand).lerp(padAt, 0.45);
+  sh.quaternion.setFromUnitVectors(V(0, 1, 0), padAt.clone().sub(J.lHand).normalize());
+  g.add(sh);
+  const pad = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.05, 0.1, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x142454, roughness: 0.7 }));
+  pad.position.copy(padAt);
+  pad.rotation.y = 0.5;
+  g.add(pad);
+  // helmet and visor
+  const helmet = ball(J.head, 0.105, black);
+  helmet.scale.set(1, 1.05, 1.08);
+  const vz = new THREE.Mesh(new THREE.SphereGeometry(0.107, 24, 10, -0.9, 1.8, 1.15, 0.55), visor);
+  vz.position.copy(J.head);
+  g.add(vz);
+  const crest = new THREE.Mesh(new THREE.TorusGeometry(0.106, 0.012, 6, 24, Math.PI), gold);
+  crest.position.copy(J.head);
+  crest.rotation.y = Math.PI / 2;
+  g.add(crest);
+  // the cape: shoulders to behind the hips, a cloth that waves with the slide
+  const capeGeo = new THREE.PlaneGeometry(0.42, 0.82, 10, 16);
+  const base = capeGeo.attributes.position.array.slice();
+  const cape = new THREE.Mesh(capeGeo, capeM);
+  cape.castShadow = true;
+  g.add(cape);
+  g.capeWave = (t) => {
+    const p = capeGeo.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) {
+      const u = base[i] / 0.42; // −0.5..0.5 across
+      const v = 0.5 - base[i + 1] / 0.82; // 0 at the shoulders, 1 at the hem
+      const z = 0.16 - v * 0.72; // runs back over the back
+      const y = 0.7 - v * 0.36 - v * v * 0.08 + Math.sin(v * 5 - t * 9 + u * 2) * 0.025 * v;
+      const x = u * (0.3 + v * 0.12) + Math.sin(v * 4 - t * 7) * 0.015 * v;
+      p[i] = x;
+      p[i + 1] = y - u * u * 0.22;
+      p[i + 2] = z;
+    }
+    capeGeo.attributes.position.needsUpdate = true;
+    capeGeo.computeVertexNormals();
+  };
+  g.capeWave(0);
+  g.scale.setScalar(1.05);
+  return g;
+}

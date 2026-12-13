@@ -76,7 +76,7 @@ export function apexPage({ state = "race", controls = "joystick" } = {}) {
     return { pos: p.sub(t.clone().multiplyScalar(1.35)), side, slip: s.slip };
   };
 
-  const chase = (pos, heading, back = 9.6, up = 4.3, ahead = 16) => {
+  const chase = (pos, heading, back = 10, up = 5.6, ahead = 11) => {
     camera.position.copy(pos).sub(heading.clone().multiplyScalar(back)).setY(pos.y + up);
     camera.lookAt(pos.clone().add(heading.clone().multiplyScalar(ahead)).setY(0.2));
   };
@@ -159,17 +159,17 @@ export function apexPage({ state = "race", controls = "joystick" } = {}) {
       const lat = lerp(0, HALF + 2.2, ease(t, 0.4, tS));
       placeCar(car, f, lat, -0.25 * ease(t, 0.4, tS * 0.7) + 0.15 * ease(t, tS * 0.7, tS), -0.3 * (ease(t, 0.3, 1.2) - ease(t, 2.6, 4)));
       const head = trackTangent(F);
-      // the camera stops following and settles behind and to the right of where the car will stop
+      // the camera stops following and settles close behind and beside the car on the run-off, its rain light in view
       const hold = ease(t, 0.3, 2.6);
       const nrm = new THREE.Vector3(-head.z, 0, head.x);
-      const stopPos = trackPoint(F + (v0 * tS - 0.5 * dec * tS * tS) / step, HALF + 2.2);
-      void stopPos;
-      const back = trackPoint(f, lerp(0, HALF * 0.4, hold)).sub(head.clone().multiplyScalar(lerp(9.6, 12.5, hold)));
-      camera.position.copy(back.sub(nrm.clone().multiplyScalar(5 * hold))).setY(lerp(4.3, 5.4, hold));
+      const follow = trackPoint(f, lerp(0, HALF * 0.4, hold)).sub(head.clone().multiplyScalar(9.6)).setY(5.6);
+      const carDir = new THREE.Vector3(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y));
+      const close = car.position.clone().sub(carDir.multiplyScalar(7.2)).sub(nrm.clone().multiplyScalar(1.2)).setY(2.6);
+      camera.position.lerpVectors(follow, close, hold);
       camera.lookAt(car.position.clone().setY(0.6));
       smoke.update(t, () => null);
       const blink = Math.floor(t * 2.6) % 2 === 0 && t > 0.8;
-      car.brake.material.color.set(blink ? 0xffb020 : 0x331008);
+      car.brake.material.color.set(blink ? 0xff2a3c : 0x330810);
       spd = Math.round(Math.max(0, v0 - dec * t) * 3.6);
       frame.setTime(Math.max(0, 0.6 - t));
       clk.textContent = "1:38.9";

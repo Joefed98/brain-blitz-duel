@@ -29,7 +29,12 @@ export function cuePage({ state = "aim", flat = false } = {}) {
   const obj = balls.find((b) => b.n === 11);
   const last = balls.find((b) => b.n === 14);
   // the win and loss boards: in the win only the 14 is left; in the loss the 11 and 14 stay up
-  if (state === "win") obj.visible = false;
+  if (state === "win") {
+    obj.visible = false;
+    const fill = new THREE.PointLight(0xfff0d6, 2.2, 2.4, 1.4);
+    fill.position.set(POCKETS[1].x - 0.4, 0.9, POCKETS[1].z + 0.5);
+    scene.add(fill);
+  }
 
   // the shot: aim so the object ball runs to the pocket; the ghost ball is where the cue ball meets it
   const toPocket = TARGET.clone().setY(R).sub(obj.home).normalize();
@@ -80,20 +85,26 @@ export function cuePage({ state = "aim", flat = false } = {}) {
       camera.lookAt(0, 0, 0.02);
     } else {
       camera.fov = 40;
-      const h = tall ? 4.1 : 3.6;
-      camera.position.set(0, h, h * 0.31);
-      camera.lookAt(0, 0, 0.12);
+      // a 30° tilt from the player's end, so the table reads as 3D (17° read as flat)
+      const h = tall ? 3.75 : 3.3;
+      camera.position.set(0, h, 0.22 + h * Math.tan((30 * Math.PI) / 180));
+      camera.lookAt(0, 0, 0.22);
     }
     if (state === "win") {
       // push in on the last ball as it drops
-      // down behind the ball's line, low over the cloth, as it rolls the last of the way
-      const k = ease(t, 0.15, 1.9);
+      // the replay camera: behind and beside the ball's line, framing the ball and the pocket together all the way in
+      const k = ease(t, 0.15, 1.6);
       const p0 = camera.position.clone();
       const pk = POCKETS[1];
       const d = pk.clone().sub(last.home).setY(0).normalize();
-      const p1 = pk.clone().addScaledVector(d, -0.9).setY(0.62);
+      const side = new THREE.Vector3(-d.z, 0, d.x);
+      const o = clamp(t / 2.8, 0, 1);
+      const run = last.home.distanceTo(pk.clone().setY(R)) + 0.55;
+      const at = last.home.clone().addScaledVector(d, -0.55 + run * (1 - Math.pow(1 - o, 1.35))).setY(0);
+      const mid = at.lerp(pk, 0.5);
+      const p1 = mid.clone().addScaledVector(d, -1.15).addScaledVector(side, -0.55).setY(0.85);
       camera.position.lerpVectors(p0, p1, k);
-      camera.lookAt(lerp(0, pk.x - d.x * 0.12, k), 0, lerp(0.12, pk.z - d.z * 0.12, k));
+      camera.lookAt(lerp(0, mid.x, k), 0, lerp(0.22, mid.z, k));
     }
     if (orbit) {
       const a = 0.35 + t * 0.55;

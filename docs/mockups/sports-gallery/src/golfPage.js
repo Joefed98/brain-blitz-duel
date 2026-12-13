@@ -1,11 +1,13 @@
-// Crazy Golf pages: golf.html?s=aim|play|card|win|loss.
-//   aim   the low camera behind the ball, the aim preview to the first bounce and the power meter
+// Crazy Golf pages: golf.html?s=plan|aim|chip|play|card|win|loss.
+//   plan  today's overhead plan of the whole hole to pick the route, then the camera drops to the low strike view
+//   aim   the low camera behind the ball, the aim preview to the first bounce and the power meter (Putt)
+//   chip  the same with Chip chosen: the arc in the air to where it lands
 //   play  aim, strike, the camera swinging up overhead as the ball rolls
 //   card  the score card between holes
 //   win   the ball drops, the flag waves
 //   loss  the stroke limit: the ball stops short and greys out
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, smooth, toScreen, hud as hudLayer } from "./kit.js";
-import { buildCourse, buildBall, buildPutter, aimMarks, rollAt, pathAt, PATH_LEN, TEE, BOUNCE, CUP, BALL_R } from "./golfScene.js";
+import { chipArc, buildCourse, buildBall, buildPutter, aimMarks, rollAt, pathAt, PATH_LEN, TEE, BOUNCE, CUP, BALL_R } from "./golfScene.js";
 
 export function golfPage({ state = "play" } = {}) {
   const renderer = makeRenderer({ exposure: 1.0 });
@@ -22,6 +24,11 @@ export function golfPage({ state = "play" } = {}) {
   const aimDir = BOUNCE.clone().sub(TEE).normalize();
   const aim = aimMarks(TEE, BOUNCE);
   scene.add(aim);
+  // the chip: over the dome to land short of the windmill door
+  const CHIP_TO = new THREE.Vector3(-0.05, 0, 6.9);
+  const arc = chipArc(TEE, CHIP_TO, 0.85);
+  scene.add(arc);
+  const mode = state === "chip" ? "chip" : "putt";
   putter.position.set(TEE.x - aimDir.x * 0.17, 0, TEE.z - aimDir.z * 0.17);
   putter.rotation.y = Math.atan2(aimDir.x, aimDir.z);
 
@@ -33,7 +40,8 @@ export function golfPage({ state = "play" } = {}) {
   hud.appendChild(juice);
   show(juice, false);
   const meter = powerMeter(hud);
-  const tip = chip("DRAG BACK · LET GO TO PUTT", "", "left:50%;bottom:20px;transform:translateX(-50%);font-size:12px");
+  const tip = chip(mode === "chip" ? "DRAG BACK · LET GO TO CHIP" : "DRAG BACK · LET GO TO PUTT", "", "left:50%;bottom:78px;transform:translateX(-50%);font-size:12px");
+  const sw = puttChip(hud, mode);
   const statusChip = chip("", "", "left:50%;top:52px;transform:translateX(-50%)");
   show(statusChip, false);
   const banked = runBanked(state === "loss" ? 88 : 131, state === "loss" ? "5 holes · +6" : "5 holes · −3");
@@ -51,7 +59,7 @@ export function golfPage({ state = "play" } = {}) {
 
     // where the ball is on this page's timeline
     let rt; // time since the strike
-    if (state === "aim") rt = -1;
+    if (state === "aim" || state === "chip" || state === "plan") rt = -1;
     else if (state === "play") rt = t - STRIKE;
     else if (state === "card") rt = 99;
     else if (state === "win") rt = total - 1.1 + t; // the last metre, then the drop
@@ -72,13 +80,17 @@ export function golfPage({ state = "play" } = {}) {
     halo.visible = y > 0;
     ball.visible = state !== "card";
     halo.visible = halo.visible && state !== "card";
+    // from the plan's height the ball needs a bigger ring to be found at a glance
+    halo.scale.setScalar(state === "plan" ? lerp(4, 1, ease(t, 1.4, 2.4)) : 1);
 
     // the aim preview and putter show only while aiming
     const aiming = rt < 0.05;
-    aim.visible = aiming;
+    aim.visible = aiming && mode === "putt";
+    arc.visible = aiming && mode === "chip";
+    arc.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 6));
     putter.visible = rt < 0.35;
     putter.scale.setScalar(0.8);
-    const pull = state === "aim" ? 0.55 + 0.1 * Math.sin(t * 2.2) : clamp(t / 0.75, 0, 1) * 0.68;
+    const pull = state === "aim" || state === "chip" ? 0.55 + 0.1 * Math.sin(t * 2.2) : state === "plan" ? 0.5 * ease(t, 2.6, 3.4) : clamp(t / 0.75, 0, 1) * 0.68;
     const back = rt < 0 ? pull * 0.38 : Math.max(-0.05, 0.38 * 0.68 - (rt + 0.0) * 6);
     putter.position.set(TEE.x - aimDir.x * (0.17 + back), 0, TEE.z - aimDir.z * (0.17 + back));
     aim.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 6));
@@ -98,7 +110,26 @@ export function golfPage({ state = "play" } = {}) {
       camera.position.set(q.x * 0.4, h, q.z - 3.0);
       camera.lookAt(q.x * 0.4, 0, q.z + 1.0);
     };
-    if (state === "aim") low();
+    if (state === "aim" || state === "chip") low();
+    else if (state === "plan") {
+      // today's whole-hole plan from overhead, held, then down to the low camera for the strike
+      const tall = camera.aspect < 0.5;
+      const f = aimDir.clone().lerp(new THREE.Vector3(0, 0, 1), 0.55).normalize();
+      const lowPos = new THREE.Vector3(TEE.x - f.x * 1.9, 0.95, TEE.z - f.z * 1.9);
+      const lowAt = new THREE.Vector3(TEE.x + f.x * 4.2, 0, TEE.z + f.z * 4.2);
+      const topPos = new THREE.Vector3(0, 27.5, 8.75);
+      const topAt = new THREE.Vector3(0, 0, 8.8);
+      const k = smooth((t - 1.4) / 1.5);
+      // the camera drops along an arc: it comes down behind the tee before it levels out
+      const pos = topPos.clone().lerp(lowPos, k);
+      pos.y = lerp(topPos.y, lowPos.y, Math.pow(k, 0.7));
+      pos.z = lerp(topPos.z, lowPos.z, Math.pow(k, 0.55));
+      camera.up.set(0, 0, 1).lerp(new THREE.Vector3(0, 1, 0), k).normalize();
+      camera.position.copy(pos);
+      camera.lookAt(topAt.clone().lerp(lowAt, Math.pow(k, 0.8)));
+      camera.up.set(0, 1, 0);
+      camera.fov = lerp(48, tall ? 58 : 52, k);
+    }
     else if (state === "play") {
       // swing from the low camera up to the overhead over 1.3 s after the strike, then follow
       low();
@@ -134,9 +165,10 @@ export function golfPage({ state = "play" } = {}) {
     const stroke = state === "loss" ? 7 : 2;
     strokeChip.innerHTML = `<small>STROKE</small>${stroke} of 7`;
     strokeChip.className = state === "loss" ? "chip bad" : "chip";
-    const powerK = state === "aim" ? pull : state === "play" ? (rt < 0 ? pull : 0.68) : 0;
-    meter.set(powerK, state === "aim" || (state === "play" && rt < 0.6));
-    show(tip, state === "aim" || (state === "play" && rt < 0));
+    const powerK = state === "aim" || state === "chip" || state === "plan" ? pull : state === "play" ? (rt < 0 ? pull : 0.68) : 0;
+    meter.set(powerK, state === "aim" || state === "chip" || (state === "plan" && t > 2.4) || (state === "play" && rt < 0.6));
+    show(tip, state === "aim" || state === "chip" || (state === "play" && rt < 0));
+    show(sw, state === "plan" || state === "aim" || state === "chip" || (state === "play" && rt < 0.3));
     show(holeChip, state !== "card");
     show(strokeChip, state !== "card");
     show(juice, false);
@@ -245,4 +277,17 @@ function scoreCard(hud) {
       last.style.transform = `scale(${1 + 0.35 * Math.max(0, 1 - Math.abs(t - 0.9) / 0.3)})`;
     },
   };
+}
+
+// today's Putt / Chip switch, kept: a dark pill at the bottom, the chosen side lit
+function puttChip(hud, mode) {
+  const el = document.createElement("div");
+  el.style.cssText = "position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(9,13,26,.86);border:1px solid rgba(255,255,255,.14)";
+  const btn = (label, on) =>
+    `<div style="min-width:66px;height:44px;display:grid;place-items:center;border-radius:12px;font:800 15px Archivo;${
+      on ? "background:#2a3d78;color:#fff;border:2px solid #8fb0ff" : "color:#bdbdcc;border:2px solid transparent"
+    }">${label}</div>`;
+  el.innerHTML = btn("Putt", mode === "putt") + btn("Chip", mode === "chip");
+  hud.appendChild(el);
+  return el;
 }

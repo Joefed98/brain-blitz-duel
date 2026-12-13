@@ -19,6 +19,33 @@ The art standard for every page:
 - no big banners over play (small juice words only);
 - an in-world WIN finish and an in-world LOSS finish, each ending on a small RUN BANKED pill.
 
+## Round 2 (Joe's review of round 1)
+
+The rule for every gallery: start from today's game and upgrade it, keeping each game's identity; fundamental changes
+only where agreed (3D for these four is agreed). Round 2's pictures are in `screenshots/sports-gallery/round-2/` at
+375×667 and 390×844: `<game>-compare-*` is today beside the upgrade (`src/compare.py` joins them), then each game's win
+and loss. The round 1 sections below are kept as they were; their pages now show round 2.
+
+| Game | What changed | Pictures |
+|---|---|---|
+| Apex | The chase camera a little higher, so the road ahead fills the lower third. The loss is framed close: the car stopped on the run-off, its red rain light blinking. The control schemes' explainer card over the sky is gone; each scheme shows a one-time hint on the first race, low on the screen. Kept: the grandstand and CHEQUERED win, the sector chip. | `apex-compare`, `apex-win`, `apex-loss`, `apex-loss-roll` (strip), `apex-tilt-hint` |
+| Curl Champ | Captain Joulz slides out with the stone in the throw shot (black lacquer suit with gold piping, the gold cape, gold gloves and boots, the cyan visor), his hand on the handle and a broom out for balance; he lets go and glides to a stop as the camera eases in behind the stone. The crowd is drawn seat by seat from a seed for each stand (shirts, skin, hair, beanies, scarves, team blocks, raised arms, flags, phones, empty seats), with no repeated tile. Sweeping is taps on the ice ahead of the stone. Kept: the house view, the win and the loss. | `curl-compare`, `curl-throw` (strip), `curl-sweep-taps` (strip), `curl-win`, `curl-loss` |
+| Crazy Golf | One evening light in every shot: the sun just above the horizon behind the course, a warm low key, a dusky violet fill, the lamps and bulbs on. Today's overhead plan of the whole hole is kept for planning the route, and the camera then drops to the low view for the strike. Today's Putt / Chip switch is kept and shown; with Chip chosen the aim preview draws the chip's arc (dots in the air, their shadows, a gold ring where it lands), with Putt the dots to the first bounce. Kept: the windmill, the power bar, the card and both finishes. | `golf-compare` (today's overhead beside the plan), `golf-plan-to-strike` (strip), `golf-aim`, `golf-chip`, `golf-roll` (strip), `golf-win`, `golf-loss` |
+| Cue Ball | The table tilted about 30° from the player's end, so the 3D reads (17° read as flat). The slow-motion win is a replay camera behind and beside the ball's line, framing the ball and the pocket together, with a broadcast fill on the corner. Live three.js only; the Blender render is dropped. Kept: the rails, pockets and the STRIPES chip. | `cue-compare`, `cue-win`, `cue-win-slowmo` (strip), `cue-loss` |
+
+### Needs a new stamp at build time
+
+- **Curl Champ sweeping** (taps on the ice ahead of the stone carry it further and straighten its curl): **`curlRev 5`**
+  (today's live stamp is `curlRev 4`). It changes the throw's physics and adds the taps to the run's input log; tap
+  ticks replay exactly, so the server's replay stays the arbiter.
+- **Crazy Golf par** moved to a strong human-limit player's score (the skill-band elite bot under `HUMAN_LIMITS`): a new
+  `golfRev` above today's (`MINIGOLF_REV_D6` is 4), with the banks re-proved. It moves the par bonus and the par + 3
+  stroke limit.
+- **Cue Ball fouls** from −10 to −5 (`POOL_FOUL_PTS` is 10 today): **`poolRev 6`** (today's is `poolRev 5`), the bank
+  re-proved and the help text changed.
+- Apex's camera, controls hint and loss framing, Curl Champ's Captain and crowd, Crazy Golf's light, plan view and chip
+  preview, and Cue Ball's tilt and win replay are display only: no stamp.
+
 ## 1. Apex
 
 | Picture | What it shows |
@@ -54,8 +81,8 @@ Pages: `apex.html?s=race|slide|easy|win|loss`, `apex-controls.html?c=joystick|ti
 
 The four sweeping pages play the same throw on the same clock, so the strips compare frame for frame. Sweeping carries
 the stone further and straightens its curl: **a new stamp at build time** (`curlRev 5`), since it changes the throw's
-physics and the run's input log. My pick is style 2 (taps ahead of the stone): one thumb, readable, and the input is
-just tap ticks, which replay exactly.
+physics and the run's input log. Joe chose style 2 (taps ahead of the stone) in round 2; it was my pick
+too: one thumb, readable, and the input is just tap ticks, which replay exactly.
 
 Pages: `curl.html?s=play|throw|house|sweep|win|loss`, `curl-sweep-swipe|taps|rhythm|thumbs.html`.
 
@@ -79,7 +106,7 @@ screen's edges.
 skill-band elite bot under `HUMAN_LIMITS`), instead of today's best route + 1. It changes the par bonus and the stroke
 limit (par + 3), so it needs a new `golfRev` and re-proved banks.
 
-Pages: `golf.html?s=aim|play|card|win|loss`.
+Pages: `golf.html?s=plan|aim|chip|play|card|win|loss`.
 
 ## 4. Cue Ball
 
@@ -93,8 +120,8 @@ Pages: `golf.html?s=aim|play|card|win|loss`.
 | `cue-4-win`, `cue-5-win-slowmo` (strip) | **Win.** On the last stripe the camera drops behind its line, low over the cloth, and the ball rolls the last of the way and drops in slow motion (a small SLOW-MO tag), "CLEARED!", "RACK 7 OF 7", the score counting up, then RUN BANKED. |
 | `cue-6-loss`, `cue-7-loss-dim` (strip) | **Loss (time out).** The balls you still had to pot go dim and matte, the rest of the table dims a little, "TIME · 2 LEFT", then RUN BANKED. |
 
-**New stamp at build time:** fouls cost **−5** (today −10 on `poolRev` 3 and 4, the no-ball-touched foul included). It
-changes the score, so it needs a new `poolRev`, the bank re-proved and the help text changed.
+**New stamp at build time:** fouls cost **−5** (today −10 on `poolRev` 3 to 5, the no-ball-touched foul included). It
+changes the score, so it needs a new `poolRev` (6), the bank re-proved and the help text changed.
 
 Pages: `cue.html?s=aim|shot|foul|win|loss`, add `&view=flat` for the flat camera.
 
@@ -139,6 +166,16 @@ THREE_NODE_PATH=/tmp/nm node docs/mockups/sports-gallery/src/build.mjs
 
 ```bash
 node docs/mockups/sports-gallery/src/shoot.mjs
+```
+
+Round 2 only, then the side-by-side pictures:
+
+```bash
+node docs/mockups/sports-gallery/src/shoot.mjs round-2
+```
+
+```bash
+python3 docs/mockups/sports-gallery/src/compare.py
 ```
 
 Render vs live (Blender as a Python module, `pip install bpy pillow`, in a venv outside the repo):

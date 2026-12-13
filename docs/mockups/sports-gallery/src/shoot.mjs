@@ -98,6 +98,7 @@ for (const shot of SHOTS) {
       if (shot.t !== undefined) await page.evaluate((t) => window.__mock.setT(t), shot.t);
       await page.waitForTimeout(shot.wait || 250);
       const file = join(OUT, `${shot.name}-${w}x${h}.png`);
+      mkdirSync(dirname(file), { recursive: true });
       await page.screenshot({ path: file });
       const bad = await textCheck(page);
       for (const e of [...errs, ...bad]) problems.push(`${shot.name} ${w}x${h}: ${e}`);
@@ -129,6 +130,7 @@ for (const shot of SHOTS) {
         g.font = "600 14px sans-serif";
         g.fillText(`${shot.strip[i].toFixed(1)} s`, gap + i * (fw + gap), fh + gap + 17);
       });
+      mkdirSync(dirname(join(OUT, shot.name)), { recursive: true });
       writeFileSync(join(OUT, `${shot.name}-${w}x${h}-strip.png`), c.toBuffer("image/png"));
       checked.add(shot.url.split("?")[0]);
       console.log(`${shot.name}-${w}x${h}-strip.png (${imgs.length} frames)${errs.length ? "  PROBLEMS" : ""}`);

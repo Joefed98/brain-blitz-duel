@@ -2,7 +2,7 @@
 // styles on the same throw).
 import { renderSwap } from "./renderSwap.js";
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, toScreen, hud as hudLayer } from "./kit.js";
-import { buildRink, buildStone, countRing, lightPool, throwAt, pathLine, HOUSE_STONES, HOUSE_STONES_WIN, TEE, STONE_R, THROW } from "./curlScene.js";
+import { buildCaptain, CAPTAIN_REACH, buildRink, buildStone, countRing, lightPool, throwAt, pathLine, HOUSE_STONES, HOUSE_STONES_WIN, TEE, STONE_R, THROW } from "./curlScene.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export function curlPage({ state = "play", sweepStyle = null } = {}) {
@@ -26,6 +26,10 @@ export function curlPage({ state = "play", sweepStyle = null } = {}) {
   });
   const mine = buildStone("gold");
   scene.add(mine);
+  // Captain Joulz slides out with the stone, lets go at RELEASE and glides to a stop behind it
+  const captain = buildCaptain();
+  scene.add(captain);
+  const RELEASE = 0.9;
   const sweeping = state === "sweep" || !!sweepStyle;
   // the swept throw reaches the button; a throw with no sweeping stops short (the ghost path shows where)
   const K = state === "loss" ? 0.15 : 1;
@@ -133,11 +137,22 @@ export function curlPage({ state = "play", sweepStyle = null } = {}) {
     const p = sweeping ? throwAtBlend(tt, sweepK) : throwAt(tt, K);
     mine.position.set(p.x, 0, p.z);
     mine.rotation.y = -p.spin;
+    {
+      const r = throwAt(Math.min(tt, RELEASE), 1);
+      const after = Math.max(0, tt - RELEASE);
+      const glide = r.v * 0.55 * (1 - Math.exp(-after / 0.55));
+      captain.position.set(r.x, 0, r.z - CAPTAIN_REACH * 1.05 + glide);
+      captain.visible = state !== "win" && state !== "loss" && tt < 3.0;
+      captain.capeWave(tt);
+    }
     const v = view(t);
     if (v === "throw") {
       camera.fov = camera.aspect < 0.6 ? 54 : 46;
-      camera.position.set(p.x * 0.6 - 0.1, 0.72, p.z - 2.35);
-      camera.lookAt(p.x * 0.3, 0.05, p.z + 6.5);
+      // in the slide: behind and to the right of Captain Joulz, his hand on the handle and the stone clear of him;
+      // after the release the camera eases in behind the stone and looks down the sheet
+      const k = ease(t, 0.9, 2.3);
+      camera.position.set(p.x + lerp(1.05, 0.45, k), lerp(1.75, 1.0, k), p.z - lerp(3.5, 2.6, k));
+      camera.lookAt(p.x - lerp(0.1, 0.2, k), lerp(0.25, 0.1, k), p.z + lerp(0.1, 5.0, k));
     } else {
       camera.fov = 44;
       const zoom = camera.aspect < 0.5 ? 1.08 : 1;
