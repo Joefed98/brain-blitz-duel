@@ -1,0 +1,5 @@
+/* Lookout, round 2: as round 1. A missed word's loop drops onto the board in the loss colour. */
+.miss-slot.miss-slot { overflow: visible; }
+.lk-loop { transform-box: fill-box; transform-origin: center; }
+.lk-loop.lost.miss-drop, .lk-loop.lost.miss-done, .lk-loop.lost.miss-fall { stroke: var(--jz-loss); fill: color-mix(in srgb, var(--jz-loss) 14%, transparent); stroke-dasharray: 6 5; }
+.lk-loop.lost.miss-drop { transform: translateY(-30%); opacity: .55; }
