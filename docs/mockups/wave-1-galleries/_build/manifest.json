@@ -82,5 +82,47 @@
   "states": [
    null
   ]
+ },
+ {
+  "slug": "04-bug-a",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "04-bug-a-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "04-bug-b",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "04-bug-b-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "04-bug-c",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "04-bug-c-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
  }
 ]
