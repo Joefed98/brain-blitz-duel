@@ -50,7 +50,7 @@
       ctrlH,
       ctrl: keyboard(st.guessed, cur ? cur.word : ""),
       stage: (sw, sh, P) => {
-        const c = Math.min(48, Math.floor((sw - 28 - (len - 1) * 4) / len));
+        const c = window.R2 ? Math.min(48, Math.floor((sw - 8 - (len - 1) * 4) / (len * 1.12))) : Math.min(48, Math.floor((sw - 28 - (len - 1) * 4) / len));
         const box = h("div.so-board", { style: { "--c": c + "px" } });
         P._groups = [];
         P._miss = [];

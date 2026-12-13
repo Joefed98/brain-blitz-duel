@@ -10,12 +10,14 @@ const path = require("path");
 const fs = require("fs");
 const dir = path.resolve(__dirname, "..");
 const repo = path.resolve(dir, "../../..");
-const pages = process.argv.slice(2);
+const only = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7);
+const pages = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || "/opt/pw-browsers/chromium" });
   for (const pg of pages) {
     const name = path.basename(pg, ".html");
-    const out = path.join(repo, "screenshots/word-galleries", name);
+    // Round 2's pages (r2-<game>.html) shoot into screenshots/word-galleries/round-2/<game>/.
+    const out = name.startsWith("r2-") ? path.join(repo, "screenshots/word-galleries/round-2", name.slice(3)) : path.join(repo, "screenshots/word-galleries", name);
     fs.mkdirSync(out, { recursive: true });
     const ctx = await browser.newContext({ viewport: { width: 860, height: 900 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
@@ -24,7 +26,7 @@ const pages = process.argv.slice(2);
     await page.waitForTimeout(300);
     const frames = await page.evaluate(() => window.__frames || []);
     await ctx.close();
-    for (const f of frames) {
+    for (const f of frames.filter((f) => !only || f.id.includes(only))) {
       const c = await browser.newContext({ viewport: { width: f.w, height: f.h }, deviceScaleFactor: 2 });
       const p = await c.newPage();
       p.on("pageerror", (e) => console.log("pageerror", f.id, e.message));
