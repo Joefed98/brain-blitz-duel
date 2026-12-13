@@ -1,0 +1,309 @@
+/**
+ * Hundred Metres (Dec 2026, sprintRev 1): the deal, the input log, the race replay, the scoring standard's grade and the
+ * screens.
+ *
+ *  1. The deal: 240 seeds at each level deal deterministically, keep their rules (hurdle count, places inside the
+ *     level's wobble, each past the one before's take-off window, the level's numbers copied into the race).
+ *  2. The log is read the way tapLog.ts reads one: repaired and counted, never trusted.
+ *  3. The race: a steady rhythm beats mashing; the same thumb twice, a step far off the rhythm and mashing stumble; a
+ *     stumble's moment ignores steps; a swipe in the take-off window clears a hurdle, anywhere else is mistimed, and a
+ *     hurdle reached without one is knocked; inputs before GO count for nothing; the phone's live walk agrees with the
+ *     server's walk at every moment.
+ *  4. The grade: a perfect run is 200 on every seed at every level; nothing scores 0; random tapping and mashing stay
+ *     unfinished; the parts add up; a finish is 150–200 and anything short of the line 0–130; a stumble or a knocked
+ *     hurdle never raises a score; inputs after the server's receipt are dropped.
+ *  5. The screens (happy-dom, on a stand-in clock): the pads log steps, a swipe becomes a jump, keys work, the log is
+ *     submitted once at the line, the reveal and the intro example draw.
+ *
+ *   bun scripts/sprint-check.ts
+ */
+import { generateSprint } from "../src/lib/duel/sprint.server";
+import {
+  SPRINT_AIR_MS,
+  SPRINT_DISTANCE_MM,
+  SPRINT_FIRST_HURDLE_MM,
+  SPRINT_GO_MS,
+  SPRINT_HURDLE_GAP_MM,
+  SPRINT_LOG_MAX,
+  SPRINT_STUMBLE_MS,
+  SPRINT_TIME_MS,
+  SPRINT_VMAX,
+  decodeSprintLog,
+  encodeSprintLog,
+  isSprintPuzzle,
+  replaySprint,
+  sprintDealProblems,
+  sprintStepTarget,
+  type SprintInput,
+  type SprintPuzzleData,
+} from "../src/lib/duel/sprint";
+import { SPRINT_LEVELS, SPRINT_LEVEL_NAMES } from "../src/lib/duel/sprintLevels";
+import { gradeSprintAnswer, gradeSprintLog } from "../src/lib/duel/standard/sprint.server";
+import { SPRINT_CLEAN_MAX, SPRINT_CLEAN_PER_SLIP, SPRINT_HURDLES_MAX, SPRINT_SPEED_MAX, sprintSpeedPoints } from "../src/lib/duel/standard/sprintRules";
+import { SPRINT_KIT_LEVELS, sprintKitInputs, sprintKitLog } from "./sprint-kits";
+
+const failures: string[] = [];
+let assertions = 0;
+const ok = (cond: boolean, label: string) => {
+  assertions++;
+  if (!cond) {
+    failures.push(label);
+    console.log(`FAIL ${label}`);
+  }
+};
+const lv = (name: string) => (name === "normal" ? null : (name as "easy" | "hard" | "expert"));
+
+/* 1. The deal. */
+const SEEDS = Array.from({ length: 240 }, (_, i) => 1 + i * 104729);
+for (const name of SPRINT_LEVEL_NAMES) {
+  const level = SPRINT_LEVELS[name];
+  const base = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM).filter((_, k) => level.hurdles >= 10 || k % 2 === 0);
+  for (const seed of SEEDS) {
+    const p = generateSprint(seed, lv(name));
+    ok(JSON.stringify(p) === JSON.stringify(generateSprint(seed, lv(name))), `${name} seed ${seed}: deals the same race twice`);
+    ok(isSprintPuzzle(p) && p.sprintRev === 1 && (name === "normal" ? p.level === undefined : p.level === name), `${name} seed ${seed}: a sprintRev 1 race stamped with its level (none at Normal)`);
+    ok(sprintDealProblems(p).length === 0, `${name} seed ${seed}: the race keeps its rules (${sprintDealProblems(p).join("; ")})`);
+    ok(p.hurdles.length === level.hurdles, `${name} seed ${seed}: ${level.hurdles} hurdles`);
+    ok(p.hurdles.every((h, k) => Math.abs(h - base[k]!) <= level.hurdleJitterMm || h > base[k]!), `${name} seed ${seed}: each hurdle within its wobble of its standard place (or moved on for room)`);
+    ok(p.zoneFarMm === level.zoneFarMm && p.zoneNearMm === level.zoneNearMm && p.rhythmTolPct === level.rhythmTolPct && p.speedFullMs === level.speedFullMs && p.speedZeroMs === level.speedZeroMs, `${name} seed ${seed}: the level's numbers are copied into the race`);
+    ok(p.goMs === SPRINT_GO_MS && (p.timeLimitMs ?? 0) === SPRINT_TIME_MS, `${name} seed ${seed}: GO at ${SPRINT_GO_MS} ms on a ${SPRINT_TIME_MS} ms clock`);
+  }
+}
+ok(JSON.stringify(generateSprint(1, null).hurdles) !== JSON.stringify(generateSprint(2, null).hurdles), "another seed moves the hurdles");
+ok(JSON.stringify(generateSprint(1, "easy").hurdles) === JSON.stringify(generateSprint(2, "easy").hurdles), "Easy's hurdles stand at the standard places (no wobble)");
+
+/* 2. The log. */
+{
+  const d = decodeSprintLog("run1:L500,R400,X7,J-5,L999999,R700,", 25_000);
+  ok(d.inputs.map((i) => `${i.k}${i.t}`).join() === "L500,R500,R700" && d.diag.clamped === 1 && d.diag.dropped === 3, `the log is repaired and every repair counted (${JSON.stringify(d)})`);
+  ok(decodeSprintLog("log1:1,2,3", 25_000).inputs.length === 0 && decodeSprintLog("", 25_000).inputs.length === 0, "an answer that is no run log reads as no inputs");
+  const many = `run1:${Array.from({ length: SPRINT_LOG_MAX + 20 }, (_, i) => `L${i}`).join(",")}`;
+  const dm = decodeSprintLog(many, 25_000);
+  ok(dm.inputs.length === SPRINT_LOG_MAX && dm.diag.dropped === 20, "inputs beyond the cap are dropped and counted");
+  const ins: SprintInput[] = [{ k: "L", t: 3100 }, { k: "J", t: 3500 }];
+  ok(JSON.stringify(decodeSprintLog(encodeSprintLog(ins), 25_000).inputs) === JSON.stringify(ins), "a log encodes and decodes to itself");
+}
+
+/* 3. The race. */
+const flat: SprintPuzzleData = { ...generateSprint(5, null), hurdles: [] };
+const steady = (gap: number, from = SPRINT_GO_MS + 200, until = SPRINT_TIME_MS) => {
+  const out: SprintInput[] = [];
+  let side: "L" | "R" = "L";
+  for (let t = from; t < until; t += gap) {
+    out.push({ k: side, t });
+    side = side === "L" ? "R" : "L";
+  }
+  return out;
+};
+{
+  const time = (gap: number) => replaySprint(flat, steady(gap)).raceMs ?? Number.POSITIVE_INFINITY;
+  ok(time(150) < time(100) && time(150) < time(220), `a steady 150 ms beat (${time(150)} ms) beats mashing at 100 ms (${time(100)}) and plodding at 220 ms (${time(220)})`);
+  ok(replaySprint(flat, steady(60)).raceMs === null, "mashing at 60 ms never reaches the line");
+  ok(sprintStepTarget(150) === SPRINT_VMAX && sprintStepTarget(80) === 0 && sprintStepTarget(105) < SPRINT_VMAX && sprintStepTarget(300) < SPRINT_VMAX, "a step aims at top speed only in the steady band");
+  const same = replaySprint(flat, [{ k: "L", t: 3200 }, { k: "R", t: 3350 }, { k: "R", t: 3500 }]);
+  ok(same.stumbles === 1 && same.outcomes[2] === "stumble", "the same thumb twice is a stumble");
+  const offBeat = replaySprint({ ...flat, rhythmTolPct: 40 }, [{ k: "L", t: 3200 }, { k: "R", t: 3350 }, { k: "L", t: 3500 }, { k: "R", t: 3560 + 10 }]);
+  ok(offBeat.stumbles === 1, "a step far quicker than the rhythm is a stumble");
+  const withinTol = replaySprint({ ...flat, rhythmTolPct: 40 }, [{ k: "L", t: 3200 }, { k: "R", t: 3350 }, { k: "L", t: 3500 }, { k: "R", t: 3660 }]);
+  ok(withinTol.stumbles === 0, "a step a little off the rhythm is fine");
+  const down = replaySprint(flat, [{ k: "L", t: 3200 }, { k: "L", t: 3350 }, { k: "R", t: 3350 + SPRINT_STUMBLE_MS - 10 }, { k: "R", t: 3350 + SPRINT_STUMBLE_MS + 10 }]);
+  ok(down.outcomes[2] === "down" && down.outcomes[3] === "step", "steps while finding their feet count for nothing; the next one is a fresh start");
+  const early = replaySprint(flat, [{ k: "L", t: 1000 }, { k: "R", t: 2000 }, { k: "J", t: 2500 }]);
+  ok(early.early === 3 && early.distanceMm === 0, "inputs before GO count for nothing");
+  const stall = replaySprint(flat, steady(150, 3200, 5000));
+  ok(stall.end.v < 2_000 && stall.distanceMm < SPRINT_DISTANCE_MM, "with no steps the runner slows");
+  const after = replaySprint(flat, steady(150));
+  ok(after.raceMs !== null && replaySprint(flat, [...steady(150), { k: "J", t: 24_000 }]).raceMs === after.raceMs, "inputs past the line change nothing");
+  // The live walk agrees with the server's at every moment.
+  const p = generateSprint(9, null);
+  const ins = sprintKitInputs(p, "good", 9);
+  const full = replaySprint(p, ins);
+  let agree = true;
+  for (let t = SPRINT_GO_MS; t <= SPRINT_TIME_MS; t += 370) {
+    const live = replaySprint(p, ins, t);
+    const prefix = replaySprint(p, ins.filter((i) => i.t <= t), t);
+    if (live.distanceMm !== prefix.distanceMm || live.stumbles !== prefix.stumbles) agree = false;
+    if (full.raceMs === null || full.raceMs + SPRINT_GO_MS > t) if (live.raceMs !== null) agree = false;
+  }
+  ok(agree && replaySprint(p, ins, SPRINT_TIME_MS).raceMs === full.raceMs, "the phone's walk to any moment is the server's walk of the inputs so far");
+}
+{
+  // Hurdles: one at 30 m on an otherwise flat race.
+  const p: SprintPuzzleData = { ...flat, hurdles: [30_000] };
+  const run = steady(150);
+  const posAt = (t: number) => replaySprint(p, run, t).distanceMm;
+  let inWindow = -1;
+  let tooEarly = -1;
+  for (let t = SPRINT_GO_MS; t < 12_000; t += 10) {
+    const pos = posAt(t);
+    if (tooEarly < 0 && pos >= 30_000 - p.zoneFarMm - 800) tooEarly = t;
+    if (inWindow < 0 && pos >= 30_000 - (p.zoneFarMm + p.zoneNearMm) / 2) inWindow = t;
+  }
+  const withJump = (t: number) => [...run.filter((i) => i.t < t || i.t >= t + SPRINT_AIR_MS), { k: "J" as const, t }].sort((a, b) => a.t - b.t);
+  const clean = replaySprint(p, withJump(inWindow));
+  ok(clean.cleared === 1 && clean.knocks === 0 && clean.mistimed === 0, "a swipe in the take-off window clears the hurdle");
+  const early = replaySprint(p, withJump(tooEarly));
+  ok(early.mistimed === 1 && early.knocks === 1 && early.cleared === 0, "a swipe before the window is mistimed and the hurdle is knocked");
+  const none = replaySprint(p, run);
+  ok(none.knocks === 1 && none.cleared === 0 && none.hurdles[0] === false, "no swipe knocks the hurdle");
+  ok((clean.raceMs ?? 1e9) < (none.raceMs ?? 1e9) && (clean.raceMs ?? 1e9) < (early.raceMs ?? 1e9), "clearing it is faster than knocking it");
+  const air = replaySprint(p, withJump(inWindow).concat([{ k: "L", t: inWindow + 50 }]).sort((a, b) => a.t - b.t));
+  ok(air.outcomes.includes("air"), "a step in the air counts for nothing");
+}
+
+/* 4. The grade. */
+const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1]!;
+const figures: Record<string, Record<string, number[]>> = {};
+for (const name of SPRINT_LEVEL_NAMES) {
+  figures[name] = {};
+  for (const kit of SPRINT_KIT_LEVELS) figures[name]![kit] = [];
+  for (const seed of SEEDS.slice(0, 40)) {
+    const p = generateSprint(seed, lv(name));
+    for (const kit of SPRINT_KIT_LEVELS) {
+      const g = gradeSprintLog(p, sprintKitLog(p, kit, seed));
+      figures[name]![kit]!.push(g.score);
+      const sum = g.parts.kind === "finish" ? g.parts.base + g.parts.speed + g.parts.efficiency : g.parts.base;
+      ok(sum === g.score, `${name} seed ${seed} ${kit}: the parts add up to the score`);
+      ok(g.finished ? g.score >= 150 && g.score <= 200 : g.score <= 130, `${name} seed ${seed} ${kit}: ${g.score} is ${g.finished ? "a finish (150–200)" : "short of the line (0–130)"}`);
+      ok(g.finished === (g.replay.raceMs !== null), `${name} seed ${seed} ${kit}: a finish exactly when the line is crossed`);
+    }
+  }
+  ok(figures[name]!["perfect"]!.every((s) => s === 200), `${name}: a perfect run scores 200 on every seed (${[...new Set(figures[name]!["perfect"]!)].join(",")})`);
+  ok(figures[name]!["nothing"]!.every((s) => s === 0), `${name}: no input scores 0`);
+  ok(figures[name]!["spam"]!.every((s) => s < 150) && figures[name]!["random"]!.every((s) => s < 150), `${name}: mashing and random tapping never reach the line`);
+  ok(med(figures[name]!["spam"]!) < med(figures[name]!["weak"]!) && med(figures[name]!["weak"]!) <= med(figures[name]!["good"]!) && med(figures[name]!["good"]!) <= med(figures[name]!["perfect"]!), `${name}: better kit players score more (medians rise with skill)`);
+}
+// A stumble or a knocked hurdle never raises a score: against the clean run on the race, and step by step on a flat track
+// (with hurdles, a stumble moves the runner's timing against jumps already planned, so stumbles are compared with the
+// clean run only).
+for (const seed of SEEDS.slice(0, 30)) {
+  const p = generateSprint(seed, null);
+  const ins = sprintKitInputs(p, "perfect", seed);
+  const base = gradeSprintLog(p, encodeSprintLog(ins)).score;
+  const steps = ins.filter((i) => i.k !== "J");
+  const flatP: SprintPuzzleData = { ...p, hurdles: [] };
+  // The flat track's run: a steady 150 ms beat from GO, so every stumble added is the only change.
+  const flatSteps = steady(150, SPRINT_GO_MS + 200, SPRINT_TIME_MS);
+  const flatBase = gradeSprintLog(flatP, encodeSprintLog(flatSteps)).score;
+  let prevFlat = flatBase;
+  for (let n = 1; n <= 4; n++) {
+    // Repeat a thumb n times at evenly spread steps.
+    const twice = steps.filter((_, i) => i > 4 && i % Math.max(2, Math.floor(steps.length / (n + 1))) === 0).slice(0, n);
+    const extra = twice.map((i) => ({ k: i.k, t: i.t + 70 }));
+    const s = gradeSprintLog(p, encodeSprintLog([...ins, ...extra].sort((a, b) => a.t - b.t))).score;
+    ok(s <= base, `seed ${seed}: ${n} extra same-thumb tap(s) never beat the clean run (${base} → ${s})`);
+    const flatExtra = flatSteps.filter((_, i) => i > 4 && i % Math.max(2, Math.floor(60 / (n + 1))) === 0).slice(0, n).map((i) => ({ k: i.k, t: i.t + 70 }));
+    const f = gradeSprintLog(flatP, encodeSprintLog([...flatSteps, ...flatExtra].sort((a, b) => a.t - b.t))).score;
+    ok(f <= prevFlat, `seed ${seed}: on a flat track each extra stumble never raises the score (${prevFlat} → ${f})`);
+    prevFlat = f;
+  }
+  const noJumps = gradeSprintLog(p, encodeSprintLog(ins.filter((i) => i.k !== "J")));
+  ok(noJumps.score < base && noJumps.replay.knocks >= 1 && noJumps.replay.cleared === 0, `seed ${seed}: knocking every hurdle costs (${base} → ${noJumps.score})`);
+}
+ok(sprintSpeedPoints(11_000, 11_500, 20_000) === SPRINT_SPEED_MAX && sprintSpeedPoints(20_000, 11_500, 20_000) === 0 && Math.abs(sprintSpeedPoints(15_750, 11_500, 20_000) - SPRINT_SPEED_MAX / 2) < 1e-9, "the speed line: full at the level's time, none at its zero, half halfway");
+ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLEAN_PER_SLIP > 0, "speed and the bonuses share the standard's 50");
+{
+  const p = generateSprint(31337, null);
+  const log = sprintKitLog(p, "great", 31337);
+  const g = gradeSprintAnswer(p, log);
+  ok(g.answer === log && g.extra?.["standard"] === 1 && (g.extra?.["parts"] as { kind?: string } | undefined)?.kind !== undefined, "gradeSprintAnswer returns the Graded shape with the standard's parts");
+  const late = gradeSprintAnswer(p, sprintKitLog(p, "perfect", 31337), SPRINT_TIME_MS - 8_000);
+  const full = gradeSprintAnswer(p, sprintKitLog(p, "perfect", 31337));
+  ok(late.score < full.score && !late.isCorrect, "inputs after the server's receipt time are dropped (an answer received at 8 s keeps only what was tapped by then)");
+  let threw = false;
+  try {
+    gradeSprintAnswer({ type: "fences" }, "");
+  } catch {
+    threw = true;
+  }
+  ok(threw, "another puzzle's data is refused");
+  ok(gradeSprintLog(p, "run1:").score === 0, "an empty log scores 0");
+  const clean = gradeSprintLog(p, sprintKitLog(p, "perfect", 1));
+  ok(clean.parts.kind === "finish" && clean.parts.efficiency === SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX, "a perfect race takes the whole bonus");
+}
+
+/* 5. The screens (happy-dom, on a stand-in clock). */
+{
+  const { setClockSourcesForCheck } = await import("../src/lib/duel/clock");
+  let now = 7_000_000;
+  setClockSourcesForCheck({ deviceNow: () => now });
+  const { mount, settle, act, React, dom } = await import("./new-games-dom");
+  const { SprintStage, SprintReveal, SprintIntroExample, sprintPuzzleParts, sprintStarterText } = await import("../src/puzzles/sprint");
+  const p = generateSprint(4242, null);
+  const start = now;
+  ok(sprintStarterText(p, 0) === "On your marks" && sprintStarterText(p, SPRINT_GO_MS - 100) === "Set" && sprintStarterText(p, SPRINT_GO_MS + 100) === "GO!" && sprintStarterText(p, SPRINT_GO_MS + 2_000) === null, "the starter calls On your marks, Set, GO!");
+  const drafts: string[] = [];
+  const submitted: string[] = [];
+  now = start + SPRINT_GO_MS + 200;
+  const m = await mount(React.createElement(SprintStage, { puzzle: p as never, phaseStartedAt: start, now, locked: false, onSubmit: (a: string) => submitted.push(a), onDraftAnswer: (a: string) => drafts.push(a) }));
+  await settle(40);
+  const pad = (side: "L" | "R") => m.container.querySelector(`[data-sprint-pad="${side}"]`)!;
+  const PE = (globalThis as unknown as { PointerEvent: typeof PointerEvent }).PointerEvent;
+  const fire = async (el: Element, type: string, y: number, id = 1) => {
+    await act(async () => {
+      el.dispatchEvent(new PE(type, { bubbles: true, clientY: y, pointerId: id }));
+    });
+  };
+  await fire(pad("L"), "pointerdown", 500);
+  await fire(pad("L"), "pointerup", 500);
+  now += 150;
+  await fire(pad("R"), "pointerdown", 500, 2);
+  await fire(pad("R"), "pointerup", 500, 2);
+  ok(drafts[drafts.length - 1] === `run1:L${SPRINT_GO_MS + 200},R${SPRINT_GO_MS + 350}`, `pad presses are logged on the round clock (${drafts[drafts.length - 1]})`);
+  now += 150;
+  await fire(pad("L"), "pointerdown", 500, 3);
+  now += 60;
+  await fire(pad("L"), "pointermove", 460, 3);
+  await fire(pad("L"), "pointerup", 460, 3);
+  ok(drafts[drafts.length - 1] === `run1:L${SPRINT_GO_MS + 200},R${SPRINT_GO_MS + 350},J${SPRINT_GO_MS + 560}`, `a press that moves up becomes a jump (${drafts[drafts.length - 1]})`);
+  now += 400;
+  await act(async () => {
+    dom.dispatchEvent(new (dom as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "f" }) as never);
+  });
+  ok((drafts[drafts.length - 1] ?? "").endsWith(`L${SPRINT_GO_MS + 960}`), "F steps with the left thumb on a keyboard");
+  ok(m.container.querySelector("[data-sprint-track]") !== null && m.container.querySelectorAll("[data-sprint-hurdle]").length >= 1, "the track draws the runner and the hurdles ahead");
+  ok(submitted.length === 0, "nothing is submitted while the race is on");
+  now = start + SPRINT_TIME_MS + 50;
+  await settle(80);
+  ok(submitted.length === 1 && submitted[0] === drafts[drafts.length - 1], "at the buzzer the log is submitted once");
+  await settle(60);
+  ok(submitted.length === 1, "and not again");
+  await m.unmount();
+  // Locked: presses do nothing.
+  const lockedDrafts: string[] = [];
+  now = start + SPRINT_GO_MS + 500;
+  const ml = await mount(React.createElement(SprintStage, { puzzle: p as never, phaseStartedAt: start, now, locked: true, onSubmit: () => undefined, onDraftAnswer: (a: string) => lockedDrafts.push(a) }));
+  await settle(30);
+  await act(async () => {
+    ml.container.querySelector('[data-sprint-pad="L"]')!.dispatchEvent(new PE("pointerdown", { bubbles: true, clientY: 1, pointerId: 9 }));
+  });
+  ok(lockedDrafts.every((d) => d === "run1:"), "a locked stage logs nothing");
+  await ml.unmount();
+  const other = await mount(React.createElement(SprintStage, { puzzle: { type: "fences" } as never, phaseStartedAt: start, now, locked: false, onSubmit: () => undefined }));
+  ok(other.container.innerHTML === "", "another puzzle's data draws nothing");
+  await other.unmount();
+  // The reveal, from the server's stored figures and from the answer alone.
+  const log = sprintKitLog(p, "great", 4242);
+  const graded = gradeSprintAnswer(p, log);
+  let r = await mount(React.createElement(SprintReveal, { puzzle: p as never, myAnswer: log, myCorrect: graded.isCorrect, myReactionAvgMs: null, timeLimitMs: SPRINT_TIME_MS, myExtra: graded.extra }));
+  ok(/of 10/.test(r.container.textContent ?? "") && (r.container.textContent ?? "").includes("Top speed"), "the reveal shows the hurdles cleared of 10 and the top speed");
+  ok(r.container.querySelectorAll("[data-speed-reveal-bars] *").length > 0 || (r.container.textContent ?? "").includes("Each 10 metres"), "the reveal shows the splits");
+  await r.unmount();
+  r = await mount(React.createElement(SprintReveal, { puzzle: p as never, myAnswer: log, myCorrect: true, myReactionAvgMs: null, timeLimitMs: SPRINT_TIME_MS }));
+  ok(/of 10/.test(r.container.textContent ?? ""), "the reveal works from the answer alone");
+  await r.unmount();
+  r = await mount(React.createElement(SprintIntroExample));
+  ok(r.container.querySelectorAll("[data-sprint-hurdle]").length === 2 && r.container.querySelector(".sprint-window") !== null, "the intro example shows a runner, two hurdles and a take-off window");
+  await r.unmount();
+  ok(sprintPuzzleParts.timeLimitMs === SPRINT_TIME_MS && sprintPuzzleParts.instructions.how.length >= 2, "the parts a definition needs are there");
+  setClockSourcesForCheck({ deviceNow: () => Date.now() });
+}
+
+console.log("figures (median score, 40 seeds a level):");
+for (const name of SPRINT_LEVEL_NAMES) console.log(`  ${name.padEnd(7)} ${SPRINT_KIT_LEVELS.map((k) => `${k} ${med(figures[name]![k]!)}`).join(" · ")}`);
+if (failures.length) {
+  console.log(`\nFAIL sprint-check: ${failures.length} failure(s)`);
+  process.exit(1);
+}
+console.log(`sprint-check: all passed (${assertions} assertions)`);
+process.exit(0);
