@@ -28,7 +28,7 @@ const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const IN = opt("in") ?? ".shots/game-audit-dec-2026";
 const OUT = opt("out") ?? "screenshots/game-audit-dec-2026";
-const ARCADE_SCALE = Number(opt("arcade-scale") ?? 0.42);
+const ARCADE_SCALE = Number(opt("arcade-scale") ?? 0.6);
 const PUZZLE_SCALE = Number(opt("puzzle-scale") ?? 0.36);
 const MAX_BYTES = 3_000_000;
 GlobalFonts.registerFromPath("public/fonts/archivo-var-latin.woff2", "Archivo");
