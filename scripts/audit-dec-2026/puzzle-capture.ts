@@ -51,8 +51,12 @@ const SEED_RANDOM = `(() => {
 
 export interface Figures {
   viewport: { w: number; h: number };
+  /** The board: the arena's box (boardBox) or, where that is a small part of the play area (Nucleus' dial is not in it), the play area. */
   board: { x: number; y: number; w: number; h: number } | null;
+  boardFrom: "arena" | "play area" | null;
+  /** The arena's own box and the play area (everything in the stage but its controls, capture.ts's measurePlay). */
   arena: { x: number; y: number; w: number; h: number } | null;
+  play: { x: number; y: number; w: number; h: number } | null;
   boardHShare: number | null;
   boardWShare: number | null;
   cell: number | null;
@@ -80,7 +84,9 @@ function measurePage(src: string): Promise<Figures> {
   const out: Figures = {
     viewport: { w: innerWidth, h: innerHeight },
     board: null,
+    boardFrom: null,
     arena: null,
+    play: null,
     boardHShare: null,
     boardWShare: null,
     cell: null,
@@ -98,6 +104,31 @@ function measurePage(src: string): Promise<Figures> {
     cut: [],
   };
   const arena = document.querySelector<HTMLElement>("[data-game-stage] [data-game-arena]");
+  const stageEl = document.querySelector<HTMLElement>("[data-game-stage]");
+  /** Painted bounds of the stage but its controls (capture.ts's measurePlay, without the gaps). */
+  const playBox = () => {
+    if (!stageEl) return null;
+    const controls = Array.from(stageEl.querySelectorAll("[data-game-controls]"));
+    const isControl = (el: Element) => controls.some((c) => c === el || c.contains(el));
+    const shapes = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "image", "use", "CANVAS", "IMG"]);
+    let top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+    for (const el of Array.from(stageEl.querySelectorAll("*"))) {
+      if (isControl(el)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.position === "fixed" || cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
+      const b = el.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1) continue;
+      const bgOn = (cs.backgroundColor && !/rgba\(.*,\s*0\)$/.test(cs.backgroundColor) && cs.backgroundColor !== "transparent") || cs.backgroundImage !== "none";
+      const border = parseFloat(cs.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)$/.test(cs.borderTopColor);
+      const leafText = el.children.length === 0 && (el.textContent || "").trim().length > 0;
+      if (!(bgOn || border || leafText || shapes.has(el.tagName))) continue;
+      top = Math.min(top, b.top);
+      bottom = Math.max(bottom, b.bottom);
+      left = Math.min(left, b.left);
+      right = Math.max(right, b.right);
+    }
+    return Number.isFinite(top) ? round({ left: Math.max(0, left), top, right: Math.min(innerWidth, right), bottom }) : null;
+  };
   const settle = async () => {
     if (!arena) return;
     out.board = round(measure(arena));
@@ -113,16 +144,27 @@ function measurePage(src: string): Promise<Figures> {
     if (arena && out.board) {
       const ar = arena.getBoundingClientRect();
       out.arena = round({ left: ar.left, top: ar.top, right: ar.right, bottom: ar.bottom });
+      out.play = playBox();
+      out.boardFrom = "arena";
+      let cellRoot: Element = arena;
+      // The arena is a small part of the play area (Nucleus: the found-words strip; the letter dial is outside it): the play area is the board.
+      if (out.play && out.board.w * out.board.h < 0.5 * out.play.w * out.play.h) {
+        out.board = out.play;
+        out.boardFrom = "play area";
+        if (stageEl) cellRoot = stageEl;
+      }
       out.boardHShare = +(out.board.h / innerHeight).toFixed(3);
       out.boardWShare = +(out.board.w / innerWidth).toFixed(3);
       // Cells: the largest group of >= 6 same-sized squarish visible elements inside the arena.
       const groups = new Map<string, { n: number; min: number; area: number; kind: string }>();
-      for (const el of Array.from(arena.querySelectorAll("*"))) {
+      for (const el of Array.from(cellRoot.querySelectorAll("*"))) {
+        if (el.closest("[data-game-controls]")) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 6 || r.height < 6 || r.width > 170 || r.height > 170) continue;
         const ratio = r.width / r.height;
         if (ratio < 0.4 || ratio > 2.5) continue;
-        if (r.left < ar.left - 1 || r.right > ar.right + 1 || r.top < ar.top - 1 || r.bottom > ar.bottom + 1) continue;
+        const cr = cellRoot.getBoundingClientRect();
+        if (r.left < cr.left - 1 || r.right > cr.right + 1 || r.top < cr.top - 1 || r.bottom > cr.bottom + 1) continue;
         const cs = getComputedStyle(el);
         if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
         const key = `${el.tagName}|${Math.round(r.width / 2)}|${Math.round(r.height / 2)}`;
@@ -138,7 +180,7 @@ function measurePage(src: string): Promise<Figures> {
         out.cell = Math.floor(best.min * 10) / 10;
         out.cellN = best.n;
         out.cellKind = best.kind;
-      } else if (arena.querySelector("canvas")) out.cellKind = "canvas";
+      } else if (cellRoot.querySelector("canvas")) out.cellKind = "canvas";
       // Gaps in the play region: board to the region's top and to the nearest control (or the region's bottom).
       const region = document.querySelector("[data-game-region]");
       if (region) {
@@ -155,6 +197,10 @@ function measurePage(src: string): Promise<Figures> {
       const content: [number, number][] = [];
       for (const el of Array.from(document.body.querySelectorAll("*"))) {
         if (arena.contains(el) || el.contains(arena)) continue;
+        if (out.boardFrom === "play area" && out.play) {
+          const q = el.getBoundingClientRect();
+          if (q.top >= out.play.y - 1 && q.bottom <= out.play.y + out.play.h + 1 && q.left >= out.play.x - 1 && q.right <= out.play.x + out.play.w + 1) continue;
+        }
         if (el.closest(".fx-layer, .screen-background, [aria-hidden='true'], [data-radix-popper-content-wrapper], [data-celebration-layer], script, style")) continue;
         const tag = el.tagName;
         const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "");
