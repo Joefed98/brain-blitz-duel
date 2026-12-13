@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matchmaker card backs, attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  /* the four backs side by side, each big and as a strip at Expert's size, on the category's gradient */
+  .cbp { position: relative; height: 100dvh; padding: 18px 12px 16px; display: flex; flex-direction: column; gap: 12px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--category-attention) 34%, var(--jz-navy)), color-mix(in srgb, var(--category-attention) 10%, var(--jz-bg))); }
+  .cbp h1 { margin: 0; font-size: 22px; line-height: 26px; }
+  .cbp p { margin: 0; color: var(--jz-text-2); font-size: 14px; line-height: 19px; }
+  .cbp-card:not(.small) { grid-column: 1; grid-row: 1; }
+  .cbp-row { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .cbp-col { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; align-items: end; min-height: 0; }
+  .cbp-card { position: relative; height: 100%; max-width: 100%; aspect-ratio: 5 / 7; justify-self: center; border-radius: var(--jz-radius-sm); overflow: hidden; display: grid; place-items: center;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 0 #12051A, 0 8px 14px rgb(0 0 0 / 0.45); background: #1A0820; }
+  .cbp-card.small { height: 46px; width: auto; border-radius: 6px; }
+  .cbp-name { grid-column: 1; font-size: 15px; line-height: 18px; font-weight: 800; }
+  .cbp-col[data-pick] .cbp-name { color: var(--jz-gold); }
+  .cbp-col[data-pick] .cbp-card:not(.small) { box-shadow: 0 0 0 3px var(--jz-gold), 0 4px 0 #12051A, 0 8px 18px rgb(226 192 122 / 0.4); }
+  .cbp-smalls { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 4px; justify-content: flex-end; }
+  .cb-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cb-emblem { position: relative; aspect-ratio: 1; height: auto; max-height: 62%; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); }
+  .cbp-today { display: flex; gap: 10px; align-items: center; }
+  .cbp-today img { width: 64px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script src="assets/cardbacks.js"></script>
+<script>
+(() => {
+  CARDBACKS.defs();
+  const V = ["A", "B", "C", "D"];
+  const root = document.createElement("div"); root.className = "cbp";
+  root.innerHTML = `<h1>Matchmaker card backs</h1>
+    <p>Today’s pink back, its lattice and its ring, mixed with the Joulz bolt. Each big, with two at Expert’s 46 px card size beside it.</p>
+    <div class="cbp-row">${V.map((v) => `<div class="cbp-col" ${v === "A" ? "data-pick" : ""}>
+      <div class="cbp-card">${CARDBACKS.back(v)}</div>
+      <div class="cbp-name">${v}. ${CARDBACKS.NAMES[v]}${v === "A" ? ", my pick" : ""}</div>
+      <div class="cbp-smalls"><div class="cbp-card small">${CARDBACKS.back(v)}</div><div class="cbp-card small">${CARDBACKS.back(v)}</div></div></div>`).join("")}</div>
+    <p><b style="color:var(--jz-gold)">Pick: A.</b> It keeps today’s look (the lattice and the ring) and puts the bolt where the dot was, so it still reads as Matchmaker and stays clear at Expert’s 46 px cards. B is the loudest; C reads as a different, softer game; D splits the card in two, which gets busy in a grid of 56.</p>`;
+  document.body.appendChild(root);
+  AG.ready();
+})();
+</script>
+</body>
+</html>

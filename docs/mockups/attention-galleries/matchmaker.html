@@ -19,31 +19,25 @@
     position: absolute; inset: 0; border-radius: var(--jz-radius-sm); backface-visibility: hidden; -webkit-backface-visibility: hidden;
     overflow: hidden;
   }
-  /* the back: navy lacquer, an embossed gold bolt, a lit bevel */
+  /* round 2: today's back (plum, pink lattice, pink ring) with the bolt (assets/cardbacks.js, ?back=A–D; A is the pick) */
   .mm-back {
-    background:
-      radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.16), transparent 55%),
-      repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 3px, transparent 3px 9px),
-      linear-gradient(160deg, #24356B, #142454 55%, #0C1638);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -3px 0 rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.08),
-      0 4px 0 #070B1C, 0 8px 14px rgb(0 0 0 / 0.45);
+    background: #1A0820;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 4px 0 #12051A, 0 8px 14px rgb(0 0 0 / 0.45);
     display: grid; place-items: center;
   }
-  .mm-back::before {
-    content: ""; position: absolute; inset: 5px; border-radius: 5px; border: 1px solid rgb(226 192 122 / 0.35);
-  }
-  .mm-back svg { width: 42%; height: 42%; filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.6)) drop-shadow(0 0 6px rgb(226 192 122 / 0.35)); }
-  /* the face: warm ivory, lit from the top left */
+  .cb-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cb-emblem { position: relative; aspect-ratio: 1; height: auto; max-height: 62%; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); }
+  /* the face: today's dark card, lacquered and lit from the top left, its shape glossy */
   .mm-front {
     transform: rotateY(180deg);
-    background: radial-gradient(130% 100% at 25% 10%, #FFFDF6, #EFE6D2 60%, #D9CCB2);
-    box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgb(120 100 70 / 0.35), 0 4px 0 #6E5E44, 0 8px 14px rgb(0 0 0 / 0.45);
+    background: radial-gradient(130% 100% at 25% 8%, #3A3442, #221E2A 55%, #141218);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 -3px 0 rgb(0 0 0 / 0.4), 0 4px 0 #0A090E, 0 8px 14px rgb(0 0 0 / 0.45);
     display: grid; place-items: center;
   }
-  .mm-front svg { width: 72%; height: 72%; filter: drop-shadow(0 2px 1.5px rgb(60 40 20 / 0.45)); }
-  .mm-card[data-matched] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgb(226 192 122 / 0.55), 0 4px 0 #6E5E44; }
-  .mm-card[data-matched] .mm-front::after { content: ""; position: absolute; inset: 0; background: rgb(4 6 12 / 0.18); }
-  .mm-card[data-left] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 4px 0 #6E5E44, 0 8px 14px rgb(0 0 0 / 0.45); }
+  .mm-front svg { width: 66%; height: 66%; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55)); }
+  .mm-card[data-matched] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgb(226 192 122 / 0.55), 0 4px 0 #0A090E; }
+  .mm-card[data-matched] .mm-front::after { content: ""; position: absolute; inset: 0; background: rgb(4 6 12 / 0.12); }
+  .mm-card[data-left] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 4px 0 #0A090E, 0 8px 14px rgb(0 0 0 / 0.45); }
   /* the win: a wave of light runs across the grid */
   @keyframes mm-wave {
     0% { filter: brightness(1); transform: translateY(0); }
@@ -56,6 +50,7 @@
 </head>
 <body>
 <script src="assets/frame.js"></script>
+<script src="assets/cardbacks.js"></script>
 <script>
 (() => {
   const P = AG.params;
@@ -84,6 +79,9 @@
       <g fill="#fff" opacity=".35" transform="translate(50 50) scale(.42) translate(-62 -66)">${SHAPES[shape]}</g></svg>`;
   }
   const BOLT = `<svg viewBox="0 0 24 34"><defs><linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEDC4"/><stop offset=".5" stop-color="#E6C67E"/><stop offset="1" stop-color="#A8843E"/></linearGradient></defs><path d="M14 1 2 19h8l-3 14L22 13h-8l4-12z" fill="url(#bolt)"/></svg>`;
+
+  CARDBACKS.defs();
+  const BACK = CARDBACKS.back(P.get("back") || "A");
 
   // a fixed shuffle
   const r = AG.rng(level.length * 97 + 5);
@@ -123,7 +121,7 @@
   grid.className = "mm-grid";
   grid.style.cssText = `--gap:${gap}px;--cw:${cw}px;--ch:${ch}px;grid-template-columns:repeat(${L.cols}, ${cw}px)`;
   grid.innerHTML = deck.map((p, i) => `<div class="mm-card" data-i="${i}" data-p="${p}" role="button" aria-label="Card"><div class="mm-inner">
-      <div class="mm-face mm-back">${BOLT}</div><div class="mm-face mm-front">${symbol(p)}</div></div></div>`).join("");
+      <div class="mm-face mm-back">${BACK}</div><div class="mm-face mm-front">${symbol(p)}</div></div></div>`).join("");
   f.board.appendChild(grid);
   window.__mm = { cw, ch, cols: L.cols, rows };
 
