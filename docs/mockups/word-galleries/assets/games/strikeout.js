@@ -50,8 +50,9 @@
       ctrlH,
       ctrl: keyboard(st.guessed, cur ? cur.word : ""),
       stage: (sw, sh, P) => {
-        const c = window.R2 ? Math.min(48, Math.floor((sw - 8 - (len - 1) * 4) / (len * 1.12))) : Math.min(48, Math.floor((sw - 28 - (len - 1) * 4) / len));
-        const box = h("div.so-board", { style: { "--c": c + "px" } });
+        const c = Math.min(48, Math.floor((sw - 28 - (len - 1) * 4) / len));
+        const cw = Math.min(Math.round(c * 1.12), Math.floor((sw - (len - 1) * 4) / len)); // round 2: the word you are on, wider
+        const box = h("div.so-board", { style: { "--c": c + "px", "--cw": cw + "px" } });
         P._groups = [];
         P._miss = [];
         R.forEach((r, i) => {

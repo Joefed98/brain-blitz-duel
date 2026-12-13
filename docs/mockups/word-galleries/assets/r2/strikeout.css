@@ -1,5 +1,5 @@
 /* Strikeout, round 2: the word you are on a little larger; the words to come a step darker. */
-.so-row.cur [data-wa] { width: calc(var(--c) * 1.12); height: calc(var(--c) * 1.5); font-size: calc(var(--c) * 0.74); }
+.so-row.cur [data-wa] { width: var(--cw); height: calc(var(--c) * 1.5); font-size: calc(var(--c) * 0.74); }
 .so-row.cur { margin: 8px 0; }
 .so-row.next [data-wa] { opacity: 1; filter: brightness(.6) saturate(.8); }
 /* At a loss the words you missed come up to full light as their letters land. */

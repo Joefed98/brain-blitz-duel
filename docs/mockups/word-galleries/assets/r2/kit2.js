@@ -16,10 +16,17 @@
     const bottom = Math.max(...kids.map((c) => c.offsetTop + c.offsetHeight));
     return { above: Math.round(top), below: Math.round(st.clientHeight - bottom) };
   };
+  /** The caption: the piece size, then (once the page is laid out) the space above and below the board. */
   const metaOf = (p) => {
-    const g = K.gapOf(p);
     const m = p._meta || { text: "" };
-    return { text: (m.text ? m.text + " · " : "") + (g ? `space ${g.above} above, ${g.below} below` : ""), bad: m.bad || (g && Math.abs(g.above - g.below) > 6) };
+    requestAnimationFrame(() => {
+      const span = p.closest(".cell")?.querySelector(".cap .m");
+      const g = K.gapOf(p);
+      if (!span || !g) return;
+      span.textContent = (m.text ? m.text + " · " : "") + `space ${g.above} above, ${g.below} below`;
+      span.classList.toggle("bad", !!(m.bad || Math.abs(g.above - g.below) > 6));
+    });
+    return { text: m.text, bad: m.bad };
   };
 
   /** today | round 2 for every level at both sizes. */
