@@ -186,5 +186,5 @@
     };
   }
   window.G = window.G || {};
-  window.G.lookout = { B, board, mid, finish, page, bonusPage };
+  window.G.lookout = { B, board, mid, finish, page, bonusPage, easyWithLine, playBonus };
 })();

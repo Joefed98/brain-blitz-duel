@@ -81,10 +81,20 @@
       const fig = ph.querySelector(".fig");
       if (mode === "win" && fig) fig.classList.add("gold");
       if (opts.figEnd != null && fig) fig.querySelector(".v").textContent = opts.figEnd;
-      ph.querySelector(".ph-stage").append(h("div.juice" + (mode === "loss" ? ".lossj" : ""), opts.juice || (mode === "win" ? "Solved" : "Time")));
+      finale(ph, mode, opts);
     }
     if (opts.onAt) opts.onAt(frac);
   };
+
+  /** The finish's word: small, in the figure row beside the big figure (never over the board). */
+  function finale(ph, mode, opts) {
+    const fig = ph.querySelector(".fig");
+    if (!fig) return;
+    let lab = fig.querySelector(".lab");
+    if (!lab) fig.append((lab = h("span.lab")));
+    lab.textContent = opts.juice || (mode === "win" ? "Solved" : "Time");
+    lab.classList.add(mode === "win" ? "fin-win" : "fin-loss");
+  }
 
   /** The same, animated: each word lights (or drops in) in turn. */
   K.playFinish = (ph, groups, mode, opts = {}) => {
@@ -103,7 +113,7 @@
       const fig = ph.querySelector(".fig");
       if (mode === "win" && fig) fig.classList.add("gold");
       if (opts.figEnd != null && fig) fig.querySelector(".v").textContent = opts.figEnd;
-      ph.querySelector(".ph-stage").append(h("div.juice" + (mode === "loss" ? ".lossj" : ""), opts.juice || (mode === "win" ? "Solved" : "Time")));
+      finale(ph, mode, opts);
     }, end);
     if (opts.onPlay) opts.onPlay(step);
     return end;
@@ -138,6 +148,14 @@
     { title: "The finish", text: text || "A win lights the words on the board one by one. A loss drops the words you missed into their places on the board. Four moments of each.", rows: K.finishRows(game, make) },
     K.finishLive(game, make),
   ];
+
+  /** A phone's juice word goes in the figure row too, never over the board. */
+  const phone = K.phone;
+  K.phone = (o) => {
+    const p = phone({ ...o, juice: null });
+    if (o.juice) finale(p, "win", { juice: o.juice });
+    return p;
+  };
 
   /** The crumbs point at the round-2 index. */
   const render = K.render;

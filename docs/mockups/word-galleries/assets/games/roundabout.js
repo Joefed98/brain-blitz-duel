@@ -75,7 +75,7 @@ function docked(level, w, hh) {
 }
 
 /** Spelling: the wheel grown under the finger, the word being traced. */
-function spelling(level, w, hh, word) {
+function spelling(level, w, hh, word, traced = word.length) {
   const p = B[level];
   const found = foundOf(p);
   const ph = docked(level, w, hh);
@@ -91,11 +91,11 @@ function spelling(level, w, hh, word) {
   });
   // the traced path: the word's letters in order
   const path = [];
-  for (const ch of word) { const q = pos.find((o) => o.ch === ch && !o.used); if (q) { q.used = true; path.push(q); } }
+  for (const ch of word.slice(0, traced)) { const q = pos.find((o) => o.ch === ch && !o.used); if (q) { q.used = true; path.push(q); } }
   const svg = `<svg viewBox="0 0 236 236"><polyline points="${path.map((q) => q.x + "," + q.y).join(" ")}" fill="none" stroke="var(--jz-gold)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>`;
   wheel.innerHTML = svg;
   for (const q of pos) wheel.append(h("b", { "data-wa": "disc", "data-t": q.used ? "gold" : null, style: { left: q.x + "px", top: q.y + "px" } }, q.ch));
-  const grown = h("div.grown", h("div.spell", [...word].map((ch) => h("div", { "data-wa": "tile", "data-t": "gold" }, ch))), wheel);
+  const grown = h("div.grown", h("div.spell", [...word.slice(0, traced)].map((ch) => h("div", { "data-wa": "tile", "data-t": "gold" }, ch))), wheel);
   ph.append(grown);
   ph._spell = { word, grown };
   return ph;
@@ -124,7 +124,7 @@ function flyInto(ph, slotIndex, still) {
         fly.style.width = (a.width + (b.width - a.width) * frac) / scale + "px";
         fly.style.height = (a.height + (b.height - a.height) * frac) / scale + "px";
       };
-      if (still) { fly.style.transition = "none"; go(Math.max(0, Math.min(1, 0.75 - k * 0.12))); }
+      if (still) { fly.style.transition = "none"; go(Math.max(0, Math.min(1, (window.R2 ? 0.62 : 0.75) - k * (window.R2 ? 0.08 : 0.12)))); }
       else requestAnimationFrame(() => requestAnimationFrame(() => go(1)));
       if (!still) setTimeout(() => { target.dataset.t = "gold"; target.textContent = t.textContent; fly.remove(); }, 470 + k * 70);
     });
@@ -159,5 +159,5 @@ const pick = (level) => { const p = B[level]; const f = new Set(foundOf(p)); ret
     return { phone: ph, groups, opts: { juice: mode === "win" ? `All ${p.words.length} words` : `${found.length} of ${p.words.length} found`, step: mode === "win" ? 260 : 380 } };
   }
   window.G = window.G || {};
-  window.G.roundabout = { B, docked, spelling, flyInto, pick, foundOf, layout, finish };
+  window.G.roundabout = { B, docked, spelling, flyInto, pick, foundOf, layout, finish, crossword, figure, side, puck };
 })();

@@ -12,3 +12,7 @@
 [data-wa] .miss-done, [data-wa] .miss-fall, [data-wa] .miss-drop { color: color-mix(in srgb, var(--jz-loss) 85%, var(--jz-navy)) !important; }
 .miss-fall { animation: miss-fall 520ms cubic-bezier(.3,.6,.4,1.25) both; }
 @keyframes miss-fall { from { opacity: 0; transform: translateY(-70%); } 70% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* The finish's word sits in the figure row, beside the big figure, on up to two lines. */
+.fig .lab.fin-win, .fig .lab.fin-loss { max-width: 136px; line-height: 15px; white-space: normal; }
+.fig .lab.fin-win { color: var(--jz-gold); }
+.fig .lab.fin-loss { color: var(--jz-text-2); }

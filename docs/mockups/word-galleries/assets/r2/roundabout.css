@@ -1,0 +1,5 @@
+/* Roundabout, round 2: the wheel going back to its dock. */
+.grown.docking { background: none; }
+.grown.docking .wheel { transform: translateY(92px) scale(.36); opacity: .75; }
+.grown.docking .spell { opacity: 0; }
+.grown.touched .spell { visibility: hidden; }

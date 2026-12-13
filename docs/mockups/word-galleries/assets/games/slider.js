@@ -119,5 +119,5 @@
     };
   }
   window.G = window.G || {};
-  window.G.slider = { B, board, mid, finish, page };
+  window.G.slider = { B, board, mid, finish, page, demo, roll };
 })();
