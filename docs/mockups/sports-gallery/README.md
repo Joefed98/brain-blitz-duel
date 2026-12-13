@@ -59,6 +59,28 @@ just tap ticks, which replay exactly.
 
 Pages: `curl.html?s=play|throw|house|sweep|win|loss`, `curl-sweep-swipe|taps|rhythm|thumbs.html`.
 
+## 3. Crazy Golf
+
+| Picture | What it shows |
+|---|---|
+| `golf-0-today` | Today: the hole from straight above, Putt / Chip. |
+| `golf-1-aim` | Aiming: a low camera behind the ball (turned halfway towards the fairway so the next prop is in view), the gold putter, the aim preview as dots on the felt to the **first bounce only** with a gold ring where it bounces, and the power meter on the right (green to red, the share as a number, a white tick at the last putt's power). |
+| `golf-2-roll` | Rolling: the camera high behind the ball, the castle gate lit ahead, a soft halo round the ball so it reads from above. |
+| `golf-3-camera-swing` (strip) | Aim, strike, then the camera swinging up from the low view to the high one and following the ball through the windmill and castle to the cup. Small juice words ("BANK!", "THROUGH!") sit on the props as the ball passes. |
+| `golf-4-card` | The score card between holes: par and your strokes, birdies on gold, bogeys ringed red, to par, and HOLE 4. |
+| `golf-5-win`, `golf-6-win-drop` (strip) | **Win.** The ball rolls in and drops, "IN!", the flag waves harder, "BIRDIE · 2", then RUN BANKED. |
+| `golf-7-loss`, `golf-8-loss-grey` (strip) | **Loss.** Stroke 7 of 7 stops short; the ball greys out (matte, no halo), "STROKE LIMIT", then RUN BANKED. |
+
+The hole is evening-lit: lamp posts, party bulbs, a red and white windmill whose sails sweep its doorway, a castle with
+a gate, torches and blue roofs, a bunker and a dome, and neighbouring holes with striped tunnels and a pond to the
+screen's edges.
+
+**New stamp at build time:** each hole's par moves to what a strong player held to the human limits scores on it (the
+skill-band elite bot under `HUMAN_LIMITS`), instead of today's best route + 1. It changes the par bonus and the stroke
+limit (par + 3), so it needs a new `golfRev` and re-proved banks.
+
+Pages: `golf.html?s=aim|play|card|win|loss`.
+
 ## Rebuilding
 
 ```bash

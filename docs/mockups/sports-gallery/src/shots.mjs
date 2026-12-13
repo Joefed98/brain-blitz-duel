@@ -25,4 +25,13 @@ export const SHOTS = [
   { name: "curl-10-sweep-taps", url: "curl-sweep-taps.html", strip: [0.8, 1.6, 2.4, 3.2, 4.0] },
   { name: "curl-11-sweep-rhythm", url: "curl-sweep-rhythm.html", strip: [0.8, 1.6, 2.4, 3.2, 4.0] },
   { name: "curl-12-sweep-thumbs", url: "curl-sweep-thumbs.html", strip: [0.8, 1.6, 2.4, 3.2, 4.0] },
+  // Crazy Golf
+  { name: "golf-1-aim", url: "golf.html?s=aim", t: 1.0 },
+  { name: "golf-2-roll", url: "golf.html?s=play", t: 4.0 },
+  { name: "golf-3-camera-swing", url: "golf.html?s=play", strip: [0.4, 1.4, 2.2, 4.0, 5.0, 6.2] },
+  { name: "golf-4-card", url: "golf.html?s=card", t: 1.5 },
+  { name: "golf-5-win", url: "golf.html?s=win", t: 1.3 },
+  { name: "golf-6-win-drop", url: "golf.html?s=win", strip: [0.3, 0.9, 1.2, 1.6, 2.4, 4.0] },
+  { name: "golf-7-loss", url: "golf.html?s=loss", t: 2.6 },
+  { name: "golf-8-loss-grey", url: "golf.html?s=loss", strip: [0.2, 0.8, 1.4, 2.0, 2.8, 3.6] },
 ];
