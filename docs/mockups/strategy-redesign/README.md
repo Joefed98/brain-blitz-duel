@@ -57,6 +57,36 @@ Today's art in `round-2/assets/today/` is exported from the game's own renderers
 and `finish=win|lose`, plus `coralpop.html?step=1|2|3` and `rainbow.html?zoom=out`. Pictures:
 `bun scripts/shots/strategy-redesign-shots.ts --round=2` (the same checks) to `screenshots/strategy-redesign/round-2/`.
 
+## Round 3 (Joe's verdict on round 2)
+
+Gemstone and Coral Pop are signed off with small fixes; Tilt and Rainbow Bridge get one more round. Open
+`round-3/index.html`; each game has a picture sheet (`round-3/sheet-<game>.html`): today on the left, round 3 beside it
+at 390 × 844 on dark, plus one 375 × 667 shot, with the live screens under it.
+
+- **Gemstone:** every callout ("Cascade ×3") in a strip between the board and the goals, never over the board. The
+  frozen loss sweeps diagonally across the board with a frost front; each gem flashes as it freezes and keeps its colour
+  under today's glass ice.
+- **Coral Pop:** the win bursts the last cluster in a chain, the last two chests drop free and open (coins into
+  Treasure), light and a wave of colour sweep the reef, then RUN BANKED.
+- **Tilt:** today's frosted glass ice, raised; the marble 45 % of a cell (was 41 %) on a tighter bed, with a glow under
+  it; taller walls with a gold top, a lit edge and a contact shadow; the disc, a callout strip and a smaller pad centred
+  as one block under the HUD.
+- **Rainbow Bridge:** today's dock (dark glass Undo and Reset, gold Release); the ink bar's tick labelled PAR; birds with
+  a head, beak, white belly, forked tail and feathered beating wings; the pot drawn 25 % bigger round today's mouth.
+
+Pictures: `screenshots/strategy-redesign/round-3/` (`bun scripts/shots/strategy-redesign-shots.ts --round=3`).
+
+## Stamps (after round 3)
+
+- **Tilt needs a new `tiltRev`**: lean steering, a re-proved looser par (the figure comes from measurement), and the
+  bigger marble if its collision radius grows to 45 % of a cell (maze 4 of tiltRev 12 already plays 45 %; a marble
+  bigger still would need wider corridors, fewer cells across the disc). Everything else in round 3's Tilt is display only.
+- **Rainbow Bridge: the bigger pot is display only**: only its body grows; the mouth, where a drop counts as landing,
+  stays today's width. A level with a taller world still needs a new `inkRev` and re-proved deals. Buttons, the PAR
+  label, the birds (drawn round today's hit boxes) and the in-world miss are display only.
+- Gemstone and Coral Pop: display only.
+- Ball Tracker retiring needs no stamp.
+
 ## Stamps (after round 2)
 
 - **Tilt needs a new `tiltRev`**: steering by leaning the disc on two axes (today you turn it) and a looser par (the

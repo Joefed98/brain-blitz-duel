@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round 3: Strategy redesign round 3 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<style>
+  .scroll { overflow-x: auto; padding-bottom: 12px; }
+  .sheet { display: inline-flex; gap: 24px; padding: 28px; background: #070709; border-radius: 20px; align-items: flex-start; }
+  .sheet figure { margin: 0; }
+  .sheet figcaption { max-width: 390px; }
+  .sheet .lab { display: inline-block; font: 800 13px/1 Archivo, sans-serif; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; margin-bottom: 10px; }
+  .sheet .lab.today { background: #1d1d24; color: #BDBDCC; }
+  .sheet .lab.r3 { background: rgba(242,199,92,.16); color: #F2C75C; }
+  .sheet .split { width: 1px; align-self: stretch; background: rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html" aria-current="page">Round 3</a><a href="sheet-tilt.html">Tilt</a><a href="sheet-gemstone.html">Gemstone</a><a href="sheet-coralpop.html">Coral Pop</a><a href="sheet-rainbow.html">Rainbow Bridge</a><a href="../round-2/index.html">Round 2</a></nav>
+<h1>Strategy redesign, round 3</h1>
+<p class="lede">Joe’s verdict on round 2: Gemstone and Coral Pop signed off with small fixes; Tilt and Rainbow Bridge get one more round; Ball Tracker retires. Same rules: upgrade today’s look, don’t replace it; boards centred and filling the width; no figure shown twice; no words drawn over any board. Mockups only: nothing here is built.</p>
+<h2>The picture sheets</h2>
+<table>
+<tr><th>Game</th><th>Joe’s note</th><th>Round 3</th></tr>
+<tr><td><b><a href="sheet-gemstone.html">Gemstone</a></b> (signed off)</td><td>Callouts off the board; a frozen loss that keeps the colours and sweeps</td><td>“Cascade ×3” and every other callout sit in a strip between the board and the goals, as today. The freeze sweeps diagonally across the board with a bright frost front; each gem flashes as it freezes and keeps its colour under today’s glass ice.</td></tr>
+<tr><td><b><a href="sheet-coralpop.html">Coral Pop</a></b> (signed off)</td><td>A real win payoff</td><td>The shot bursts the last cluster in a chain, each bubble splashing its colour; the last two chests drop free and open, their coins flying into Treasure (4/6 → 6/6); light and a wave of colour sweep the reef; then RUN BANKED.</td></tr>
+<tr><td><b><a href="sheet-tilt.html">Tilt</a></b></td><td>Today’s textured ice; a bigger marble; deep walls with a lit edge; the disc centred, a smaller pad</td><td>Today’s frosted glass tiles (pale frame, walnut through the glass, diagonal glints), raised and glossy. The marble 45 % of a cell (was 41 %) on a tighter bed, with a soft blue glow under it. Walls taller, gold-topped with a lit edge and a contact shadow. The disc, a callout strip and a smaller pad form one block centred under the HUD.</td></tr>
+<tr><td><b><a href="sheet-rainbow.html">Rainbow Bridge</a></b></td><td>Today’s buttons; label the par tick; finished birds; a bigger pot</td><td>Today’s dock: dark glass Undo and Reset, gold Release. The tick on the ink bar is labelled PAR. Birds drawn with a head, eye and beak, a white belly, a forked tail and feathered wings that beat. The pot drawn 25 % bigger round today’s mouth. Clouds, island, sunset and the in-world miss kept.</td></tr>
+</table>
+<h2>What needs a new stamp</h2>
+<table>
+<tr><th>Game</th><th>Change</th><th>Stamp?</th></tr>
+<tr><td><b>Tilt</b></td><td>Steering by leaning the disc, a re-proved looser par (the figure needs measuring), and the bigger marble if its collision radius grows to 45 % of a cell (maze 4 of tiltRev 12 already plays 45 %)</td><td><span class="tag stamp">New tiltRev</span></td></tr>
+<tr><td><b>Tilt</b></td><td>The camera and light, the glass ice, the walls’ look, the marble’s glow, the layout and pad, the callout strip, the pit drop and the win ring</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>The bigger pot: only its body is bigger; its mouth, where a drop counts as landing, is today’s width</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>The buttons, the PAR label, the birds (drawn round today’s hit boxes), the in-world miss</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>A level with a taller world (round 2’s zoomed-out level)</td><td><span class="tag stamp">New inkRev, re-proved deals</span></td></tr>
+<tr><td><b>Gemstone</b></td><td>The callout strip, the freeze sweep</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Coral Pop</b></td><td>The win’s payoff</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Ball Tracker</b></td><td>Retired</td><td><span class="tag">No stamp</span></td></tr>
+</table>
+<p>The round 3 screens are in <code>screens/</code> and use round 2’s exports of today’s art (<code>../round-2/assets/today/</code>). Today’s pictures are round 2’s captures of the live game. Nothing loads from the network.</p>
+</main>
+</body>
+</html>

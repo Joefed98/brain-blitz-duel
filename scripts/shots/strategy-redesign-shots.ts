@@ -2,10 +2,12 @@
  * Strategy redesign gallery (mockups only, docs/mockups/strategy-redesign/): checks every page and draws the review
  * pictures. Not a CI check and nothing in src/ uses it.
  *
- *   bun scripts/shots/strategy-redesign-shots.ts [--round=2] [--check-only] [--no-anim]
+ *   bun scripts/shots/strategy-redesign-shots.ts [--round=2|--round=3] [--check-only] [--no-anim]
  *
  * --round=2 checks and draws round 2 (docs/mockups/strategy-redesign/round-2/, pictures to
  * screenshots/strategy-redesign/round-2/, with today's captures copied in as today-*).
+ * --round=3 checks and draws round 3 (round-3/, pictures to screenshots/strategy-redesign/round-3/), including one
+ * picture sheet a game (sheet-<game>.webp: today beside round 3 at 390×844, plus a 375×667 shot, on dark).
  *
  * Every gallery page and every screen loads in headless Chromium at 375×667 and 390×844 (each iframe too) and fails on
  * a page error, a console error, any request that isn't a local file, text under 10 px, or text cut with "…".
@@ -20,10 +22,11 @@ import { tmpdir } from "node:os";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const args = new Set(process.argv.slice(2));
-const R2 = args.has("--round=2");
-const DIR = join(ROOT, "docs/mockups/strategy-redesign", R2 ? "round-2" : "");
-const OUT = join(ROOT, "screenshots/strategy-redesign", R2 ? "round-2" : "");
-const TMP = join(tmpdir(), R2 ? "strategy-redesign-r2-frames" : "strategy-redesign-frames");
+const R2 = args.has("--round=2"), R3 = args.has("--round=3");
+const ROUND = R3 ? "round-3" : R2 ? "round-2" : "";
+const DIR = join(ROOT, "docs/mockups/strategy-redesign", ROUND);
+const OUT = join(ROOT, "screenshots/strategy-redesign", ROUND);
+const TMP = join(tmpdir(), "strategy-redesign-frames" + (ROUND ? "-" + ROUND : ""));
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
 const url = (p: string) => "file://" + join(DIR, p);
 
@@ -184,7 +187,41 @@ const CLIPS2: [string, string, number, number, number][] = [
   ["rainbow-win", "screens/rainbow.html?finish=win", 0, 5.8, 10],
   ["rainbow-lose", "screens/rainbow.html?finish=lose", 0, 7, 10],
 ];
-const PAGES = R2 ? PAGES2 : PAGES1, SCREENS = R2 ? SCREENS2 : SCREENS1, STILLS = R2 ? STILLS2 : STILLS1, CLIPS = R2 ? CLIPS2 : CLIPS1;
+/* round 3: Joe's fixes on Gemstone and Coral Pop, one more round of Tilt and Rainbow Bridge */
+const PAGES3 = ["index.html", "sheet-tilt.html", "sheet-gemstone.html", "sheet-coralpop.html", "sheet-rainbow.html"];
+const SCREENS3 = [
+  "tilt.html", "tilt.html?finish=win", "tilt.html?finish=lose",
+  "gemstone.html", "gemstone.html?finish=win", "gemstone.html?finish=lose",
+  "coralpop.html", "coralpop.html?finish=win", "coralpop.html?finish=lose",
+  "rainbow.html", "rainbow.html?finish=win", "rainbow.html?finish=lose",
+].map((s) => "screens/" + s);
+const STILLS3: Still[] = [
+  { name: "tilt-play", src: "screens/tilt.html", t: 3 },
+  { name: "tilt-win-ring", src: "screens/tilt.html?finish=win", t: (d) => +d.rollEnd! + 0.6 },
+  { name: "tilt-lose-pit", src: "screens/tilt.html?finish=lose", t: (d) => +d.rollEnd! + 1.0 },
+  { name: "tilt-lose-banked", src: "screens/tilt.html?finish=lose", t: (d) => +d.rollEnd! + 3.4 },
+  { name: "gemstone-callout", src: "screens/gemstone.html", t: 2.6 },
+  { name: "gemstone-lose-sweep", src: "screens/gemstone.html?finish=lose", t: (d) => +d.playEnd! + 0.8 },
+  { name: "gemstone-lose-frozen", src: "screens/gemstone.html?finish=lose", t: (d) => +d.playEnd! + 2.2 },
+  { name: "coralpop-win-burst", src: "screens/coralpop.html?finish=win", t: 1.8 },
+  { name: "coralpop-win-chests", src: "screens/coralpop.html?finish=win", t: 3.3 },
+  { name: "coralpop-win-colour", src: "screens/coralpop.html?finish=win", t: 4.2 },
+  { name: "coralpop-win-banked", src: "screens/coralpop.html?finish=win", t: 5.9 },
+  { name: "rainbow-play", src: "screens/rainbow.html", t: 1.6 },
+  { name: "rainbow-win-pot", src: "screens/rainbow.html?finish=win", t: (d) => +d.potAt! + 0.35 },
+  { name: "rainbow-lose-splash", src: "screens/rainbow.html?finish=lose", t: (d) => +d.splashAt! + 0.45 },
+];
+const CLIPS3: [string, string, number, number, number][] = [
+  ["tilt-lean", "screens/tilt.html", 2, 8, 12],
+  ["tilt-lose", "screens/tilt.html?finish=lose", 0, 7.6, 10],
+  ["gemstone-callout", "screens/gemstone.html", 1.6, 4.4, 10],
+  ["gemstone-lose", "screens/gemstone.html?finish=lose", 2.4, 7, 10],
+  ["coralpop-win", "screens/coralpop.html?finish=win", 0.8, 6.2, 10],
+  ["rainbow-birds", "screens/rainbow.html", 0.3, 3.3, 12],
+];
+const SHEETS3 = ["tilt", "gemstone", "coralpop", "rainbow"];
+const PAGES = R3 ? PAGES3 : R2 ? PAGES2 : PAGES1, SCREENS = R3 ? SCREENS3 : R2 ? SCREENS2 : SCREENS1;
+const STILLS = R3 ? STILLS3 : R2 ? STILLS2 : STILLS1, CLIPS = R3 ? CLIPS3 : R2 ? CLIPS2 : CLIPS1;
 /* ready, and (pages that load art) the art in */
 const ready = () => document.documentElement.dataset.ready === "1" && (!document.documentElement.dataset.needsArt || document.documentElement.dataset.art === "1");
 
@@ -232,8 +269,20 @@ if (!args.has("--check-only")) {
     }
     await page.close();
   }
+  if (R3) {
+    /* the picture sheets: the #sheet element of each sheet page, every phone frozen by its own ?t= */
+    const page = await browser.newPage({ viewport: { width: 2300, height: 1200 }, deviceScaleFactor: 2 });
+    for (const g of SHEETS3) {
+      await page.goto(url(`sheet-${g}.html`), { waitUntil: "load" });
+      await page.addStyleTag({ content: "main{max-width:none!important;width:max-content} .scroll{overflow:visible!important}" });
+      for (const f of page.frames()) if (f.url().includes("/screens/")) await f.waitForFunction(ready, null, { timeout: 20000 });
+      await page.waitForTimeout(600);
+      await page.locator("#sheet").screenshot({ path: join(TMP, "stills", `sheet-${g}.png`) });
+    }
+    await page.close();
+  }
   execFileSync("python3", ["-I", join(ROOT, "scripts/shots/strategy-redesign-webp.py"), TMP, OUT], { stdio: "inherit" });
-  if (R2) for (const f of readdirSync(join(DIR, "assets/today-shots"))) copyFileSync(join(DIR, "assets/today-shots", f), join(OUT, "today-" + f));
+  if (R2 || R3) for (const f of readdirSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots"))) copyFileSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots", f), join(OUT, "today-" + f));
 }
 await browser.close();
 const juiceFaults = [...new Set(frameProblems)];
