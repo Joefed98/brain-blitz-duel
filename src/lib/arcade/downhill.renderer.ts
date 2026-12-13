@@ -855,14 +855,17 @@ let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView;
 let beyondState: DownhillState | null = null;
 let lastBeyond: DownhillState | null = null;
 
+const SEAM = 4;
+
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: DownhillState): void {
   ctx.save();
   ctx.beginPath();
-  // Only round the world (its own canvas covers the rest), with a 1-unit overlap at the seam.
-  if (view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, 1 - view.top);
-  if (view.left < 1) ctx.rect(view.left, view.top, 1 - view.left, view.bottom - view.top);
-  if (view.right > W - 1) ctx.rect(W - 1, view.top, view.right - W + 1, view.bottom - view.top);
-  if (view.bottom > H - 1) ctx.rect(view.left, H - 1, view.right - view.left, view.bottom - H + 1);
+  // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
+  // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
+  if (view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, SEAM - view.top);
+  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
   drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.restore();
