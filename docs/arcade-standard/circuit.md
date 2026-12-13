@@ -1,0 +1,173 @@
+# Circuit Duel (`circuit`, circuitRev 1)
+
+A new Joulz arcade game, December 2026, built from Joe's prototype `prototypes/joulz-dec-2026/4-circuit-duel.html`.
+This is the first half: the game is written, proved and measured, and **not registered** (nothing in the app imports it;
+rooms don't deal it). The second half registers it.
+
+Files: sim `src/lib/arcade/circuit.ts`, art `src/lib/arcade/circuit.renderer.ts`, round plumbing
+`src/lib/duel/circuit.ts`, deal `src/lib/duel/circuit.server.ts` and `src/lib/duel/circuitDeal.server.ts`, stage,
+reveal and intro example `src/puzzles/circuit.tsx`; oracle `scripts/circuit-oracle.ts`, deal builder
+`scripts/circuit-deal.ts`, bots `scripts/circuit-bots.ts`, bands `scripts/circuit-bands.ts`, check
+`scripts/circuit-check.ts`, arcade-standard entry `scripts/arcade-standard/joulz/circuit.ts`, review pictures
+`bun scripts/shots/circuit-shots.ts` (`screenshots/joulz-games-dec-2026/circuit-*.png`).
+
+## The rules
+
+- A 6 × 8 board of wire tiles: straights, corners and crosses. Every tile on the board's rim is a corner (see "Changes
+  from the prototype"); inside, the level's mix (Normal 36 % straights, 50 % corners, 14 % crosses, the prototype's).
+- A source sits on the board's edge and counts down (Normal 2.6 s). Then a live pulse runs into the tile on its side
+  and on through the wires, one tile at a time. A cross runs it straight through.
+- Tap a tile to turn it 90° clockwise. The tile the pulse is in can't be turned (its way out was fixed as it entered);
+  the tile it is heading into is outlined in gold, and the next two tiles of its route are drawn faintly.
+- Into a tile with no wire on the side it comes in by, or off the board's edge, the pulse **burns out**: a spark is
+  lost, the streak ends, and after a short wait (Normal 2.0 s) the next source counts down somewhere on the edge.
+  The last spark burning out ends the run (Normal has three).
+- Wire the pulse has used glows, fades and is replaced with a fresh tile a set time after the pulse **first** ran
+  through it (Normal 4 s; a loop back over it doesn't keep it alive). The tile the pulse is in, or is heading into,
+  waits.
+- The pulse speeds up over the round on a straight line (Normal 1.0 tiles a second to 2.0 at the buzzer). Holding
+  **OVERDRIVE** runs it 1.9× as fast.
+- 75 seconds (4,500 ticks); the round's clock is 78 s (`CIRCUIT_TIME_MS`, the run and 3 s more).
+
+Everything is the same for every player in a room, whatever they do: the first board, every replacement tile and every
+source come from the seed alone. Cell (x, y)'s k-th tile (k = 0 the first board's, then each replacement) is a hash of
+(seed, x, y, k) and the k-th source a hash of (seed, k), so two players who burn the same cell get the same new tile
+there, at whatever tick they burn it. Nothing is drawn from a shared stream in play order.
+
+Integer maths only: the pulse's way through a tile is 0…65,536, advanced each tick by the level's speed in milli-tiles
+a second (`floor(milli × 65,536 ÷ 60,000)`), overdrive × 19 ÷ 10.
+
+## Inputs
+
+One input a tick, the phone's log:
+
+| Kind | Meaning | a | b |
+|---|---|---|---|
+| 1 | turn a tile | column 0–5 | row 0–7 |
+| 2 | overdrive | 1 held, 0 let go | 0 |
+
+On the phone a tap on a tile turns it; the OVERDRIVE bar under the board has its own touch area, so one thumb holds it
+while the other taps tiles. The bar's wanted state is sent by the stage's tick whenever the sim's differs (so a lost
+lift never leaves overdrive stuck). On a computer: arrows move a key cursor over the board, Space turns its tile, Shift
+(or O) holds overdrive.
+
+## Levels
+
+Plain data in the sim (`CIRCUIT_LEVELS`), carried in the state from init. The deal stores `level` only off Normal.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Speed, start → buzzer (tiles a second) | 0.85 → 1.6 | 1.0 → 2.0 | 1.2 → 2.4 | 1.4 → 2.8 |
+| First countdown | 3.5 s | 2.6 s | 2.1 s | 1.6 s |
+| Countdown after a burn-out | 2.5 s | 2.0 s | 1.75 s | 1.5 s |
+| Sparks | 4 | 3 | 3 | 3 |
+| Inner mix: straight / corner / cross | 30 / 50 / 20 | 36 / 50 / 14 | 40 / 50 / 10 | 44 / 50 / 6 |
+| Used wire replaced after | 5 s | 4 s | 3.5 s | 3 s |
+| Wire run full at (fresh tiles) | 80 | 95 | 110 | 125 |
+
+## Scoring (the arcade standard, 200 in all)
+
+| Part | Max | How |
+|---|---|---|
+| Wire run (core) | 120 | fresh tiles the pulse ran through, on a straight line, full at the level's figure (Normal 95) |
+| Overdrive tiles | 30 | 1 for each fresh tile run in overdrive, up to 30 |
+| Best streak | 30 | the longest run of fresh tiles without a burn-out, on a straight line, full at 24 (a loop over used wire neither builds nor breaks it) |
+| Sparks kept | 20 | 20 with no burn-out, 10 after one, none after two |
+
+Any run that played scores at least 1; a run with no input scores 0 (`stdScore`). Exports `CIRCUIT_STD_SPEC` and
+`circuitStdParts`.
+
+## The deal and the oracle
+
+Rooms (once registered) deal a seed from the level's proved list, `CIRCUIT_DEALS[level][room seed % 150]`
+(`circuitDealSeed`). `bun scripts/circuit-deal.ts` hashes candidate seeds from each level's own stream and keeps a seed
+only when the oracle's log, encoded as the phone sends it (claimed score and checkpoints), scores exactly 200 through
+`replayCircuitRun`. `--check` rebuilds the file and compares it byte for byte (about 3 minutes).
+
+**Drop rate: 0 of 150 at every level** (easy, normal, hard, expert all 150 kept of the first 150 tried).
+
+The oracle (`scripts/circuit-oracle.ts`) sees the board and plans the route ahead, 10 tiles deep: a depth-first search
+over each tile's turns with the exact tick the pulse enters every tile (stepping the speed tick by tick), the turns
+fitting before it (one input a tick), loops back over tiles already on the route, and tiles that will be replaced
+before the pulse gets there planned as the seed's next tile for that cell. It prefers the longest surviving route, then
+fresh tiles early, then the fewest turns, and turns the first tile on it that isn't right yet. It holds overdrive until
+the Overdrive part is full (and a few more), then lets go. It never burns out on any dealt seed. Oracle fresh tiles: Easy
+about 104, Normal 125, Hard 148, Expert 171, each above its level's full-at figure.
+
+## The bots' figures
+
+`bun scripts/circuit-bands.ts --seeds=24`: every skill level's bot at every game level on 24 dealt seeds, each run
+encoded as the phone sends it and scored by the server replay (none flagged). min / p25 / median / p75 / max, then
+medians of fresh tiles and burn-outs. A report only: nothing was tuned to it.
+
+| Level | Skill | min / p25 / median / p75 / max | fresh | burns |
+|---|---|---|---|---|
+| Easy | Weak | 18 / 45 / 58 / 68 / 87 | 29 | 4 |
+| Easy | Average | 78 / 103 / 129 / 139 / 150 | 66 | 4 |
+| Easy | Good | 180 / 180 / 190 / 190 / 200 | 93 | 1 |
+| Easy | Great | 190 / 200 / 200 / 200 / 200 | 99 | 0 |
+| Easy | Near-perfect | 190 / 200 / 200 / 200 / 200 | 100 | 0 |
+| Easy | Elite | 190 / 200 / 200 / 200 / 200 | 102 | 0 |
+| Easy | Flawless | 200 / 200 / 200 / 200 / 200 | 104 | 0 |
+| Normal | Weak | 5 / 12 / 19 / 32 / 63 | 9 | 3 |
+| Normal | Average | 38 / 72 / 84 / 103 / 122 | 44 | 3 |
+| Normal | Good | 100 / 171 / 180 / 180 / 190 | 103 | 3 |
+| Normal | Great | 180 / 190 / 190 / 200 / 200 | 118 | 1 |
+| Normal | Near-perfect | 190 / 200 / 200 / 200 / 200 | 120 | 0 |
+| Normal | Elite | 190 / 200 / 200 / 200 / 200 | 122 | 0 |
+| Normal | Flawless | 200 / 200 / 200 / 200 / 200 | 125 | 0 |
+| Hard | Weak | 3 / 11 / 19 / 24 / 58 | 11 | 3 |
+| Hard | Average | 24 / 49 / 70 / 78 / 97 | 37 | 3 |
+| Hard | Good | 62 / 140 / 151 / 165 / 180 | 84 | 3 |
+| Hard | Great | 152 / 180 / 180 / 190 / 200 | 134 | 2 |
+| Hard | Near-perfect | 180 / 190 / 200 / 200 / 200 | 142 | 0 |
+| Hard | Elite | 190 / 200 / 200 / 200 / 200 | 144 | 0 |
+| Hard | Flawless | 200 / 200 / 200 / 200 / 200 | 148 | 0 |
+| Expert | Weak | 0 / 1 / 3 / 11 / 26 | 3 | 3 |
+| Expert | Average | 1 / 19 / 32 / 40 / 57 | 18 | 3 |
+| Expert | Good | 5 / 73 / 102 / 120 / 163 | 53 | 3 |
+| Expert | Great | 137 / 171 / 180 / 180 / 200 | 145 | 3 |
+| Expert | Near-perfect | 172 / 180 / 190 / 200 / 200 | 161 | 1 |
+| Expert | Elite | 180 / 190 / 200 / 200 / 200 | 165 | 0 |
+| Expert | Flawless | 200 / 200 / 200 / 200 / 200 | 171 | 0 |
+
+The bots (`scripts/circuit-bots.ts`, on the skill-band `Human` under the human limits): a player plans the route a few
+tiles ahead with the oracle's planner (weak 2 tiles, average 3, good 4, great 5, near-perfect 6, elite 7), allowing
+for their own slower taps, but can't know which tile will replace a used one (their plan ends there); each tap is a
+gesture of its own (weak about 420 ms, elite 165 ms, never under 150 ms); a new tile on the route takes a moment's
+thought (a base 450 ms, scaled by the level); a slip taps the tile beside the one meant; a new source is reacted to.
+Good players and better hold overdrive while the route at overdrive speed survives their look-ahead. Flawless is the
+oracle. The Expert weak bot's 0 is a run in which it never tapped (no input scores 0). The bots read the pulse's exact
+timing, which no person can, so their upper levels are surely kinder than real players will be.
+
+## Changes from the prototype, and why
+
+- **The board's rim is always corners.** With the prototype's mix, a straight or a cross on the rim facing outward
+  sends a pulse straight off the board, and with the first engine hash whole columns of straights formed "death
+  corridors": the oracle burnt out on many seeds whatever it did. A corner always has a way on, so every burn-out is a
+  turn not made in time, never a board that can't be wired, and every seed tried was provable. Inside the rim the mix is
+  the prototype's at Normal.
+- **A better-mixed hash** (`ctHash`: the cards' FNV hash with murmur3's finaliser), so neighbouring cells don't look
+  alike.
+- **Scoring on the arcade standard** instead of the prototype's points (10 a fresh tile, doubled in overdrive, × 1.5
+  every 8 in a streak, +2 a loop): four parts to exactly 200. Loops earn nothing (they still don't break a streak), so a
+  player can't farm a small loop for points; the streak multiplier became the Best streak part; overdrive's double
+  points became the Overdrive tiles part (capped, so holding it longer than needed earns nothing more).
+- **Sparks kept** is a new part, so burning out costs points beyond the lost wire.
+- **Levels** (the prototype had one): Normal keeps the prototype's speed (1.0 + 0.013 t tiles a second), countdowns (2.6
+  s, 2.0 s), fade (4 s), three sparks and mix.
+- **Route preview** (the README's idea): the next two tiles of the route are drawn faintly, a red mark where it would
+  burn out.
+- Integer timing on 60 ticks a second in place of the prototype's float seconds.
+
+## Open questions for Joe
+
+1. **Wire run full at 95 on Normal.** The bots reach it from "good" up, so the core part separates weak and average
+   players but not good from great. The arcade standard usually sets the core's full figure at the near-perfect median
+   (about 120 here, the oracle reaching 125), which would spread the top more. Left at 95 (a report, no tuning); your
+   call.
+2. **Rim corners** change the prototype's feel at the edges (no outward straights). Happy with that?
+3. **Easy's fourth spark**: kept as the brief suggested.
+4. **Overdrive tiles capped at 30**: overdrive past that pays nothing but speed. Should holding it longer earn more
+   (a bigger part)?
+5. The game's category (a new Joulz category, or an existing arcade group) and its colour.
