@@ -8,8 +8,8 @@ Open `index.html` for the whole picture list side by side. Every other page is o
 three.js 0.170 and the shared kit (`src/kit.js`), bundled and inlined into each page. Art and the Archivo font come from
 `assets/` (copied from `public/`). Nothing loads from the network.
 
-Pictures are in `screenshots/sports-gallery/` at 375×667 and 390×844 (2×). Frame strips (`…-strip.png`) show the
-camera moves as six frames, with each frame's time printed under it. `…-0-today-…` is today's game, captured from
+Pictures are in `screenshots/sports-gallery/` at 375×667 and 390×844 (2×). Frame strips (`*-strip.png`) show the
+camera moves as five or six frames, with each frame's time printed under it. `*-0-today-*` is today's game, captured from
 main (`bun scripts/shots/capture.ts racing curling minigolf pool --phases=play`).
 
 The art standard for every page:
@@ -35,6 +35,29 @@ The art standard for every page:
 | `apex-10-controls-thumbs` | Controls, two-thumb hold zones: hold the left half to steer left and the right half to steer right. Both together brake. The held zone lights gold. |
 
 Pages: `apex.html?s=race|slide|easy|win|loss`, `apex-controls.html?c=joystick|tilt|thumbs`. Add `&t=<seconds>` to freeze a frame.
+
+## 2. Curl Champ
+
+| Picture | What it shows |
+|---|---|
+| `curl-0-today` | Today: the flat sheet with the power bar, In / Out and Throw. |
+| `curl-1-throw` | The 3D throw camera, low behind the stone as it slides up the sheet, the arena's stands lit beyond the house. |
+| `curl-2-house` | The cut to the overhead house view as the stone arrives. Stones that count are ringed gold as they settle ("COUNTING 1"). |
+| `curl-3-throw-cut` (strip) | Release to rest: behind the stone, then the cut overhead at 4.2 s, then the gold ring. |
+| `curl-4-sweep` | Sweeping on the throw camera (today's swipe): brooms ahead of the stone, the dry path dashed, the swept path gold, the CARRY chip counting the extra metres. |
+| `curl-5-win`, `curl-6-win-lights` (strip) | **Win.** The house lights up under your counting stones, a gold pool under each, "SHOT!", "END 3 COUNTING", the score counting up, then RUN BANKED. |
+| `curl-7-loss`, `curl-8-loss-dim` (strip) | **Loss.** Red rings glow round the reds holding shot, your stones go dim and grey, "RED HOLDS SHOT", then RUN BANKED. |
+| `curl-9-sweep-swipe` (strip) | Sweeping style 1, the baseline: today's swipe across the stone. |
+| `curl-10-sweep-taps` (strip) | Sweeping style 2: fast taps on the ice just ahead of the stone. Each tap leaves a small ripple; the tap rate sets the carry. |
+| `curl-11-sweep-rhythm` (strip) | Sweeping style 3: hold, and tap on the beat of a rhythm meter. On the beat is "GOOD" and carries most. |
+| `curl-12-sweep-thumbs` (strip) | Sweeping style 4: two thumbs alternating left, right, like two brushes. |
+
+The four sweeping pages play the same throw on the same clock, so the strips compare frame for frame. Sweeping carries
+the stone further and straightens its curl: **a new stamp at build time** (`curlRev 5`), since it changes the throw's
+physics and the run's input log. My pick is style 2 (taps ahead of the stone): one thumb, readable, and the input is
+just tap ticks, which replay exactly.
+
+Pages: `curl.html?s=play|throw|house|sweep|win|loss`, `curl-sweep-swipe|taps|rhythm|thumbs.html`.
 
 ## Rebuilding
 

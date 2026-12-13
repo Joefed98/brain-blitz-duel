@@ -29,6 +29,8 @@ export function run(update, { loop = 0 } = {}) {
     },
     ready: false,
   };
+  // a frozen page draws again as each texture arrives
+  window.__redraw = () => frozen && step(lastT);
   if (frozen) {
     step(frozenAt);
     window.__mock.ready = true;
@@ -131,7 +133,10 @@ export function noiseTex(w, h, base, spread, { repeat = [1, 1], seed = 3, dots =
 }
 
 export function loadTex(url, { srgb = true, repeat = null } = {}) {
-  const t = new THREE.TextureLoader().load(url, () => (window.__texLoaded = (window.__texLoaded || 0) + 1));
+  const t = new THREE.TextureLoader().load(url, () => {
+    window.__texLoaded = (window.__texLoaded || 0) + 1;
+    if (window.__redraw) setTimeout(window.__redraw, 0);
+  });
   window.__texWanted = (window.__texWanted || 0) + 1;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) {
@@ -196,16 +201,16 @@ export function grandstand(crowd, { w = 60, h = 14, d = 12, roof = true, lightCo
   const shell = new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.8 });
   // the seating slope
   const slopeLen = Math.hypot(h, d);
-  const tex = crowd.clone();
-  tex.needsUpdate = true;
+  // a texture of its own per stand (a clone made before the image loads would never upload)
+  const tex = typeof crowd === "string" ? loadTex(crowd) : crowd;
   tex.wrapS = THREE.RepeatWrapping;
   tex.repeat.set(Math.max(1, w / 40), 1);
   tex.offset.set(0, 0);
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(w, slopeLen),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 }),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, side: THREE.DoubleSide }),
   );
-  face.rotation.x = -Math.atan2(d, h);
+  face.rotation.set(Math.atan2(d, h), Math.PI, 0); // facing -z, rising towards the back
   face.position.set(0, h / 2, d / 2);
   g.add(face);
   const back = new THREE.Mesh(new THREE.BoxGeometry(w, h + 3, 0.8), shell);

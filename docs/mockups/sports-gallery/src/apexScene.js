@@ -279,7 +279,7 @@ export function buildApex(scene, renderer, { racingLine = false, crowdUrl = "ass
   scene.add(posts);
 
   // grandstands along the start straight and at the hairpin
-  const crowd = loadTex(crowdUrl);
+  const crowd = crowdUrl;
   const stands = [
     [40, -1, 70],
     [110, -1, 50],
