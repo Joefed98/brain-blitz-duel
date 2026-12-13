@@ -390,6 +390,7 @@ export function runBanked(score, line = "") {
 
 // Project a world point to HUD pixels.
 export function toScreen(v, camera) {
+  camera.updateMatrixWorld();
   const p = v.clone().project(camera);
   const cv = document.getElementById("scene");
   const r = cv.getBoundingClientRect();

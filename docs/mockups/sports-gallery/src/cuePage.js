@@ -1,0 +1,263 @@
+// Cue Ball pages: cue.html?s=aim|shot|foul|win|loss, and &view=flat for the same art from straight above.
+//   aim   the slight tilt, the cue behind the ball and the aim line to the first ball only (a ghost ball there)
+//   shot  the 11 into the top-left corner
+//   foul  a scratch: −5 (today −10)
+//   win   the last stripe drops in slow motion
+//   loss  time out: the balls left go dim
+import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, smooth, toScreen, hud as hudLayer } from "./kit.js";
+import { buildHall, buildBall, buildCue, baseTurn, LAYOUT, TARGET, POCKETS, R, HW, HL, colourOf } from "./cueScene.js";
+
+export function cuePage({ state = "aim", flat = false } = {}) {
+  const renderer = makeRenderer({ exposure: 1.05 });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
+  buildHall(scene, renderer);
+  const frame = gameFrame({ name: "Cue Ball", icon: "cue", timer: state === "loss" ? 0 : 52, total: 90, score: state === "loss" ? 96 : 121 });
+  const hud = hudLayer();
+
+  const balls = LAYOUT.map((b) => {
+    const m = buildBall(b.n);
+    m.position.set(b.x, R, b.z);
+    scene.add(m);
+    return Object.assign(m, { home: new THREE.Vector3(b.x, R, b.z) });
+  });
+  const cueBall = balls[0];
+  const obj = balls.find((b) => b.n === 11);
+  const last = balls.find((b) => b.n === 14);
+  // the win and loss boards: in the win only the 14 is left; in the loss the 11 and 14 stay up
+  if (state === "win") obj.visible = false;
+
+  // the shot: aim so the object ball runs to the pocket; the ghost ball is where the cue ball meets it
+  const toPocket = TARGET.clone().setY(R).sub(obj.home).normalize();
+  const ghost = obj.home.clone().addScaledVector(toPocket, -2 * R);
+  const aimDir = ghost.clone().sub(cueBall.home).normalize();
+  // a soft halo under the cue ball so it reads at a glance
+  const halo = new THREE.Mesh(new THREE.RingGeometry(R * 1.25, R * 2.1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }));
+  halo.rotation.x = -Math.PI / 2;
+  scene.add(halo);
+  const cue = buildCue();
+  scene.add(cue);
+  const ghostRing = new THREE.Mesh(new THREE.RingGeometry(R * 0.92, R, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+  ghostRing.rotation.x = -Math.PI / 2;
+  ghostRing.position.set(ghost.x, 0.002, ghost.z);
+  const aimLine = line(cueBall.home, ghost);
+  scene.add(ghostRing, aimLine);
+
+  // HUD: your set, the shot count, power and spin
+  const setChip = chip(
+    `<small>STRIPES</small>${[9, 10, 11, 12, 13, 14, 15].map((n) => `<i class="mb" data-n="${n}" style="--c:${colourOf(n)}"></i>`).join("")}`,
+    "",
+    "left:12px;top:12px;display:flex;align-items:center;gap:3px",
+  );
+  const style = document.createElement("style");
+  style.textContent = `.mb{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,transparent 20%),linear-gradient(180deg,#f7f3e8 0 26%,var(--c) 26% 74%,#f7f3e8 74%);box-shadow:inset 0 -2px 3px rgba(0,0,0,.35)}.mb.down{opacity:.22;filter:grayscale(1)}`;
+  document.head.appendChild(style);
+  const down = new Set([9, 10, 12, 13, 15]);
+  if (state === "win") down.add(11);
+  const markDown = () => setChip.querySelectorAll(".mb").forEach((m) => m.classList.toggle("down", down.has(Number(m.dataset.n))));
+  markDown();
+  const shotChip = chip("<small>SHOT</small>9", "", "right:12px;top:12px");
+  const juice = document.createElement("div");
+  juice.className = "juice";
+  hud.appendChild(juice);
+  show(juice, false);
+  const status = chip("", "", "left:50%;top:52px;transform:translateX(-50%)");
+  show(status, false);
+  const controls = cueControls(hud);
+  const banked = runBanked(state === "loss" ? 96 : 182, state === "loss" ? "5 of 7 down · time" : "7 of 7 · cleared");
+
+  run((t) => {
+    renderer.fit(camera);
+    // the camera: a slight tilt from the player's end (about 17°), or flat from straight above
+    const tall = camera.aspect < 0.5;
+    if (flat) {
+      camera.fov = 40;
+      camera.position.set(0, tall ? 4.55 : 4.0, 0.02);
+      camera.lookAt(0, 0, 0.02);
+    } else {
+      camera.fov = 40;
+      const h = tall ? 4.1 : 3.6;
+      camera.position.set(0, h, h * 0.31);
+      camera.lookAt(0, 0, 0.12);
+    }
+    if (state === "win") {
+      // push in on the last ball as it drops
+      // down behind the ball's line, low over the cloth, as it rolls the last of the way
+      const k = ease(t, 0.15, 1.9);
+      const p0 = camera.position.clone();
+      const pk = POCKETS[1];
+      const d = pk.clone().sub(last.home).setY(0).normalize();
+      const p1 = pk.clone().addScaledVector(d, -0.9).setY(0.62);
+      camera.position.lerpVectors(p0, p1, k);
+      camera.lookAt(lerp(0, pk.x - d.x * 0.12, k), 0, lerp(0.12, pk.z - d.z * 0.12, k));
+    }
+    if (Q.get("cam")) {
+      const c = Q.get("cam").split(",").map(Number);
+      camera.position.set(c[0], c[1], c[2]);
+      camera.lookAt(c[3], c[4], c[5]);
+    }
+    camera.updateProjectionMatrix();
+
+    for (const b of balls) b.position.copy(b.home);
+    const aiming = state === "aim" || (state === "shot" && t < 0.9) || state === "foul" && t < 0.9;
+    aimLine.visible = ghostRing.visible = aiming && state !== "foul";
+    cue.visible = aiming || (state === "shot" && t < 1.1) || (state === "foul" && t < 1.1);
+    const pull = state === "aim" ? 0.06 + 0.03 * Math.sin(t * 2.4) : t < 0.75 ? 0.09 * smooth(t / 0.6) : Math.max(0, 0.09 - (t - 0.75) * 1.4);
+    let dir = aimDir;
+    // the foul: aimed thin, the cue ball runs on into the side pocket
+    const foulDir = POCKETS[2].clone().setY(R).sub(cueBall.home).normalize();
+    if (state === "foul") dir = foulDir;
+    cue.position.copy(cueBall.home).addScaledVector(dir, -(R + 0.012 + pull)).setY(R + 0.03);
+    cue.lookAt(cueBall.home.clone().addScaledVector(dir, -2).setY(R + 0.18));
+    cue.rotateY(Math.PI);
+    controls.set(state === "aim" ? 0.62 : clamp(t / 0.75, 0, 1) * 0.62, aiming);
+
+    show(juice, false);
+    if (state === "shot") {
+      // the cue ball to the ghost ball (0.9–1.25 s), then the 11 to the pocket (1.25–2.4 s) and the cue ball off at 90°
+      const hit = 1.25;
+      const c = clamp((t - 0.9) / (hit - 0.9), 0, 1);
+      cueBall.position.copy(cueBall.home).lerp(ghost, c);
+      const side = new THREE.Vector3(-toPocket.z, 0, toPocket.x);
+      if (t > hit) cueBall.position.copy(ghost).addScaledVector(side, 0.32 * (1 - Math.pow(1 - clamp((t - hit) / 1.2, 0, 1), 2)));
+      const o = clamp((t - hit) / 1.0, 0, 1);
+      const oe = 1 - Math.pow(1 - o, 1.6);
+      const run = obj.home.distanceTo(TARGET.clone().setY(R));
+      obj.position.copy(obj.home).addScaledVector(toPocket, run * oe);
+      obj.rotation.x -= 0;
+      roll(obj, toPocket, run * oe);
+      roll(cueBall, aimDir, cueBall.home.distanceTo(ghost) * c);
+      if (o >= 1) {
+        const d = clamp((t - hit - 1.0) / 0.25, 0, 1);
+        obj.position.y = R - d * 0.09;
+        obj.visible = d < 1;
+        if (d > 0) word("POT!", TARGET.clone().setY(0.12), ease(t, hit + 1.0, hit + 1.2) * (1 - ease(t, hit + 2.2, hit + 2.6)));
+        if (d >= 1) down.add(11);
+      } else down.delete(11);
+      markDown();
+      shotChip.innerHTML = `<small>SHOT</small>${t > hit ? 10 : 9}`;
+    }
+    if (state === "foul") {
+      const c = clamp((t - 0.9) / 1.0, 0, 1);
+      const run = cueBall.home.distanceTo(POCKETS[2].clone().setY(R));
+      const e = 1 - Math.pow(1 - c, 1.4);
+      cueBall.position.copy(cueBall.home).addScaledVector(foulDir, run * e);
+      roll(cueBall, foulDir, run * e);
+      if (c >= 1) {
+        const d = clamp((t - 1.9) / 0.25, 0, 1);
+        cueBall.position.y = R - d * 0.09;
+        cueBall.visible = d < 1;
+      }
+      status.innerHTML = "<small>FOUL</small>SCRATCH −5";
+      status.className = "chip bad";
+      show(status, t > 2.0, ease(t, 2.0, 2.3));
+      frame.setScore(t > 2.0 ? 116 : 121);
+    }
+    if (state === "win") {
+      // the last stripe drops in slow motion: the roll is stretched to 2.8 s, the drop to 0.8 s
+      const to14 = POCKETS[1].clone().setY(R).sub(last.home).normalize();
+      const run = last.home.distanceTo(POCKETS[1].clone().setY(R));
+      const startAt = last.home.clone().addScaledVector(to14, -0.55);
+      const o = clamp(t / 2.8, 0, 1);
+      const oe = 1 - Math.pow(1 - o, 1.35);
+      last.position.copy(startAt).addScaledVector(to14, (run + 0.55) * oe);
+      roll(last, to14, (run + 0.55) * oe);
+      const d = clamp((t - 2.8) / 0.8, 0, 1);
+      last.position.y = R - d * d * 0.1;
+      last.visible = d < 1;
+      cueBall.position.copy(cueBall.home);
+      if (d >= 1) down.add(14);
+      else down.delete(14);
+      markDown();
+      word("CLEARED!", POCKETS[1].clone().setY(0.1), ease(t, 3.2, 3.5) * (1 - ease(t, 5.0, 5.4)));
+      status.innerHTML = "<small>RACK</small>7 OF 7";
+      status.className = "chip gold";
+      show(status, t > 3.4, ease(t, 3.4, 3.7));
+      show(banked, t > 5.2, ease(t, 5.2, 5.6));
+      frame.setScore(Math.round(lerp(152, 182, ease(t, 3.4, 4.8))));
+      setSlowMo(t < 3.6);
+    }
+    if (state === "loss") {
+      // time out: your two stripes left go dim and grey; the rest of the table dims a little
+      const k = ease(t, 0.3, 1.4);
+      for (const b of balls) {
+        const mine = b.n === 11 || b.n === 14;
+        b.mat.color.setScalar(1 - (mine ? 0.72 : 0.35) * k);
+        b.mat.clearcoat = 1 - (mine ? 0.9 : 0.3) * k;
+      }
+      status.innerHTML = "<small>TIME</small>2 LEFT";
+      status.className = "chip bad";
+      show(status, t > 0.4, ease(t, 0.4, 0.7));
+      show(banked, t > 2.4, ease(t, 2.4, 2.8));
+      frame.setTime(0);
+    }
+    halo.position.set(cueBall.position.x, 0.002, cueBall.position.z);
+    halo.visible = cueBall.visible && cueBall.position.y > R * 0.9;
+    if (state === "aim") frame.setTime(52 - t);
+    renderer.render(scene, camera);
+  });
+
+  function word(text, at, k = 1) {
+    const s = toScreen(at, camera);
+    juice.textContent = text;
+    juice.style.left = clamp(s.x, 70, innerWidth - 70) + "px";
+    juice.style.top = clamp(s.y - 26, 110, innerHeight - 120) + "px";
+    show(juice, k > 0.01, k);
+  }
+  function setSlowMo(on) {
+    let el = document.getElementById("slowmo");
+    if (!el) {
+      el = chip("SLOW-MO", "", "right:12px;top:52px;font-size:11px;letter-spacing:.12em");
+      el.id = "slowmo";
+    }
+    show(el, on);
+  }
+}
+
+// spin a ball as it rolls a distance s along dir
+function roll(ball, dir, s) {
+  const axis = new THREE.Vector3(dir.z, 0, -dir.x).normalize();
+  ball.quaternion.copy(baseTurn(ball.n));
+  ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, s / R));
+}
+
+// the aim line: a thin glowing ribbon on the cloth, from the cue ball to the ghost ball only
+function line(a, b) {
+  const d = b.clone().sub(a);
+  const len = d.length() - R;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.007, len),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.rotation.z = Math.atan2(d.x, d.z) + Math.PI;
+  const mid = a.clone().addScaledVector(d.normalize(), (len + R) / 2 + R / 2);
+  m.position.set(mid.x, 0.003, mid.z);
+  return m;
+}
+
+// power (a slim bar) and spin (a ball with the dot), at the bottom over the floor
+function cueControls(hud) {
+  const el = document.createElement("div");
+  el.style.cssText = "position:absolute;left:12px;right:12px;bottom:14px;display:flex;align-items:center;gap:12px";
+  el.innerHTML = `
+    <div style="flex:1;background:rgba(4,6,12,.78);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 12px">
+      <div style="display:flex;justify-content:space-between;font:800 11px Archivo;letter-spacing:.1em;color:#bdbdcc;margin-bottom:6px"><span>POWER</span><span class="cp-v" style="color:#fff">0%</span></div>
+      <div style="position:relative;height:12px;border-radius:6px;background:#1a1d28;overflow:hidden">
+        <div class="cp-f" style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#4cc24a,#f2c75c 60%,#d8314c)"></div>
+      </div>
+    </div>
+    <div style="width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#e4dfd2 60%,#b9b2a2);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 -4px 8px rgba(0,0,0,.2);position:relative">
+      <div style="position:absolute;left:50%;top:62%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#d8262c;box-shadow:0 0 0 2px rgba(255,255,255,.8)"></div>
+    </div>`;
+  hud.appendChild(el);
+  const f = el.querySelector(".cp-f");
+  const v = el.querySelector(".cp-v");
+  return {
+    set(k, on) {
+      f.style.width = Math.round(k * 100) + "%";
+      v.textContent = Math.round(k * 100) + "%";
+      show(el, on);
+    },
+  };
+}

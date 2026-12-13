@@ -81,6 +81,23 @@ limit (par + 3), so it needs a new `golfRev` and re-proved banks.
 
 Pages: `golf.html?s=aim|play|card|win|loss`.
 
+## 4. Cue Ball
+
+| Picture | What it shows |
+|---|---|
+| `cue-0-today` | Today: the flat green table from straight above, the YOU'RE STRIPES banner over play, the wide power panel and spin ball. |
+| `cue-1-tilt-aim` | The new direction: a slight tilt (about 17° from straight down) from the player's end of a nine-foot table under three lamps in a dark pool hall. Real cloth with a nap, polished mahogany rails with pearl sights, leather pockets with brass caps, clear-coated numbered balls catching the lamps, and a soft halo under the cue ball. The aim line runs **only to the first ball it hits**, ending in a ghost ball; no lines beyond it. Your set is a small chip (STRIPES and seven mini balls, potted ones faded) in place of today's banner, power is a slim bar and spin the ball beside it. |
+| `cue-1b-flat-aim` | The same art from straight above, for comparison with today's flat view. |
+| `cue-2-shot` (strip) | The 11 into the corner: the cue strikes, the cue ball meets the ghost ball, the 11 runs and drops ("POT!"), the cue ball rolls off at 90°. |
+| `cue-3-foul` | A scratch: "FOUL · SCRATCH −5". |
+| `cue-4-win`, `cue-5-win-slowmo` (strip) | **Win.** On the last stripe the camera drops behind its line, low over the cloth, and the ball rolls the last of the way and drops in slow motion (a small SLOW-MO tag), "CLEARED!", "RACK 7 OF 7", the score counting up, then RUN BANKED. |
+| `cue-6-loss`, `cue-7-loss-dim` (strip) | **Loss (time out).** The balls you still had to pot go dim and matte, the rest of the table dims a little, "TIME · 2 LEFT", then RUN BANKED. |
+
+**New stamp at build time:** fouls cost **−5** (today −10 on `poolRev` 3 and 4, the no-ball-touched foul included). It
+changes the score, so it needs a new `poolRev`, the bank re-proved and the help text changed.
+
+Pages: `cue.html?s=aim|shot|foul|win|loss`, add `&view=flat` for the flat camera.
+
 ## Rebuilding
 
 ```bash

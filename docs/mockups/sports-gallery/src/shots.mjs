@@ -34,4 +34,13 @@ export const SHOTS = [
   { name: "golf-6-win-drop", url: "golf.html?s=win", strip: [0.3, 0.9, 1.2, 1.6, 2.4, 4.0] },
   { name: "golf-7-loss", url: "golf.html?s=loss", t: 2.6 },
   { name: "golf-8-loss-grey", url: "golf.html?s=loss", strip: [0.2, 0.8, 1.4, 2.0, 2.8, 3.6] },
+  // Cue Ball
+  { name: "cue-1-tilt-aim", url: "cue.html?s=aim", t: 1.0 },
+  { name: "cue-1b-flat-aim", url: "cue.html?s=aim&view=flat", t: 1.0 },
+  { name: "cue-2-shot", url: "cue.html?s=shot", strip: [0.3, 0.9, 1.2, 1.7, 2.3, 2.8] },
+  { name: "cue-3-foul", url: "cue.html?s=foul", t: 2.6 },
+  { name: "cue-4-win", url: "cue.html?s=win", t: 2.4 },
+  { name: "cue-5-win-slowmo", url: "cue.html?s=win", strip: [0.2, 1.2, 2.2, 2.9, 3.3, 5.6] },
+  { name: "cue-6-loss", url: "cue.html?s=loss", t: 3.0 },
+  { name: "cue-7-loss-dim", url: "cue.html?s=loss", strip: [0.1, 0.6, 1.0, 1.4, 2.0, 3.0] },
 ];
