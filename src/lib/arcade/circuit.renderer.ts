@@ -476,3 +476,145 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, s: CtState, _size: Ca
 export function circuitArtGame(view?: CtView, level?: Level | null): ArcadeGame<CtState, ArcadeInputEvent | null> {
   return { ...circuitGameFor(level), draw: (ctx, state, size) => drawCircuit(ctx, state, size, view) };
 }
+
+/* ============================== The reveal's run picture ============================== */
+
+/** The run picture's world: the board and its frame, cropped from the play world (round 2, Dec 2026). */
+export const CT_RUN_PAD = 12;
+export const CT_RUN_W = CT_BOARD_W + CT_RUN_PAD * 2;
+export const CT_RUN_H = CT_BOARD_H + CT_RUN_PAD * 2;
+
+/** What the run picture draws (circuitTrace.ts builds it from the stored run). */
+export interface CtRunPicture {
+  /** The final board. */
+  state: CtState;
+  steps: readonly { x: number; y: number; from: number; to: number; fresh: boolean; od: boolean }[];
+  burns: readonly { x: number; y: number; cause: number; side?: number }[];
+  sources: readonly { x: number; y: number; side: number }[];
+}
+
+const OD_GOLD = "#FFE7A0";
+
+/**
+ * The reveal's picture of a run: the final board as the stage draws it, dimmed, with every tile the pulse ran lit along
+ * the wire it took (loops over used wire in cyan, fresh tiles in gold, overdrive stretches in a brighter, hotter gold),
+ * each source a gold orb on the edge, and each burn-out a red mark at its cell. Drawn in run-picture units
+ * (CT_RUN_W × CT_RUN_H); the caller scales.
+ */
+export function paintCircuitRun(ctx: CanvasRenderingContext2D, run: CtRunPicture): void {
+  const cell = CT_CELL;
+  const ox = CT_RUN_PAD - CT_BOARD_X;
+  const oy = CT_RUN_PAD - CT_BOARD_Y;
+  const s = run.state;
+  ctx.save();
+  ctx.fillStyle = CT_BG;
+  ctx.fillRect(0, 0, CT_RUN_W, CT_RUN_H);
+  ctx.translate(ox, oy);
+  rrect(ctx, CT_BOARD_X - 6, CT_BOARD_Y - 6, CT_BOARD_W + 12, CT_BOARD_H + 12, 12);
+  ctx.fillStyle = "#0E0E14";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(242,199,92,0.35)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const centre = (x: number, y: number): [number, number] => [CT_BOARD_X + (x + 0.5) * cell, CT_BOARD_Y + (y + 0.5) * cell];
+  // The final board, quiet: tiles and their grooves, the wire faint.
+  for (let y = 0; y < CT_ROWS; y++)
+    for (let x = 0; x < CT_COLS; x++) {
+      const px = CT_BOARD_X + x * cell;
+      const py = CT_BOARD_Y + y * cell;
+      rrect(ctx, px + 2, py + 2, cell - 4, cell - 4, 8);
+      ctx.fillStyle = TILE;
+      ctx.fill();
+      const [cx, cy] = centre(x, y);
+      ctx.save();
+      ctx.translate(cx, cy);
+      strokeWire(ctx, s.grid[ctIndex(x, y)]!, cell, GROOVE, cell * 0.2);
+      ctx.globalAlpha = 0.45;
+      strokeWire(ctx, s.grid[ctIndex(x, y)]!, cell, WIRE, cell * 0.08);
+      ctx.restore();
+    }
+  // The tiles the pulse ran: loops first, then fresh wire, then overdrive on top.
+  const layers: { pick: (st: CtRunPicture["steps"][number]) => boolean; colour: string; width: number; glow: number; glowColour: string; alpha: number }[] = [
+    { pick: (st) => !st.fresh, colour: CYAN, width: cell * 0.07, glow: 4, glowColour: CYAN, alpha: 0.75 },
+    { pick: (st) => st.fresh && !st.od, colour: GOLD_DEEP, width: cell * 0.11, glow: 3, glowColour: GOLD, alpha: 1 },
+    { pick: (st) => st.fresh && st.od, colour: OD_GOLD, width: cell * 0.15, glow: 16, glowColour: GOLD, alpha: 1 },
+  ];
+  for (const layer of layers) {
+    for (const st of run.steps) {
+      if (!layer.pick(st)) continue;
+      const [cx, cy] = centre(st.x, st.y);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalAlpha = layer.alpha;
+      ctx.shadowColor = layer.glowColour;
+      ctx.shadowBlur = layer.glow;
+      strokeWire(ctx, st.from | st.to, cell, layer.colour, layer.width);
+      ctx.restore();
+    }
+  }
+  // Overdrive's hot white core along its stretches.
+  for (const st of run.steps) {
+    if (!st.fresh || !st.od) continue;
+    const [cx, cy] = centre(st.x, st.y);
+    ctx.save();
+    ctx.translate(cx, cy);
+    strokeWire(ctx, st.from | st.to, cell, "#FFFFFF", cell * 0.05);
+    ctx.restore();
+  }
+  // Each source the pulse was released from: a gold orb on the board's edge.
+  for (const src of run.sources) {
+    const [cx, cy] = centre(src.x, src.y);
+    const sx = cx + CT_DX[src.side]! * (cell / 2 + 2);
+    const sy = cy + CT_DY[src.side]! * (cell / 2 + 2);
+    ctx.save();
+    ctx.shadowColor = GOLD;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // Each burn-out: a red ring and cross at its cell.
+  for (const b of run.burns) {
+    const px = CT_BOARD_X + b.x * cell;
+    const py = CT_BOARD_Y + b.y * cell;
+    const [cx, cy] = centre(b.x, b.y);
+    ctx.save();
+    rrect(ctx, px + 3, py + 3, cell - 6, cell - 6, 8);
+    ctx.fillStyle = "rgba(255,77,94,0.18)";
+    ctx.fill();
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = RED;
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.fillStyle = RED;
+    ctx.fill();
+    ctx.strokeStyle = TEXT;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cy - 6);
+    ctx.lineTo(cx + 6, cy + 6);
+    ctx.moveTo(cx + 6, cy - 6);
+    ctx.lineTo(cx - 6, cy + 6);
+    ctx.stroke();
+    // Off the board: an arrow out of the edge it left by.
+    if (b.cause === CT_BURN_EDGE) {
+      const side = b.side || ([CT_N, CT_E, CT_S, CT_W].find((sd) => !ctOnBoard(b.x + CT_DX[sd]!, b.y + CT_DY[sd]!)) ?? CT_N);
+      const ex = cx + CT_DX[side]! * (cell / 2 + 4);
+      const ey = cy + CT_DY[side]! * (cell / 2 + 4);
+      ctx.strokeStyle = RED;
+      ctx.beginPath();
+      ctx.moveTo(cx + CT_DX[side]! * 16, cy + CT_DY[side]! * 16);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}

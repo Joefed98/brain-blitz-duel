@@ -4,12 +4,43 @@ A new Joulz arcade game, December 2026, built from Joe's prototype `prototypes/j
 This is the first half: the game is written, proved and measured, and **not registered** (nothing in the app imports it;
 rooms don't deal it). The second half registers it.
 
+## Round 2 (13 Dec 2026, after Joe saw the pictures)
+
+- **Wire run full at 120 on Normal** (was 95), and every level scaled the same way, each round-1 figure × 120 ÷ 95
+  rounded to the nearest: Easy 80 → **101**, Hard 110 → **139**, Expert 125 → **158** (`CIRCUIT_LEVELS[*].coreFull`).
+  Nothing else changed: rim corners, Easy's fourth spark and Overdrive tiles capped at 30 are kept. The stamp stays
+  `circuitRev 1`: the game has never been dealt, so there is no older round to keep.
+- **The deal re-proved** at the new figures: the oracle still takes every seed to exactly 200 through the server replay,
+  **0 dropped of 150 at every level** (the file is byte for byte the same seeds; `bun scripts/circuit-deal.ts --check`
+  passes). The oracle's fresh tiles (Easy about 104, Normal 125, Hard 148, Expert 171) sit above every new figure.
+- **The reveal is a picture of the run** (below), in place of round 1's text list.
+- The bands re-measured (the table below is round 2's).
+
+## The reveal
+
+`CircuitRunPicture` (`src/puzzles/circuit.tsx`, shaped for `PuzzleDefinition.RunPicture`; exported in
+`circuitPuzzleParts.RunPicture` for the second half to register) and the game's own `Reveal` draw the same thing:
+
+- four big numbers, one row: **Fresh tiles**, **Best streak**, **Overdrive tiles**, **Sparks kept** (left of the total);
+- the final board as the stage draws it, quiet, with the run lit on it: every tile the pulse ran, along the wire it took
+  (fresh wire gold, overdrive stretches a hotter near-white gold with a white core, loops over used wire cyan), each
+  source it was released from a gold orb on the edge, and each burn-out a red tile with a cross at its cell (an arrow out
+  of the board for an edge burn-out);
+- a small key (only the marks the run has), and in the game's own `Reveal` the score's four parts small underneath.
+
+The trace is the stored run replayed tick by tick through the real sim (`circuitTraceOf`, `src/lib/duel/circuitTrace.ts`,
+on `replayCircuitRun`'s observer); the picture is `paintCircuitRun` in the renderer. Display only: nothing is graded.
+The `Reveal` sizes the board to the space the numbers, key and parts leave, so nothing scrolls on a 375 × 667 phone.
+circuit-check section 9 proves the trace counts exactly what the sim counted (fresh, overdrive, loops, burn-outs,
+sources) and that the picture paints.
+
 Files: sim `src/lib/arcade/circuit.ts`, art `src/lib/arcade/circuit.renderer.ts`, round plumbing
 `src/lib/duel/circuit.ts`, deal `src/lib/duel/circuit.server.ts` and `src/lib/duel/circuitDeal.server.ts`, stage,
 reveal and intro example `src/puzzles/circuit.tsx`; oracle `scripts/circuit-oracle.ts`, deal builder
 `scripts/circuit-deal.ts`, bots `scripts/circuit-bots.ts`, bands `scripts/circuit-bands.ts`, check
 `scripts/circuit-check.ts`, arcade-standard entry `scripts/arcade-standard/joulz/circuit.ts`, review pictures
-`bun scripts/shots/circuit-shots.ts` (`screenshots/joulz-games-dec-2026/circuit-*.png`).
+`bun scripts/shots/circuit-shots.ts` (`screenshots/joulz-games-dec-2026/circuit-*.png`: the live stage, the reveal of
+the great bot's run and of the average bot's (burn-outs), the intro), reveal trace `src/lib/duel/circuitTrace.ts`.
 
 ## The rules
 
@@ -63,13 +94,13 @@ Plain data in the sim (`CIRCUIT_LEVELS`), carried in the state from init. The de
 | Sparks | 4 | 3 | 3 | 3 |
 | Inner mix: straight / corner / cross | 30 / 50 / 20 | 36 / 50 / 14 | 40 / 50 / 10 | 44 / 50 / 6 |
 | Used wire replaced after | 5 s | 4 s | 3.5 s | 3 s |
-| Wire run full at (fresh tiles) | 80 | 95 | 110 | 125 |
+| Wire run full at (fresh tiles) | 101 | 120 | 139 | 158 |
 
 ## Scoring (the arcade standard, 200 in all)
 
 | Part | Max | How |
 |---|---|---|
-| Wire run (core) | 120 | fresh tiles the pulse ran through, on a straight line, full at the level's figure (Normal 95) |
+| Wire run (core) | 120 | fresh tiles the pulse ran through, on a straight line, full at the level's figure (Normal 120; Easy 101, Hard 139, Expert 158) |
 | Overdrive tiles | 30 | 1 for each fresh tile run in overdrive, up to 30 |
 | Best streak | 30 | the longest run of fresh tiles without a burn-out, on a straight line, full at 24 (a loop over used wire neither builds nor breaks it) |
 | Sparks kept | 20 | 20 with no burn-out, 10 after one, none after two |
@@ -84,7 +115,8 @@ Rooms (once registered) deal a seed from the level's proved list, `CIRCUIT_DEALS
 only when the oracle's log, encoded as the phone sends it (claimed score and checkpoints), scores exactly 200 through
 `replayCircuitRun`. `--check` rebuilds the file and compares it byte for byte (about 3 minutes).
 
-**Drop rate: 0 of 150 at every level** (easy, normal, hard, expert all 150 kept of the first 150 tried).
+**Drop rate: 0 of 150 at every level** (easy, normal, hard, expert all 150 kept of the first 150 tried), at round 2's
+figures as at round 1's.
 
 The oracle (`scripts/circuit-oracle.ts`) sees the board and plans the route ahead, 10 tiles deep: a depth-first search
 over each tile's turns with the exact tick the pulse enters every tile (stepping the speed tick by tick), the turns
@@ -92,44 +124,49 @@ fitting before it (one input a tick), loops back over tiles already on the route
 before the pulse gets there planned as the seed's next tile for that cell. It prefers the longest surviving route, then
 fresh tiles early, then the fewest turns, and turns the first tile on it that isn't right yet. It holds overdrive until
 the Overdrive part is full (and a few more), then lets go. It never burns out on any dealt seed. Oracle fresh tiles: Easy
-about 104, Normal 125, Hard 148, Expert 171, each above its level's full-at figure.
+about 104, Normal 125, Hard 148, Expert 171, each above its level's full-at figure (101 / 120 / 139 / 158).
 
 ## The bots' figures
 
-`bun scripts/circuit-bands.ts --seeds=24`: every skill level's bot at every game level on 24 dealt seeds, each run
+`bun scripts/circuit-bands.ts --seeds=24` (round 2): every skill level's bot at every game level on 24 dealt seeds, each run
 encoded as the phone sends it and scored by the server replay (none flagged). min / p25 / median / p75 / max, then
 medians of fresh tiles and burn-outs. A report only: nothing was tuned to it.
 
 | Level | Skill | min / p25 / median / p75 / max | fresh | burns |
 |---|---|---|---|---|
-| Easy | Weak | 18 / 45 / 58 / 68 / 87 | 29 | 4 |
-| Easy | Average | 78 / 103 / 129 / 139 / 150 | 66 | 4 |
-| Easy | Good | 180 / 180 / 190 / 190 / 200 | 93 | 1 |
-| Easy | Great | 190 / 200 / 200 / 200 / 200 | 99 | 0 |
-| Easy | Near-perfect | 190 / 200 / 200 / 200 / 200 | 100 | 0 |
-| Easy | Elite | 190 / 200 / 200 / 200 / 200 | 102 | 0 |
+| Easy | Weak | 14 / 39 / 49 / 58 / 75 | 29 | 4 |
+| Easy | Average | 66 / 88 / 108 / 116 / 126 | 66 | 4 |
+| Easy | Good | 163 / 166 / 179 / 182 / 196 | 93 | 1 |
+| Easy | Great | 181 / 190 / 197 / 198 / 200 | 99 | 0 |
+| Easy | Near-perfect | 186 / 197 / 198 / 200 / 200 | 100 | 0 |
+| Easy | Elite | 188 / 200 / 200 / 200 / 200 | 102 | 0 |
 | Easy | Flawless | 200 / 200 / 200 / 200 / 200 | 104 | 0 |
-| Normal | Weak | 5 / 12 / 19 / 32 / 63 | 9 | 3 |
-| Normal | Average | 38 / 72 / 84 / 103 / 122 | 44 | 3 |
-| Normal | Good | 100 / 171 / 180 / 180 / 190 | 103 | 3 |
-| Normal | Great | 180 / 190 / 190 / 200 / 200 | 118 | 1 |
-| Normal | Near-perfect | 190 / 200 / 200 / 200 / 200 | 120 | 0 |
+| Normal | Weak | 5 / 11 / 17 / 28 / 56 | 9 | 3 |
+| Normal | Average | 33 / 64 / 73 / 88 / 103 | 44 | 3 |
+| Normal | Good | 90 / 148 / 163 / 171 / 184 | 103 | 3 |
+| Normal | Great | 174 / 185 / 189 / 198 / 200 | 118 | 1 |
+| Normal | Near-perfect | 186 / 198 / 200 / 200 / 200 | 120 | 0 |
 | Normal | Elite | 190 / 200 / 200 / 200 / 200 | 122 | 0 |
 | Normal | Flawless | 200 / 200 / 200 / 200 / 200 | 125 | 0 |
-| Hard | Weak | 3 / 11 / 19 / 24 / 58 | 11 | 3 |
-| Hard | Average | 24 / 49 / 70 / 78 / 97 | 37 | 3 |
-| Hard | Good | 62 / 140 / 151 / 165 / 180 | 84 | 3 |
-| Hard | Great | 152 / 180 / 180 / 190 / 200 | 134 | 2 |
-| Hard | Near-perfect | 180 / 190 / 200 / 200 / 200 | 142 | 0 |
+| Hard | Weak | 2 / 10 / 16 / 21 / 49 | 11 | 3 |
+| Hard | Average | 20 / 43 / 61 / 67 / 83 | 37 | 3 |
+| Hard | Good | 56 / 123 / 132 / 143 / 158 | 84 | 3 |
+| Hard | Great | 133 / 171 / 177 / 188 / 200 | 134 | 2 |
+| Hard | Near-perfect | 176 / 190 / 200 / 200 / 200 | 142 | 0 |
 | Hard | Elite | 190 / 200 / 200 / 200 / 200 | 144 | 0 |
 | Hard | Flawless | 200 / 200 / 200 / 200 / 200 | 148 | 0 |
-| Expert | Weak | 0 / 1 / 3 / 11 / 26 | 3 | 3 |
-| Expert | Average | 1 / 19 / 32 / 40 / 57 | 18 | 3 |
-| Expert | Good | 5 / 73 / 102 / 120 / 163 | 53 | 3 |
-| Expert | Great | 137 / 171 / 180 / 180 / 200 | 145 | 3 |
-| Expert | Near-perfect | 172 / 180 / 190 / 200 / 200 | 161 | 1 |
+| Expert | Weak | 0 / 1 / 3 / 10 / 22 | 3 | 3 |
+| Expert | Average | 1 / 17 / 28 / 35 / 51 | 18 | 3 |
+| Expert | Good | 5 / 65 / 92 / 106 / 142 | 53 | 3 |
+| Expert | Great | 121 / 148 / 170 / 174 / 200 | 145 | 3 |
+| Expert | Near-perfect | 148 / 180 / 190 / 200 / 200 | 161 | 1 |
 | Expert | Elite | 180 / 190 / 200 / 200 / 200 | 165 | 0 |
 | Expert | Flawless | 200 / 200 / 200 / 200 / 200 | 171 | 0 |
+
+Round 1's medians (Wire run full at 80 / 95 / 110 / 125) for comparison, weak → flawless: Easy 58 / 129 / 190 / 200 /
+200 / 200 / 200; Normal 19 / 84 / 180 / 190 / 200 / 200 / 200; Hard 19 / 70 / 151 / 180 / 200 / 200 / 200; Expert 3 /
+32 / 102 / 180 / 190 / 200 / 200. The higher figure pulls weak to great down (Normal good 180 → 163, great 190 → 189,
+the near-perfect bot's median now exactly at the full figure), as the arcade standard's core usually sits.
 
 The bots (`scripts/circuit-bots.ts`, on the skill-band `Human` under the human limits): a player plans the route a few
 tiles ahead with the oracle's planner (weak 2 tiles, average 3, good 4, great 5, near-perfect 6, elite 7), allowing
@@ -162,10 +199,8 @@ timing, which no person can, so their upper levels are surely kinder than real p
 
 ## Open questions for Joe
 
-1. **Wire run full at 95 on Normal.** The bots reach it from "good" up, so the core part separates weak and average
-   players but not good from great. The arcade standard usually sets the core's full figure at the near-perfect median
-   (about 120 here, the oracle reaching 125), which would spread the top more. Left at 95 (a report, no tuning); your
-   call.
+1. **Wire run full at 120 on Normal** (round 2, your call; 101 / 139 / 158 on the other levels by the same × 120 ÷ 95).
+   The near-perfect bot's median is now exactly at it; good and great players no longer fill it.
 2. **Rim corners** change the prototype's feel at the edges (no outward straights). Happy with that?
 3. **Easy's fourth spark**: kept as the brief suggested.
 4. **Overdrive tiles capped at 30**: overdrive past that pays nothing but speed. Should holding it longer earn more

@@ -6,7 +6,7 @@
  * rooms deal it and LIVE_BANDS lists it.
  *
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay; the core is fresh tiles
- * on a straight line, full at the level's figure (Normal 95); 1 for each fresh tile in overdrive up to 30; the best
+ * on a straight line, full at the level's figure (Normal 120); 1 for each fresh tile in overdrive up to 30; the best
  * streak on a straight line, full at 24; Sparks kept 20, 10 after one burn-out, 0 after two.
  */
 import {

@@ -25,8 +25,8 @@
  * let go).
  *
  * Scoring (circuitRev 1, the arcade standard; 200 in all): Wire run 120, fresh tiles the pulse ran through on a
- * straight line, full at the level's figure (Easy 80, Normal 95, Hard 110, Expert
- * 125); Overdrive tiles 30, 1 for each fresh tile run in overdrive;
+ * straight line, full at the level's figure (Easy 101, Normal 120, Hard 139, Expert
+ * 158; round 2, Joe: each round-1 figure × 120 ÷ 95); Overdrive tiles 30, 1 for each fresh tile run in overdrive;
  * Best streak 30, the longest run of fresh tiles without a burn-out on a straight line, full at 24 (a loop over used
  * wire neither builds nor breaks it); Sparks kept 20, 20 with no burn-out, 10 after one, none after two. Any run that
  * played scores at least 1; no input scores 0.
@@ -95,10 +95,10 @@ export interface CircuitLevel {
 }
 
 export const CIRCUIT_LEVELS: Readonly<Record<Level, CircuitLevel>> = {
-  easy: { speedStart: 850, speedEnd: 1_600, firstWait: 210, relaunchWait: 150, sparks: 4, straight: 30, corner: 50, cross: 20, fadeTicks: 300, coreFull: 80 },
-  normal: { speedStart: 1_000, speedEnd: 2_000, firstWait: 156, relaunchWait: 120, sparks: 3, straight: 36, corner: 50, cross: 14, fadeTicks: 240, coreFull: 95 },
-  hard: { speedStart: 1_200, speedEnd: 2_400, firstWait: 126, relaunchWait: 105, sparks: 3, straight: 40, corner: 50, cross: 10, fadeTicks: 210, coreFull: 110 },
-  expert: { speedStart: 1_400, speedEnd: 2_800, firstWait: 96, relaunchWait: 90, sparks: 3, straight: 44, corner: 50, cross: 6, fadeTicks: 180, coreFull: 125 },
+  easy: { speedStart: 850, speedEnd: 1_600, firstWait: 210, relaunchWait: 150, sparks: 4, straight: 30, corner: 50, cross: 20, fadeTicks: 300, coreFull: 101 },
+  normal: { speedStart: 1_000, speedEnd: 2_000, firstWait: 156, relaunchWait: 120, sparks: 3, straight: 36, corner: 50, cross: 14, fadeTicks: 240, coreFull: 120 },
+  hard: { speedStart: 1_200, speedEnd: 2_400, firstWait: 126, relaunchWait: 105, sparks: 3, straight: 40, corner: 50, cross: 10, fadeTicks: 210, coreFull: 139 },
+  expert: { speedStart: 1_400, speedEnd: 2_800, firstWait: 96, relaunchWait: 90, sparks: 3, straight: 44, corner: 50, cross: 6, fadeTicks: 180, coreFull: 158 },
 };
 
 const LEVEL_INDEX: Readonly<Record<Level, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };

@@ -14,7 +14,9 @@
  *  7. every level's deal seeds score exactly 200 by the oracle through the server replay (a sample; all of them with
  *     CHECKS_FULL=1, proved in four processes side by side), and the deal and the puzzle data read right (the deal file
  *     itself rebuilds byte for byte with `bun scripts/circuit-deal.ts --check`, about 3 minutes);
- *  8. the four levels' data are distinct and ordered.
+ *  8. the four levels' data are distinct and ordered (the Wire run full at 101 / 120 / 139 / 158, round 2);
+ *  9. the reveal's run trace (circuitTrace.ts) counts what the sim counted (fresh tiles, overdrive, loops, burn-outs,
+ *     sources) on oracle and bot runs, and its picture paints without error.
  *
  *   bun scripts/circuit-check.ts
  */
@@ -434,6 +436,53 @@ console.log("8. the levels");
   ok(L.every((l) => l.straight + l.corner + l.cross === 100 && l.speedEnd > l.speedStart && l.sparks >= 3), "every level's mix sums to 100, its speed rises and it has at least three sparks");
   ok(L[0]!.sparks > L[1]!.sparks && L[1]!.sparks === L[2]!.sparks && L[2]!.sparks === L[3]!.sparks, "Easy has a spark more; Normal, Hard and Expert three");
   ok(JSON.stringify(ctInit(5, "hard").lv) === JSON.stringify(CIRCUIT_LEVELS.hard) && ctInit(5, "hard").level === 2 && ctInit(5).level === 1, "the level is carried in the state from init");
+}
+
+/* ---------------------------------------------------------------- 9 */
+console.log("9. the reveal's run trace and picture");
+{
+  ok(LEVELS.map((l) => CIRCUIT_LEVELS[l].coreFull).join(",") === "101,120,139,158", "the Wire run is full at 101 / 120 / 139 / 158 fresh tiles (round 2: each round-1 figure × 120 ÷ 95)");
+  const { circuitTraceOf } = await import("../src/lib/duel/circuitTrace");
+  const { paintCircuitRun, CT_RUN_W, CT_RUN_H } = await import("../src/lib/arcade/circuit.renderer");
+  const { createCanvas } = await import("@napi-rs/canvas");
+  let agree = true;
+  let painted = true;
+  let sawBurn = false;
+  let sawLoop = false;
+  let sawOd = false;
+  for (const level of LEVELS) {
+    const seed = CIRCUIT_DEALS[level][3]!;
+    for (const who of ["oracle", "average", "weak"] as const) {
+      const events = who === "oracle" ? circuitOracleEvents(seed, level).events : circuitBotEvents(seed, level, who);
+      const { raw, result } = circuitRunThroughServer(seed, events, level);
+      const t = circuitTraceOf(seed, raw, level);
+      const fresh = t.steps.filter((st) => st.fresh).length;
+      const od = t.steps.filter((st) => st.fresh && st.od).length;
+      const loops = t.steps.filter((st) => !st.fresh).length;
+      const releases = t.sources.length + t.burns.filter((b) => b.cause === CT_BURN_SOURCE).length;
+      const same = t.result.score === result.score && fresh === result.fresh && od === result.odFresh && loops === result.loops && t.burns.length === result.burns && releases === result.state.src.k + (result.state.pulse || result.state.ended === 2 ? 1 : 0);
+      if (!same) {
+        agree = false;
+        console.log(`    ${level} ${who}: trace ${fresh}/${od}/${loops}/${t.burns.length}/${releases} vs run ${result.fresh}/${result.odFresh}/${result.loops}/${result.burns}/${result.state.src.k}`);
+      }
+      sawBurn ||= t.burns.length > 0;
+      sawLoop ||= loops > 0;
+      sawOd ||= od > 0;
+      try {
+        const c = createCanvas(CT_RUN_W, CT_RUN_H);
+        paintCircuitRun(c.getContext("2d") as unknown as CanvasRenderingContext2D, t);
+      } catch (e) {
+        painted = false;
+        console.log(`    ${level} ${who}: ${String(e)}`);
+      }
+    }
+  }
+  ok(agree, "the trace counts every fresh tile, overdrive tile, loop, burn-out and source the sim counted");
+  ok(sawBurn && sawOd, "the runs traced include burn-outs and overdrive tiles");
+  void sawLoop;
+  ok(painted, "the run picture paints every traced run");
+  const idle = circuitTraceOf(CIRCUIT_DEALS.normal[0]!, "", "normal");
+  ok(idle.steps.length === 0 || idle.result.state.acted === 0, "an empty answer traces without error");
 }
 
 void CT_S;

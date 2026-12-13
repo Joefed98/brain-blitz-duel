@@ -1,7 +1,7 @@
 /**
  * Review pictures of Circuit Duel (circuitRev 1; docs/arcade-standard/circuit.md): its real Stage on a Normal deal seed,
  * played for a few seconds by the great bot's log (computed here, handed to the page as the dev audit's input, so the
- * stage records it as taps), then its reveal of the same run, at 375 × 667 and 390 × 844 (device pixel ratio 2), plus
+ * stage records it as taps), then its reveal of the same run and of the average bot's run (burn-outs), at 375 × 667 and 390 × 844 (device pixel ratio 2), plus
  * the intro example. Not a check.
  *
  *   bun scripts/shots/circuit-shots.ts [--out=screenshots/joulz-games-dec-2026] [--url=<origin>] [--seconds=9]
@@ -44,6 +44,9 @@ const puzzle = { type: "circuit", seed, circuitRev: 1 };
 const events = circuitBotEvents(seed, "normal", "great");
 const { raw, result } = circuitRunThroughServer(seed, events, "normal");
 console.log(`seed ${seed}: the great bot's run scores ${result.score} (${events.length} inputs)`);
+// A second reveal: the average bot's run on the same deal, so the picture shows burn-outs and loops too.
+const burnRun = circuitRunThroughServer(seed, circuitBotEvents(seed, "normal", "average"), "normal");
+console.log(`seed ${seed}: the average bot's run scores ${burnRun.result.score} (${burnRun.result.burns} burn-outs, ${burnRun.result.loops} loops)`);
 
 const { origin, proc } = await startServer();
 const { chromium } = await import("playwright");
@@ -72,6 +75,9 @@ try {
     await mount("reveal", raw);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${OUT}/circuit-${w}x${h}-reveal.png` });
+    await mount("reveal", burnRun.raw);
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/circuit-${w}x${h}-reveal-burns.png` });
     await mount("intro");
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${OUT}/circuit-${w}x${h}-intro.png` });

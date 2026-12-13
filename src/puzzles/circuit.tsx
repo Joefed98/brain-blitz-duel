@@ -9,9 +9,9 @@
  * stage's tick (discreteTick) whenever the sim's differs, so a lost lift never leaves overdrive stuck on. On a computer
  * the arrows move a key cursor over the board, Space turns its tile, and Shift (or O) holds overdrive.
  */
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { canvasRatio } from "@/lib/battery";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
@@ -20,10 +20,11 @@ import {
   type CtState,
 } from "@/lib/arcade/circuit";
 import {
-  CT_BG, CT_OD_BOX, CT_WORLD_H, CT_WORLD_W, circuitArtGame, circuitScene, ctCellAt, ctNewView, ctOnOverdrive, drawCircuit,
+  CT_BG, CT_OD_BOX, CT_RUN_H, CT_RUN_W, CT_WORLD_H, CT_WORLD_W, circuitArtGame, circuitScene, ctCellAt, ctNewView, ctOnOverdrive, paintCircuitRun,
 } from "@/lib/arcade/circuit.renderer";
+import { circuitTraceOf, type CircuitTrace } from "@/lib/duel/circuitTrace";
 import { CIRCUIT_TIME_MS, circuitDealOf, encodeCircuitRun, replayCircuitRun, type CircuitResult } from "@/lib/duel/circuit";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
 export const CIRCUIT_NAME = "Circuit Duel";
 
@@ -163,36 +164,161 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
-/** The reveal's headline for a replayed run. */
+/** The reveal's headline for a replayed run (screen readers and the picture's label). */
 export function circuitLine(r: Pick<CircuitResult, "fresh" | "odFresh" | "best" | "burns" | "dead">): string {
   const end = r.dead ? "circuit dead" : r.burns === 0 ? "no burn-outs" : `${r.burns} burn-out${r.burns === 1 ? "" : "s"}`;
   return `${r.fresh} fresh tiles · ${r.odFresh} in overdrive · best streak ${r.best} · ${end}`;
 }
 
+/** The widest the run picture is drawn (CSS px): the board stays a picture, never a wall. */
+const RUN_PICTURE_MAX_W = 300;
+
+/** The reveal's height outside the board: the numbers, the key, the parts and the gaps between (CSS px). */
+const REVEAL_REST_H = 240;
+
+const KEY_ITEM = { display: "inline-flex", alignItems: "center", gap: 6 } as const;
+
+function KeyLine({ colour, glow, thick }: { colour: string; glow?: boolean; thick?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ display: "inline-block", width: 18, height: thick ? 5 : 4, borderRadius: 3, background: colour, boxShadow: glow ? `0 0 6px ${colour}` : undefined }}
+    />
+  );
+}
+
+/**
+ * Circuit Duel's picture of a run (round 2, Dec 2026): the four numbers the score is made of in big type, then the final
+ * board as the stage draws it with every tile the pulse ran lit along its wire (fresh gold, overdrive a hotter gold,
+ * loops cyan), each source a gold orb and each burn-out red at its cell, from the stored run replayed tick by tick
+ * through the real sim (circuitTraceOf). No score is worked out here: the stored score is the reveal's.
+ */
+export function CircuitRunView({ trace, maxWidth = RUN_PICTURE_MAX_W }: { trace: CircuitTrace; maxWidth?: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [width, setWidth] = useState(RUN_PICTURE_MAX_W);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const measure = () => setWidth(Math.max(200, Math.min(maxWidth, Math.round(node.clientWidth || maxWidth))));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [maxWidth]);
+  const cssH = Math.round((CT_RUN_H * width) / CT_RUN_W);
+  useLayoutEffect(() => {
+    const node = canvas.current;
+    const ctx = node?.getContext("2d");
+    if (!node || !ctx) return;
+    const ratio = canvasRatio();
+    node.width = Math.round(width * ratio);
+    node.height = Math.round(cssH * ratio);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, node.width, node.height);
+    const k = (width * ratio) / CT_RUN_W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    paintCircuitRun(ctx, trace);
+  }, [trace, width, cssH]);
+  const r = trace.result;
+  const s = trace.state;
+  const loops = trace.steps.some((st) => !st.fresh);
+  const stats: { key: string; value: string; label: string }[] = [
+    { key: "fresh", value: `${r.fresh}`, label: r.fresh === 1 ? "Fresh tile" : "Fresh tiles" },
+    { key: "streak", value: `${r.best}`, label: "Best streak" },
+    { key: "overdrive", value: `${r.odFresh}`, label: "Overdrive tiles" },
+    { key: "sparks", value: `${s.sparks} / ${s.lv.sparks}`, label: "Sparks kept" },
+  ];
+  return (
+    <div ref={box} data-circuit-run="" className="reveal-run" style={{ alignItems: "center" }}>
+      <div className="reveal-stats" data-reveal-stats="" style={{ width: "100%", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+        {stats.map((stat) => (
+          <div key={stat.key} className="reveal-stat" data-reveal-stat={stat.key}>
+            <span className="reveal-stat-value" style={{ fontSize: 28, lineHeight: "32px", whiteSpace: "nowrap" }}>{stat.value}</span>
+            <span className="reveal-stat-label" style={{ whiteSpace: "normal", textAlign: "center", lineHeight: "16px" }}>{stat.label}</span>
+          </div>
+        ))}
+      </div>
+      <canvas
+        ref={canvas}
+        className="reveal-run-picture"
+        style={{ width, height: cssH }}
+        role="img"
+        aria-label={`Your board at the end: ${circuitLine(r)}`}
+        data-circuit-steps={trace.steps.length}
+        data-circuit-burns={trace.burns.length}
+      />
+      <div data-circuit-run-key="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 16, rowGap: 4, fontFamily: "var(--jz-font)", fontSize: 13, fontWeight: 600, color: "var(--reveal-text-2, var(--jz-text-2))" }}>
+        <span style={KEY_ITEM}>
+          <KeyLine colour="color-mix(in srgb, var(--jz-gold) 65%, var(--jz-art-gold-deep))" />
+          Fresh wire
+        </span>
+        {r.odFresh > 0 ? (
+          <span style={KEY_ITEM}>
+            <KeyLine colour="var(--jz-white)" glow thick />
+            Overdrive
+          </span>
+        ) : null}
+        {loops ? (
+          <span style={KEY_ITEM}>
+            <KeyLine colour="var(--jz-cyan)" />
+            Loop
+          </span>
+        ) : null}
+        {trace.burns.length > 0 ? (
+          <span style={KEY_ITEM}>
+            <span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: 6, background: "var(--jz-red)" }} />
+            Burn-out
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The arcade reveal's run picture (PuzzleDefinition.RunPicture): the second half registers it. */
+export function CircuitRunPicture({ puzzle, myAnswer }: RunPictureProps) {
+  const data = circuitDealOf(puzzle);
+  const level = puzzleLevel(data);
+  const trace = useMemo(() => (data && myAnswer ? circuitTraceOf(data.seed, myAnswer, level) : null), [data?.seed, level, myAnswer]);
+  return trace ? <CircuitRunView trace={trace} /> : null;
+}
+
+/** The game's own reveal: the run's picture and big numbers, then the score's parts small underneath. */
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
-  const result = useMemo(() => (data ? replayCircuitRun(data.seed, myAnswer ?? "", level) : null), [data?.seed, level, myAnswer]);
-  if (!data || !result) return null;
+  const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level) : null), [data?.seed, level, myAnswer]);
+  // The board is drawn as large as the space leaves once the numbers, the key and the parts have theirs (so nothing
+  // needs a scroll on a small phone), never wider than RUN_PICTURE_MAX_W.
+  const frame = useRef<HTMLDivElement>(null);
+  const [maxWidth, setMaxWidth] = useState(RUN_PICTURE_MAX_W);
+  useLayoutEffect(() => {
+    const node = frame.current;
+    if (!node) return;
+    const measure = () => {
+      const h = node.clientHeight;
+      if (h > 0) setMaxWidth(Math.max(200, Math.min(RUN_PICTURE_MAX_W, Math.floor(((h - REVEAL_REST_H) * CT_RUN_W) / CT_RUN_H))));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, []);
+  if (!data || !trace) return null;
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <CardStill
-        width={CT_WORLD_W}
-        height={CT_WORLD_H}
-        shownW={170}
-        caption="Your board at the end"
-        draw={(ctx, size) => {
-          ctx.save();
-          ctx.scale(size.width / CT_WORLD_W, size.height / CT_WORLD_H);
-          drawCircuit(ctx, { ...result.state, burnTick: -1 }, { width: CT_WORLD_W, height: CT_WORLD_H });
-          ctx.restore();
-        }}
-      />
-      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{circuitLine(result)}</p>
-      {result.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail} · ${part.points} of ${part.max}`}</p>
-      ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">The same board, tiles and sources for everyone</p>
+    <div ref={frame} data-circuit-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto px-3">
+      <CircuitRunView trace={trace} maxWidth={maxWidth} />
+      <div data-circuit-parts="" style={{ display: "grid", width: "100%", maxWidth: RUN_PICTURE_MAX_W, gridTemplateColumns: "1fr auto", columnGap: 10, rowGap: 2, fontFamily: "var(--jz-font)", fontSize: 13, color: "var(--reveal-text-2, var(--jz-text-2))" }}>
+        {trace.result.parts.map((part) => (
+          <div key={part.key} data-circuit-part={part.key} style={{ display: "contents" }}>
+            <span style={{ minWidth: 0 }}>{`${part.label} · ${part.detail}`}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "var(--jz-text)", textAlign: "right" }}>{`${part.points} / ${part.max}`}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -211,6 +337,7 @@ export const circuitPuzzleParts = {
   IntroExample,
   Stage,
   Reveal,
+  RunPicture: CircuitRunPicture,
 };
 
 export { Stage as CircuitStage, Reveal as CircuitReveal, IntroExample as CircuitIntroExample };
