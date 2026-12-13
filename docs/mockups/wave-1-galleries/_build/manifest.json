@@ -62,6 +62,16 @@
   "dir": "round-2"
  },
  {
+  "slug": "r2-career",
+  "tv": false,
+  "states": [
+   "overview",
+   "games",
+   "rivals"
+  ],
+  "dir": "round-2"
+ },
+ {
   "slug": "01-home-a",
   "tv": false,
   "states": [

@@ -22,7 +22,32 @@ The data is one consistent story: NovaByte (Volt II, 1,342) beats Marlowe (Volt 
 Mixed: Strikeout 168–142, Apex 131–177, Meteor 189–160, rating +16 to 1,358. Figures marked *illustrative* below are
 not read by the app today.
 
-## Recommendation per screen, and what each direction costs
+## Final picks after round 2 (Joe, 13 Dec 2026)
+
+Round 2's pages are at the top of `index.html` (`r2-*.html`); their pictures are in
+`screenshots/wave-1-galleries/round-2/`, one per state. Round 1's pages and pictures are unchanged below.
+
+| Screen | Final | Build cost (sessions, rough) |
+|---|---|---|
+| 1 Home | **1 A**, the rank card with one big PLAY (round 1, unchanged) | 2 |
+| 2+3 Match found | **One screen, two directions to choose from** (`r2-found-a`, `r2-found-b`): 03 A's split with 02 B's cards, 02 A's ring and tick, Accept / Decline, then 03 B's tale of the tape for about 4 s, counting into game 1. **A, the cut**: four frames joined by a soft gold flash. **B, the cards travel**: the cards slide and shrink into the tape's header and the gold diagonal swings upright into its centre line. TV: the tale of the tape (`r2-tape-tv`). My pick: **A** | A: 2 for the screens + 2 for the server's accept step + 1 for the tape's stats read (season record, form, best game) + 1 TV = **6**. B: +1–2 for the shared-element motion = **7–8** |
+| 4 Score bug | **B's top bar** (names, scores, the gap bar, game n of 3), nothing ever over the arena, one event at a time in a 30 px slot under the bar that is always reserved, so the arena never moves; it fades after 2 s. Two directions for the line: **A, the caption strip** (full width, the player's colour on its edge) and **B, the sided line** (on the side of the player it belongs to, with an icon). TV: B's bar over the game, A's full feed in the left wing, the series in the right (`r2-bug-tv`). My pick: **B** | 2 for the bar and the line (either direction) + 1 TV = **3** |
+| 5 Match report | **5 A**, the scoreline (round 1, unchanged) | 2 |
+| 6 Rank moments | **6 A**, the forge (round 1, unchanged) | 1–2 |
+| 7 Career | **One direction** (`r2-career`): C's top (four stats, Overview / Games / Rivals) over A's rating chart, best-score tiles and Against friends. Overview: the chart, the top four bests, the friends' bars. Games: every best with its star. Rivals: each friend's record, tier, last meeting and result | 3 (rating history and friend records are two new reads; bests exist) |
+
+**Total: about 17–19 sessions** (2 + 6 + 3 + 2 + 1–2 + 3), plus 1–2 if 2+3 goes with B.
+
+Notes on round 2:
+- **2+3**: the accept step is still the server's biggest piece (today the queue goes straight into the match); a decline
+  counting towards `RATED_ABORT_COOLDOWN` is Joe's call. The tape's 4 s fits inside today's Prepare to Duel time if the
+  round intro starts at "Game 1 of 3".
+- **4**: the slot is part of the header, so the arena is laid out once below it and an event only fills or empties
+  the slot. A combo, a lead change or Overcharge replaces the line before it (one at a time; the newest wins). The
+  hidden finish still blanks Marlowe's score, the gap bar and Marlowe's events for the last 20 %.
+- **7**: "See all" on Overview opens the Games or Rivals tab. Games' Puzzles and Arcade chips filter in place.
+
+## Round 1: recommendation per screen, and what each direction costs
 
 Costs are build sessions, rough, for the phone screen with its checks (theme-check and no-wrap-check at every size,
 reduced motion). "TV" is extra and assumes the room TV (stage 3) carries rated matches.
@@ -98,7 +123,7 @@ players" is *illustrative* (W3a keeps a share for Storm's cap only).
 | B | The season as a story: three numbers, milestones on a timeline, the top five games as bars | 3. Milestones need a rule per kind (placed, new tier, a 200, the peak). |
 | C | A stats dashboard: Overview, Games, Rivals tabs, a table of every game with a ranked W–L | 4. Per-game ranked records are a new stored figure. |
 
-## Picks in one line each
+## Round 1 picks in one line each
 
 1. Home: **A**, the rank card with one big PLAY.
 2. Match found: **A**, the face-off ring (the server's accept step is most of the cost).
