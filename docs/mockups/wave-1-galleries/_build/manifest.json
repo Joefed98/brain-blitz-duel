@@ -30,6 +30,38 @@
   "dir": "round-2"
  },
  {
+  "slug": "r2-bug-a",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-bug-b",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-bug-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "round-2"
+ },
+ {
   "slug": "01-home-a",
   "tv": false,
   "states": [
