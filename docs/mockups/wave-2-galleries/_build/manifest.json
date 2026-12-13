@@ -1,0 +1,53 @@
+[
+ {
+  "slug": "01-roster-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "01-roster-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "01-roster-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ }
+]
