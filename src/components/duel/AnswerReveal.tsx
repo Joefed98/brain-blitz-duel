@@ -387,6 +387,16 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     const card = cardRef.current;
     if (!root || !card) return;
     const scaled: { el: HTMLElement; transform: string; origin: string; margin: string }[] = [];
+    // M17 (motion audit, Dec 2026): under Reduce Motion the global rule gives every element a 0.01 ms transition on
+    // every property, so a scale or margin the fit sets reads back as the value it had a moment ago and the search
+    // settled on 0.5 or 1.8 whatever the board's size. A board being fitted takes no transitions (held until the
+    // reveal goes); the fit only ever sets its end state.
+    const held = new Map<HTMLElement, string>();
+    const hold = (el: HTMLElement) => {
+      if (held.has(el)) return;
+      held.set(el, el.style.transition);
+      el.style.transition = "none";
+    };
     const reset = () => {
       for (const s of scaled.splice(0)) {
         s.el.style.transform = s.transform;
@@ -452,6 +462,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         const left = r.left + REVEAL_CARD_PAD;
         const right = r.left + root.clientWidth - REVEAL_CARD_PAD;
         const visBottom = r.top + root.clientHeight - REVEAL_CARD_PAD;
+        boards.forEach(hold);
         const base = boards.map((el) => ({
           el,
           h: el.offsetHeight || el.getBoundingClientRect().height,
@@ -575,6 +586,8 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
       resize?.disconnect();
       mutations.disconnect();
       reset();
+      for (const [el, value] of held) el.style.transition = value;
+      held.clear();
     };
   }, []);
 }

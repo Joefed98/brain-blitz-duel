@@ -370,7 +370,7 @@ export function useGoalText(goal: string | null): void {
  * The goal never ends in "…" where a smaller size fits (22 Nov 2026: Integer Pyramid's and Kakuro's goals were cut at
  * 19 px on a 375 px phone, and Counterweight's beside its "Scale 1 of 4"). After every render and on every resize the
  * row is measured: if the goal is wider than the room it has, `data-fit` steps it down, "compact" (17 px) then "tight"
- * (15 px, the progress 13 px); game-frame.css draws the steps. The line keeps its 24 px height, so nothing below moves.
+ * (15 px, the progress 13 px), then "wrap" (two 12 px lines in the same height, never "…"); game-frame.css draws the steps. The line keeps its 24 px height, so nothing below moves.
  * The attribute is the DOM's alone (React never sets it), so a re-render doesn't undo a step before it is measured.
  */
 function goalCut(row: HTMLElement): boolean {
@@ -381,6 +381,9 @@ function fitGoal(row: HTMLElement) {
   row.removeAttribute("data-fit");
   if (goalCut(row)) row.setAttribute("data-fit", "compact");
   if (goalCut(row)) row.setAttribute("data-fit", "tight");
+  // Still too long at 15 px: two 12 px lines inside the same 24 px (games audit G3, Dec 2026: Exact's "Use the numbers to
+  // make the tar…" beside "Stage 1 of 2"). Never "…".
+  if (goalCut(row)) row.setAttribute("data-fit", "wrap");
 }
 
 /** The puzzles' goal line: the goal left, the progress right, a stage bar under both where the game has stages. */
