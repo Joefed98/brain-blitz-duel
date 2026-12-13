@@ -18,7 +18,7 @@ import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   stormCheckpoint, stormClampTarget, stormClear, stormGameFor, stormLive, stormMove, stormPassed, stormWindowFrom,
   STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_NEAR, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
-  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, type StormState, type StormThreat,
+  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "../src/lib/duel/storm";
 import type { Level } from "../src/lib/levels/levels";
@@ -177,6 +177,37 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       if (th.k !== STORM_BOLT || th.end < s.tick || !o.sees(th, i, s.tick)) continue;
       const off = (th.w >> 1) + STORM_SPARK_R + Math.max(2, s.lv.margin >> 1);
       cands.push([(th.x >> 8) - off, s.py >> 8], [(th.x >> 8) + off, s.py >> 8]);
+    }
+  }
+  {
+    // The big threats' safe places: each safe lane (its middle, and just inside its edges for a close call), a closing
+    // ring's pocket, a sweep's or wall's gap.
+    const plan = s.plan;
+    const px = s.px >> 8;
+    const py = s.py >> 8;
+    const inset = STORM_SPARK_R + Math.max(2, s.lv.margin >> 1);
+    for (let i = stormWindowFrom(plan, s.tick); i < plan.threats.length; i++) {
+      const th = plan.threats[i]!;
+      if (th.t0 > s.tick + o.horizon) break;
+      if (th.end < s.tick || !o.sees(th, i, s.tick)) continue;
+      if (th.k === STORM_LANES) {
+        const rows = th.x === 1;
+        for (let l = 0; l < STORM_LANE_COUNT; l++) {
+          if (th.w & (1 << l)) continue;
+          const [a0, b0] = stormLaneBand(rows, l);
+          const a = Math.max(a0 >> 8, rows ? STORM_TOP : 0);
+          const b = Math.min(b0 >> 8, rows ? STORM_H : STORM_W);
+          const mids = [(a + b) >> 1, a + inset, b - inset];
+          for (const m of mids) cands.push(rows ? [px, m] : [m, py]);
+        }
+      } else if (th.k === STORM_CLOSE) {
+        const pocket = (th.vx >> 8) - STORM_SPARK_R - 6;
+        cands.push([th.x >> 8, th.y >> 8], [(th.x >> 8) + pocket, th.y >> 8], [(th.x >> 8) - pocket, th.y >> 8], [th.x >> 8, (th.y >> 8) + pocket], [th.x >> 8, (th.y >> 8) - pocket]);
+      } else if (th.k === STORM_SWEEP) {
+        cands.push([px, th.y >> 8], [px, (th.y >> 8) - (th.w >> 1) + inset], [px, (th.y >> 8) + (th.w >> 1) - inset]);
+      } else if (th.k === STORM_WALL) {
+        cands.push([th.x >> 8, py], [(th.x >> 8) - (th.w >> 1) + inset, py], [(th.x >> 8) + (th.w >> 1) - inset, py]);
+      }
     }
   }
   let best: [number, number] = [s.tx, s.ty];

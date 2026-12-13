@@ -30,7 +30,7 @@ import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   stormChecksum, stormClear, stormGameFor, stormInit, stormMove, stormPlan, stormStdParts, stormStep, stormThreatAt, STORM_BOLT, STORM_CELL_R, STORM_COVER_TICKS,
   STORM_LEVELS, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
-  STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, type StormState, type StormThreat,
+  STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, STORM_LANES, STORM_LANE_COUNT, STORM_LANE_STRIKE, STORM_CLOSE, STORM_CLOSE_HOLD, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
 import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf } from "../src/lib/duel/storm";
 import { STORM_DEALS } from "../src/lib/duel/stormDeal.server";
@@ -99,10 +99,58 @@ function play(seed: number, events: readonly ArcadeInputEvent[], level: Level = 
   let same = true;
   for (const th of idle.plan.threats) for (const tick of [th.go, th.go + 10, th.end]) if (JSON.stringify(stormThreatAt(th, tick)) !== JSON.stringify(stormThreatAt(busy.plan.threats[idle.plan.threats.indexOf(th)]!, tick))) same = false;
   ok(same, "deal: every threat is in the same place at the same tick for both");
-  const counts = [0, 0, 0, 0];
+  const counts = [0, 0, 0, 0, 0, 0, 0];
   for (const th of stormPlan(555, "normal").threats) counts[th.k]!++;
-  ok(counts.every((c) => c > 3), `deal: Normal's storm throws all four threats (${counts.join(" / ")})`);
+  ok(counts.every((c) => c > 0), `deal: Normal's storm throws all seven threats (${counts.join(" / ")})`);
+  // Big threats (lanes, closing rings, sweeps, walls) never overlap, and lanes and closing rings run with sparks only.
+  for (const level of ["easy", "normal", "hard", "expert"] as const) {
+    let overlap = 0;
+    let crowded = 0;
+    let bigCovers = 0;
+    for (const seed of [555, 556, 557]) {
+      const ths = stormPlan(seed, level).threats;
+      const bigs = ths.filter((t) => t.k >= STORM_WALL);
+      for (let i = 1; i < bigs.length; i++) if (bigs[i]!.t0 <= bigs[i - 1]!.end && !(bigs[i]!.k === STORM_LANES && bigs[i - 1]!.k === STORM_LANES && bigs[i]!.t0 === bigs[i - 1]!.go)) overlap++;
+      for (const b of bigs) {
+        if (b.k !== STORM_LANES && b.k !== STORM_CLOSE) continue;
+        for (const t of ths) if ((t.k === STORM_BOLT || t.k === STORM_RING) && t.t0 <= b.end && t.end >= b.t0) crowded++;
+      }
+      let covered = 0;
+      for (const b of bigs) covered += b.end - b.t0;
+      bigCovers += covered;
+    }
+    ok(overlap === 0, `deal: ${level}: the big threats come one at a time (${overlap} overlaps)`);
+    ok(crowded === 0, `deal: ${level}: no bolt or shock ring lands on a lane pattern or closing ring (${crowded})`);
+    ok(bigCovers > STORM_RUN_TICKS * 3 * 0.45, `deal: ${level}: a big threat is on screen for most of the run (${Math.round((100 * bigCovers) / (3 * STORM_RUN_TICKS))} %)`);
+  }
+  // Lanes: one or two safe lanes, rows always two; a twin moves its safe lane.
+  {
+    let bad = 0;
+    let twins = 0;
+    let moved = 0;
+    for (const seed of [600, 601, 602, 603]) {
+      const ths = stormPlan(seed, "expert").threats.filter((t) => t.k === STORM_LANES);
+      for (let i = 0; i < ths.length; i++) {
+        const safe = STORM_LANE_COUNT - popcount(ths[i]!.w);
+        if (safe < 1 || safe > 2 || (ths[i]!.x === 1 && safe !== 2)) bad++;
+        if (i > 0 && ths[i]!.t0 === ths[i - 1]!.go) {
+          twins++;
+          const sa = ~ths[i - 1]!.w & 63;
+          const sb = ~ths[i]!.w & 63;
+          if (sa !== sb) moved++;
+        }
+      }
+    }
+    ok(bad === 0, `deal: every lane pattern leaves one or two safe lanes, rows two (${bad} wrong)`);
+    ok(twins > 0 && moved === twins, `deal: a twin pattern moves its safe lanes (${moved} of ${twins})`);
+  }
   ok(stormPlan(555, "normal").cells.length === 20, "deal: 20 gold cells");
+}
+
+function popcount(n: number): number {
+  let c = 0;
+  for (let v = n; v; v &= v - 1) c++;
+  return c;
 }
 
 /* 3. The rules, on built states. */
@@ -150,6 +198,37 @@ function play(seed: number, events: readonly ArcadeInputEvent[], level: Level = 
   ok(gap.hits === 0 && gap.closes === 0, "wall: the middle of its gap is safe and no close call");
   const gapEdge = run(lone(wall, 200 + 50 - STORM_SPARK_R - 3, 300), 400);
   ok(gapEdge.hits === 0 && gapEdge.closes === 1, "wall: the gap's edge is a close call");
+  // A lane pattern: lit lanes hit when they strike, a safe lane is safe, its edge is a close call.
+  const lanes: StormThreat = { k: STORM_LANES, t0: 1, go: 40, end: 40 + STORM_LANE_STRIKE - 1, x: 0, y: 0, w: 63 & ~(1 << 2), vx: 0, vy: 0 };
+  const [la, lb] = stormLaneBand(false, 2);
+  ok(run(lone(lanes, 30, 400), 39).hits === 0, "lanes: no hit while they warn");
+  ok(run(lone(lanes, 30, 400), 41).hits === 1, "lanes: a lit lane hits when it strikes");
+  const mid = ((la + lb) >> 9);
+  const laneSafe = run(lone(lanes, mid, 400), 80);
+  ok(laneSafe.hits === 0 && laneSafe.closes === 0, "lanes: the middle of the safe lane is safe and no close call");
+  ok(stormClear(lanes, 40, la + STORM_SPARK_R * 256, 400 * 256) === 0, "lanes: the safe lane's edge less the spark's radius is contact");
+  const laneSlip = run(lone(lanes, (la >> 8) + STORM_SPARK_R + 3, 400), 80);
+  ok(laneSlip.hits === 0 && laneSlip.closes === 1, "lanes: hugging the safe lane's edge is a close call");
+  const rowLanes: StormThreat = { ...lanes, x: 1 };
+  const [ra, rb] = stormLaneBand(true, 2);
+  ok(run(lone(rowLanes, 200, (ra + rb) >> 9), 80).hits === 0 && run(lone(rowLanes, 200, STORM_TOP + 20), 80).hits === 1, "lanes: rows work the same way down the arena");
+  // A closing ring: it closes on its pocket and stops; inside the pocket is safe, its band hits, outside is safe.
+  const closing: StormThreat = { k: STORM_CLOSE, t0: 1, go: 30, end: 30 + Math.ceil((260 - 60) * 256 / 768) + STORM_CLOSE_HOLD, x: 200 * 256, y: 400 * 256, w: 260 * 256, vx: 60 * 256, vy: 768 };
+  ok(stormThreatAt(closing, 30).rad === 260 * 256 && stormThreatAt(closing, 30 + 50).rad === (260 - 150) * 256 && stormThreatAt(closing, closing.end).rad === 60 * 256, "closing ring: closes at its speed and stops at the pocket");
+  ok(run(lone(closing, 200, 400), closing.end).hits === 0, "closing ring: the pocket is safe");
+  ok(run(lone(closing, 200 + 150, 400), closing.end).hits === 1, "closing ring: caught between the circle and the pocket is a hit");
+  ok(run(lone(closing, 200 + 260 + STORM_RING_TH / 2 + STORM_SPARK_R + 30, 400), closing.end).hits === 0, "closing ring: outside its start circle is safe");
+  const pocketEdge = run(lone(closing, 200 + 60 - STORM_RING_TH / 2 - STORM_SPARK_R - 4, 400), closing.end);
+  ok(pocketEdge.hits === 0 && pocketEdge.closes === 1, "closing ring: the pocket's edge is a close call");
+  // A sweep: its bars hit, the gap is safe, from either side.
+  for (const dir of [1, -1]) {
+    const sweep: StormThreat = { k: STORM_SWEEP, t0: 1, go: 20, end: 20 + Math.ceil((STORM_W + 16) * 256 / 768), x: (dir > 0 ? -8 : STORM_W + 8) * 256, y: 400 * 256, w: 100, vx: 768 * dir, vy: 0 };
+    ok(run(lone(sweep, 200, 200), sweep.end).hits === 1, `sweep (${dir > 0 ? "from the left" : "from the right"}): its bar hits`);
+    const sg = run(lone(sweep, 200, 400), sweep.end);
+    ok(sg.hits === 0 && sg.closes === 0, `sweep (${dir > 0 ? "from the left" : "from the right"}): the gap is safe`);
+    const se = run(lone(sweep, 200, 400 + 50 - STORM_SPARK_R - 3), sweep.end);
+    ok(se.hits === 0 && se.closes === 1, `sweep (${dir > 0 ? "from the left" : "from the right"}): the gap's edge is a close call`);
+  }
   // Cover: a second contact inside 1.3 s does not count.
   const two: StormThreat[] = [bolt, { ...bolt, t0: 2, go: 40 + STORM_COVER_TICKS - 10, end: 40 + STORM_COVER_TICKS - 1 }];
   const covered = run({ ...lone(bolt, 200, 400), plan: { threats: two, cells: [], span: 200 }, tf: [0, 0] }, 40 + STORM_COVER_TICKS + 6);

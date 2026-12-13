@@ -19,7 +19,7 @@ import { STORM_DEAL } from "../../src/lib/duel/stormDeal.server";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026");
-const AT_S = Number(arg("at") ?? 24);
+const AT_S = Number(arg("at") ?? 35.1);
 mkdirSync(OUT, { recursive: true });
 
 const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));

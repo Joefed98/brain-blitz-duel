@@ -19,7 +19,7 @@ import { worldContinuedScene } from "./worldContinued.renderer";
 import {
   stormGameFor, stormLive, stormPartsSum, stormStage, stormSurvived, stormThreatAt, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CLOSE_EACH,
   STORM_F_SPENT, STORM_H, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RISE_TICKS, STORM_RUN_TICKS, STORM_SPARK_R, STORM_TOP, STORM_W, STORM_WALL_TH,
-  STORM_WALL_Y0, type StormState, type StormThreat,
+  STORM_WALL_Y0, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
 } from "./storm";
 
 export const STORM_WORLD_W = STORM_W;
@@ -98,6 +98,213 @@ function zig(ctx: CanvasRenderingContext2D, x: number, y0: number, y1: number, w
     else ctx.lineTo(x + off, y);
   }
   ctx.stroke();
+}
+
+/** A lane's band in world px, cut to the arena. */
+function laneRect(rows: boolean, i: number): [number, number] {
+  const [a, b] = stormLaneBand(rows, i);
+  return [Math.max(a / 256, rows ? STORM_TOP : 0), Math.min(b / 256, rows ? STORM_H : STORM_W)];
+}
+
+/** A lane pattern: the lit lanes flicker gold (faster as the strike nears) and the safe lanes are outlined in cyan;
+ * then every lit lane strikes at once. Each lit lane is drawn exactly over its collision band. */
+function drawLanes(ctx: CanvasRenderingContext2D, th: StormThreat, tick: number, index: number, still: boolean): void {
+  const rows = th.x === 1;
+  const W = STORM_W;
+  const H = STORM_H;
+  const rect = (a: number, b: number) => (rows ? ctx.fillRect(0, a, W, b - a) : ctx.fillRect(a, STORM_TOP, b - a, H - STORM_TOP));
+  if (tick < th.go) {
+    const k = clamp01((tick - th.t0) / Math.max(1, th.go - th.t0));
+    const rate = 2 + Math.floor(k * 6);
+    const on = still || Math.floor(tick / Math.max(1, 8 - rate)) % 2 === 0;
+    for (let i = 0; i < STORM_LANE_COUNT; i++) {
+      const [a, b] = laneRect(rows, i);
+      if (th.w & (1 << i)) {
+        ctx.fillStyle = `rgba(242,199,92,${(0.05 + k * (on ? 0.22 : 0.1)).toFixed(3)})`;
+        rect(a, b);
+      } else {
+        // The safe lane: a cyan outline and chevrons pointing into it.
+        ctx.strokeStyle = `rgba(79,227,255,${(0.45 + 0.45 * k).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        if (rows) ctx.strokeRect(1, a + 1, W - 2, b - a - 2);
+        else ctx.strokeRect(a + 1, STORM_TOP + 1, b - a - 2, H - STORM_TOP - 2);
+        ctx.setLineDash([]);
+        ctx.fillStyle = CYAN;
+        const m = (a + b) / 2;
+        for (let j = 0; j < 3; j++) {
+          const along = rows ? 70 + j * 125 : STORM_TOP + 110 + j * 190;
+          ctx.beginPath();
+          if (rows) {
+            ctx.moveTo(along, m - 10);
+            ctx.lineTo(along + 8, m);
+            ctx.lineTo(along, m + 10);
+          } else {
+            ctx.moveTo(m - 10, along);
+            ctx.lineTo(m, along + 8);
+            ctx.lineTo(m + 10, along);
+          }
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = CYAN;
+          ctx.stroke();
+        }
+      }
+    }
+    return;
+  }
+  const al = clamp01(1 - (tick - th.go) / (th.end - th.go + 10));
+  ctx.save();
+  ctx.globalAlpha = al;
+  for (let i = 0; i < STORM_LANE_COUNT; i++) {
+    if (!(th.w & (1 << i))) continue;
+    const [a, b] = laneRect(rows, i);
+    ctx.fillStyle = "rgba(180,230,255,0.30)";
+    rect(a, b);
+    ctx.save();
+    if (rows) {
+      // A row's bolt runs across: draw the column bolt turned a quarter.
+      ctx.translate(0, (a + b) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.translate(0, 0);
+    }
+    ctx.shadowColor = CYAN;
+    ctx.shadowBlur = 18;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    if (rows) zig(ctx, 0, 0, W, b - a, index * 31 + i * 7 + Math.floor(tick / 3));
+    else zig(ctx, (a + b) / 2, STORM_TOP, H, b - a, index * 31 + i * 7 + Math.floor(tick / 3));
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** A closing ring: its start circle (dashed red, arrows pointing in) and its gold pocket warn; then the band closes in
+ * on the pocket and holds there. The band is drawn exactly over its collision band. */
+function drawClosing(ctx: CanvasRenderingContext2D, th: StormThreat, tick: number, still: boolean): void {
+  const x = th.x / 256;
+  const y = th.y / 256;
+  const r0 = th.w / 256;
+  const pocket = th.vx / 256;
+  const k = tick < th.go ? clamp01((tick - th.t0) / Math.max(1, th.go - th.t0)) : 1;
+  ctx.fillStyle = `rgba(242,199,92,${(0.08 + 0.1 * k).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, pocket - STORM_RING_TH / 2), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(242,199,92,${(0.45 + 0.4 * k).toFixed(3)})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, pocket - STORM_RING_TH / 2), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (tick < th.go) {
+    // The doomed ground (warning only): a faint red wash between the pocket and the start circle.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r0, 0, Math.PI * 2);
+    ctx.arc(x, y, Math.max(0, pocket), 0, Math.PI * 2, true);
+    ctx.fillStyle = `rgba(255,77,94,${(0.04 + 0.1 * k).toFixed(3)})`;
+    ctx.fill();
+    ctx.restore();
+    ctx.font = "800 11px Archivo, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = GOLD;
+    ctx.fillText("SAFE", x, y);
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = `rgba(255,77,94,${(0.3 + 0.55 * k * (still ? 1 : Math.floor(tick / 5) % 2 ? 1 : 0.7)).toFixed(3)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = RED;
+    for (let j = 0; j < 12; j++) {
+      const ang = (j * Math.PI) / 6;
+      const rr = r0 - 6 - k * 14;
+      const ax = x + Math.cos(ang) * rr;
+      const ay = y + Math.sin(ang) * rr;
+      if (ax < 6 || ax > STORM_W - 6 || ay < STORM_TOP + 6 || ay > STORM_H - 6) continue;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang + Math.PI);
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    return;
+  }
+  const rad = stormThreatAt(th, tick).rad / 256;
+  const fade = tick > th.end - 10 ? clamp01((th.end - tick) / 10) : 1;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.shadowColor = RED;
+  ctx.shadowBlur = 16;
+  ctx.strokeStyle = "rgba(255,140,150,0.95)";
+  ctx.lineWidth = STORM_RING_TH;
+  ctx.beginPath();
+  ctx.arc(x, y, rad, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, rad, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A sideways sweep: a red edge strip with the gap marked in gold warns on the side it comes from, then a wall with one
+ * gap crosses the arena. The bars are drawn exactly over their collision boxes. */
+function drawSweep(ctx: CanvasRenderingContext2D, th: StormThreat, tick: number, still: boolean): void {
+  const gy = th.y / 256;
+  const gw = th.w;
+  const fromLeft = th.vx > 0;
+  if (tick < th.go) {
+    const k = clamp01((tick - th.t0) / Math.max(1, th.go - th.t0));
+    const ex = fromLeft ? 1 : STORM_W - 4;
+    ctx.fillStyle = `rgba(255,77,94,${(0.25 + 0.5 * k * (still ? 1 : Math.floor(tick / 5) % 2 ? 1 : 0.6)).toFixed(3)})`;
+    ctx.fillRect(ex, STORM_TOP, 3, gy - gw / 2 - STORM_TOP);
+    ctx.fillRect(ex, gy + gw / 2, 3, STORM_H - (gy + gw / 2));
+    ctx.fillStyle = GOLD;
+    const len = 12 + k * 8;
+    const gx = fromLeft ? 1 : STORM_W - 1 - len;
+    ctx.fillRect(gx, gy - gw / 2 - 2, len, 2);
+    ctx.fillRect(gx, gy + gw / 2, len, 2);
+    // Arrows along the wall's edge, pointing the way it will cross.
+    ctx.fillStyle = RED;
+    const ax = fromLeft ? 12 + k * 10 : STORM_W - 12 - k * 10;
+    for (let ay = STORM_TOP + 40; ay < STORM_H - 20; ay += 80) {
+      if (Math.abs(ay - gy) < gw / 2 + 12) continue;
+      ctx.beginPath();
+      ctx.moveTo(ax + (fromLeft ? 9 : -9), ay);
+      ctx.lineTo(ax + (fromLeft ? -5 : 5), ay - 7);
+      ctx.lineTo(ax + (fromLeft ? -5 : 5), ay + 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
+  const x = stormThreatAt(th, tick).x / 256;
+  if (x < -STORM_WALL_TH || x > STORM_W + STORM_WALL_TH) return;
+  const half = STORM_WALL_TH / 2;
+  ctx.save();
+  ctx.shadowColor = RED;
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = "rgba(255,77,94,0.92)";
+  ctx.fillRect(x - half, STORM_TOP, STORM_WALL_TH, gy - gw / 2 - STORM_TOP);
+  ctx.fillRect(x - half, gy + gw / 2, STORM_WALL_TH, STORM_H - (gy + gw / 2));
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  for (let y = STORM_TOP + ((tick * 3) % 22); y < STORM_H; y += 22) if (Math.abs(y + 4.5 - gy) > gw / 2 + 5) ctx.fillRect(x - 1, y, 2, 9);
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(x - half, gy - gw / 2 - 3, STORM_WALL_TH, 3);
+  ctx.fillRect(x - half, gy + gw / 2, STORM_WALL_TH, 3);
 }
 
 function drawThreat(ctx: CanvasRenderingContext2D, th: StormThreat, tick: number, index: number, still: boolean): void {
@@ -239,6 +446,18 @@ function drawThreat(ctx: CanvasRenderingContext2D, th: StormThreat, tick: number
     ctx.beginPath();
     ctx.arc(x, y, rad, 0, Math.PI * 2);
     ctx.stroke();
+    return;
+  }
+  if (th.k === STORM_LANES) {
+    drawLanes(ctx, th, tick, index, still);
+    return;
+  }
+  if (th.k === STORM_CLOSE) {
+    drawClosing(ctx, th, tick, still);
+    return;
+  }
+  if (th.k === STORM_SWEEP) {
+    drawSweep(ctx, th, tick, still);
     return;
   }
   // A wall: the gap marker warns at the top, then the bars sweep down.

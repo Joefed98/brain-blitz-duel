@@ -4,7 +4,7 @@
  * 200 through the server's own encode + replay path. Seeds come from a fixed hash of 0, 1, 2, … (salted per level); a
  * seed the oracle cannot take to 200 is dropped and counted.
  *
- *   bun scripts/storm-deal.ts          # rebuild the file (the four levels in parallel, ~10 min)
+ *   bun scripts/storm-deal.ts          # rebuild the file (the four levels in parallel, ~22 min)
  *   bun scripts/storm-deal.ts --check  # prove the file is what this script builds, without writing
  *   bun scripts/storm-deal.ts --one=hard  # one level's list as JSON on stdout (what the parallel build runs)
  */

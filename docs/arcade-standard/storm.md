@@ -20,22 +20,36 @@ screenshots `scripts/shots/storm-shots.ts` + `storm-harness.tsx`.
   the target (kind 7, `a` = x, `b` = y, whole world px) only on ticks where it changes; the sim moves the spark toward it
   at **13 px a tick** at most, so no teleport and an exact replay. Arrow keys move the target on a computer.
 - **90 s run** (5,400 ticks). The storm rises every 18 s (STORM 1 → 5): shorter gaps, shorter warnings, faster threats,
-  wider bolts, doubled bolts, several sparks at once, walls.
-- **Four threats, each telegraphed** (all drawn on exactly the shape they collide with):
+  wider bolts, doubled bolts, twin lane patterns, single safe lanes, several sparks at once.
+- **Seven threats, each telegraphed** (all drawn on exactly the shape they collide with). Three are **big** and cover most
+  of the arena, so you are always moving and reading the storm (Joe's direction of 13 Dec 2026: the hunted feel with
+  nothing aimed at you); at most one big threat is on at a time, and a big one comes about every few seconds:
+  - *Lane pattern*: the arena splits into six lanes (columns across, or rows down) and all but one or two light up: the lit
+    lanes flicker gold, faster as the strike nears, and the safe lanes are outlined in cyan with chevrons; then every lit
+    lane strikes at once for 20 ticks. Rows always leave two safe lanes (a row can be up to 600 px away); columns leave
+    one from a level's stage (`laneOneFrom`). From `laneTwinFrom` half the patterns come **twice running**: the second's
+    warning starts as the first strikes, and its safe lanes are never the same as the first's.
+  - *Closing ring*: a huge dashed red circle (out to 74–88 % of the distance to the arena's far corner, so it covers
+    most of the arena), a faint red wash over the doomed ground, arrows pointing in and a gold **SAFE** pocket; then the
+    ring closes in on the pocket at a fixed speed, stops at its edge, holds 0.4 s and fades. Get into the pocket, or
+    stay outside the circle (the corners).
+  - *Sweep*: a wall with one gap crosses the whole arena: down from the top (the gap marked along the top edge), or
+    across from either side (a red edge strip with the gap marked in gold and arrows pointing the way it will come).
   - *Lightning column*: a gold strip with dashed edges flickers faster and faster, then the bolt strikes the whole strip
     for 16 ticks (a jagged white-cyan bolt inside the strip).
   - *Orange spark*: an arrow flashes just inside the edge where it will come in, then it crosses in a straight line.
   - *Shock ring*: a pulsing red dot plus a faint dashed circle at the ring's **reach**, then the ring expands to that
     reach. (Changed from the prototype: the reach is drawn and is 90–190 px, so the answer is "get out of the circle".)
-  - *Wall*: a red bar marker with gold gap posts warns along the arena's top, then the wall sweeps down with one gap.
-    One wall at a time.
+  While a lane pattern or a closing ring is telegraphed or striking, no bolt or shock ring is dealt (it starts after the
+  last one has gone); only orange sparks join it.
 - **Hits**: contact with a live threat is a hit unless you are under **1.3 s of cover** from the last one; an orange spark
   that hits is spent. Three hits (Normal) and the storm **strikes you down** (the run ends early, score kept). Last the
   90 s and you **outlast it**.
 - **Gold cells**: 20 a run on a seeded schedule (one roughly every 4.4 s, each alive 4.5 s on Normal); touch to take.
 - **Close calls**: coming within the level's margin of a threat's edge (12 px on Normal) without ever touching it counts
-  **once per threat, as it goes past** (a bolt's strike ends, a spark flies away from you, a ring sweeps beyond you, a
-  wall passes below you). Drawn big: a cyan shock ring round the spark, "CLOSE!" large and a cyan edge flash.
+  **once per threat, as it goes past** (a bolt's strike ends, a spark flies away from you, a ring sweeps beyond you or a
+  closing ring closes past you, a sweep passes you; a lane pattern or a closing ring held in its pocket at its last
+  tick). Drawn big: a cyan shock ring round the spark, "CLOSE!" large and a cyan edge flash.
 
 ## The same storm for everyone
 
@@ -73,8 +87,17 @@ No input scores 0; any run that played at least 1 (`stdFinal`).
 | Rings from | 10 s | 8 s | 6 s | 4 s |
 | Ring warning (ticks) | 72 → 54 | 60 → 42 | 52 → 36 | 46 → 32 |
 | Ring reach (px, + 0–30) | 90 → 120 | 100 → 140 | 110 → 150 | 120 → 160 |
-| Walls from | 36 s | 30 s | 20 s | 12 s |
-| Wall gap (px) | 150 → 120 | 130 → 96 | 118 → 86 | 108 → 80 |
+| Lane patterns from | 6 s | 4 s | 3 s | 2 s |
+| Lane warning (ticks; rows + 16) | 84 → 62 | 72 → 50 | 62 → 44 | 54 → 40 |
+| One safe column from | never | STORM 3 | STORM 2 | STORM 1 |
+| Twin patterns from | STORM 4 | STORM 3 | STORM 2 | STORM 2 |
+| Closing rings from | 15 s | 10 s | 7 s | 4 s |
+| Closing ring warning (ticks) | 80 → 60 | 66 → 48 | 58 → 42 | 50 → 38 |
+| Closing speed (px/tick) | 1.75 → 2.5 | 2 → 3 | 2.25 → 3.5 | 2.5 → 3.75 |
+| Pocket radius (px) | 76 → 64 | 66 → 54 | 60 → 50 | 56 → 46 |
+| Walls down from | 24 s | 18 s | 12 s | 8 s |
+| Sweeps across from | 30 s | 24 s | 16 s | 10 s |
+| Sweep and wall gap (px) | 150 → 120 | 130 → 96 | 118 → 86 | 108 → 80 |
 | Close-call margin (px) | 16 | 12 | 10 | 8 |
 | Gold cell life (ticks) | 330 | 270 | 240 | 210 |
 | Threats dealt (seed 2024) | fewest | | | most |
@@ -85,24 +108,26 @@ a deal stores `level` only off Normal.
 ## The deal, the oracle and the drop rate
 
 `scripts/storm-oracle.ts` is a receding-horizon planner: every 2 ticks it tries a fan of 12 directions × 7 distances
-round the spark, every live gold cell and graze points beside the next bolts, rolls the spark toward each for 54 ticks
+round the spark, every live gold cell, graze points beside the next bolts, and the big threats' safe places (each
+safe lane's middle and edges, a closing ring's pocket, a sweep's or wall's gap), rolls the spark toward each for 54 ticks
 through the sim's own geometry, and keeps the best (no touch first, then gold, then close calls until the part is full,
 then room to spare and the middle). When every straight line touches something it tries dog-legs (a short first leg, then
 a second target). It sees the whole dealt storm. Its inputs are phone inputs: a target only when it changes, one a tick.
 
 `scripts/storm-deal.ts` keeps only seeds on which the oracle's log, encoded as the phone encodes it (checkpoints
 included), scores exactly 200 through `replayStormRun`: 120 seeds a level, salted per level, rebuilt byte for byte with
-`--check` (about 10 minutes on 4 cores; it builds the four levels in parallel).
+`--check` (about 22 minutes on 4 cores; it builds the four levels in parallel).
 
 | Level | Seeds kept | Candidates tried | Dropped | Drop rate |
 | --- | --- | --- | --- | --- |
 | Easy | 120 | 122 | 2 | 1.6 % |
-| Normal | 120 | 126 | 6 | 4.8 % |
-| Hard | 120 | 135 | 15 | 11 % |
-| Expert | 120 | 161 | 41 | 25 % |
+| Normal | 120 | 139 | 19 | 14 % |
+| Hard | 120 | 171 | 51 | 30 % |
+| Expert | 120 | 225 | 105 | 47 % |
 
-A dropped seed is one the oracle didn't take to exactly 200 (almost always a missed gold cell or a touch on a dense
-Storm 5); nothing about a dropped seed is unfair to a person, but rooms only deal proved ones.
+A dropped seed is one the oracle didn't take to exactly 200 (a missed gold cell, or a touch when a lane pattern, a
+closing ring and sparks land together on a dense Storm 4 or 5; the oracle is a look-ahead planner, not a solver, so
+some dropped seeds are survivable); nothing about a dropped seed is unfair to a person, but rooms only deal proved ones.
 
 ## The bots' figures (figures only; nothing was tuned toward them)
 
@@ -115,59 +140,62 @@ great players and better seek close calls; Flawless is the oracle.
 
 | Skill | min | p25 | median | p75 | max | outlasted |
 | --- | --- | --- | --- | --- | --- | --- |
-| Weak | 56 | 79 | 83 | 103 | 150 | 0/12 |
-| Average | 57 | 83 | 119 | 129 | 138 | 0/12 |
-| Good | 114 | 155 | 176 | 180 | 180 | 6/12 |
-| Great | 66 | 133 | 156 | 180 | 180 | 4/12 |
-| Near-perfect | 155 | 180 | 180 | 180 | 200 | 11/12 |
-| Elite | 180 | 180 | 180 | 200 | 200 | 12/12 |
+| Weak | 31 | 40 | 44 | 49 | 52 | 0/12 |
+| Average | 28 | 45 | 61 | 68 | 87 | 0/12 |
+| Good | 53 | 77 | 83 | 121 | 158 | 0/12 |
+| Great | 52 | 80 | 89 | 108 | 170 | 0/12 |
+| Near-perfect | 46 | 125 | 180 | 180 | 180 | 6/12 |
+| Elite | 163 | 180 | 180 | 180 | 200 | 10/12 |
 | Flawless | 200 | 200 | 200 | 200 | 200 | 12/12 |
 
 **Normal (12 deal seeds)**
 
 | Skill | min | p25 | median | p75 | max | outlasted |
 | --- | --- | --- | --- | --- | --- | --- |
-| Weak | 21 | 32 | 44 | 55 | 115 | 0/12 |
-| Average | 28 | 50 | 54 | 63 | 81 | 0/12 |
-| Good | 38 | 77 | 81 | 99 | 150 | 0/12 |
-| Great | 21 | 54 | 76 | 110 | 138 | 0/12 |
-| Near-perfect | 52 | 107 | 161 | 180 | 200 | 5/12 |
-| Elite | 52 | 133 | 180 | 180 | 180 | 8/12 |
+| Weak | 13 | 20 | 31 | 38 | 69 | 0/12 |
+| Average | 14 | 30 | 35 | 47 | 63 | 0/12 |
+| Good | 32 | 45 | 63 | 87 | 100 | 0/12 |
+| Great | 13 | 30 | 45 | 64 | 107 | 0/12 |
+| Near-perfect | 27 | 67 | 82 | 119 | 178 | 0/12 |
+| Elite | 68 | 115 | 150 | 165 | 200 | 2/12 |
 | Flawless | 200 | 200 | 200 | 200 | 200 | 12/12 |
 
 **Hard (12 deal seeds)**
 
 | Skill | min | p25 | median | p75 | max | outlasted |
 | --- | --- | --- | --- | --- | --- | --- |
-| Weak | 33 | 35 | 43 | 44 | 60 | 0/12 |
-| Average | 21 | 51 | 67 | 71 | 98 | 0/12 |
-| Good | 48 | 79 | 105 | 118 | 131 | 0/12 |
-| Great | 16 | 26 | 38 | 42 | 60 | 0/12 |
-| Near-perfect | 26 | 78 | 136 | 169 | 180 | 3/12 |
-| Elite | 71 | 169 | 180 | 180 | 200 | 7/12 |
+| Weak | 11 | 17 | 23 | 25 | 35 | 0/12 |
+| Average | 15 | 23 | 25 | 51 | 66 | 0/12 |
+| Good | 15 | 41 | 68 | 100 | 114 | 0/12 |
+| Great | 25 | 29 | 44 | 47 | 54 | 0/12 |
+| Near-perfect | 28 | 33 | 52 | 62 | 92 | 0/12 |
+| Elite | 27 | 95 | 173 | 180 | 180 | 5/12 |
 | Flawless | 200 | 200 | 200 | 200 | 200 | 12/12 |
 
 **Expert (12 deal seeds)**
 
 | Skill | min | p25 | median | p75 | max | outlasted |
 | --- | --- | --- | --- | --- | --- | --- |
-| Weak | 8 | 13 | 20 | 30 | 56 | 0/12 |
-| Average | 14 | 27 | 48 | 52 | 83 | 0/12 |
-| Good | 6 | 36 | 48 | 67 | 116 | 0/12 |
-| Great | 6 | 16 | 20 | 31 | 39 | 0/12 |
-| Near-perfect | 7 | 20 | 28 | 31 | 136 | 0/12 |
-| Elite | 11 | 33 | 95 | 127 | 164 | 0/12 |
+| Weak | 8 | 11 | 13 | 15 | 25 | 0/12 |
+| Average | 8 | 14 | 26 | 29 | 43 | 0/12 |
+| Good | 8 | 17 | 30 | 33 | 43 | 0/12 |
+| Great | 5 | 7 | 11 | 19 | 50 | 0/12 |
+| Near-perfect | 6 | 21 | 35 | 38 | 51 | 0/12 |
+| Elite | 6 | 32 | 51 | 74 | 166 | 0/12 |
 | Flawless | 200 | 200 | 200 | 200 | 200 | 12/12 |
 
-Read with care: Great and better seek close calls, which is a risk the weaker bots don't take, so Great falls below
-Good on Normal, Hard and Expert (it gets hit going for grazes). Only the oracle, which sees the whole storm, outlasts
-Expert; the Elite bot, held to the human limits, outlasts none of the 12 Expert seeds (median 95). These are figures,
-not targets.
+Read with care: Great and better seek close calls, a risk the weaker bots don't take, so Great can fall below Good.
+With the big threats (13 Dec 2026) the storm is much harder for the bots than the first version (Normal's Elite median
+was 180 and Near-perfect's 161; now 150 and 82): a bot held to the human limits sees a lane pattern only after its
+reaction time, and a row pattern can leave its safe lane 600 px away. Only the oracle, which sees the whole storm,
+outlasts Expert. These are figures, not targets: the warnings are the first lever if Joe finds it too hard.
 
 ## What changed from the prototype, and why
 
 - **Nothing aimed at the player** (rooms must be identical): seeded targets in the middle, a sweeping bolt lane, seeded
-  ring centres (above).
+  ring centres (above). To keep the prototype's hunted feel without aiming (Joe, 13 Dec 2026), most of the storm is now
+  big threats that cover most of the arena and force a move: lane patterns with one or two safe lanes, rings that
+  close in on a pocket, and sweeps that cross the whole arena.
 - **The spark has a speed cap** (13 px a tick) and the drag sets a target: the prototype moved the spark straight with
   the finger; on the engine a capped target keeps replays exact and teleports impossible. It still feels direct.
 - **Honest collisions**: the prototype hit at 60–80 % of the spark's radius; here every threat collides with exactly the
@@ -181,12 +209,37 @@ not targets.
 - **Scoring on the standard** (200) instead of seconds × 10 + cells × 50 + closes × 10 + 250.
 - Not done (README "next" ideas, not requirements): ghost players / "who's left", a shrinking safe zone.
 
+## How close it feels to the prototype (an honest note)
+
+Nobody has played this build on a phone yet (Joe does all device testing); this is judged from the frames, the
+screenshots and the bots, not from a thumb.
+
+- **The same bones**: one spark, 90 seconds, the storm rising every 18 s, telegraphed bolts, orange sparks, shock rings,
+  gold cells, and the close-call burst. The look (night sky, gold, cyan lightning, red rings) is the prototype's.
+- **Where the pressure comes from has changed.** In the prototype the storm hunted *you*: sparks were fired at where you
+  were and bolts and rings landed near you, so every threat was personal and you mostly reacted. Here nothing can look at
+  your spark, so the pressure comes from the arena filling up instead: a lane pattern, a closing ring or a sweep is on
+  screen most of the time and each one leaves only a small part of the arena safe, so you are always moving and reading
+  where the safe ground is. It is busier and more readable, a little less "it's coming for me".
+- **The spark is capped** at 13 px a tick (780 px a second, far faster than any threat): it should still feel direct,
+  but it trails a fast flick by a frame or two where the prototype was 1:1 with the finger.
+- **Collisions are exact** (the art is the hitbox); the prototype forgave touches at 60–80 % of the spark's radius, so a
+  few scrapes that were near misses there are hits here.
+- **Close calls are easy now**: hugging a safe lane's edge or a pocket's rim gives one per threat, so strong players fill
+  the part quickly (see the open questions).
+
+**What felt better in the prototype, and why it couldn't stay:** threats aimed at you (sparks fired at your spark, bolts
+and rings dropped where you stood) made every second personal, but a room deals one storm from the seed to every player,
+and anything that reads one player's spark would give each player a different storm.
+
 ## Open questions for Joe
 
-1. Close calls are easy for strong play (the oracle banks 30–45 in a run; the cap is 10): tighter margins, a higher cap
-   with less each, or only some threats counting?
+1. Close calls are easy for strong play (the oracle banks 30–55 in a run, many from hugging a safe lane's edge; the cap
+   is 10): tighter margins, a higher cap with less each, or only some threats counting?
 2. Untouched (20) means a single hit costs a fifth of the features: right weight?
-3. The levels' numbers are starting points (spark speed is the same everywhere; Expert has 2 hits).
+3. The levels' numbers are starting points (spark speed is the same everywhere; Expert has 2 hits). With the big
+   threats the bots score far lower than before (Normal's Elite median 150, Near-perfect 82; Expert's Elite 51): longer
+   lane and closing-ring warnings would be the first lever.
 4. Should the arena show the sweeping bolt lane, or a "who's left" ghost strip in rooms (README note 1)?
 5. Sounds: none wired (the manifest is shared); the slots it wants are in the list below.
 
@@ -218,7 +271,7 @@ Nothing below is done on this branch; each line is a shared file and what it nee
 - `src/lib/duel/instructions.ts` / `introScore.ts`: the help and intro SCORE lines if they are not read from the
   definition (intro-score-text-check).
 - `src/lib/duel/practiceStamps.data.ts`: `bun scripts/practice-stamps.ts` (the `stormRev` stamp).
-- `src/lib/fx/manifest.ts` and `src/lib/fx/gameSounds.ts`: slots `storm.warn`, `storm.bolt`, `storm.close`,
+- `src/lib/fx/manifest.ts` and `src/lib/fx/gameSounds.ts`: slots `storm.warn`, `storm.bolt`, `storm.lanes`, `storm.closingRing`, `storm.sweep`, `storm.close`,
   `storm.hit`, `storm.cell`, `storm.rise`, `storm.struck`, `storm.outlasted` and `music_storm` (silent until recorded),
   an observer reading `pops`, `hits` and the Storm number from the state; `docs/sound-cues/` lines for them.
 - Haptics: `impact` on a hit, `success` on outlasting it, through the listed call sites in `gameSounds.ts`

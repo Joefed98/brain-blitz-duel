@@ -13,7 +13,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  stormClampTarget, stormSeconds, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, type StormState,
+  stormClampTarget, stormSeconds, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
 } from "@/lib/arcade/storm";
 import { STORM_BG, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormScene } from "@/lib/arcade/storm.renderer";
 import { encodeStormRun, replayStormRun, stormDealOf, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
@@ -27,8 +27,24 @@ export const STORM_DRAG_GAIN = 1.35;
 const KEY_STEP = 7;
 const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
-/** The intro still: a fixed seed a few seconds in, the spark chasing the gold cells (an autopilot for the picture only). */
+/** The intro still: a fixed seed a few seconds in, the spark heading for a lane pattern's safe lane, else chasing the
+ * gold cells (an autopilot for the picture only). */
 function introInput(state: StormState): ArcadeInputEvent | null {
+  const lanes = state.plan.threats.find((t) => t.k === STORM_LANES && state.tick >= t.t0 && state.tick <= t.end);
+  if (lanes) {
+    const rows = lanes.x === 1;
+    let best: number | null = null;
+    const at = rows ? state.py : state.px;
+    for (let i = 0; i < STORM_LANE_COUNT; i++) {
+      if (lanes.w & (1 << i)) continue;
+      const [a, b] = stormLaneBand(rows, i);
+      const lo = Math.max(a, (rows ? STORM_TOP : 0) * 256);
+      const hi = Math.min(b, (rows ? STORM_WORLD_H : STORM_WORLD_W) * 256);
+      const mid = (lo + hi) >> 1;
+      if (best === null || Math.abs(mid - at) < Math.abs(best - at)) best = mid;
+    }
+    if (best !== null) return { t: state.tick + 1, k: STORM_INPUT_TARGET, a: rows ? state.px >> 8 : best >> 8, b: rows ? best >> 8 : state.py >> 8, c: 0, d: 0 };
+  }
   const cell = state.plan.cells.find((c, i) => state.tick >= c.t0 && state.tick <= c.end && !(state.got & (1 << i)));
   if (!cell) return null;
   return { t: state.tick + 1, k: STORM_INPUT_TARGET, a: cell.x >> 8, b: cell.y >> 8, c: 0, d: 0 };
@@ -42,7 +58,7 @@ function StormIntroExample() {
       worldW={STORM_WORLD_W}
       worldH={STORM_WORLD_H}
       seed={7}
-      ticks={140}
+      ticks={455}
       input={introInput}
       caption="Drag anywhere to move your spark. Dodge the storm, grab the gold, slip past close."
     />
@@ -157,7 +173,7 @@ export const stormPuzzleParts = {
     goal: "Outlast the storm for 90 seconds.",
     how: [
       { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
-      { action: "Every threat warns first:", detail: "a flickering strip, an arrow, a pulsing dot, a gap marker." },
+      { action: "Every threat warns first:", detail: "lit lanes leave a safe one, a closing ring shows its pocket, a sweep shows its gap." },
       { action: "Three hits", detail: "and you are struck down. Grab the gold cells; slip past threats for close calls." },
     ],
     score: "Survived: every second counts the same, up to 100. Gold cells: 2 for each of 20, up to 40. Close calls: 4 each, up to 40. Untouched: outlast it with no hit, 20. Total 200.",

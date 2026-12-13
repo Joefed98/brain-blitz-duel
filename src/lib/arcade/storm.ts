@@ -3,12 +3,22 @@
  * the arcade scoring standard (`stormRev` 1).
  *
  * You are a spark. You drag it round a portrait arena (390 × 720 world px, a 60 px HUD band at the top inside the
- * world) and the storm throws four telegraphed threats at you:
+ * world) and the storm throws telegraphed threats at you. Most of them cover most of the arena, so you are always
+ * moving and reading the storm (Joe, 13 Dec 2026: the hunted feel without aiming anything at you):
  *
+ *  - lane patterns: the arena splits into six lanes (columns, or rows) and all but one or two light up, flicker and
+ *    strike together; the safe lanes are marked; from a level's stage a pattern comes twice running with its safe
+ *    lanes moved;
+ *  - closing rings: a huge dashed circle and a gold pocket warn, then the ring closes in on the pocket and stops there
+ *    (get inside the pocket, or outside the circle);
+ *  - sweeps: a gap marker warns at an edge, then a wall crosses the whole arena (down, or across from either side)
+ *    with one gap in it;
  *  - lightning columns: a gold strip flickers faster and faster, then the bolt strikes the whole strip for 16 ticks;
  *  - orange sparks: an arrow warns at the edge, then the spark crosses the arena in a straight line;
- *  - shock rings: a pulsing dot and the ring's reach (a faint circle) warn, then the ring expands out to that reach;
- *  - walls: a gap marker warns at the top, then a wall sweeps down the arena with one gap in it.
+ *  - shock rings: a pulsing dot and the ring's reach (a faint circle) warn, then the ring expands out to that reach.
+ *
+ * At most one of the big threats (lanes, closing ring, sweep) is on at a time; while lanes or a closing ring are
+ * telegraphed or striking, only orange sparks join them.
  *
  * The storm rises every 18 s (STORM 2, 3, 4, 5: denser, faster, shorter warnings, doubled bolts, more sparks, walls).
  * A hit costs one of your hits (three on Normal) and gives 1.3 s of cover; the last hit strikes you down and ends the
@@ -116,6 +126,19 @@ export interface StormLevel {
   wallSpeed: readonly [number, number];
   wallGap: readonly [number, number];
   wallWarn: number;
+  /** Lane patterns from this tick; their warning (ticks; rows get 16 more); one safe column from this stage (6 =
+   * never; rows always leave two); a second pattern right after the first from this stage. */
+  lanesFrom: number;
+  lanesWarn: readonly [number, number];
+  laneOneFrom: number;
+  laneTwinFrom: number;
+  /** Closing rings from this tick; warning (ticks), closing speed (1/256 px a tick) and the pocket's radius (px). */
+  closeFrom: number;
+  closeWarn: readonly [number, number];
+  closeSpeed: readonly [number, number];
+  closePocket: readonly [number, number];
+  /** Sideways sweeps from this tick (they share the walls' speed, gap and warning). */
+  sweepsFrom: number;
   /** A close call: within this many px of a threat's edge, never touching it. */
   margin: number;
   /** A gold cell's life, ticks. */
@@ -125,22 +148,30 @@ export interface StormLevel {
 export const STORM_LEVELS: Readonly<Record<Level, StormLevel>> = {
   easy: {
     hits: 4, speed: 13, gap: [96, 48], boltWarn: [78, 54], boltW: [30, 46], doubleFrom: 5, orbSpeed: [448, 768], orbWarn: 40, orbsFrom: 3,
-    ringWarn: [72, 54], ringSpeed: [640, 896], ringMax: [90, 120], ringsFrom: 600, wallsFrom: 2160, wallSpeed: [448, 640], wallGap: [150, 120], wallWarn: 60,
+    ringWarn: [72, 54], ringSpeed: [640, 896], ringMax: [90, 120], ringsFrom: 600, wallsFrom: 1440, wallSpeed: [448, 640], wallGap: [150, 120], wallWarn: 60,
+    lanesFrom: 360, lanesWarn: [84, 62], laneOneFrom: 6, laneTwinFrom: 4,
+    closeFrom: 900, closeWarn: [80, 60], closeSpeed: [448, 640], closePocket: [76, 64], sweepsFrom: 1800,
     margin: 16, cellLife: 330,
   },
   normal: {
     hits: 3, speed: 13, gap: [80, 34], boltWarn: [66, 42], boltW: [32, 54], doubleFrom: 3, orbSpeed: [512, 960], orbWarn: 32, orbsFrom: 2,
-    ringWarn: [60, 42], ringSpeed: [704, 1024], ringMax: [100, 140], ringsFrom: 480, wallsFrom: 1800, wallSpeed: [512, 832], wallGap: [130, 96], wallWarn: 48,
+    ringWarn: [60, 42], ringSpeed: [704, 1024], ringMax: [100, 140], ringsFrom: 480, wallsFrom: 1080, wallSpeed: [512, 832], wallGap: [130, 96], wallWarn: 48,
+    lanesFrom: 240, lanesWarn: [72, 50], laneOneFrom: 3, laneTwinFrom: 3,
+    closeFrom: 600, closeWarn: [66, 48], closeSpeed: [512, 768], closePocket: [66, 54], sweepsFrom: 1440,
     margin: 12, cellLife: 270,
   },
   hard: {
     hits: 3, speed: 13, gap: [66, 27], boltWarn: [56, 36], boltW: [36, 60], doubleFrom: 2, orbSpeed: [576, 1088], orbWarn: 26, orbsFrom: 2,
-    ringWarn: [52, 36], ringSpeed: [768, 1152], ringMax: [110, 150], ringsFrom: 360, wallsFrom: 1200, wallSpeed: [576, 960], wallGap: [118, 86], wallWarn: 40,
+    ringWarn: [52, 36], ringSpeed: [768, 1152], ringMax: [110, 150], ringsFrom: 360, wallsFrom: 720, wallSpeed: [576, 960], wallGap: [118, 86], wallWarn: 40,
+    lanesFrom: 180, lanesWarn: [62, 44], laneOneFrom: 2, laneTwinFrom: 2,
+    closeFrom: 420, closeWarn: [58, 42], closeSpeed: [576, 896], closePocket: [60, 50], sweepsFrom: 960,
     margin: 10, cellLife: 240,
   },
   expert: {
     hits: 2, speed: 13, gap: [56, 23], boltWarn: [48, 32], boltW: [40, 64], doubleFrom: 2, orbSpeed: [640, 1216], orbWarn: 22, orbsFrom: 1,
-    ringWarn: [46, 32], ringSpeed: [832, 1216], ringMax: [120, 160], ringsFrom: 240, wallsFrom: 720, wallSpeed: [640, 1088], wallGap: [108, 80], wallWarn: 34,
+    ringWarn: [46, 32], ringSpeed: [832, 1216], ringMax: [120, 160], ringsFrom: 240, wallsFrom: 480, wallSpeed: [640, 1088], wallGap: [108, 80], wallWarn: 34,
+    lanesFrom: 120, lanesWarn: [54, 40], laneOneFrom: 1, laneTwinFrom: 2,
+    closeFrom: 240, closeWarn: [50, 38], closeSpeed: [640, 960], closePocket: [56, 46], sweepsFrom: 600,
     margin: 8, cellLife: 210,
   },
 };
@@ -171,7 +202,29 @@ export const STORM_BOLT = 0;
 export const STORM_ORB = 1;
 export const STORM_RING = 2;
 export const STORM_WALL = 3;
-export type StormKind = 0 | 1 | 2 | 3;
+export const STORM_SWEEP = 4;
+export const STORM_CLOSE = 5;
+export const STORM_LANES = 6;
+export type StormKind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Six lanes a pattern: columns across the width, rows down the arena below the HUD band. */
+export const STORM_LANE_COUNT = 6;
+/** A pattern strikes for this many ticks. */
+export const STORM_LANE_STRIKE = 20;
+/** A closing ring holds at its pocket this many ticks before it fades. */
+export const STORM_CLOSE_HOLD = 24;
+/** A sideways sweep's bar runs from just off one side to just off the other (px). */
+export const STORM_SWEEP_X0 = -8;
+export const STORM_SWEEP_X1 = STORM_W + 8;
+
+/** Lane `i`'s band (1/256 px) along its axis (columns: x; rows: y); the outer lanes run on past the arena. */
+export function stormLaneBand(rows: boolean, i: number): [number, number] {
+  const lo = rows ? STORM_TOP : 0;
+  const len = (rows ? STORM_H : STORM_W) - lo;
+  const a = i === 0 ? -100_000 * 256 : (lo * 256 + Math.trunc((len * 256 * i) / STORM_LANE_COUNT));
+  const b = i === STORM_LANE_COUNT - 1 ? 100_000 * 256 : (lo * 256 + Math.trunc((len * 256 * (i + 1)) / STORM_LANE_COUNT));
+  return [a, b];
+}
 
 /**
  * One threat as dealt. Every field is an integer; positions in 1/256 px. `t0` is when its warning shows, `go` when it
@@ -182,12 +235,15 @@ export interface StormThreat {
   t0: number;
   go: number;
   end: number;
-  /** Bolt: strip centre. Orb: start. Ring: centre. Wall: gap centre (x) and start row (y). */
+  /** Bolt: strip centre. Orb: start. Ring and closing ring: centre. Wall: gap centre (x) and start row (y). Sweep:
+   * start column (x) and gap centre (y). Lanes: `x` 0 for columns, 1 for rows. */
   x: number;
   y: number;
-  /** Bolt: strip width (px). Ring: reach (1/256 px). Wall: gap width (px). */
+  /** Bolt, wall and sweep: strip or gap width (px). Ring: reach; closing ring: start radius (1/256 px). Lanes: the lit
+   * lanes as a bitmask. */
   w: number;
-  /** Orb: velocity (1/256 px a tick). Ring and wall: speed in `vy`. */
+  /** Orb: velocity (1/256 px a tick). Sweep: speed in `vx` (signed). Closing ring: the pocket radius in `vx`
+   * (1/256 px). Ring, closing ring and wall: speed in `vy`. */
   vx: number;
   vy: number;
 }
@@ -232,15 +288,30 @@ export function stormPlan(seed: number, levelName: Level = "normal"): StormPlan 
     return d.value;
   };
   const threats: StormThreat[] = [];
-  let wallEnd = 0;
+  /** The big threats (lanes, closing ring, wall, sweep) one at a time; `quietEnd` keeps bolts and rings off lanes and
+   * closing rings. */
+  let bigEnd = 0;
+  let quietEnd = 0;
+  /** The last tick a bolt or shock ring is live: a lane pattern or closing ring starts after it. */
+  let smallEnd = 0;
   let lastBoltX = -1000;
   let t = 84;
   const LAST = STORM_RUN_TICKS - 40;
   while (t < LAST) {
     const stage = stormStage(t);
     // The kinds open up as the storm rises (weights).
-    const w = [3, stage >= 2 ? 3 : 2, t >= lv.ringsFrom ? (stage >= 2 ? 2 : 1) : 0, t >= lv.wallsFrom && t >= wallEnd ? (stage >= 3 ? 2 : 1) : 0];
-    let roll = r(w[0]! + w[1]! + w[2]! + w[3]!);
+    const quiet = t < quietEnd;
+    const big = t >= bigEnd;
+    const w = [
+      quiet ? 0 : 2,
+      stage >= 2 ? 2 : 1,
+      !quiet && t >= lv.ringsFrom ? 1 : 0,
+      big && t >= lv.wallsFrom ? 1 : 0,
+      big && t >= lv.sweepsFrom ? 2 : 0,
+      big && t >= lv.closeFrom ? 2 : 0,
+      big && t >= lv.lanesFrom ? 4 : 0,
+    ];
+    let roll = r(w.reduce((a, b) => a + b, 0));
     let k: StormKind = 0;
     while (roll >= w[k]!) {
       roll -= w[k]!;
@@ -262,6 +333,7 @@ export function stormPlan(seed: number, levelName: Level = "normal"): StormPlan 
         xs.push(x);
         lastBoltX = x;
         threats.push({ k: STORM_BOLT, t0: t, go: t + warn, end: t + warn + STORM_STRIKE_TICKS - 1, x: x * 256, y: 0, w: width, vx: 0, vy: 0 });
+        smallEnd = Math.max(smallEnd, t + warn + STORM_STRIKE_TICKS - 1);
       }
     } else if (k === STORM_ORB) {
       const count = stage >= lv.orbsFrom ? 1 + r(stage >= lv.orbsFrom + 2 ? 3 : 2) : 1;
@@ -311,6 +383,60 @@ export function stormPlan(seed: number, levelName: Level = "normal"): StormPlan 
       const cx = 60 + r(STORM_W - 120);
       const cy = STORM_TOP + 90 + r(STORM_H - STORM_TOP - 180);
       threats.push({ k: STORM_RING, t0: t, go: t + warn, end: t + warn + cdiv(reach, sp), x: cx * 256, y: cy * 256, w: reach, vx: 0, vy: sp });
+      smallEnd = Math.max(smallEnd, t + warn + cdiv(reach, sp));
+    } else if (k === STORM_LANES) {
+      // All but one or two lanes light up; the safe lanes are seeded, never read from the player.
+      const rows = r(100) < 35 ? 1 : 0;
+      const warn = lerpStage(lv.lanesWarn, stage) + (rows ? 16 : 0);
+      const twin = stage >= lv.laneTwinFrom && r(100) < 50 ? 2 : 1;
+      let start = Math.max(t, smallEnd + 1);
+      let last = -10;
+      for (let n = 0; n < twin; n++) {
+        const one = !rows && stage >= lv.laneOneFrom && r(100) < 50;
+        let a = r(STORM_LANE_COUNT);
+        // A second pattern moves its safe lanes: never the same lane as the one before.
+        for (let tries = 0; tries < 6 && a === last; tries++) a = r(STORM_LANE_COUNT);
+        let safe = 1 << a;
+        if (!one) {
+          let b = r(STORM_LANE_COUNT);
+          for (let tries = 0; tries < 12 && Math.abs(b - a) < 2; tries++) b = r(STORM_LANE_COUNT);
+          if (Math.abs(b - a) < 2) b = a >= 3 ? a - 3 : a + 3;
+          safe |= 1 << b;
+        }
+        last = a;
+        const lit = ((1 << STORM_LANE_COUNT) - 1) & ~safe;
+        const go = start + (n === 0 ? warn : Math.max(30, warn - 10));
+        threats.push({ k: STORM_LANES, t0: start, go, end: go + STORM_LANE_STRIKE - 1, x: rows, y: 0, w: lit, vx: 0, vy: 0 });
+        // The second pattern's warning starts as the first one strikes.
+        start = go;
+      }
+      bigEnd = threats[threats.length - 1]!.end + 24;
+      quietEnd = bigEnd;
+    } else if (k === STORM_CLOSE) {
+      const warn = lerpStage(lv.closeWarn, stage);
+      const sp = lerpStage(lv.closeSpeed, stage);
+      const pocket = lerpStage(lv.closePocket, stage) * 256;
+      const cx = 110 + r(STORM_W - 220);
+      const cy = STORM_TOP + 200 + r(STORM_H - STORM_TOP - 400);
+      // Big enough to cover most of the arena: out to its far corners less a seeded share.
+      const far = Math.max(cx, STORM_W - cx);
+      const farY = Math.max(cy - STORM_TOP, STORM_H - cy);
+      const r0 = (Math.trunc((isqrt(far * far + farY * farY) * (74 + r(14))) / 100)) * 256;
+      const t0 = Math.max(t, smallEnd + 1);
+      const go = t0 + warn;
+      const end = go + cdiv(r0 - pocket, sp) + STORM_CLOSE_HOLD;
+      threats.push({ k: STORM_CLOSE, t0, go, end, x: cx * 256, y: cy * 256, w: r0, vx: pocket, vy: sp });
+      bigEnd = end + 30;
+      quietEnd = end;
+    } else if (k === STORM_SWEEP) {
+      const gap = lerpStage(lv.wallGap, stage);
+      const sp = lerpStage(lv.wallSpeed, stage);
+      const gy = STORM_TOP + (gap >> 1) + 12 + r(STORM_H - STORM_TOP - gap - 24);
+      const fromLeft = r(2) === 0;
+      const go = t + lv.wallWarn;
+      const end = go + cdiv((STORM_SWEEP_X1 - STORM_SWEEP_X0) * 256, sp);
+      threats.push({ k: STORM_SWEEP, t0: t, go, end, x: (fromLeft ? STORM_SWEEP_X0 : STORM_SWEEP_X1) * 256, y: gy * 256, w: gap, vx: fromLeft ? sp : -sp, vy: 0 });
+      bigEnd = end + 1;
     } else {
       const gap = lerpStage(lv.wallGap, stage);
       const sp = lerpStage(lv.wallSpeed, stage);
@@ -318,7 +444,7 @@ export function stormPlan(seed: number, levelName: Level = "normal"): StormPlan 
       const go = t + lv.wallWarn;
       const end = go + cdiv((STORM_WALL_Y1 - STORM_WALL_Y0) * 256, sp);
       threats.push({ k: STORM_WALL, t0: t, go, end, x: gx * 256, y: STORM_WALL_Y0 * 256, w: gap, vx: 0, vy: sp });
-      wallEnd = end;
+      bigEnd = end + 1;
     }
     const g = lerpStage(lv.gap, stage);
     t += Math.trunc((g * (75 + r(46))) / 100);
@@ -349,6 +475,8 @@ export function stormThreatAt(th: StormThreat, tick: number): { x: number; y: nu
   }
   if (th.k === STORM_RING) return { x: th.x, y: th.y, rad: Math.min(th.w, Math.max(0, tick - th.go) * th.vy), };
   if (th.k === STORM_WALL) return { x: th.x, y: th.y + Math.max(0, tick - th.go) * th.vy, rad: 0 };
+  if (th.k === STORM_SWEEP) return { x: th.x + Math.max(0, tick - th.go) * th.vx, y: th.y, rad: 0 };
+  if (th.k === STORM_CLOSE) return { x: th.x, y: th.y, rad: Math.max(th.vx, th.w - Math.max(0, tick - th.go) * th.vy) };
   return { x: th.x, y: 0, rad: 0 };
 }
 
@@ -379,12 +507,30 @@ export function stormClear(th: StormThreat, tick: number, px: number, py: number
     const dy = py - at.y;
     return isqrt(dx * dx + dy * dy) - (STORM_ORB_R * 256 + sr);
   }
-  if (th.k === STORM_RING) {
+  if (th.k === STORM_RING || th.k === STORM_CLOSE) {
     const dx = px - th.x;
     const dy = py - th.y;
     return Math.abs(isqrt(dx * dx + dy * dy) - at.rad) - (STORM_RING_TH * 128 + sr);
   }
+  if (th.k === STORM_LANES) {
+    const rows = th.x === 1;
+    const p = rows ? py : px;
+    let best = Number.MAX_SAFE_INTEGER;
+    for (let i = 0; i < STORM_LANE_COUNT; i++) {
+      if (!(th.w & (1 << i))) continue;
+      const [a, b] = stormLaneBand(rows, i);
+      best = Math.min(best, Math.max(a - p, p - b));
+    }
+    return best - sr;
+  }
   const half = STORM_WALL_TH * 128;
+  if (th.k === STORM_SWEEP) {
+    const gapT = th.y - th.w * 128;
+    const gapB = th.y + th.w * 128;
+    const top = boxDist(px, py, at.x - half, -sr * 4, at.x + half, gapT);
+    const bottom = boxDist(px, py, at.x - half, gapB, at.x + half, STORM_H * 256 + sr * 4);
+    return Math.min(top, bottom) - sr;
+  }
   const gapL = th.x - th.w * 128;
   const gapR = th.x + th.w * 128;
   const left = boxDist(px, py, -sr * 4, at.y - half, gapL, at.y + half);
@@ -398,7 +544,7 @@ export function stormClear(th: StormThreat, tick: number, px: number, py: number
  */
 export function stormPassed(th: StormThreat, tick: number, px: number, py: number, margin: number): boolean {
   if (tick >= th.end) return true;
-  if (th.k === STORM_BOLT) return false;
+  if (th.k === STORM_BOLT || th.k === STORM_LANES) return false;
   const at = stormThreatAt(th, tick);
   const m = margin * 256;
   if (th.k === STORM_ORB) return th.vx * (px - at.x) + th.vy * (py - at.y) < 0 && stormClear(th, tick, px, py) >= m;
@@ -407,6 +553,12 @@ export function stormPassed(th: StormThreat, tick: number, px: number, py: numbe
     const dy = py - th.y;
     return at.rad - isqrt(dx * dx + dy * dy) > STORM_RING_TH * 128 + STORM_SPARK_R * 256 + m;
   }
+  if (th.k === STORM_CLOSE) {
+    const dx = px - th.x;
+    const dy = py - th.y;
+    return isqrt(dx * dx + dy * dy) - at.rad > STORM_RING_TH * 128 + STORM_SPARK_R * 256 + m;
+  }
+  if (th.k === STORM_SWEEP) return (th.vx > 0 ? at.x - px : px - at.x) > STORM_WALL_TH * 128 + STORM_SPARK_R * 256 + m;
   return at.y - py > STORM_WALL_TH * 128 + STORM_SPARK_R * 256 + m;
 }
 
