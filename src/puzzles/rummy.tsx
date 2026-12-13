@@ -136,7 +136,7 @@ function RummyReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
           { id: "melded", label: "Melded", value: `${run.melded} of ${RUMMY_HAND}`, tone: run.out ? "gold" : "good" },
           { id: "turns", label: "Turns", value: run.turns },
           { id: "time", label: run.out ? "Out in" : "Ended", value: `${(run.out ? run.finishSeconds : run.endedSeconds).toFixed(1)} s` },
-          { id: "pile", label: "From the discard", value: run.pileDraws },
+          { id: "pile", label: "Pile draws", value: run.pileDraws },
         ]}
       />
       <CardStill width={RUMMY_WORLD_W} height={RUMMY_WORLD_H} shownW={180} draw={(ctx, size) => drawRummy(ctx, run.state, size)} caption={`${rummyLine(run)} · same deal for everyone`} />

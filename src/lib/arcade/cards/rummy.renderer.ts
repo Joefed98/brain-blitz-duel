@@ -34,13 +34,13 @@ export const RUMMY_PILE_H = 138;
 export const RUMMY_PILE_Y = 112;
 export const RUMMY_STOCK_X = 64;
 export const RUMMY_DISCARD_X = RUMMY_WORLD_W - 64 - RUMMY_PILE_W;
-export const RUMMY_CARD_W = 62;
-export const RUMMY_CARD_H = 90;
+export const RUMMY_CARD_W = 70;
+export const RUMMY_CARD_H = 102;
 /** The hand's row: lifted cards (the one just drawn) sit 14 px higher. */
-export const RUMMY_HAND_Y = 520;
-const HAND_STEP = 44;
-const GROUP_GAP = 12;
-const PROMPT_Y = 330;
+export const RUMMY_HAND_Y = 600;
+const HAND_STEP = 42;
+const GROUP_GAP = 10;
+const PROMPT_Y = 360;
 
 export interface RummyCardSpot {
   card: number;
