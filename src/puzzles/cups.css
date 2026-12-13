@@ -1,0 +1,150 @@
+/*
+ * Three Cups' own look (Dec 2026, cupsRev 1). Tokens only; no new colour values. A dark table with a felt strip in the
+ * Attention category's colour, silver cups and the charge as a gold bolt. The cups are positioned by share of the
+ * table's width (cups.tsx), so the same run draws the same on every phone. Shared CSS is untouched: this file is
+ * imported by cups.tsx alone.
+ */
+.cups-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-12);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  touch-action: manipulation;
+}
+.cups-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 220px;
+  border-radius: var(--jz-radius-md);
+  overflow: hidden;
+  background: var(--jz-surface);
+}
+.cups-table {
+  position: relative;
+  width: 100%;
+  height: 240px;
+}
+.cups-felt {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 18px;
+  height: 36px;
+  border-radius: var(--jz-radius-lg);
+  background: var(--category-attention);
+  opacity: 0.28;
+}
+.cups-cup {
+  position: absolute;
+  bottom: 28px;
+  aspect-ratio: 80 / 90;
+  max-width: 120px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: filter var(--jz-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+.cups-cup:disabled {
+  cursor: default;
+}
+.cups-cup-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cups-cup-body {
+  fill: var(--jz-metal-silver-2);
+  stroke: var(--jz-metal-silver-4);
+  stroke-width: 2;
+}
+.cups-cup-rib {
+  fill: none;
+  stroke: var(--jz-metal-silver-4);
+  stroke-width: 2;
+  opacity: 0.6;
+}
+.cups-cup-rim {
+  fill: var(--jz-metal-silver-3);
+  stroke: var(--jz-metal-silver-4);
+  stroke-width: 1.5;
+}
+.cups-cup[data-tone="good"] .cups-cup-body,
+.cups-cup[data-tone="good"] .cups-cup-rim {
+  stroke: var(--jz-gold);
+  stroke-width: 4;
+}
+.cups-cup[data-tone="warn"] .cups-cup-body,
+.cups-cup[data-tone="warn"] .cups-cup-rim {
+  stroke: var(--jz-loss);
+  stroke-width: 4;
+}
+.cups-stage[data-phase="pick"] .cups-cup:not(:disabled) {
+  filter: drop-shadow(0 0 6px var(--category-attention));
+}
+.cups-charge {
+  position: absolute;
+  bottom: 30px;
+  width: 44px;
+  height: 44px;
+  transform: translateX(-50%);
+  z-index: 0;
+}
+.cups-charge-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cups-charge-glow {
+  fill: var(--jz-gold);
+  opacity: 0.25;
+}
+.cups-charge-bolt {
+  fill: var(--jz-gold);
+  stroke: var(--jz-gold-ink);
+  stroke-width: 1.5;
+}
+.cups-banner {
+  position: absolute;
+  top: var(--jz-space-12);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font: var(--jz-type-heading);
+  color: var(--jz-gold);
+}
+.cups-hint {
+  margin: 0;
+  min-height: 26px;
+  text-align: center;
+  font: var(--jz-type-body);
+  color: var(--jz-text-2);
+}
+.cups-hint[data-tone="good"] {
+  color: var(--jz-text);
+}
+.cups-hint[data-tone="warn"] {
+  color: var(--jz-loss);
+}
+.cups-example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  width: 100%;
+}
+.cups-example p {
+  margin: 0;
+  text-align: center;
+  font: var(--jz-type-caption);
+  color: var(--jz-text-2);
+}
