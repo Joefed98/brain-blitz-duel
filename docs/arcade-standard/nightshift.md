@@ -80,13 +80,26 @@ never unseen). No bot run was flagged by the replay. A few "good" runs stall on 
 a bot planning quirk (short look-ahead walking back and forth), not a floor without a way through: every floor's proof is
 checked.
 
+### Walking straight in ("rush") against an average player (Joe's question, Dec 2026)
+
+| Level | rush median · p75 · max · cleared | average p25 · median · cleared |
+|---|---|---|
+| Normal | 1 · 30 · 146 · 1 % | 137 · 180 · 75 % |
+| Hard | 1 · 30 · 60 · 0 % | 75 · 165 · 65 % |
+| Expert | 1 · 1 · 30 · 0 % | 30 · 75 · 39 % |
+
+Rush is clearly below an average player at all three levels: its median is 1 everywhere and its p75 is under the
+average player's p25. Its one outlier is a single Normal seed at 146 (the one rush run in 100 that cleared, seen on
+the way, so no Unseen part), above Normal's average p25 of 137. Reported, not tuned (Joe).
+
 ## Decisions for Joe
 
 1. **Being seen sends you back to the floor's start** (battery back in place, a 0.4 s freeze); there is no game over,
    and the guards keep walking. The floor then can't count as unseen.
-2. **"Scored on time, plus a bonus for never being seen"** is read as: Floors 90 (progress, so an unfinished run still
-   scores), Time 60 (only for clearing all three) and Unseen 50. Say if Time should weigh more.
-3. **Par is the oracle's time × 2.5 / 2.2 / 2.0 / 1.8.** These figures are a guess at human pace, not measured on people.
+2. **Score split, settled (Joe, Dec 2026):** Floors 90 (progress, so an unfinished run still scores), Time 60 (only
+   for clearing all three) and Unseen 50.
+3. **Par is the oracle's time × 2.5 / 2.2 / 2.0 / 1.8: guesses, for Joe's tuning** (Joe, Dec 2026: they stay as
+   guesses at human pace, not measured on people; `parPct` in `NS_LEVELS`).
 4. **Random play scores 1** under the arcade standard's "any played run scores at least 1", never more than 45 and never
    clears. Rushing scores up to 150 on Easy.
 5. **Tap-to-walk** (with an in-sim shortest path) rather than a joystick, so a phone and the server agree on every
@@ -127,3 +140,5 @@ carrying the battery, floor 3, all clear, the reveal of a weak bot's run, the in
   arcade-self-replay entries, count checks (category-pool, game-catalogue, practice-switch, room-settings legacy digest),
   CLAUDE.md counts.
 - `.github/ci/shards.ts` only if nightshift-check grows slow (about 5 s today).
+- **Joe's esports rule (every screen optimal, no dead space):** the map fills the screen at 375×667 and 390×844, with
+  richer art: light cones, shadows and the guard's torch.
