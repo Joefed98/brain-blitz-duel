@@ -78,25 +78,19 @@
     return api;
   }
 
-  /* The timer ring of the game frame. */
-  function ring(left, total) {
-    const el = H("div", "ring" + (left <= 0 ? " out" : ""));
-    const r = 21, c = 2 * Math.PI * r, f = Math.max(0, left / total);
-    el.innerHTML = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="${r}" fill="none" stroke="var(--jz-line)" stroke-width="4"/>
-      <circle cx="24" cy="24" r="${r}" fill="none" stroke="${left <= 0 ? "var(--jz-red)" : left < 15 ? "var(--jz-red)" : "var(--jz-gold)"}" stroke-width="4"
-      stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 24 24)"/></svg><span>${left}</span>`;
-    return el;
-  }
-
-  const LEVELS = ["easy", "normal", "hard", "expert"];
+  const LEVELS = ["easy", "normal", "expert"];
   const LEVEL_NAME = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
   const STATES = [...LEVELS, "win", "loss"];
   const GAMES = {};
+  /* The small mark beside the name (today each game has its own line icon; one shared shape stands in). */
+  const MARK = `<svg viewBox="0 0 18 18"><rect x="2" y="2" width="14" height="14" rx="3" fill="none" stroke="var(--category-pattern)" stroke-width="2"/>
+    <path d="M6 9h6M9 6v6" stroke="var(--category-pattern)" stroke-width="2" stroke-linecap="round"/></svg>`;
 
   /*
-   * One phone: the 60 px game header, the figure (moves against par), the play area with the board centred, the
-   * controls. `game.build(level, state)` returns { cols, rows, rim, dockH, moves, par, time, total, board(cell), dock(),
-   * juice }; the kit picks the cell size from the space left, so the board grows up and down from the same centre.
+   * One phone in today's frame: the name bar and time bar, the goal line, the stats row (the progress card and the one
+   * big figure, moves against par), the board centred in the space left (filling the width), the controls.
+   * `game.build(level, state)` returns { cols, rows, rim, rimV, extraH, dockH, goal, progress, moves, par, time, total,
+   * board(cell), dock(dock, cell), juice, after }.
    */
   function phone(gameId, state, W, H_) {
     const game = GAMES[gameId];
@@ -106,17 +100,22 @@
     el.style.width = W + "px"; el.style.height = H_ + "px";
     el.dataset.game = gameId; el.dataset.state = state;
 
-    const hdr = H("div", "hdr");
-    const left = H("div", "", `<div class="nm">${game.name}</div><div class="sub"><b>Pattern</b> · ${LEVEL_NAME[level]}</div>`);
-    hdr.append(left, ring(m.time, m.total ?? 90), H("div", "rt", `<span class="ic">?</span><span class="ic">♪</span>`));
-    el.append(hdr);
-
+    const frac = Math.max(0, m.time / (m.total ?? 90));
+    const top = H("div", "top", `<div class="nm"><i></i>${MARK}<span>${game.name}</span></div>
+      <div class="menu"><b></b><b></b><b></b></div>
+      <div class="time ${m.time <= 0 ? "out" : frac < 0.25 ? "low" : ""}"><b style="width:${(frac * 100).toFixed(1)}%"></b></div>`);
+    el.append(top);
+    // The goal and the progress share the row with the big figure (today's goal line, 30 px, folded in), so the board
+    // keeps today's width.
+    const stats = H("div", "stats");
+    const lead = H("div", "lead", `<div class="goal">${m.goal}</div>`);
+    if (m.progress) lead.append(H("div", "prog", `<span class="k">${m.progress[0]}</span> <span class="v">${m.progress[1]}</span>`));
+    stats.append(lead);
     const tone = m.moves < m.par ? "under" : m.moves === m.par ? "at" : "over";
-    const fig = H("div", "fig");
+    const fig = H("div", "card fig", `<span class="n">${m.moves}</span><div class="side"><span class="k">${m.unit ?? "moves"}</span><span class="p">par <b>${m.par}</b></span></div>`);
     fig.dataset.tone = tone;
-    fig.innerHTML = `<div class="mv"><span class="n">${m.moves}</span><span class="k">${m.unit ?? "moves"}</span></div>
-      <span class="bar"></span><div class="par"><span class="k">par</span><span class="p">${m.par}</span></div>`;
-    el.append(fig);
+    stats.append(fig);
+    el.append(stats);
 
     const play = H("div", "play");
     el.append(play);
@@ -124,12 +123,20 @@
     dock.style.height = m.dockH + "px";
     el.append(dock);
 
-    const availW = W - 24 - 2 * m.rim - (m.extraW ?? 0);
-    const availH = H_ - 60 - 64 - m.dockH - 24 - 2 * m.rim - (m.extraH ?? 0);
-    const cell = Math.min(m.maxCell ?? 64, Math.floor(Math.min(availW / m.cols, availH / m.rows)));
+    const availW = W - 12 - 2 * m.rim - (m.extraW ?? 0);
+    // Half-pixel squares: whole pixels would lose up to a square's width of board to rounding on 12-wide boards.
+    const fit = (statsH, dockH) => Math.min(m.maxCell ?? 72, Math.floor(2 * Math.min(availW / m.cols, (H_ - 48 - statsH - dockH - 10 - 2 * (m.rimV ?? m.rim) - (m.extraH ?? 0)) / m.rows)) / 2);
+    let cell = fit(64, m.dockH);
+    // A tall board on a short phone (Expert's 9×13 and 11×13 at 375×667): the figure row and the buttons go compact
+    // (48 px and 44 px) so the board keeps today's width.
+    const buttonRows = Math.max(1, Math.round((m.dockH - 14) / 62));
+    if (cell * m.cols < availW - 8 && m.rows > m.cols) {
+      el.classList.add("compact");
+      cell = fit(48, m.dockH - 8 * buttonRows);
+      dock.style.height = m.dockH - 8 * buttonRows + "px";
+    }
     el.dataset.cell = cell;
     el.dataset.cols = m.cols; el.dataset.rows = m.rows;
-    if (cell < 44) console.warn(`${gameId} ${state} ${W}×${H_}: cell ${cell} px is under 44`);
     const board = m.board(cell);
     board.classList.add("board");
     play.append(board);
@@ -137,7 +144,9 @@
     if (m.juice) {
       for (const j of [].concat(m.juice)) {
         const w = H("span", `juice ${j.kind} ${j.still ? "" : "anim"}`, j.text);
-        w.style.left = j.x(cell, board) + "px"; w.style.top = j.y(cell, board) + "px";
+        // Inside the board, never over the figure row: a word above the board's top edge comes down onto it.
+        const bw = parseFloat(board.style.width) || Number(board.getAttribute("width")) || 300;
+        w.style.left = Math.min(bw - 60, Math.max(60, j.x(cell, board))) + "px"; w.style.top = Math.max(14, j.y(cell, board)) + "px";
         if (j.delay) w.style.animationDelay = j.delay;
         board.append(w);
       }
@@ -146,10 +155,10 @@
     return el;
   }
 
-  function buttons(dock, list) {
+  function buttons(dock, list, cls = "") {
     const row = H("div", "btns");
     for (const b of list) {
-      const btn = H("button", "btn", b.html ?? b);
+      const btn = H("button", "btn " + (b.cls ?? cls), b.html ?? b);
       btn.type = "button";
       if (b.disabled) btn.disabled = true;
       row.append(btn);
@@ -169,5 +178,17 @@
     for (const a of scope.getAnimations({ subtree: true })) { a.cancel(); a.play(); }
   }
 
-  window.PG = { S, H, rng, shuffle, svg, phone, buttons, GAMES, LEVELS, LEVEL_NAME, STATES, freezeAt, restart };
+  /* Today's controls: Undo and Reset (icons, as today), the four arrows. */
+  const UNDO = "↶", RESET = "↻";
+  // Today's arrow pads: gold on navy (Skid), white on black (Heave, and Topsy-Turvy's fallback under Controls).
+  function arrows(dock, look = "") { return buttons(dock, ["◀", "▲", "▼", "▶"], `arrow ${look}`); }
+  function undoReset(dock, cost) { return buttons(dock, [cost ? { html: `${UNDO} <span class="cost">+1 move</span>` } : UNDO, RESET]); }
+  function wrap(api, w, h) {
+    const d = H("div", "");
+    d.style.width = w + "px"; d.style.height = h + "px"; d.style.position = "relative";
+    d.append(api.root);
+    return d;
+  }
+
+  window.PG = { arrows, undoReset, wrap, S, H, rng, shuffle, svg, phone, buttons, GAMES, LEVELS, LEVEL_NAME, STATES, freezeAt, restart };
 })();

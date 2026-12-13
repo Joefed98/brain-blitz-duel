@@ -40,54 +40,74 @@ a { color: var(--jz-gold); }
 /* ---------------------------------------------------------------- the phone */
 .phone { position: relative; overflow: hidden; background: var(--jz-bg); border-radius: 28px; flex: none;
   box-shadow: 0 0 0 2px var(--jz-line), 0 24px 60px rgb(0 0 0 / 0.5); display: flex; flex-direction: column;
-  /* The Pattern category's gradient behind a puzzle (Polish 2), drawn from the category token. */
-  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--category-pattern) 22%, var(--jz-bg)) 0%, var(--jz-bg) 70%); }
+  /* Today's Pattern stage, exactly (src/polish-layout/game-frame.css "the puzzle background"): the category colour
+     over the navy at the top, falling to a tenth at the foot, with the soft glow from the top. */
+  --stage-top: color-mix(in srgb, var(--category-pattern) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-pattern) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-pattern) 10%, var(--jz-bg));
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-pattern) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%); }
 .solo .phone { border-radius: 0; box-shadow: none; }
-.hdr { height: 60px; flex: none; display: grid; grid-template-columns: 1fr 60px 1fr; align-items: center; padding: 0 12px; }
-.hdr .nm { font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
-.hdr .sub { font-size: 12px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
-.hdr .sub b { color: var(--category-pattern); font-weight: 700; }
-.hdr .rt { display: flex; justify-content: flex-end; gap: 8px; }
-.hdr .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--jz-surface);
-  color: var(--jz-text-2); font-weight: 800; font-size: 15px; border: 1px solid var(--jz-line); }
-.ring { width: 48px; height: 48px; position: relative; justify-self: center; }
-.ring svg { position: absolute; inset: 0; }
-.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ring.out span { color: var(--jz-red); }
 
-/* The one big figure, in the same place on every game: moves against par. */
-.fig { height: 64px; flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
-.fig .mv { display: flex; align-items: baseline; gap: 8px; }
-.fig .n { font-size: 46px; font-weight: 800; font-stretch: 110%; line-height: 1; font-variant-numeric: tabular-nums; }
-.fig .k { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--jz-text-3); text-transform: uppercase; }
-.fig .par { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
-.fig .par .p { font-size: 22px; font-weight: 800; color: var(--jz-text-2); font-variant-numeric: tabular-nums; }
-.fig .bar { width: 1px; height: 36px; background: var(--jz-line); }
+/* Today's game frame (Dec 2026), as the live app draws it: the game's mark and name, the menu, the time bar; the goal
+   line; then one row: the progress card (left) and the big figure (right), the same place in every game. */
+.top { height: 48px; flex: none; position: relative; padding: 0 16px; }
+.top .nm { position: absolute; left: 16px; top: 6px; display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--jz-text-2); font-weight: 500; }
+.top .nm i { width: 3px; height: 20px; border-radius: 2px; background: var(--category-pattern); }
+.top .nm svg { width: 18px; height: 18px; }
+.top .menu { position: absolute; right: 14px; top: 10px; width: 6px; display: flex; flex-direction: column; gap: 4px; }
+.top .menu b { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text-2); opacity: 0.8; }
+.top .time { position: absolute; left: 16px; right: 16px; top: 38px; height: 6px; border-radius: 3px; background: rgb(4 6 12 / 0.55); overflow: hidden; }
+.top .time b { display: block; height: 100%; border-radius: 3px; background: var(--jz-win); }
+.top .time.low b { background: var(--jz-level-hard); }
+.top .time.out b { background: var(--jz-loss); }
+.lead { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.goal { font-size: 16px; font-weight: 800; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lead:has(.prog) .goal { font-size: 15px; line-height: 19px; display: block; white-space: nowrap; text-overflow: ellipsis; }
+.prog { font-size: 12px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.prog .v { font-size: 16px; font-weight: 800; color: var(--jz-text); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.stats { flex: none; height: 64px; padding: 6px 12px 4px 16px; display: flex; gap: 10px; align-items: stretch; }
+.card { border-radius: 14px; background: rgb(16 26 51 / 0.82); padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }
+.card .k { font-size: 12px; font-weight: 600; color: var(--jz-text-2); line-height: 1.2; }
+.card .v { font-size: 20px; font-weight: 800; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fig { flex: none; margin-left: auto; flex-direction: row; align-items: center; gap: 10px; padding: 4px 14px 4px 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+.fig .n { font-size: 44px; font-weight: 800; font-stretch: 110%; line-height: 1; font-variant-numeric: tabular-nums; }
+.fig .side { display: flex; flex-direction: column; line-height: 1.15; }
+.fig .side .k { text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; font-weight: 700; }
+.fig .side .p { font-size: 16px; font-weight: 800; color: var(--jz-text-2); }
+.fig .side .p b { color: var(--category-pattern); filter: brightness(1.25); }
 .fig[data-tone="under"] .n { color: var(--jz-text); }
 .fig[data-tone="at"] .n { color: var(--jz-gold); }
 .fig[data-tone="over"] .n { color: var(--jz-loss); }
 
-/* The play area: the board centred between the figure and the controls, so it grows up and down. */
+/* The play area: the board centred between the stats and the controls, filling the width. */
 .play { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
 .play > .board { position: relative; }
-.dock { flex: none; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.btns { display: flex; gap: 10px; }
-.btn { flex: 1; height: 52px; border-radius: var(--jz-radius-md); border: 1px solid var(--jz-navy-edge); background: var(--jz-navy);
-  color: var(--jz-text); font: 700 16px "Archivo"; display: flex; align-items: center; justify-content: center; gap: 8px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 3px 0 var(--jz-bg-raised); cursor: pointer; }
+.dock { flex: none; padding: 6px 16px 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; justify-content: flex-end; }
+.btns { display: flex; gap: 10px; justify-content: center; }
+.btn { flex: 1; max-width: 172px; height: 52px; border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.06); background: #18224A;
+  color: var(--jz-text-2); font: 700 20px "Archivo"; display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 0 rgb(4 6 12 / 0.55); cursor: pointer; }
 .btn .cost { font-size: 12px; font-weight: 800; color: var(--jz-on-gold); background: var(--jz-gold); border-radius: 999px; padding: 2px 7px; }
+.btn.arrow { background: #18224A; color: var(--jz-gold); max-width: none; font-size: 22px; }
+.btn.fire { background: linear-gradient(#F6CF63, #E2B33C); color: #1b1404; max-width: none; flex: 2.2; font-size: 16px; }
 .btn[disabled] { opacity: 0.45; }
-.pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; }
-.pad .btn { height: auto; flex: none; font-size: 20px; }
-.pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
-.padrow { display: flex; align-items: center; gap: 14px; justify-content: center; }
-.padrow .side { display: flex; flex-direction: column; gap: 8px; width: 96px; }
-.padrow .side .btn { flex: none; height: 46px; font-size: 14px; }
-.hint { text-align: center; font-size: 12px; color: var(--jz-text-3); font-weight: 600; }
+.chips { display: flex; gap: 8px; justify-content: center; }
+.chip { font-size: 15px; font-weight: 800; color: var(--jz-text-2); background: rgb(16 26 51 / 0.85); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+.chip b { color: var(--jz-text); }
+.hint { text-align: center; font-size: 13px; color: var(--jz-text-2); font-weight: 600; }
+
+/* The gallery's pairs: today's screen (a capture of the live app) on the left, the upgrade on the right. */
+.pair { display: flex; gap: 10px; align-items: flex-start; }
+.pair .side { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pair .side .tag { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--jz-text-3); }
+.pair .side.up .tag { color: var(--jz-gold); }
+.today { width: 375px; height: 667px; border-radius: 28px; box-shadow: 0 0 0 2px var(--jz-line); display: block; }
 
 /* Small juice words only: never a banner over play. */
 .juice { position: absolute; font-weight: 800; font-size: 18px; letter-spacing: 0.04em; pointer-events: none; white-space: nowrap;
-  text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); transform: translate(-50%, -50%); }
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); transform: translate(-50%, -50%); background: rgb(7 7 10 / 0.72); padding: 3px 12px; border-radius: 999px; z-index: 5; }
 .juice.win { color: var(--jz-gold); }
 .juice.loss { color: var(--jz-loss); }
 .juice.anim { animation: juice 4s ease-out infinite; }
@@ -110,3 +130,14 @@ a { color: var(--jz-gold); }
   .juice.anim { animation: none; opacity: 1; }
   .tt-tray, .tt-ball, .tt-shadow { transition: none; }
 }
+.juice.warn { color: var(--jz-level-hard); }
+
+/* A tall board on a short phone: the figure row and the buttons a little smaller, so the board keeps today's width. */
+.phone.compact .stats { height: 48px; padding-top: 3px; padding-bottom: 1px; }
+.phone.compact .fig .n { font-size: 34px; }
+.phone.compact .fig { padding: 2px 12px; }
+.phone.compact .btn { height: 44px; }
+.btn.arrow.dark { background: #141418; color: #fff; }
+/* One game's gallery image (?sheet=1): all five pairs in one row, nothing scrolled out of view. */
+.sheet .gal { max-width: none; }
+.sheet .row { overflow: visible; }
