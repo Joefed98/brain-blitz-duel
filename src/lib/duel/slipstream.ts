@@ -1,0 +1,83 @@
+/**
+ * Slipstream's round plumbing (slipstreamRev 1, Sports, Dec 2026; docs/arcade-standard/slipstream.md): the phone sends
+ * its ride log; the server replays it on the STORED seed (a seed from the level's proved deal,
+ * slipstreamDeal.server.ts) at the stored level and keeps its own score (makeArcadeRun).
+ *
+ * Unregistered (the first half): nothing in the app deals or grades a Slipstream round yet. The puzzle shape lives here,
+ * not in types.ts's PuzzleData union, so `slipstreamDealOf` reads a stored puzzle without widening the shared types.
+ */
+import type { Level } from "@/lib/levels/levels";
+import { LEVELS } from "@/lib/levels/levels";
+import {
+  popcount, slipstreamCheckpoint, slipstreamGameFor, slipstreamLevelOf, slipstreamStdParts, SLIPSTREAM_REV, SS_CHECKPOINT_INTERVAL, SS_CHECKPOINT_KEYS, SS_RIVALS,
+  type SlipstreamCheckpoint, type SlipstreamState,
+} from "@/lib/arcade/slipstream";
+import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+
+export interface SlipstreamPuzzleData {
+  type: "slipstream";
+  seed: number;
+  slipstreamRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
+}
+
+/** The round's clock: the 75 s run + 3 s, as the other arcade games. */
+export const SLIPSTREAM_TIME_MS = 78_000;
+
+/** A stored puzzle read as Slipstream's, or null (an unregistered stage reads its puzzle through this). */
+export function slipstreamDealOf(puzzle: unknown): SlipstreamPuzzleData | null {
+  if (!puzzle || typeof puzzle !== "object") return null;
+  const p = puzzle as Record<string, unknown>;
+  if (p["type"] !== "slipstream" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["slipstreamRev"] !== SLIPSTREAM_REV) return null;
+  const level = p["level"];
+  if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
+  return p as unknown as SlipstreamPuzzleData;
+}
+
+const runs = new Map<Level, ReturnType<typeof makeArcadeRun<SlipstreamState, SlipstreamCheckpoint>>>();
+function runFor(level?: Level | null) {
+  const key = slipstreamLevelOf(level);
+  let r = runs.get(key);
+  if (!r) {
+    r = makeArcadeRun<SlipstreamState, SlipstreamCheckpoint>({ tag: "slipstream", game: slipstreamGameFor(key), checkpoint: slipstreamCheckpoint, keys: SS_CHECKPOINT_KEYS, interval: SS_CHECKPOINT_INTERVAL });
+    runs.set(key, r);
+  }
+  return r;
+}
+
+export const encodeSlipstreamRun = runFor("normal").encode;
+export const decodeSlipstreamRun = runFor("normal").decode;
+
+export interface SlipstreamResult extends FlatReplay<SlipstreamState, SlipstreamCheckpoint> {
+  finished: boolean;
+  /** The finish tick (0 when not finished). */
+  time: number;
+  par: number;
+  place: number;
+  beaten: number;
+  rivals: number;
+  draftTicks: number;
+  slingshots: number;
+  parts: StdPart[];
+}
+
+/** The single place a Slipstream score is worked out. */
+export function replaySlipstreamRun(seed: number, raw: string, level?: Level | null): SlipstreamResult {
+  const r = runFor(level).replay(seed, raw);
+  const s = r.state;
+  const beaten = popcount(s.beaten);
+  return {
+    ...r,
+    finished: s.ended === 1,
+    time: s.ended === 1 ? s.endTick : 0,
+    par: s.rivals.par,
+    place: 1 + SS_RIVALS - beaten,
+    beaten,
+    rivals: SS_RIVALS,
+    draftTicks: s.draftTicks,
+    slingshots: s.slings,
+    parts: slipstreamStdParts(s) ?? [],
+  };
+}
