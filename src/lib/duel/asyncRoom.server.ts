@@ -29,6 +29,7 @@ import { roundTimeUsedMs, type TieRound } from "./scoring";
 import { tieRoundFor } from "./tieBreak";
 import { phaseReceiptOf } from "@/lib/round/receipt";
 import { resultColumns } from "@/lib/round/result";
+import { noteEarlyArcadeRun } from "@/lib/round/wallClock.server";
 import type { SubmitExtra } from "./grade";
 import type { PuzzleData, RoundResultRow } from "./types";
 import { dbError } from "./dbError";
@@ -679,6 +680,16 @@ export async function submitAsyncAnswer(
   };
   const { data } = await updateOpenAsyncResult(client, attempt.id, input.round, values);
   if (!data) return { ok: true, alreadySubmitted: true };
+  // The early-arrival trial (L8, log only): an arcade run that arrived before its own play could have finished.
+  noteEarlyArcadeRun({
+    mode: asyncMode(room.kind),
+    puzzle,
+    startMs: startedAt,
+    nowMs,
+    extra: graded.extra as Record<string, unknown> | null | undefined,
+    roomId: room.id,
+    playerId: attempt.user_id,
+  });
   Object.assign(row, values);
   await recordAsyncEvent(client, {
     room_id: room.id,

@@ -138,6 +138,21 @@ export const IP_PRACTICE_CHECK_LIMIT: RateLimit = { bucket: "ip-practice-check",
  * `withinNewGuestLimit` is the same count from server code.
  */
 export const NEW_GUEST_LIMIT: RateLimit = { bucket: "new-guest", max: 200, windowSeconds: 3600 };
+/**
+ * Reads that need no sign-in and touch the database (L11, Dec 2026: dailyStatusFn, challengeStatusFn, getCatalogue,
+ * getAvatarOptions, getIntroDemoFn, earlyAccessFn): 3,000 per 10 minutes per network, five a second. Generous because a
+ * mobile carrier or a school can put thousands of phones behind one address; a script calling as fast as the Worker
+ * answers is far above it. Fails open (they are reads; the limit must never close the app). The three that read nothing
+ * (appVersionFn, serverTimeFn, ratedMultiSizesFn) and dailyPlayedTodayFn's cached answer aren't counted: a counter would
+ * add the very database write it guards against; Cloudflare's rate-limit rule covers them (docs/runbook/outage.md).
+ */
+export const IP_PUBLIC_READ_LIMIT: RateLimit = { bucket: "ip-public-read", max: 3000, windowSeconds: 600 };
+/**
+ * Reports and friend requests per network (L11, Dec 2026), beside each account's own limit: a fresh guest costs nothing,
+ * so a per-user limit alone is "per user, times 200 new guests an hour". Room for a busy household or a school.
+ */
+export const IP_REPORT_LIMIT: RateLimit = { bucket: "ip-report", max: 100, windowSeconds: 600 };
+export const IP_FRIEND_REQUEST_LIMIT: RateLimit = { bucket: "ip-friend-request", max: 100, windowSeconds: 3600, failClosed: true };
 /** Intro-demo key tries: 20 an hour. */
 export const IP_DEMO_KEY_LIMIT: RateLimit = { bucket: "ip-demo-key", max: 20, windowSeconds: 3600 };
 
@@ -183,9 +198,42 @@ export async function callerAddress(): Promise<string | null> {
   }
 }
 
+/**
+ * The network an address belongs to, as the limits count it (L11, Dec 2026): an IPv6 address by its /64, which one home
+ * or host normally holds whole ("2001:0db8:0001:0002::/64", four zero-padded lower-case groups), an IPv4 address (or an
+ * IPv4 address written as IPv6, "::ffff:1.2.3.4") as itself. Anything that doesn't read as either is kept as it came.
+ * public.network_key does exactly the same in SQL (20261211130100_network_key_v6.sql; network-key-check proves it).
+ */
+export function networkOf(address: string): string {
+  const raw = address.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(raw)) return raw;
+  if (!raw.includes(":") || !/^[0-9a-f:.]+$/.test(raw)) return address;
+  const halves = raw.split("::");
+  if (halves.length > 2) return address;
+  const words = (part: string) => (part === "" ? [] : part.split(":"));
+  let head = words(halves[0]!);
+  let tail = halves.length === 2 ? words(halves[1]!) : [];
+  // An IPv4 tail ("64:ff9b::1.2.3.4") is two groups.
+  const last = (halves.length === 2 ? tail : head).at(-1);
+  if (last && last.includes(".")) {
+    const parts = last.split(".").map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n > 255)) return address;
+    const groups = [((parts[0]! << 8) | parts[1]!).toString(16), ((parts[2]! << 8) | parts[3]!).toString(16)];
+    if (halves.length === 2) tail = [...tail.slice(0, -1), ...groups];
+    else head = [...head.slice(0, -1), ...groups];
+  }
+  const fill = 8 - head.length - tail.length;
+  if ((halves.length === 2 ? fill < 1 : fill !== 0) || [...head, ...tail].some((w) => !/^[0-9a-f]{1,4}$/.test(w))) return address;
+  const all = [...head, ...Array<string>(fill).fill("0"), ...tail].map((w) => parseInt(w, 16));
+  // An IPv4 address written as IPv6 (::ffff:a.b.c.d) is that IPv4 address.
+  if (all.slice(0, 5).every((w) => w === 0) && all[5] === 0xffff)
+    return [all[6]! >> 8, all[6]! & 255, all[7]! >> 8, all[7]! & 255].join(".");
+  return `${all.slice(0, 4).map((w) => w.toString(16).padStart(4, "0")).join(":")}::/64`;
+}
+
 /** A uuid-shaped key for a network address (the counter table is keyed by uuid; the address itself is never stored). */
 export async function addressKey(address: string): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`duelz-ip:${address}`)));
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`duelz-ip:${networkOf(address)}`)));
   const hex = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
@@ -227,4 +275,18 @@ export async function emailKey(email: string): Promise<string> {
 /** withinRateLimit keyed on an email address (EMAIL_CODE_LIMIT). */
 export async function withinEmailRateLimit(client: Db, email: string, limit: RateLimit): Promise<boolean> {
   return withinRateLimit(client, await emailKey(email), limit);
+}
+
+/** What a no-sign-in read over IP_PUBLIC_READ_LIMIT says, where it says anything (retryable, never final). */
+export const PUBLIC_READ_BUSY = "Too many requests from your network. Give it a minute and try again.";
+
+/** A no-sign-in read within IP_PUBLIC_READ_LIMIT (always true with no address or no database: it fails open). */
+export async function publicReadAllowed(): Promise<boolean> {
+  return withinIpRateLimit(IP_PUBLIC_READ_LIMIT);
+}
+
+/** The caller's own limit and their network's (L11): both counted, both must allow. */
+export async function withinUserAndNetwork(client: Db, userId: string, limit: RateLimit, networkLimit: RateLimit): Promise<boolean> {
+  const [mine, network] = await Promise.all([withinRateLimit(client, userId, limit), withinIpRateLimit(networkLimit, client)]);
+  return mine && network;
 }

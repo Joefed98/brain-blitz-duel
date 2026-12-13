@@ -38,7 +38,11 @@ interface Sender {
  */
 async function senderRow(_client: Db, roomId: string, userId: string): Promise<Sender | null> {
   const { readChatSender } = await import("@/lib/data/players.server");
-  const { data } = await readChatSender(await admin(), roomId, userId);
+  const { dbError, isUuid } = await import("./dbError");
+  if (!isUuid(roomId)) return null;
+  const { data, error } = await readChatSender(await admin(), roomId, userId);
+  // L12 (Dec 2026): a failed read is the database's (retryable), never "You're not in this room".
+  if (error) throw dbError(error, "chat sender");
   return data ?? null;
 }
 
@@ -253,8 +257,8 @@ export const reportMessageFn = createServerFn({ method: "POST" })
     const { data: message } =
       sender.status === "left" ? { data: null } : await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? ""));
     if (!message) return { ok: false as const, message: "That message isn’t in this room." };
-    const { REPORT_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-    if (!(await withinRateLimit(supabaseAdmin, context.userId, REPORT_LIMIT)))
+    const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
+    if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { data: filed } = await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
@@ -290,8 +294,8 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     const reported = (players ?? []).find((p) => p.player_slot === Number(data.slot));
     if (!reported) return { ok: false as const, message: "That player isn’t in this room." };
     if (reported.user_id === context.userId) return { ok: false as const, message: "You can’t report yourself." };
-    const { REPORT_LIMIT, withinRateLimit } = await import("./rateLimit.server");
-    if (!(await withinRateLimit(supabaseAdmin, context.userId, REPORT_LIMIT)))
+    const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
+    if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { insertRoomReport } = await import("@/lib/data/chat.server");
     const { data: filed } = await insertRoomReport(supabaseAdmin, {
