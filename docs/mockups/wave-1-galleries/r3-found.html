@@ -142,7 +142,7 @@ html[data-state=found] .L-found,html[data-state=accepted] .L-found,html[data-sta
 @keyframes bigin{from{opacity:0;transform:scale(.6)}}
 
 #cme,#copp,#ring{position:absolute;transform-origin:top left}
-#vs{position:absolute;transform:translate(-50%,-50%);font-size:32px}
+#vs{position:absolute;transform:translate(-50%,-50%);font-size:32px;line-height:1;white-space:nowrap}
 #status{position:absolute}
 .gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .L-tape .vsbg{position:absolute;inset:0}
@@ -225,9 +225,16 @@ window.layout=function(){
     var c1=Math.min.apply(null,rect(me[0],me[1],w,h).map(function(p){return -dist(p)}));
     var c2=Math.min.apply(null,rect(op[0],op[1],w,h).map(function(p){return dist(p)}));
     best={s:s,w:w,h:h,me:me,op:op,mx:mx,my:my,clear:Math.min(c1,c2)};
-    if(best.clear>=TARGET)break;
+    if(best.clear<TARGET)continue;
+    // VS sits on the line between the cards: at least 8 px clear of both, shrinking its type first (32 to 20 px)
+    var vs=document.getElementById('vs');best.vsgap=-1;
+    for(var fs=32;fs>=20;fs--){vs.style.fontSize=fs+'px';var vw=vs.offsetWidth,vh=vs.offsetHeight;
+      var vx0=mx-vw/2,vy0=my-vh/2,vx1=mx+vw/2,vy1=my+vh/2;
+      var gap=function(r){var gx=Math.max(r[0]-vx1,vx0-(r[0]+w),0),gy=Math.max(r[1]-vy1,vy0-(r[1]+h),0);return Math.hypot(gx,gy)};
+      best.vsgap=Math.min(gap(me),gap(op));best.fs=fs;if(best.vsgap>=14)break}
+    if(best.vsgap>=14)break;
   }
-  window.CLEARANCE=Math.round(best.clear*10)/10+' px, cards at '+Math.round(best.w)+'×'+Math.round(best.h);
+  window.CLEARANCE=Math.round(best.clear*10)/10+' px from the line, VS '+Math.round(best.vsgap*10)/10+' px clear at '+best.fs+' px, cards at '+Math.round(best.w)+'×'+Math.round(best.h);
   function put(id,x,y,sc){var e=document.getElementById(id);e.style.left=x+'px';e.style.top=y+'px';if(sc)e.style.transform='scale('+sc+')'}
   put('cme',best.me[0],best.me[1],best.s);put('copp',best.op[0],best.op[1],best.s);
   var L=document.getElementById('gline');var t0=-best.my/dy,t1=(H-best.my)/dy;

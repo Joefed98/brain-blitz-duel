@@ -134,7 +134,11 @@ html.still .tug i{transition:none}
 .feed .fi.oc{border-left-color:var(--jz-gold)}
 .feedi{animation:feedin .35s var(--jz-ease) both}@keyframes feedin{from{opacity:0;transform:translateX(-24px)}}
 
-.slot{height:68px}
+.slot{height:30px}
+.ocline{display:flex;align-items:center;justify-content:center;gap:10px;height:30px;white-space:nowrap;padding:0 10px}
+.ocw{font-size:28px;line-height:30px;font-weight:800;font-stretch:100%;color:var(--jz-gold);text-transform:uppercase;letter-spacing:.01em}
+.ocs{font-size:15px;line-height:20px;font-weight:700;color:var(--jz-text)}
+.live-oc .ocline{animation:callp .6s var(--jz-ease) both}
 .hold{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .hold.live{animation:evlife 2.6s linear both}
 .hold.live-oc{animation:oclife 8.6s linear both}
@@ -187,7 +191,7 @@ html.still .tug i{transition:none}
     <div class="timer" style="margin-top:6px"><i></i></div></div>
   <div class="slot" data-line></div>
   <div class="arena" style="position:relative;flex:1"><img src="assets/posters/snake.webp" alt=""></div><div class="homebar"></div></div>
-<aside class="glabel"><b>Round 3: Joe's final picks · Direction 3</b>B's bar and the sided line, now in a 68 px band that is always reserved (it was 30 px), so round 1's Overcharge callout fits where it stood: the big gold word with ‘Double points, 8 s’ under it, held for the 8 s window. Other events stay one slim sided line, centred in the band, fading after 2 s. The arena (Meteor's art as a stand-in) starts under the band and never moves; it is 38 px shorter than in round 2.<div class="states"><button onclick="location.hash='combo'">combo</button><button onclick="location.hash='lead'">lead</button><button onclick="location.hash='overcharge'">overcharge</button><button onclick="location.hash='theirs'">theirs</button><button onclick="location.hash='quiet'">quiet</button></div><div class="states"><button onclick="replay()">Replay</button><a href="index.html">All screens</a></div></aside>
+<aside class="glabel"><b>Round 3: Joe's final picks · Direction 3</b>B's bar over round 2's 30 px slot, always reserved, so the arena (Meteor's art as a stand-in) never moves and is never shorter than round 2's. Overcharge is the one event that fills the slot: OVERCHARGE in big gold capitals (Archivo 800, as tall as 30 px allows) with “Double points · 8s” beside it on one line, held for the 8 s window. Every other event is round 2's sided line, fading after 2 s.<div class="states"><button onclick="location.hash='combo'">combo</button><button onclick="location.hash='lead'">lead</button><button onclick="location.hash='overcharge'">overcharge</button><button onclick="location.hash='theirs'">theirs</button><button onclick="location.hash='quiet'">quiet</button></div><div class="states"><button onclick="replay()">Replay</button><a href="index.html">All screens</a></div></aside>
 <script>
 var EV={opp:{me:86,opp:92,who:'opp',k:'lead',w:'Marlowe takes the lead',s:'by 6'},
  combo:{me:98,opp:96,who:'me',k:'combo',w:'CHARGED',s:'Combo ×3, +12'},
@@ -197,7 +201,7 @@ var EV={opp:{me:86,opp:92,who:'opp',k:'lead',w:'Marlowe takes the lead',s:'by 6'
 var ICON={lead:'<svg viewBox="0 0 16 12" width="15" height="11"><path d="M1 11 6 6l3 3 6-7M11 2h4v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  combo:'<span style="font-weight:900;font-size:12px">×3</span>'};
 function render(e){
-  if(e.k==='oc')return '<div class="callout"><div class="callw">'+e.w+'</div><div class="calls">'+e.s+'</div></div>';
+  if(e.k==='oc')return '<div class="ocline"><span class="ocw">'+e.w+'</span><span class="ocs">Double points · 8s</span></div>';
   var ic='<span class="ic">'+ICON[e.k]+'</span>',t='<b class="ev-'+e.who+'">'+e.w+'</b><span>'+e.s+'</span>',r='<span class="rule"></span>';
   return '<div class="ev '+e.who+'">'+(e.who==='opp'?r+t+ic:ic+t+r)+'</div>';
 }
