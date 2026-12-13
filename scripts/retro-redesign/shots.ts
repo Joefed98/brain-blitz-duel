@@ -28,7 +28,7 @@ type Shot = { file: string; query: string; name: string; kind: Kind };
 // Which frames to photograph: the play moment (frozen with ?t=) and each finish's moment.
 const MOMENTS: Record<string, { play: number; win: number; loss: number }> = {
   "01-hover": { play: 3400, win: 1300, loss: 1300 },
-  "02-breaker": { play: 2600, win: 1050, loss: 1100 },
+  "02-breaker": { play: 2600, win: 1200, loss: 1100 },
   "03-pinball": { play: 4200, win: 1500, loss: 1500 },
   "04-blockzone": { play: 3600, win: 900, loss: 1400 },
   "05-rally": { play: 2900, win: 950, loss: 1100 },
