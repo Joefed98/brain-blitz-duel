@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lamplighter (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* Logic galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page stands
+   alone; game art inside the board uses its own lit, physical materials (card, glass, stone, wood, neon). */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-logic: #2ed3b7;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --info-h: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--category-logic) 18%, transparent), transparent 62%), var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, then the level chip */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--category-logic); background: color-mix(in srgb, var(--category-logic) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+.chip.new { color: var(--jz-on-gold); background: var(--jz-gold); font-weight: 800; }
+
+/* info row: the game's counters, always the same height in a game so the board's centre never moves between levels */
+.info { height: var(--info-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+
+/* the stage: the board sits centred vertically between the info row and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+
+/* the finish strip that replaces the dock when a round ends (the in-world finish plays on the board above it) */
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+/* a banner laid over the board for the in-world finish */
+.banner { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 14px; font-weight: 900; font-size: 24px; letter-spacing: 0.5px; white-space: nowrap; text-align: center; pointer-events: none; }
+.banner small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; opacity: 0.9; }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-logic); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Logic galleries: the shared frame. Every page calls page(render) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+// progress of time t through the window [a, b], eased
+const span = (t, a, b) => ease((t - a) / (b - a));
+
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.15 ? "var(--jz-timer-3)" : "var(--jz-loss)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Logic, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.info) app.append(h("div", { class: "info" }, ...[].concat(p.info)));
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) stage.append(b);
+  }
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// Undo and Reset as a pair of secondary buttons with drawn icons
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+const undoReset = (extra = []) => h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), ...extra, h("div", { class: "btn" }, ICON.reset(), "Reset"));
+
+// page(render) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The largest square cell for a cols × rows board in a w × h box, between min and max, with `pad` round the board.
+function cellFor(cols, rows, w, h, { pad = 12, min = 20, max = 72, extraW = 0, extraH = 0 } = {}) {
+  return Math.floor(clamp(Math.min((w - 2 * pad - extraW) / cols, (h - 2 * pad - extraH) / rows), min, max));
+}
+
+// one svg board of a given size
+const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// title: Lamplighter (mockup)
+// Lamplighter with three states you can't mix up: dark basalt walls (bevelled, white numbers), pale cool stone floor
+// (unlit) and warm gold floor (lit). Light is crisp: lit squares have hard edges and each lamp's rays are thin bright
+// lines, no blur anywhere. 9 wide; Easy 9 × 6, Normal 9 × 10, Hard 9 × 11, Expert 9 × 12 (instructions.ts).
+const COLS = 9;
+const LV = { easy: { rows: 6, seed: 4, walls: 0.2, numbered: 0.85, placed: 0.55 }, normal: { rows: 10, seed: 8, walls: 0.2, numbered: 0.7, placed: 0.5 }, hard: { rows: 11, seed: 15, walls: 0.19, numbered: 0.6, placed: 0.42 }, expert: { rows: 12, seed: 27, walls: 0.18, numbered: 0.45, placed: 0.35 } };
+const C = {
+  wall: "#1d2027", wallHi: "#3b404c", wallLo: "#0a0b0e",
+  floor: "#cfd8e3", floorHi: "#e6edf5", floorLo: "#aab6c4",
+  lit: "#ffcc3d", litHi: "#ffe48a", litLo: "#e0a210",
+  ray: "#fff7d1",
+};
+
+function deal(L) {
+  const r = rng(L.seed);
+  const rows = L.rows;
+  const wall = Array.from({ length: rows }, () => new Array(COLS).fill(false));
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) if (r() < L.walls) wall[y][x] = true;
+  // a full solution: place a lamp on every square still dark, in a shuffled order (never two that see each other)
+  const cells = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) if (!wall[y][x]) cells.push([x, y]);
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  const lamps = [];
+  const lit = (ls) => litBy(wall, ls);
+  let L2 = lit(lamps);
+  for (const [x, y] of cells) if (!L2[y][x]) { lamps.push([x, y]); L2 = lit(lamps); }
+  const num = wall.map((row, y) => row.map((w, x) => {
+    if (!w || r() > L.numbered) return null;
+    return lamps.filter(([lx, ly]) => Math.abs(lx - x) + Math.abs(ly - y) === 1).length;
+  }));
+  return { wall, lamps, num, rows, r };
+}
+// which squares a set of lamps lights, and from which lamp (index) each square's ray comes
+function litBy(wall, lamps) {
+  const rows = wall.length;
+  const out = Array.from({ length: rows }, () => new Array(COLS).fill(0));
+  lamps.forEach(([x, y]) => {
+    out[y][x] = 1;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let nx = x + dx, ny = y + dy;
+      while (nx >= 0 && ny >= 0 && nx < COLS && ny < rows && !wall[ny][nx]) { out[ny][nx] = 1; nx += dx; ny += dy; }
+    }
+  });
+  return out;
+}
+
+function wallCell(px, py, c, n, met) {
+  const b = Math.max(3, c * 0.09);
+  const g = s("g", {},
+    s("rect", { x: px, y: py, width: c, height: c, fill: C.wall }),
+    s("path", { d: `M${px} ${py}h${c}l-${b} ${b}h${-(c - 2 * b)}v${c - 2 * b}l-${b} ${b}Z`, fill: C.wallHi }),
+    s("path", { d: `M${px + c} ${py + c}h${-c}l${b} -${b}h${c - 2 * b}v${-(c - 2 * b)}l${b} -${b}Z`, fill: C.wallLo }),
+  );
+  if (n != null) {
+    const fs = Math.min(22, c * 0.52);
+    g.append(s("text", { x: px + c / 2, y: py + c / 2 + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: met ? "#ffd45c" : "#fff" }, n));
+    if (met) g.append(s("path", { d: `M${px + c - 13} ${py + 9}l3 3 5-6`, stroke: "#ffd45c", "stroke-width": 2.2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  }
+  return g;
+}
+function floorCell(px, py, c, lit) {
+  const k = lit ? [C.lit, C.litHi, C.litLo] : [C.floor, C.floorHi, C.floorLo];
+  return s("g", {},
+    s("rect", { x: px, y: py, width: c, height: c, fill: k[0] }),
+    s("rect", { x: px, y: py, width: c, height: 2, fill: k[1] }),
+    s("rect", { x: px, y: py + c - 2, width: c, height: 2, fill: k[2] }),
+  );
+}
+// a lamp: a brass base and a bright glass bulb, with short hard spikes (no glow blur)
+function lamp(cx, cy, c, { flare = 0, bad = false } = {}) {
+  const r = c * 0.24;
+  const g = s("g", {});
+  const spikes = 8, inner = r * 1.25, outer = r * (1.75 + flare * 0.9);
+  for (let i = 0; i < spikes; i++) {
+    const a = (i / spikes) * Math.PI * 2;
+    g.append(s("path", { d: `M${cx + Math.cos(a) * inner} ${cy + Math.sin(a) * inner}L${cx + Math.cos(a) * outer} ${cy + Math.sin(a) * outer}`, stroke: bad ? "var(--jz-loss)" : "#9a5a00", "stroke-width": 2, "stroke-linecap": "round" }));
+  }
+  g.append(
+    s("circle", { cx, cy, r: r * 1.12, fill: bad ? "var(--jz-loss)" : "#7a4a10" }),
+    s("circle", { cx, cy, r, fill: flare > 0.5 ? "#ffffff" : "#fff4c2" }),
+    s("circle", { cx: cx - r * 0.35, cy: cy - r * 0.35, r: r * 0.3, fill: "#fff" }),
+  );
+  return g;
+}
+
+function board(state, t, w, hgt) {
+  const level = LEVELS.includes(state) ? state : "normal";
+  const L = LV[level];
+  const D = deal(L);
+  const { wall, num, rows } = D;
+  const win = state === "win", loss = state === "loss", clash = state === "clash";
+  let lamps = D.lamps.slice(0, Math.round(D.lamps.length * (win ? 1 : loss ? 0.75 : L.placed)));
+  // a clash: one extra lamp in sight of another
+  let bad = [];
+  if (clash || loss) {
+    const lit0 = litBy(wall, lamps);
+    for (let y = 0; y < rows && !bad.length; y++) for (let x = 0; x < COLS && !bad.length; x++) {
+      if (wall[y][x] || !lit0[y][x] || lamps.some(([lx, ly]) => lx === x && ly === y)) continue;
+      const seen = lamps.find(([lx, ly]) => (lx === x || ly === y) && Math.abs(lx - x) + Math.abs(ly - y) >= 2);
+      if (seen && litBy(wall, [[x, y]])[seen[1]][seen[0]]) bad = [[x, y], seen];
+    }
+    if (bad.length) lamps = [...lamps, bad[0]];
+  }
+  const lit = litBy(wall, lamps);
+  const c = cellFor(COLS, rows, w, hgt, { pad: 10, min: 28, max: 48, extraW: 12, extraH: 12 });
+  const ox = 6, oy = 6;
+  const bw = COLS * c + 12, bh = rows * c + 12;
+  const svg = svgBoard(bw, bh, s("rect", { x: 0, y: 0, width: bw, height: bh, rx: 10, fill: "#2a2f3a", stroke: "#4a5162", "stroke-width": 1.5 }));
+  // on a win the light runs out from every lamp in turn: a square is lit once the ray has reached it
+  const reach = (x, y) => {
+    if (!win) return lit[y][x];
+    let best = 99;
+    lamps.forEach(([lx, ly], i) => {
+      if (!(lx === x || ly === y)) return;
+      if (!litBy(wall, [[lx, ly]])[y][x]) return;
+      best = Math.min(best, 0.08 + (i / lamps.length) * 0.5 + (Math.abs(lx - x) + Math.abs(ly - y)) * 0.05);
+    });
+    return t >= best;
+  };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+    const px = ox + x * c, py = oy + y * c;
+    if (wall[y][x]) {
+      const n = num[y][x];
+      const around = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([ax, ay]) => ax >= 0 && ay >= 0 && ax < COLS && ay < rows && !wall[ay][ax]);
+      const met = n != null && lamps.filter(([lx, ly]) => Math.abs(lx - x) + Math.abs(ly - y) === 1).length === n && (n > 0 || around.every(([ax, ay]) => lit[ay][ax]));
+      svg.append(wallCell(px, py, c, n, met && !win ? true : win && t > 0.9 && n != null));
+    } else svg.append(floorCell(px, py, c, reach(x, y)));
+  }
+  // thin grid seams between floor squares, crisp 1 px
+  for (let y = 0; y <= rows; y++) svg.append(s("path", { d: `M${ox} ${oy + y * c}h${COLS * c}`, stroke: "rgb(20 24 32 / 0.35)", "stroke-width": 1 }));
+  for (let x = 0; x <= COLS; x++) svg.append(s("path", { d: `M${ox + x * c} ${oy}v${rows * c}`, stroke: "rgb(20 24 32 / 0.35)", "stroke-width": 1 }));
+  // rays: a crisp bright line through the middle of each lit run
+  lamps.forEach(([lx, ly], i) => {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      let nx = lx, ny = ly, n = 0;
+      while (true) {
+        const tx = nx + dx, ty = ny + dy;
+        if (tx < 0 || ty < 0 || tx >= COLS || ty >= rows || wall[ty][tx] || !reach(tx, ty)) break;
+        nx = tx; ny = ty; n++;
+      }
+      if (!n) continue;
+      svg.append(s("path", { d: `M${ox + (lx + 0.5) * c} ${oy + (ly + 0.5) * c}L${ox + (nx + 0.5) * c + dx * c * 0.35} ${oy + (ny + 0.5) * c + dy * c * 0.35}`, stroke: C.ray, "stroke-width": 1.6, opacity: 0.85 }));
+    }
+  });
+  // notes: dots on squares known to hold no lamp
+  if (!win) {
+    const r = rng(L.seed + 100);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+      if (wall[y][x] || lamps.some(([lx, ly]) => lx === x && ly === y)) continue;
+      if (!lit[y][x] && r() < 0.18) svg.append(s("circle", { cx: ox + (x + 0.5) * c, cy: oy + (y + 0.5) * c, r: Math.max(3, c * 0.09), fill: "#46526a" }));
+    }
+  }
+  lamps.forEach(([lx, ly], i) => {
+    const isBad = bad.some(([bx, by]) => bx === lx && by === ly);
+    const flare = win ? (t >= 0.08 + (i / lamps.length) * 0.5 ? 1 : 0) : 0;
+    svg.append(lamp(ox + (lx + 0.5) * c, oy + (ly + 0.5) * c, c, { flare, bad: isBad }));
+  });
+  // a clash: the line between the two lamps striped red
+  if (bad.length === 2) {
+    const [[ax, ay], [bx, by]] = bad;
+    svg.append(s("path", { d: `M${ox + (ax + 0.5) * c} ${oy + (ay + 0.5) * c}L${ox + (bx + 0.5) * c} ${oy + (by + 0.5) * c}`, stroke: "var(--jz-loss)", "stroke-width": 4, "stroke-dasharray": "7 5", opacity: loss ? span(t, 0.1, 0.4) : 1 }));
+  }
+  // loss: every square still dark outlined in red, hard-edged
+  let dark = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) if (!wall[y][x] && !lit[y][x]) dark++;
+  if (loss) for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+    if (wall[y][x] || lit[y][x]) continue;
+    svg.append(s("rect", { x: ox + x * c + 2.5, y: oy + y * c + 2.5, width: c - 5, height: c - 5, fill: "none", stroke: "var(--jz-loss)", "stroke-width": 3, opacity: span(t, 0.3, 0.7) }));
+  }
+  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, svg);
+  if (win && t >= 1.1) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.1, 1.35) } }, "All lit", h("small", {}, `${lamps.length} lamps, no clash`)));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, `${dark} squares dark, 2 lamps clash`)));
+  return { el: wrap, dark };
+}
+
+// the info row: the three states as swatches, always the same, plus the dark count
+function sw(kind) {
+  const f = kind === "wall" ? [C.wall, C.wallHi] : kind === "dark" ? [C.floor, C.floorHi] : [C.lit, C.litHi];
+  return s("svg", { width: 16, height: 16, viewBox: "0 0 16 16" }, s("rect", { x: 0.5, y: 0.5, width: 15, height: 15, rx: 2, fill: f[0], stroke: kind === "wall" ? "#7a8296" : f[1] }));
+}
+
+page((state, t) => {
+  const level = LEVELS.includes(state) ? state : "normal";
+  let dark = 0;
+  return {
+    name: "Lamplighter",
+    level,
+    goal: "Place lamps so every floor square is lit",
+    timer: state === "loss" ? 0 : state === "win" ? 0.4 : 0.63,
+    info: [
+      h("span", { class: "chip" }, sw("wall"), "Wall"),
+      h("span", { class: "chip" }, sw("dark"), "Dark floor"),
+      h("span", { class: "chip" }, sw("lit"), "Lit"),
+      h("span", { class: "chip", "data-dark": "" }, "Dark"),
+    ],
+    board: (w, hh) => { const b = board(state, t, w, hh); dark = b.dark; return b.el; },
+    dock: () => state === "win" ? result(true, "Every square lit", "No lamps in sight of each other", "+190")
+      : state === "loss" ? result(false, "Out of time", "Dark squares outlined, one clash", "+61")
+      : undoReset(),
+    after: () => { const el = document.querySelector("[data-dark]"); if (el) el.replaceChildren("Dark ", h("b", {}, dark)); },
+  };
+});
+
+})();</script>
+</body>
+</html>
