@@ -39,20 +39,41 @@
   const g1 = collapse(place(grid0, 9, 16, 4, "I"), [16, 17, 18, 19]); // after the first clear: rows 12–15 now 16–19
   const g2 = collapse(place(g1, 9, 16, 4, "I"), [17, 18, 19]);
 
+  // Round 3's block: a hybrid leaning on today's 3D gridded block. Today's square cell with its pixel bevel (a light
+  // top and left edge, a dark bottom and right edge) and the raised inner square with its one-pixel glint, kept
+  // square-cornered and drawn on whole pixels; from round 1 a soft gloss over the top third and a slightly richer body.
+  function mix(hex, to, k) { const n = parseInt(hex.slice(1), 16), m = parseInt(to.slice(1), 16); const f = (sh) => Math.round(((n >> sh) & 255) * (1 - k) + ((m >> sh) & 255) * k); return `rgb(${f(16)},${f(8)},${f(0)})`; }
   function cell(ctx, x, y, w, h, col, a = 1) {
     ctx.globalAlpha = a;
-    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, col); g.addColorStop(1, shade(col, -0.4));
-    rr(ctx, x + 1, y + 1, w - 2, h - 2, 4); ctx.fillStyle = g; ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(x + 4, y + 3, w - 8, 2);
-    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + 4, y + h - 5, w - 8, 2);
-    ctx.fillStyle = "rgba(255,255,255,0.14)"; rr(ctx, x + 5, y + 6, w * 0.32, h * 0.32, 2); ctx.fill();
+    x = Math.round(x) + 1; y = Math.round(y) + 1; w = Math.round(w) - 2; h = Math.round(h) - 2;
+    const b = Math.max(2, Math.round(w * 0.12));
+    ctx.fillStyle = mix(col, "#000000", 0.35); ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = mix(col, "#FFFFFF", 0.45); ctx.fillRect(x, y, w, b);
+    ctx.fillStyle = mix(col, "#FFFFFF", 0.22); ctx.fillRect(x, y + b, b, h - b);
+    ctx.fillStyle = mix(col, "#000000", 0.5); ctx.fillRect(x + b, y + h - b, w - b, b);
+    ctx.fillStyle = mix(col, "#000000", 0.32); ctx.fillRect(x + w - b, y + b, b, h - 2 * b);
+    const fg = ctx.createLinearGradient(0, y + b, 0, y + h - b); fg.addColorStop(0, mix(col, "#FFFFFF", 0.08)); fg.addColorStop(1, mix(col, "#000000", 0.12));
+    ctx.fillStyle = fg; ctx.fillRect(x + b, y + b, w - 2 * b, h - 2 * b);
+    // the raised inner square, as today's
+    const i = Math.round(w * 0.3), iw = w - 2 * i;
+    ctx.fillStyle = mix(col, "#000000", 0.28); ctx.fillRect(x + i, y + i, iw, iw);
+    ctx.fillStyle = mix(col, "#FFFFFF", 0.2); ctx.fillRect(x + i, y + i, iw - 1, iw - 1);
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x + i + 1, y + i + 1, 2, 2);
+    // round 1's gloss, kept subtle
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(x + b, y + b, w - 2 * b, Math.round((h - 2 * b) * 0.32));
     ctx.globalAlpha = 1;
   }
-  function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = (c) => clamp(Math.round(c * (1 + k)), 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+  // Today's ghost: dark cells in the piece's colour, outlined.
+  function ghost(ctx, x, y, s, col) {
+    x = Math.round(x) + 2; y = Math.round(y) + 2; s = Math.round(s) - 4;
+    ctx.fillStyle = mix(col, "#0A1020", 0.72); ctx.fillRect(x, y, s, s);
+    ctx.strokeStyle = mix(col, "#0A1020", 0.25); ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.75, y + 0.75, s - 1.5, s - 1.5);
+  }
   const SHAPES = { T: [[0, 1], [1, 1], [2, 1], [1, 0]], L: [[0, 1], [1, 1], [2, 1], [2, 0]], S: [[1, 0], [2, 0], [0, 1], [1, 1]], I: [[0, 0], [1, 0], [2, 0], [3, 0]], O: [[0, 0], [1, 0], [0, 1], [1, 1]] };
+  const FLOOR = 8; // the well's floor: a lit sill under row 20, so the well visibly ends
 
   function well(ctx, t, W, H, nexts) {
-    // today's backdrop: a deep teal-navy well over a perspective grid floor, now lit from above (two layers)
+    // today's backdrop: a deep teal-navy over a perspective grid floor, lit from above (two layers)
     const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0D2236"); bg.addColorStop(0.7, "#081826"); bg.addColorStop(1, "#050E18");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     const lamp = ctx.createRadialGradient(W / 2, 30, 0, W / 2, 30, W * 0.9);
@@ -63,43 +84,58 @@
     for (let i = -10; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 10, hy); ctx.lineTo(W / 2 + i * 60, H); ctx.stroke(); }
     for (let j = 1; j < 10; j++) { const y = hy + Math.pow(j / 10, 2) * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     ctx.restore();
-    ctx.fillStyle = "rgba(0,0,0,0.12)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
-    // the NEXT row
-    ctx.fillStyle = "rgba(6,8,18,0.7)"; ctx.fillRect(0, 0, W, NEXT_H);
-    glow(ctx, "#2FC8E0", 8); ctx.fillStyle = "#2FC8E0"; ctx.fillRect(0, NEXT_H - 2, W, 2); ctx.fillRect(0, NEXT_H, 2, H - NEXT_H); ctx.fillRect(W - 2, NEXT_H, 2, H - NEXT_H); noGlow(ctx);
+    // the well: square cells, as large as fit the width and the height to the foot, centred
+    const top = NEXT_H, c = Math.floor(Math.min(W / COLS, (H - top - FLOOR) / ROWS)), ww = c * COLS, wh = c * ROWS;
+    const x0 = Math.round((W - ww) / 2), bot = top + wh;
+    // the well's glass: darker than the backdrop, its own faint grid
+    ctx.fillStyle = "rgba(4,10,20,0.62)"; ctx.fillRect(x0, top, ww, wh);
+    ctx.strokeStyle = "rgba(120,150,255,0.07)"; ctx.lineWidth = 1;
+    for (let i = 1; i < COLS; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * c + 0.5, top); ctx.lineTo(x0 + i * c + 0.5, bot); ctx.stroke(); }
+    for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(x0, top + r * c + 0.5); ctx.lineTo(x0 + ww, top + r * c + 0.5); ctx.stroke(); }
+    // the low-stack zone
+    const lowY = top + (ROWS - 4) * c;
+    ctx.fillStyle = "rgba(75,227,122,0.05)"; ctx.fillRect(x0, lowY, ww, bot - lowY);
+    ctx.fillStyle = "rgba(75,227,122,0.5)"; ctx.fillRect(x0, lowY, 6, 1.5); ctx.fillRect(x0 + ww - 6, lowY, 6, 1.5);
+    scanlines(ctx, W, H);
+    // the NEXT row: today's framed preview boxes (the first one pink-framed, as today), kept to the left half so it
+    // clears the LINES and MULTI chips on the right at 375 px
+    ctx.fillStyle = "rgba(6,8,18,0.72)"; ctx.fillRect(0, 0, W, NEXT_H);
     Retro.ptext(ctx, "NEXT", 10, NEXT_H / 2, 10, "#FFFFFF");
     nexts.forEach((p, i) => {
-      const sz = i === 0 ? 11 : 9, x0 = 64 + i * 50, y0 = NEXT_H / 2 - sz;
-      for (const [cx, cy] of SHAPES[p]) cell(ctx, x0 + cx * sz, y0 + cy * sz + (p === "I" ? sz / 2 : 0), sz, sz, COL[p], i === 0 ? 1 : 0.7);
+      const bx = 56 + i * 36, bw = 32, bh = 28, by = (NEXT_H - bh) / 2, sz = i === 0 ? 7 : 6;
+      ctx.fillStyle = "rgba(10,24,40,0.9)"; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = i === 0 ? "#FF5CC8" : "rgba(47,200,224,0.55)"; ctx.lineWidth = 1.5; ctx.strokeRect(bx + 0.75, by + 0.75, bw - 1.5, bh - 1.5);
+      const sh = SHAPES[p], gw = (Math.max(...sh.map((q) => q[0])) + 1) * sz, gh = (Math.max(...sh.map((q) => q[1])) + 1) * sz;
+      for (const [cx, cy] of sh) cell(ctx, bx + (bw - gw) / 2 + cx * sz, by + (bh - gh) / 2 + cy * sz, sz, sz, COL[p], i === 0 ? 1 : 0.75);
     });
-    // the well
-    const top = NEXT_H, cw = W / COLS, ch = (H - top) / ROWS;
-    ctx.strokeStyle = "rgba(120,150,255,0.07)"; ctx.lineWidth = 1;
-    for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, top); ctx.lineTo(c * cw, H); ctx.stroke(); }
-    for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, top + r * ch); ctx.lineTo(W, top + r * ch); ctx.stroke(); }
-    // the low-stack zone
-    const lowY = top + (ROWS - 4) * ch;
-    ctx.fillStyle = "rgba(75,227,122,0.05)"; ctx.fillRect(0, lowY, W, H - lowY);
-    ctx.fillStyle = "rgba(75,227,122,0.45)"; ctx.fillRect(0, lowY, 6, 1.5); ctx.fillRect(W - 6, lowY, 6, 1.5);
-    return { top, cw, ch };
+    // the frame: today's cyan, round the well's sides and under its floor, and the lit sill
+    glow(ctx, "#2FC8E0", 8); ctx.fillStyle = "#2FC8E0";
+    ctx.fillRect(0, NEXT_H - 2, W, 2); ctx.fillRect(x0 - 2, top, 2, wh + 2); ctx.fillRect(x0 + ww, top, 2, wh + 2); ctx.fillRect(x0 - 2, bot, ww + 4, 2);
+    noGlow(ctx);
+    const sill = ctx.createLinearGradient(0, bot + 2, 0, bot + FLOOR); sill.addColorStop(0, "rgba(47,200,224,0.45)"); sill.addColorStop(1, "rgba(47,200,224,0)");
+    ctx.fillStyle = sill; ctx.fillRect(x0 - 2, bot + 2, ww + 4, FLOOR - 2);
+    return { top, cw: c, ch: c, x0, ww, bot };
   }
+  function scanlines(ctx, W, H) { ctx.fillStyle = "rgba(0,0,0,0.12)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1); }
 
   Retro.page({
     id: "blockzone", name: "Blockzone", roundS: 90, cycle: CYCLE, restT: 3950,
-    lede: "Today’s Blockzone, upgraded: the same teal-navy well, cyan frame, grid floor and piece colours. NEXT moves to a slim row above the well (agreed), so the well takes the full width and runs to the screen’s foot. Blocks take round 1’s lit style in today’s colours. Shown: two multi-line clears back to back, four lines then three.",
+    lede: "Round 3: today’s Blockzone, upgraded and kept retro. The same teal-navy well, cyan frame, grid floor and piece colours; NEXT in a slim row above the well (agreed); square cells, the well as large as fits and centred, ending on a lit floor. Blocks are a hybrid leaning on today’s 3D gridded block. Shown: two multi-line clears back to back, four lines then three, with the next piece falling over its ghost.",
     notes: [
-      { h: "Kept from today", items: ["The teal-navy well, cyan frame, perspective grid floor and scanlines; the piece colours; the pixel-font HUD (LINES, MULTI-CLEARS)."] },
-      { h: "From round 1 (Joe’s pick)", items: ["The block style: a rounded cell with a light top edge, a shaded foot and a gloss spot, in today’s colours."] },
+      { h: "Changed from round 2 (Joe’s notes)", items: [
+        "Square cells on every phone: the well is as large as fits the width and the height to the foot, centred. On 390 × 844 it is nearly full width (cells about 37 px); on 375 × 667 it is narrower and centred (cells about 28 px), with today’s grid floor either side. This settles round 2’s open point (non-square cells): no longer needed.",
+        "The bottom of the well no longer looks cut off: the cyan frame runs under row 20 and a lit sill sits under it, clear of the screen’s foot.",
+        "NEXT is clear of the LINES chip: today’s three framed preview boxes (the first pink-framed, as today) sit in the left of the row, the LINES and MULTI chips on the right.",
+        "A falling piece and its ghost show through every moment: the next piece spawns as the rows clear and falls over today’s ghost (dark cells in its colour, outlined).",
+        "Blocks: a hybrid leaning on today’s 3D gridded block: today’s square cell with its pixel bevel (light top and left, dark bottom and right) and raised inner square with a one-pixel glint, on whole pixels; from round 1 only a soft gloss and a slightly richer body."] },
+      { h: "Kept from today", items: ["The teal-navy well, cyan frame, perspective grid floor and scanlines; the piece colours; the ghost; the pixel-font HUD (LINES, MULTI-CLEARS)."] },
       { h: "Upgraded", items: [
-        "NEXT: the three previews in one 40 px row above the well; the counts sit in the same row on the right.",
-        "The well: all 10 columns across the full width, its 20 rows down to the screen’s foot. No side panel, no band under it.",
+        "NEXT: the three previews in one 40 px row above the well (agreed); the counts sit in the same row on the right.",
         "Back to back: the cleared rows flash white and a light sweeps them; small words beside the rows (4 LINES, BACK-TO-BACK!), never across the well.",
-        "A ghost shows where the piece lands; the low-stack zone (the bottom 4 rows) has a faint edge mark.",
+        "The low-stack zone (the bottom 4 rows) has a faint edge mark.",
         "Lighting: a soft lamp over the well; the falling piece glows in its colour."] },
-      { h: "Art standard", items: ["A cell is 39 px on 390 wide (10 %): the falling piece is 30–40 % of the width (today a cell is about 24 px)."] },
-      { kind: "stamp", h: "Open point", items: [
-        "On 375 × 667 a full-width well that also reaches the foot needs cells 37.5 wide by 29 tall (shown). The other choice is square 29 px cells with the well centred. Joe’s call.",
-        "Display only: no stamp."] },
+      { h: "Art standard", items: ["A cell is about 37 px on 390 wide (9.5 %) and 28 px on 375 × 667 (7.5 %): the falling piece is 22–38 % of the width (today a cell is about 24 px)."] },
+      { kind: "stamp", h: "Stamp", items: ["Display only: no stamp."] },
     ],
     score: (t) => 98 + (t > 1400 ? 12 : 0) + (t > 3800 ? 16 : 0),
     timeLeft: (t) => 0.55 - t / 90000,
@@ -112,11 +148,11 @@
       // Win: at the buzzer a band of light sweeps down the well and the low stack glints. Loss: the stack tops out,
       // the top flashes red and the well greys row by row from the top.
       draw(ctx, t, W, H, win) {
-        const { top, cw, ch } = well(ctx, t, W, H, ["L", "S", "O"]);
+        const { top, cw, ch, x0, ww, bot } = well(ctx, t, W, H, ["L", "S", "O"]);
         const g = win ? g2 : ["..........", "....TT....", "...JJT.SS.", "LLJ.SSOO..", "LZZ.OOJTT.", "IZZOOLJJT.", "ISSTTLLOOZ", "I.SSTT.OZZ", "IJJ.LLSSO.", "OOJLL.SS.T", "OO.TTTJJ.T", "ZZ.LT.JSST", "SZZLL.JJSS", "SSZZ.TTLL.", "JS.ZZTTLOO", "JJLLOO.SSO", "ZZOOLLJ.T.", "SZZOOTTJJ.", "LLSSJJTOO.", "TTTSSZZLL."].map((r) => r.split(""));
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
           const v = g[r][c]; if (v === ".") continue;
-          const x = c * cw, y = top + r * ch;
+          const x = x0 + c * cw, y = top + r * ch;
           if (!win) {
             const gk = seg(t, 500 + r * 70, 500 + r * 70 + 180);
             cell(ctx, x, y, cw, ch, COL[v] || COL.X);
@@ -124,50 +160,52 @@
           } else cell(ctx, x, y, cw, ch, COL[v] || COL.X);
         }
         if (win) {
-          const k = seg(t, 200, 1500), y = top + k * (H - top + 120) - 60;
+          const k = seg(t, 200, 1500), y = top + k * (bot - top + 120) - 60;
           const sg = ctx.createLinearGradient(0, y - 70, 0, y + 10); sg.addColorStop(0, "rgba(60,214,230,0)"); sg.addColorStop(0.85, "rgba(220,255,255,0.75)"); sg.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = sg; ctx.fillRect(0, y - 70, W, 80); ctx.restore();
-          for (let i = 0; i < 14; i++) { const a = t - 1300 - i * 50; if (a > 0 && a < 600) { const r = rng(i + 3), x = r() * W, yy = top + (12 + r() * 8) * ch; ctx.globalAlpha = 1 - a / 600; glow(ctx, "#FFFFFF", 10); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 1, yy - 5, 2, 10); ctx.fillRect(x - 5, yy - 1, 10, 2); noGlow(ctx); ctx.globalAlpha = 1; } }
+          ctx.save(); ctx.beginPath(); ctx.rect(x0, top, ww, bot - top); ctx.clip(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = sg; ctx.fillRect(x0, y - 70, ww, 80); ctx.restore();
+          for (let i = 0; i < 14; i++) { const a = t - 1300 - i * 50; if (a > 0 && a < 600) { const r = rng(i + 3), x = x0 + r() * ww, yy = top + (12 + r() * 8) * ch; ctx.globalAlpha = 1 - a / 600; glow(ctx, "#FFFFFF", 10); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 1, yy - 5, 2, 10); ctx.fillRect(x - 5, yy - 1, 10, 2); noGlow(ctx); ctx.globalAlpha = 1; } }
         } else {
           // the piece that did not fit, over the top edge, then the red flash
-          if (t < 600) for (const [cx, cy] of SHAPES.T) cell(ctx, (4 + cx) * cw, top + (cy - 1) * ch, cw, ch, COL.T);
-          const fk = 1 - seg(t, 400, 1100); if (t > 300) { ctx.fillStyle = `rgba(255,59,92,${0.4 * fk})`; ctx.fillRect(0, top, W, ch * 3); glow(ctx, "#FF3B5C", 14 * fk); ctx.fillStyle = `rgba(255,59,92,${fk})`; ctx.fillRect(0, top, W, 2); noGlow(ctx); }
+          if (t < 600) for (const [cx, cy] of SHAPES.T) cell(ctx, x0 + (4 + cx) * cw, top + (cy - 1) * ch, cw, ch, COL.T);
+          const fk = 1 - seg(t, 400, 1100); if (t > 300) { ctx.fillStyle = `rgba(255,59,92,${0.4 * fk})`; ctx.fillRect(x0, top, ww, ch * 3); glow(ctx, "#FF3B5C", 14 * fk); ctx.fillStyle = `rgba(255,59,92,${fk})`; ctx.fillRect(x0, top, ww, 2); noGlow(ctx); }
         }
       },
     },
     draw(ctx, t, W, H) {
-      const { top, cw, ch } = well(ctx, t, W, H, t < 1700 ? ["I", "T", "L"] : t < 4300 ? ["T", "L", "S"] : ["L", "S", "O"]);
-      // which grid and which piece
+      const { top, cw, ch, x0, ww } = well(ctx, t, W, H, t < 1700 ? ["I", "T", "L"] : t < 4300 ? ["T", "L", "S"] : ["L", "S", "O"]);
+      // which grid and which piece: the next piece spawns as the rows clear, so a falling piece and its ghost are
+      // on screen through every moment, the clears included
       let g = grid0, piece = null, flash = null;
+      const T = (k, c0 = 4) => ({ p: "T", col: c0, y: lerp(-1, 3.5, k), vert: false });
       if (t < 1200) piece = { p: "I", col: 9, y: lerp(-2, 16, Retro.easeIO(t / 1200)), vert: true };
-      else if (t < 1700) { g = place(grid0, 9, 16, 4, "I"); flash = { rows: [16, 17, 18, 19], age: t - 1200, word: "4 LINES", b2b: false }; }
-      else if (t < 1900) g = g1;
-      else if (t < 3400) { g = g1; piece = { p: "I", col: 9, y: lerp(-2, 16, Retro.easeIO((t - 1900) / 1500)), vert: true }; }
-      else if (t < 4300) { g = place(g1, 9, 16, 4, "I"); flash = { rows: [17, 18, 19], age: t - 3400, word: "3 LINES", b2b: true }; }
-      else { g = g2; const k = (t - 4300) / 3700; piece = { p: "T", col: Math.round(lerp(4, 6, seg(k, 0.1, 0.4))), y: lerp(-1, 14, k), vert: false }; }
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const v = g[r][c]; if (v !== ".") cell(ctx, c * cw, top + r * ch, cw, ch, COL[v] || COL.X); }
+      else if (t < 1700) { g = place(grid0, 9, 16, 4, "I"); flash = { rows: [16, 17, 18, 19], age: t - 1200, word: "4 LINES", b2b: false }; piece = { p: "I", col: 9, y: lerp(-4, -1, (t - 1200) / 500), vert: true }; }
+      else if (t < 1900) { g = g1; piece = { p: "I", col: 9, y: -1, vert: true }; }
+      else if (t < 3400) { g = g1; piece = { p: "I", col: 9, y: lerp(-1, 16, Retro.easeIO((t - 1900) / 1500)), vert: true }; }
+      else if (t < 4300) { g = place(g1, 9, 16, 4, "I"); flash = { rows: [17, 18, 19], age: t - 3400, word: "3 LINES", b2b: true }; piece = T((t - 3400) / 900); }
+      else { g = g2; const k = (t - 4300) / 3700; piece = { p: "T", col: Math.round(lerp(4, 6, seg(k, 0.1, 0.4))), y: lerp(3.5, 14, k), vert: false }; }
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const v = g[r][c]; if (v !== ".") cell(ctx, x0 + c * cw, top + r * ch, cw, ch, COL[v] || COL.X); }
       if (piece) {
         const cells = piece.vert ? [0, 1, 2, 3].map((i) => [piece.col, i]) : SHAPES[piece.p].map(([x, y]) => [piece.col + x - 1, y]);
-        // ghost: drop until it lands
-        let gy = 0; const fits = (dy) => cells.every(([x, y]) => { const r = Math.floor(y + dy); return r < ROWS && (r < 0 || g[r][x] === "."); });
+        // the ghost: where the piece lands (the cleared rows count as gone)
+        const gone = flash ? flash.rows : [];
+        let gy = Math.ceil(piece.y); const fits = (dy) => cells.every(([x, y]) => { const r = Math.floor(y + dy); return r < ROWS && (r < 0 || g[r][x] === "." || gone.includes(r)); });
         while (fits(gy + 1)) gy++;
-        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = COL[piece.p]; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5;
-        for (const [x, y] of cells) ctx.strokeRect(x * cw + 3, top + (y + gy) * ch + 3, cw - 6, ch - 6);
-        ctx.restore();
+        if (gy - piece.y > 1.2) for (const [x, y] of cells) ghost(ctx, x0 + x * cw, top + (y + gy) * ch, cw, COL[piece.p]);
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, top, ww, ROWS * ch); ctx.clip();
         glow(ctx, COL[piece.p], 14);
-        for (const [x, y] of cells) cell(ctx, x * cw, top + (y + piece.y) * ch, cw, ch, COL[piece.p]);
-        noGlow(ctx);
+        for (const [x, y] of cells) cell(ctx, x0 + x * cw, top + (y + piece.y) * ch, cw, ch, COL[piece.p]);
+        noGlow(ctx); ctx.restore();
       }
       if (flash) {
         const k = flash.age / 500;
         for (const r of flash.rows) {
-          ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - seg(k, 0.4, 1))})`; ctx.fillRect(0, top + r * ch, W, ch);
-          const sx = W * ease(k);
+          ctx.fillStyle = `rgba(255,255,255,${0.75 * (1 - seg(k, 0.4, 1))})`; ctx.fillRect(x0, top + r * ch, ww, ch);
+          const sx = x0 + ww * ease(k);
           const sg = ctx.createLinearGradient(sx - 60, 0, sx + 20, 0); sg.addColorStop(0, "rgba(54,226,245,0)"); sg.addColorStop(1, "rgba(54,226,245,0.9)");
-          ctx.fillStyle = sg; ctx.fillRect(sx - 60, top + r * ch, 80, ch);
+          ctx.save(); ctx.beginPath(); ctx.rect(x0, top, ww, ROWS * ch); ctx.clip(); ctx.fillStyle = sg; ctx.fillRect(sx - 60, top + r * ch, 80, ch); ctx.restore();
         }
         const midY = top + (flash.rows[0] + flash.rows.length / 2) * ch;
-        burst(ctx, W * 0.5, midY, k, "#FFFFFF", 14, 90, flash.rows.length);
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, top, ww, ROWS * ch); ctx.clip(); burst(ctx, W * 0.5, midY, k, "#FFFFFF", 14, 90, flash.rows.length); ctx.restore();
         if (flash.b2b) callout(ctx, "BACK-TO-BACK!", W / 2, top + (flash.rows[0] - 1.6) * ch, flash.age, "#FFD45A", 14, 900);
         callout(ctx, flash.word, W / 2, top + (flash.rows[0] - (flash.b2b ? 0.6 : 0.8)) * ch, flash.age, "#BFFBFF", 12, 900);
       }
