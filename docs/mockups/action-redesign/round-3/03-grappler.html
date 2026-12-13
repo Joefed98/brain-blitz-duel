@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 3 – Grappler</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r3.css">
+<style>
+.pill.streak b { color: var(--jz-gold); }
+.pill.streak { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 45%, transparent); transform-origin: 100% 0; }
+.hud-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 3 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html" aria-current="page">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-roofbound.html">Roofbound</a><a href="../round-2/05-high-rise.html">High Rise (signed off)</a><a href="../round-2/index.html">Round 2</a>
+  </nav>
+  <h1>Grappler</h1>
+  <p class="kick3"><b>Round 3:</b> the camera pulled back to today’s zoom, so the size of the map and the length of every swing read again, with round 2’s dark jungle art and lighting kept at that scale.</p>
+  <div id="sheets"></div>
+  <div class="notes wide">
+    <div class="note"><h3>At today’s scale</h3><ul>
+      <li>Today’s zoom: the world fills the box at about one screen px per world px, as today (390 × 730). Vines hang about two fifths of the screen from the canopy, so a swing covers a quarter of the screen’s width, and the next stretch’s vines show ahead.</li>
+      <li>Captain Joulz is 36 px tall (today about 24 px): close to today’s, a touch bigger so the new art reads, with a soft gold rim of light against the dark.</li>
+      <li>Round 2’s look at this scale: the dark jungle’s layered trunks and hanging roots, moonlit mist, glowing fungus on the nearest trunks, the canopy branch, the river along the bottom, platforms with a lantern each, fireflies.</li>
+      <li>Grabbable vines glow gold at their hook; the sliding vine runs on its rail with a dashed travel line and end stops; while he holds a vine a faint arc shows the swing’s reach.</li>
+      <li>The camera holds still through the stretch and moves on only once he lands. HUD: Stretch and Gates pills, the Streak large on the right; score only in the header.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>The art and the hold-then-move camera. At today’s zoom the stretch plan and bands keep today’s view, so no re-measuring is needed for the zoom.</li>
+      <li><span class="tag stamp">New stamp</span>Still only for removing dark runs (round 2’s note).</li>
+      <li>The hero is under the art standard’s 8–10 % of the width at this zoom (about 4 %). That is Joe’s call in this round: the map’s scale over the hero’s size.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../round-2/assets/grappler2.js"></script>
+<script src="assets/r3.js"></script>
+<script src="assets/grap3.js"></script>
+<script>
+(function () {
+  const G3 = AR.grap3;
+  const period = G3.SEC * 2;
+  const sheet = AR.r3sheet("sheets", { id: "sheet", name: "Grappler", today: "../../../design/game-reviews/img/action/swing-mid.webp", todayNote: "capture, 15 Nov" });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    AR.r3phone(sheet, {
+      w, h, label: "Round 3", game: "Grappler", sub: "Round 3 of 6", score: 104, period, id: "grap-" + w,
+      timeLeft: (t) => 0.48 - t / period * 0.08,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:10px;align-items:flex-start"><div class="hud-col">${AR.pill("Stretch", "<i data-sx>35</i>/51")}${AR.pill("Gates", "<i data-g>4</i>/5")}</div><span class="sp"></span>` +
+          `<div class="pill big streak" data-sp><span>Streak</span><b>×<i data-s>12</i></b></div></div>`);
+        p.s = p.ovl.querySelector("[data-s]"); p.sp = p.ovl.querySelector("[data-sp]"); p.g = p.ovl.querySelector("[data-g]"); p.sx = p.ovl.querySelector("[data-sx]");
+      },
+      draw(p, t) {
+        const { L, n, u, st } = G3.frame(p.ctx, p.W, p.H, t);
+        AR.obj(p, "captain", L.hero * 0.42);
+        const grabs = n * 2 + (u >= 0.9 ? 1 : 0) + (u >= st.GRAB2 ? 1 : 0);
+        p.s.textContent = 11 + grabs;
+        const since = Math.min(u - 0.9 >= 0 ? u - 0.9 : 9, u - st.GRAB2 >= 0 ? u - st.GRAB2 : 9);
+        p.sp.style.transform = `scale(${since < 0.3 ? 1 + 0.12 * Math.sin((since / 0.3) * Math.PI) : 1})`;
+        p.g.textContent = u > 2.05 ? 4 + n : 3 + n;
+        p.sx.textContent = 35 + n + (u > 3.25 ? 1 : 0);
+        p.scoreEl.textContent = 104 + grabs * 2;
+      },
+    });
+  }
+  AR.start(1.2);
+})();
+</script>
+</body>
+</html>

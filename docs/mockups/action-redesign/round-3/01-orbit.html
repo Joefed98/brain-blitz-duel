@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 3 – Orbit</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r3.css">
+<style>
+.fuel { position: absolute; left: 50%; width: 72%; transform: translateX(-50%); bottom: 14px; height: 36px; border-radius: 12px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; box-sizing: border-box; background: color-mix(in srgb, var(--jz-bg) 78%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-text) 12%, transparent); z-index: 4; }
+.fuel-k { font: 700 13px/16px var(--jz-font); letter-spacing: .06em; text-transform: uppercase; color: var(--jz-text-3); width: 38px; }
+.fuel-bar { position: relative; flex: 1; height: 10px; border-radius: 5px; background: var(--jz-surface-2); overflow: hidden; }
+.fuel-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--jz-cyan); }
+.fuel-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--jz-bg); opacity: .55; }
+.fuel-v { font: 800 16px/18px var(--jz-font); font-stretch: 120%; font-variant-numeric: tabular-nums; width: 50px; text-align: right; color: var(--jz-text); }
+.rk { display: flex; gap: 22px; flex-wrap: wrap; margin: 0 0 18px; }
+.rk figure { margin: 0; background: var(--jz-bg); border-radius: 18px; box-shadow: 0 0 0 1px var(--jz-line); padding: 14px; }
+.rk figcaption { font: 600 13px/18px var(--jz-font); color: var(--jz-text-3); margin-top: 8px; max-width: 560px; }
+.rk figcaption b { color: var(--jz-text-2); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 3 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html" aria-current="page">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-roofbound.html">Roofbound</a><a href="../round-2/05-high-rise.html">High Rise (signed off)</a><a href="../round-2/index.html">Round 2</a>
+  </nav>
+  <h1>Orbit</h1>
+  <p class="kick3"><b>Signed off:</b> the planets, space and HUD, as round 2. <b>Round 3:</b> the rocket only, redrawn to match the realistic planets, on today’s exact outline.</p>
+  <div id="sheets"></div>
+  <div class="rk" id="rk">
+    <figure><canvas id="bounds" width="1120" height="500" style="width:560px;height:250px"></canvas>
+      <figcaption><b>Bounds.</b> Today’s sprite (left) and round 3’s rocket (right) at 7×, over the 20 px hit circle (solid) and its 2 px bounds ring (dashed); the thin cyan line on the right is today’s outline. The body, nose, fins and bell sit on today’s outline; the plume is an effect behind the tail, as today’s glow is.</figcaption></figure>
+    <figure><canvas id="close" width="720" height="500" style="width:360px;height:250px"></canvas>
+      <figcaption><b>Close-up, turning.</b> The same key light as the planets (upper left, towards the camera): the lit side moves round the hull as it turns.</figcaption></figure>
+  </div>
+  <div class="notes wide">
+    <div class="note"><h3>The rocket</h3><ul>
+      <li>Brushed warm-white metal: a lit cylinder with fine brushing along the length, two panel seams with rivets and a long seam, soft occlusion at the tail ring.</li>
+      <li>Gold anodised nose cap and copper fins (today’s two colours, now real materials), each catching the key light, with lit leading edges.</li>
+      <li>A lit window: a metal bezel, blue glass glowing from the cabin inside, a sharp reflection towards the light.</li>
+      <li>An engine bell in the tail, its throat glowing while it burns; the exhaust a blue-white core with shock diamonds in an orange sheath.</li>
+      <li>Lit from the planets’ key light, turned into the rocket’s frame every frame, with the sun’s warm rim on the side facing it.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>The rocket art. Its outline, size and hit circle are today’s (`paintRocket`’s units); orbit-bounds-check’s 2 px rule holds for the body, fins and bell.</li>
+      <li>Planets, space, camera and HUD are round 2’s, signed off. The SET CHECKPOINT removal from round 2 still needs its stamp.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../assets/orbit.js"></script>
+<script src="../round-2/assets/planetMaps.js"></script>
+<script src="../round-2/assets/orbit2.js"></script>
+<script src="assets/r3.js"></script>
+<script src="assets/rocket3.js"></script>
+<script>
+(function () {
+  const O = AR.orbit, R3 = AR.rocket3;
+  // round 3's rocket in place of round 2's: today's units, s = screen px per sprite unit
+  let lastS = 1;
+  O.rocket = function (ctx, X, Y, ang, len, o) { lastS = len / 21; R3.draw(ctx, X, Y, ang, lastS, { flame: o && o.flame ? 1 : 0, t: o && o.t, sputter: o && o.sputter }); };
+  const pl = O.course(11, 9);
+  const route = O.route(pl);
+  const period = route.legs[4].t0;
+  const sheet = AR.r3sheet("sheets", { id: "sheet", name: "Orbit", today: "../../../design/game-reviews/img/action/orbit-mid.webp", todayNote: "capture, 15 Nov" });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    AR.r3phone(sheet, {
+      w, h, label: "Round 3", game: "Orbit", sub: "Round 3 of 6", score: 118, period, id: "orbit-" + w,
+      timeLeft: (t) => 0.7 - t / period * 0.12,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:10px">${AR.pill("Planets", "<i data-pl>18</i>/40")}${AR.pill("Sling", "3/4")}${AR.pill("Dust", "<i data-du>12</i>/30")}</div>` +
+          `<div class="fuel"><span class="fuel-k">Fuel</span><div class="fuel-bar"><i data-f></i>${[1,2,3,4,5,6,7].map(k => `<u style="left:${k*12.5}%"></u>`).join("")}</div><b class="fuel-v" data-fv>Full</b></div>`);
+        p.f = p.ovl.querySelector("[data-f]"); p.fv = p.ovl.querySelector("[data-fv]");
+        p.plEl = p.ovl.querySelector("[data-pl]");
+        p.cy = AR.tok("--jz-cyan"); p.or = AR.tok("--jz-arc-2"); p.rd = AR.tok("--jz-red");
+      },
+      draw(p, t) {
+        const fade = AR.seg(t, period - 0.35, period) + (1 - AR.seg(t, 0, 0.3));
+        const { q } = AR.orbit2.scene(p, t, { pl, route });
+        AR.obj(p, "rocket", 19 * lastS);
+        if (fade > 0) { p.ctx.fillStyle = `rgba(4,5,12,${Math.min(1, fade)})`; p.ctx.fillRect(0, 0, p.W, p.H); }
+        let f = q.fly ? Math.max(0, q.fuel) : 1;
+        let refill = 0;
+        if (!q.fly && q.leg && q.planet > 0) refill = AR.seg(t - q.leg.t0, 0, 0.35);
+        if (!q.fly && q.leg && q.planet > 0 && refill < 1) {
+          const prev = route.legs[q.planet - 1];
+          const left = Math.max(0, 1 - prev.flyT / O.FUEL_S);
+          f = left + (1 - left) * AR.easeOut(refill);
+        }
+        p.f.style.width = (f * 100).toFixed(1) + "%";
+        const col = f < 0.2 ? p.rd : f < 0.4 ? p.or : p.cy;
+        p.f.style.background = col;
+        p.f.style.opacity = f < 0.2 ? (0.55 + 0.45 * Math.abs(Math.sin(t * 9))).toFixed(2) : 1;
+        p.fv.textContent = q.fly ? (f * O.FUEL_S).toFixed(1) + " s" : "Full";
+        p.fv.style.color = f < 0.4 ? col : "";
+        p.plEl.textContent = 18 + q.planet;
+        p.scoreEl.textContent = 118 + q.planet * 3;
+      },
+    });
+  }
+  // the bounds panel and the turning close-up
+  const bc = document.getElementById("bounds").getContext("2d");
+  const cc = document.getElementById("close").getContext("2d");
+  function panel(ctx, cx, cy, S, which, label) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(242,244,248,.55)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, 10 * S, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(246,215,126,.7)";
+    ctx.beginPath(); ctx.arc(cx, cy, 12 * S, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    if (which === "today") R3.today(ctx, cx, cy, S);
+    else { R3.draw(ctx, cx, cy, 0, S, { flame: 0.7, t: 0.3 }); R3.outline(ctx, cx, cy, S); }
+    AR.text(ctx, label, cx, cy + 12 * S + 22, 15, { weight: 700, color: "#BDBDCC" });
+  }
+  function drawPanels(t) {
+    bc.setTransform(2, 0, 0, 2, 0, 0); bc.fillStyle = "#04060C"; bc.fillRect(0, 0, 560, 250);
+    panel(bc, 140, 110, 7, "today", "Today");
+    panel(bc, 420, 110, 7, "new", "Round 3");
+    cc.setTransform(2, 0, 0, 2, 0, 0);
+    const g = cc.createRadialGradient(80, 40, 0, 80, 40, 360); g.addColorStop(0, "#141a33"); g.addColorStop(1, "#04060C");
+    cc.fillStyle = g; cc.fillRect(0, 0, 360, 250);
+    R3.draw(cc, 190, 125, -0.5 + t * 0.6, 10, { flame: 1, t });
+  }
+  const loop = () => { drawPanels(AR.now()); requestAnimationFrame(loop); };
+  const fr = window.__freeze; window.__freeze = (t) => { fr(t); drawPanels(t); return true; };
+  AR.orbit2.ready.then(() => { AR.start(3.6); loop(); });
+})();
+</script>
+</body>
+</html>

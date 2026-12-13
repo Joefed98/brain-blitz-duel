@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 3 – Moon Climb</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r3.css">
+<style>
+.pill.flow b { color: var(--jz-gold); }
+.boxcheck { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: var(--jz-surface); border-radius: var(--jz-radius-md); padding: 12px; }
+.boxcheck canvas { display: block; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 3 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html" aria-current="page">Moon Climb</a><a href="05-roofbound.html">Roofbound</a><a href="../round-2/05-high-rise.html">High Rise (signed off)</a><a href="../round-2/index.html">Round 2</a>
+  </nav>
+  <h1>Moon Climb</h1>
+  <p class="kick3"><b>Round 3:</b> today’s moon and today’s Captain Joulz size are back. Everything else is round 2: the walls to the screen’s edges, vines he grabs, slides down and climbs, and ice that reads as ice.</p>
+  <div id="sheets"></div>
+  <div class="notes wide">
+    <div class="note"><h3>Back to today</h3><ul>
+      <li><b>The moon:</b> today’s own disc, pale cream lit from the upper left, with soft seas, craters with a lit rim and a darker limb, in today’s wide cream halo. Wisps and the far pagoda pass in front of it, as today.</li>
+      <li><b>Captain Joulz:</b> today’s 26 × 52 body box on the 390-wide world (about 6.7 % of the width: 26 px at 390, 25 at 375), and the shaft today’s width between walls at 70 and 320.</li>
+    </ul></div>
+    <div class="note"><h3>Kept from round 2</h3><ul>
+      <li><b>Grab</b> a vine patch from a leap (GRAB, leaves fall), <b>slide</b> down it while you don’t touch, <b>climb</b> hand over hand while you hold (the ring at the bottom shows the hold), let go and tap to leap off.</li>
+      <li><b>Ice:</b> a glassy slab proud of the wall, lit facets, cracks, a frost crust, icicles and a moving sheen; landing on it sprays ice and he slides fast.</li>
+      <li>The walls flush to the screen’s edges, no dead bands; lanterns and katanas as round 2.</li>
+    </ul></div>
+    <div class="note"><h3>Art inside the hit box</h3><div class="boxcheck" id="boxcheck"></div><p class="legend" style="margin-top:8px">Cling, leap, slide and climb, each drawn inside today’s 26 × 52 box, at 3×.</p></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag stamp">New stamp</span>Still only for the vines (round 2’s note): grabbing, sliding and climbing are new rules.</li>
+      <li><span class="tag disp">Display only</span>The moon, the ice look and the walls. At today’s size and shaft the view ahead is today’s, so nothing to re-measure for them.</li>
+      <li>At today’s size he is under the art standard’s 8 %: Joe’s call this round.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../assets/moonclimb.js"></script>
+<script src="assets/r3.js"></script>
+<script src="assets/moon3.js"></script>
+<script>
+(function () {
+  const M = AR.moon, M3 = AR.moon3;
+  const period = 5.6;
+  // keyframes: t, side (-1 left wall, 1 right), wy (box bottom, up), mode
+  function ninjaAt(t) {
+    const legs = [
+      { t0: 0, t1: 0.4, a: [1, 0], b: [-1, 60], mode: "leap" },
+      { t0: 0.4, t1: 0.9, a: [-1, 60], b: [-1, 36], mode: "vine-slide" },
+      { t0: 0.9, t1: 2.6, a: [-1, 36], b: [-1, 176], mode: "climb" },
+      { t0: 2.6, t1: 3.0, a: [-1, 176], b: [1, 244], mode: "leap" },
+      { t0: 3.0, t1: 3.7, a: [1, 244], b: [1, 176], mode: "ice" },
+      { t0: 3.7, t1: 4.1, a: [1, 176], b: [-1, 262], mode: "leap" },
+      { t0: 4.1, t1: 4.6, a: [-1, 262], b: [-1, 258], mode: "cling" },
+      { t0: 4.6, t1: 5.0, a: [-1, 258], b: [1, 330], mode: "leap" },
+      { t0: 5.0, t1: 9.9, a: [1, 330], b: [1, 326], mode: "cling" },
+    ];
+    const L = legs.find((l) => t < l.t1) || legs[legs.length - 1];
+    const k = AR.clamp((t - L.t0) / (L.t1 - L.t0), 0, 1);
+    let side, wy, sx;
+    if (L.mode === "leap") { sx = AR.lerp(L.a[0], L.b[0], AR.easeOut(k)); wy = AR.lerp(L.a[1], L.b[1], k) + Math.sin(k * Math.PI) * 34; side = k < 0.5 ? L.a[0] : L.b[0]; }
+    else if (L.mode === "ice") { sx = L.a[0]; side = sx; wy = AR.lerp(L.a[1], L.b[1], k * k); }
+    else { sx = L.a[0]; side = sx; wy = AR.lerp(L.a[1], L.b[1], L.mode === "vine-slide" ? AR.easeOut(k) : k); }
+    return { sx, side, wy, mode: L.mode, k, leg: L };
+  }
+  const sheet = AR.r3sheet("sheets", { id: "sheet", name: "Moon Climb", today: "../../../design/game-reviews/img/action/ricochet-mid.webp", todayNote: "capture, 15 Nov" });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    AR.r3phone(sheet, { label: "Round 3",
+      w, h, game: "Moon Climb", sub: "Round 3 of 6", score: 121, period, id: "moon-" + w,
+      timeLeft: (t) => 0.45 - t / period * 0.06,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend", `<div class="hud" style="top:8px">${AR.pill("Height", "<i data-hgt>111</i> m")}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>38</i>", "flow")}</div>`);
+        p.hgt = p.ovl.querySelector("[data-hgt]"); p.fl = p.ovl.querySelector("[data-fl]");
+      },
+      draw(p, t) {
+        const ctx = p.ctx, W = p.W, H = p.H, L = M3.layout(W, H);
+        const n = ninjaAt(t);
+        let cw = 0; for (let k = 0; k < 6; k++) cw += ninjaAt(Math.max(0, t - k * 0.1)).wy; cw /= 6;
+        const camWy = cw + 10;
+        const Y = (wy) => H * 0.64 - (wy - camWy);
+        M3.sky(ctx, W, H, L, camWy, t);
+        // floating lanterns in the shaft
+        M.lantern(ctx, W * 0.36, Y(150), t, 1.1);
+        M.lantern(ctx, W * 0.66, Y(330), t, 1.1);
+        M.walls(ctx, L, camWy, t);
+        M.vines(ctx, L, -1, Y(215), Y(18), t, n.mode === "climb" || n.mode === "vine-slide");
+        M.ice(ctx, L, 1, Y(275), Y(160), t);
+        M.katana(ctx, L, 1, Y(96));
+        M.katana(ctx, L, -1, Y(318));
+        // the ninja's box
+        const bw = L.bw, bh = L.bh;
+        const xLeft = L.xL, xRight = L.xR - bw;
+        const bx = AR.lerp(xLeft, xRight, (n.sx + 1) / 2);
+        const box = { x: bx, y: Y(n.wy) - bh, w: bw, h: bh };
+        const faceWall = n.side < 0 ? -1 : 1;
+        let pose, face;
+        if (n.mode === "leap") { pose = AR.pose("jump"); face = n.leg.b[0] > n.leg.a[0] ? 1 : -1; }
+        else if (n.mode === "climb") { pose = AR.pose("climb", t * 7); face = faceWall; }
+        else if (n.mode === "vine-slide" || n.mode === "ice") { pose = AR.pose("slide"); face = faceWall; }
+        else { pose = AR.pose("cling"); face = faceWall; }
+        // ice spray while sliding on ice
+        if (n.mode === "ice") {
+          for (let i = 0; i < 10; i++) {
+            const a = (i * 0.7 + t * 9) % 1;
+            ctx.fillStyle = `rgba(230,248,255,${0.9 * (1 - a)})`;
+            ctx.fillRect(L.xR - 6 - a * 18 - (i % 3) * 4, box.y + box.h - 4 - a * 26 + (i % 4) * 3, 2.4, 2.4);
+          }
+        }
+        // leaves falling from the grab
+        if (t > 0.4 && t < 1.6) {
+          for (let i = 0; i < 6; i++) {
+            const a = (t - 0.4) / 1.2;
+            ctx.fillStyle = `rgba(95,174,69,${1 - a})`;
+            ctx.beginPath(); ctx.ellipse(L.xL + 10 + i * 6 + Math.sin(a * 6 + i) * 6, Y(60) + a * (60 + i * 12), 4, 2, a * 5 + i, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        M.ninja(ctx, box, pose, face, t, { showBox: false });
+        AR.obj(p, "ninja", bw);
+        // the hold ring while climbing
+        if (n.mode === "climb") {
+          ctx.save();
+          const pr = 26 + 4 * Math.sin(t * 8);
+          ctx.strokeStyle = "rgba(242,244,248,.55)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(W / 2, H - 70, pr, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(242,244,248,.16)"; ctx.beginPath(); ctx.arc(W / 2, H - 70, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        AR.pop(ctx, "GRAB", L.xL + bw + 40, Y(60) - bh * 0.6, AR.seg(t, 0.4, 1.2), { size: 15 });
+        AR.pop(ctx, "ICE", L.xR - bw - 30, Y(244) - bh * 0.6, AR.seg(t, 3.0, 3.8), { size: 15, color: "#CFF3FF", glow: "rgba(150,220,255,.7)" });
+        // fade at the loop
+        const fade = AR.seg(t, period - 0.3, period) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(4,5,12,${Math.min(1, fade)})`; ctx.fillRect(0, 0, W, H); }
+        p.hgt.textContent = 111 + Math.round(n.wy / 9);
+        p.fl.textContent = 38 + (t > 0.4 ? 1 : 0) + (t > 4.1 ? 1 : 0) + (t > 5 ? 1 : 0);
+      },
+    });
+  }
+  // the hit-box check panel
+  const bc = document.getElementById("boxcheck");
+  for (const [name, ph] of [["cling", 0], ["jump", 0], ["slide", 0], ["climb", 1.2], ["climb", 2.8]]) {
+    const c = document.createElement("canvas");
+    const S = 3, bw = 26 * S, bh = 52 * S;
+    c.width = (bw + 16) * 2; c.height = (bh + 16) * 2; c.style.width = bw + 16 + "px"; c.style.height = bh + 16 + "px";
+    bc.appendChild(c);
+    const ctx = c.getContext("2d"); ctx.scale(2, 2);
+    AR.moon.ninja(ctx, { x: 8, y: 8, w: bw, h: bh }, AR.pose(name, ph), 1, 1);
+  }
+  AR.start(2.0);
+})();
+</script>
+</body>
+</html>

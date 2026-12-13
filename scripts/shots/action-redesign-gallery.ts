@@ -6,11 +6,14 @@
  *   bun scripts/shots/action-redesign-gallery.ts --check    check only
  *   bun scripts/shots/action-redesign-gallery.ts --only=01-orbit
  *   bun scripts/shots/action-redesign-gallery.ts --round=2  round 2 (round-2/ in both folders)
+ *   bun scripts/shots/action-redesign-gallery.ts --round=3  round 3: one picture sheet a moment (today beside round 3),
+ *                                                           the 375 × 667 phone once, and each page's detail panels
  *
  * The check fails on: a console error or page error, any request that is not a local file (nothing may load from
  * the network), any text under 10 px (DOM or canvas: every canvas string goes through AR.text, which logs it), any
  * text cut with "…" or overflowing its box, and a player object under 8 % of the phone's width (the arcade art
- * standard; scenes report it through AR.obj). Pictures are PNG from Chromium, converted to WebP by Pillow.
+ * standard; scenes report it through AR.obj; in round 3 Grappler's and Moon Climb's heroes are exempt, at today's size
+ * by Joe's call). Pictures are PNG from Chromium, converted to WebP by Pillow.
  */
 import { chromium, type Page } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -19,16 +22,18 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
-const round = args.find((a) => a.startsWith("--round="))?.slice(8) === "2" ? 2 : 1;
+const roundArg = args.find((a) => a.startsWith("--round="))?.slice(8);
+const round = roundArg === "3" ? 3 : roundArg === "2" ? 2 : 1;
 const ROOT = resolve(import.meta.dir, "../..");
-const DIR = join(ROOT, "docs/mockups/action-redesign", round === 2 ? "round-2" : "");
-const OUT = join(ROOT, "screenshots/action-redesign", round === 2 ? "round-2" : "");
+const SUB = round === 1 ? "" : `round-${round}`;
+const DIR = join(ROOT, "docs/mockups/action-redesign", SUB);
+const OUT = join(ROOT, "screenshots/action-redesign", SUB);
 const TMP = join(OUT, ".png");
 const checkOnly = args.includes("--check");
 const only = args.find((a) => a.startsWith("--only="))?.slice(7);
 
 /* Pages, and the moments (seconds on the page clock) each phone is drawn at. */
-type Shot = { page: string; times: { t: number; tag: string }[]; extra?: (page: Page) => Promise<void> };
+type Shot = { page: string; times: { t: number; tag: string }[]; extras?: string[]; small?: number };
 const PAGES_1: Shot[] = [
   { page: "01-orbit", times: [{ t: 1.5, tag: "flight" }, { t: 4.0, tag: "orbit" }, { t: 11.45, tag: "low-fuel" }, { t: 11.75, tag: "refuel" }] },
   { page: "02-iron-wall", times: [{ t: 1.2, tag: "aim" }, { t: 2.35, tag: "hit" }, { t: 5.2, tag: "weak-spot" }] },
@@ -50,13 +55,24 @@ const PAGES_2: Shot[] = [
   { page: "07-finishes", times: [{ t: 2.4, tag: "moment" }, { t: 3.9, tag: "payoff" }, { t: 6.8, tag: "run-banked" }] },
   { page: "index", times: [] },
 ];
-const PAGES = round === 2 ? PAGES_2 : PAGES_1;
+/* Round 3: a sheet a moment (today on the left, round 3 at 390 × 844 and 375 × 667 beside it), the 375 phone alone
+   at `small`, and the detail panels (`extras`) once. High Rise is signed off in round 2. */
+const PAGES_3: Shot[] = [
+  { page: "01-orbit", times: [{ t: 6.3, tag: "flight" }, { t: 4.0, tag: "orbit" }, { t: 7.3, tag: "catch" }], small: 6.3, extras: ["#rk"] },
+  { page: "02-iron-wall", times: [{ t: 1.2, tag: "aim" }, { t: 3.2, tag: "enemy-fire" }, { t: 5.8, tag: "weak-spot-hit" }], small: 1.2, extras: [".tk"] },
+  { page: "03-grappler", times: [{ t: 1.3, tag: "swing" }, { t: 2.6, tag: "slide-vine" }, { t: 3.4, tag: "landed" }, { t: 3.6, tag: "camera-move" }], small: 1.3 },
+  { page: "04-moon-climb", times: [{ t: 0.6, tag: "grab-vine" }, { t: 1.8, tag: "climb" }, { t: 3.35, tag: "ice" }], small: 1.8, extras: ["#boxcheck"] },
+  { page: "05-roofbound", times: [{ t: 0.9, tag: "run" }, { t: 1.6, tag: "to-wall" }, { t: 2.9, tag: "on-wall" }, { t: 4.6, tag: "lava" }], small: 0.9 },
+  { page: "index", times: [] },
+];
+const PAGES = round === 3 ? PAGES_3 : round === 2 ? PAGES_2 : PAGES_1;
+const EXEMPT = round === 3 ? /^(grap|moon)-/ : /^$/;
 
 const problems: string[] = [];
 const fail = (page: string, msg: string) => problems.push(`${page}: ${msg}`);
 
 async function textCheck(page: Page, name: string, at: string) {
-  const bad = await page.evaluate(() => {
+  const bad = await page.evaluate((exempt: string) => {
     const out: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n: Node | null;
@@ -88,9 +104,9 @@ async function textCheck(page: Page, name: string, at: string) {
       if (s.includes("…")) out.push(`canvas text cut with "…": "${s}"`);
     }
     const objs = (window as unknown as { __objects?: Record<string, { w: number; share: number }> }).__objects || {};
-    for (const [k, v] of Object.entries(objs)) if (v.share < 0.08) out.push(`player object ${k} is ${(v.share * 100).toFixed(1)} % of the width (under 8 %)`);
+    for (const [k, v] of Object.entries(objs)) if (v.share < 0.08 && !new RegExp(exempt).test(k)) out.push(`player object ${k} is ${(v.share * 100).toFixed(1)} % of the width (under 8 %)`);
     return out;
-  });
+  }, EXEMPT.source);
   for (const b of new Set(bad)) fail(name, `${b} (at ${at})`);
 }
 
@@ -124,10 +140,27 @@ async function main() {
       await page.evaluate((tt) => (window as unknown as { __freeze: (t: number) => void }).__freeze(tt), t);
       await textCheck(page, spec.page, `t=${t}`);
       if (checkOnly) continue;
+      if (round === 3) {
+        const sheets = await page.evaluate(() => [...document.querySelectorAll(".sheet")].map((e) => e.id));
+        for (const id of sheets) await page.locator("#" + id).screenshot({ path: join(TMP, `${spec.page}--${id}--${tag}.png`) });
+        continue;
+      }
       const ids = await page.evaluate(() => [...document.querySelectorAll(".ph")].map((e) => e.id).filter(Boolean));
       for (const id of ids) {
         const el = page.locator("#" + id);
         await el.screenshot({ path: join(TMP, `${spec.page}--${id}--${tag}.png`) });
+      }
+    }
+    if (!checkOnly && round === 3) {
+      if (spec.small != null) {
+        await page.evaluate((tt) => (window as unknown as { __freeze: (t: number) => void }).__freeze(tt), spec.small);
+        const ids = await page.evaluate(() => [...document.querySelectorAll(".ph")].map((e) => e.id).filter((i) => i.endsWith("-375")));
+        for (const id of ids) await page.locator("#" + id).screenshot({ path: join(TMP, `${spec.page}--${id}.png`) });
+      }
+      for (const sel of spec.extras || []) {
+        const el = page.locator(sel).first();
+        const nm = sel.replace(/[^a-z0-9]/gi, "");
+        await el.screenshot({ path: join(TMP, `${spec.page}--detail-${nm}.png`) });
       }
     }
     if (!checkOnly) {
@@ -158,6 +191,6 @@ for f in sorted(os.listdir(src)):
     console.error(`action-redesign-gallery: ${problems.length} problem(s)`);
     process.exit(1);
   }
-  console.log("action-redesign-gallery: every page loads with no errors, no network, no text under 10 px or cut, objects ≥ 8 %");
+  console.log(`action-redesign-gallery: every page loads with no errors, no network, no text under 10 px or cut, objects ≥ 8 %${round === 3 ? " (Grappler and Moon Climb heroes at today's size, exempt)" : ""}`);
 }
 main();

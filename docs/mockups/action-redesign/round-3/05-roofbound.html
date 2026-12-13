@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 3 – Roofbound</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r3.css">
+<style>
+.wall-ind { display: inline-block; width: 22px; height: 22px; position: relative; vertical-align: middle; }
+.wall-ind i { position: absolute; background: color-mix(in srgb, var(--jz-text) 22%, transparent); border-radius: 2px; }
+.wall-ind i.on { background: var(--jz-gold); box-shadow: 0 0 6px var(--jz-gold); }
+.wall-ind i[data-w="0"] { left: 4px; right: 4px; bottom: 0; height: 4px; }
+.wall-ind i[data-w="2"] { left: 4px; right: 4px; top: 0; height: 4px; }
+.wall-ind i[data-w="1"] { top: 4px; bottom: 4px; right: 0; width: 4px; }
+.wall-ind i[data-w="3"] { top: 4px; bottom: 4px; left: 0; width: 4px; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 3 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-roofbound.html" aria-current="page">Roofbound</a><a href="../round-2/05-high-rise.html">High Rise (signed off)</a><a href="../round-2/index.html">Round 2</a>
+  </nav>
+  <h1>Roofbound</h1>
+  <p class="kick3"><b>Round 3:</b> round 2’s cave corridor on four walls, with the art pushed further and Captain Joulz brought closer to the camera so he reads bigger and clearer. Today’s palette: dark rock lit by lava, with teal crystals.</p>
+  <div id="sheets"></div>
+  <div class="notes wide">
+    <div class="note"><h3>Richer cave, lava and light</h3><ul>
+      <li><b>Rock:</b> dark basalt plates, each shaded across its width by the lava light, with pocks, grain and lit lips; stalactites hang from the upper corners.</li>
+      <li><b>Lava:</b> two lava gutters run the floor’s corners the whole way, with drifting crust and glowing lips, lighting the floor and walls from below. The pools have a drifting crust, glowing seams and bubbles, and light the whole corridor as he passes.</li>
+      <li><b>Light:</b> a bloom over everything molten, teal crystal clusters that light the rock round them, deep warm fog and haze into the depth, rising embers with streaks, heat shimmer low in the frame and a vignette.</li>
+      <li><b>Captain Joulz:</b> drawn about 40 % larger (as if 1.8 m from the camera, not 2.5), with a warm rim of lava light round him and sparks off his boots.</li>
+    </ul></div>
+    <div class="note"><h3>What you’re seeing</h3><ul>
+      <li>Run on the floor with floor spikes coming; a swipe right takes him onto the right wall as the camera rolls; running the wall past its own spikes; onto the roof over a lava pool, then the flip back down.</li>
+      <li>HUD: the wall gauge (which of the four walls he’s on) and the Flow streak. The clock is the header’s ring only: round 2’s Time pill is gone, so no figure shows twice.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>All of round 3’s changes: the art, and the Captain drawn closer. His place in the run, the hazards’ timing and his hit box are unchanged.</li>
+      <li><span class="tag stamp">New stamp</span>Still for the corridor and the four walls (round 2’s note: a new flipRev, side swipes, proved courses and bands).</li>
+      <li>The bloom and gradients add draw work over round 2; it needs trying on an iPhone 11 with the corridor.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="assets/r3.js"></script>
+<script src="assets/roof3.js"></script>
+<script>
+(function () {
+  const R = AR.roof3;
+  const sheet = AR.r3sheet("sheets", { id: "sheet", name: "Roofbound", today: "../../../design/game-reviews/img/action/flip-mid.webp", todayNote: "capture, 15 Nov" });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    AR.r3phone(sheet, {
+      w, h, label: "Round 3", game: "Roofbound", sub: "Round 4 of 6", score: 96, period: R.PERIOD, id: "roof-" + w,
+      timeLeft: (t) => 0.55 - t / R.PERIOD * 0.05,
+      setup(p) {
+        const ind = `<span class="wall-ind" aria-label="Wall">${[0, 1, 2, 3].map((i) => `<i data-w="${i}"></i>`).join("")}</span>`;
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:10px">${AR.pill("Wall", ind)}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>9</i>", "big")}</div>`);
+        p.fl = p.ovl.querySelector("[data-fl]"); p.walls = [...p.ovl.querySelectorAll(".wall-ind i")];
+      },
+      draw(p, t) {
+        const ctx = p.ctx;
+        const sc = R.scene(p, t);
+        const hr = R.hero(p, t, sc);
+        AR.obj(p, "captain", hr.S * 0.36);
+        const st = sc.st;
+        if (!st.moving && st.since < 0.75 && t > 1) {
+          const lbl = st.wall === 0 ? "PERFECT" : "WALL RUN";
+          AR.pop(ctx, lbl, Math.min(p.W - 60, hr.q.x + hr.S * 0.5), hr.q.y - hr.S * 0.8, AR.seg(st.since, 0, 0.75), { size: 15 });
+        }
+        const fade = AR.seg(t, R.PERIOD - 0.3, R.PERIOD) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(6,4,4,${Math.min(1, fade)})`; ctx.fillRect(0, 0, p.W, p.H); }
+        const landed = R.MOVES.filter((m) => t > m.at + R.MOVE_T).length;
+        p.walls.forEach((el, i) => el.classList.toggle("on", i === (st.moving ? st.to : st.wall)));
+        p.fl.textContent = 9 + landed;
+        p.scoreEl.textContent = 96 + landed * 7;
+      },
+    });
+  }
+  AR.start(3.0);
+})();
+</script>
+</body>
+</html>
