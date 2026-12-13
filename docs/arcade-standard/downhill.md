@@ -4,7 +4,8 @@ A slalom through gates down a seeded course, on the deterministic arcade engine,
 **First half only**: every file is new and nothing registers, deals, grades or shows the game in the app yet. The second
 half wires it in (list at the end).
 
-Files: sim `src/lib/arcade/downhill.ts`, art `src/lib/arcade/downhill.renderer.ts`, tilt (phone only)
+Files: sim `src/lib/arcade/downhill.ts`, art `src/lib/arcade/downhill.renderer.ts`, the chase view
+`src/lib/arcade/downhillView.ts` and the camera maths `src/lib/arcade/chaseCam.ts` (shared, identical with Slipstream's), tilt (phone only)
 `src/lib/arcade/downhillTilt.ts`, round plumbing `src/lib/duel/downhill.ts` (puzzle shape, `downhillDealOf`, encode /
 decode / `replayDownhillRun`), deal `src/lib/duel/downhillDeal.server.ts` and `src/lib/duel/downhill.server.ts`
 (`generateDownhill`), stage `src/puzzles/downhill.tsx` (`downhillPuzzleParts`), oracle and planner
@@ -16,9 +17,10 @@ decode / `replayDownhillRun`), deal `src/lib/duel/downhillDeal.server.ts` and `s
 
 ## The rules as built
 
-- **The view**: a portrait world of 390 × 720 px; the top 60 px are the HUD band (score, gates with the missed count,
-  gold, speed in km/h). The course scrolls up through the view; the skier sits 170 px under the band, so most of the
-  view is the hill ahead.
+- **The view** (13 Dec 2026, Joe: a 3D chase camera, "the camera just behind and above Captain Joulz"): a portrait
+  world of 390 × 720 px under one slim 46 px HUD strip (score, gates with the missed count, gold, speed in km/h). See
+  "The chase camera" below. The sim is unchanged: it still plays on its flat 390 px course (its own `DH_TOP` and
+  `DH_CAM` stay as they were and only place the course in the sim's numbers).
 - **The course**: 24 gates (two red or blue poles each, numbered, a dashed line between them) down a hill between two
   orange snow fences, alternating left and right of the middle by a seeded swing, and 10 gold flags placed off the line
   between two gates (never before the second gate). The finish line is 320 px past the last gate. Courses are about
@@ -49,6 +51,48 @@ knows which one made it and the server replays any of them exactly.
 **Ghosts** come later: other players' runs would be drawn from their stored logs replayed on this same seed, display
 only, never touching the sim. The note sits in `src/puzzles/downhill.tsx` (the stage) and the sim's header.
 
+## The chase camera (display only; 13 Dec 2026)
+
+The renderer draws the course in true 3D from behind and above the skier, the way Apex draws its chase view (canvas, no
+package): `chaseCam.ts` is a pinhole camera with a look-at point and a roll, near-plane clipping and the projection of
+a world point; `downhillView.ts` puts the sim's course in metres (20 world px a metre; the slope falls 0.3 m a metre,
+about 17°) and sets the camera from the state alone: 7 m behind the skier and 10 m up, looking at a point 9 m ahead
+(a steep look down the slope, about 50°, as Apex's, so the course ahead spreads down the picture instead of bunching at
+the horizon), following 70 % of the skier's place across, turned a little toward where the skis head and leaning
+slightly with the carve. Nothing in it feeds the sim or the server replay.
+
+What it draws: a night sky with stars and two ridges, the groomed piste in 3 m bands falling away between orange fence
+nets on posts (the fence lines the sim stops the skier at), off-piste snow and hashed pines beyond them, fogged into
+the night 22–70 m ahead; each gate's two 1.8 m poles with slalom panels toward the gate's middle and its dashed pass
+line on the snow (green when passed, red when missed) with its number; the gold flags as pennants with a glow on the
+snow; the chequered finish and its FINISH arch; Captain Joulz from behind (skis drawn in 3D along the heading, the gold
+cape flying with speed, leaning with the drag and tucking as speed builds), snow spray off the skis and speed streaks at
+the picture's sides near top speed. Everything stands where the sim has it (a pole's foot on the pole's place, a flag's
+foot on the flag's place, the skier's feet on the skier's place). The play screen draws the same view on past the
+world's edges (`downhillAmbient`, as Apex's and Slipstream's), so the mountain fills the whole play screen with no
+strip or seam; the stills, reveal and intro draw the world alone (`downhillArtGame`).
+
+### Can a player see far enough? (the readability check)
+
+A person needs 0.25 s to react and 0.15 s to move (`HUMAN_LIMITS`), then the time to carve across to the next gate.
+The worst case is a gate at the far end of the swing while the skier is at the other: across at the level's full
+sideways speed plus the turn's build-up, at the level's top speed down the hill (`downhillReachPx`, the camera's reach
+along the line to the gate, at every start and target place across, the skier at full sideways speed either way):
+
+| Level | Camera's shortest reach | At top speed | Needed (react + move + crossing) |
+| --- | --- | --- | --- |
+| Easy | 1,190 px | 4.4 s | 455 px (0.40 + 1.28 s) |
+| Normal | 1,200 px | 4.0 s | 621 px (0.40 + 1.67 s) |
+| Hard | 1,200 px | 3.6 s | 663 px (0.40 + 1.61 s) |
+| Expert | 1,200 px | 3.6 s | 664 px (0.40 + 1.57 s) |
+
+The camera shows about twice what the hardest crossing needs, on every level. The bots and the oracle now see only
+what the camera shows (`cameraSeen` in `scripts/downhill-oracle.ts`, through `downhillSees`, remembering an objective
+once it has been on screen; `DH_SEE_ALL=1` for the whole course as before). **It changes no figure**: the deal rebuilt
+byte for byte with the camera-limited oracle (the same 120 seeds a level, the same drops), and every bot band, with and
+without the human limits, is identical to the all-seeing run, because the farthest any bot looks (Elite, 480 px) is
+well inside the picture.
+
 ## The same course for everyone
 
 The whole course is dealt at init from the seed and the level (`downhillPlan`): every gate's place, every gold flag's
@@ -61,7 +105,12 @@ proves two different players on one seed face the identical plan.
 |---|---|---|
 | Gates (core) | 130 | a straight line of the 24 gates passed |
 | Gold flags | 30 | 3 for each of the 10 |
-| Speed | 40 | finished runs only: full at the course's par time or better, 0 at the 60 s buzzer, a straight line between (`stdSpeedInt`) |
+| Speed | 40 | finished runs only: full at the course's par time or better, 0 three seconds after par (`DH_SPEED_GAP`, 180 ticks), a straight line between (`stdSpeedInt`) |
+
+Speed was full at par and 0 at the 60 s buzzer until 13 Dec 2026 (Joe: match Slipstream's, full at par and 0 a few
+seconds after). Three seconds was chosen from where the bots finish against par under the human limits (Normal deal
+seeds, medians: Weak +0.8 s, Average −0.8 s, Good −1.5 s, Great −3.0 s, Elite −1.3 s; Hard Average +0.4 s, Expert
+Average +1.3 s), so the Average bot gets a little where it runs late and Weak gets some.
 
 No input scores 0; any run that played scores at least 1 (`stdFinal`).
 
@@ -113,7 +162,31 @@ deal seeds, scored through the server replay. A bot looks a shorter way down the
 with error, thinks before it changes its lean, and only Good and better go for gold; Near-perfect and Elite plan with
 short roll-outs; Flawless is the oracle. Every bot finished every run.
 
+Since 13 Dec 2026 (Speed full at par, 0 three seconds after; the bots seeing only what the chase camera shows; medians):
+
 Without the human limits:
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | 135 | 165 | 191 | 197 | 191 | 194 | 200 |
+| Normal | 97 | 145 | 177 | 188 | 186 | 194 | 200 |
+| Hard | 70 | 124 | 165 | 176 | 180 | 191 | 200 |
+| Expert | 51 | 110 | 151 | 165 | 176 | 182 | 200 |
+
+With the human limits (`--limits`: 0.25 s to react, 0.15 s to move, `HUMAN_LIMITS`):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | 135 | 165 | 188 | 197 | 185 | 182 | 200 |
+| Normal | 97 | 146 | 170 | 179 | 157 | 171 | 200 |
+| Hard | 70 | 118 | 154 | 162 | 154 | 166 | 200 |
+| Expert | 51 | 101 | 133 | 144 | 147 | 154 | 200 |
+
+The camera alone changes no figure (the `DH_SEE_ALL=1` runs print the same tables byte for byte); every change is the
+new Speed rule, and it falls on the slower bots: the Average bot finishes ahead of par on Easy and Normal (medians
+−3.9 s and −0.8 s under the limits), so it keeps full Speed there, while on Hard and Expert it runs late and loses some.
+
+Before (the first half: Speed 0 at the 60 s buzzer), without the limits:
 
 | Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -122,9 +195,7 @@ Without the human limits:
 | Hard | 86 | 126 | 165 | 176 | 180 | 191 | 200 |
 | Expert | 67 | 114 | 152 | 165 | 176 | 182 | 200 |
 
-(medians; full spreads in the PR body)
-
-With the human limits (`--limits`: 0.25 s to react, 0.15 s to move, `HUMAN_LIMITS`):
+and with them:
 
 | Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -154,7 +225,11 @@ app build and not a check (a route would change the generated route tree, which 
 3. **Turn rate**: every level's turn rate was raised 1.6× while proving the deals (the first values made Hard and
    Expert courses unreachable for the oracle). It may feel twitchy or right; only a thumb can tell.
 4. **Tilt numbers** (2° dead zone, full at 22°) are starting points for your phone test.
-5. Sounds: none wired (the manifest is shared); the slots it wants are listed below.
+5. **Par on Easy and Normal is generous**: the Average bot beats it, so Speed only separates players on Hard and
+   Expert. A tighter par (or a shorter gap) would make it bite on the easy levels; nothing was changed.
+6. **The chase camera**: its height, distance and look-down (`downhillView.ts`) are display only and can be tuned on
+   your phone without any stamp; the turn rate is left for your thumb as asked.
+7. Sounds: none wired (the manifest is shared); the slots it wants are listed below.
 
 ## What the second half must change (shared files this PR does not touch)
 
@@ -191,7 +266,11 @@ app build and not a check (a route would change the generated route tree, which 
 - Tile and poster: a scene in `scripts/shots/tile-scenes/` (drawn with `drawDownhill`), `tile-scenes.ts downhill`, the
   poster run, `bun scripts/reveal-palette.ts`.
 - `src/lib/games/moods.ts`: a mood.
-- `src/lib/arcade/arenaScene.renderer.ts` / `arenaFills.renderer.ts`: `downhillScene` (exported) in the fill list.
+- `src/lib/arcade/arenaScene.renderer.ts` / `arenaFills.renderer.ts`: `downhillScene` (exported) in the fill list; the
+  stage already passes `downhillAmbient` (the chase view drawn past the world's edges, as Apex's), so arcade-fill-check
+  should pass it as it passes Apex.
+- `src/lib/arcade/chaseCam.ts` is added identically by Slipstream's PR: whichever merges second takes the other's copy
+  (the files are byte-identical).
 - Ghosts (later): the room's stored runs replayed on the seed and drawn by the renderer (the note in the stage).
 - `.github/ci/shards.ts`: `downhill-check` in a fast shard (about 10 s quick).
 - Checks that count or read every game: category-pool-check, room-settings-check (legacy digest), practice-switch-check,

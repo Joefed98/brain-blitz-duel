@@ -6,9 +6,9 @@
  * line. Until then downhill-check runs the same assertions on it (parts 1, 3, 4, 5 and the core line).
  *
  * Perfect runs are the oracle's logs on Normal's own deal seeds through the server replay; the core is gates passed on
- * a straight line, full at all 24; gold flags 3 each of 10; speed 40 on a finished run at par or better.
+ * a straight line, full at all 24; gold flags 3 each of 10; speed 40 on a finished run at par or better, 0 three seconds after par.
  */
-import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_MAX, DOWNHILL_STD_SPEC, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../../src/lib/arcade/downhill";
+import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_GAP, DH_SPEED_MAX, DOWNHILL_STD_SPEC, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../../src/lib/arcade/downhill";
 import { DOWNHILL_DEAL } from "../../../src/lib/duel/downhillDeal.server";
 import { downhillOracleRun } from "../../downhill-oracle";
 import type { StdEntry } from "../entry";
@@ -57,8 +57,10 @@ export const entry: StdEntry = {
     const fin = { ...s, ended: 1, endTick: s.plan.par };
     ok(part(fin, "speed") === DH_SPEED_MAX && part({ ...fin, endTick: s.plan.par - 60 }, "speed") === DH_SPEED_MAX, "downhill: speed is full at par or better");
     ok(part({ ...fin, endTick: DH_RUN_TICKS }, "speed") === 0, "downhill: speed is 0 at the buzzer");
-    const mid = Math.floor((s.plan.par + DH_RUN_TICKS) / 2);
+    ok(DH_SPEED_GAP === 180 && part({ ...fin, endTick: s.plan.par + DH_SPEED_GAP }, "speed") === 0, "downhill: speed is 0 three seconds after par");
+    ok(part({ ...fin, endTick: s.plan.par + DH_SPEED_GAP - 6 }, "speed") > 0, "downhill: speed is above 0 a tenth of a second before that");
+    const mid = s.plan.par + DH_SPEED_GAP / 2;
     const half = part({ ...fin, endTick: mid }, "speed");
-    ok(half >= 19 && half <= 20, `downhill: speed falls on a straight line from par to the buzzer (halfway ${half})`);
+    ok(half >= 19 && half <= 20, `downhill: speed falls on a straight line from par to 3 s after it (halfway ${half})`);
   },
 };

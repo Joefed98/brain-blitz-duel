@@ -21,8 +21,9 @@
  * seed, display only, never touching this sim (see the note in src/puzzles/downhill.tsx).
  *
  * Scoring (downhillRev 1, the arcade standard; 200 in all): Gates 130 on a straight line of the 24 gates passed; Gold
- * flags 30 (3 for each of the 10); Speed 40, only on a finished run: full at the course's par time or better, 0 at the
- * 60 s buzzer, a straight line between. Any run that played scores at least 1; no input scores 0.
+ * flags 30 (3 for each of the 10); Speed 40, only on a finished run: full at the course's par time or better, 0 three
+ * seconds after par (DH_SPEED_GAP; Joe, 13 Dec 2026: as Slipstream's, not at the buzzer), a straight line between. Any
+ * run that played scores at least 1; no input scores 0.
  *
  * Integer maths only: positions and speeds in 1/256 px, distances through the engine's isqrt, no floats, no wall
  * clock, the engine's PRNG for the deal. `step` is pure.
@@ -422,6 +423,8 @@ export const DH_CORE_MAX = 130;
 export const DH_GOLD_MAX = 30;
 export const DH_GOLD_EACH = 3;
 export const DH_SPEED_MAX = 40;
+/** Speed is 0 this many ticks after par (3 s; until 13 Dec 2026 it ran to the 60 s buzzer). */
+export const DH_SPEED_GAP = 180;
 
 export const DOWNHILL_STD_SPEC: StdSpec = {
   field: "downhillRev",
@@ -429,7 +432,7 @@ export const DOWNHILL_STD_SPEC: StdSpec = {
   parts: [
     { key: "core", label: "Gates", max: DH_CORE_MAX, of: DH_GATES, item: "gate", how: `every gate you pass counts the same, all ${DH_CORE_MAX} for all ${DH_GATES}` },
     { key: "gold", label: "Gold flags", max: DH_GOLD_MAX, of: DH_GOLD, item: "gold flag", how: `${DH_GOLD_EACH} for each of the ${DH_GOLD} flags` },
-    { key: "speed", label: "Speed", max: DH_SPEED_MAX, of: 1, item: "run", how: "a finished run: full at the course's par time, none at the buzzer" },
+    { key: "speed", label: "Speed", max: DH_SPEED_MAX, of: 1, item: "run", how: "a finished run: full at the course's par time, none 3 seconds after it" },
   ],
 };
 
@@ -442,7 +445,7 @@ export function downhillSeconds(ticks: number): string {
 export function downhillStdParts(state: DownhillState): StdPart[] | null {
   if (!state || state.rev !== DOWNHILL_REV) return null;
   const finished = state.ended === 1;
-  const speed = finished ? stdSpeedInt(DH_SPEED_MAX, state.endTick, state.plan.par, DH_RUN_TICKS) : 0;
+  const speed = finished ? stdSpeedInt(DH_SPEED_MAX, state.endTick, state.plan.par, state.plan.par + DH_SPEED_GAP) : 0;
   return [
     stdPart(DOWNHILL_STD_SPEC, "core", stdLine(DH_CORE_MAX, state.passed, DH_GATES), `${state.passed} of ${DH_GATES}`),
     stdPart(DOWNHILL_STD_SPEC, "gold", stdEach(state.gold, DH_GOLD_EACH, DH_GOLD_MAX), `${state.gold} of ${DH_GOLD}`),

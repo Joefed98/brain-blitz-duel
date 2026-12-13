@@ -3,8 +3,9 @@
  * src/puzzles/downhill.tsx with the app's CSS (scripts/shots/downhill-harness.tsx) in headless Chromium through a Vite
  * dev server, plays it for real and saves frames at 375×667 and 390×844 (device scale 2):
  *
- *  - `downhill-<size>-play.png`: a real drag (pointer events), then the oracle's log fed tick by tick through the
- *    dev-only audit hook (src/lib/arcade/auditInput.ts, as the screenshot audit does), mid-course;
+ *  - `downhill-<size>-play.png`: the oracle's whole log fed tick by tick through the dev-only audit hook
+ *    (src/lib/arcade/auditInput.ts, as the screenshot audit does), mid-course (no real drag first: a drag would put the
+ *    run off the oracle's line, and the pictures showed missed gates);
  *  - `downhill-<size>-gold.png`: the same run a moment later, at a gold flag or a gate;
  *  - `downhill-<size>-end.png`: an average bot's run to its end; `downhill-<size>-reveal.png`: that run's reveal;
  *  - `downhill-intro.png`: the intro still.
@@ -62,13 +63,8 @@ async function open(width: number, height: number, harness: Record<string, unkno
 
 for (const [w, h] of sizes) {
   {
-    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle }, oracle.filter((e) => e.t > 40));
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle }, oracle);
     await p.waitForSelector("canvas", { timeout: 60_000 });
-    const box = (await p.locator("canvas").first().boundingBox())!;
-    await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.8);
-    await p.mouse.down();
-    for (let i = 1; i <= 10; i++) await p.mouse.move(box.x + box.width * (0.5 + i * 0.01), box.y + box.height * 0.8, { steps: 1 });
-    await p.mouse.up();
     await p.waitForTimeout(AT_S * 1000);
     await p.screenshot({ path: `${OUT}/downhill-${w}x${h}-play.png` });
     await p.waitForTimeout(3200);

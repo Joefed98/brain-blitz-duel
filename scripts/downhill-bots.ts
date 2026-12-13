@@ -3,7 +3,8 @@
  * (scripts/arcade-skill-bands/human.ts): weak, average, good, great, near-perfect, elite and flawless.
  *
  * A player skis through the real sim as a person can:
- *  - they look only so far down the hill (a shorter way the weaker they are) and steer for the next gate they see on
+ *  - they see only what the chase camera shows (downhillView.ts, remembered once seen; DH_SEE_ALL=1 for the whole
+ *    course) and look only so far down the hill (a shorter way the weaker they are), and steer for the next gate they see on
  *    the oracle's pursuit line (scripts/downhill-oracle.ts), bent toward the gate after it only from good up;
  *  - only good players and better go for gold flags; near-perfect and elite also plan the lean with the oracle's fan of
  *    rollouts, on what they can see;
@@ -17,7 +18,7 @@ import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { downhillGameFor, DH_INPUT_LEAN, DH_LEAN_MAX, type DownhillState } from "../src/lib/arcade/downhill";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
-import { downhillLineLean, downhillObjectives, downhillOracleEvents, downhillPlanLean, ORACLE_LINE, type LineOpts, type Objective } from "./downhill-oracle";
+import { cameraSeen, downhillLineLean, downhillObjectives, downhillOracleEvents, downhillPlanLean, ORACLE_LINE, type LineOpts, type Objective } from "./downhill-oracle";
 
 interface BotShape {
   /** How far down the hill they look, px. */
@@ -47,6 +48,7 @@ export function downhillBotEvents(seed: number, level: Level | null, skill: Skil
   const game = downhillGameFor(level);
   let s = game.init(seed);
   const all = downhillObjectives(s);
+  const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
   let nextThink = 1 + human.reactTicks();
   /** Leans decided but not yet on the skis: [tick it lands, lean]. */
@@ -57,7 +59,7 @@ export function downhillBotEvents(seed: number, level: Level | null, skill: Skil
     const t = s.tick + 1;
     if (s.tick >= nextThink) {
       const y = s.py / 256;
-      const seen: Objective[] = all.filter((ob) => ob.y - y <= shape.look);
+      const seen: Objective[] = cameraSeen(s, all, memory).filter((ob) => ob.y - y <= shape.look);
       aimErr = human.aim(1, shape.aimScale);
       let lean = shape.plans ? downhillPlanLean(s, seen, shape.line, [4, 12], 120) : downhillLineLean(s, seen, shape.line, aimErr);
       if (shape.plans) lean += Math.round((aimErr * DH_LEAN_MAX) / 40);

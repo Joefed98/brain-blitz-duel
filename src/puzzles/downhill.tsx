@@ -20,7 +20,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { downhillCheckpoint, downhillSeconds, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD, DH_INPUT_LEAN, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
-import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillArtGame, downhillScene } from "@/lib/arcade/downhill.renderer";
+import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillArtGame, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
 import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
 import { downhillDealOf, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
@@ -97,7 +97,7 @@ function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }
 function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = downhillDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => downhillArtGame(level), [level]);
+  const game = useMemo(() => downhillPlayGame(level), [level]);
   /** The lean from each control, and whether the player has touched any control yet. */
   const drag = useRef<{ x0: number; lean: number } | null>(null);
   const held = useRef(new Set<string>());
@@ -139,6 +139,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
       background={DOWNHILL_BG}
       fitWorld
       scene={downhillScene}
+      ambient={downhillAmbient}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -204,7 +205,7 @@ export const downhillPuzzleParts = {
       { action: "Pass between", detail: "each gate's two poles. Clip a pole and you slow down." },
       { action: "Tilt:", detail: "tap TILT to steer by tilting the phone instead." },
     ],
-    score: "Gates: every gate counts the same, up to 130. Gold flags: 3 for each of 10, up to 30. Speed: finish by the par time for all 40, none at the 60 second buzzer. Total 200.",
+    score: "Gates: every gate counts the same, up to 130. Gold flags: 3 for each of 10, up to 30. Speed: finish by the par time for all 40, none 3 seconds after it. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: DownhillIntroExample,
   Stage: DownhillStage,

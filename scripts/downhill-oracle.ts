@@ -7,7 +7,11 @@
  * past the next two objectives, and keeps the lean whose rollout passes the most gates, takes the most gold, clips no
  * pole and keeps the most speed. Its inputs are what a phone sends: a lean (kind 7) only on ticks where it changes.
  *
- * The oracle (`downhillOracleRun`) sees the whole course and plays it as well as it can; downhill-deal.ts keeps only
+ * What it sees (Dec 2026, the chase camera): the oracle and the bots see only what the camera shows (downhillView.ts
+ * `downhillSees`, the same picture the phone draws), remembering each objective once it has been on screen; with
+ * DH_SEE_ALL=1 they see the whole course, as before, for the comparison in the doc.
+ *
+ * The oracle (`downhillOracleRun`) plays as well as it can on what it sees; downhill-deal.ts keeps only
  * seeds on which its log, encoded as the phone encodes it, scores exactly 200 through the server replay. The skill-band
  * bots (scripts/downhill-bots.ts) use the same pursuit line with a Human's limits.
  *
@@ -22,6 +26,26 @@ import {
 } from "../src/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
 import type { Level } from "../src/lib/levels/levels";
+import { downhillCam, downhillSees } from "../src/lib/arcade/downhillView";
+
+/** See the whole course (the pre-camera measurement): DH_SEE_ALL=1. */
+export const DH_SEE_ALL = process.env["DH_SEE_ALL"] === "1";
+
+/**
+ * The objectives the camera has shown so far (updated with what it shows now): `memory` holds the indexes into `objs`
+ * seen on any earlier call. With DH_SEE_ALL, the whole course.
+ */
+export function cameraSeen(s: DownhillState, objs: readonly Objective[], memory: Set<number>): Objective[] {
+  if (DH_SEE_ALL) return objs as Objective[];
+  const cam = downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat);
+  const y = s.py / 256;
+  for (let i = 0; i < objs.length; i++) {
+    const ob = objs[i]!;
+    if (memory.has(i) || ob.y < y - 40) continue;
+    if (downhillSees(cam, ob.x, ob.y)) memory.add(i);
+  }
+  return objs.filter((_, i) => memory.has(i));
+}
 
 /** One thing to ride through: a gate (its pass window) or a gold flag. */
 export interface Objective {
@@ -118,15 +142,16 @@ export function downhillPlanLean(s: DownhillState, objs: readonly Objective[], o
   return best;
 }
 
-/** The oracle's log on `seed` (it plans every `every` ticks with the whole course in view). */
+/** The oracle's log on `seed` (it plans every `every` ticks on what the camera has shown). */
 export function downhillOracleEvents(seed: number, level?: Level | null, every = 2): { events: ArcadeInputEvent[]; state: DownhillState } {
   const game = downhillGameFor(level);
   let s = game.init(seed);
   const objs = downhillObjectives(s);
+  const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
   let lean = 0;
   while (!game.isOver(s)) {
-    if (s.tick % every === 0) lean = downhillPlanLean(s, objs);
+    if (s.tick % every === 0) lean = downhillPlanLean(s, cameraSeen(s, objs, memory));
     let ev: ArcadeInputEvent | null = null;
     if (lean !== s.lean) ev = recordInput(events, { t: s.tick + 1, k: DH_INPUT_LEAN, a: lean, b: 0, c: 0, d: 0 }, game.inputRanges);
     s = game.step(s, ev);
