@@ -1,0 +1,25 @@
+/* Slider (mockups only): every row is a cryptex drum you roll. */
+.sl-board { display: flex; flex-direction: column; gap: var(--rg); align-items: center; }
+.drum { position: relative; display: flex; align-items: center; height: calc(var(--c) + 14px); padding: 0 var(--cap); border-radius: 10px;
+  background: linear-gradient(180deg, #0B1022 0%, #1C2A52 22%, #24345F 50%, #1C2A52 78%, #0B1022 100%); }
+/* The metal end caps: brass rings that hold the drum (metal, so a gradient). */
+.drum::before, .drum::after { content: ""; position: absolute; top: -3px; bottom: -3px; width: calc(var(--cap) - 2px); border-radius: 6px;
+  background: linear-gradient(90deg, #6E5A2E, #E6C67E 35%, #FBEDC4 50%, #D2AC5E 65%, #6E5A2E); box-shadow: 0 2px 4px rgb(0 0 0 / .5); }
+.drum::before { left: 0; } .drum::after { right: 0; }
+.drum .face { position: relative; display: flex; gap: 3px; overflow: hidden; padding: 0 var(--gh); }
+.drum .face [data-wa] { width: var(--c); height: var(--c); font-size: calc(var(--c) * 0.52); flex: none; border-radius: 5px; }
+/* The curve: the face darkens to the top and bottom edges, like a cylinder lit from the front. */
+.drum .face::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(4 6 12 / .55) 0%, transparent 28%, transparent 72%, rgb(4 6 12 / .6) 100%); }
+/* Ghost letters at each end: the next letters round the drum, turning away. */
+.drum .gh { position: absolute; top: 50%; width: var(--c); height: var(--c); margin-top: calc(var(--c) / -2); font-size: calc(var(--c) * 0.52); opacity: .45; pointer-events: none; }
+.drum .gh.l { left: calc(var(--cap) - var(--c) * 0.62); transform: perspective(200px) rotateY(-62deg); }
+.drum .gh.r { right: calc(var(--cap) - var(--c) * 0.62); transform: perspective(200px) rotateY(62deg); }
+.drum.word::before, .drum.word::after { background: linear-gradient(90deg, #8A6C2E, #F6E2A6 50%, #8A6C2E); }
+.drum.click { animation: drum-click 300ms cubic-bezier(.2,.8,.2,1); }
+@keyframes drum-click { 30% { transform: scale(1.03); } }
+.par { display: flex; align-items: baseline; gap: 4px; }
+.par .v { font-weight: 800; font-stretch: 120%; font-size: 34px; line-height: 38px; color: var(--jz-text-2); font-variant-numeric: tabular-nums; }
+.par .lab { font-size: 13px; font-weight: 700; color: var(--jz-text-3); }
+.sl-btns { display: flex; gap: 10px; }
+.sl-btns .wbtn { width: 120px; }
