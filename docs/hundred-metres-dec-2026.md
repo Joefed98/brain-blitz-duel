@@ -19,7 +19,11 @@ Nothing is registered: no room, practice list, catalogue or level picker shows t
 
 - A finish: 150 + speed up to 30 (the race time, full at the level's `speedFullMs`, 0 at `speedZeroMs`) + bonus up to 20
   (clean hurdles 10, a share a hurdle; no slips 10, less 3 a stumble or mistimed jump). At most 200.
-- Short of the line: credit by distance, up to 130 (`sprintUnfinishedCredit`).
+- Short of the line: up to 130 for the distance covered **in rhythm** (`replaySprint`'s `rhythmMm`,
+  `sprintUnfinishedCredit`; Joe's decision of 13 Dec 2026, still `sprintRev` 1 as nothing has been dealt). A stretch of
+  running (from GO, a landing or the last step) is held pending and counts once a step lands in rhythm: alternate thumbs,
+  its gap judged against the step before and inside the level's tolerance. A stumble drops what was pending; coasting
+  with no step for 400 ms counts nothing. One pad mashed never lands a step in rhythm, so it counts nothing.
 
 ## Levels (`src/lib/duel/sprintLevels.ts`, not yet in GAME_LEVELS)
 
@@ -37,17 +41,19 @@ Medians, with the share that finished and the mean time of the finishers.
 | Kit | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | nothing | 0 | 0 | 0 | 0 |
-| random | 63 (0 %) | 61 (0 %) | 57 (0 %) | 56 (0 %) |
-| spam | 27 (0 %) | 27 (0 %) | 27 (0 %) | 27 (0 %) |
-| weak | 162 (63 %, 19.84 s) | 125 (33 %, 20.70 s) | 104 (0 %) | 95 (0 %) |
-| average | 178 (100 %, 15.95 s) | 166 (97 %, 17.68 s) | 156 (68 %, 20.16 s) | 120 (20 %, 20.25 s) |
+| random | 22 (0 %) | 17 (0 %) | 14 (0 %) | 11 (0 %) |
+| spam (mash) | 0 | 0 | 0 | 0 |
+| weak | 162 (63 %, 19.84 s) | 101 (33 %, 20.70 s) | 71 (0 %) | 53 (0 %) |
+| average | 178 (100 %, 15.95 s) | 166 (97 %, 17.68 s) | 156 (68 %, 20.16 s) | 89 (20 %, 20.25 s) |
 | good | 194 (12.61 s) | 183 (13.62 s) | 168 (15.65 s) | 157 (98 %, 17.48 s) |
 | great | 200 (11.07 s) | 196 (11.56 s) | 185 (12.78 s) | 167 (14.40 s) |
 | near | 200 (10.72 s) | 200 (10.77 s) | 200 (11.01 s) | 188 (11.82 s) |
 | perfect | 200 (10.60 s) | 200 (10.61 s) | 200 (10.61 s) | 200 (10.61 s) |
 
-Open point for Joe: random tapping on two pads still runs 55–65 m before the buzzer and scores about 60 on distance
-credit, since any steps move the runner. Mashing one pad scores 27.
+Runs short of the line, distance in rhythm against distance run (mean, same seeds): random 16 of 49 m (Easy), 14 of
+47 (Normal), 11 of 44 (Hard), 9 of 43 (Expert); mash 0 of 21 m everywhere; weak 77 of 93 m (83 %), 65 of 89 (73 %),
+53 of 80 (66 %), 42 of 72 (58 %); average 83 of 100 (Normal), 66 of 94 (70 %, Hard), 64 of 90 (71 %, Expert).
+Before this change (raw distance) random scored 56–63 and a one-pad mash 27.
 
 ## Later (not built)
 

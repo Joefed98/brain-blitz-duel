@@ -284,6 +284,7 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
     return {
       raceMs: num("raceMs"),
       distanceMm: num("distanceMm") ?? 0,
+      rhythmMm: num("rhythmMm") ?? 0,
       stumbles: num("stumbles") ?? 0,
       mistimed: num("mistimed") ?? 0,
       cleared: num("cleared") ?? 0,
@@ -293,7 +294,7 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
   }
   const inputs = myAnswer ? decodeSprintLog(myAnswer, sprintTimeLimitMs(puzzle)).inputs : [];
   const r = replaySprint(puzzle, inputs);
-  return { raceMs: r.raceMs, distanceMm: r.distanceMm, stumbles: r.stumbles, mistimed: r.mistimed, cleared: r.cleared, topSpeed: r.topSpeed, splits: r.splits };
+  return { raceMs: r.raceMs, distanceMm: r.distanceMm, rhythmMm: r.rhythmMm, stumbles: r.stumbles, mistimed: r.mistimed, cleared: r.cleared, topSpeed: r.topSpeed, splits: r.splits };
 }
 
 function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
@@ -309,6 +310,7 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
         testId="sprint"
         items={[
           { id: "time", label: f.raceMs !== null ? "Time" : "Distance", value: f.raceMs !== null ? `${fmtTime(f.raceMs)} s` : `${Math.floor(f.distanceMm / 1000)} m`, tone: "gold" },
+          ...(f.raceMs === null ? [{ id: "rhythm", label: "In rhythm", value: `${Math.floor(f.rhythmMm / 1000)} m` }] : []),
           { id: "top", label: "Top speed", value: `${Math.round((f.topSpeed * 36) / 10_000)} km/h` },
           { id: "hurdles", label: "Hurdles cleared", value: `${f.cleared} of ${puzzle.hurdles.length}`, ...(f.cleared === puzzle.hurdles.length ? { tone: "good" as const } : {}) },
           { id: "stumbles", label: "Stumbles", value: f.stumbles + f.mistimed, ...(f.stumbles + f.mistimed > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },

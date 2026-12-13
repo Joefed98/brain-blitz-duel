@@ -200,6 +200,44 @@ for (const seed of SEEDS.slice(0, 30)) {
   const noJumps = gradeSprintLog(p, encodeSprintLog(ins.filter((i) => i.k !== "J")));
   ok(noJumps.score < base && noJumps.replay.knocks >= 1 && noJumps.replay.cleared === 0, `seed ${seed}: knocking every hurdle costs (${base} → ${noJumps.score})`);
 }
+// Short of the line the credit counts distance covered in rhythm (Joe, 13 Dec 2026), not raw distance.
+{
+  // A steady beat stopped at 6 s: every metre run in rhythm counts.
+  const r = replaySprint(flat, steady(150, SPRINT_GO_MS + 200, 6_000));
+  ok(r.raceMs === null && r.rhythmMm > 0 && r.rhythmMm <= r.distanceMm && r.rhythmMm * 100 >= r.distanceMm * 90, `a steady runner's distance is nearly all in rhythm (${r.rhythmMm} of ${r.distanceMm} mm)`);
+  ok(gradeSprintLog(flat, encodeSprintLog(steady(150, SPRINT_GO_MS + 200, 6_000))).score === Math.round((130 * r.rhythmMm) / SPRINT_DISTANCE_MM), "the unfinished credit is 130 × the share of 100 m covered in rhythm");
+  // One pad mashed never lands a step in rhythm.
+  const oneThumb: SprintInput[] = [];
+  for (let t = SPRINT_GO_MS; t < SPRINT_TIME_MS; t += 70) oneThumb.push({ k: "L", t });
+  const mash = replaySprint(flat, oneThumb);
+  ok(mash.rhythmMm === 0 && gradeSprintLog(flat, encodeSprintLog(oneThumb)).score === 0, `mashing one pad counts no distance in rhythm (ran ${mash.distanceMm} mm)`);
+  // A fresh start's stretch counts only once a step lands in rhythm: two steps alone (the second unjudged) count nothing.
+  const two = replaySprint(flat, [{ k: "L", t: 3200 }, { k: "R", t: 3350 }]);
+  ok(two.distanceMm > 0 && two.rhythmMm === 0, "a stretch with no step in rhythm counts nothing");
+  const three = replaySprint(flat, [{ k: "L", t: 3200 }, { k: "R", t: 3350 }, { k: "L", t: 3500 }], 3510);
+  ok(three.rhythmMm === three.distanceMm, "the first step in rhythm counts the stretch before it");
+  // Random tapping and mashing against honest runners, on 40 seeds a level.
+  for (const name of SPRINT_LEVEL_NAMES) {
+    const rand: number[] = [];
+    const spam: number[] = [];
+    let honestKept = 0;
+    let honestN = 0;
+    for (const seed of SEEDS.slice(0, 40)) {
+      const p = generateSprint(seed, lv(name));
+      rand.push(replaySprint(p, sprintKitInputs(p, "random", seed)).rhythmMm);
+      spam.push(replaySprint(p, sprintKitInputs(p, "spam", seed)).rhythmMm);
+      for (const kit of ["weak", "average", "good"] as const) {
+        const h = replaySprint(p, sprintKitInputs(p, kit, seed));
+        if (h.raceMs !== null) continue;
+        honestN++;
+        honestKept += h.rhythmMm / Math.max(1, h.distanceMm);
+      }
+    }
+    ok(med(rand) < 25_000, `${name}: random tapping covers little in rhythm (median ${med(rand)} mm)`);
+    ok(Math.max(...spam) < 2_000, `${name}: mashing covers next to nothing in rhythm (at most ${Math.max(...spam)} mm)`);
+    ok(honestN === 0 || honestKept / honestN >= 0.6, `${name}: honest runners short of the line keep most of their distance in rhythm (${honestN ? Math.round((100 * honestKept) / honestN) : "-"} % on average)`);
+  }
+}
 ok(sprintSpeedPoints(11_000, 11_500, 20_000) === SPRINT_SPEED_MAX && sprintSpeedPoints(20_000, 11_500, 20_000) === 0 && Math.abs(sprintSpeedPoints(15_750, 11_500, 20_000) - SPRINT_SPEED_MAX / 2) < 1e-9, "the speed line: full at the level's time, none at its zero, half halfway");
 ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLEAN_PER_SLIP > 0, "speed and the bonuses share the standard's 50");
 {

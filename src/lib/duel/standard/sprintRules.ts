@@ -11,7 +11,7 @@ export const SPRINT_HURDLES_MAX = 10;
 /** No stumbles: this many points, less SPRINT_CLEAN_PER_SLIP for each stumble or mistimed jump. */
 export const SPRINT_CLEAN_MAX = 10;
 export const SPRINT_CLEAN_PER_SLIP = 3;
-/** Short of the line: up to this many points by the distance run. */
+/** Short of the line: up to this many points by the distance run in rhythm. */
 export const SPRINT_UNFINISHED_MAX = 130;
 
 /** The speed points for a race time in ms. */
@@ -27,9 +27,9 @@ export function sprintBonusPoints(cleared: number, hurdles: number, slips: numbe
   return hurdlePoints + Math.max(0, SPRINT_CLEAN_MAX - SPRINT_CLEAN_PER_SLIP * Math.max(0, slips));
 }
 
-/** The unfinished credit (before rounding) for a distance in mm of 100 m. */
-export function sprintUnfinishedCredit(distanceMm: number): number {
-  return Math.max(0, Math.min(SPRINT_UNFINISHED_MAX, (SPRINT_UNFINISHED_MAX * distanceMm) / 100_000));
+/** The unfinished credit (before rounding) for the distance covered in rhythm (replaySprint's rhythmMm), mm of 100 m. */
+export function sprintUnfinishedCredit(rhythmMm: number): number {
+  return Math.max(0, Math.min(SPRINT_UNFINISHED_MAX, (SPRINT_UNFINISHED_MAX * rhythmMm) / 100_000));
 }
 
 /** The help's SCORE lines, in plain words from the numbers above. */
@@ -39,6 +39,6 @@ export function sprintScoreLines(speedFullMs = 11_500): string[] {
     `Speed: up to ${SPRINT_SPEED_MAX}, full for a time of ${(speedFullMs / 1000).toFixed(1)} s or quicker.`,
     `Clean hurdles: up to ${SPRINT_HURDLES_MAX}, a share for each hurdle cleared.`,
     `No stumbles: ${SPRINT_CLEAN_MAX}, ${SPRINT_CLEAN_PER_SLIP} off for each stumble or mistimed jump.`,
-    `Short of the line: up to ${SPRINT_UNFINISHED_MAX} by the distance run.`,
+    `Short of the line: up to ${SPRINT_UNFINISHED_MAX} for the distance you ran in rhythm.`,
   ];
 }

@@ -9,7 +9,7 @@
  *  - Finish (the line crossed inside the clock): 150 + speed (the race time on the stored race's line) + bonus (a share
  *    of SPRINT_HURDLES_MAX for each hurdle cleared, and SPRINT_CLEAN_MAX less SPRINT_CLEAN_PER_SLIP a stumble or
  *    mistimed jump).
- *  - Otherwise up to SPRINT_UNFINISHED_MAX by the distance run.
+ *  - Otherwise up to SPRINT_UNFINISHED_MAX by the distance run in rhythm (replaySprint's rhythmMm).
  */
 import { latestTapMs, type Graded } from "../grade";
 import { decodeSprintLog, isSprintPuzzle, replaySprint, sprintTimeLimitMs, type SprintPuzzleData, type SprintReplay } from "../sprint";
@@ -36,7 +36,7 @@ export function gradeSprintLog(puzzle: SprintPuzzleData, answer: string, latestM
         bonus: sprintBonusPoints(replay.cleared, puzzle.hurdles.length, replay.stumbles + replay.mistimed),
         measure: "clean",
       })
-    : standardUnfinished(sprintUnfinishedCredit(replay.distanceMm));
+    : standardUnfinished(sprintUnfinishedCredit(replay.rhythmMm));
   return { finished, score: s.score, parts: s.parts, replay, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first } };
 }
 
@@ -63,6 +63,7 @@ export function gradeSprintAnswer(puzzle: unknown, answer: string, receivedMsRem
       ...(puzzle.level ? { level: puzzle.level } : {}),
       raceMs: r.raceMs,
       distanceMm: r.distanceMm,
+      rhythmMm: r.rhythmMm,
       stumbles: r.stumbles,
       mistimed: r.mistimed,
       knocks: r.knocks,

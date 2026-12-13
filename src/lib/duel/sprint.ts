@@ -195,6 +195,14 @@ export interface SprintReplay {
   raceMs: number | null;
   /** Distance reached (mm, at most 100 m). */
   distanceMm: number;
+  /**
+   * Distance covered in rhythm (mm): what the unfinished credit counts. A stretch of running (from a fresh start, a
+   * landing from a clean jump, or the last step) is held pending and counts once a step lands in rhythm (alternate
+   * thumbs, its gap judged against the step before and inside the level's tolerance); a stumble drops what was
+   * pending, and coasting with no step for SPRINT_RHYTHM_MAX_MS counts nothing. Mashing one pad never lands a step in
+   * rhythm, so it counts nothing at all.
+   */
+  rhythmMm: number;
   stumbles: number;
   /** Jumps made outside every take-off window. */
   mistimed: number;
@@ -241,6 +249,11 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
   let topSpeed = 0;
   let finishT: number | null = null;
   let next = 0;
+  // Rhythm distance (in 1/100 mm, as pos100): confirmed, and pending until the next step in rhythm.
+  let rhythm100 = 0;
+  let pending100 = 0;
+  let inRhythm = false;
+  let accruing = false;
   const goal = SPRINT_DISTANCE_MM * 100;
 
   const applyInput = (i: number, t: number) => {
@@ -263,11 +276,14 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     if (input.k === "J") {
       const k = puzzle.hurdles.findIndex((h, j) => hurdleState[j] === null && pos >= h - puzzle.zoneFarMm && pos <= h - puzzle.zoneNearMm);
       airUntil = t + SPRINT_AIR_MS;
+      inRhythm = false;
       if (k >= 0) {
         hurdleState[k] = true;
         outcomes[i] = "jump";
+        accruing = true;
       } else {
         mistimed++;
+        accruing = true;
         v = Math.floor((v * SPRINT_JUMP_MISS_KEEP) / 100);
         outcomes[i] = "mistimed";
       }
@@ -282,6 +298,9 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
       stumbles++;
       stumbleAt = t;
       v = Math.floor((v * SPRINT_STUMBLE_KEEP) / 100);
+      pending100 = 0;
+      inRhythm = false;
+      accruing = true;
       // Finding their feet: the next step may be either thumb, and its gap is not judged.
       lastSide = null;
       lastStepT = -1;
@@ -298,6 +317,15 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     v += Math.trunc(((target - v) * SPRINT_STEP_GAIN) / 100);
     if (v < 0) v = 0;
     steps++;
+    if (gap >= 0 && prevGap >= 0 && gap <= SPRINT_RHYTHM_MAX_MS) {
+      // A step in rhythm: what was pending counts.
+      rhythm100 += pending100;
+      pending100 = 0;
+      inRhythm = true;
+    } else {
+      inRhythm = false;
+      accruing = true;
+    }
     lastSide = input.k;
     prevGap = gap >= 0 && gap <= SPRINT_RHYTHM_MAX_MS ? gap : -1;
     lastStepT = t;
@@ -320,6 +348,12 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     if (v > topSpeed) topSpeed = v;
     const before = pos100;
     pos100 += v;
+    const moved = Math.min(pos100, goal) - Math.min(before, goal);
+    const coasting = t >= airUntil && t - Math.max(lastStepT, groundFrom, stumbleAt) > SPRINT_RHYTHM_MAX_MS;
+    if (!coasting && moved > 0) {
+      if (inRhythm) rhythm100 += moved;
+      else if (accruing) pending100 += moved;
+    }
     // Splits and hurdles passed this tick.
     for (let s = 0; s < 10; s++) {
       const mark = (s + 1) * 10_000 * 100;
@@ -343,6 +377,7 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
   return {
     raceMs: finishT,
     distanceMm: Math.min(SPRINT_DISTANCE_MM, Math.floor(pos100 / 100)),
+    rhythmMm: Math.min(SPRINT_DISTANCE_MM, Math.floor(rhythm100 / 100)),
     stumbles,
     mistimed,
     knocks,
