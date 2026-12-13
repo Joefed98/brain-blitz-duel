@@ -31,6 +31,19 @@ with each frame’s time printed under it.
 Tokens are copied from `src/design/tokens.css` (dark). Game art inside the board uses its own materials (brass,
 stone, iron, the dartboard). No text under 10 px; nothing is cut with “…”.
 
+## Pages and states
+
+| Page | States (`?s=`) | Notes |
+|---|---|---|
+| `exact.html` | easy, normal, hard, expert, par, win, loss | Deals brute-forced so each level’s par is its true fewest steps (2, 3, 4, 5). Par bonus: 20 at par or fewer, falling evenly to 0 at twice par. |
+| `ballpark.html` | easy, normal, hard, expert, placed, scoring, win, loss | Ruler height grows 66 % → 100 % of the stage by level (about 560 px at 390×844). Scoring: bullseye within 1.5 %, full credit within 3 %, falling evenly to 0 at 20 %. |
+| `pyramid.html` | easy, normal, hard, expert, decoy, win, loss | 3 to 6 rows. Decoys: Hard 22 (a real stone is 21), Expert 81 (a real stone is 80). |
+| `counterweight.html` | easy, normal, hard, expert, win, loss | Chains lengthen by level so the board grows. Expert hides the numbers, as today; the bars still show the gap. |
+| `kakuro.html` | easy, normal, hard, expert, clue, notes, win, loss | Real fills at 5 × 5, 6 × 6, 7 × 6 and 7 × 7 (uniqueness not checked: mockup grids). |
+| `checkout.html` | easy, normal, hard, expert, tap, win, loss | Treble and double rings drawn wider than a real board’s for thumbs. Finish ring glows cyan (gold is kept for the x4 ring and the win). |
+
+Score figures in the result strips (+196 and so on) are illustrative, not computed by the game’s scoring.
+
 ## Rebuilding
 
 ```bash
