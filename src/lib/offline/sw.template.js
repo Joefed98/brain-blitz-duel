@@ -78,6 +78,9 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         (await media.keys()).filter((r) => !listed.has(new URL(r.url).pathname)).map((r) => media.delete(r)),
       );
+      // Speed fix F11 (Dec 2026): the page's own request starts while the worker is still waking, instead of after it.
+      const preload = self.registration && self.registration.navigationPreload;
+      if (preload) await preload.enable().catch(() => {});
       await self.clients.claim();
     })(),
   );
@@ -113,7 +116,7 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname.startsWith("/_serverFn") || url.pathname.startsWith("/api/")) return;
     if (url.pathname === "/sw.js") return;
     if (request.mode === "navigate") {
-      event.respondWith(navigation(request, url));
+      event.respondWith(navigation(request, url, event.preloadResponse));
       return;
     }
     if (MEDIA_PREFIXES.some((p) => url.pathname.startsWith(p))) {
@@ -128,9 +131,12 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-async function navigation(request, url) {
+async function navigation(request, url, preloaded) {
   try {
-    const response = await withTimeout(fetch(request), NAV_TIMEOUT_MS);
+    // The navigation preload's response when the browser made one (F11; the same request, started earlier), else the
+    // network as before; either way within NAV_TIMEOUT_MS, then the kept page.
+    const network = preloaded ? Promise.resolve(preloaded).then((early) => early || fetch(request)) : fetch(request);
+    const response = await withTimeout(network, NAV_TIMEOUT_MS);
     if (response) return response;
   } catch {
     /* no signal: the kept page below */
@@ -185,6 +191,16 @@ function stripSearch(href) {
   return url.href;
 }
 
+/**
+ * How the download asks the network for a file (speed fix F8, Dec 2026). It used `cache: "reload"` for everything,
+ * so the code and sounds the page had just fetched came down a second time. A built file under /assets/ is named by
+ * its content hash and never changes, so the browser's own copy is taken as it is; anything else is checked with the
+ * server first ("no-cache": a 304 serves the browser's copy, a changed file comes down whole).
+ */
+function downloadCacheMode(path) {
+  return path.startsWith("/assets/") ? "default" : "no-cache";
+}
+
 /** Fetches and stores each path (8 at a time); the paths that failed. Throws when `required` and any failed. */
 async function addAll(cache, paths, required) {
   const queue = paths.slice();
@@ -194,7 +210,7 @@ async function addAll(cache, paths, required) {
     while (queue.length > 0) {
       const path = queue.shift();
       try {
-        const response = await fetch(new Request(path, { cache: "reload", credentials: "same-origin" }));
+        const response = await fetch(new Request(path, { cache: downloadCacheMode(path), credentials: "same-origin" }));
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         await cache.put(path, response);
       } catch (error) {

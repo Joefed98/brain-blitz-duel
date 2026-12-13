@@ -331,16 +331,19 @@ function PracticeScreen() {
   const closePage = useCallback(() => (pageType ? swapScreen(shutPage, { id: pageType, direction: "close" }) : shutPage()), [shutPage, pageType]);
   // A new version reloads only on the list, never mid-run (lib/appUpdate).
   useUpdateGate(practiceUpdateGate(stage));
-  // The first finished round's top-up, once back on the list (after the gate above has opened).
+  // The first finished round's top-up, once back on the list (after the gate above has opened). Speed fix F8 (Dec
+  // 2026): only once the player has stayed on the list, no game's page open, for FIRST_FILL_DELAY_MS, so the
+  // download never lands on the second game a new player taps straight after their first (a game's page or a round
+  // puts it off until they are back on the list).
   const firstPacks = useRef(false);
   useEffect(() => {
-    if (stage !== "list" || !firstPacks.current) return;
+    if (stage !== "list" || pageType || !firstPacks.current) return;
     const timer = window.setTimeout(() => {
       firstPacks.current = false;
       void syncOffline().catch(() => {});
-    }, 300);
+    }, FIRST_FILL_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [stage]);
+  }, [stage, pageType]);
   const [type, setType] = useState<PuzzleType | null>(null);
   // Crash reports name the game on screen (lib/crashReporting.ts); practice has no round number.
   useCrashContext(type, null);
@@ -1102,6 +1105,9 @@ function FirstRunStart({ onStart }: { onStart: () => void }) {
 }
 
 /** The round's screens (practiceRound.tsx) are loaded beside the deal; until they are, the "Making a puzzle" line. */
+/** How long a player stays on the Games list before the first offline download starts (speed fix F8). */
+const FIRST_FILL_DELAY_MS = 8000;
+
 function RoundSuspense({ children }: { children: ReactNode }) {
   return (
     <Suspense

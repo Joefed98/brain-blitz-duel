@@ -99,12 +99,35 @@ function hasEffectFile(id: SoundId): boolean {
   const entry = SOUND_MANIFEST[id];
   return !!entry.url && entry.channel !== "music";
 }
-export type SoundGroup = "core" | "room" | "voice" | "arcade" | "puzzle";
+/**
+ * The celebration and moment slots that can play before a session's first round intro (Joe, 11 Dec 2026) stay in the
+ * first tap's core set: sign-up and sign-in (the brand sounds, account), Home and the other tab pages (shop, pass, plus,
+ * friends, customise, tournaments, the tab pages' notices, the header logo's charge, Create a room's zap), settings and
+ * sheets (ui, menu), first open (onboarding), the notification ask, offline and error screens, the Practice list's
+ * challenge moment, the lobby's charge meter, Prepare to Duel's thunder, the rated VS screen, and a Daily, challenge or
+ * archive result reopened from Home (daily, results, the Daily grid's stars). By area, so no slot is named twice in src;
+ * sound-moments-check scans those screens' sources and fails on any moments slot named there.
+ */
+const BEFORE_ANY_ROUND =
+  /^(brand\.|show\.daily\.|moment\.(ui|menu|account|onboarding|friends|customise|shop|pass|plus|tournament|push|offline|error|practice|daily|results)\.|shared\.momentcard$|shared\.celebrate\.(logoCharge|zap|meterFill|chime|prepareThunder|vs)$)/;
+/** True for a slot that can play before a session's first round intro (it stays in the core set). */
+export function playsBeforeAnyRound(id: string): boolean {
+  return BEFORE_ANY_ROUND.test(id);
+}
+export type SoundGroup = "core" | "room" | "voice" | "arcade" | "puzzle" | "commentary" | "moments";
 /** The shared group a slot (that belongs to no one game) loads with. */
 export function soundSlotGroup(id: string): SoundGroup {
   if (/^arc_/.test(id)) return "arcade";
   if (/^pz_/.test(id)) return "puzzle";
+  // The commentator's lines (stage 11) are rooms' alone (standings, podium, a duel's end): a room loads them after its
+  // own moments and its games' sounds, never every game's start (speed fix F7, Dec 2026: 25 of the voice set's 46 files).
+  if (/^voice\.cm\./.test(id)) return "commentary";
   if (/^voice\./.test(id)) return "voice";
+  // The celebrations and moments (Joe, 11 Dec 2026, speed fix F7): never at the first tap (but for those that can play before a first round, BEFORE_ANY_ROUND). They come in a moment
+  // after it (`MOMENTS_AFTER_CORE_MS`), and at once when a game's intro opens or a room is entered; the intro's Ready
+  // waits for them (gameStartSlots), so a session's first reveal, tier sting or celebration is never silent.
+  if (BEFORE_ANY_ROUND.test(id)) return "core";
+  if (/^(moment|rated|show|brand)\./.test(id) || (/^shared\./.test(id) && !/^shared\.(ui|help|lanes)\b/.test(id))) return "moments";
   if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
@@ -114,7 +137,7 @@ export function soundSlotGroup(id: string): SoundGroup {
 export function sharedSoundSlots(): SoundId[] {
   return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
 }
-export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle"];
+export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary", "moments"];
 /** A shared group's slots. */
 export function groupSoundSlots(group: SoundGroup): SoundId[] {
   return sharedSoundSlots().filter((id) => soundSlotGroup(id) === group);
@@ -306,6 +329,7 @@ function gameStartSlots(type: string): SoundId[] {
   const info = puzzleInfo(type as PuzzleType);
   return [
     ...gameSoundSlots(type),
+    ...groupSoundSlots("moments"),
     ...groupSoundSlots("voice"),
     ...(info.category === "arcade" || info.arcadeRun ? groupSoundSlots("arcade") : []),
     ...(info.category !== "arcade" ? groupSoundSlots("puzzle") : []),
@@ -355,16 +379,30 @@ const wantedGroups = new Set<SoundGroup>(["core"]);
 /** First tap: the core set, then any group or game asked for before the tap. */
 async function preload(): Promise<void> {
   if (!ctx) return;
+  const room = wantedGroups.has("room");
   await Promise.all([
-    ...[...wantedGroups].map((group) => loadSlots(groupSoundSlots(group))),
+    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
     ...keptGames.map((game) => loadSlots(gameSoundSlots(game))),
   ]);
+  // A room's commentary after everything its first moments need (speed fix F7).
+  if (room) await loadSlots(groupSoundSlots("commentary"));
+  // The celebrations and moments a moment after the tap, unless a game or a room has asked for them already.
+  if (!wantedGroups.has("moments")) afterCore(() => loadSoundGroup("moments"));
+}
+
+/** How long after the first tap's core set the moments group follows on its own (speed fix F7). */
+export const MOMENTS_AFTER_CORE_MS = 1500;
+function afterCore(fn: () => void): void {
+  const idle = typeof window !== "undefined" ? (window as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number }).requestIdleCallback : undefined;
+  setTimeout(() => (idle ? idle(fn, { timeout: MOMENTS_AFTER_CORE_MS }) : fn()), MOMENTS_AFTER_CORE_MS);
 }
 
 /** Loads a shared group (a room's moments, the voices, the shared arcade or puzzle sounds) and keeps it. */
 export function loadSoundGroup(group: SoundGroup): void {
+  if (group === "room") loadSoundGroup("moments");
+  if (group === "moments" && wantedGroups.has(group)) return;
   wantedGroups.add(group);
-  if (ctx && unlocked) void loadSlots(groupSoundSlots(group));
+  if (ctx && unlocked) void loadSlots(groupSoundSlots(group)).then(() => group === "room" && loadSoundGroup("commentary"));
 }
 
 /** Games whose sounds are kept, oldest first (the last is the one starting). */
@@ -389,6 +427,7 @@ function releaseGameSounds(game: string): void {
  */
 export function loadGameSounds(type: string | null | undefined): void {
   if (!type || !GAME_IDS.has(type)) return;
+  loadSoundGroup("moments");
   loadSoundGroup("voice");
   const info = puzzleInfo(type as PuzzleType);
   if (info.category === "arcade" || info.arcadeRun) loadSoundGroup("arcade");
@@ -568,6 +607,13 @@ function bindLifecycle(): void {
   onPageVisibility(onAppHidden);
 }
 
+/** Runs `fn` once the frame after this task has been drawn (a plain next task where there are no frames). */
+function afterNextPaint(fn: () => void): void {
+  if (typeof requestAnimationFrame === "function" && typeof document !== "undefined" && document.visibilityState !== "hidden") {
+    requestAnimationFrame(() => setTimeout(fn, 0));
+  } else setTimeout(fn, 0);
+}
+
 /** Call from a real user gesture. Safe to call as often as you like. */
 export function unlockAudio(): void {
   if (typeof window === "undefined") return;
@@ -599,7 +645,9 @@ export function unlockAudio(): void {
     unlocked = true;
     if (pendingRoundMusic) prepareRoundMusic(pendingRoundMusic);
     if (pendingBeatTrack) prepareBeatTrack();
-    loading ??= preload();
+    // The first tap's fetches start just after the tap's own task (speed fix F12, Dec 2026): starting 129 fetches
+    // inside it held the tap's response (Home's Daily card ≈170 ms at 4×). The context is still unlocked in the gesture.
+    loading ??= new Promise<void>((resolve) => afterNextPaint(resolve)).then(preload);
     if (desiredTrack && !currentTrack) startMusic(desiredTrack.name, desiredTrack.options);
   } catch (error) {
     warnOnce("could not create the audio context", error);

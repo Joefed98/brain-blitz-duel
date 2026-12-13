@@ -8,6 +8,8 @@ import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
 import { installServerCrashReporting, reportServerError } from "./lib/serverCrash.server";
 import { HEALTH_PATH, handleHealth } from "./lib/health.server";
+import { serverTaskOf } from "./lib/serverTask";
+import { answerServerTask } from "./lib/serverTaskAnswer";
 
 // Server crash reporting (L2, Dec 2026): sends only while SENTRY_DSN is set (betaConfig.ts or the build's VITE_SENTRY_DSN).
 installServerCrashReporting();
@@ -98,6 +100,10 @@ async function cspReport(request: Request): Promise<Response> {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // A Cron Trigger task handed over by its own nitro task (speed fix L1, src/lib/serverTask.ts): only the exact
+      // Request object the task made, never anything from outside.
+      const task = serverTaskOf(request);
+      if (task) return await answerServerTask(task);
       if (new URL(request.url).pathname === CSP_REPORT_PATH) return secured(await cspReport(request), request);
       if (new URL(request.url).pathname === HEALTH_PATH) return secured(await handleHealth(request), request);
       const handler = await getServerEntry();
