@@ -134,6 +134,8 @@ import {
   forfeitOutcome,
   hasContinued,
   isContinuePhase,
+  hostAway,
+  roomLeadKey,
   waitedOn,
   FINAL_SCORES_IN_MS,
 } from "@/lib/duel/roomFlow";
@@ -697,8 +699,11 @@ function DuelScreen() {
   )
     ? `Best: ${currentReveal!.correctAnswer}`
     : null;
-  /** Only the host drives the standings screen on; timers do the rest. */
-  const leads = isHost;
+  /**
+   * Who drives the timed hand-overs: the host, or, once the host has been away AWAY_MS (10 s), the player in the
+   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 2.5 s after a step is due.
+   */
+  const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
@@ -1435,8 +1440,9 @@ function DuelScreen() {
     // A "Finish now" ending: the same recorded outcome the room's history keeps.
     const forfeit = forfeitOutcome(duel, players);
     const iWonForfeit = forfeit?.winner.player_slot === me.player_slot;
-    // A host who left can't restart the room (the reset removes left players).
-    const canPlayAgain = isHost && me.status !== "left";
+    // A host who left can't restart the room (the reset removes left players). Once the host has gone, the player
+    // leading the room in their place offers Play again (the server makes them the host first; rematchFn).
+    const canPlayAgain = (isHost || (leads && hostAway(duel, players, now))) && me.status !== "left";
     // The other player in a two-player game, even after they left.
     const rival = opponent ?? players.find((p) => p.player_slot === opponentSlot) ?? null;
     const rivalName = rival?.display_name ?? "Opponent";
