@@ -166,5 +166,32 @@
   "states": [
    null
   ]
+ },
+ {
+  "slug": "06-rank-a",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ]
+ },
+ {
+  "slug": "06-rank-b",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ]
+ },
+ {
+  "slug": "06-rank-c",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ]
  }
 ]
