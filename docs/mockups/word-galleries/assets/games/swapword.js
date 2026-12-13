@@ -6,6 +6,12 @@
   /** The board's cells (grid indices, reading order) and its word slots. */
   function lattice(p) {
     if (p.lattice) return { cols: p.lattice.cols, rows: p.lattice.rows, cells: p.lattice.cells, slots: p.lattice.slots };
+    // Round 2: today's figure eight (SW_NORMAL_LATTICE in src/lib/duel/swapword.ts), the shape every Easy and Normal deal is on.
+    if (window.R2) return {
+      cols: 6, rows: 6,
+      cells: [0, 1, 2, 3, 6, 9, 12, 15, 17, 18, 19, 20, 21, 22, 23, 27, 29, 32, 33, 34, 35],
+      slots: [{ row: 0, col: 0, across: true, len: 4 }, { row: 3, col: 0, across: true, len: 6 }, { row: 5, col: 2, across: true, len: 4 }, { row: 0, col: 0, across: false, len: 4 }, { row: 0, col: 3, across: false, len: 6 }, { row: 2, col: 5, across: false, len: 4 }],
+    };
     const cells = [];
     for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (r % 2 === 0 || c % 2 === 0) cells.push(r * 5 + c);
     const slots = [0, 2, 4].flatMap((k) => [{ row: k, col: 0, across: true, len: 5 }, { row: 0, col: k, across: false, len: 5 }]);
@@ -58,8 +64,8 @@
       ctrlH: 26,
       ctrl: h("div.legend", h("span", h("i", { style: { background: "var(--jz-gold)" } }), counts.gold, " in place"), h("span", h("i", { style: { background: "var(--jz-win)" } }), counts.teal, " elsewhere"), h("span", h("i", { style: { background: "var(--jz-text-3)" } }), counts.grey, " neither")),
       stage: (sw, sh, P) => {
-        const gap = L.cols >= 7 ? 5 : 8;
-        const f = K.fitCell(L.cols, L.rows, sw - 8, sh - 12, gap, 64);
+        const gap = window.R2 ? (L.cols >= 7 ? 5 : 6) : L.cols >= 7 ? 5 : 8;
+        const f = window.R2 ? K.fitCell(L.cols, L.rows, sw, sh - 12, gap, 76) : K.fitCell(L.cols, L.rows, sw - 8, sh - 12, gap, 64);
         const box = h("div.sw-board", { style: { width: f.w + "px", height: f.h + 5 + "px", "--c": f.cell + "px" } });
         P._tiles = L.cells.map((g, i) => {
           const el = h("div", { "data-wa": "tile", "data-t": t[i], "data-i": i, style: { left: (g % L.cols) * (f.cell + gap) + "px", top: Math.floor(g / L.cols) * (f.cell + gap) + "px" } }, cur[i]);
@@ -72,6 +78,8 @@
       },
     });
     ph._sw = { p, L, SI, cur };
+    // Round 2: the legend sits right under the board, as today, and the pair is centred together.
+    if (window.R2) { const lg = ph.querySelector(".legend"); const ctrl = lg.parentNode; ph.querySelector(".ph-stage").insertBefore(lg, ph.querySelector(".ph-stage .juice")); lg.style.marginTop = "14px"; ctrl.style.height = "16px"; }
     return ph;
   }
 
@@ -156,5 +164,5 @@
     };
   }
   window.G = window.G || {};
-  window.G.swapword = { B, board, mid, finish, page, exchange };
+  window.G.swapword = { B, board, mid, finish, page, exchange, nextSwap };
 })();
