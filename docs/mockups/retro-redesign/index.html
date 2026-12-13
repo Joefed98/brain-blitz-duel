@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/kit.css">
 <style>
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 24px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 24px; }
   .card { display: block; text-decoration: none; color: var(--jz-text); background: var(--jz-surface); border-radius: var(--jz-radius-lg); overflow: hidden; outline: 1px solid var(--jz-line); }
-  .card img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; background: var(--jz-bg); }
+  .card img { display: block; width: 100%; aspect-ratio: 812 / 880; object-fit: cover; object-position: top; background: var(--jz-bg); }
   .card div { padding: 12px 14px 14px; }
   .card b { font: var(--jz-type-body); display: block; }
   .card span { font: var(--jz-type-caption); color: var(--jz-text-3); }
@@ -20,31 +20,29 @@
 </head>
 <body>
 <main class="deck">
-  <div class="deck-top"><h1>Retro redesign gallery</h1><span class="crumb">Mockups only, December 2026. Nothing here is built.</span></div>
-  <p class="lede">The ten Retro arcade games as Joe agreed them, each at 375 × 667 and 390 × 844, animated where motion matters. Open a page on a computer for both sizes and the notes, or on a phone for the game screen alone. Tokens are a copy of src/design/tokens.css; type is Archivo, with Press Start 2P inside the game art.</p>
+  <div class="deck-top"><h1>Retro redesign gallery</h1><span class="crumb">Mockups only, round 2, December 2026. Nothing here is built.</span></div>
+  <p class="lede">Round 2: the ten Retro arcade games as an upgrade of today’s look, not a re-skin. Each card shows today’s frame beside the upgrade at 390 × 844; open a page for the animated upgrade at both sizes, its notes and its win and loss finishes. Round 1’s pieces come back only where Joe picked them.</p>
   <section class="std">
-    <h2>The arcade art standard, on every page</h2>
+    <h2>Round 2’s rule</h2>
     <ul>
-      <li>The player’s object is at least 8–10 % of the screen’s width.</li>
-      <li>The world fills the screen, down to the foot or the controls: no empty bands.</li>
-      <li>A lit background with at least two layers.</li>
-      <li>No big banners over the play: only small juice words (+1, PERFECT) beside the action.</li>
-      <li>A designed win and loss finish, each ending on RUN BANKED.</li>
-      <li>The HUD is Archivo status chips over the world’s top edge (13 px), replacing the pixel-font HUD that stepped down to 8 px.</li>
+      <li>Start from today’s frame (screenshot audit #704); keep its palette, objects, characters and world.</li>
+      <li>Improve only: lighting and depth, object sizes (the player’s object 8–10 % of the width), the world filling the screen to the controls, special items made clear, a cleaner HUD.</li>
+      <li>Fundamental changes only where agreed: Rally’s 3D court, Tempo’s highway, Blockzone’s NEXT row and full-width well, Spacewalk’s rides, Fission’s reactor and controls.</li>
+      <li>A win and a loss finish per game from its own hero object, then RUN BANKED; no banners over play.</li>
     </ul>
   </section>
   <div class="cards">
-    <a class="card" href="01-hover.html"><img alt="" src="../../../screenshots/retro-redesign/01-hover-390x844.png"><div><b>Hover</b><span>Neon pylons, synthwave grid, 15 % zoom</span></div></a>
-    <a class="card" href="02-breaker.html"><img alt="" src="../../../screenshots/retro-redesign/02-breaker-390x844.png"><div><b>Breaker</b><span>Bevelled bricks, smooth paddle angle</span></div></a>
-    <a class="card" href="03-pinball.html"><img alt="" src="../../../screenshots/retro-redesign/03-pinball-390x844.png"><div><b>Pinball</b><span>Table goals first, points as the tally</span></div></a>
-    <a class="card" href="04-blockzone.html"><img alt="" src="../../../screenshots/retro-redesign/04-blockzone-b2b-390x844.png"><div><b>Blockzone</b><span>Slim NEXT row, full-width well, back to back</span></div></a>
-    <a class="card" href="05-rally.html"><img alt="" src="../../../screenshots/retro-redesign/05-rally-dirB-390x844.png"><div><b>Rally</b><span>A: 3D table, B: upgraded court; placement scoring</span></div></a>
-    <a class="card" href="06-tempo.html"><img alt="" src="../../../screenshots/retro-redesign/06-tempo-dirA-fever-390x844.png"><div><b>Tempo</b><span>A: 3D highway, B: upgraded lanes; fever and streak</span></div></a>
-    <a class="card" href="07-meteor.html"><img alt="" src="../../../screenshots/retro-redesign/07-meteor-390x844.png"><div><b>Meteor</b><span>Zoomed in, nebula, unmistakable gold stars</span></div></a>
-    <a class="card" href="08-spacewalk.html"><img alt="" src="../../../screenshots/retro-redesign/08-spacewalk-390x844.png"><div><b>Spacewalk</b><span>Ride-on freighters and debris, crossing-time bonus</span></div></a>
-    <a class="card" href="09-wavefront.html"><img alt="" src="../../../screenshots/retro-redesign/09-wavefront-waves-390x844.png"><div><b>Wavefront</b><span>Full-width formation, big ships, the boss</span></div></a>
-    <a class="card" href="10-fission.html"><img alt="" src="../../../screenshots/retro-redesign/10-fission-split-390x844.png"><div><b>Fission</b><span>Reactor chamber, hold to move, tap to fire</span></div></a>
-    <a class="card" href="11-finishes.html"><img alt="" src="../../../screenshots/retro-redesign/11-finishes-hover-win-banked-390x844.png"><div><b>Finishes</b><span>Win and loss for all ten, ending on RUN BANKED</span></div></a>
+    <a class="card" href="01-hover.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/01-hover-today-vs-upgrade.png"><div><b>Hover</b><span>Today’s pylons and craft, lit and zoomed; round 1’s star</span></div></a>
+    <a class="card" href="02-breaker.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/02-breaker-today-vs-upgrade.png"><div><b>Breaker</b><span>Today’s wall, bevelled; round 1’s paddle and gradient</span></div></a>
+    <a class="card" href="03-pinball.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/03-pinball-today-vs-upgrade.png"><div><b>Pinball</b><span>Today’s table, lit; goals in the HUD; neon border</span></div></a>
+    <a class="card" href="04-blockzone.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/04-blockzone-today-vs-upgrade.png"><div><b>Blockzone</b><span>NEXT row, full-width well, back to back</span></div></a>
+    <a class="card" href="05-rally.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/05-rally-today-vs-upgrade.png"><div><b>Rally</b><span>Today’s court on the 3D neon court; placement</span></div></a>
+    <a class="card" href="06-tempo.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/06-tempo-today-vs-upgrade.png"><div><b>Tempo</b><span>Today’s lanes on the highway; fever, streak</span></div></a>
+    <a class="card" href="07-meteor.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/07-meteor-today-vs-upgrade.png"><div><b>Meteor</b><span>Round 1’s Meteor, Joe’s pick</span></div></a>
+    <a class="card" href="08-spacewalk.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/08-spacewalk-today-vs-upgrade.png"><div><b>Spacewalk</b><span>Today’s lanes, rides, docking bays</span></div></a>
+    <a class="card" href="09-wavefront.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/09-wavefront-today-vs-upgrade.png"><div><b>Wavefront</b><span>Today’s ships, lit, on round 1’s background</span></div></a>
+    <a class="card" href="10-fission.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/10-fission-today-vs-upgrade.png"><div><b>Fission</b><span>Today’s green chamber as a reactor; hold / tap</span></div></a>
+    <a class="card" href="11-finishes.html"><img alt="" src="../../../screenshots/retro-redesign/round-2/01-hover-win.png"><div><b>Finishes</b><span>Win and loss for all ten, then RUN BANKED</span></div></a>
   </div>
 </main>
 <script>window.__ready = true;</script>

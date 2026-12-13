@@ -13,12 +13,18 @@
 (() => {
   const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
   const COLS = 10, ROWS = 20, NEXT_H = 40, CYCLE = 8000;
-  const COL = { I: "#36E2F5", O: "#FFD45A", T: "#B26BFF", S: "#4BE37A", Z: "#FF4F6E", J: "#4D8CFF", L: "#FF9A3D", X: "#5B6690" };
+  // Today's piece colours (cyan, orange, purple, green, red, magenta, white).
+  const COL = { I: "#3AD6E6", O: "#F2A12E", T: "#A46BE8", S: "#7CDC3A", Z: "#E8344F", J: "#E040B8", L: "#E4E8F4", X: "#5B6690" };
   // the stack: letters are cells, "." empty
   const START = [
-    "..........", "..........", "..........", "..........", "..........", "..........", "..........", "..........",
-    "..........", "..........", "..........", "..........",
-    ".TT...OO..", // 12
+    "..........", "..........", "..........", "..........", "..........", "..........",
+    "......L...", // 6
+    "......LL..", // 7
+    "SS....L...", // 8
+    ".SS..ZZ.O.", // 9
+    "T.JJ..ZZOO", // 10
+    "TTJ.LL.SSO", // 11
+    "TT.LOO.SS.", // 12
     "SSZZLLJJJ.", // 13 (full but col 9)
     "JSZZTTLOO.", // 14
     "OJJLLTSSO.", // 15
@@ -45,49 +51,92 @@
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = (c) => clamp(Math.round(c * (1 + k)), 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
   const SHAPES = { T: [[0, 1], [1, 1], [2, 1], [1, 0]], L: [[0, 1], [1, 1], [2, 1], [2, 0]], S: [[1, 0], [2, 0], [0, 1], [1, 1]], I: [[0, 0], [1, 0], [2, 0], [3, 0]], O: [[0, 0], [1, 0], [0, 1], [1, 1]] };
 
+  function well(ctx, t, W, H, nexts) {
+    // today's backdrop: a deep teal-navy well over a perspective grid floor, now lit from above (two layers)
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0D2236"); bg.addColorStop(0.7, "#081826"); bg.addColorStop(1, "#050E18");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const lamp = ctx.createRadialGradient(W / 2, 30, 0, W / 2, 30, W * 0.9);
+    lamp.addColorStop(0, "rgba(60,200,230,0.16)"); lamp.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = lamp; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = "rgba(60,200,230,0.10)"; ctx.lineWidth = 1;
+    const hy = H * 0.55;
+    for (let i = -10; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 10, hy); ctx.lineTo(W / 2 + i * 60, H); ctx.stroke(); }
+    for (let j = 1; j < 10; j++) { const y = hy + Math.pow(j / 10, 2) * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    // the NEXT row
+    ctx.fillStyle = "rgba(6,8,18,0.7)"; ctx.fillRect(0, 0, W, NEXT_H);
+    glow(ctx, "#2FC8E0", 8); ctx.fillStyle = "#2FC8E0"; ctx.fillRect(0, NEXT_H - 2, W, 2); ctx.fillRect(0, NEXT_H, 2, H - NEXT_H); ctx.fillRect(W - 2, NEXT_H, 2, H - NEXT_H); noGlow(ctx);
+    Retro.ptext(ctx, "NEXT", 10, NEXT_H / 2, 10, "#FFFFFF");
+    nexts.forEach((p, i) => {
+      const sz = i === 0 ? 11 : 9, x0 = 64 + i * 50, y0 = NEXT_H / 2 - sz;
+      for (const [cx, cy] of SHAPES[p]) cell(ctx, x0 + cx * sz, y0 + cy * sz + (p === "I" ? sz / 2 : 0), sz, sz, COL[p], i === 0 ? 1 : 0.7);
+    });
+    // the well
+    const top = NEXT_H, cw = W / COLS, ch = (H - top) / ROWS;
+    ctx.strokeStyle = "rgba(120,150,255,0.07)"; ctx.lineWidth = 1;
+    for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, top); ctx.lineTo(c * cw, H); ctx.stroke(); }
+    for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, top + r * ch); ctx.lineTo(W, top + r * ch); ctx.stroke(); }
+    // the low-stack zone
+    const lowY = top + (ROWS - 4) * ch;
+    ctx.fillStyle = "rgba(75,227,122,0.05)"; ctx.fillRect(0, lowY, W, H - lowY);
+    ctx.fillStyle = "rgba(75,227,122,0.45)"; ctx.fillRect(0, lowY, 6, 1.5); ctx.fillRect(W - 6, lowY, 6, 1.5);
+    return { top, cw, ch };
+  }
+
   Retro.page({
     id: "blockzone", name: "Blockzone", roundS: 90, cycle: CYCLE, restT: 3950,
-    lede: "NEXT moves to a slim row above the well, so the well takes the full width and runs down to the screen’s foot. Shown: two multi-line clears back to back, four lines then three.",
+    lede: "Today’s Blockzone, upgraded: the same teal-navy well, cyan frame, grid floor and piece colours. NEXT moves to a slim row above the well (agreed), so the well takes the full width and runs to the screen’s foot. Blocks take round 1’s lit style in today’s colours. Shown: two multi-line clears back to back, four lines then three.",
     notes: [
-      { h: "What changes", items: [
-        "NEXT: the three previews in one 40 px row above the well, small and in order left to right; the counts sit in the same row on the right.",
+      { h: "Kept from today", items: ["The teal-navy well, cyan frame, perspective grid floor and scanlines; the piece colours; the pixel-font HUD (LINES, MULTI-CLEARS)."] },
+      { h: "From round 1 (Joe’s pick)", items: ["The block style: a rounded cell with a light top edge, a shaded foot and a gloss spot, in today’s colours."] },
+      { h: "Upgraded", items: [
+        "NEXT: the three previews in one 40 px row above the well; the counts sit in the same row on the right.",
         "The well: all 10 columns across the full width, its 20 rows down to the screen’s foot. No side panel, no band under it.",
-        "Back to back: the cleared rows flash white and a light sweeps them; the words sit beside the rows (4 LINES, BACK-TO-BACK!), never across the well.",
-        "A ghost shows where the falling piece lands; the low-stack zone (the bottom 4 rows) is marked by a faint edge so the Low stack part is visible.",
-        "Two lit layers behind the well: a deep gradient and slow diagonal light bars; the well’s grid is faint."] },
-      { h: "Art standard", items: ["A cell is 39 px on 390 wide (10 %), so the falling piece is 30–40 % of the width."] },
+        "Back to back: the cleared rows flash white and a light sweeps them; small words beside the rows (4 LINES, BACK-TO-BACK!), never across the well.",
+        "A ghost shows where the piece lands; the low-stack zone (the bottom 4 rows) has a faint edge mark.",
+        "Lighting: a soft lamp over the well; the falling piece glows in its colour."] },
+      { h: "Art standard", items: ["A cell is 39 px on 390 wide (10 %): the falling piece is 30–40 % of the width (today a cell is about 24 px)."] },
       { kind: "stamp", h: "Open point", items: [
-        "On 390 × 844 the cells are almost square (39 × 38). On 375 × 667 a full-width well that also reaches the foot needs cells 37.5 wide by 29 tall (shown). The other choice there is square 29 px cells with the well centred, which is not full width. Joe’s call.",
-        "Display only: no stamp (the sim’s 10 × 20 well, gravity and timings are unchanged)."] },
+        "On 375 × 667 a full-width well that also reaches the foot needs cells 37.5 wide by 29 tall (shown). The other choice is square 29 px cells with the well centred. Joe’s call.",
+        "Display only: no stamp."] },
     ],
     score: (t) => 98 + (t > 1400 ? 12 : 0) + (t > 3800 ? 16 : 0),
     timeLeft: (t) => 0.55 - t / 90000,
-    hud: (t) => ({ l: [], r: [{ label: "Lines", value: `${19 + (t > 1400 ? 4 : 0) + (t > 3800 ? 3 : 0)}`, tone: "accent" }, { label: "Multi-clears", value: t > 3800 ? "5" : t > 1400 ? "4" : "3", tone: "gold" }] }),
+    hud: (t) => ({ l: [], r: [{ label: "LINES", value: `${19 + (t > 1400 ? 4 : 0) + (t > 3800 ? 3 : 0)}` }, { label: "MULTI", value: t > 3800 ? "5" : t > 1400 ? "4" : "3", tone: "gold" }] }),
+    finish: {
+      accent: "#36E2F5",
+      win: { kicker: "TIME! LOW STACK", stats: [["LINES", 34], ["MULTI-CLEARS", 7]], score: 194 },
+      loss: { stats: [["LINES", 17], ["MULTI-CLEARS", 2]], score: 88 },
+      hud: (t, win) => ({ l: [], r: [{ label: "LINES", value: win ? "34" : "17", tone: "accent" }, { label: "MULTI", value: win ? "7" : "2", tone: "gold" }] }),
+      // Win: at the buzzer a band of light sweeps down the well and the low stack glints. Loss: the stack tops out,
+      // the top flashes red and the well greys row by row from the top.
+      draw(ctx, t, W, H, win) {
+        const { top, cw, ch } = well(ctx, t, W, H, ["L", "S", "O"]);
+        const g = win ? g2 : ["..........", "....TT....", "...JJT.SS.", "LLJ.SSOO..", "LZZ.OOJTT.", "IZZOOLJJT.", "ISSTTLLOOZ", "I.SSTT.OZZ", "IJJ.LLSSO.", "OOJLL.SS.T", "OO.TTTJJ.T", "ZZ.LT.JSST", "SZZLL.JJSS", "SSZZ.TTLL.", "JS.ZZTTLOO", "JJLLOO.SSO", "ZZOOLLJ.T.", "SZZOOTTJJ.", "LLSSJJTOO.", "TTTSSZZLL."].map((r) => r.split(""));
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          const v = g[r][c]; if (v === ".") continue;
+          const x = c * cw, y = top + r * ch;
+          if (!win) {
+            const gk = seg(t, 500 + r * 70, 500 + r * 70 + 180);
+            cell(ctx, x, y, cw, ch, COL[v] || COL.X);
+            if (gk > 0) { ctx.globalAlpha = gk; cell(ctx, x, y, cw, ch, "#4A5068"); ctx.globalAlpha = 1; }
+          } else cell(ctx, x, y, cw, ch, COL[v] || COL.X);
+        }
+        if (win) {
+          const k = seg(t, 200, 1500), y = top + k * (H - top + 120) - 60;
+          const sg = ctx.createLinearGradient(0, y - 70, 0, y + 10); sg.addColorStop(0, "rgba(60,214,230,0)"); sg.addColorStop(0.85, "rgba(220,255,255,0.75)"); sg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = sg; ctx.fillRect(0, y - 70, W, 80); ctx.restore();
+          for (let i = 0; i < 14; i++) { const a = t - 1300 - i * 50; if (a > 0 && a < 600) { const r = rng(i + 3), x = r() * W, yy = top + (12 + r() * 8) * ch; ctx.globalAlpha = 1 - a / 600; glow(ctx, "#FFFFFF", 10); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 1, yy - 5, 2, 10); ctx.fillRect(x - 5, yy - 1, 10, 2); noGlow(ctx); ctx.globalAlpha = 1; } }
+        } else {
+          // the piece that did not fit, over the top edge, then the red flash
+          if (t < 600) for (const [cx, cy] of SHAPES.T) cell(ctx, (4 + cx) * cw, top + (cy - 1) * ch, cw, ch, COL.T);
+          const fk = 1 - seg(t, 400, 1100); if (t > 300) { ctx.fillStyle = `rgba(255,59,92,${0.4 * fk})`; ctx.fillRect(0, top, W, ch * 3); glow(ctx, "#FF3B5C", 14 * fk); ctx.fillStyle = `rgba(255,59,92,${fk})`; ctx.fillRect(0, top, W, 2); noGlow(ctx); }
+        }
+      },
+    },
     draw(ctx, t, W, H) {
-      // backdrop: two layers
-      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0B1030"); bg.addColorStop(1, "#04050E");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = "#36E2F5";
-      for (let i = -4; i < 10; i++) { const x = i * 90 + ((t / 40) % 90); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 40, 0); ctx.lineTo(x + 40 - H * 0.5, H); ctx.lineTo(x - H * 0.5, H); ctx.fill(); }
-      ctx.restore();
-      // the NEXT row
-      ctx.fillStyle = "rgba(6,8,18,0.7)"; ctx.fillRect(0, 0, W, NEXT_H);
-      ctx.fillStyle = "rgba(54,226,245,0.35)"; ctx.fillRect(0, NEXT_H - 1, W, 1);
-      Retro.ptext(ctx, "NEXT", 10, NEXT_H / 2, 10, "#8FA6D8");
-      const nexts = t < 1700 ? ["I", "T", "L"] : t < 4300 ? ["T", "L", "S"] : ["L", "S", "O"];
-      nexts.forEach((p, i) => {
-        const sz = i === 0 ? 9 : 7, x0 = 62 + i * 48, y0 = NEXT_H / 2 - sz;
-        for (const [cx, cy] of SHAPES[p]) cell(ctx, x0 + cx * sz, y0 + cy * sz + (p === "I" ? sz / 2 : 0), sz, sz, COL[p], i === 0 ? 1 : 0.7);
-      });
-      // the well
-      const top = NEXT_H, cw = W / COLS, ch = (H - top) / ROWS;
-      ctx.strokeStyle = "rgba(120,150,255,0.07)"; ctx.lineWidth = 1;
-      for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cw, top); ctx.lineTo(c * cw, H); ctx.stroke(); }
-      for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, top + r * ch); ctx.lineTo(W, top + r * ch); ctx.stroke(); }
-      // the low-stack zone
-      const lowY = top + (ROWS - 4) * ch;
-      ctx.fillStyle = "rgba(75,227,122,0.05)"; ctx.fillRect(0, lowY, W, H - lowY);
-      ctx.fillStyle = "rgba(75,227,122,0.45)"; ctx.fillRect(0, lowY, 6, 1.5); ctx.fillRect(W - 6, lowY, 6, 1.5);
+      const { top, cw, ch } = well(ctx, t, W, H, t < 1700 ? ["I", "T", "L"] : t < 4300 ? ["T", "L", "S"] : ["L", "S", "O"]);
       // which grid and which piece
       let g = grid0, piece = null, flash = null;
       if (t < 1200) piece = { p: "I", col: 9, y: lerp(-2, 16, Retro.easeIO(t / 1200)), vert: true };

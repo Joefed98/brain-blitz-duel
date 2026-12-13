@@ -21,220 +21,38 @@
 <body>
 <script>
 (() => {
-  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
-  const CYCLE = 7200, BANK_AT = 2500;
-  const GAMES = {
-    hover: { name: "Hover", accent: "#36E2F5", win: { kicker: "COURSE COMPLETE", say: "Boosts up and out of the top.", stats: [["BARRIERS", 42], ["GOLD STARS", 9], ["CHAINS", 5]], score: 196 }, loss: { say: "Sparks off the pylon and drops to the grid.", stats: [["BARRIERS", 23], ["GOLD STARS", 4]], score: 102 } },
-    breaker: { name: "Breaker", accent: "#36E2F5", win: { kicker: "WALL CLEARED", say: "The last brick bursts.", stats: [["BRICKS", 81], ["GOLD", 3], ["TIME LEFT", 14, "s"]], score: 200 }, loss: { say: "The paddle dims as the ball falls past.", stats: [["BRICKS", 63], ["GOLD", 1]], score: 131 } },
-    pinball: { name: "Pinball", accent: "#FF4FD8", win: { kicker: "TABLE COMPLETE", say: "Every goal made: the table lights gold.", stats: [["GOALS", 5, "/5"], ["J-O-U-L-Z", 2], ["POINTS", 58400]], score: 200 }, loss: { say: "The last ball drains; the table goes dark row by row.", stats: [["GOALS", 3, "/5"], ["POINTS", 31200]], score: 118 } },
-    blockzone: { name: "Blockzone", accent: "#36E2F5", win: { kicker: "TIME! LOW STACK", say: "A light sweeps the well at the buzzer.", stats: [["LINES", 34], ["MULTI-CLEARS", 7]], score: 194 }, loss: { say: "Topped out: the well greys from the top.", stats: [["LINES", 17], ["MULTI-CLEARS", 2]], score: 88 } },
-    rally: { name: "Rally", accent: "#36E2F5", win: { kicker: "MATCH POINT", say: "The ball flashes past the rival.", stats: [["GOLD", 19], ["PLACEMENT", 64], ["BEST STREAK", 22]], score: 192 }, loss: { say: "The ball rolls past you and the court dims.", stats: [["GOLD", 8], ["BEST STREAK", 9]], score: 97 } },
-    tempo: { name: "Tempo", accent: "#FFD45A", win: { kicker: "FULL COMBO!", say: "A gold final chord on every lane.", stats: [["ACCURACY", 984], ["PERFECT STREAK", 212], ["FEVERS", 4]], score: 197 }, loss: { say: "The song winds down in pitch.", stats: [["ACCURACY", 612], ["PERFECT STREAK", 31]], score: 84 } },
-    meteor: { name: "Meteor", accent: "#B26BFF", win: { kicker: "ALL EATEN!", say: "The comet streaks off the edge.", stats: [["STARS", 36], ["GOLD", 7], ["LENGTH", 38]], score: 199 }, loss: { say: "It shatters on a rock.", stats: [["STARS", 19], ["LENGTH", 21]], score: 104 } },
-    spacewalk: { name: "Spacewalk", accent: "#FFD45A", win: { kicker: "DOCKED", say: "Docks in gold.", stats: [["CROSSINGS", 6], ["ROWS", 84], ["FAST BONUS", 24]], score: 195 }, loss: { say: "Tumbles away into space.", stats: [["CROSSINGS", 3], ["ROWS", 47]], score: 99 } },
-    wavefront: { name: "Wavefront", accent: "#B26BFF", win: { kicker: "BOSS DOWN!", say: "The last enemy bursts.", stats: [["SHIPS", 120], ["SAUCERS", 5], ["BOSS TIME", 18, "s"]], score: 198 }, loss: { say: "Your ship explodes.", stats: [["SHIPS", 74], ["SAUCERS", 2]], score: 109 } },
-    fission: { name: "Fission", accent: "#36E2F5", win: { kicker: "CHAMBER CLEAR", say: "The chamber calms.", stats: [["ATOMS", 87, "/87"], ["WAVE CLEARS", 5], ["GOLD", 5]], score: 200 }, loss: { say: "The chamber flashes red.", stats: [["ATOMS", 52, "/87"], ["WAVE CLEARS", 2]], score: 96 } },
-  };
-
-  // --- shared bits
-  const star5 = (ctx, x, y, r, col) => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fillStyle = col; ctx.fill(); };
-  const shards = (ctx, x, y, age, cols, n = 18, v = 160, seed = 1, grav = 260) => { if (age < 0 || age > 1400) return; const r = rng(seed), k = age / 1000; for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, sp = v * (0.4 + r() * 0.8); ctx.globalAlpha = clamp(1 - age / 1400, 0, 1); ctx.fillStyle = cols[i % cols.length]; ctx.save(); ctx.translate(x + Math.cos(a) * sp * k, y + Math.sin(a) * sp * k + grav * k * k); ctx.rotate(k * 8 + i); ctx.fillRect(-4, -2, 8 + (i % 3) * 3, 4); ctx.restore(); } ctx.globalAlpha = 1; };
-  const flash = (ctx, W, H, age, col, dur = 400) => { if (age < 0 || age > dur) return; ctx.globalAlpha = 0.6 * (1 - age / dur); ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; };
-  const rings = (ctx, x, y, age, col, n = 3) => { for (let i = 0; i < n; i++) { const a = age - i * 160; if (a < 0 || a > 900) continue; const k = a / 900; ctx.globalAlpha = 1 - k; glow(ctx, col, 14); ctx.strokeStyle = col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(x, y, 20 + k * 160, 0, 7); ctx.stroke(); noGlow(ctx); } ctx.globalAlpha = 1; };
-  function saucer(ctx, x, y, rot, dim) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = dim ? 0.8 : 1; const b = ctx.createLinearGradient(0, -4, 0, 8); b.addColorStop(0, "#F7FBFF"); b.addColorStop(1, "#7E8DB8"); ctx.fillStyle = b; ctx.beginPath(); ctx.ellipse(0, 2, 15, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = dim ? "#2A5A6A" : "#36E2F5"; ctx.beginPath(); ctx.ellipse(0, -1, 8, 8, 0, Math.PI, 0); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }
-
-  // --- the ten scenes: (ctx, t, W, H, win) for t in 0…CYCLE; each game's own moment plays before BANK_AT
-  const SCENES = {
-    hover(ctx, t, W, H, win) {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#090526"); g.addColorStop(0.7, "#3A0B4A"); g.addColorStop(1, "#090314"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      Retro.space(ctx, W, H * 0.7, t, { top: "rgba(0,0,0,0)", bottom: "rgba(0,0,0,0)", count: 80, nebula: [] });
-      const hy = H * 0.72; ctx.strokeStyle = "rgba(255,79,216,0.5)"; for (let j = 0; j < 8; j++) { const y = hy + Math.pow(j / 8, 2) * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } for (let i = -8; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 6, hy); ctx.lineTo(W / 2 + i * 70, H); ctx.stroke(); }
-      for (const px of [W * 0.62]) { ctx.fillStyle = "#3B1E86"; ctx.fillRect(px, 0, 40, H * 0.28); ctx.fillRect(px, H * 0.5, 40, H); glow(ctx, "#FF4FD8", 12); ctx.fillStyle = "#FF4FD8"; ctx.fillRect(px - 3, H * 0.28 - 8, 46, 8); ctx.fillRect(px - 3, H * 0.5, 46, 8); noGlow(ctx); }
-      if (win) {
-        const k = seg(t, 300, 1700), x = W * 0.35 + k * W * 0.1, y = H * 0.42 - ease(k) * k * (H * 0.62);
-        for (let i = 0; i < 10; i++) { const yy = y + 16 + i * 14 * (0.3 + k); ctx.globalAlpha = (1 - i / 10) * 0.8; glow(ctx, "#FFB547", 12); ctx.fillStyle = "#FFB547"; ctx.fillRect(x - 3 + Math.sin(i) * 2, yy, 6, 10); } ctx.globalAlpha = 1; noGlow(ctx);
-        if (y > -30) saucer(ctx, x, y, -0.1, false);
-        if (t > 1500) burst(ctx, x, 8, (t - 1500) / 600, "#36E2F5", 14, 70, 3);
-      } else {
-        const hitT = 600, k = seg(t, hitT, 2200);
-        const x = t < hitT ? lerp(W * 0.3, W * 0.62 - 14, t / hitT) : W * 0.62 - 14 - k * 30, y = t < hitT ? H * 0.38 : H * 0.38 + k * k * (hy - H * 0.38 - 10);
-        burst(ctx, W * 0.62, H * 0.38, (t - hitT) / 500, "#FFB547", 14, 60, 5);
-        flash(ctx, W, H, t - hitT, "#FF3B5C", 350);
-        for (let i = 0; i < 6; i++) { const a = t - hitT - i * 120; if (a > 0 && a < 900) { ctx.globalAlpha = 0.4 * (1 - a / 900); ctx.fillStyle = "#8A8FA8"; ctx.beginPath(); ctx.arc(x + i * 3, y - a * 0.03, 6 + a * 0.012, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
-        saucer(ctx, x, y, t > hitT ? k * 4 : 0, t > hitT);
-      }
-    },
-    breaker(ctx, t, W, H, win) {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0A0F2E"); g.addColorStop(1, "#04050E"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const bw = (W - 16) / 9;
-      const padY = H - 34, padX = W * 0.5;
-      if (win) {
-        const bx = W * 0.62, by = 110;
-        if (t < 900) { const gr = ctx.createLinearGradient(0, by, 0, by + 20); gr.addColorStop(0, "#FFF1B8"); gr.addColorStop(1, "#A8741E"); glow(ctx, "#FFD45A", 16); rr(ctx, bx - bw / 2, by, bw - 2, 20, 3); ctx.fillStyle = gr; ctx.fill(); noGlow(ctx); }
-        const ballY = t < 900 ? lerp(padY - 30, by + 26, t / 900) : by + 26 + (t - 900) * 0.25;
-        glow(ctx, "#FFFFFF", 14); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(lerp(padX, bx, Math.min(1, t / 900)), ballY, 5, 0, 7); ctx.fill(); noGlow(ctx);
-        flash(ctx, W, H, t - 900, "#FFFFFF", 300);
-        shards(ctx, bx, by + 10, t - 900, ["#FFD45A", "#FFF1B8", "#FFFFFF", "#FF9A3D"], 30, 260, 3);
-        rings(ctx, bx, by + 10, t - 900, "#FFD45A");
-      } else {
-        const rows = ["#FF4F6E", "#FF8A3D", "#FFC93D", "#7BE06A"];
-        rows.forEach((c, r) => { for (let i = 0; i < 9; i++) if ((i + r) % 3) { rr(ctx, 8 + i * bw, 80 + r * 24, bw - 3, 20, 3); ctx.fillStyle = c; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1; } });
-        const ballY = lerp(H * 0.5, H + 20, seg(t, 0, 1300)), bx = lerp(W * 0.3, W * 0.18, seg(t, 0, 1300));
-        ctx.globalAlpha = 1 - seg(t, 1000, 1400); glow(ctx, "#FFFFFF", 12); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(bx, ballY, 5, 0, 7); ctx.fill(); noGlow(ctx); ctx.globalAlpha = 1;
-        const dim = seg(t, 500, 1600);
-        glow(ctx, "#36E2F5", 14 * (1 - dim)); rr(ctx, padX - 42, padY, 84, 12, 6); ctx.fillStyle = `rgb(${Math.round(lerp(230, 60, dim))},${Math.round(lerp(240, 70, dim))},${Math.round(lerp(255, 95, dim))})`; ctx.fill(); noGlow(ctx);
-      }
-      if (win) { rr(ctx, padX - 42, padY, 84, 12, 6); glow(ctx, "#36E2F5", 14); ctx.fillStyle = "#E9F2FF"; ctx.fill(); noGlow(ctx); }
-    },
-    pinball(ctx, t, W, H, win) {
-      ctx.fillStyle = "#0D0726"; ctx.fillRect(0, 0, W, H);
-      const rows = 9, rh = (H - 40) / rows;
-      for (let r = 0; r < rows; r++) {
-        const y = 30 + r * rh;
-        let lit;
-        if (win) lit = seg(t, (rows - 1 - r) * 110, (rows - 1 - r) * 110 + 300);
-        else lit = 1 - seg(t, 400 + r * 140, 400 + r * 140 + 200);
-        const col = win ? "#FFD45A" : "#FF4FD8";
-        for (let i = 0; i < 4; i++) {
-          const x = W * (0.2 + i * 0.2);
-          ctx.globalAlpha = win ? 0.25 + 0.75 * lit : 0.12 + 0.88 * lit;
-          glow(ctx, win ? col : "#FF4FD8", 12 * lit);
-          ctx.fillStyle = win && lit > 0.5 ? col : r % 3 === 0 ? "#36E2F5" : "#FF4FD8";
-          if (r % 2) { ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x + 10, y + rh - 10); ctx.lineTo(x - 10, y + rh - 10); ctx.fill(); }
-          else { ctx.beginPath(); ctx.arc(x, y + rh / 2, 9, 0, 7); ctx.fill(); }
-          noGlow(ctx);
-        }
-        ctx.globalAlpha = 1;
-        if (!win && lit < 1) { ctx.fillStyle = `rgba(0,0,0,${0.6 * (1 - lit)})`; ctx.fillRect(0, y, W, rh); }
-      }
-      if (win) { const k = seg(t, 0, 1200); glow(ctx, "#FFD45A", 20 * k); ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 4; ctx.strokeRect(6, 6, W - 12, H - 12); noGlow(ctx); ptext(ctx, "J O U L Z", W / 2, 60, 16, "#FFD45A", "center", 12 * k); }
-      else { const by = lerp(H * 0.7, H + 20, seg(t, 0, 600)); ctx.fillStyle = "#C9D3EA"; ctx.beginPath(); ctx.arc(W / 2, by, 7, 0, 7); ctx.fill(); }
-    },
-    blockzone(ctx, t, W, H, win) {
-      ctx.fillStyle = "#070A1F"; ctx.fillRect(0, 0, W, H);
-      const cw = W / 10, ch = H / 20, cols = ["#36E2F5", "#FFD45A", "#B26BFF", "#4BE37A", "#FF4F6E", "#4D8CFF", "#FF9A3D"];
-      const r0 = win ? 15 : 1, r = rng(4);
-      for (let row = r0; row < 20; row++) for (let c = 0; c < 10; c++) {
-        if (r() < (win ? 0.25 : 0.12)) continue;
-        let col = cols[(row * 3 + c) % 7];
-        if (!win) { const gk = seg(t, 300 + row * 85, 300 + row * 85 + 160); if (gk > 0) col = `rgb(${Math.round(lerp(140, 70, gk))},${Math.round(lerp(150, 76, gk))},${Math.round(lerp(170, 92, gk))})`; }
-        rr(ctx, c * cw + 1, row * ch + 1, cw - 2, ch - 2, 4); ctx.fillStyle = col; ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(c * cw + 4, row * ch + 3, cw - 8, 2);
-      }
-      if (win) { const k = seg(t, 200, 1600), y = k * (H + 80) - 40; const sg = ctx.createLinearGradient(0, y - 60, 0, y + 20); sg.addColorStop(0, "rgba(54,226,245,0)"); sg.addColorStop(1, "rgba(220,255,255,0.85)"); ctx.fillStyle = sg; ctx.fillRect(0, y - 60, W, 80); if (k > 0.8) flash(ctx, W, H, t - 1300, "#36E2F5", 400); }
-      else { const k = seg(t, 0, 300); ctx.fillStyle = `rgba(255,59,92,${0.35 * (1 - seg(t, 300, 900)) * k})`; ctx.fillRect(0, 0, W, ch * 2); }
-    },
-    rally(ctx, t, W, H, win) {
-      const dim = win ? 0 : seg(t, 900, 1900);
-      ctx.fillStyle = "#04050E"; ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = 1 - dim * 0.75; ctx.fillStyle = "#0B2A4A"; ctx.fillRect(14, 60, W - 28, H - 90); glow(ctx, "#36E2F5", 12); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 2.5; ctx.strokeRect(14, 60, W - 28, H - 90); noGlow(ctx); ctx.fillStyle = "#EEF2FF"; ctx.fillRect(14, 60 + (H - 90) / 2, W - 28, 2); ctx.globalAlpha = 1;
-      const rivalX = win ? lerp(W / 2, W * 0.25, seg(t, 0, 700)) : W / 2, youX = win ? W / 2 : lerp(W * 0.5, W * 0.75, seg(t, 0, 700));
-      glow(ctx, "#FF4F6E", 12); ctx.fillStyle = "#FF4F6E"; rr(ctx, rivalX - 36, 66, 72, 10, 5); ctx.fill(); glow(ctx, "#36E2F5", 12 * (1 - dim)); ctx.fillStyle = "#BFFBFF"; ctx.globalAlpha = 1 - dim * 0.6; rr(ctx, youX - 40, H - 44, 80, 10, 5); ctx.fill(); ctx.globalAlpha = 1; noGlow(ctx);
-      if (win) { const k = seg(t, 0, 600), bx = lerp(W * 0.6, W * 0.78, k), by = lerp(H * 0.6, 20, k); for (let i = 0; i < 12; i++) { ctx.globalAlpha = 0.6 * (1 - i / 12); ctx.fillStyle = "#FFE48A"; ctx.beginPath(); ctx.arc(bx - (i * (W * 0.18)) / 12 * 0.3, by + i * 14, 8 - i * 0.4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; glow(ctx, "#FFFFFF", 22); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); noGlow(ctx); flash(ctx, W, H, t - 600, "#FFD45A", 450); rings(ctx, W * 0.78, 40, t - 600, "#FFD45A"); }
-      else { const k = seg(t, 0, 1300), bx = lerp(W * 0.3, W * 0.22, k), by = lerp(H * 0.55, H + 20, ease(k)); ctx.globalAlpha = 1 - dim * 0.5; ctx.fillStyle = "#E9FFFF"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    },
-    tempo(ctx, t, W, H, win) {
-      ctx.fillStyle = "#0A0626"; ctx.fillRect(0, 0, W, H);
-      const lanes = 4, lw = (W - 16) / lanes, hitY = H - 90;
-      const fade = win ? 0 : seg(t, 200, 2000);
-      for (let i = 0; i < lanes; i++) {
-        const c = win ? "#FFD45A" : ["#FF4FD8", "#36E2F5", "#4BE37A", "#FF9A3D"][i];
-        ctx.globalAlpha = 1 - fade * 0.7; ctx.fillStyle = win ? "rgba(255,212,90,0.18)" : "rgba(30,24,70,0.8)"; ctx.fillRect(8 + i * lw + 2, 0, lw - 4, H);
-        if (win) { const a = t - 200; if (a > 0 && a < 1200) { burst(ctx, 8 + (i + 0.5) * lw, hitY, a / 600, "#FFD45A", 14, 70, i); rings(ctx, 8 + (i + 0.5) * lw, hitY, a, "#FFD45A", 2); } }
-        else { const ny = hitY - 200 + t * 0.12 * (1 - fade) * (1 - fade); ctx.fillStyle = c; ctx.globalAlpha = 0.9 - fade * 0.7; rr(ctx, 8 + i * lw + 8, ny - i * 60, lw - 16, 16, 6); ctx.fill(); }
-        ctx.globalAlpha = 1;
-      }
-      glow(ctx, win ? "#FFD45A" : "#FFFFFF", 16 * (1 - fade)); ctx.fillStyle = win ? "#FFE48A" : `rgba(255,255,255,${1 - fade * 0.7})`; ctx.fillRect(8, hitY - 2, W - 16, 4); noGlow(ctx);
-      // the sound drawn: a chord's bright wave, or a wave sliding down in pitch
-      ctx.strokeStyle = win ? "#FFD45A" : "rgba(180,190,255,0.8)"; ctx.lineWidth = 2; ctx.beginPath();
-      for (let x = 0; x <= W; x += 3) { const f = win ? 0.08 : 0.08 * (1 - fade * 0.85); const amp = win ? 26 * (1 - seg(t, 900, 2400)) + 4 : 22 * (1 - fade * 0.8); const y = H * 0.36 + Math.sin(x * f + t / 60) * amp + (win ? Math.sin(x * f * 1.5 + t / 50) * amp * 0.5 : fade * 60); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke();
-      if (win) flash(ctx, W, H, t - 200, "#FFD45A", 500);
-    },
-    meteor(ctx, t, W, H, win) {
-      Retro.space(ctx, W, H, t, { top: "#06031A", bottom: "#020208", count: 120, nebula: [[0.3, 0.4, 0.8, "rgba(178,107,255,0.35)"]] });
-      ctx.strokeStyle = "rgba(140,120,255,0.12)"; const cs = W / 9; for (let x = 0; x < W; x += cs) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y < H; y += cs) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      const TAIL = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF"];
-      if (win) {
-        const k = seg(t, 200, 1300), hx = lerp(W * 0.5, W + 260, Math.pow(k, 1.6)), hy = H * 0.45;
-        ctx.lineCap = "round"; for (let i = 7; i >= 0; i--) { glow(ctx, TAIL[i], 14); ctx.strokeStyle = TAIL[i]; ctx.lineWidth = cs * (0.9 - i * 0.08); ctx.beginPath(); ctx.moveTo(hx - i * cs * (0.8 + k * 2.5), hy); ctx.lineTo(hx - (i + 1) * cs * (0.8 + k * 2.5), hy); ctx.stroke(); }
-        noGlow(ctx); glow(ctx, "#FFE48A", 26); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(hx, hy, cs * 0.5, 0, 7); ctx.fill(); noGlow(ctx);
-        if (t > 1200) { flash(ctx, W, H, t - 1200, "#FFE48A", 400); }
-      } else {
-        const hitT = 500, rx = W * 0.7, ry = H * 0.45;
-        ctx.fillStyle = "#6A5040"; ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; ctx.lineTo(rx + Math.cos(a) * cs * 0.5, ry + Math.sin(a) * cs * 0.46); } ctx.fill();
-        if (t < hitT) { const hx = lerp(W * 0.3, rx - cs * 0.8, t / hitT); for (let i = 7; i >= 0; i--) { ctx.fillStyle = TAIL[i]; ctx.beginPath(); ctx.arc(hx - i * cs * 0.7, ry, cs * (0.45 - i * 0.03), 0, 7); ctx.fill(); } }
-        else { const r2 = rng(6), age = t - hitT; for (let i = 0; i < 8; i++) { const a = Math.PI * (0.55 + r2() * 0.9), sp = 90 + r2() * 160, k = age / 1000; ctx.globalAlpha = clamp(1 - age / 1800, 0, 1); ctx.fillStyle = TAIL[i]; ctx.beginPath(); ctx.arc(rx - cs * 0.8 - i * cs * 0.4 + Math.cos(a) * sp * k, ry + Math.sin(a) * sp * k + 160 * k * k, cs * (0.42 - i * 0.03), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; shards(ctx, rx - cs * 0.6, ry, age, ["#FFE48A", "#FFFFFF", "#FF6B5C"], 20, 200, 2); flash(ctx, W, H, age, "#FF3B5C", 350); }
-      }
-    },
-    spacewalk(ctx, t, W, H, win) {
-      Retro.space(ctx, W, H, t, { top: "#060A20", bottom: "#030409", count: 140, nebula: [[0.8, 0.3, 0.7, "rgba(54,226,245,0.12)"]] });
-      const dockY = 70;
-      const gold = win ? seg(t, 900, 1300) : 0;
-      ctx.fillStyle = gold ? `rgba(226,192,122,${0.2 + 0.25 * gold})` : "#1A2342"; ctx.fillRect(0, 0, W, dockY + 30);
-      glow(ctx, gold ? "#FFD45A" : "#36E2F5", 14); ctx.fillStyle = gold ? "#FFD45A" : "#36E2F5"; ctx.fillRect(0, dockY + 30, W, 3); noGlow(ctx);
-      for (let i = 0; i < 4; i++) { ctx.strokeStyle = gold ? "#FFD45A" : "rgba(54,226,245,0.6)"; ctx.lineWidth = 2; rr(ctx, 20 + i * (W - 40) / 4, dockY - 16, (W - 40) / 4 - 14, 42, 6); ctx.stroke(); }
-      const astro = (x, y, rot, sc) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sc, sc); ctx.fillStyle = "#C9D3EA"; rr(ctx, -15, -6, 9, 18, 3); ctx.fill(); ctx.fillStyle = "#F4F6FF"; rr(ctx, -10, -4, 20, 20, 7); ctx.fill(); ctx.fillRect(-9, 12, 7, 8); ctx.fillRect(2, 12, 7, 8); ctx.beginPath(); ctx.arc(0, -8, 12, 0, 7); ctx.fill(); ctx.fillStyle = "#E2A93D"; rr(ctx, -8, -14, 16, 10, 5); ctx.fill(); ctx.restore(); };
-      if (win) { const k = seg(t, 0, 900); const bx = 20 + 1.5 * (W - 40) / 4 + ((W - 40) / 4 - 14) / 2; astro(lerp(W / 2, bx, k), lerp(H * 0.4, dockY + 6, ease(k)), 0, 1.2); rings(ctx, bx, dockY + 6, t - 900, "#FFD45A"); burst(ctx, bx, dockY + 6, (t - 900) / 600, "#FFD45A", 16, 80, 4); }
-      else { const k = seg(t, 200, 2400); flash(ctx, W, H, t - 200, "#FF3B5C", 300); astro(lerp(W * 0.45, W * 0.8, k), lerp(H * 0.55, H * 0.2, k), k * 9, lerp(1.2, 0.35, k)); }
-    },
-    wavefront(ctx, t, W, H, win) {
-      Retro.space(ctx, W, H, t, { top: "#07051E", bottom: "#02030A", vy: 12, count: 120, nebula: [[0.8, 0.2, 0.7, "rgba(178,107,255,0.22)"]] });
-      const pr = W * 0.6; const pg = ctx.createRadialGradient(-W * 0.1 + pr * 0.4, H + pr * 0.2 - pr * 0.5, 10, -W * 0.1, H + pr * 0.35, pr); pg.addColorStop(0, "#FF8FB0"); pg.addColorStop(0.5, "#8A2E7A"); pg.addColorStop(1, "#1A0B2E"); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(-W * 0.1, H + pr * 0.35, pr, 0, 7); ctx.fill();
-      const ship = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, -24, 0, 18); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#7E8DB8"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(8, -6); ctx.lineTo(24, 8); ctx.lineTo(24, 14); ctx.lineTo(-24, 14); ctx.lineTo(-24, 8); ctx.lineTo(-8, -6); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; };
-      if (win) {
-        const ex = W * 0.55, ey = H * 0.28, hitT = 500;
-        if (t < hitT) { glow(ctx, "#FF4FD8", 14); ctx.fillStyle = "#FF8FE8"; ctx.beginPath(); ctx.moveTo(ex, ey + 16); ctx.lineTo(ex - 22, ey - 6); ctx.lineTo(ex - 12, ey - 14); ctx.lineTo(ex, ey - 4); ctx.lineTo(ex + 12, ey - 14); ctx.lineTo(ex + 22, ey - 6); ctx.fill(); noGlow(ctx); ctx.fillStyle = "#E9FFFF"; ctx.fillRect(ex - 2, lerp(H - 90, ey + 20, t / hitT), 5, 16); }
-        flash(ctx, W, H, t - hitT, "#FFFFFF", 350); shards(ctx, ex, ey, t - hitT, ["#FF4FD8", "#FFFFFF", "#FFD45A"], 34, 280, 5, 60); rings(ctx, ex, ey, t - hitT, "#FF4FD8");
-        ship(ctx, W * 0.55, H - 70, 1);
-      } else {
-        const hitT = 500, sx = W * 0.45, sy = H - 70;
-        if (t < hitT) { ship(ctx, sx, sy, 1); ctx.fillStyle = "#FF4F6E"; ctx.fillRect(sx - 3, lerp(H * 0.3, sy - 20, t / hitT), 6, 14); }
-        else { const age = t - hitT; for (let i = 0; i < 4; i++) { const a = age - i * 150; if (a < 0 || a > 900) continue; const k = a / 900; const g = ctx.createRadialGradient(sx + (i - 1.5) * 14, sy - i * 6, 0, sx + (i - 1.5) * 14, sy - i * 6, 20 + k * 70); g.addColorStop(0, `rgba(255,240,200,${1 - k})`); g.addColorStop(0.4, `rgba(255,120,60,${0.8 * (1 - k)})`); g.addColorStop(1, "rgba(255,59,92,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } shards(ctx, sx, sy, age, ["#C9D3EA", "#FF9A3D", "#FFFFFF"], 26, 220, 8, 80); flash(ctx, W, H, age, "#FF3B5C", 450); }
-      }
-    },
-    fission(ctx, t, W, H, win) {
-      const calm = win ? seg(t, 200, 2000) : 0;
-      const red = win ? 0 : Math.max(0, Math.sin((t / 260) * Math.PI)) * (1 - seg(t, 1900, 2400));
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#04121C"); g.addColorStop(1, "#020810"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const core = ctx.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, H * 0.6);
-      core.addColorStop(0, win ? `rgba(75,227,170,${0.3 - calm * 0.1})` : "rgba(54,226,245,0.2)"); core.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = core; ctx.fillRect(0, 0, W, H);
-      for (let i = 0; i < 7; i++) { const x = 28 + i * (W - 56) / 6; const sp = win ? 1 - calm * 0.85 : 1.6; for (let k = 0; k < 6; k++) { const y = 80 + ((k * 110 + t * 0.06 * sp) % (H - 120)); ctx.fillStyle = win ? `rgba(124,244,200,${0.4 - calm * 0.2})` : "rgba(124,244,255,0.35)"; ctx.fillRect(x - 2, y, 4, 10); } ctx.fillStyle = "rgba(80,200,230,0.08)"; ctx.fillRect(x - 8, 70, 16, H - 110); }
-      ctx.fillStyle = "#0E2430"; ctx.fillRect(0, 0, W, 66); ctx.fillStyle = win ? "#4BE3AA" : "#36E2F5"; ctx.fillRect(0, 66, W, 2);
-      ctx.fillStyle = "#0E1A22"; ctx.fillRect(0, H - 30, W, 30); for (let x = -20; x < W + 20; x += 20) { ctx.fillStyle = red > 0.3 ? "#FF3B5C" : "#E2C07A"; ctx.beginPath(); ctx.moveTo(x, H - 30); ctx.lineTo(x + 10, H - 30); ctx.lineTo(x + 2, H - 22); ctx.lineTo(x - 8, H - 22); ctx.fill(); }
-      if (win) { const k = seg(t, 0, 700); const atomR = 14 * (1 - k); if (atomR > 0.5) { glow(ctx, "#FFD45A", 18); ctx.fillStyle = "#FFE48A"; ctx.beginPath(); ctx.arc(W * 0.6, H * 0.4, atomR, 0, 7); ctx.fill(); noGlow(ctx); } burst(ctx, W * 0.6, H * 0.4, (t - 600) / 500, "#FFD45A", 14, 70, 3); ctx.fillStyle = `rgba(75,227,170,${0.08 * calm})`; ctx.fillRect(0, 0, W, H); }
-      else { ctx.fillStyle = `rgba(255,59,92,${0.38 * red})`; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = `rgba(255,59,92,${0.9 * red})`; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); ptext(ctx, "! ! !", W / 2, 34, 14, `rgba(255,90,110,${red})`, "center"); }
-    },
-  };
-
+  // Round 2: each finish lives in its own game's page (`?end=win|loss`), drawn with that game's own art and hero
+  // object; this page shows all twenty side by side.
+  const GAMES = [
+    ["01-hover", "Hover", "The craft clears the last barrier and boosts up and out of the top.", "It clips the next pylon’s cap, sparks out and drops."],
+    ["02-breaker", "Breaker", "The ball meets the last brick, a gold one, and it bursts.", "The ball falls past the paddle, whose lights fade."],
+    ["03-pinball", "Pinball", "The last goal lands and the table lights gold from the flippers up.", "The ball drains between the flippers; the table goes dark row by row."],
+    ["04-blockzone", "Blockzone", "At the buzzer a band of light sweeps down the well; the low stack glints.", "The stack tops out, the top flashes red, the well greys from the top."],
+    ["05-rally", "Rally", "The last return blazes into the gold target; the near-edge bulbs light gold.", "The return skips past your paddle off the near edge; the court dims."],
+    ["06-tempo", "Tempo", "A gold final chord across all five lanes; the highway flares gold.", "The highway winds down: the sound wave sinks in pitch, the lanes go dark one by one."],
+    ["07-meteor", "Meteor", "The comet’s last run speeds up and streaks out over the field’s edge.", "It turns into a rock and shatters, the tail breaking into its colours."],
+    ["08-spacewalk", "Spacewalk", "The last hop lands square in a bay; the dock lights gold.", "A ship clips the astronaut, who tumbles away into space."],
+    ["09-wavefront", "Wavefront", "The last bolt opens the mothership’s core and it bursts in a chain of blasts.", "An enemy bolt hits the hero ship on its last life and it explodes."],
+    ["10-fission", "Fission", "The last (gold) atom splits and the chamber calms to a steady green.", "An atom drops on the cannon on its last life; the chamber flashes red."],
+  ];
   const q = Retro.q;
-  const phone = q.has("phone") || window.innerWidth <= 480;
-  if (!phone) {
-    document.title = "Retro redesign: Win and loss finishes";
-    const ready = document.fonts ? document.fonts.load("800 24px Archivo") : Promise.resolve();
-    ready.then(() => {
-      const m = document.createElement("main"); m.className = "deck";
-      m.innerHTML = `<div class="deck-top"><h1>Win and loss finishes</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, mockup only</span></div>
-        <p class="lede">Each of the ten games plays its own end moment first, then every run, won or lost, settles on the RUN BANKED marquee with its counts rising. Wins carry a small gold line over the title. Shown at 375 × 667 (the screenshots also have 390 × 844). Display only: no stamps.</p>
-        <div class="fin-grid">${Object.entries(GAMES).map(([id, g]) => `<div class="fin-name">${g.name}</div>
-          <div class="fin-cell"><span>Win: ${g.win.say}</span><div class="fin-frame"><iframe title="${g.name} win finish" src="11-finishes.html?phone=1&game=${id}&end=win"></iframe></div></div>
-          <div class="fin-cell"><span>Loss: ${g.loss.say}</span><div class="fin-frame"><iframe title="${g.name} loss finish" src="11-finishes.html?phone=1&game=${id}&end=loss"></iframe></div></div>
-          <div class="fin-notes"><b>${g.win.kicker}</b> over RUN BANKED on a win; RUN BANKED alone on a loss. The marquee waits for the game’s own moment to finish (Joe’s rule of 5 Dec 2026).</div>`).join("")}</div>`;
-      document.body.appendChild(m);
-      window.__ready = true;
-    });
+  if (q.has("game")) { // older links: open the game's own finish
+    const g = GAMES.find(([f]) => f.endsWith(q.get("game")));
+    if (g) location.replace(`${g[0]}.html?phone=1&end=${q.get("end") || "win"}${q.has("t") ? `&t=${q.get("t")}` : ""}`);
     return;
   }
-  const id = q.get("game") || "hover", win = (q.get("end") || "win") === "win";
-  const G = GAMES[id], E = win ? G.win : G.loss;
-  Retro.page({
-    id: "finishes", name: G.name, roundS: 90, cycle: CYCLE, restT: 5200,
-    score: (t) => E.score,
-    timeLeft: () => (win ? 0.16 : 0.0),
-    draw(ctx, t, W, H) {
-      SCENES[id](ctx, t, W, H, win);
-      Retro.marquee(ctx, W, H, t - BANK_AT, { accent: G.accent, kicker: win ? E.kicker : null, stats: E.stats.map(([label, value, suffix]) => ({ label, value, suffix })) });
-    },
+  document.title = "Retro redesign: Win and loss finishes";
+  const ready = document.fonts ? document.fonts.load("800 24px Archivo") : Promise.resolve();
+  ready.then(() => {
+    const m = document.createElement("main"); m.className = "deck";
+    m.innerHTML = `<div class="deck-top"><h1>Win and loss finishes</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 2, mockup only</span></div>
+      <p class="lede">Each game ends in its own world with its own hero object, in today’s look (round 2): no banner over play. Once the moment has played, every run, won or lost, settles on the RUN BANKED band (today’s, lit) with its counts rising; a win carries a small gold line above the title. Shown at 375 × 667; the screenshots are 390 × 844. Display only: no stamps.</p>
+      <div class="fin-grid">${GAMES.map(([f, name, w, l]) => `<div class="fin-name">${name}</div>
+        <div class="fin-cell"><span>Win: ${w}</span><div class="fin-frame"><iframe title="${name} win finish" src="${f}.html?phone=1&end=win"></iframe></div></div>
+        <div class="fin-cell"><span>Loss: ${l}</span><div class="fin-frame"><iframe title="${name} loss finish" src="${f}.html?phone=1&end=loss"></iframe></div></div>
+        <div class="fin-notes">Open <a href="${f}.html?phone=1&end=win">win</a> or <a href="${f}.html?phone=1&end=loss">loss</a> on its own. Built in <b>${f}.html</b> from the game’s own art.</div>`).join("")}</div>`;
+    document.body.appendChild(m);
+    window.__ready = true;
   });
 })();
 </script>

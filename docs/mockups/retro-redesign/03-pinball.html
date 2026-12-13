@@ -15,12 +15,12 @@
   const CYCLE = 9000;
   const EV = { ramp: 2300, lane: 4000, target: 5600, jackpot: 7200 };
   const L = (t, at) => t >= at;
-  // Ball path (x in 390 units, y as a share of the table's height), a loop: right flipper → left ramp → the J-O-U-L-Z
-  // lanes → the bumpers → the drop targets → back to the flippers.
+  // The ball's loop (x in the table's 390 units, y as a share of its height): right flipper, up the left ramp, the
+  // J-O-U-L-Z lanes, the bumpers, the drop targets, the jackpot, back to the flippers.
   const PATH = [
-    [0, 248, 0.90], [700, 160, 0.62], [1400, 70, 0.34], [2000, 70, 0.16], [2300, 120, 0.08], [2700, 230, 0.07],
-    [3300, 300, 0.13], [4000, 236, 0.085], [4500, 200, 0.24], [4800, 160, 0.31], [5100, 230, 0.33], [5600, 262, 0.43],
-    [6300, 250, 0.62], [6900, 160, 0.8], [7600, 148, 0.90], [8200, 250, 0.72], [9000, 248, 0.90]];
+    [0, 248, 0.86], [700, 150, 0.62], [1300, 74, 0.38], [1800, 82, 0.18], [2300, 120, 0.11], [2700, 186, 0.09],
+    [3300, 236, 0.15], [4000, 205, 0.125], [4400, 170, 0.28], [4700, 150, 0.34], [5000, 214, 0.35], [5300, 186, 0.48],
+    [5600, 200, 0.545], [6100, 226, 0.66], [6600, 150, 0.84], [7200, 180, 0.5], [8000, 160, 0.82], [8500, 230, 0.86], [9000, 248, 0.86]];
   function ballAt(t) {
     for (let i = 1; i < PATH.length; i++) if (t <= PATH[i][0]) {
       const [t0, x0, y0] = PATH[i - 1], [t1, x1, y1] = PATH[i];
@@ -29,144 +29,212 @@
     }
     return [PATH[0][1], PATH[0][2]];
   }
-  function insertArrow(ctx, x, y, a, lit, col, t) {
+  // Today's tube ramps (a dark tube with a neon outline and a grid inside), lit and with a shadow on the table.
+  function tube(ctx, pts, fill, edge, w) {
+    const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.save(); ctx.translate(4, 6); ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = w + 4; path(); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = fill; ctx.lineWidth = w; path(); ctx.stroke();
+    ctx.setLineDash([2, 5]); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = w - 6; path(); ctx.stroke(); ctx.setLineDash([]);
+    glow(ctx, edge, 10); ctx.strokeStyle = edge; ctx.lineWidth = 1.6;
+    for (const o of [-1, 1]) {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => {
+        const [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
+        const dx = nx - px, dy = ny - py, d = Math.hypot(dx, dy) || 1;
+        const ox = (-dy / d) * (w / 2) * o, oy = (dx / d) * (w / 2) * o;
+        i ? ctx.lineTo(x + ox, y + oy) : ctx.moveTo(x + ox, y + oy);
+      });
+      ctx.stroke();
+    }
+    noGlow(ctx);
+  }
+  function tri(ctx, x, y, sz, col, lit, a = 0) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(10, 6); ctx.lineTo(0, 1); ctx.lineTo(-10, 6); ctx.closePath();
-    if (lit) { glow(ctx, col, 14); ctx.fillStyle = col; } else { ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1; }
-    if (lit) ctx.fill();
-    noGlow(ctx); ctx.restore();
+    ctx.beginPath(); ctx.moveTo(0, -sz); ctx.lineTo(sz, sz * 0.7); ctx.lineTo(-sz, sz * 0.7); ctx.closePath();
+    if (lit) { glow(ctx, col, 12); ctx.fillStyle = col; ctx.fill(); noGlow(ctx); } else { ctx.fillStyle = "rgba(20,60,40,0.85)"; ctx.fill(); }
+    ctx.restore();
   }
   function flipper(ctx, x, y, left, up) {
-    const a = left ? (up ? -0.5 : 0.45) : (up ? Math.PI + 0.5 : Math.PI - 0.45);
+    const a = left ? (up ? -0.45 : 0.42) : (up ? Math.PI + 0.45 : Math.PI - 0.42);
     ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    const g = ctx.createLinearGradient(0, -7, 0, 7); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#8FA2D6");
-    glow(ctx, "#36E2F5", 12);
-    ctx.beginPath(); ctx.arc(0, 0, 8, Math.PI / 2, -Math.PI / 2); ctx.lineTo(56, -3.5); ctx.arc(56, 0, 3.5, -Math.PI / 2, Math.PI / 2); ctx.closePath();
+    const g = ctx.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, "#FFF2B0"); g.addColorStop(0.5, "#F2C232"); g.addColorStop(1, "#9A6A10");
+    glow(ctx, "#FFD45A", 12);
+    ctx.beginPath(); ctx.arc(0, 0, 7, Math.PI / 2, -Math.PI / 2); ctx.lineTo(54, -3); ctx.arc(54, 0, 3, -Math.PI / 2, Math.PI / 2); ctx.closePath();
     ctx.fillStyle = g; ctx.fill(); noGlow(ctx);
-    ctx.fillStyle = "#FF4FD8"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
   Retro.page({
     id: "pinball", name: "Pinball", roundS: 90, cycle: CYCLE, restT: 4200,
-    lede: "The table’s core becomes goals you can see: make the ramps, drop the targets, spell J-O-U-L-Z, start multiball, take the jackpot. Each goal is lit on the table where you shoot it, and the chips say how far along you are. Points stay as the tally.",
+    lede: "Today’s table, upgraded: the same purple sunburst playfield, tube ramps, LOCK, star bumpers, JACKPOT bank and gold flippers. The core reads as goals you can see (make the ramps, drop the targets, spell J-O-U-L-Z), each lit on the table where you shoot it; points stay as the tally.",
     notes: [
-      { h: "What changes", items: [
-        "Goals first: Ramps 2/3, Targets 3/5, J-O-U-L-Z (letters), then Multiball and Jackpot. Each is a lit insert on the playfield (arrows for ramps, a lit bank for targets, the letters over the top lanes) that fills as you make it.",
-        "Points move to a small tally chip; the header keeps the round score.",
-        "Every hit says what it did, in a small word beside it: RAMP 3/3!, U!, TARGET!, JACKPOT +8. No banners over the table.",
-        "Two lit layers behind the table: a deep cabinet glow and the printed playfield art (a faint circuit pattern and a starburst behind the bumpers).",
-        "The table fills the world from the top lanes to the flippers; the plunger lane is part of the table, not a strip beside it."] },
-      { h: "Art standard", items: ["The ball is 14 px (3.6 % of the width: a pinball ball is small by nature; it carries a bright glow and a short trail so it always reads). The flippers are 64 px each."] },
+      { h: "Kept from today", items: [
+        "The table: purple sunburst playfield, dome, plunger lane, teal and magenta tube ramps, the LOCK hole.",
+        "The magenta star bumpers, J-O-U-L-Z lanes with their arrows, JACKPOT and its four orange targets, the ×2–×5 row, the gold flippers and slings, < HOLD / HOLD > labels.",
+        "The pixel-font HUD."] },
+      { h: "From round 1 (Joe’s pick)", items: ["The outer border: cyan neon bars (#36E2F5, 3 px, a 12 px glow and a white-hot core), in place of today’s thinner rim."] },
+      { h: "Upgraded", items: [
+        "Goals first: RAMPS 2/3, TARGETS 3/4 and the J-O-U-L-Z letters in the HUD; the points move to a small tally chip (13,500). Each goal also lights where you shoot it: ramp arrows fill, letters turn gold, targets glow then drop.",
+        "Lighting: lamp inserts glow when lit, bumpers flash on a hit, the sunburst slowly turns; ramps throw a shadow on the playfield (depth).",
+        "The ball is chrome and bigger (16 px, today 10 px) with a short trail.",
+        "Juice words small and beside the shot (RAMP 3/3!, U!, TARGET!, JACKPOT!); no BALL 2 LOCKED banner across the table.",
+        "The table runs to the screen’s foot and edges: no border band."] },
       { kind: "stamp", h: "Needs a stamp, if the core moves", items: [
-        "Shown as presentation only, the goals are counts the sim already keeps (ramps, targets, letters, multiball, jackpots): no stamp.",
-        "If the core is to pay for goals instead of table points (130 on points today), that is a new pinRev with re-measured lines."] },
+        "As presentation only, the goals are counts the sim already keeps: no stamp.",
+        "If the core is to pay for goals instead of table points, that is a new pinRev with re-measured lines. A bigger ball hit box is part of the same stamp; the art alone draws within today’s box plus 2 px."] },
     ],
     score: (t) => 104 + Math.floor(t / 250),
     timeLeft: (t) => 0.5 - t / 90000,
     hud: (t) => {
-      const letters = "JOULZ".split("").map((c, i) => `<b style="color:${i < 2 || (i === 2 && L(t, EV.lane)) ? "var(--jz-gold)" : "var(--jz-text-3)"}">${c}</b>`).join("");
-      const pts = 28420 + (L(t, EV.ramp) ? 2500 : 0) + (L(t, EV.lane) ? 1000 : 0) + (L(t, EV.target) ? 750 : 0) + (L(t, EV.jackpot) ? 5000 : 0);
+      const letters = "JOULZ".split("").map((c, i) => `<b style="color:${i < 2 || (i === 2 && L(t, EV.lane)) ? "#FFD45A" : "#5A557A"}">${c}</b>`).join("");
+      const pts = 13500 + (L(t, EV.ramp) ? 2500 : 0) + (L(t, EV.lane) ? 1000 : 0) + (L(t, EV.target) ? 750 : 0) + (L(t, EV.jackpot) ? 5000 : 0);
       return {
-        l: [{ label: "Ramps", value: L(t, EV.ramp) ? "3/3" : "2/3", tone: L(t, EV.ramp) ? "good" : "accent" }, { label: "Targets", value: L(t, EV.target) ? "4/5" : "3/5", tone: "accent" }],
-        r: [{ html: letters, tone: "gold" }, { label: "", value: `${pts.toLocaleString("en-GB")} pts` }],
+        l: [{ label: "RAMPS", value: L(t, EV.ramp) ? "3/3" : "2/3", tone: "pink" }, { label: "TARGETS", value: L(t, EV.target) ? "4/4" : "3/4", tone: "warn" }],
+        r: [{ html: letters }, { value: pts.toLocaleString("en-GB") }],
       };
     },
-    draw(ctx, t, W, H) {
-      const s = W / 390;
-      const TH = H / s;
-      const Y = (f) => 44 + f * (TH - 44);
-      // layer 1: cabinet glow
-      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#120A33"); bg.addColorStop(1, "#05040F");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.scale(s, s);
-      // layer 2: the playfield print
-      const pf = ctx.createRadialGradient(195, Y(0.35), 10, 195, Y(0.35), 300);
-      pf.addColorStop(0, "rgba(160,107,255,0.30)"); pf.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = pf; ctx.fillRect(0, 0, 390, TH);
-      ctx.strokeStyle = "rgba(54,226,245,0.08)"; ctx.lineWidth = 1;
-      const r = rng(5);
-      for (let i = 0; i < 26; i++) { const x = r() * 390, y = Y(r()); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30, y); ctx.lineTo(x + 30, y + 24); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 30, y + 24, 2, 0, 7); ctx.stroke(); }
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + t / 4000; ctx.strokeStyle = "rgba(255,79,216,0.07)"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(195, Y(0.3)); ctx.lineTo(195 + Math.cos(a) * 170, Y(0.3) + Math.sin(a) * 170); ctx.stroke(); }
-      // the table's rim
-      glow(ctx, "#36E2F5", 12); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(14, Y(0.80)); ctx.lineTo(14, Y(0.12)); ctx.quadraticCurveTo(14, 48, 120, 48); ctx.lineTo(270, 48); ctx.quadraticCurveTo(376, 48, 376, Y(0.14)); ctx.lineTo(376, TH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(348, TH); ctx.lineTo(348, Y(0.2)); ctx.stroke(); // plunger lane wall
-      // lower guides into the flippers
-      ctx.beginPath(); ctx.moveTo(14, Y(0.80)); ctx.lineTo(118, Y(0.93)); ctx.moveTo(348, Y(0.80)); ctx.lineTo(272, Y(0.93)); ctx.stroke();
-      noGlow(ctx);
-      // J-O-U-L-Z lanes
-      const letters = "JOULZ";
-      for (let i = 0; i < 5; i++) {
-        const x = 110 + i * 38, y = Y(0.085);
-        const lit = i < 2 || (i === 2 && L(t, EV.lane));
-        ctx.strokeStyle = "rgba(54,226,245,0.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 19, y - 22); ctx.lineTo(x - 19, y + 18); ctx.stroke();
-        ctx.save(); ctx.scale(1 / s, 1 / s);
-        if (lit) { rr(ctx, (x - 13) * s, (y - 12) * s, 26 * s, 24 * s, 5); ctx.fillStyle = "rgba(255,212,90,0.25)"; ctx.fill(); }
-        ptext(ctx, letters[i], x * s, y * s, 16, lit ? "#FFD45A" : "rgba(255,255,255,0.3)", "center", lit ? 12 : 0);
+    finish: {
+      accent: "#FF4FD8",
+      win: { kicker: "TABLE COMPLETE", stats: [["RAMPS", 3, "/3"], ["TARGETS", 4, "/4"], ["J-O-U-L-Z", 2], ["POINTS", 58400]], score: 200 },
+      loss: { stats: [["RAMPS", 2, "/3"], ["TARGETS", 2, "/4"], ["POINTS", 31200]], score: 118 },
+      hud: (t, win) => ({ l: [{ label: "RAMPS", value: win ? "3/3" : "2/3", tone: "pink" }, { label: "TARGETS", value: win ? "4/4" : "2/4", tone: "warn" }], r: [{ label: "", html: win ? '<b style="color:#FFD45A">JOULZ</b>' : '<b>JO<span style="opacity:.35">ULZ</span></b>' }, { label: "PTS", value: win ? "58400" : "31200" }] }),
+      // Win: the last goal lands and the table lights gold from the flippers up. Loss: the ball drains between the
+      // flippers and the table goes dark row by row from the top.
+      draw(ctx, t, W, H, win, S) {
+        const s = W / 390, TH = H / s, Y = (f) => 40 + f * (TH - 40);
+        if (win) { S.ball = t < 400 ? [180, lerp(0.5, 0.62, t / 400)] : [180 + Math.sin(t / 300) * 6, 0.62]; }
+        else { const k = seg(t, 0, 900); S.ball = [lerp(205, 190, k), lerp(0.84, 1.08, k * k)]; }
+        this.base(ctx, win ? 8900 : 1200, W, H, "A", S);
+        S.ball = null;
+        ctx.save(); ctx.scale(s, s);
+        const rows = 12, rh = TH / rows;
+        for (let r = 0; r < rows; r++) {
+          const y0 = r * rh;
+          if (win) {
+            const k = seg(t, 300 + (rows - 1 - r) * 90, 300 + (rows - 1 - r) * 90 + 260);
+            ctx.globalCompositeOperation = "color"; ctx.globalAlpha = 0.75 * k; ctx.fillStyle = "#FFC93D"; ctx.fillRect(0, y0, 390, rh + 1);
+            ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.12 * k * (0.7 + 0.3 * Math.sin(t / 140 + r)); ctx.fillRect(0, y0, 390, rh + 1);
+            ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          } else {
+            const k = seg(t, 700 + r * 110, 700 + r * 110 + 220);
+            ctx.globalAlpha = 0.82 * k; ctx.fillStyle = "#05030E"; ctx.fillRect(0, y0, 390, rh + 1); ctx.globalAlpha = 1;
+          }
+        }
+        if (win) { const k = seg(t, 300, 1500); glow(ctx, "#FFD45A", 18 * k); ctx.strokeStyle = `rgba(255,212,90,${k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, Y(0.8)); ctx.lineTo(14, Y(0.17)); ctx.bezierCurveTo(14, Y(0.02), 120, 48, 194, 48); ctx.bezierCurveTo(270, 48, 376, Y(0.02), 376, Y(0.17)); ctx.lineTo(376, TH); ctx.stroke(); noGlow(ctx); burst(ctx, 180, Y(0.62), t / 700, "#FFD45A", 16, 60, 2); }
+        else Retro.flash(ctx, 390, TH, t - 650, "#FF3B5C", 300);
         ctx.restore();
+      },
+    },
+    draw(ctx, t, W, H, dir, S) { this.base(ctx, t, W, H, dir, S); },
+    base(ctx, t, W, H, dir, S) {
+      const s = W / 390, TH = H / s;
+      const Y = (f) => 40 + f * (TH - 40);
+      ctx.save(); ctx.scale(s, s);
+      // the cabinet and the playfield print: today's purple sunburst, now turning slowly and lit from the centre
+      const bg = ctx.createLinearGradient(0, 0, 0, TH); bg.addColorStop(0, "#1A0D3E"); bg.addColorStop(1, "#0E0828");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 390, TH);
+      const pf = ctx.createRadialGradient(180, Y(0.42), 10, 180, Y(0.42), 320);
+      pf.addColorStop(0, "#6A2AA8"); pf.addColorStop(0.55, "#3E1A78"); pf.addColorStop(1, "rgba(30,14,70,0)");
+      ctx.fillStyle = pf; ctx.fillRect(0, 0, 390, TH);
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + t / 9000;
+        ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.035)" : "rgba(120,60,200,0.06)";
+        ctx.beginPath(); ctx.moveTo(180, Y(0.42)); ctx.arc(180, Y(0.42), 420, a, a + Math.PI / 20); ctx.closePath(); ctx.fill();
       }
-      ctx.strokeStyle = "rgba(54,226,245,0.5)"; ctx.beginPath(); ctx.moveTo(110 + 4 * 38 + 19, Y(0.085) - 22); ctx.lineTo(110 + 4 * 38 + 19, Y(0.085) + 18); ctx.stroke();
-      // ramps (left and right), each a lit tube with its arrow inserts
-      const ramp = (pts, col) => {
-        ctx.lineCap = "round";
-        ctx.strokeStyle = "rgba(10,6,30,0.9)"; ctx.lineWidth = 20; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-        glow(ctx, col, 12); ctx.strokeStyle = col; ctx.lineWidth = 2;
-        for (const o of [-9, 9]) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + o, y) : ctx.moveTo(x + o, y))); ctx.stroke(); }
-        noGlow(ctx);
-      };
-      ramp([[70, Y(0.6)], [60, Y(0.35)], [70, Y(0.16)], [110, Y(0.13)]], "#FF4FD8");
-      ramp([[320, Y(0.58)], [326, Y(0.3)], [300, Y(0.15)]], "#FF4FD8");
-      for (let i = 0; i < 3; i++) insertArrow(ctx, 96, Y(0.55) + i * 26, -0.25, i < (L(t, EV.ramp) ? 3 : 2), "#FF4FD8", t);
-      for (let i = 0; i < 3; i++) insertArrow(ctx, 290, Y(0.55) + i * 26, 0.2, i < 1, "#FF4FD8", t);
-      // the bumpers
-      const bumps = [[160, 0.25], [232, 0.24], [196, 0.33]];
-      bumps.forEach(([x, f], i) => {
-        const y = Y(f);
-        const hit = Math.abs(t - 4650 - i * 200) < 140;
-        glow(ctx, "#FF4FD8", hit ? 28 : 14);
-        const g = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, 22); g.addColorStop(0, hit ? "#FFFFFF" : "#FFB3F0"); g.addColorStop(1, "#8A1E86");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
-        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.stroke();
-      });
-      // drop targets: a bank of five on the right
+      ctx.fillStyle = "rgba(0,0,0,0.1)"; for (let y = 0; y < TH; y += 3) ctx.fillRect(0, y, 390, 1);
+      // round 1's outer border (Joe's pick): cyan neon bars, 3 px with a 12 px glow and a white-hot core
+      const rimPath = () => { ctx.beginPath(); ctx.moveTo(14, Y(0.8)); ctx.lineTo(14, Y(0.17)); ctx.bezierCurveTo(14, Y(0.02), 120, 48, 194, 48); ctx.bezierCurveTo(270, 48, 376, Y(0.02), 376, Y(0.17)); ctx.lineTo(376, TH); };
+      glow(ctx, "#36E2F5", 12); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 3; rimPath(); ctx.stroke(); noGlow(ctx);
+      ctx.strokeStyle = "rgba(230,255,255,0.85)"; ctx.lineWidth = 1; rimPath(); ctx.stroke();
+      // the plunger lane and lower guides stay today's cyan
+      glow(ctx, "#2FE0E8", 10); ctx.strokeStyle = "#2FE0E8"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(346, TH); ctx.lineTo(346, Y(0.2)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, Y(0.8)); ctx.lineTo(118, Y(0.9)); ctx.lineTo(118, TH); ctx.moveTo(346, Y(0.8)); ctx.lineTo(262, Y(0.9)); ctx.lineTo(262, TH); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(44, Y(0.47)); ctx.lineTo(44, Y(0.78)); ctx.lineTo(118, Y(0.86)); ctx.moveTo(316, Y(0.47)); ctx.lineTo(316, Y(0.78)); ctx.lineTo(262, Y(0.86)); ctx.stroke();
+      noGlow(ctx);
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(40, Y(0.12)); ctx.bezierCurveTo(60, Y(0.04), 140, 58, 194, 58); ctx.bezierCurveTo(260, 58, 330, Y(0.04), 352, Y(0.12)); ctx.stroke();
+      // J-O-U-L-Z lanes: posts, arrows and letters (lit gold when made)
+      for (let i = 0; i <= 5; i++) { glow(ctx, "#BFFBFF", 6); ctx.fillStyle = "#BFFBFF"; ctx.fillRect(116 + i * 34, Y(0.065), 2, 24); noGlow(ctx); }
       for (let i = 0; i < 5; i++) {
-        const x = 262 + i * 3, y = Y(0.37) + i * 17;
-        const down = i < (L(t, EV.target) ? 4 : 3);
-        if (down) { ctx.fillStyle = "rgba(54,226,245,0.22)"; ctx.fillRect(x - 6, y, 12, 13); }
-        else { glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(x - 6, y, 12, 13); noGlow(ctx); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 4, y + 2, 3, 9); }
+        const x = 133 + i * 34, lit = i < 2 || (i === 2 && L(t, EV.lane));
+        tri(ctx, x, Y(0.105), 6, lit ? "#5CFF9A" : "#5CFF9A", lit);
+        ctx.save(); ctx.scale(1 / s, 1 / s);
+        if (lit) { glow(ctx, "#FFD45A", 14); }
+        ptext(ctx, "JOULZ"[i], x * s, Y(0.135) * s, 13, lit ? "#FFD45A" : "#4A8A6A", "center", lit ? 10 : 0);
+        noGlow(ctx); ctx.restore();
       }
-      // the lock and jackpot insert
-      const jk = L(t, EV.jackpot) && t < EV.jackpot + 1000;
-      glow(ctx, "#FFD45A", jk ? 26 : 8); ctx.fillStyle = jk ? "#FFF1B8" : "rgba(255,212,90,0.35)";
-      ctx.beginPath(); ctx.ellipse(196, Y(0.5), 38, 15, 0, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
-      ctx.save(); ctx.scale(1 / s, 1 / s); ptext(ctx, "JACKPOT", 196 * s, Y(0.5) * s, 10, jk ? "#3A2600" : "#FFD45A", "center"); ctx.restore();
-      // slingshots
-      for (const [x, d] of [[92, 1], [298, -1]]) {
-        glow(ctx, "#36E2F5", 10); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(x, Y(0.72)); ctx.lineTo(x, Y(0.83)); ctx.lineTo(x + d * 34, Y(0.86)); ctx.closePath(); ctx.stroke(); noGlow(ctx);
-      }
-      // flippers
-      const up = (t % 9000 > 8000 && t % 9000 < 8400) || t < 250;
-      flipper(ctx, 124, Y(0.935), true, t > 7400 && t < 7800);
-      flipper(ctx, 266, Y(0.935), false, up);
-      // plunger
-      ctx.fillStyle = "#4D5B8A"; ctx.fillRect(356, TH - 40, 12, 34); ctx.fillStyle = "#FF4FD8"; ctx.fillRect(354, TH - 44, 16, 6);
-      // the ball
-      const [bx, bf] = ballAt(t), by = Y(bf);
-      for (let i = 1; i < 6; i++) { const [tx, tf] = ballAt(Math.max(0, t - i * 30)); ctx.fillStyle = `rgba(200,230,255,${0.1 * (6 - i) / 2})`; ctx.beginPath(); ctx.arc(tx, Y(tf), 7 - i, 0, 7); ctx.fill(); }
-      glow(ctx, "#FFFFFF", 16);
-      const bg2 = ctx.createRadialGradient(bx - 2, by - 3, 1, bx, by, 7); bg2.addColorStop(0, "#FFFFFF"); bg2.addColorStop(1, "#8C9BC4");
-      ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
-      // juice words beside the action
+      // the ramps: the teal tube on the left, the magenta tube over the top to the LOCK and down the right
+      tube(ctx, [[66, Y(0.42)], [62, Y(0.3)], [76, Y(0.19)], [100, Y(0.14)]], "rgba(18,70,70,0.92)", "#2FE0C8", 22);
+      tube(ctx, [[40, Y(0.47)], [40, Y(0.33)], [74, Y(0.255)], [190, Y(0.25)], [300, Y(0.235)], [326, Y(0.27)], [330, Y(0.42)]], "rgba(70,24,90,0.78)", "#E04FD8", 18);
+      // ramp arrows: three lamps at each ramp mouth, one lit per ramp made
+      const made = L(t, EV.ramp) ? 3 : 2;
+      for (let i = 0; i < 3; i++) tri(ctx, 70, Y(0.5) + i * 16, 6, "#FF5CF0", i < made, 0);
+      ctx.save(); ctx.scale(1 / s, 1 / s); ptext(ctx, `${made}/3`, 70 * s, Y(0.6) * s, 10, "#FF9AF2", "center"); ctx.restore();
+      // the LOCK hole (gold ring) and its lane arrows
+      glow(ctx, "#FFD45A", 10); ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(312, Y(0.235), 11, 0, Math.PI * 2); ctx.stroke(); noGlow(ctx);
+      ctx.fillStyle = "#0A0618"; ctx.beginPath(); ctx.arc(312, Y(0.235), 9, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.scale(1 / s, 1 / s);
-      callout(ctx, "RAMP 3/3!", 150 * s, Y(0.15) * s, t - EV.ramp, "#FF4FD8", 12, 1000);
-      callout(ctx, "U!", 186 * s, Y(0.14) * s, t - EV.lane, "#FFD45A", 14, 900);
-      callout(ctx, "TARGET!", 250 * s, Y(0.34) * s, t - EV.target, "#36E2F5", 11, 900);
-      callout(ctx, "JACKPOT +8", 196 * s, Y(0.45) * s, t - EV.jackpot, "#FFD45A", 12, 1100);
+      ptext(ctx, "LOCK", 300 * s, Y(0.195) * s, 10, "#FFD45A", "center", 6);
+      ptext(ctx, "LOCK", 104 * s, Y(0.44) * s, 10, "#FFD45A", "center");
+      ptext(ctx, "LOCK", 282 * s, Y(0.44) * s, 10, "#FFD45A", "center");
       ctx.restore();
-      burst(ctx, 271, Y(0.37) + 3 * 17, (t - EV.target) / 450, "#36E2F5", 8, 26, 4);
-      burst(ctx, 196, Y(0.5), (t - EV.jackpot) / 600, "#FFD45A", 14, 60, 5);
+      tri(ctx, 104, Y(0.415), 6, "#FFD45A", true); tri(ctx, 282, Y(0.415), 6, "#FFD45A", L(t, EV.jackpot));
+      // the star bumpers (flash on a hit)
+      [[140, 0.355], [222, 0.355], [180, 0.425]].forEach(([x, f], i) => {
+        const y = Y(f), hit = Math.abs(t - 4700 - i * 300) < 160;
+        glow(ctx, "#FF4FD8", hit ? 30 : 12);
+        const g = ctx.createRadialGradient(x - 4, y - 4, 2, x, y, 20); g.addColorStop(0, hit ? "#FFFFFF" : "#7A2A8A"); g.addColorStop(1, "#3A0E4E");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#FF6FE6"; ctx.lineWidth = 3; ctx.stroke(); noGlow(ctx);
+        ctx.fillStyle = hit ? "#FFFFFF" : "#FF8AF0"; ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r2 = k % 2 ? 3 : 7; ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); }
+        ctx.fill();
+      });
+      // JACKPOT and its four orange targets (lit, then dropped)
+      const jk = L(t, EV.jackpot) && t < EV.jackpot + 1200;
+      ctx.save(); ctx.scale(1 / s, 1 / s); ptext(ctx, "JACKPOT", 180 * s, Y(0.5) * s, 11, jk ? "#FFFFFF" : "#F2A0E8", "center", jk ? 14 : 4); ctx.restore();
+      ctx.fillStyle = "#E06AD8"; ctx.fillRect(150, Y(0.518), 60, 2);
+      const down = L(t, EV.target) ? 4 : 3;
+      for (let i = 0; i < 4; i++) {
+        const x = 138 + i * 28, y = Y(0.555), isDown = i < down;
+        if (!isDown) { glow(ctx, "#FF8A3D", 12); rr(ctx, x - 10, y - 4, 20, 8, 4); ctx.fillStyle = "#FF8A3D"; ctx.fill(); noGlow(ctx); }
+        else { rr(ctx, x - 10, y - 4, 20, 8, 4); ctx.fillStyle = "rgba(255,138,61,0.28)"; ctx.fill(); }
+        ctx.fillStyle = isDown ? "#FFB070" : "#4A2410"; ctx.beginPath(); ctx.arc(x, y + 12, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(255,150,80,${0.25 + 0.2 * ((Math.floor(t / 200) + i) % 3 === 0)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(170, Y(0.62) - i * 9); ctx.lineTo(180, Y(0.605) - i * 9); ctx.lineTo(190, Y(0.62) - i * 9); ctx.stroke(); }
+      ctx.save(); ctx.scale(1 / s, 1 / s);
+      ["×2", "×3", "×4", "×5"].forEach((m, i) => ptext(ctx, m, (138 + i * 28) * s, Y(0.7) * s, 10, i < 1 ? "#FFD45A" : "#8A7A40", "center", i < 1 ? 6 : 0));
+      ctx.restore();
+      // slings: purple faces with gold edges
+      for (const [x, d] of [[92, 1], [288, -1]]) {
+        ctx.beginPath(); ctx.moveTo(x, Y(0.68)); ctx.lineTo(x, Y(0.79)); ctx.lineTo(x + d * 28, Y(0.82)); ctx.closePath();
+        ctx.fillStyle = "rgba(170,80,220,0.55)"; ctx.fill();
+        glow(ctx, "#FFD45A", 8); ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, Y(0.68)); ctx.lineTo(x + d * 28, Y(0.82)); ctx.stroke(); noGlow(ctx);
+      }
+      // flippers, HOLD labels, plunger
+      flipper(ctx, 122, Y(0.905), true, (t > 6350 && t < 6750) || (t > 7800 && t < 8100));
+      flipper(ctx, 258, Y(0.905), false, t > 8700 || t < 250);
+      ctx.save(); ctx.scale(1 / s, 1 / s);
+      ptext(ctx, "< HOLD", 62 * s, Y(0.972) * s, 10, "#E6D7FF", "center"); ptext(ctx, "HOLD >", 304 * s, Y(0.972) * s, 10, "#E6D7FF", "center");
+      ctx.restore();
+      ctx.fillStyle = "#8A93B8"; ctx.fillRect(354, TH - 36, 14, 30); ctx.fillStyle = "#C9D2F0"; for (let y = TH - 34; y < TH - 8; y += 4) ctx.fillRect(354, y, 14, 1.5);
+      // the ball: chrome, bigger, with a short trail
+      const [bx, bf] = (S && S.ball) || ballAt(t), by = Y(bf);
+      if (!(S && S.ball)) for (let i = 1; i < 6; i++) { const [tx, tf] = ballAt(Math.max(0, t - i * 30)); ctx.fillStyle = `rgba(220,235,255,${0.06 * (6 - i)})`; ctx.beginPath(); ctx.arc(tx, Y(tf), 8 - i, 0, 7); ctx.fill(); }
+      glow(ctx, "#FFFFFF", 14);
+      const bg2 = ctx.createRadialGradient(bx - 3, by - 3, 1, bx, by, 8); bg2.addColorStop(0, "#FFFFFF"); bg2.addColorStop(0.5, "#C8D2EA"); bg2.addColorStop(1, "#6A7398");
+      ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      // juice words beside the shot
+      ctx.save(); ctx.scale(1 / s, 1 / s);
+      callout(ctx, "RAMP 3/3!", 150 * s, Y(0.17) * s, t - EV.ramp, "#FF6FE6", 11, 1000);
+      callout(ctx, "U!", 205 * s, Y(0.16) * s, t - EV.lane, "#FFD45A", 13, 900);
+      callout(ctx, "TARGET!", 250 * s, Y(0.53) * s, t - EV.target, "#FF9A4F", 10, 900);
+      callout(ctx, "JACKPOT!", 180 * s, Y(0.465) * s, t - EV.jackpot, "#FFD45A", 12, 1100);
+      ctx.restore();
+      burst(ctx, 222, Y(0.555), (t - EV.target) / 450, "#FF8A3D", 8, 24, 4);
+      burst(ctx, 180, Y(0.5), (t - EV.jackpot) / 600, "#FFD45A", 14, 56, 5);
       ctx.restore();
     },
   });

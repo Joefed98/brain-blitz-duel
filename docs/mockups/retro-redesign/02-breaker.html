@@ -14,29 +14,51 @@
   const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
   // brkRev 13's wall: 9 columns × 9 rows of 81 bricks (3 gold), world 420 wide; the 84 px paddle.
   const WW = 420, COLS = 9, ROWS = 9, BW = 44, BH = 20, GAP = 2, PADW = 84, PADH = 12;
-  const ROW_COL = ["#FF4F6E", "#FF8A3D", "#FFC93D", "#7BE06A", "#36E2F5", "#4D8CFF", "#A06BFF", "#FF4FD8", "#FF4F6E"];
-  const gold = new Set(["1,2", "4,6", "7,3"]);
-  const gone = new Set(["8,0", "8,1", "7,1", "8,7", "8,8", "7,8", "6,8", "8,4", "8,5", "7,4", "6,4", "5,4", "4,4"]);
+  // Today's row colours, top to bottom (red, orange, yellow, green, teal, sky, lavender, red, orange).
+  const ROW_COL = ["#E8344F", "#F2782F", "#F2C232", "#8EE06A", "#2ED8B8", "#4FB8F0", "#A98BF0", "#E8344F", "#F2782F"];
+  const gold = new Set(["1,5", "2,2", "2,8"]);
+  const POWER = { "1,4": "multi", "5,0": "wide", "5,2": "fire", "5,3": "twin", "6,4": "twin" };
+  const gone = new Set(["8,0", "8,1", "7,1", "8,7", "8,8", "7,8", "6,8", "8,4", "8,5", "7,4", "6,4", "5,4", "4,4", "0,0", "0,1", "1,0"]);
   const SLIDE = [3, 6]; // the two sliding rows (from 30 s and 60 s)
   const CYCLE = 8000;
   const OFFS = [-0.85, 0.35, -0.2, 0.75, 0]; // where the ball meets the paddle, each bounce (−1 left end … 1 right end)
   const MAXA = (60 * Math.PI) / 180; // the smooth angle: straight up at the centre, 60° at either end
 
-  function brick(ctx, x, y, w, h, col, isGold, hits, t) {
-    const face = ctx.createLinearGradient(0, y, 0, y + h);
-    if (isGold) { face.addColorStop(0, "#FFF1B8"); face.addColorStop(0.45, "#F2C14E"); face.addColorStop(1, "#A8741E"); }
-    else { face.addColorStop(0, col); face.addColorStop(1, shade(col, -0.35)); }
-    if (isGold) glow(ctx, "#FFD45A", 10 + 4 * Math.sin(t / 200));
-    rr(ctx, x, y, w, h, 3); ctx.fillStyle = face; ctx.fill(); noGlow(ctx);
-    // bevel: light top and left, dark bottom and right
-    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fillRect(x + 2, y + 1, w - 4, 2); ctx.fillRect(x + 1, y + 2, 2, h - 5);
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x + 2, y + h - 3, w - 4, 2); ctx.fillRect(x + w - 3, y + 2, 2, h - 4);
-    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 4, y + 4, w * 0.4, 3);
-    if (isGold) {
-      // four hits: a pip per hit left, cracks for hits taken
-      for (let i = 0; i < 4; i++) { ctx.fillStyle = i < 4 - hits ? "#5A3A08" : "rgba(90,58,8,0.25)"; ctx.fillRect(x + w / 2 - 11 + i * 6, y + h / 2 - 2, 4, 4); }
-      if (hits > 0) { ctx.strokeStyle = "rgba(60,30,0,0.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 8, y + 3); ctx.lineTo(x + 14, y + 10); ctx.lineTo(x + 11, y + 17); ctx.stroke(); }
+  // Today's brick: a flat face in the row colour with a light top strip. Upgraded: a bevel (light top and left, shade
+  // bottom and right), a soft glow in its own colour, gloss. Gold and power-up bricks keep today's dark face and icon.
+  function brick(ctx, x, y, w, h, col, kind, t) {
+    if (kind === "gold" || kind) {
+      const isGold = kind === "gold";
+      const edge = isGold ? "#FFD45A" : "#E8EEFF";
+      glow(ctx, isGold ? "#FFD45A" : "rgba(200,220,255,0.6)", isGold ? 10 + 5 * Math.sin(t / 200) : 6);
+      ctx.fillStyle = isGold ? "#3A2A08" : "#141A33"; ctx.fillRect(x, y, w, h); noGlow(ctx);
+      ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 2, y + 2, w - 4, 2);
+      const cx = x + w / 2, cy = y + h / 2;
+      if (isGold) {
+        const g = ctx.createLinearGradient(0, cy - 5, 0, cy + 5); g.addColorStop(0, "#FFF1B8"); g.addColorStop(1, "#E0A42A");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - 9, cy + 5); ctx.lineTo(cx - 6, cy - 4); ctx.lineTo(cx + 6, cy - 4); ctx.lineTo(cx + 9, cy + 5); ctx.closePath(); ctx.fill();
+        const sp = 0.5 + 0.5 * Math.sin(t / 260 + x);
+        ctx.fillStyle = `rgba(255,255,255,${sp})`; ctx.fillRect(x + w - 8, y + 3, 3, 3);
+      } else if (kind === "fire") {
+        glow(ctx, "#FF8A3D", 8); ctx.fillStyle = "#FF8A3D"; ctx.beginPath(); ctx.ellipse(cx + 3, cy, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFE08A"; ctx.beginPath(); ctx.arc(cx + 6, cy, 3, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+        ctx.fillStyle = "#FF4F6E"; ctx.fillRect(cx - 12, cy - 1, 8, 2);
+      } else if (kind === "twin" || kind === "multi") {
+        const n = kind === "twin" ? 2 : 3;
+        for (let i = 0; i < n; i++) { ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(cx + (i - (n - 1) / 2) * 10, cy, 3.6, 0, Math.PI * 2); ctx.fill(); }
+      } else if (kind === "wide") {
+        ctx.fillStyle = "#FFFFFF"; ctx.fillRect(cx - 10, cy + 1, 20, 3); ctx.fillRect(cx - 2, cy - 5, 4, 6);
+      }
+      return;
     }
+    glow(ctx, col, 7);
+    ctx.fillStyle = col; ctx.fillRect(x, y, w, h); noGlow(ctx);
+    const sh = ctx.createLinearGradient(0, y, 0, y + h);
+    sh.addColorStop(0, "rgba(255,255,255,0.28)"); sh.addColorStop(0.35, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(0,0,0,0.28)");
+    ctx.fillStyle = sh; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(x + 1, y + 1, w - 2, 2); ctx.fillRect(x + 1, y + 1, 2, h - 3);
+    ctx.fillStyle = "rgba(0,0,0,0.32)"; ctx.fillRect(x + 1, y + h - 2, w - 2, 2); ctx.fillRect(x + w - 2, y + 2, 2, h - 3);
   }
   function shade(hex, k) {
     const n = parseInt(hex.slice(1), 16);
@@ -44,6 +66,8 @@
     return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
   }
 
+  // Today's court: deep navy, faint stars, scanlines, a cyan frame. Upgraded: two star layers and a faint lit floor.
+  // Round 1's gradient behind the bricks (Joe's pick): navy to near black, drifting bokeh, a perspective floor grid.
   function backdrop(ctx, W, H, t) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#0A0F2E"); g.addColorStop(0.6, "#070A1F"); g.addColorStop(1, "#04050E");
@@ -69,26 +93,75 @@
 
   Retro.page({
     id: "breaker", name: "Breaker", roundS: 90, cycle: CYCLE, restT: 2600,
-    lede: "Bevelled bricks over a layered court, a brighter glow and a proper brick break. The sliding rows lose their grey track lines. The paddle sits lower for more court, and its angle is now smooth: the further from the centre the ball lands, the wider it leaves (the faint fan shows five paths).",
+    lede: "Today’s Breaker, upgraded: the same rainbow wall, gold and power-up bricks and pale cyan ball, now bevelled and lit, with round 1’s paddle and the gradient behind the bricks (Joe’s picks). The sliding rows lose their grey track lines, the paddle sits lower for more court, and its angle is smooth (the faint fan shows five paths).",
     notes: [
-      { h: "What changes", items: [
-        "Bricks: a lit face, a bevel (light top and left, dark bottom and right) and a gloss line; gold bricks glow and show their four hits as pips, with a crack per hit.",
-        "Sliding rows: no grey lines. They move against the wall’s still rows, with a short light trail on their leading edge, which is enough to read.",
-        "Brick break: the brick splits into shards in its own colour plus a white flash; a small +1 beside the hit.",
-        "Two lit layers behind: drifting bokeh lights, then a perspective floor grid lit from under the paddle.",
-        "The paddle sits 14 px lower (the court ends at the screen’s foot, no band): more room to read the ball.",
-        "The fan (shown here only to explain the rule): straight up off the centre, up to 60° off the ends, every point in between on a straight line. Today’s paddle steps between a few fixed angles."] },
-      { h: "Art standard", items: ["The paddle is 84 world px: 78 px on 390 wide, 20 % of the width; the ball 10 px with a trail."] },
+      { h: "Kept from today", items: [
+        "The row colours (red, orange, yellow, green, teal, sky, lavender) and the flat brick with its light top strip.",
+        "Gold bricks (dark face, gold border, gold bar) and power-up bricks (dark face, white icon).",
+        "The pale cyan ball, the cyan rails.",
+        "The pixel-font HUD (BRICKS, GOLD)."] },
+      { h: "From round 1 (Joe’s picks)", items: [
+        "The paddle: a lit white-to-blue capsule with a cyan glow (white on contact), a cyan underline and magenta end lights.",
+        "The gradient behind the bricks: navy to near black, drifting bokeh lights and a perspective floor grid lit from under the paddle."] },
+      { h: "Upgraded", items: [
+        "Bricks: a bevel (light top and left, shade bottom and right) and a soft glow in their own colour; gold bricks pulse and glint.",
+        "Sliding rows: no grey lines; a short light edge on the leading side shows the slide.",
+        "Brick break: shards in the brick’s colour and a white flash, a small gold +1 beside the hit. No LIGHTNING-style banner across the court.",
+        "The paddle sits 14 px lower; the court runs to the screen’s foot.",
+        "The smooth angle: straight up off the centre, up to 60° off the ends, every point between on a straight line (today a few fixed steps)."] },
+      { h: "Art standard", items: ["Paddle 84 world px: 78 px on 390 wide (20 %). Ball 12 px with a trail (today about 7 px)."] },
       { kind: "stamp", h: "Needs a stamp", items: [
-        "The smooth paddle angle changes the physics: a new brkRev (older rounds keep the stepped angles).",
-        "The lower paddle moves the sim’s paddle line (BRK_PADDLE_Y): part of the same stamp.",
-        "The art (bevels, glow, break, no track lines) is display only."] },
+        "The smooth angle and the lower paddle line change the physics: a new brkRev.",
+        "The art (bevels, glow, break, no track lines, the capsule paddle, bigger ball drawing within its hit box) is display only; a bigger ball hit box would be part of the same stamp."] },
     ],
     score: (t) => 88 + Math.floor(t / 300),
     timeLeft: (t) => 0.58 - t / 90000,
     hud: (t) => {
       const b = 56 + Math.floor(t / 1600);
-      return { l: [{ label: "Bricks", value: `${b}/81`, tone: "accent" }, { label: "Gold", value: "1/3", tone: "gold" }], r: [{ label: "Balls", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }] };
+      return { l: [{ label: "BRICKS", value: `${b}/81` }], r: [{ label: "GOLD", value: "0/3", tone: "gold" }] };
+    },
+    finish: {
+      accent: "#36E2F5",
+      win: { kicker: "WALL CLEARED", stats: [["BRICKS", 81], ["GOLD", 3], ["TIME LEFT", 14, "s"]], score: 200 },
+      loss: { stats: [["BRICKS", 63], ["GOLD", 1]], score: 131 },
+      hud: (t, win) => ({ l: [{ label: "BRICKS", value: win ? (t > 900 ? "81/81" : "80/81") : "63/81" }], r: [{ label: "GOLD", value: win ? (t > 900 ? "3/3" : "2/3") : "1/3", tone: "gold" }] }),
+      // Win: the ball meets the last brick (gold) and it bursts. Loss: the ball falls past the paddle, which dims.
+      draw(ctx, t, W, H, win) {
+        backdrop(ctx, W, H, t);
+        const s = W / WW; ctx.save(); ctx.scale(s, s);
+        const WH = H / s, padY = WH - 30;
+        const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
+        glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(2, 48, 2, WH - 48); ctx.fillRect(WW - 4, 48, 2, WH - 48); noGlow(ctx);
+        const ball = (x, y, a = 1) => { ctx.globalAlpha = a; glow(ctx, "#9FE8FF", 16); ctx.fillStyle = "#D8F6FF"; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); noGlow(ctx); ctx.globalAlpha = 1; };
+        let padX = WW / 2, dim = 0;
+        if (win) {
+          const bx = wallX + 5 * (BW + GAP), by = wallY + 2 * (BH + GAP), hitT = 900;
+          if (t < hitT) brick(ctx, bx, by, BW, BH, ROW_COL[2], "gold", t);
+          const q = Math.min(1, t / hitT);
+          for (let i = 6; i > 0; i--) { const qq = Math.max(0, q - i * 0.03); ctx.fillStyle = `rgba(124,244,255,${0.06 * (7 - i)})`; ctx.beginPath(); ctx.arc(lerp(padX, bx + BW / 2, qq), lerp(padY - 6, by + BH + 6, qq), 5 - i * 0.4, 0, 7); ctx.fill(); }
+          if (t < hitT + 80) ball(lerp(padX, bx + BW / 2, q), lerp(padY - 6, by + BH + 6, q));
+          Retro.flash(ctx, WW, WH, t - hitT, "#FFF1B8", 300);
+          Retro.shards(ctx, bx + BW / 2, by + BH / 2, t - hitT, ["#FFD45A", "#FFF1B8", "#FFFFFF", "#F2782F"], 34, 260, 3);
+          Retro.rings(ctx, bx + BW / 2, by + BH / 2, t - hitT, "#FFD45A");
+          burst(ctx, bx + BW / 2, by + BH / 2, (t - hitT) / 600, "#FFD45A", 16, 60, 9);
+        } else {
+          for (let row = 0; row < 4; row++) for (let c = 0; c < COLS; c++) if ((c * 5 + row * 3) % 4 !== 0) brick(ctx, wallX + c * (BW + GAP), wallY + row * (BH + GAP), BW, BH, ROW_COL[row], row === 1 && c === 5 ? "gold" : null, t);
+          const k = seg(t, 0, 1300);
+          padX = lerp(WW * 0.62, WW * 0.48, ease(seg(t, 0, 700)));
+          ball(lerp(WW * 0.28, WW * 0.2, k), lerp(WH * 0.55, WH + 20, k * k), 1 - seg(t, 1100, 1400));
+          dim = seg(t, 500, 1700);
+        }
+        // round 1's paddle; on a loss its lights fade
+        const pg = ctx.createLinearGradient(0, padY, 0, padY + PADH);
+        pg.addColorStop(0, win ? "#F7FBFF" : `rgb(${Math.round(lerp(247, 70, dim))},${Math.round(lerp(251, 78, dim))},${Math.round(lerp(255, 100, dim))})`); pg.addColorStop(1, win ? "#5E7BB8" : `rgb(${Math.round(lerp(94, 30, dim))},${Math.round(lerp(123, 36, dim))},${Math.round(lerp(184, 60, dim))})`);
+        glow(ctx, "#36E2F5", 14 * (1 - dim));
+        rr(ctx, padX - PADW / 2, padY, PADW, PADH, 6); ctx.fillStyle = pg; ctx.fill(); noGlow(ctx);
+        ctx.globalAlpha = 1 - dim * 0.85;
+        ctx.fillStyle = "#36E2F5"; ctx.fillRect(padX - PADW / 2 + 6, padY + PADH - 4, PADW - 12, 2);
+        ctx.fillStyle = "#FF4FD8"; ctx.fillRect(padX - PADW / 2 + 2, padY + 3, 4, PADH - 6); ctx.fillRect(padX + PADW / 2 - 6, padY + 3, 4, PADH - 6);
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      },
     },
     draw(ctx, t, W, H) {
       backdrop(ctx, W, H, t);
@@ -97,7 +170,7 @@
       const WH = H / s;
       const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
       // side walls: lit rails
-      glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(2, 54, 2, WH - 54); ctx.fillRect(WW - 4, 54, 2, WH - 54); noGlow(ctx);
+      glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(2, 48, 2, WH - 48); ctx.fillRect(WW - 4, 48, 2, WH - 48); noGlow(ctx);
       const padY = WH - 30;
       const bounceMs = 1600;
       const n = Math.floor(t / bounceMs), k = (t % bounceMs) / bounceMs;
@@ -119,8 +192,8 @@
         for (let c = 0; c < COLS; c++) {
           if (gone.has(`${row},${c}`)) continue;
           const x = wallX + c * (BW + GAP) + dx, y = wallY + row * (BH + GAP);
-          const isG = gold.has(`${row},${c}`);
-          brick(ctx, x, y, BW, BH, ROW_COL[row], isG, isG && row === 1 ? 1 : 0, t);
+          const key = `${row},${c}`;
+          brick(ctx, x, y, BW, BH, ROW_COL[row], gold.has(key) ? "gold" : POWER[key] || null, t);
           if (sl) { const v = Math.cos(t / 900 + row); ctx.fillStyle = `rgba(255,255,255,${0.25 * Math.abs(v)})`; ctx.fillRect(v > 0 ? x + BW : x - 3, y + 3, 3, BH - 6); }
         }
       }
@@ -147,11 +220,12 @@
         if (kk < 0.5) { const q = kk / 0.5; tx = lerp(contactX, hitX, q); ty = lerp(padY - 6, topY, q); } else { const q = (kk - 0.5) / 0.5; tx = lerp(hitX, nextContactX, q); ty = lerp(topY, padY - 6, q); }
         ctx.fillStyle = `rgba(124,244,255,${0.06 * (7 - i)})`; ctx.beginPath(); ctx.arc(tx, ty, 5 - i * 0.4, 0, Math.PI * 2); ctx.fill();
       }
-      glow(ctx, "#BFFBFF", 16); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      glow(ctx, "#9FE8FF", 16); ctx.fillStyle = "#D8F6FF"; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(bx - 3, by - 3, 2.5, 2.5);
       // the brick break at the top of each bounce
       const bAge = (k - 0.5) * bounceMs;
       if (bAge > 0 && bAge < 700) {
-        const q = bAge / 700, col = ROW_COL[8 - (n % 4)];
+        const q = bAge / 700, col = ROW_COL[6 + (n % 3)];
         const r = rng(n + 3);
         for (let i = 0; i < 10; i++) {
           const a = -Math.PI / 2 + (r() - 0.5) * 2.6, v = 40 + r() * 70;
@@ -160,9 +234,9 @@
           ctx.save(); ctx.translate(x, y); ctx.rotate(q * 6 + i); ctx.fillRect(-4, -2, 8 + (i % 3) * 2, 4); ctx.restore();
         }
         ctx.globalAlpha = Math.max(0, 1 - q * 3); glow(ctx, "#FFFFFF", 20); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(hitX - 22, topY - 18, 44, 20); noGlow(ctx); ctx.globalAlpha = 1;
-        ctx.save(); ctx.scale(1 / s, 1 / s); callout(ctx, "+1", (hitX + 30) * s, (topY - 8) * s, bAge, "#FFFFFF", 12, 700); ctx.restore();
+        ctx.save(); ctx.scale(1 / s, 1 / s); callout(ctx, "+1", (hitX + 30) * s, (topY - 8) * s, bAge, "#FFD45A", 12, 700); ctx.restore();
       }
-      // the paddle: a lit capsule, a dip and flash on contact
+      // the paddle: round 1's lit capsule (Joe's pick), a dip and flash on contact
       const dip = k < 0.06 ? 2 * (1 - k / 0.06) : 0;
       const pg = ctx.createLinearGradient(0, padY, 0, padY + PADH);
       pg.addColorStop(0, "#F7FBFF"); pg.addColorStop(1, "#5E7BB8");

@@ -17,108 +17,169 @@
   const killAt = {}; // "r,c" → ms
   [[3, 1, 700], [3, 4, 1300], [2, 2, 1900], [3, 3, 2500], [2, 0, 3100], [1, 4, 3600], [3, 0, 4100], [2, 5, 4600]].forEach(([r, c, at]) => (killAt[`${r},${c}`] = at));
 
+  // Today's ships, lit. The fighter: gunmetal-and-orange swept wings, twin cannons, a glowing core (cyan, or green on
+  // the carrier). The gunship: an orange-gridded crate with a gold window and three cannons.
   function enemy(ctx, kind, x, y, sz, t, flash, armour) {
     ctx.save(); ctx.translate(x, y);
-    const wob = Math.sin(t / 220 + x) * 0.06;
-    ctx.rotate(wob);
-    const s = sz / 40;
-    ctx.scale(s, s);
-    const col = kind === 0 ? "#FF4FD8" : kind === 1 ? "#36E2F5" : "#FF9A3D";
-    glow(ctx, col, 12);
-    const body = ctx.createLinearGradient(0, -16, 0, 16); body.addColorStop(0, flash ? "#FFFFFF" : "#F4F6FF"); body.addColorStop(1, flash ? "#FFFFFF" : col);
-    ctx.fillStyle = body;
-    if (kind === 0) { // the wasp: swept wings
-      ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(-20, -6); ctx.lineTo(-12, -14); ctx.lineTo(0, -4); ctx.lineTo(12, -14); ctx.lineTo(20, -6); ctx.closePath(); ctx.fill();
-    } else if (kind === 1) { // the crab: claws
-      rr(ctx, -12, -10, 24, 20, 8); ctx.fill();
-      ctx.fillRect(-20, -4, 8, 4); ctx.fillRect(12, -4, 8, 4); ctx.fillRect(-20, -12, 4, 10); ctx.fillRect(16, -12, 4, 10);
-      ctx.fillRect(-10, 10, 4, 6); ctx.fillRect(6, 10, 4, 6);
-    } else { // the armoured cruiser
-      ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(18, -12); ctx.lineTo(14, 10); ctx.lineTo(0, 16); ctx.lineTo(-14, 10); ctx.closePath(); ctx.fill();
+    const s = sz / 40; ctx.scale(s, s);
+    const W0 = flash ? "#FFFFFF" : null;
+    // exhaust above (they fly down), blue-hot core
+    const fl = 0.7 + 0.3 * Math.sin(t / 40 + x);
+    ctx.fillStyle = `rgba(255,150,60,${0.7 * fl})`; ctx.fillRect(-7, -20 - 5 * fl, 4, 6); ctx.fillRect(3, -20 - 5 * fl, 4, 6);
+    ctx.fillStyle = "#9FE8FF"; ctx.fillRect(-6, -17, 2, 3); ctx.fillRect(4, -17, 2, 3);
+    if (kind === 2) {
+      glow(ctx, "#F2782F", 12);
+      const g = ctx.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, W0 || "#F7A05A"); g.addColorStop(1, W0 || "#9A3E14");
+      ctx.fillStyle = g; rr(ctx, -17, -14, 34, 28, 5); ctx.fill(); noGlow(ctx);
+      ctx.strokeStyle = "rgba(60,20,0,0.8)"; ctx.lineWidth = 1.5;
+      for (const gx of [-6, 6]) { ctx.beginPath(); ctx.moveTo(gx, -13); ctx.lineTo(gx, 13); ctx.stroke(); }
+      for (const gy of [-4, 5]) { ctx.beginPath(); ctx.moveTo(-16, gy); ctx.lineTo(16, gy); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(-15, -13, 30, 2);
+      ctx.fillStyle = "#3A1606"; for (const cx of [-10, 0, 10]) ctx.fillRect(cx - 1.5, -19, 3, 6);
+      glow(ctx, "#FFD45A", 10); ctx.fillStyle = "#FFD45A"; ctx.fillRect(-3, 6, 6, 5); noGlow(ctx);
+      if (armour) { for (let i = 0; i < 3; i++) { ctx.fillStyle = i < armour ? "#FFE9A0" : "rgba(255,233,160,0.2)"; ctx.fillRect(-11 + i * 8, 16, 6, 3); } }
+    } else {
+      // wings: gunmetal top, orange trim
+      glow(ctx, "#F2782F", 10);
+      ctx.fillStyle = W0 || "#5F6678";
+      ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(20, 4); ctx.lineTo(20, 9); ctx.lineTo(6, 6); ctx.lineTo(0, 16); ctx.lineTo(-6, 6); ctx.lineTo(-20, 9); ctx.lineTo(-20, 4); ctx.closePath(); ctx.fill(); noGlow(ctx);
+      ctx.strokeStyle = W0 || "#F2A23A"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(18, 4); ctx.lineTo(0, 0); ctx.lineTo(-18, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#3A3F4E"; ctx.fillRect(-9, -16, 3, 10); ctx.fillRect(6, -16, 3, 10);
+      // body and core
+      ctx.fillStyle = W0 || "#C9CEDA"; rr(ctx, -5, -12, 10, 24, 4); ctx.fill();
+      const core = kind === 1 ? "#5CFF7A" : "#3EE6FF";
+      glow(ctx, core, 14); ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(5, 3); ctx.lineTo(0, 9); ctx.lineTo(-5, 3); ctx.closePath(); ctx.fill(); noGlow(ctx);
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-1, 0, 2, 3);
     }
-    noGlow(ctx);
-    ctx.fillStyle = "#0A0E24"; ctx.fillRect(-7, -4, 5, 5); ctx.fillRect(2, -4, 5, 5);
-    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-6, -3, 2, 2); ctx.fillRect(3, -3, 2, 2);
-    if (kind === 2 && armour) { ctx.fillStyle = "#8FA2D6"; ctx.fillRect(-18, -16, 36, 4); ctx.fillStyle = "#C9D3EA"; for (let i = 0; i < armour; i++) ctx.fillRect(-16 + i * 12, -15, 9, 2); }
     ctx.restore();
   }
-  function player(ctx, x, y, sz, t) {
+  // Today's hero: white wings, a blue cockpit spine, an orange engine and its shield ring. Drawn at round 1's size.
+  function player(ctx, x, y, sz, t, shield) {
     ctx.save(); ctx.translate(x, y); const s = sz / 48; ctx.scale(s, s);
-    glow(ctx, "#36E2F5", 16); ctx.fillStyle = `rgba(124,244,255,${0.6 + 0.4 * Math.sin(t / 40)})`; ctx.beginPath(); ctx.moveTo(-6, 16); ctx.lineTo(6, 16); ctx.lineTo(0, 30 + 4 * Math.sin(t / 30)); ctx.fill();
-    const g = ctx.createLinearGradient(0, -24, 0, 18); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#7E8DB8");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(8, -6); ctx.lineTo(24, 8); ctx.lineTo(24, 14); ctx.lineTo(8, 12); ctx.lineTo(6, 18); ctx.lineTo(-6, 18); ctx.lineTo(-8, 12); ctx.lineTo(-24, 14); ctx.lineTo(-24, 8); ctx.lineTo(-8, -6); ctx.closePath(); ctx.fill();
-    noGlow(ctx);
-    ctx.fillStyle = "#36E2F5"; ctx.beginPath(); ctx.ellipse(0, -6, 3.5, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = "#FF4FD8"; ctx.fillRect(-24, 8, 4, 6); ctx.fillRect(20, 8, 4, 6);
+    if (shield) { glow(ctx, "#36E2F5", 10); ctx.strokeStyle = `rgba(54,226,245,${0.55 + 0.2 * Math.sin(t / 200)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 32, 0, 7); ctx.stroke(); noGlow(ctx); }
+    const fl = 0.7 + 0.3 * Math.sin(t / 35);
+    glow(ctx, "#FF9A3D", 16); ctx.fillStyle = "#FF9A3D"; ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(6, 14); ctx.lineTo(0, 26 + 8 * fl); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#FFE9A0"; ctx.beginPath(); ctx.moveTo(-3, 14); ctx.lineTo(3, 14); ctx.lineTo(0, 20 + 4 * fl); ctx.closePath(); ctx.fill(); noGlow(ctx);
+    glow(ctx, "#BFFBFF", 14);
+    const g = ctx.createLinearGradient(0, -8, 0, 16); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#C4D4EE");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(-24, 6); ctx.lineTo(-24, 12); ctx.lineTo(-7, 10); ctx.lineTo(7, 10); ctx.lineTo(24, 12); ctx.lineTo(24, 6); ctx.lineTo(7, -4); ctx.closePath(); ctx.fill(); noGlow(ctx);
+    ctx.fillStyle = "#F2A23A"; ctx.fillRect(-24, 10, 6, 3); ctx.fillRect(18, 10, 6, 3);
+    const sp = ctx.createLinearGradient(0, -24, 0, 14); sp.addColorStop(0, "#8FE8FF"); sp.addColorStop(1, "#2A7BD8");
+    ctx.fillStyle = sp; rr(ctx, -6, -24, 12, 38, 5); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillRect(-2, -20, 3, 12);
+    ctx.fillStyle = "#E86A2A"; ctx.fillRect(-5, 10, 10, 4);
     ctx.restore();
   }
+  // Today's UFO, made to look worth more: its grey dome and magenta edge, now with a gold underlight and halo.
   function saucer(ctx, x, y, t) {
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, 44); halo.addColorStop(0, "rgba(255,212,90,0.4)"); halo.addColorStop(1, "rgba(255,212,90,0)");
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 44); halo.addColorStop(0, "rgba(255,212,90,0.35)"); halo.addColorStop(1, "rgba(255,212,90,0)");
     ctx.fillStyle = halo; ctx.fillRect(x - 46, y - 46, 92, 92);
-    glow(ctx, "#FFD45A", 18);
-    const g = ctx.createLinearGradient(0, y - 6, 0, y + 8); g.addColorStop(0, "#FFF1B8"); g.addColorStop(1, "#B8862A");
+    ctx.fillStyle = "rgba(191,251,255,0.8)"; ctx.beginPath(); ctx.ellipse(x, y - 3, 10, 9, 0, Math.PI, 0); ctx.fill();
+    glow(ctx, "#FF4FD8", 14);
+    const g = ctx.createLinearGradient(0, y - 6, 0, y + 8); g.addColorStop(0, "#C9CEDA"); g.addColorStop(1, "#4A5064");
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y + 2, 26, 8, 0, 0, 7); ctx.fill(); noGlow(ctx);
-    ctx.fillStyle = "#7CF4FF"; ctx.beginPath(); ctx.ellipse(x, y - 3, 10, 9, 0, Math.PI, 0); ctx.fill();
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = Math.floor(t / 100 + i) % 3 ? "#FFF6D0" : "#FF4FD8"; ctx.beginPath(); ctx.arc(x - 18 + i * 7.2, y + 3, 1.8, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = "#FF4FD8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 2, 26, 8, 0, 0, 7); ctx.stroke();
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = Math.floor(t / 100 + i) % 3 ? "#FFD45A" : "#FFFFFF"; ctx.beginPath(); ctx.arc(x - 18 + i * 7.2, y + 3, 1.8, 0, 7); ctx.fill(); }
+    glow(ctx, "#FFD45A", 10); ctx.fillStyle = "rgba(255,212,90,0.8)"; ctx.beginPath(); ctx.ellipse(x, y + 11, 12, 2.5, 0, 0, 7); ctx.fill(); noGlow(ctx);
     ptext(ctx, "+5", x + 32, y - 10, 11, "#FFD45A", "left", 6, "#05060C");
   }
+  // Today's mothership: the gunmetal grid panel with its cyan edge and notched keel, lit, with a core that opens gold.
   function boss(ctx, x, y, W, t, hp, coreOpen) {
-    const w = W * 0.86, h = w * 0.36;
+    const w = W * 0.86, h = w * 0.34;
     ctx.save(); ctx.translate(x, y);
-    // hull
-    glow(ctx, "#B26BFF", 26);
-    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#5B4A9E"); g.addColorStop(0.5, "#2B2160"); g.addColorStop(1, "#140F33");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w * 0.36, -h / 2); ctx.lineTo(w * 0.36, -h / 2); ctx.lineTo(w / 2, 0); ctx.lineTo(w * 0.3, h / 2); ctx.lineTo(-w * 0.3, h / 2); ctx.closePath(); ctx.fill(); noGlow(ctx);
-    ctx.strokeStyle = "#B26BFF"; ctx.lineWidth = 2; ctx.stroke();
-    // gold trim: worth more
-    ctx.strokeStyle = "#E2C07A"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 0.34, -h / 2 + 6); ctx.lineTo(w * 0.34, -h / 2 + 6); ctx.stroke();
-    for (let i = 0; i < 12; i++) { ctx.fillStyle = Math.floor(t / 120 + i) % 4 ? "#E2C07A" : "#FFFFFF"; ctx.fillRect(-w * 0.33 + i * (w * 0.66 / 11) - 2, h / 2 - 10, 4, 4); }
-    // cannons (weak points)
-    for (const cx of [-w * 0.36, w * 0.36]) {
-      ctx.fillStyle = "#1A1440"; ctx.fillRect(cx - 9, -2, 18, 22);
-      glow(ctx, "#FF4F6E", 12); ctx.fillStyle = "#FF4F6E"; ctx.beginPath(); ctx.arc(cx, 22, 6, 0, 7); ctx.fill(); noGlow(ctx);
-      ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx, 10, 16, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-    }
-    // the core
-    const op = coreOpen ? 1 : 0.25;
-    const cg = ctx.createRadialGradient(0, 4, 2, 0, 4, 26); cg.addColorStop(0, `rgba(255,255,255,${op})`); cg.addColorStop(0.4, `rgba(255,212,90,${op})`); cg.addColorStop(1, "rgba(255,79,216,0)");
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 4, 26, 0, 7); ctx.fill();
-    ctx.strokeStyle = coreOpen ? "#FFD45A" : "#6A5AA8"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 4, 16 + (coreOpen ? 2 * Math.sin(t / 90) : 0), 0, 7); ctx.stroke();
+    const path = () => { ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, -h / 2); ctx.lineTo(w / 2, h * 0.1); ctx.lineTo(w * 0.18, h * 0.25); ctx.lineTo(0, h / 2); ctx.lineTo(-w * 0.18, h * 0.25); ctx.lineTo(-w / 2, h * 0.1); ctx.closePath(); };
+    glow(ctx, "#36E2F5", 22);
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#6A7184"); g.addColorStop(0.55, "#3A4052"); g.addColorStop(1, "#1C2030");
+    ctx.fillStyle = g; path(); ctx.fill(); noGlow(ctx);
+    ctx.save(); path(); ctx.clip();
+    ctx.strokeStyle = "rgba(242,120,47,0.75)"; ctx.lineWidth = 1.5;
+    for (let i = 1; i < 8; i++) { const gx = -w / 2 + (i * w) / 8; ctx.beginPath(); ctx.moveTo(gx, -h / 2); ctx.lineTo(gx, h / 2); ctx.stroke(); }
+    for (const gy of [-h * 0.18, h * 0.08]) { ctx.beginPath(); ctx.moveTo(-w / 2, gy); ctx.lineTo(w / 2, gy); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(-w / 2, -h / 2, w, 4);
     ctx.restore();
-    // its health: a segmented gold bar under it
-    const bw = w * 0.8, bx = x - bw / 2, by = y + h / 2 + 12, seg2 = 18;
-    for (let i = 0; i < seg2; i++) { ctx.fillStyle = i / seg2 < hp ? "#E2C07A" : "rgba(226,192,122,0.18)"; ctx.fillRect(bx + i * (bw / seg2) + 1, by, bw / seg2 - 2, 6); }
+    ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 2.5; path(); ctx.stroke();
+    for (const cx of [-w * 0.36, w * 0.36]) {
+      ctx.fillStyle = "#1C2030"; ctx.fillRect(cx - 8, h * 0.05, 16, 18);
+      glow(ctx, "#FF4F6E", 12); ctx.fillStyle = "#FF4F6E"; ctx.beginPath(); ctx.arc(cx, h * 0.05 + 20, 5, 0, 7); ctx.fill(); noGlow(ctx);
+    }
+    const op = coreOpen ? 1 : 0.3;
+    const cg = ctx.createRadialGradient(0, h * 0.12, 2, 0, h * 0.12, 24); cg.addColorStop(0, `rgba(255,255,255,${op})`); cg.addColorStop(0.4, `rgba(255,212,90,${op})`); cg.addColorStop(1, "rgba(242,120,47,0)");
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, h * 0.12, 24, 0, 7); ctx.fill();
+    ctx.restore();
+    const bw = w * 0.8, bx = x - bw / 2, by = y + h / 2 + 14, seg2 = 18;
+    for (let i = 0; i < seg2; i++) { ctx.fillStyle = i / seg2 < hp ? "#36E2F5" : "rgba(54,226,245,0.18)"; ctx.fillRect(bx + i * (bw / seg2) + 1, by, bw / seg2 - 2, 5); }
+  }
+
+  // Round 1's background (Joe's pick): far stars and a nebula, the rose planet, near stars.
+  function backdrop(ctx, t, W, H) {
+    // layer 1: far stars and nebula; layer 2: near stars and the planet
+    Retro.space(ctx, W, H, t, { top: "#07051E", bottom: "#02030A", vy: 10, count: 120, seed: 4, nebula: [[0.8, 0.2, 0.7, "rgba(178,107,255,0.22)"], [0.2, 0.5, 0.6, "rgba(54,226,245,0.10)"]] });
+    const pr = W * 0.62, px = -W * 0.12, py = H + pr * 0.35;
+    const pg = ctx.createRadialGradient(px + pr * 0.4, py - pr * 0.5, pr * 0.1, px, py, pr);
+    pg.addColorStop(0, "#FF8FB0"); pg.addColorStop(0.45, "#8A2E7A"); pg.addColorStop(1, "#1A0B2E");
+    glow(ctx, "#FF4FD8", 40); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill(); noGlow(ctx);
+    ctx.strokeStyle = "rgba(255,180,220,0.2)"; ctx.lineWidth = 2; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.arc(px, py, pr * (0.3 + i * 0.15), -1.2, -0.2); ctx.stroke(); }
+    Retro.space(ctx, W, H, t, { top: "rgba(0,0,0,0)", bottom: "rgba(0,0,0,0)", vy: 60, count: 40, seed: 8, nebula: [] });
   }
 
   Retro.page({
     id: "wavefront", name: "Wavefront", roundS: 90, cycle: CYCLE, restT: 2400,
-    lede: "Big ships in a formation that fills the width, over a planet and layered stars. No WAVE banner over the formation: the wave shows as a chip. The saucer and the mothership are gold-trimmed and lit, so they look worth more.",
+    lede: "Today’s Wavefront, upgraded: the same gunmetal-and-orange fighters, orange crate gunships, white hero ship and gridded mothership, now lit. From round 1: the hero ship’s size and spacing and the background (planet, nebula and two star layers). No WAVE banner over the formation.",
     notes: [
-      { h: "What changes", items: [
-        "The formation: 6 columns across the full width, ships 44–52 px (three designs: the wasp, the crab and the armoured cruiser, whose plates show its armour).",
-        "Your ship: 52 px (13 % of the width), with a twin-engine flame; bolts are bright and short.",
-        "No WAVE n banner: the wave is a chip in the HUD; a cleared wave is a small +15 beside the last ship.",
-        "Saucers: gold hull, a halo and +5 beside them. The mothership: 86 % of the width, a gold trim and running lights, cannons ringed in gold as weak points, a core that opens gold, its health as a segmented gold bar under it.",
-        "Hits flash the ship white; kills burst in the ship’s colour with a small +1.",
-        "Layers: far stars, near stars moving faster, a nebula and a large planet low on the left."] },
+      { h: "Kept from today", items: ["The fighters (gunmetal wings with orange trim, a cyan or green core, twin cannons, engine fire), the crate gunships (orange grid, gold window, three cannons), the hero’s white wings, blue spine and orange engine with its shield ring, the mothership’s gridded gunmetal panel with a cyan edge and notched keel, the pixel-font HUD."] },
+      { h: "From round 1 (Joe’s picks)", items: [
+        "The hero ship’s size and spacing: 53 px (13.5 % of the width), 64 px above the foot, today about 30 px.",
+        "The background: deep space with a violet nebula, far and near star layers moving at different speeds, a large rose planet low on the left."] },
+      { h: "Upgraded", items: [
+        "Lighting: each ship glows in its trim, tops catch light, engines flicker with a blue-hot core.",
+        "No WAVE n banner over the formation (today’s WAVE 4 / GUNSHIP DOWN!): the wave is a HUD chip; a cleared wave is a small +15 beside the last ship.",
+        "Special items clearer: the UFO keeps its grey dome and magenta edge but gains a gold underlight, halo and +5; the mothership’s core opens gold and its health is a cyan bar under it.",
+        "The formation fills the width (6 columns of 40–46 px ships)."] },
       { kind: "stamp", h: "Needs a stamp", items: [
-        "Bigger ships and a full-width formation change the hit cells and the formation’s march: a new wavRev (wavRev 16 widened it; this goes further).",
-        "The art for the boss, saucers and the removed banner is display only."] },
+        "Bigger ships and the full-width formation change the hit cells and the march: a new wavRev.",
+        "The hero’s bigger drawing is display only if its hit box stays; growing the hit box joins the same stamp.",
+        "The lighting, the UFO and mothership looks and the removed banner are display only."] },
     ],
+    finish: {
+      accent: "#36E2F5",
+      win: { kicker: "MOTHERSHIP DOWN!", stats: [["SHIPS", 120], ["UFOS", 5], ["WAVES", 5, "/5"]], score: 198 },
+      loss: { stats: [["SHIPS", 74], ["UFOS", 2], ["WAVES", 3, "/5"]], score: 109 },
+      hud: (t, win) => win ? { l: [{ label: "BOSS", value: t > 700 ? "0%" : "4%", tone: "accent" }], r: [{ label: "SHIELD", value: "1", tone: "accent" }] } : { l: [{ label: "WAVE", value: "3/5" }], r: [{ label: "SHIELD", value: "0", tone: "accent" }, { label: "", html: '<span class="pips"><i></i><i></i><i></i></span>' }] },
+      // Win: the last bolt opens the mothership's core and it bursts in a chain of blasts. Loss: an enemy bolt hits the
+      // hero ship on its last life and it explodes.
+      draw(ctx, t, W, H, win) {
+        backdrop(ctx, t, W, H);
+        const pY = H - 64, pX = W / 2;
+        if (win) {
+          const hitT = 700, by = 150;
+          if (t < hitT + 600) { ctx.globalAlpha = 1 - seg(t, hitT + 200, hitT + 600); boss(ctx, W / 2, by, W, t, 0.04 * (1 - seg(t, 0, hitT)), true); ctx.globalAlpha = 1; }
+          for (let i = 0; i < 3; i++) { const k = ((t / 300 + i / 3) % 1); if (t < hitT) { glow(ctx, "#BFFBFF", 10); ctx.fillStyle = "#E9FFFF"; rr(ctx, pX - 2.5, pY - 30 - k * (pY - by - 20), 5, 16, 2.5); ctx.fill(); noGlow(ctx); } }
+          for (let i = 0; i < 6; i++) { const a = t - hitT - i * 110, r2 = rng(i + 9), x = W / 2 + (r2() - 0.5) * W * 0.7, y = by + (r2() - 0.5) * 50; burst(ctx, x, y, a / 500, i % 2 ? "#F2A23A" : "#36E2F5", 14, 60, i); }
+          Retro.flash(ctx, W, H, t - hitT, "#FFFFFF", 400);
+          Retro.shards(ctx, W / 2, by, t - hitT, ["#6A7184", "#36E2F5", "#F2782F", "#FFD45A"], 36, 300, 5, 120);
+          Retro.rings(ctx, W / 2, by + 10, t - hitT, "#FFD45A", 3, 200);
+          player(ctx, pX, pY, W * 0.135, t, true);
+        } else {
+          const hitT = 600;
+          for (const [c, kx] of [[0, 0.25], [2, 0.6], [0, 0.82]]) enemy(ctx, c, W * kx, 170 + c * 20, W / 6 * 0.72, t, false, 0);
+          if (t < hitT) { glow(ctx, "#FF4F6E", 10); ctx.fillStyle = "#FF4F6E"; rr(ctx, pX - 3, lerp(200, pY - 20, t / hitT), 6, 14, 3); ctx.fill(); noGlow(ctx); player(ctx, pX, pY, W * 0.135, t, false); }
+          else {
+            const age = t - hitT;
+            for (let i = 0; i < 4; i++) { const a = age - i * 140; if (a < 0 || a > 900) continue; const k = a / 900, ox = (i - 1.5) * 16, oy = -i * 8; const g = ctx.createRadialGradient(pX + ox, pY + oy, 0, pX + ox, pY + oy, 20 + k * 70); g.addColorStop(0, `rgba(255,240,200,${1 - k})`); g.addColorStop(0.4, `rgba(255,154,61,${0.8 * (1 - k)})`); g.addColorStop(1, "rgba(255,59,92,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+            Retro.shards(ctx, pX, pY, age, ["#FFFFFF", "#C4D4EE", "#2A7BD8", "#FF9A3D"], 28, 220, 8, 80);
+            Retro.flash(ctx, W, H, age, "#FF3B5C", 450);
+          }
+        }
+      },
+    },
     score: (t) => 120 + Math.floor(t / 180),
     timeLeft: (t) => 0.5 - t / 90000,
     hud: (t) => t < BOSS_AT
-      ? { l: [{ label: "Wave", value: "3/5", tone: "accent" }, { label: "Ships", value: `${14 + Object.values(killAt).filter((a) => a <= t).length}` }], r: [{ label: "Saucers", value: "2/5", tone: "gold" }, { label: "Lives", html: `<span class="pips"><i class="on"></i><i class="on"></i><i></i></span>` }] }
-      : { l: [{ label: "Boss", value: `${Math.round(100 * clamp(1 - (t - BOSS_AT) / 9000, 0, 1))}%`, tone: "gold" }, { label: "Weak points", value: t > 8200 ? "4/6" : "3/6", tone: "accent" }], r: [{ label: "Lives", html: `<span class="pips"><i class="on"></i><i class="on"></i><i></i></span>` }] },
+      ? { l: [{ label: "WAVE", value: "4/5" }], r: [{ label: "SHIELD", value: "1", tone: "accent" }, { label: "", html: `<span class="pips"><i class="on"></i><i class="on"></i><i></i></span>` }] }
+      : { l: [{ label: "BOSS", value: `${Math.round(100 * clamp(1 - (t - BOSS_AT) / 9000, 0, 1))}%`, tone: "accent" }], r: [{ label: "SHIELD", value: "1", tone: "accent" }, { label: "", html: `<span class="pips"><i class="on"></i><i class="on"></i><i></i></span>` }] },
     draw(ctx, t, W, H) {
-      // layer 1: far stars and nebula; layer 2: near stars and the planet
-      Retro.space(ctx, W, H, t, { top: "#07051E", bottom: "#02030A", vy: 10, count: 120, seed: 4, nebula: [[0.8, 0.2, 0.7, "rgba(178,107,255,0.22)"], [0.2, 0.5, 0.6, "rgba(54,226,245,0.10)"]] });
-      const pr = W * 0.62, px = -W * 0.12, py = H + pr * 0.35;
-      const pg = ctx.createRadialGradient(px + pr * 0.4, py - pr * 0.5, pr * 0.1, px, py, pr);
-      pg.addColorStop(0, "#FF8FB0"); pg.addColorStop(0.45, "#8A2E7A"); pg.addColorStop(1, "#1A0B2E");
-      glow(ctx, "#FF4FD8", 40); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill(); noGlow(ctx);
-      ctx.strokeStyle = "rgba(255,180,220,0.2)"; ctx.lineWidth = 2; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.arc(px, py, pr * (0.3 + i * 0.15), -1.2, -0.2); ctx.stroke(); }
-      Retro.space(ctx, W, H, t, { top: "rgba(0,0,0,0)", bottom: "rgba(0,0,0,0)", vy: 60, count: 40, seed: 8, nebula: [] });
+      backdrop(ctx, t, W, H);
       const pY = H - 64, pX = W / 2 + Math.sin(t / 700) * W * 0.28;
       const sz = (W - 12) / COLS;
       if (t < BOSS_AT) {
@@ -126,8 +187,8 @@
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
           const k = killAt[`${r},${c}`];
           const x = (c + 0.5) * sz + mx, y = my + r * sz * 0.86 + sz / 2;
-          if (k != null && t >= k) { burst(ctx, x, y, (t - k) / 420, r === 3 ? "#FF4FD8" : "#36E2F5", 12, sz * 0.8, r * 7 + c); callout(ctx, "+1", x + sz * 0.3, y - sz * 0.3, t - k, "#FFFFFF", 11, 600); continue; }
-          enemy(ctx, r === 0 ? 2 : r < 2 ? 1 : 0, x, y, sz * (r === 0 ? 0.9 : 0.8), t, k != null && k - t < 90, r === 0 ? 2 : 0);
+          if (k != null && t >= k) { burst(ctx, x, y, (t - k) / 420, "#F2A23A", 12, sz * 0.8, r * 7 + c); callout(ctx, "+1", x + sz * 0.3, y - sz * 0.3, t - k, "#FFFFFF", 11, 600); continue; }
+          enemy(ctx, r === 0 || (r === 2 && c % 3 === 1) ? 2 : (r === 1 && c === 2) ? 1 : 0, x, y, sz * (r === 0 ? 0.78 : 0.72), t, k != null && k - t < 90, r === 0 ? 2 : 0);
         }
         saucer(ctx, ((t / 1000) * 70) % (W + 120) - 60, 74, t);
         // the last ship of the wave: +15 beside it
@@ -142,7 +203,7 @@
       }
       // your bolts
       for (let i = 0; i < 6; i++) { const k = ((t / 600 + i / 6) % 1); const bx = W / 2 + Math.sin((t - k * 600) / 700) * W * 0.28; glow(ctx, "#BFFBFF", 10); ctx.fillStyle = "#E9FFFF"; rr(ctx, bx - 2.5, pY - 30 - k * (pY - 40), 5, 16, 2.5); ctx.fill(); noGlow(ctx); }
-      player(ctx, pX, pY, W * 0.135, t);
+      player(ctx, pX, pY, W * 0.135, t, true);
     },
   });
 })();

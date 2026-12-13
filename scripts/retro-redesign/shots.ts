@@ -1,6 +1,7 @@
 /**
- * Retro redesign gallery (mockups only): loads every page in docs/mockups/retro-redesign/ in headless Chromium,
- * checks it, and writes the screenshots to screenshots/retro-redesign/.
+ * Retro redesign gallery, round 2 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
+ * Chromium, checks it, and writes the screenshots to screenshots/retro-redesign/round-2/: per game today | upgrade
+ * (390 × 844 each), the upgrade alone at 375 × 667 and 390 × 844, and its win and loss finish frames.
  *
  *   bun scripts/retro-redesign/shots.ts [page-substring …]
  *
@@ -14,46 +15,45 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DIR = resolve("docs/mockups/retro-redesign");
-const OUT = resolve("screenshots/retro-redesign");
+const OUT = resolve("screenshots/retro-redesign/round-2");
 mkdirSync(OUT, { recursive: true });
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
 const only = process.argv.slice(2);
 
-type Shot = { file: string; query: string; name: string };
 const pages = readdirSync(DIR).filter((f) => /^\d\d-.*\.html$/.test(f)).sort();
 const reviewPages = ["index.html", ...pages];
 
-// Which frames to photograph: a moment per page (and per direction), frozen with ?t=.
-const MOMENTS: Record<string, { dir?: string; t: number; tag?: string }[]> = {
-  "01-hover": [{ t: 3400 }],
-  "02-breaker": [{ t: 2600 }],
-  "03-pinball": [{ t: 4200 }],
-  "04-blockzone": [{ t: 800, tag: "play" }, { t: 3600, tag: "b2b" }],
-  "05-rally": [{ dir: "A", t: 2900 }, { dir: "B", t: 2900 }],
-  "06-tempo": [{ dir: "A", t: 2600 }, { dir: "A", t: 5200, tag: "fever" }, { dir: "B", t: 2600 }, { dir: "B", t: 5200, tag: "fever" }],
-  "07-meteor": [{ t: 3300 }, { t: 4050, tag: "gold-eaten" }],
-  "08-spacewalk": [{ t: 3300 }, { t: 8700, tag: "docked" }],
-  "09-wavefront": [{ t: 2400, tag: "waves" }, { t: 8600, tag: "boss" }],
-  "10-fission": [{ t: 1300, tag: "split" }, { t: 2750, tag: "miss" }],
+type Kind = "phone" | "compare";
+type Shot = { file: string; query: string; name: string; kind: Kind };
+// Which frames to photograph: the play moment (frozen with ?t=) and each finish's moment.
+const MOMENTS: Record<string, { play: number; win: number; loss: number }> = {
+  "01-hover": { play: 3400, win: 1300, loss: 1300 },
+  "02-breaker": { play: 2600, win: 1050, loss: 1100 },
+  "03-pinball": { play: 4200, win: 1500, loss: 1500 },
+  "04-blockzone": { play: 3600, win: 900, loss: 1400 },
+  "05-rally": { play: 2900, win: 950, loss: 1100 },
+  "06-tempo": { play: 5200, win: 700, loss: 1500 },
+  "07-meteor": { play: 3300, win: 950, loss: 1100 },
+  "08-spacewalk": { play: 3300, win: 1300, loss: 1300 },
+  "09-wavefront": { play: 2400, win: 900, loss: 1100 },
+  "10-fission": { play: 2700, win: 700, loss: 1100 },
 };
-const GAMES = ["hover", "breaker", "pinball", "blockzone", "rally", "tempo", "meteor", "spacewalk", "wavefront", "fission"];
 
 const shots: Shot[] = [];
 for (const f of pages) {
   const id = f.replace(/\.html$/, "");
   if (only.length && !only.some((o) => id.includes(o))) continue;
-  if (id === "11-finishes") {
-    for (const g of GAMES)
-      for (const end of ["win", "loss"]) {
-        shots.push({ file: f, query: `phone=1&game=${g}&end=${end}&t=1400`, name: `${id}-${g}-${end}-moment` });
-        shots.push({ file: f, query: `phone=1&game=${g}&end=${end}&t=5200`, name: `${id}-${g}-${end}-banked` });
-      }
-    continue;
-  }
-  for (const m of MOMENTS[id] ?? [{ t: 3000 }]) {
-    const tag = [m.dir ? `dir${m.dir}` : "", m.tag ?? ""].filter(Boolean).join("-");
-    shots.push({ file: f, query: `phone=1${m.dir ? `&dir=${m.dir}` : ""}&t=${m.t}`, name: `${id}${tag ? `-${tag}` : ""}` });
-  }
+  const m = MOMENTS[id];
+  if (!m) continue;
+  shots.push({ file: f, query: `compare=1&t=${m.play}`, name: `${id}-today-vs-upgrade`, kind: "compare" });
+  shots.push({ file: f, query: `phone=1&t=${m.play}`, name: `${id}-upgrade`, kind: "phone" });
+  shots.push({ file: f, query: `phone=1&end=win&t=${m.win}`, name: `${id}-win`, kind: "phone" });
+  shots.push({ file: f, query: `phone=1&end=loss&t=${m.loss}`, name: `${id}-loss`, kind: "phone" });
+}
+// One RUN BANKED frame for a win and one for a loss (every game's band is the same).
+if (!only.length || only.some((o) => "01-hover".includes(o))) {
+  shots.push({ file: "01-hover.html", query: "phone=1&end=win&t=5200", name: "00-run-banked-win", kind: "phone" });
+  shots.push({ file: "01-hover.html", query: "phone=1&end=loss&t=5200", name: "00-run-banked-loss", kind: "phone" });
 }
 
 async function audit(page: Page) {
@@ -97,8 +97,9 @@ for (const f of reviewPages) {
   await page.close();
 }
 
-for (const s of shots)
-  for (const [w, h] of SIZES) {
+for (const s of shots) {
+  const sizes: [number, number][] = s.kind === "compare" ? [[812, 880]] : /-(win|loss)$|run-banked/.test(s.name) ? [[390, 844]] : SIZES;
+  for (const [w, h] of sizes) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     const errs: string[] = [];
     page.on("pageerror", (e) => errs.push(`pageerror ${e.message}`));
@@ -106,13 +107,15 @@ for (const s of shots)
     page.on("request", (r) => !r.url().startsWith("file:") && !r.url().startsWith("data:") && errs.push(`network ${r.url()}`));
     await page.goto(`file://${DIR}/${s.file}?${s.query}`);
     await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, null, { timeout: 15000 });
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(s.kind === "compare" ? 500 : 150);
     const issues = [...errs, ...(await audit(page))];
-    await page.screenshot({ path: `${OUT}/${s.name}-${w}x${h}.png` });
-    console.log(`${issues.length ? "FAIL" : "ok  "} ${s.name} ${w}x${h}${issues.length ? `\n   ${issues.join("\n   ")}` : ""}`);
+    const file = s.kind === "compare" || sizes.length === 1 ? `${s.name}.png` : `${s.name}-${w}x${h}.png`;
+    await page.screenshot({ path: `${OUT}/${file}` });
+    console.log(`${issues.length ? "FAIL" : "ok  "} ${file}${issues.length ? `\n   ${issues.join("\n   ")}` : ""}`);
     fails += issues.length ? 1 : 0;
     await page.close();
   }
+}
 await browser.close();
 console.log(fails ? `${fails} failing` : "all pages pass");
 process.exit(fails ? 1 : 0);

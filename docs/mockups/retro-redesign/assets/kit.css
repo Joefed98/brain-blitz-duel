@@ -38,19 +38,21 @@ body { -webkit-font-smoothing: antialiased; }
   pointer-events: none; z-index: 2; }
 .hud-side { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
 .hud-side.r { justify-content: flex-end; }
-.chip { height: 24px; padding: 0 9px; border-radius: var(--jz-round); display: inline-flex; align-items: center; gap: 6px;
-  background: color-mix(in srgb, var(--jz-bg) 78%, transparent); border: 1px solid color-mix(in srgb, var(--jz-text) 14%, transparent);
-  font: var(--jz-type-caption); white-space: nowrap; color: var(--jz-text-2); }
-.chip b { font-weight: 800; color: var(--jz-text); font-variant-numeric: tabular-nums; }
-.chip.accent b { color: var(--jz-cyan); }
-.chip.gold { border-color: color-mix(in srgb, var(--jz-gold) 55%, transparent); }
-.chip.gold b { color: var(--jz-gold); }
-.chip.good b { color: var(--jz-win); }
-.chip.warn b { color: var(--jz-heat); }
-.chip.hot { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-bg)); border-color: var(--jz-gold); }
+.chip { height: 22px; padding: 0 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(4, 6, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);
+  font: 400 10px/1 "Press Start 2P", ui-monospace, monospace; white-space: nowrap; color: #FFFFFF; letter-spacing: 0; }
+.chip s { text-decoration: none; color: #B9B3DA; }
+.chip b { font-weight: 400; color: #FFFFFF; font-variant-numeric: tabular-nums; }
+.chip.accent b { color: #7CF4FF; }
+.chip.gold { border-color: rgba(255, 212, 90, 0.45); }
+.chip.gold s, .chip.gold b { color: #FFD45A; }
+.chip.good b { color: #6BFF9A; }
+.chip.warn b { color: #FF9A4F; }
+.chip.pink b { color: #FF6FD8; }
+.chip.hot { background: rgba(255, 196, 64, 0.2); border-color: #FFD45A; }
 .chip .pips { display: inline-flex; gap: 3px; }
-.chip .pips i { width: 7px; height: 7px; border-radius: var(--jz-round); background: var(--jz-surface-2); }
-.chip .pips i.on { background: var(--jz-cyan); }
+.chip .pips i { width: 7px; height: 7px; border-radius: 1px; background: #2A2F48; }
+.chip .pips i.on { background: #7CF4FF; }
 
 /* A large HUD figure (Tempo's perfect streak): Archivo, the moment size, under the chips. */
 .hud-big { position: absolute; left: 0; right: 0; top: 40px; display: none; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
@@ -82,6 +84,7 @@ body { -webkit-font-smoothing: antialiased; }
 .dir-row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
 .shot { display: flex; flex-direction: column; gap: 8px; }
 .shot span { font: var(--jz-type-caption); color: var(--jz-text-3); }
+.shot img { width: 390px; height: 844px; border-radius: var(--jz-radius-lg); outline: 1px solid var(--jz-line); display: block; }
 .shot iframe { border: 0; border-radius: var(--jz-radius-lg); background: var(--jz-bg); outline: 1px solid var(--jz-line); display: block; }
 .notes { flex: 1 1 300px; min-width: 280px; max-width: 460px; background: var(--jz-surface); border-radius: var(--jz-radius-lg); padding: 16px 20px; }
 .notes h3 { font: var(--jz-type-label); font-weight: 800; margin: 0 0 6px; color: var(--jz-text); }
@@ -91,3 +94,9 @@ body { -webkit-font-smoothing: antialiased; }
 .notes .stamp h3 { color: var(--jz-heat); }
 .notes .pick { border-left: 3px solid var(--jz-gold); padding-left: 10px; }
 .notes .pick h3 { color: var(--jz-gold); }
+
+/* ---------------------------------------------------------------- compare view (screenshots): today | upgrade */
+.compare { display: grid; grid-template-columns: 390px 390px; gap: 32px; width: 812px; }
+.cmp { display: flex; flex-direction: column; gap: 8px; }
+.cmp span { height: 28px; display: flex; align-items: center; font: 800 17px/22px var(--jz-font); color: var(--jz-text); }
+.cmp img, .cmp iframe { width: 390px; height: 844px; border: 0; display: block; }

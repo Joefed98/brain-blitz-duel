@@ -130,76 +130,74 @@
     ctx.restore();
   };
 
-  /** The Retro finish: the RUN BANKED marquee (canvas art, Press Start 2P), its counts rising in turn. */
+  /** The Retro finish, today's RUN BANKED band upgraded: a full-width strip with lit rules, the title popping in and
+   *  sweeping, the counts rising in turn (canvas art, Press Start 2P). Shown only once the play has ended. */
   R.marquee = (ctx, W, H, age, o) => {
     if (age < 0) return;
     const accent = o.accent || "#36E2F5";
     const stats = o.stats || [];
-    const titlePx = W < 380 ? 20 : 22, statPx = 11, kickPx = 11;
-    const panelH = 26 + (o.kicker ? kickPx + 14 : 0) + titlePx + 22 + stats.length * (statPx + 14) + 8;
-    const top = Math.round(o.y != null ? o.y : H * 0.42 - panelH / 2);
-    const left = 14, w = W - 28;
+    const titlePx = W < 380 ? 22 : 24, statPx = 11, kickPx = 10;
+    const bandH = 30 + (o.kicker ? kickPx + 14 : 0) + titlePx + 20 + stats.length * (statPx + 12) + 6;
+    const top = Math.round(o.y != null ? o.y : H * 0.42 - bandH / 2);
     const inK = R.ease(age / 260);
     ctx.save();
-    // the scrim over the world
-    ctx.fillStyle = `rgba(3,4,10,${0.45 * inK})`;
+    ctx.fillStyle = `rgba(3,4,10,${0.35 * inK})`;
     ctx.fillRect(0, 0, W, H);
-    ctx.translate(0, (1 - inK) * 18);
     ctx.globalAlpha = inK;
-    R.rr(ctx, left, top, w, panelH, 10);
-    ctx.fillStyle = "rgba(6,8,18,0.94)";
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = accent;
-    R.glow(ctx, accent, 14);
-    ctx.stroke();
+    // the band opens from its centre line
+    const open = R.ease(age / 300);
+    const bt = top + (bandH / 2) * (1 - open), bh = bandH * open;
+    const bg = ctx.createLinearGradient(0, bt, 0, bt + bh);
+    bg.addColorStop(0, "rgba(10,14,30,0.94)"); bg.addColorStop(0.5, "rgba(16,22,44,0.94)"); bg.addColorStop(1, "rgba(10,14,30,0.94)");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, bt, W, bh);
+    R.glow(ctx, accent, 12);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, bt, W, 2);
+    ctx.fillRect(0, bt + bh - 2, W, 2);
     R.noGlow(ctx);
-    // chasing bulbs along the top and bottom edges
-    const bulbs = Math.floor(w / 14);
-    for (let i = 0; i < bulbs; i++) {
-      const lit = Math.floor(age / 90 + i) % 3 === 0;
-      ctx.fillStyle = lit ? "#FFFFFF" : accent;
-      ctx.globalAlpha = inK * (lit ? 1 : 0.45);
-      ctx.fillRect(left + 7 + i * 14, top - 6, 3, 3);
-      ctx.fillRect(left + 7 + i * 14, top + panelH + 3, 3, 3);
+    // a lit bulb running along each rule
+    const run = ((age / 1400) % 1) * W;
+    for (const y of [bt + 1, bt + bh - 1]) {
+      const g = ctx.createRadialGradient(run, y, 0, run, y, 40);
+      g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(run - 40, y - 3, 80, 6);
     }
-    ctx.globalAlpha = inK;
+    if (open < 0.98) { ctx.restore(); return; }
     let y = top + 22;
     if (o.kicker) {
-      R.ptext(ctx, o.kicker, W / 2, y, kickPx, o.kickerColour || "#E2C07A", "center", 8);
+      R.ptext(ctx, o.kicker, W / 2, y, kickPx, o.kickerColour || "#E2C07A", "center", 6);
       y += kickPx + 14;
     }
-    const tAge = age - 160;
+    const tAge = age - 300;
     if (tAge > 0) {
-      const pop = R.reduced ? 1 : 1 + 0.35 * (1 - R.ease(tAge / 200));
+      const pop = R.reduced ? 1 : 1 + 0.3 * (1 - R.ease(tAge / 200));
       ctx.save();
       ctx.globalAlpha = Math.min(1, tAge / 120);
       ctx.translate(W / 2, y + titlePx / 2);
       ctx.scale(pop, pop);
-      R.ptext(ctx, o.title || "RUN BANKED", 0, 0, titlePx, accent, "center", 10, "#05060C");
+      R.ptext(ctx, o.title || "RUN BANKED", 0, 0, titlePx, accent, "center", 12, "#05060C");
       ctx.restore();
       const sweep = (tAge - 200) / 500;
       if (!R.reduced && sweep > 0 && sweep < 1) {
-        const sx = left + w * sweep;
+        const sx = W * sweep;
         const g = ctx.createLinearGradient(sx - 30, 0, sx + 30, 0);
-        g.addColorStop(0, "rgba(255,255,255,0)");
-        g.addColorStop(0.5, "rgba(255,255,255,0.5)");
-        g.addColorStop(1, "rgba(255,255,255,0)");
+        g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,0.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = g;
         ctx.globalCompositeOperation = "lighter";
         ctx.fillRect(sx - 30, y - 6, 60, titlePx + 12);
         ctx.globalCompositeOperation = "source-over";
       }
     }
-    y += titlePx + 26;
-    stats.forEach((s, i) => {
-      const sAge = age - 360 - i * 180;
+    y += titlePx + 22;
+    stats.forEach((st, i) => {
+      const sAge = age - 460 - i * 180;
       if (sAge <= 0) return;
-      const v = R.reduced ? s.value : Math.round(s.value * R.ease(sAge / 650));
+      const v = R.reduced ? st.value : Math.round(st.value * R.ease(sAge / 650));
       ctx.globalAlpha = Math.min(1, sAge / 120) * inK;
-      R.ptext(ctx, s.label, W / 2 - 8, y, statPx, "#C9C2E6", "right");
-      R.ptext(ctx, `${v.toLocaleString("en-GB")}${s.suffix || ""}`, W / 2 + 8, y, statPx, s.colour || "#FFFFFF", "left", 4);
-      y += statPx + 14;
+      R.ptext(ctx, st.label, W / 2 - 8, y, statPx, "#C9C2E6", "right");
+      R.ptext(ctx, `${v.toLocaleString("en-GB")}${st.suffix || ""}`, W / 2 + 8, y, statPx, st.colour || "#FFFFFF", "left", 4);
+      y += statPx + 12;
     });
     ctx.restore();
   };
@@ -213,11 +211,32 @@
 
   // ------------------------------------------------------------------ the page
   R.page = (cfg) => {
-    const phone = Q.has("phone") || window.innerWidth <= 480;
+    const phone = Q.has("phone") || (!Q.has("compare") && window.innerWidth <= 480);
     document.title = `Retro redesign: ${cfg.title || cfg.name}`;
     const ready = document.fonts ? Promise.all([document.fonts.load(`12px ${R.PIX}`), document.fonts.load("800 24px Archivo"), document.fonts.load("600 13px Archivo")]) : Promise.resolve();
-    ready.then(() => (phone ? phoneMode(cfg) : deckMode(cfg)));
+    if (Q.has("end") && cfg.finish) { ready.then(() => phoneMode(finishCfg(cfg, Q.get("end") !== "loss"))); return; }
+    ready.then(() => (Q.has("compare") ? compareMode(cfg) : phone ? phoneMode(cfg) : deckMode(cfg)));
   };
+
+  /** A game's own finish (`?end=win|loss`): its hero object plays the moment in the game's own art, then RUN BANKED. */
+  function finishCfg(cfg, win) {
+    const F = cfg.finish, E = win ? F.win : F.loss, bankAt = F.bankAt || 2500;
+    const baseT = cfg.restT != null ? cfg.restT : (cfg.cycle || 8000) * 0.5;
+    return {
+      ...cfg, cycle: 7200, restT: 5200, controls: F.controls === false ? null : cfg.controls,
+      score: () => E.score,
+      timeLeft: () => (win ? 0.16 : 0),
+      hud: (t, dir, S) => (F.hud ? F.hud(t, win) : cfg.hud ? cfg.hud(baseT, dir, S) : {}),
+      draw(ctx, t, W, H, dir, S) {
+        F.draw.call(cfg, ctx, t, W, H, win, S);
+        R.marquee(ctx, W, H, t - bankAt, { accent: F.accent, kicker: win ? E.kicker : null, stats: E.stats.map(([label, value, suffix]) => ({ label, value, suffix })) });
+      },
+    };
+  }
+  // Shared finish effects.
+  R.shards = (ctx, x, y, age, cols, n = 18, v = 160, seed = 1, grav = 260) => { if (age < 0 || age > 1400) return; const r = R.rng(seed), k = age / 1000; for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, sp = v * (0.4 + r() * 0.8); ctx.globalAlpha = R.clamp(1 - age / 1400, 0, 1); ctx.fillStyle = cols[i % cols.length]; ctx.save(); ctx.translate(x + Math.cos(a) * sp * k, y + Math.sin(a) * sp * k + grav * k * k); ctx.rotate(k * 8 + i); ctx.fillRect(-4, -2, 8 + (i % 3) * 3, 4); ctx.restore(); } ctx.globalAlpha = 1; };
+  R.flash = (ctx, W, H, age, col, dur = 400) => { if (age < 0 || age > dur) return; ctx.globalAlpha = 0.6 * (1 - age / dur); ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; };
+  R.rings = (ctx, x, y, age, col, n = 3, reach = 160) => { for (let i = 0; i < n; i++) { const a = age - i * 160; if (a < 0 || a > 900) continue; const k = a / 900; ctx.globalAlpha = 1 - k; R.glow(ctx, col, 14); ctx.strokeStyle = col; ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(x, y, 20 + k * reach, 0, 7); ctx.stroke(); R.noGlow(ctx); } ctx.globalAlpha = 1; };
 
   function phoneMode(cfg) {
     const dirs = cfg.dirs || [{ key: "A" }];
@@ -250,7 +269,7 @@
     size();
     window.addEventListener("resize", size);
     let lastL = "", lastR = "", lastScore = "";
-    const chips = (list) => (list || []).map((c) => `<span class="chip ${c.tone || ""}">${c.label ? `${c.label} ` : ""}${c.html || `<b>${c.value}</b>`}</span>`).join("");
+    const chips = (list) => (list || []).map((c) => `<span class="chip ${c.tone || ""}">${c.label ? `<s>${c.label}</s>` : ""}${c.html || `<b>${c.value}</b>`}</span>`).join("");
     const t0 = performance.now();
     const cycle = cfg.cycle || 8000;
     const frame = (now) => {
@@ -280,30 +299,51 @@
       if (R.fixedT == null && !R.reduced) requestAnimationFrame(frame);
       else window.__ready = true;
       if (window.__frames > 2) window.__ready = true;
+      if (window.__ready && !window.__told && window.parent !== window) { window.__told = true; window.parent.postMessage("retro-ready", "*"); }
     };
     requestAnimationFrame(frame);
   }
 
+  const todayOf = (cfg, d) => d.today || cfg.today || `assets/today/${cfg.id}.png`;
+
+  /** Review page: today's frame (from the Dec 2026 screenshot audit) beside the upgrade, both at 390 x 844, then the
+   *  upgrade at 375 x 667 and the notes. */
   function deckMode(cfg) {
     const dirs = cfg.dirs || [{ key: "A" }];
-    const sizes = cfg.sizes || [[375, 667], [390, 844]];
     const file = location.pathname.split("/").pop();
-    const esc = (s) => String(s);
-    const section = (sec) => `<div class="${sec.kind || ""}"><h3>${esc(sec.h)}</h3><ul>${sec.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
+    const section = (sec) => `<div class="${sec.kind || ""}"><h3>${sec.h}</h3><ul>${sec.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
     const deck = document.createElement("main");
     deck.className = "deck";
-    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, mockup only</span></div>
+    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 2, mockup only</span></div>
       <p class="lede">${cfg.lede || ""}</p>
       ${dirs
         .map((d) => {
           const notes = typeof cfg.notes === "function" ? cfg.notes(d.key) : cfg.notes || [];
-          const head = dirs.length > 1 ? `<h2>Direction ${d.key}: ${d.name}${d.pick ? ' <span class="tag">My pick</span>' : ' <span class="tag alt">Alternative</span>'}</h2>${d.lede ? `<p class="lede">${d.lede}</p>` : ""}` : "";
-          return `<section class="dir">${head}<div class="dir-row">${sizes
-            .map(([w, h]) => `<div class="shot"><span>${w} × ${h}</span><iframe title="${cfg.name} at ${w} by ${h}" width="${w}" height="${h}" src="${file}?phone=1&dir=${d.key}"></iframe></div>`)
-            .join("")}<div class="notes">${notes.map(section).join("")}</div></div></section>`;
+          const head = dirs.length > 1 ? `<h2>${d.name}</h2>${d.lede ? `<p class="lede">${d.lede}</p>` : ""}` : "";
+          return `<section class="dir">${head}<div class="dir-row">
+            <div class="shot today"><span>Today (main, audit #704) · 390 × 844</span><img alt="Today’s ${cfg.name} on main" width="390" height="844" src="${todayOf(cfg, d)}"></div>
+            <div class="shot"><span>Upgrade · 390 × 844</span><iframe title="${cfg.name} upgrade at 390 by 844" width="390" height="844" src="${file}?phone=1&dir=${d.key}"></iframe></div>
+            <div class="shot"><span>Upgrade · 375 × 667</span><iframe title="${cfg.name} upgrade at 375 by 667" width="375" height="667" src="${file}?phone=1&dir=${d.key}"></iframe></div>
+            <div class="notes">${notes.map(section).join("")}</div></div></section>`;
         })
         .join("")}`;
     document.body.appendChild(deck);
     window.__ready = true;
+  }
+
+  /** Compare view (screenshots): today's frame | the upgrade, both 390 x 844, one label row above. 812 x 880. */
+  function compareMode(cfg) {
+    const dirs = cfg.dirs || [{ key: "A" }];
+    const d = dirs.find((x) => x.key === Q.get("dir")) || dirs[0];
+    const file = location.pathname.split("/").pop();
+    const extra = [...Q.entries()].filter(([k]) => !["compare", "dir"].includes(k)).map(([k, v]) => `&${k}=${v}`).join("");
+    const el = document.createElement("main");
+    el.className = "compare";
+    el.innerHTML = `<div class="cmp"><span>Today</span><img alt="Today’s ${cfg.name} on main" width="390" height="844" src="${todayOf(cfg, d)}"></div>
+      <div class="cmp"><span>Upgrade${dirs.length > 1 ? `: ${d.short || d.name}` : ""}</span><iframe title="${cfg.name} upgrade" width="390" height="844" src="${file}?phone=1&dir=${d.key}${extra}"></iframe></div>`;
+    document.body.appendChild(el);
+    const fr = el.querySelector("iframe");
+    // file:// frames can't be read across, so the frame says when it has drawn.
+    window.addEventListener("message", (e) => { if (e.data === "retro-ready") window.__ready = true; });
   }
 })();
