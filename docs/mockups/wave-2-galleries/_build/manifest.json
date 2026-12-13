@@ -247,5 +247,107 @@
     1080
    ]
   ]
+ },
+ {
+  "slug": "04-tug-a",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "04-tug-a-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "04-tug-b",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "04-tug-b-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "04-tug-c",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "04-tug-c-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
  }
 ]
