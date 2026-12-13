@@ -126,10 +126,12 @@ with `--check` (proved on this branch).
 
 | Level | Seeds kept | Candidates tried | Dropped | Drop rate |
 | --- | --- | --- | --- | --- |
-| Easy | 120 | 124 | 4 | 3 % |
-| Normal | 120 | 126 | 6 | 5 % |
+| Easy | 120 | 125 | 5 | 4 % |
+| Normal | 120 | 124 | 4 | 3 % |
 | Hard | 120 | 130 | 10 | 8 % |
-| Expert | 120 | 155 | 35 | 23 % |
+| Expert | 120 | 154 | 34 | 22 % |
+
+Rebuilt on 13 Dec 2026 with the camera-limited oracle and the eased Normal (the first half's: 4 / 6 / 10 / 35 dropped).
 
 ## The bots' figures (figures only; nothing was tuned toward them but the one Normal change Joe asked for)
 
