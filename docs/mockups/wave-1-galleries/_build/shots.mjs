@@ -25,7 +25,8 @@ for (const p of manifest) {
     // cut text check: any element whose text overflows its box sideways
     const cut = await page.evaluate(() => [...document.querySelectorAll(".phone *, .tv *")].filter((e) => e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible" && !e.closest('[aria-hidden="true"]')).map((e) => e.textContent.trim().slice(0, 40)));
     const name = `${p.slug}${s ? "-" + s : ""}.png`;
-    await page.screenshot({ path: resolve(out, name), clip: { x: 0, y: 0, width: vw, height: vh } });
+    mkdirSync(resolve(out, p.dir || "."), { recursive: true });
+    await page.screenshot({ path: resolve(out, p.dir || ".", name), clip: { x: 0, y: 0, width: vw, height: vh } });
     console.log(name, cut.length ? "CUT: " + cut.join(" | ") : "", errors.length ? "ERR: " + errors.join(" | ") : "");
   }
   await page.close();

@@ -3,7 +3,7 @@ import importlib, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-MODULES = [m for m in ["s1_home", "s2_found", "s3_vs", "s4_bug", "s5_report", "s6_rank", "s7_career"] if os.path.exists(os.path.join(HERE, m + ".py"))]
+MODULES = [m for m in ["r2_found", "r2_bug", "r2_career", "s1_home", "s2_found", "s3_vs", "s4_bug", "s5_report", "s6_rank", "s7_career"] if os.path.exists(os.path.join(HERE, m + ".py"))]
 manifest = []
 sections = []
 for name in MODULES:
@@ -14,11 +14,12 @@ for name in MODULES:
         open(os.path.join(OUT, slug + ".html"), "w").write(html)
         tv = slug.endswith("-tv")
         states = getattr(mod, "STATES", {}).get(slug, [None])
-        manifest.append({"slug": slug, "tv": tv, "states": states})
+        od = getattr(mod, "OUTDIR", "")
+        manifest.append({"slug": slug, "tv": tv, "states": states, "dir": od})
         title = re.search(r"<title>(.*?)</title>", html).group(1)
         idea = re.search(r'<aside class="glabel"><b>.*?</b>(.*?)<div', html, re.S).group(1)
         shots = [f"{slug}{'-' + s if s else ''}.png" for s in states]
-        imgs = "".join(f'<img src="../../../screenshots/wave-1-galleries/{s}" alt="" loading="lazy" class="{"tvimg" if tv else ""}">' for s in shots)
+        imgs = "".join(f'<img src="../../../screenshots/wave-1-galleries/{od + "/" if od else ""}{s}" alt="" loading="lazy" class="{"tvimg" if tv else ""}">' for s in shots)
         links.append(f'<a class="card" href="{slug}.html"><div class="imgs">{imgs}</div><b>{title}</b><span>{idea}</span></a>')
     sections.append(f'<section><h2>{mod.SCREEN}</h2><div class="grid">{"".join(links)}</div></section>')
 json.dump(manifest, open(os.path.join(HERE, "manifest.json"), "w"), indent=1)
