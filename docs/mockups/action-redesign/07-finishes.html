@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Finishes</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+.gm { margin: 30px 0 6px; font: 800 20px/26px var(--jz-font); font-stretch: 115%; text-transform: uppercase; color: var(--jz-text); }
+.gm small { display: block; font: 600 15px/20px var(--jz-font); text-transform: none; color: var(--jz-text-2); }
+.bank { opacity: 0; transition: none; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html" aria-current="page">Finishes</a>
+  </nav>
+  <h1>Win and loss finishes</h1>
+  <p class="pg-lede">Every run ends on a designed moment in the game’s own world, about 4 seconds, then the scene dims and the card comes up: RUN BANKED, the run’s numbers counting up, the score last. A tap skips to the card.</p>
+  <div class="notes" style="max-width:none"><div class="note"><h3>Build notes</h3><ul>
+    <li><span class="tag disp">Display only</span>The finishes are drawn from the sim’s final state and its last events; the stage holds the submit while one plays, as today’s end cards do, and Reduce Motion shows the last frame still. The score on the card is always the server’s stored score.</li>
+    <li>A loss finish plays only when the run itself ends that way: Orbit’s and Roofbound’s grace still respawns until the last slip, Iron Wall’s when the base takes its last hit, Grappler’s and Moon Climb’s when the buzzer catches him there.</li>
+  </ul></div></div>
+  <div id="games"></div>
+</div>
+<script src="assets/kit.js"></script>
+<script src="assets/captain.js"></script>
+<script src="assets/orbit.js"></script>
+<script src="assets/ironwall.js"></script>
+<script src="assets/grappler.js"></script>
+<script src="assets/moonclimb.js"></script>
+<script src="assets/highrise.js"></script>
+<script src="assets/roofbound.js"></script>
+<script src="assets/finishes.js"></script>
+<script>
+(function () {
+  const FX = AR.fin;
+  const GAMES = [
+    { key: "orbit", name: "Orbit", id: "orbit",
+      win: { line: "Slingshot round the sun in gold, landing on its corona.", k: "Orbit · sun reached", rows: [["Planets reached", "18 / 18"], ["Stardust", "42"], ["Sun bonus", "20"]], score: 196 },
+      loss: { line: "The last flight runs dry: the flame sputters and the rocket drifts off.", k: "Orbit · out of fuel", rows: [["Planets reached", "11 / 18"], ["Stardust", "23"]], score: 118 } },
+    { key: "iron", name: "Iron Wall", id: "iron",
+      win: { line: "The last tank burns as the battle smoke clears.", k: "Iron Wall · wave 5 cleared", rows: [["Armour destroyed", "63 / 63"], ["Weak spots", "14"], ["Base intact", "10"]], score: 188 },
+      loss: { line: "The last shell cracks the wall; the view shakes.", k: "Iron Wall · wall breached", rows: [["Armour destroyed", "41 / 63"], ["Weak spots", "7"]], score: 104 } },
+    { key: "grap", name: "Grappler", id: "grap",
+      win: { line: "The last swing lands on the final platform.", k: "Grappler · course clear", rows: [["Stretches", "51 / 51"], ["Best streak", "×18"], ["Gates", "5 / 5"]], score: 192 },
+      loss: { line: "The pterodactyl snatches him off the vine.", k: "Grappler · snatched", rows: [["Stretches", "33 / 51"], ["Best streak", "×9"]], score: 121 } },
+    { key: "moon", name: "Moon Climb", id: "moon",
+      win: { line: "He rides the lanterns up to the moon.", k: "Moon Climb · moon reached", rows: [["Height", "245 m"], ["Rides", "6 / 6"], ["Scrolls", "3 / 3"]], score: 197 },
+      loss: { line: "Knocked off the wall, he falls past the camera.", k: "Moon Climb · time", rows: [["Height", "162 m"], ["Rides", "3 / 6"]], score: 112 } },
+    { key: "rise", name: "High Rise", id: "rise",
+      win: { line: "The last block lands perfect and the city lights up from the tower out.", k: "High Rise · skyline lit", rows: [["Floors", "61"], ["Perfect drops", "38"], ["Gold", "10 / 10"]], score: 190 },
+      loss: { line: "The top block lands too far over, tips and falls.", k: "High Rise · toppled", rows: [["Floors", "34"], ["Perfect drops", "15"]], score: 99 } },
+    { key: "roof", name: "Roofbound", id: "roof",
+      win: { line: "He runs out of the cave exit into the light.", k: "Roofbound · cave exit", rows: [["Clean time", "118 s"], ["Perfect landings", "8 / 8"], ["Best flow", "×46"]], score: 194 },
+      loss: { line: "The floor ends at a lava gap and he sinks into it.", k: "Roofbound · into the lava", rows: [["Clean time", "64 s"], ["Perfect landings", "5 / 8"]], score: 108 } },
+  ];
+  const root = document.getElementById("games");
+  const M = FX.MOMENT;
+  for (const g of GAMES) {
+    root.insertAdjacentHTML("beforeend", `<div class="gm">${g.name}<small>Win: ${g.win.line} Loss: ${g.loss.line}</small></div><div class="row" id="m-${g.id}" style="gap:28px"></div>`);
+    const mount = document.getElementById("m-" + g.id);
+    for (const [w, h] of [[375, 667], [390, 844]]) for (const win of [true, false]) {
+      const d = win ? g.win : g.loss;
+      AR.phone(mount, {
+        w, h, game: g.name, sub: "Round 6 of 6", score: d.score, period: FX.PERIOD, id: `${g.id}-${win ? "win" : "loss"}-${w}`,
+        label: win ? "Win" : "Loss",
+        timeLeft: (t) => win ? Math.max(0, 0.04 - t * 0.01) : 0.0,
+        setup(p) {
+          const rows = d.rows.map(([a, b]) => `<div class="bank-r"><span>${a}</span><b data-n="${b}">${b}</b></div>`).join("");
+          p.ovl.insertAdjacentHTML("beforeend", `<div class="bank"><div class="bank-k">${d.k}</div><div class="bank-t">Run banked</div>${rows}<div class="bank-s"><span>Score</span><b data-sc>${d.score}</b></div></div>`);
+          p.bank = p.ovl.querySelector(".bank"); p.sc = p.ovl.querySelector("[data-sc]"); p.ns = [...p.ovl.querySelectorAll("[data-n]")];
+        },
+        draw(p, t) {
+          FX[g.key](p, Math.min(t, M + 0.6), win);
+          const ctx = p.ctx;
+          const dim = AR.seg(t, M, M + 0.4) * 0.62;
+          if (dim > 0) { ctx.fillStyle = `rgba(7,7,10,${dim})`; ctx.fillRect(0, 0, p.W, p.H); }
+          const out = AR.seg(t, FX.PERIOD - 0.3, FX.PERIOD), inn = 1 - AR.seg(t, 0, 0.2);
+          if (out + inn > 0) { ctx.fillStyle = `rgba(7,7,10,${Math.min(1, out + inn)})`; ctx.fillRect(0, 0, p.W, p.H); }
+          const c = AR.easeOut(AR.seg(t, M + 0.15, M + 0.55));
+          p.bank.style.opacity = String(c * (1 - out));
+          p.bank.style.transform = `translate(-50%, calc(-50% + ${(1 - c) * 18}px))`;
+          // the numbers count up in turn, the score last
+          p.ns.forEach((el, i) => {
+            const k = AR.seg(t, M + 0.55 + i * 0.25, M + 0.95 + i * 0.25);
+            const raw = el.dataset.n, m = raw.match(/^([^0-9]*)([0-9]+)(.*)$/);
+            el.textContent = m ? m[1] + Math.round(parseInt(m[2], 10) * k) + m[3] : raw;
+          });
+          const ks = AR.easeOut(AR.seg(t, M + 0.6 + d.rows.length * 0.25, M + 1.5 + d.rows.length * 0.25));
+          p.sc.textContent = Math.round(d.score * ks);
+          p.scoreEl.textContent = Math.round(d.score - 6 + 6 * AR.seg(t, 0, M));
+        },
+      });
+    }
+  }
+  AR.start(FX.MOMENT + 2.4);
+})();
+</script>
+</body>
+</html>

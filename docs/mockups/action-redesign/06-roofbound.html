@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Roofbound</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+.dir { font: 800 17px/22px var(--jz-font); font-stretch: 115%; text-transform: uppercase; margin: 0 0 10px; color: var(--jz-text); }
+.dir small { font: 600 15px/20px var(--jz-font); text-transform: none; color: var(--jz-text-2); display: block; letter-spacing: 0; }
+.pick { color: var(--jz-gold); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html" aria-current="page">Roofbound</a><a href="07-finishes.html">Finishes</a>
+  </nav>
+  <h1>Roofbound</h1>
+  <p class="pg-lede">Two directions on the same course: the same four flips past the same spikes and the same lava gap. A keeps today’s side view and upgrades the cave. B puts the camera behind Captain Joulz in a 3D cave with lava.</p>
+  <div class="dir">A · today’s cave, upgraded <span class="pick">· my pick</span><small>Side view, the course read left to right at one scale.</small></div>
+  <div class="row"><div class="row" id="phonesA" style="gap:28px"></div>
+    <div class="notes"><div class="note"><h3>What you’re seeing</h3><ul>
+      <li>Faceted basalt floor and roof with a pale dressed lip to run on and molten veins in the rock; two layers of rock shards behind drifting at different speeds, a warm haze and rising embers; a lava river along the bottom.</li>
+      <li>Hazards read at a glance: glowing red obsidian spikes on floor or roof, and lava gaps lit from below.</li>
+      <li>Captain Joulz runs at about 11 % of the width, flips with a tuck and a light trail, lands with a small PERFECT beside him.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul><li><span class="tag disp">Display only</span>The same course, timings and collision boxes as flipRev 13; only the art changes.</li></ul></div></div>
+  </div>
+  <div class="dir" style="margin-top:36px">B · 3D cave runner<small>The camera behind Captain Joulz; hazards come at him out of the dark.</small></div>
+  <div class="row"><div class="row" id="phonesB" style="gap:28px"></div>
+    <div class="notes"><div class="note"><h3>What you’re seeing</h3><ul>
+      <li>A tunnel of floor, walls and roof in perspective, a lava glow at the far end, lava gaps in the floor and spikes on floor and roof; embers fly past.</li>
+      <li>Captain Joulz seen from behind at about 11 % of the width; a flip takes him to the roof, upside down.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag stamp">New stamp</span>A new view of the course: a tunnel needs hazards placed across its width, a lane rule and timings judged by depth, so a new flipRev, deal and re-measured bands.</li>
+      <li>Why A is my pick: the side view shows every hazard ahead at the same scale, so a player reads the next two seconds fairly and the same in every room. In B far hazards are tiny until late, which makes flips a reaction test rather than a read, and it costs more to draw every frame on low-end phones.</li>
+    </ul></div></div>
+  </div>
+</div>
+<script src="assets/kit.js"></script>
+<script src="assets/captain.js"></script>
+<script src="assets/roofbound.js"></script>
+<script>
+(function () {
+  const F = AR.roof;
+  for (const [dir, mountId] of [["A", "phonesA"], ["B", "phonesB"]]) {
+    const mount = document.getElementById(mountId);
+    for (const [w, h] of [[375, 667], [390, 844]]) {
+      AR.phone(mount, {
+        w, h, game: "Roofbound", sub: "Round 4 of 6", score: 96, period: F.PERIOD, id: "roof" + dir + "-" + w,
+        timeLeft: (t) => 0.55 - t / F.PERIOD * 0.05,
+        setup(p) {
+          p.ovl.insertAdjacentHTML("beforeend",
+            `<div class="hud" style="top:8px">${AR.pill("Time", "<i data-c>71</i>s")}${AR.pill("Perfect", "<i data-pf>3</i>/8")}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>9</i>", "big")}</div>`);
+          p.pf = p.ovl.querySelector("[data-pf]"); p.fl = p.ovl.querySelector("[data-fl]"); p.c = p.ovl.querySelector("[data-c]");
+        },
+        draw(p, t) {
+          F[dir](p, t);
+          const ctx = p.ctx;
+          const fade = AR.seg(t, F.PERIOD - 0.3, F.PERIOD) + (1 - AR.seg(t, 0, 0.2));
+          if (fade > 0) { ctx.fillStyle = `rgba(6,4,4,${Math.min(1, fade)})`; ctx.fillRect(0, 0, p.W, p.H); }
+          const landed = F.FLIPS.filter((f) => t > f + F.FLIP_T).length;
+          p.pf.textContent = 3 + landed; p.fl.textContent = 9 + landed; p.c.textContent = Math.floor(71 + t);
+          p.scoreEl.textContent = 96 + landed * 7;
+        },
+      });
+    }
+  }
+  AR.start(2.6);
+})();
+</script>
+</body>
+</html>
