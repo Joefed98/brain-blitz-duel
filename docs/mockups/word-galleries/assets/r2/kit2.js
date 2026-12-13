@@ -65,8 +65,9 @@
     groups.forEach((g, i) => {
       g.forEach((el, k) => {
         if (mode === "win") {
-          if (i < done) lightWin(el, i === done - 1 && frac < 1);
-          else if (i === done && k < Math.ceil(g.length * (t - done))) lightWin(el, true);
+          const light = opts.light || lightWin;
+          if (i < done) light(el, i === done - 1 && frac < 1);
+          else if (i === done && k < Math.ceil(g.length * (t - done))) light(el, true);
         } else {
           const l = letterOf(el);
           el.classList.add("miss-slot");
@@ -92,7 +93,7 @@
       g.forEach((el, k) => {
         if (mode === "loss") { letterOf(el).classList.add("miss-hold"); el.classList.add("miss-slot"); }
         setTimeout(() => {
-          if (mode === "win") { lightWin(el, false); el.classList.add("lit-pop"); }
+          if (mode === "win") { (opts.light || lightWin)(el, false); el.classList.add("lit-pop"); }
           else { const l = letterOf(el); l.classList.remove("miss-hold"); l.classList.add("miss-fall"); }
         }, 500 + i * step + k * 60);
       }),
