@@ -1,0 +1,2 @@
+/* Lookout, round 3: the loop round a found word is a thin, see-through gold line, so the letters under it stay readable. */
+.lk-loop { stroke-width: 1.5px; stroke-opacity: .75; fill: color-mix(in srgb, var(--jz-gold) 9%, transparent); }

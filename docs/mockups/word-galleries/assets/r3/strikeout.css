@@ -1,0 +1,6 @@
+/* Strikeout, round 3: the word stack fills and centres between the header and the keyboard. Round 2's larger current
+   word and darker words to come are kept. */
+.so-board { gap: var(--rg); }
+.so-row [data-wa] { height: var(--rh); }
+.so-row.cur [data-wa] { height: var(--ch); }
+.so-row.cur { margin: 0; }

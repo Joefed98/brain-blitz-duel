@@ -11,6 +11,11 @@
   <h1>Word galleries</h1>
   <p class="lede">Mockups only, December 2026: nothing here ships. Each page shows today’s game (captured from the app at that level and size) beside the new layout, at Easy, Normal and Expert, on 375 × 667 and 390 × 844. Tap a page; each has its own finish page (win and loss, animated). Cryptogrid is retiring and is left out.</p>
 
+  <h2 id="round-3">Round 3 (Joe’s fixes)</h2>
+  <p>Three fixes; everything else exactly as round 2. All eight games: the Word blue now runs all the way down behind the board and keyboard instead of fading to near-black. Strikeout: the word stack is centred between the header and the keyboard at every level. Lookout: the finger loops are thin and translucent, so the letters under them stay readable. Each page opens with today beside round 3 at Easy, Normal and Expert on 390 × 844, plus Normal on 375 × 667.</p>
+  <ul class="toc" id="toc3"></ul>
+  <p>Pictures: <code>screenshots/word-galleries/round-3/</code>: one sheet a game, <code>&lt;game&gt;-today-vs-round-3.webp</code>, and a folder of the four frames for each game.</p>
+
   <h2 id="round-2">Round 2 (Joe’s review)</h2>
   <p>Start from today’s look and upgrade it; only the agreed changes. Every board centred between the header and the controls (each frame’s caption gives the space above and below it, and its tile size); finishes are moments on the board: a win lights the words one by one, a loss drops the missed words into place, four frames of each. Each page: today beside round 2 at Easy, Normal and Expert on both sizes, then the win and loss frames, then the same animated.</p>
   <ul class="toc" id="toc2"></ul>
@@ -54,6 +59,22 @@
     ["lookout", "Lookout", "Kept; the finish"],
     ["interlock", "Interlock", "The win on the finished grid"],
   ];
+  const R3 = [
+    ["roundabout", "Roundabout", "The blue all the way down"],
+    ["strikeout", "Strikeout", "The word stack centred"],
+    ["swapword", "Swapword", "The blue all the way down"],
+    ["forage", "Forage", "The blue all the way down"],
+    ["nucleus", "Nucleus", "The blue all the way down"],
+    ["slider", "Slider", "The blue all the way down"],
+    ["lookout", "Lookout", "Thin, see-through loops"],
+    ["interlock", "Interlock", "The blue all the way down"],
+  ];
+  const toc3 = document.getElementById("toc3");
+  for (const [id, name, sub] of R3) {
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="r3-${id}.html">${name}<span>${sub}</span></a>`;
+    toc3.append(li);
+  }
   const toc2 = document.getElementById("toc2");
   for (const [id, name, sub] of R2) {
     const li = document.createElement("li");

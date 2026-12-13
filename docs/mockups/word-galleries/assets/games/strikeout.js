@@ -52,7 +52,10 @@
       stage: (sw, sh, P) => {
         const c = Math.min(48, Math.floor((sw - 28 - (len - 1) * 4) / len));
         const cw = Math.min(Math.round(c * 1.12), Math.floor((sw - (len - 1) * 4) / len)); // round 2: the word you are on, wider
-        const box = h("div.so-board", { style: { "--c": c + "px", "--cw": cw + "px" } });
+        // Round 3: the stack fills the space between the header and the keyboard (taller tiles, wider gaps), centred.
+        const rh = Math.round(c * 1.45), ch = Math.round(c * 1.9);
+        const rg = Math.max(8, Math.min(28, Math.floor((sh - 64 - (R.length - 1) * rh - ch) / (R.length - 1))));
+        const box = h("div.so-board", { style: { "--c": c + "px", "--cw": cw + "px", "--rh": rh + "px", "--ch": ch + "px", "--rg": rg + "px" } });
         P._groups = [];
         P._miss = [];
         R.forEach((r, i) => {

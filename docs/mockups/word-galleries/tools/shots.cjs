@@ -17,7 +17,7 @@ const pages = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   for (const pg of pages) {
     const name = path.basename(pg, ".html");
     // Round 2's pages (r2-<game>.html) shoot into screenshots/word-galleries/round-2/<game>/.
-    const out = name.startsWith("r2-") ? path.join(repo, "screenshots/word-galleries/round-2", name.slice(3)) : path.join(repo, "screenshots/word-galleries", name);
+    const out = name.startsWith("r3-") ? path.join(repo, "screenshots/word-galleries/round-3", name.slice(3)) : name.startsWith("r2-") ? path.join(repo, "screenshots/word-galleries/round-2", name.slice(3)) : path.join(repo, "screenshots/word-galleries", name);
     fs.mkdirSync(out, { recursive: true });
     const ctx = await browser.newContext({ viewport: { width: 860, height: 900 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
@@ -26,7 +26,7 @@ const pages = process.argv.slice(2).filter((a) => !a.startsWith("--"));
     await page.waitForTimeout(300);
     const frames = await page.evaluate(() => window.__frames || []);
     await ctx.close();
-    for (const f of frames.filter((f) => !only || f.id.includes(only))) {
+    for (const f of frames.filter((f) => !only || new RegExp(only).test(f.id))) {
       const c = await browser.newContext({ viewport: { width: f.w, height: f.h }, deviceScaleFactor: 2 });
       const p = await c.newPage();
       p.on("pageerror", (e) => console.log("pageerror", f.id, e.message));
