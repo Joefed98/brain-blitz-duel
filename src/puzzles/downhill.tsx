@@ -80,11 +80,13 @@ function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }
       }}
       aria-pressed={on}
       aria-label={on ? "Tilt steering on: tap to turn it off" : "Steer by tilting the phone"}
-      className="absolute bottom-3 right-3 z-10 min-h-[44px] min-w-[72px] rounded-full px-4 text-sm font-extrabold uppercase tracking-wide"
+      className="absolute bottom-3 right-3 z-10 rounded-full px-4 text-sm font-extrabold uppercase tracking-wide"
       style={{
-        background: on ? "#F2C75C" : "rgba(11,18,32,0.78)",
-        color: on ? "#0B1220" : "#F5F5F7",
-        border: "1px solid rgba(242,199,92,0.7)",
+        minHeight: 44,
+        minWidth: 72,
+        background: on ? "var(--jz-gold)" : "var(--jz-surface)",
+        color: on ? "var(--jz-on-gold)" : "var(--jz-text)",
+        border: "1px solid var(--jz-gold)",
       }}
     >
       {TILT_LABEL[status]}
