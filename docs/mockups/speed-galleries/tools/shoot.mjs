@@ -1,6 +1,7 @@
 // Speed galleries: draws every phone screen at 375x667 and 390x844 (@2x) into screenshots/speed-galleries/,
 // and each gallery page (1440 wide, 1x) into screenshots/speed-galleries/gallery-<game>.png.
-// Run from the repo root:  node docs/mockups/speed-galleries/tools/shoot.mjs [game ...]
+// Run from the repo root:  node docs/mockups/speed-galleries/tools/shoot.mjs [--round=2] [game ...]
+// Round 2 reads assets/screens2.js and round-2/phones/, and writes to screenshots/speed-galleries/round-2/.
 // It also fails on any visible text under 10 px or any text that ends in "…".
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,12 +12,16 @@ const { chromium } = require("playwright");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
-const out = path.join(root, "screenshots/speed-galleries");
+const round2 = process.argv.includes("--round=2");
+const out = path.join(root, "screenshots/speed-galleries", round2 ? "round-2" : "");
 fs.mkdirSync(out, { recursive: true });
-const GAMES = new Function(fs.readFileSync(path.join(here, "../assets/screens.js"), "utf8") + "; return GAMES;")();
+const GAMES = round2
+  ? new Function(fs.readFileSync(path.join(here, "../assets/screens2.js"), "utf8") + "; return GAMES2;")()
+  : new Function(fs.readFileSync(path.join(here, "../assets/screens.js"), "utf8") + "; return GAMES;")();
+const phones = path.join(here, "..", round2 ? "round-2/phones" : "phones");
 const SCREENS = Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.screens]));
 
-const want = process.argv.slice(2);
+const want = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = Object.keys(SCREENS).filter((g) => !want.length || want.includes(g));
 const browser = await chromium.launch();
 const problems = [];
@@ -24,7 +29,7 @@ for (const size of [[375, 667], [390, 844]]) {
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2 });
   for (const g of games) {
     for (const sc of SCREENS[g]) {
-      const url = pathToFileURL(path.join(here, "../phones", `${g}.html`)).href + "?" + sc.q;
+      const url = pathToFileURL(path.join(phones, `${g}.html`)).href + "?" + sc.q;
       await page.goto(url);
       await page.waitForSelector("body[data-ready]");
       const bad = await page.evaluate(() => {
@@ -52,7 +57,7 @@ for (const size of [[375, 667], [390, 844]]) {
   await page.close();
 }
 const gp = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-for (const g of games) {
+for (const g of round2 ? [] : games) {
   await gp.goto(pathToFileURL(path.join(here, "..", `${g}.html`)).href);
   await gp.waitForTimeout(500);
   const fullH = await gp.evaluate(() => document.documentElement.scrollHeight);

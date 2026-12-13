@@ -1,0 +1,15 @@
+/* Round 2 (Joe's review of #718): Speed's category colour gradient behind every board (no flat navy),
+   the board centred as an inset panel filling down to the controls. Loaded after speed.css. */
+body.phone.r2 {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--category-speed) 36%, var(--jz-bg)) 0%,
+    color-mix(in srgb, var(--category-speed) 20%, var(--jz-bg)) 40%,
+    color-mix(in srgb, var(--category-speed) 12%, var(--jz-bg)) 100%);
+}
+.r2 .gf, .r2 .fig { background: transparent; }
+.r2 .stage.board {
+  margin: 2px 10px 0; border-radius: 18px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.10), 0 12px 28px rgb(0 0 0 / 0.45);
+}
+.r2 .bottom-strip { flex-basis: 12px; }
+.r2 .plate { background: rgb(4 6 12 / 0.82); border-radius: 16px; padding: 8px 18px 10px; display: flex; flex-direction: column; align-items: center; }
