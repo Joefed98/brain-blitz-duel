@@ -33,3 +33,39 @@ pictures to `screenshots/action-redesign/` (`<page>--<phone id>--<moment>.webp` 
 - **Roofbound B**: a new view of the course (lanes, depth timing): a new flipRev, deal and bands. A is display only.
 - **Iron Wall**: display only, unless the hit rectangles must match the face-on tank art (then a new stamp).
 - The finishes are display only (the stage holds the submit while one plays, as today's end cards do).
+
+## Round 2 (`round-2/`)
+
+Joe's review of round 1 set a new rule for every gallery: start from today's game and upgrade it, with fundamental
+changes only where agreed. Every round-2 page shows today's capture (`docs/design/game-reviews/img/action/<game>-mid.webp`)
+beside the upgraded phone, at 375 × 667 and 390 × 844. Open `round-2/index.html`. The pages reuse round 1's
+`assets/` (kit, captain, tokens) and add their own in `round-2/assets/` (`orbit2.js` with `planetMaps.js`, today's
+planet maps as data URLs; `iron2.js`; `grappler2.js`; `rise2.js`; `roof2.js`; `fin2.js`; `r2.js` / `r2.css` for the
+today-beside-upgrade rows).
+
+| Page | What it shows |
+| --- | --- |
+| `01-orbit.html` | Round 1's solar-system backdrop; today's lit, turning planets upgraded (lit spheres from today's maps, axial tilt, rim light, atmosphere); a real chase camera behind and above the rocket; a smaller fuel bar; no SET CHECKPOINT |
+| `02-iron-wall.html` | Today's desert road with detailed, lit 3D tanks (tracks and road wheels, hull plates, faceted turret, weathering and camo), track dust, exhaust, smoke columns, muzzle flash and strikes; first person from the wall |
+| `03-grappler.html` | Round 1's bigger hero and full-height world in today's dark jungle (layered trunks, hanging roots, mist, lanterns, fireflies); the camera holds until he lands |
+| `04-moon-climb.html` | As round 1: today's look with climbable vines and reworked ice |
+| `05-high-rise.html` | Today's tall tapering tower over the night city, the crane's light cone, NEXT in a slim row above, gold on any landing |
+| `06-roofbound.html` | Direction B: the 3D cave corridor, moving between floor, right wall, roof and left wall; lit rock, lava glow, fog, sparks |
+| `07-finishes.html` | An in-world win and loss for every game, then RUN BANKED: Orbit and Moon Climb as round 1, Iron Wall and High Rise in their round-2 art, a new Grappler finish-deck win, Roofbound's corridor win (out onto a ledge over a lava cavern facing the lit exit) and loss (sinking into a lava pool) with no white-out |
+
+Pictures: `bun scripts/shots/action-redesign-gallery.ts --round=2` writes them to `screenshots/action-redesign/round-2/`
+(run `--only=index` last, after the thumbnails exist).
+
+### What would need a new stamp (round 2)
+
+- **Orbit**: removing SET CHECKPOINT. The chase camera, planets and fuel bar are display only; re-measure the bands
+  with the course seen in perspective.
+- **Iron Wall**: display only, unless the hit rectangles must follow the new 3D tank models (then a new stamp).
+- **Grappler**: no dark runs (which hooks can be grabbed); the closer camera shows less of the course ahead, so
+  re-measure the stretch plan and bands. The dark jungle and the camera's hold are display only.
+- **Moon Climb**: vines in place of moss (grab, slide and climb are new movement) and the ice's rule if it changes.
+- **High Rise**: gold counting on any landing that covers it, with a perfect bonus (today only a perfect gold counts).
+  The slim row, closer camera and city are display only.
+- **Roofbound**: the corridor and moving between four walls are new play: a new flipRev with its own course,
+  hazards on every wall, side swipes as a new input, proved courses and new score bands.
+- The finishes are display only.

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Grappler</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r2.css">
+<style>
+.pill.streak b { color: var(--jz-gold); }
+.pill.streak { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 45%, transparent); transform-origin: 100% 0; }
+.hud-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 2 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html" aria-current="page">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html">Finishes</a><a href="../index.html">Round 1</a>
+  </nav>
+  <h1>Grappler</h1>
+  <p class="pg-lede">Round 1’s bigger hero and full-height world, back in today’s dark jungle: deep greens, layered trunks and hanging roots, faint moonlit mist, warm lanterns on the platforms and fireflies. The camera holds still while he swings a stretch and moves on only once he lands. Grabbable vines glow; the sliding vine runs on a clear track; the streak is the big pill.</p>
+  <div class="row">
+    <div class="row" id="phones" style="gap:28px"></div>
+    <div class="notes">
+      <div class="note"><h3>From today</h3><ul>
+        <li>Today’s dark green jungle and dark water stay; round 1’s bright daytime sky is gone. Three layers behind: far trunks, the canopy silhouette and nearer trunks with hanging roots, then mist banks over the water.</li>
+        <li>Zoomed in so Captain Joulz is about 13 % of the width; the platforms’ posts and the water run to the bottom of the screen.</li>
+        <li>The camera holds the whole stretch still; when he lands on its platform it pans to the next (here at 3.2–3.6 s of each 3.6 s stretch). No dark runs.</li>
+        <li>Vines he can grab carry a glowing gold loop; the sliding vine’s rail has a dashed travel line and gold end stops; GRAB and GATE +2 sit beside the action.</li>
+        <li>The win finish: the finishes page.</li>
+      </ul></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag disp">Display only</span>The jungle, the lighting and the camera’s pan timing.</li>
+        <li><span class="tag stamp">New stamp</span>No dark runs (today’s swingRev 16–17 rule that dark hooks can’t be grabbed). The zoom shows less of the course ahead, so the stretch plan and bands should be re-measured with it.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="assets/grappler2.js"></script>
+<script src="assets/r2.js"></script>
+<script>
+(function () {
+  const G = AR.grap;
+  const period = G.SEC * 2;
+  AR.r2pairs("phones", "../../../design/game-reviews/img/action/swing-mid.webp", "Grappler");
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(AR.r2mount("phones", w), {
+      w, h, game: "Grappler", sub: "Round 3 of 6", score: 104, period, id: "grap-" + w,
+      timeLeft: (t) => 0.48 - t / period * 0.08,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:8px;align-items:flex-start"><div class="hud-col">${AR.pill("Stretch", "<i data-sx>35</i>/51")}${AR.pill("Gates", "<i data-g>4</i>/5")}</div><span class="sp"></span>` +
+          `<div class="pill big streak" data-sp><span>Streak</span><b>×<i data-s>12</i></b></div></div>`);
+        p.s = p.ovl.querySelector("[data-s]"); p.sp = p.ovl.querySelector("[data-sp]"); p.g = p.ovl.querySelector("[data-g]"); p.sx = p.ovl.querySelector("[data-sx]");
+      },
+      draw(p, t) {
+        const ctx = p.ctx, W = p.W, H = p.H, L = G.layout(W, H);
+        const n = Math.floor(t / G.SEC), u = t - n * G.SEC;
+        const pan = AR.ease(AR.seg(u, 3.2, 3.6));
+        const camX = (n + pan) * L.D;
+        G.back(ctx, W, H, camX, t);
+        G.canopy(ctx, W, H, camX, L, t);
+        const st = G.state(L, u, n * L.D);
+        ctx.save(); ctx.translate(-camX, 0);
+        // platforms of this stretch, the next and the one before
+        for (let k = n - 1; k <= n + 2; k++) G.platform(ctx, k * L.D + L.x0, L.plat, H, L);
+        // the next stretch's vines (at rest, not yet lit)
+        for (const k of [n + 1, n - 1]) {
+          const s2 = G.state(L, 0, k * L.D);
+          const r1 = s2.ring(s2.a1, L.v1.L, 0), r2 = s2.ring(s2.a2, L.v2.L, 0);
+          G.track(ctx, k * L.D + L.v2.x0, k * L.D + L.v2.x1, L.canopy + 26, s2.a2.x);
+          G.vine(ctx, s2.a1.x, s2.a1.y, r1.x, r1.y, k > n ? 0.0 : 0, t);
+          G.vine(ctx, s2.a2.x, s2.a2.y, r2.x, r2.y, 0, t);
+        }
+        // this stretch
+        const hr = st.hero;
+        G.gate(ctx, n * L.D + L.gate.x, L.gate.y, u > 2.05, t);
+        G.track(ctx, n * L.D + L.v2.x0, n * L.D + L.v2.x1, L.canopy + 26, st.a2.x);
+        const glow1 = u < 0.9 ? 1 : 0, glow2 = u < st.GRAB2 ? (u < 0.9 ? 0.55 : 1) : 0;
+        if (hr.held === 1) G.vine(ctx, st.a1.x, st.a1.y, hr.hand.x, hr.hand.y, 0, t, true);
+        else { const r = st.ring(st.a1, L.v1.L, Math.sin(t * 1.4) * 0.06); G.vine(ctx, st.a1.x, st.a1.y, r.x, r.y, glow1, t); }
+        if (hr.held === 2) G.vine(ctx, st.a2.x, st.a2.y, hr.hand.x, hr.hand.y, 0, t, true);
+        else { const r = st.ring(st.a2, L.v2.L, Math.sin(t * 1.2 + 1) * 0.05); G.vine(ctx, st.a2.x, st.a2.y, r.x, r.y, glow2, t); }
+        // the hero
+        const S = L.hero;
+        if (hr.mode === "stand") AR.captain(ctx, hr.foot.x, hr.foot.y, S, hr.pose, { t, wind: 0.15 });
+        else AR.captain(ctx, hr.hand.x, hr.hand.y, S, hr.pose, { anchor: "hand", rot: hr.rot || 0, t, wind: hr.held ? 0.3 : 0.6 });
+        AR.obj(p, "captain", S * 0.42);
+        // juice words beside the hand
+        if (u > 0.9 && u < 1.6) AR.pop(ctx, "GRAB", hr.hand ? hr.hand.x + 44 : 0, (hr.hand ? hr.hand.y : 0) - 10, AR.seg(u, 0.9, 1.6), { size: 15 });
+        if (u > 2.05 && u < 2.8) AR.pop(ctx, "GATE +2", n * L.D + L.gate.x + 40, L.gate.y - 30, AR.seg(u, 2.05, 2.8), { size: 15 });
+        if (u > 2.25 && u < 2.9) AR.pop(ctx, "GRAB", (hr.hand ? hr.hand.x : 0) + 44, (hr.hand ? hr.hand.y : 0) - 10, AR.seg(u, 2.25, 2.9), { size: 15 });
+        ctx.restore();
+        G.water(ctx, W, H, camX, L, t);
+        G.motes(ctx, W, H, t);
+        // HUD
+        const grabs = n * 2 + (u >= 0.9 ? 1 : 0) + (u >= st.GRAB2 ? 1 : 0);
+        p.s.textContent = 11 + grabs;
+        const since = Math.min(u - 0.9 >= 0 ? u - 0.9 : 9, u - st.GRAB2 >= 0 ? u - st.GRAB2 : 9);
+        const bump = since < 0.3 ? 1 + 0.12 * Math.sin((since / 0.3) * Math.PI) : 1;
+        p.sp.style.transform = `scale(${bump})`;
+        p.g.textContent = u > 2.05 ? 4 + n : 3 + n;
+        p.sx.textContent = 35 + n + (u > 3.25 ? 1 : 0);
+        p.scoreEl.textContent = 104 + grabs * 2;
+      },
+    });
+  }
+  AR.start(1.2);
+})();
+</script>
+</body>
+</html>

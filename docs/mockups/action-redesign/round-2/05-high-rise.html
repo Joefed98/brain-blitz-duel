@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – High Rise</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r2.css">
+<style>
+.nrow { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 14px; box-sizing: border-box;
+  background: var(--jz-bg-raised); box-shadow: inset 0 -1px 0 var(--jz-line); z-index: 4; }
+.ni { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ni span { font: 700 13px/16px var(--jz-font); letter-spacing: .05em; text-transform: uppercase; color: var(--jz-text-3); }
+.ni b { font: 800 17px/20px var(--jz-font); font-stretch: 120%; font-variant-numeric: tabular-nums; }
+.ni.gold b { color: var(--jz-gold); }
+.ni.nx { align-items: center; }
+.nb { width: 40px; height: 16px; border-radius: 3px; background: var(--jz-surface-2); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--jz-text) 25%, transparent); position: relative; }
+.nb::after { content: ""; position: absolute; left: 5px; right: 5px; top: 6px; height: 5px;
+  background: repeating-linear-gradient(90deg, var(--jz-arc-3) 0 6px, transparent 6px 9px); opacity: .85; }
+.nb.gold { background: var(--jz-gold-metal); }
+.nb.gold::after { background: repeating-linear-gradient(90deg, var(--jz-text) 0 6px, transparent 6px 9px); }
+.sp { flex: 1; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 2 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html" aria-current="page">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html">Finishes</a><a href="../index.html">Round 1</a>
+  </nav>
+  <h1>High Rise</h1>
+  <p class="pg-lede">Today’s game, upgraded: the same tall tower tapering to its top over the night city and river, the crane’s lattice jib with the trolley’s light falling on the hanging block. The camera sits closer, so the block is about 13 % of the width. NEXT and the counts move into one slim row above the play area; a gold block counts on any landing that covers the floor below, with a bonus for a perfect one.</p>
+  <div class="row">
+    <div id="phones"></div>
+    <div class="notes">
+      <div class="note"><h3>From today</h3><ul>
+        <li>Kept: the tapering tower of pale floors with warm and cool windows and gold floors, the purple night with stars and moon, the skylines and river at the foot, the crane light.</li>
+        <li>Upgraded: the jib is a lit lattice, the trolley’s lamp throws a soft cone with a pool of light on the block, the skylines have two layers with lit windows and beacons, the river reflects them.</li>
+        <li>Moved: Blocks, Streak and NEXT leave the play area for the slim 40 px row (with Gold); nothing floats over the crane or the tower.</li>
+        <li>Gold: a gold block landing off centre is trimmed and still counts (GOLD +2); a perfect gold landing adds PERFECT +2 and the gold ring. Juice words sit beside the tower.</li>
+      </ul></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag disp">Display only</span>The slim row, the closer camera, the crane light and the city. The world shortens by 40 px and is drawn at the largest scale that fits, as today.</li>
+        <li><span class="tag stamp">New stamp</span>Gold counting on any landing that covers it. Today gold counts only on a perfect landing (“Gold blocks 20, 4 for each of the 5”); proposed 2 for any landing on gold and 2 more if perfect (still 20 for five perfect golds), so the bands need re-measuring.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="assets/rise2.js"></script>
+<script src="assets/r2.js"></script>
+<script>
+(function () {
+  const R = AR.rise2;
+  const period = 7.4;
+  const ROW = 40;
+  const drops = [
+    { t0: 0.0, td: 1.0, tl: 1.35, off: 0, gold: false },
+    { t0: 1.85, td: 2.85, tl: 3.2, off: 5, gold: true },
+    { t0: 3.7, td: 4.6, tl: 4.95, off: 0, gold: false },
+    { t0: 5.45, td: 6.0, tl: 6.3, off: 0, gold: true },
+  ];
+  AR.r2pairs("phones", "../../../design/game-reviews/img/action/skyline-mid.webp", "High Rise");
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(AR.r2mount("phones", w), {
+      w, h, game: "High Rise", sub: "Round 3 of 6", score: 112, period, id: "rise-" + w,
+      timeLeft: (t) => 0.4 - t / period * 0.06,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="nrow"><div class="ni"><span>Blocks</span><b data-f>38</b></div><div class="ni"><span>Streak</span><b data-s>2</b></div><div class="ni gold"><span>Gold</span><b data-g>1</b></div><span class="sp"></span><div class="ni nx"><span>Next</span><i class="nb" data-nb></i></div></div>`);
+        p.fEl = p.ovl.querySelector("[data-f]"); p.sEl = p.ovl.querySelector("[data-s]"); p.gEl = p.ovl.querySelector("[data-g]"); p.nb = p.ovl.querySelector("[data-nb]");
+        p.run = R.run(w, h - 60 - ROW, drops);
+      },
+      draw(p, t) {
+        const ctx = p.ctx, W = p.W, WH = p.H - ROW;
+        ctx.save(); ctx.translate(0, ROW);
+        ctx.beginPath(); ctx.rect(0, 0, W, WH); ctx.clip();
+        const fr = R.frame(p.run, t);
+        const fh = p.run.fh, n0 = p.run.floors.length, topY = WH * 0.4;
+        const camPx = fr.cam * fh;
+        R.sky(ctx, W, WH, t);
+        R.city(ctx, W, WH, camPx, t);
+        const water = WH * 0.93 + camPx;
+        const Y = (i) => topY + ((n0 - 1 + fr.cam) - i) * fh;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, water); ctx.clip();
+        // the tower's own glow on the sky
+        const top = fr.fl[fr.fl.length - 1];
+        for (let i = 0; i < fr.fl.length; i++) {
+          const f = fr.fl[i], y = Y(i);
+          if (y > water || y < -fh) continue;
+          R.block(ctx, f.x, y, f.w, fh, { gold: f.gold, seed: f.seed, sheen: f.gold ? t * 0.6 + i * 0.3 : null, glow: f.landT != null && t - f.landT < 0.6 });
+        }
+        ctx.restore();
+        for (let i = n0; i < fr.fl.length; i++) {
+          const f = fr.fl[i], y = Y(i);
+          const k = (t - f.landT) / 0.7;
+          if (f.d.off === 0) R.flash(ctx, f.x, y + fh, f.w, k);
+          if (f.cut && t - f.landT < 1.4) {
+            const kk = t - f.landT;
+            ctx.save(); ctx.translate(f.cut.x + f.cut.w / 2 + kk * 24, y + fh / 2 + kk * kk * 500); ctx.rotate(kk * 3);
+            R.block(ctx, -f.cut.w / 2, -fh / 2, f.cut.w, fh, { gold: f.gold, seed: 2 }); ctx.restore();
+          }
+          const jx = Math.min(W - 56, f.x + f.w + 58), jy = y + fh / 2;
+          if (f.gold) {
+            AR.pop(ctx, "GOLD +2", jx, jy - 6, AR.seg(t, f.landT, f.landT + 1.3), { size: 15 });
+            if (f.d.off === 0) AR.pop(ctx, "PERFECT +2", jx, jy + 16, AR.seg(t, f.landT + 0.12, f.landT + 1.42), { size: 14, color: "#FFFFFF", glow: "rgba(255,255,255,.5)" });
+          } else if (f.d.off === 0) AR.pop(ctx, "PERFECT", jx, jy, AR.seg(t, f.landT, f.landT + 1.2), { size: 15, color: "#FFFFFF", glow: "rgba(255,255,255,.5)" });
+        }
+        // the crane, its cable and the hanging block
+        const jibY = 16;
+        let tx = W / 2, cone = null;
+        if (fr.active) {
+          const d = fr.active, bw = top.w;
+          const relX = top.x + d.off + bw / 2;
+          const hangY = topY - fh * 7;
+          let cx, by;
+          if (t < d.td) { cx = relX + W * 0.27 * Math.sin(2.6 * (t - d.td)); by = hangY; }
+          else { const k = (t - d.td) / (d.tl - d.td); cx = relX; by = AR.lerp(hangY, Y(fr.fl.length), k * k); }
+          tx = cx;
+          cone = { x: cx, y: by + fh, w: bw * 0.75 };
+          R.crane(ctx, W, jibY, tx, t, cone);
+          ctx.strokeStyle = "rgba(225,230,245,.8)"; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(tx, jibY + 14); ctx.lineTo(cx, t < d.td ? by : hangY); ctx.stroke();
+          if (t < d.td) { ctx.strokeStyle = "#AEB6CC"; ctx.beginPath(); ctx.moveTo(cx - bw / 2 + 3, by); ctx.lineTo(cx, by - 7); ctx.lineTo(cx + bw / 2 - 3, by); ctx.stroke(); }
+          ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(255,240,200,.25)";
+          ctx.beginPath(); ctx.moveTo(cx, by + fh + 2); ctx.lineTo(cx, Y(fr.fl.length - 1)); ctx.stroke(); ctx.restore();
+          R.block(ctx, cx - bw / 2, by, bw, fh, { gold: d.gold, seed: 99, sheen: d.gold ? t * 0.7 : null, glow: d.gold });
+          AR.obj(p, "block", bw);
+        } else { R.crane(ctx, W, jibY, tx, t, null); AR.obj(p, "block", top.w); }
+        const fade = AR.seg(t, period - 0.3, period) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(4,5,12,${Math.min(1, fade)})`; ctx.fillRect(0, 0, W, WH); }
+        ctx.restore();
+        const golds = fr.fl.slice(n0).filter((f) => f.gold).length;
+        p.fEl.textContent = 38 + fr.landed;
+        p.sEl.textContent = fr.fl.slice(n0).reduce((a, f) => (f.d.off === 0 ? a + 1 : 0), 2);
+        p.gEl.textContent = 1 + golds;
+        const idx = fr.active ? drops.indexOf(fr.active) + 1 : fr.landed;
+        p.nb.classList.toggle("gold", !!drops[idx % drops.length].gold);
+        p.scoreEl.textContent = 112 + fr.landed * 2 + golds * 2;
+      },
+    });
+  }
+  AR.start(3.4);
+})();
+</script>
+</body>
+</html>

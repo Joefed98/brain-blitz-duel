@@ -5,6 +5,7 @@
  *   bun scripts/shots/action-redesign-gallery.ts            check, then pictures
  *   bun scripts/shots/action-redesign-gallery.ts --check    check only
  *   bun scripts/shots/action-redesign-gallery.ts --only=01-orbit
+ *   bun scripts/shots/action-redesign-gallery.ts --round=2  round 2 (round-2/ in both folders)
  *
  * The check fails on: a console error or page error, any request that is not a local file (nothing may load from
  * the network), any text under 10 px (DOM or canvas: every canvas string goes through AR.text, which logs it), any
@@ -17,17 +18,18 @@ import { mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const ROOT = resolve(import.meta.dir, "../..");
-const DIR = join(ROOT, "docs/mockups/action-redesign");
-const OUT = join(ROOT, "screenshots/action-redesign");
-const TMP = join(OUT, ".png");
 const args = process.argv.slice(2);
+const round = args.find((a) => a.startsWith("--round="))?.slice(8) === "2" ? 2 : 1;
+const ROOT = resolve(import.meta.dir, "../..");
+const DIR = join(ROOT, "docs/mockups/action-redesign", round === 2 ? "round-2" : "");
+const OUT = join(ROOT, "screenshots/action-redesign", round === 2 ? "round-2" : "");
+const TMP = join(OUT, ".png");
 const checkOnly = args.includes("--check");
 const only = args.find((a) => a.startsWith("--only="))?.slice(7);
 
 /* Pages, and the moments (seconds on the page clock) each phone is drawn at. */
 type Shot = { page: string; times: { t: number; tag: string }[]; extra?: (page: Page) => Promise<void> };
-const PAGES: Shot[] = [
+const PAGES_1: Shot[] = [
   { page: "01-orbit", times: [{ t: 1.5, tag: "flight" }, { t: 4.0, tag: "orbit" }, { t: 11.45, tag: "low-fuel" }, { t: 11.75, tag: "refuel" }] },
   { page: "02-iron-wall", times: [{ t: 1.2, tag: "aim" }, { t: 2.35, tag: "hit" }, { t: 5.2, tag: "weak-spot" }] },
   { page: "03-grappler", times: [{ t: 1.2, tag: "swing" }, { t: 2.6, tag: "slide-vine" }, { t: 3.3, tag: "landed" }, { t: 3.45, tag: "camera-move" }] },
@@ -37,6 +39,18 @@ const PAGES: Shot[] = [
   { page: "07-finishes", times: [{ t: 2.4, tag: "moment" }, { t: 3.9, tag: "payoff" }, { t: 6.8, tag: "run-banked" }] },
   { page: "index", times: [] },
 ];
+/* Round 2: each page beside today's game. */
+const PAGES_2: Shot[] = [
+  { page: "01-orbit", times: [{ t: 1.2, tag: "flight" }, { t: 3.6, tag: "orbit" }, { t: 11.45, tag: "low-fuel" }] },
+  { page: "02-iron-wall", times: [{ t: 0.9, tag: "aim" }, { t: 2.0, tag: "hit" }, { t: 3.05, tag: "muzzle-flash" }, { t: 5.2, tag: "weak-spot" }] },
+  { page: "03-grappler", times: [{ t: 1.2, tag: "swing" }, { t: 2.6, tag: "slide-vine" }, { t: 3.3, tag: "landed" }, { t: 3.45, tag: "camera-move" }] },
+  { page: "04-moon-climb", times: [{ t: 0.6, tag: "grab-vine" }, { t: 1.8, tag: "climb" }, { t: 3.35, tag: "ice" }] },
+  { page: "05-high-rise", times: [{ t: 0.7, tag: "swing-next-gold" }, { t: 3.5, tag: "gold-landing" }, { t: 6.55, tag: "gold-perfect" }] },
+  { page: "06-roofbound", times: [{ t: 0.6, tag: "run" }, { t: 1.75, tag: "to-wall" }, { t: 3.0, tag: "on-wall" }, { t: 4.6, tag: "lava" }] },
+  { page: "07-finishes", times: [{ t: 2.4, tag: "moment" }, { t: 3.9, tag: "payoff" }, { t: 6.8, tag: "run-banked" }] },
+  { page: "index", times: [] },
+];
+const PAGES = round === 2 ? PAGES_2 : PAGES_1;
 
 const problems: string[] = [];
 const fail = (page: string, msg: string) => problems.push(`${page}: ${msg}`);
@@ -137,7 +151,7 @@ for f in sorted(os.listdir(src)):
     im.save(os.path.join(dst, f[:-4] + '.webp'), 'WEBP', quality=84, method=6)
 `, TMP, OUT]);
     rmSync(TMP, { recursive: true, force: true });
-    console.log(`pictures: ${readdirSync(OUT).filter((f) => f.endsWith(".webp")).length} in screenshots/action-redesign/`);
+    console.log(`pictures: ${readdirSync(OUT).filter((f) => f.endsWith(".webp")).length} in ${OUT.slice(ROOT.length + 1)}/`);
   }
   if (problems.length) {
     console.error(problems.map((p) => "  ✗ " + p).join("\n"));
