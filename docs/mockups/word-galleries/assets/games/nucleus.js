@@ -42,16 +42,20 @@
       ctrlH: 52 + 10 + 52,
       ctrl: h("div", { style: { width: "100%", display: "flex", flexDirection: "column", gap: "10px" } }, h("div.nc-strip", h("div.nc-word", st.typing || "")), h("div.nc-btns", h("div.wbtn.navy.sq", "⤮"), h("div.wbtn.navy", "Clear"), h("div.wbtn.gold" + (st.typing ? "" : ".off"), "Enter"))),
       stage: (sw, sh, P) => {
-        const size = Math.min(sw, sh - 30, 360);
-        const R = size / 2 - 34;
+        const R2 = !!window.R2;
+        const size = R2 ? Math.min(sw, sh - 24 - (st.reserve || 0), 380) : Math.min(sw, sh - 30, 360);
+        const R = R2 ? size / 2 - Math.max(36, size * 0.12) : size / 2 - 34;
         const d = Math.max(44, Math.min(64, Math.floor((2 * Math.PI * R) / outer.length - 12)));
         const ring = h("div.nc-ring", { style: { width: size + "px", height: size + "px", "--d": d + "px" } });
+        // Round 2: today's lit ring (the turned tray and its fine gold orbit) round the wheel.
+        if (R2) ring.append(h("div.nc-tray"), h("div.nc-orbit", { style: { width: 2 * R + "px", height: 2 * R + "px" } }));
         P._discs = outer.map((c, i) => {
           const a = (i / outer.length) * Math.PI * 2 - Math.PI / 2;
           const x = size / 2 + Math.cos(a) * R, y = size / 2 + Math.sin(a) * R;
           const typed = st.typing && st.typedIdx && st.typedIdx.includes(i);
           const el = h("div.d" + (charges[i] === 0 ? ".spent" : ""), { "data-wa": "disc", "data-t": typed ? "gold" : null, style: { left: x + "px", top: y + "px" } }, c);
-          const px = size / 2 + Math.cos(a) * (R + d / 2 + 10), py = size / 2 + Math.sin(a) * (R + d / 2 + 10);
+          const pr = R2 ? R - d / 2 - 10 : R + d / 2 + 10; // round 2: the dots just inside each letter, on the tray
+          const px = size / 2 + Math.cos(a) * pr, py = size / 2 + Math.sin(a) * pr;
           const pips = h("div.pips", { style: { left: px + "px", top: py + "px" } }, [0, 1, 2].map((k) => h("i" + (k < charges[i] ? "" : ".off"))));
           ring.append(el, pips);
           el._pips = pips;
@@ -157,5 +161,5 @@
     };
   }
   window.G = window.G || {};
-  window.G.nucleus = { B, board, mid, finish, page };
+  window.G.nucleus = { B, board, mid, finish, page, setup };
 })();
