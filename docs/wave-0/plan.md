@@ -184,17 +184,26 @@ server's sim matches theirs tick for tick, and the stored log is the one their p
 | The live object restarts (a deploy of `joulz-live`, a Cloudflare move) | On restart it reloads the canonical log it stored (below), replays it, and waits for the phones to reconnect and resend. | A short `sync` at most. |
 | The live Worker is unreachable | Shadow mode: nothing, the phone submits as today. Judge mode: the phone submits as today and the result is marked `live: fallback` (question 4). | Nothing. |
 
-**What the object stores, and what "acknowledged" means.** The canonical log per seat (events plus the forced-through
-tick) in the object's own SQLite storage, one row a seat every second while play goes on, and at the run's end. `ok.n`
-only ever counts events already written, and the phone keeps every event until then, so a restart loses nothing: the
-phones resend from the last stored point. (The Durable Object's output gate holds a reply until the write before it is
-safe, so writing before answering costs no extra wait.) If PR 2 finds rows written expensive, the write moves to every
-5 s and acknowledgements lag by as much; nothing else changes. On every wake or restart the object rebuilds its state
-from storage alone. It deletes its storage once the main app confirms the stored result.
+**What the object stores, and what "acknowledged" means** (as built in PR 2, `workers/live/src/host.ts`). The object
+keeps a **journal**, not a copy of each log: every input that changes the room (a ticket connecting, a phone's
+message, a settle) with its server time. The judge is deterministic in those inputs, so replaying the journal rebuilds
+the room exactly. It is written to the object's SQLite storage as **one row every 5 s** for the whole room (sooner once
+it holds 1 MB, and at every settle). Rows written are the price that matters (section 2), and one room-wide row every
+5 s is about 20 rows a game instead of 180.
 
-**Nothing drives a quiet game but the alarm.** If both phones go silent, the object's one alarm wakes it to force the
-floor and, at `t0 + run + grace`, to settle. The object keeps a small list of its deadlines and re-arms the alarm for the
-earliest each time.
+`ok.n` only ever counts events already in a stored row. Acknowledgements therefore lag by up to 5 s, so the phone sends
+new events as it plays without waiting for them, and resends from `ok.n` only after a reconnect. A restart therefore
+loses nothing a phone can't resend. The one exception is events played in the gap between the crash and the reconnect
+that are by then older than the 5 s grace: those are refused and the phone is rebuilt by a `sync`, as for any outage.
+
+On every wake or restart the object rebuilds from storage alone. A settled round's answers wait in an outbox until the
+main app confirms them, and its tickets are refused from then on. A room with nothing left to do clears its storage an
+hour after its last activity. live-host-check proves the rebuild after every write, crashes at many points, and the
+rows written for each game.
+
+**Nothing drives a quiet game but the alarm.** If both phones go silent, the object's one alarm wakes it at
+`t0 + run + grace` to settle. The floor needs no alarm of its own, because the next message and the settle both apply
+it. Each `setAlarm` is a row written, so the alarm is set only when the wake moves earlier.
 
 ### 1.7 How a live run is stored, so everything downstream reads it unchanged
 
@@ -273,57 +282,103 @@ Both behind `src/config/liveConfig.ts`: `LIVE_MATCH_MODE` (`off` / `shadow` / `j
 
 ## 2. Cost and limits
 
-**Sources.** Cloudflare's Durable Objects pricing page
-(https://developers.cloudflare.com/durable-objects/platform/pricing/) and FAQ, as quoted in search results on
-13 Dec 2026; this session's network couldn't load the pages directly, so **PR 2 re-reads them and corrects this section
-if anything differs**. The Workers Paid plan ($5 a month, already paid: `docs/supabase-move/cloudflare-deploy.md`, 9 Nov
-2026) includes Durable Objects.
+**Sources.** All of these are Cloudflare's own documentation pages, read on 13 Dec 2026 from the source of
+developers.cloudflare.com (the `production` branch of github.com/cloudflare/cloudflare-docs; this session's network
+couldn't open the site itself):
 
-| Item | Workers Paid, Dec 2026 |
+| Topic | Page |
 |---|---|
-| Requests | 1 million a month included, then $0.15 per million |
-| Incoming WebSocket messages | counted as requests at **20 messages to 1 request**; outgoing messages and protocol pings are not charged |
-| Duration | 400,000 GB-s a month included, then $12.50 per million GB-s; each object billed at 128 MB while active |
-| Hibernation | an object waiting on hibernatable WebSockets with no handler running is not billed for duration; with a message every 100 ms during play it never idles long enough, so **budget play as always billed** |
-| SQLite storage (rows written, rows read, GB stored) | **to confirm in PR 2** (not in the results this session could read); the design writes one row per seat a second |
+| Pricing | https://developers.cloudflare.com/durable-objects/platform/pricing/ |
+| When duration is charged | the FAQ, https://developers.cloudflare.com/durable-objects/reference/faq/ |
+| Lifecycle | https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/ |
+| Limits | https://developers.cloudflare.com/durable-objects/platform/limits/ |
+| Spending limits | https://developers.cloudflare.com/durable-objects/platform/spend-management/ |
+| Budget alerts | https://developers.cloudflare.com/billing/manage/budget-alerts/ |
+| Workers pricing | https://developers.cloudflare.com/workers/platform/pricing/ |
 
-**One live game** (1v1 Blockzone: 90 s of play, plus ~30 s of connect, intro and settling):
+The Workers Paid plan ($5 a month minimum) is already paid (`docs/supabase-move/cloudflare-deploy.md`, 9 Nov 2026).
 
-- Incoming messages: 2 phones × 10 a second × 90 s = 1,800, billed as 90 requests; plus ~5 for connects and settling.
-- Duration: 120 s × 0.125 GB = 15 GB-s.
-- Cost: 15 × $12.50 / 1,000,000 + 95 × $0.15 / 1,000,000 ≈ **$0.0002 a game** (a fiftieth of a penny), before
-  storage. Storage rows: 2 seats × 90 writes = 180 rows a game (one a second each).
+**What changed from the first draft.** That draft used figures quoted in search results. Two matter:
+
+- **Duration.** An object waiting on hibernatable WebSockets is **not billed for duration while idle**, "even during the
+  brief window before the runtime hibernates it". So play is billed for the time handlers run, not the whole 120 s. The
+  draft budgeted it as always billed; that is now the worst case.
+- **SQLite storage.** It now has its real prices, below. Rows written are the larger storage cost, so PR 2 writes one
+  journal row for the whole room every 5 s, not one row a seat every second.
+
+| Item | Workers Paid, read 13 Dec 2026 |
+|---|---|
+| Requests | 1 million a month included, then $0.15 per million. These include HTTP requests, RPC sessions, WebSocket upgrades and alarm runs. |
+| Incoming WebSocket messages | Billed as requests at **20 messages to 1 request**. Outgoing messages and protocol pings are free. |
+| Duration | 400,000 GB-s a month included, then $12.50 per million GB-s. Billed at 128 MB per object, only while a handler runs or the object is idle and can't hibernate (a timer, pending I/O, or `ws.accept()`). |
+| Rows read | 25 billion a month included, then $0.001 per million |
+| Rows written | 50 million a month included, then **$1.00 per million**. Each `setAlarm` is a row written, and so is each row deleted. |
+| SQL stored data | 5 GB-month included, then $0.20 per GB-month |
+| Rounding | Each dimension's usage over its allowance is rounded **up** to the next million before the rate applies |
+
+**One live game**, measured by live-host-check (1v1 Blockzone, 90 s of play):
+
+| What | Amount | Cost a game |
+|---|---|---|
+| Requests | About 1,770 incoming messages (two phones at 10 a second), billed as 89. Plus 2 socket upgrades, 2 alarm runs and the main app's confirm call (PR 3): **about 94**. | $0.000014 |
+| Duration, expected | The handlers' own time: about 5 ms a message (to measure on the real platform in PR 5) plus about 0.1 s for settling and the replay after a wake, so about 9 s × 0.125 GB, **about 1.1 GB-s**. | $0.000014 |
+| Duration, worst case | Always billed, 120 s × 0.125 GB = 15 GB-s. | $0.00019 |
+| Rows written | 23 measured for play (journal, settle, outbox), plus about 4 for the room's two settings rows (each has an index), 3 `setAlarm`s, the outbox delete and about 23 deletes when the room is cleared: **about 55**. | $0.000055 |
+| Rows read and stored data | About 20 rows read a wake. About 200 KB stored for up to an hour. | Negligible |
+| **Total** | **≈ $0.00008 expected; ≈ $0.00026 worst case.** | |
 
 **N games at once, sustained for a whole month** (30 days, every second; a ceiling, since real play peaks in the
-evening). A game slot turns over every 120 s, so N at once is N × 21,600 games a month.
+evening). A game slot turns over every 120 s, so N at once is N × 21,600 games a month. Each line is the usage above its
+allowance, rounded up to the next million.
 
-| At once | Games a month | Duration (GB-s, less 0.4 M included) | Duration cost | Requests (less 1 M included) | Request cost | **Total a month** | Storage rows written |
+| At once | Games a month | Requests | Duration, expected | Rows written | Storage | **Expected a month** | **Worst case** (always billed) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 10 | 216,000 | 3.24 M → 2.84 M | $35.50 | 20.5 M → 19.5 M | $2.93 | **≈ $38** | 39 M |
-| 100 | 2.16 M | 32.4 M → 32.0 M | $400 | 205 M → 204 M | $30.63 | **≈ $431** | 389 M |
-| 1,000 | 21.6 M | 324 M → 323.6 M | $4,045 | 2,052 M → 2,051 M | $307.65 | **≈ $4,353** | 3.9 B |
+| 10 | 216,000 | 20.3 M: $3.00 | 0.24 M GB-s, inside the allowance: $0 | 11.9 M, inside: $0 | 60 MB: $0 | **≈ $3** | ≈ $41 |
+| 100 | 2.16 M | 203 M: $30.30 | 2.4 M GB-s: $25.00 | 119 M: $69 | 0.6 GB: $0 | **≈ $124** | ≈ $499 |
+| 1,000 | 21.6 M | 2,030 M: $304.50 | 23.8 M GB-s: $300 | 1,188 M: $1,138 | about 6 GB: $0.20 | **≈ $1,743** | ≈ $5,493 |
 
-Read it as: about **$0.0002 a game**, and about **$4.30 a month for every game slot busy around the clock**. If evening
-play averages a fifth of peak, divide the monthly figures by five. Duration is ~93 % of the bill, so the lever is the
-object's busy time (close it promptly after settling), not message count: sending 5 batches a second instead of 10 would
-save under 4 %. **Storage is the unknown.** At one row a seat a second, 1,000 at once all month writes 3.9 billion rows: at a
-hypothetical $1 per million that would be ~$3,900, as much as everything else. PR 2 reads the real price first; if it is
-material, the object writes every 5 s (a fifth of the rows, acknowledgements 5 s behind) or packs both seats into one
-row. At 10 or 100 at once it is small whatever the price.
+All of this is on top of the $5 plan, which is already paid.
 
-The live Worker's own invocations (the WebSocket upgrade, the settle call) are ordinary Worker requests, a handful a
-game; the settle endpoint's grading runs in the main Worker as today's submissions do.
+Read it as: about **$0.0001 a game**, and about **$1.75 a month for every game slot busy around the clock**. If evening
+play averages a fifth of peak, divide the monthly figures by five. At scale, **rows written are about two thirds of the
+expected bill**, so they are the lever:
 
-**Limits that matter** (Cloudflare's limits page; to re-confirm in PR 2): one object is single-threaded, with a soft
-limit around 1,000 requests a second (a game sends ~20); 128 MB of memory per isolate (two Blockzone sims and their
-logs are well under 1 MB); CPU time per event is limited to seconds (a batch's work is microseconds; a full Blockzone
-replay is milliseconds); WebSocket messages up to megabytes (ours are bytes); no practical limit on the number of
-objects. Supabase is untouched by the live traffic: one `round_results` insert and one `live_runs` insert per seat per
-game, the same as today plus one.
+- Keep the journal in one row updated in place, instead of a row every 5 s plus deletes at the end. That cuts a game's
+  rows from about 55 to about 22.
+- Or clear rooms less eagerly.
 
-**Guard rails.** A Cloudflare billing notification at a monthly figure Joe sets (question 10). The object closes its
-sockets and deletes its storage once settled. Per-socket limits: 20 messages a second, 64 events a message, the game's
-`MAX_INPUT_EVENTS` for the run; anything over is dropped and counted.
+Both are small changes to `workers/live/src/object.ts` and can wait until real play shows the need. The duration
+estimate is the soft figure, because handler time is a guess until PR 5 measures it on Cloudflare's own metrics. The
+worst-case column bounds it.
+
+The live Worker's own invocations (the WebSocket upgrades) are ordinary Worker requests, inside the plan's 10 million a
+month. The settle call to the main app is one request a round to the app's Worker, as today's submissions are.
+
+**Limits that matter**, from the limits page:
+
+- Objects: unlimited in number. Each holds up to 10 GB (ours hold about 200 KB).
+- CPU: 30 s per incoming message, configurable to 5 minutes (a batch takes microseconds, a full Blockzone replay
+  milliseconds).
+- WebSocket messages received: up to 32 MiB (ours are bytes, capped at 16,000 characters).
+- SQLite: rows up to 8 MB (the journal writes early at 1 MB), statements up to 100 KB (ours bind their data), and 100
+  bound parameters.
+- Memory: 128 MB per isolate (two Blockzone sims and their logs are well under 1 MB).
+- One object is single-threaded, and a game sends about 20 messages a second.
+- **A deploy of `joulz-live` restarts its objects and closes their sockets.** The phones reconnect and the objects
+  rebuild from their journals, which live-worker-check proves with a restart. Cloudflare also offers a "deferred" update
+  that lets busy objects finish first; deploys should still avoid busy hours.
+
+Supabase is untouched by the live traffic: one `round_results` insert and one `live_runs` insert per seat per game,
+the same as today plus one.
+
+**Guard rails** (question 10; PR 2's README has the dashboard steps):
+
+- A **$50 budget alert**, which emails but never stops anything.
+- Optionally, a **Durable Objects spending limit**, which stops their operations for the rest of the billing period
+  once reached.
+- Per socket: 20 messages a second (past that they are dropped, and past 60 the socket is closed), 64 events a message,
+  and the game's `MAX_INPUT_EVENTS` for the run.
+- A room's storage is cleared an hour after its last activity.
 
 ---
 
@@ -405,7 +460,7 @@ What the phone **can still lie about**, and what we do:
 **Done for wave 0** when: every check above is green; over at least 50 tester rounds in shadow mode, every round in
 which no phone fell behind the floor agrees exactly (live score = the phone's stored score), and every round where one
 did is explained by its forced ticks; round trips p95 under 150 ms on UK mobile data; the measured cost per game is
-within 2× of section 2's $0.0002. Then Joe decides on judge mode (question 3).
+within 2× of section 2's expected $0.00008 (and never above its $0.00026 worst case). Then Joe decides on judge mode (question 3).
 
 ---
 
@@ -461,7 +516,7 @@ already pins) on each run.
    any two-player room that happens to deal Blockzone.
 9. **Do stage 3's display rules carry over to anything the live server sends** (the last round dark, rivals hidden in
    rated games' final 20 %)? Recommend **yes, unchanged**.
-10. **A spending alert.** Recommend a Cloudflare billing notification at **$50 a month** while testers only use it.
+10. **A spending alert.** Recommend a Cloudflare budget alert at **$50 a month** while testers only use it (the dashboard steps are in `workers/live/README.md`, PR 2).
 11. **The tester reveal line and Live runs list:** testers only, or you only? Recommend **testers** (`shop.testers`).
 12. **A phone that drops out of a live round now plays on with no input** (in Blockzone: the stack tops out), where today
     its draft is sent at the time-out. Recommend **yes for live rounds**: it is the same game for both players and the
