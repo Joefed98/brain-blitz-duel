@@ -78,4 +78,17 @@ export const SHOTS = [
   { game: "kakuro", name: "kakuro-7-win", url: "kakuro.html?s=win", cap: "Win: the grid lights in gold, every clue ticks green." },
   { game: "kakuro", name: "kakuro-7-win", url: "kakuro.html?s=win", strip: [0, 0.4, 0.8, 1.2], cap: "Win, frame strip: the light runs across the grid." },
   { game: "kakuro", name: "kakuro-8-loss", url: "kakuro.html?s=loss", cap: "Loss: wrong digits in red with the right one in the corner, the runs they break shown in red, empty squares show their digit faintly." },
+  // 6. Checkout
+  today("checkout"),
+  ...levels("checkout", [
+    "Easy: finish on any dart, so the whole board’s edge glows softly; small targets. The smallest board.",
+    "Normal: finish on a double, so the double ring glows cyan. One dart in (T19), 40 left.",
+    "Hard: the gold x4 ring, two minus wedges (red) and exactly 4 darts; a bigger board.",
+    "Expert: odd targets, minus wedges, exactly 4 darts and a treble finish, so the treble ring glows; the biggest board.",
+  ]),
+  { game: "checkout", name: "checkout-5-tap", url: "checkout.html?s=tap", cap: "Tap the board directly: the segment under the thumb lights and a call-out above it reads D20 = 40. The tap is the throw." },
+  { game: "checkout", name: "checkout-6-win", url: "checkout.html?s=win", t: 0.6, cap: "Win: “Game shot” on the board, the finishing double flashing gold and the last dart gold in the darts row." },
+  { game: "checkout", name: "checkout-6-win", url: "checkout.html?s=win", strip: [0, 0.2, 0.4, 0.6], cap: "Win, frame strip: “Game shot” arrives as the double flashes." },
+  { game: "checkout", name: "checkout-7-bust", url: "checkout.html?s=loss", t: 1, cap: "Loss: T20 takes 97 past zero: “Bust”, the darts struck out." },
+  { game: "checkout", name: "checkout-7-bust", url: "checkout.html?s=loss", strip: [0.3, 1, 2], cap: "Loss, frame strip: the dart lands (−20), BUST, then the board starts again at 97 with 3 darts." },
 ];
