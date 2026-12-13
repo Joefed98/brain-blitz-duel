@@ -19,21 +19,21 @@ changed. Never merged.
   pictures in headless Chromium and fails if it finds a page or console error, text under 10 px, text cut sideways or
   off the bottom, a "…", or a network request. The last run was clean on all 21 round 1 pages and 78 pictures, and on the 5 round 2 pages and 19 pictures.
 
-## Round 2: Joe's picks, with his changes (13 Dec 2026)
+## Round 2, final: Joe's picks, with his changes (13 Dec 2026)
 
 Joe's rule for this wave: it is an esports-style game. Build only what is necessary; every screen must be the best it
 can be in look, use of space and what it shows; drop anything that isn't useful. The round 2 pages are `r2-*.html`,
 first in `index.html`. Their pictures, and only the changed ones, are in `screenshots/wave-2-galleries/round-2/`.
-Round 1's pages and pictures stay as they were.
+Round 1's pages and pictures stay as they were. Joe's round 2 review made three more changes (below), and with them the picks are final. The build waits for its turn after Wave 1.
 
 | Screen | Joe's pick | Cost (sessions) |
 |---|---|---|
 | 1 Roster | **A**, with a Puzzles \| Arcade switch at the top in place of the sort chips. Sorted by rating only; no Best score (that lives on the career page). | **4–5**: 1–2 for the screen, plus 3 for per-game ratings in the engine |
 | 2 Draft | **B** on the phone, with Roster C's scouting line on top. **A** on the TV (round 1's `02-draft-a-tv`, unchanged). Ranked 1v1 only; rooms never draft. | **6**: 1 for the phone, 4 for the server's draft step (ranked 1v1 only), 1 TV |
-| 3 Ghosts | **A**, with no "Your best" label. Each ghost is the hero's shape and size, in its owner's player colour. TV: C's splits, as each player's gap to the leader at each stretch. | **5–7**: 1 for the season-best lookup, 1–2 for the phone, 1 TV, 2–3 for the live ghost on Wave 0's live server |
-| 4 Tug-of-war | **The rope, TV only**: none on the phone. The TV's right strip has the series and the lead changes. | **1**: the TV page alone |
+| 3 Ghosts | **A**, ranked: the opponent's ghost only, no label, the hero's shape and size in the opponent's player colour. A season-best ghost is for practice and solo only. TV: the game at 60 % of the width, full height, with C's splits beside it as each player's gap to the leader over the last 5 stretches. | **5–7**: 1–2 for the phone, 1 TV, 2–3 for the live ghost on Wave 0's live server, 1 for the season-best ghost in practice and solo |
+| 4 Tug-of-war | **The rope, TV only**: none on the phone. On the TV the game takes 60 % of the width at full height; one panel beside it holds the scores, the rope, the series and the lead changes. | **1**: the TV page alone |
 
-**Total: about 16–19 sessions** (round 1's picks were 15–18). The live ghost needs Wave 0's live server first.
+**Total: about 16–19 sessions, final** (round 1's picks were 15–18). The live ghost needs Wave 0's live server first.
 
 **Changes, screen by screen**
 
@@ -48,11 +48,14 @@ Round 1's pages and pictures stay as they were.
    a game: your rating, Kez's and the edge. A tag shows only once a game is taken. The action is at the foot. The TV
    is round 1's A, the board. The draft is ranked 1v1 only: rooms deal as today and never draft.
    *Not stored today*: the draft itself (bans, picks, turn clock) and per-game ratings for the edge.
-3. **Ghosts** (`r2-ghost`, and `r2-ghost-tv`, states behind and ahead). There is no label over a ghost. Each ghost is
-   the hero's own drawing at the hero's size, see-through, in its owner's player colour: NovaByte's season-best run in
-   `--jz-player-7` and Kez's live run in `--jz-player-4`. The line under the score bar gives the gap to each. The TV's
-   right wing lists each player's gap to the leader at each stretch. The leader's cell reads "Leads" in gold, so a
-   lead change shows as the gold moving across.
+3. **Ghosts** (`r2-ghost`, and `r2-ghost-tv`, states behind and ahead). In a ranked match the screen shows **only the
+   opponent's ghost**: Kez's live run, the hero's own drawing at the hero's size, see-through, in Kez's player colour
+   (`--jz-player-4`), with no label. The line under the score bar says how far ahead Kez is on the course
+   ("Kez 2.1 s ahead"). There is no season-best ghost and no "Season best" line in ranked: **a season-best ghost
+   (your own best run, in your player colour) is for practice and solo play only**. On the TV the game is the biggest
+   thing on screen, full height and 1,152 of the 1,920 px. The panel beside it holds the clock, both players with
+   score and series, and each player's gap to the leader over the **last 5 stretches**. The leader's cell reads
+   "Leads" in gold, so a lead change shows as the gold moving across.
    **Ghosts move in near real time.** A live rival's ghost runs on the live server's 10-a-second inputs (Wave 0's
    joulz-live Durable Object). Between updates the phone runs the rival's game from their inputs, the same
    deterministic sim, so the ghost moves every frame. It never steps the way today's recorded ghost polls, every 2 s
@@ -61,13 +64,14 @@ Round 1's pages and pictures stay as they were.
    against a recorded opponent, the hidden final 20 % still applies: their ghost and score hide for that stretch.
    *Not stored today*: per-stretch split times. These are derived from the two input logs (a replay) and never stored.
 4. **Tug-of-war** (`r2-tug-tv`, states early, swing and hidden). There is no rope on the phone: its score bug
-   already shows both scores and the gap, and a rope would shrink the arena. On the TV, the rope runs the width under
-   the scores, the world is on the left, and the right strip has the series (each game's tile, score and result, with
-   the live game ringed) and the lead changes with their clock times. In the final 20 % the rope, the lead changes
-   and Kez's score hide (`HIDDEN_FINISH_SHARE`). The series stays.
+   already shows both scores and the gap, and a rope would shrink the arena. On the TV the game is the biggest thing
+   on screen, full height and 1,152 of the 1,920 px. One panel beside it, with no empty blocks, holds the clock, both
+   scores, the rope, the series (each game's tile, score and result, with the live game ringed) and the last 5 lead
+   changes with their clock times. In the final 20 % the rope and Kez's score hide (`HIDDEN_FINISH_SHARE`). The lead
+   changes stop at the 20 % mark, ending on a "Hidden for the final 20 %" row. The series stays.
    *Not stored today*: lead changes. They are counted live from the published score, display only.
 
-**Round 2 pictures** (19, in `screenshots/wave-2-galleries/round-2/`):
+**Round 2 pictures** (19, in `screenshots/wave-2-galleries/round-2/`; the ghost and TV pictures were re-taken after Joe's review):
 
 - `r2-roster-{375x667,390x844}-{arcade,puzzles}.png` (4)
 - `r2-draft-{375x667,390x844}-{ban,pick,done}.png` (6)
@@ -202,5 +206,6 @@ Round 1 (my picks, superseded by Joe's in round 2 above):
 3. Ghosts: **A**, the shadow, with **C**'s splits on the TV.
 4. Tug-of-war: **A**, the rope.
 
-Round 2 (Joe's final): 1 **A** with the Puzzles | Arcade switch · 2 **B** on the phone, **A** on the TV · 3 **A** in the
-owners' colours, splits to the leader on the TV · 4 the rope, **TV only**.
+Round 2 (Joe's final): 1 **A** with the Puzzles | Arcade switch · 2 **B** on the phone, **A** on the TV · 3 **A**, the
+opponent's ghost only in ranked (season best for practice and solo), last 5 splits to the leader on the TV · 4 the rope,
+**TV only**. Both TV pages: the game full height at 60 % of the width.

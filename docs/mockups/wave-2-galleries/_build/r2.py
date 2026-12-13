@@ -148,40 +148,56 @@ def ghost_hero(x, y, hook, col):
             f'<circle cx="0" cy="-20" r="12" fill="{col}" fill-opacity=".45" stroke-width="2.5"/><rect x="-8" y="-24" width="16" height="6" rx="2" fill="#EEF2FF" stroke="none"/></g></g>')
 
 
-GHOSTS = {  # state: (best run's hook, Kez's hook)
-    "behind": (2, 3),
-    "ahead": (0, 3),
-}
+KEZ_HOOK = 3  # Kez's live ghost hangs from HOOKS[3] in both states (Kez leads the course)
+KEZ_GAP = {"behind": 2.1, "ahead": 1.4}  # seconds Kez is ahead on the course
 
 
-def ghost_world(state, H=600):
+def ghost_world(state, H=600, view=None):
+    """Ranked: the hero and the opponent's live ghost only (a season-best ghost is for practice and solo)."""
     svg = s3_ghost.world_svg(state, "B", H)
     me_hook = s3_ghost.HOOKS[1] if state == "behind" else s3_ghost.HOOKS[2]
     solid = s3_ghost.hero(me_hook[0] + 16, me_hook[1] + 150, me_hook)
-    b, k = GHOSTS[state]
-    hb, hk = s3_ghost.HOOKS[b], s3_ghost.HOOKS[k]
-    ghosts = ghost_hero(hk[0] + 14, hk[1] + 150, hk, "#8A65F0") + ghost_hero(hb[0] + 14, hb[1] + 150, hb, "#76F4F4")
-    return svg.replace(solid, ghosts + solid, 1)
+    hk = s3_ghost.HOOKS[KEZ_HOOK]
+    svg = svg.replace(solid, ghost_hero(hk[0] + 14, hk[1] + 150, hk, "#8A65F0") + solid, 1)
+    if view:
+        svg = svg.replace(f'viewBox="0 0 390 {H}"', f'viewBox="0 {view[0]} 390 {view[1]}"', 1)
+    return svg
 
 
 def ghost_phone(state):
     m = s3_ghost.MOMENT[state]
-    ahead = m["gap"] > 0
-    line = (f'<span class="key" style="--kc:var(--jz-player-7)"></span><b class="t-caption">Season best</b>'
-            f'<span class="num t-caption" style="color:{"var(--jz-win)" if ahead else "var(--jz-loss-text)"}">{s3_ghost.fmt_gap(m["gap"])}</span>'
-            f'<span class="key" style="--kc:var(--jz-player-4);margin-left:10px"></span><b class="t-caption">Kez</b>'
-            f'<span class="num t-caption cl">−{2.1 if state == "behind" else 1.4:.1f} s</span>')
+    line = (f'<span class="key" style="--kc:var(--jz-player-4)"></span><b class="t-caption">Kez</b>'
+            f'<span class="num t-caption cl">{KEZ_GAP[state]:.1f} s ahead</span>')
     return phone(f'{s3_ghost.match_bar(state)}<div class="slot">{line}</div><div class="arena">{ghost_world(state)}'
                  f'<div class="hud">STRETCH {m["stretch"]} / 45 · STREAK ×{m["streak"]}</div></div>')
 
 
 GHOST_CSS = s3_ghost.BAR_CSS + ".key{width:12px;height:12px;border-radius:50%;background:color-mix(in srgb,var(--kc) 50%,transparent);box-shadow:inset 0 0 0 2px var(--kc)}"
 
-# Gap to the leader at each stretch (stretch, Kez's gap, NovaByte's gap; seconds, 0 = leading).
+# Gap to the leader at each of the last 5 stretches (stretch, Kez's gap, NovaByte's gap; seconds, 0 = leading).
 LEADER_SPLITS = {
-    "behind": [(7, 0.4, 0.0), (8, 0.0, 0.3), (9, 0.0, 0.8), (10, 0.0, 1.2), (11, 0.0, 1.6), (12, 0.0, 1.9), (13, 0.0, 2.0), (14, 0.0, 2.1)],
-    "ahead": [(15, 0.0, 2.3), (16, 0.0, 2.5), (17, 0.0, 2.6), (18, 0.0, 2.4), (19, 0.0, 2.2), (20, 0.0, 1.9), (21, 0.0, 1.6), (22, 0.0, 1.4)],
+    "behind": [(10, 0.0, 1.2), (11, 0.0, 1.6), (12, 0.0, 1.9), (13, 0.0, 2.0), (14, 0.0, 2.1)],
+    "ahead": [(18, 0.0, 2.4), (19, 0.0, 2.2), (20, 0.0, 1.9), (21, 0.0, 1.6), (22, 0.0, 1.4)],
 }
+
+# The TV: the game full height at 60 % of the width (1152 px), one panel beside it (768 px).
+TV_SIDE_CSS = """
+.tgame{position:absolute;left:0;top:0;width:1152px;height:1080px;overflow:hidden}
+.tgame .wsvg{position:absolute;inset:0;width:100%;height:100%}
+.tgame .hud{font-size:24px;padding:8px 16px;left:28px;top:28px}
+.side{position:absolute;left:1152px;right:0;top:0;bottom:0;padding:52px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;border-left:1px solid var(--jz-line)}
+.meta{font-size:24px;font-weight:700;color:var(--jz-text-3);letter-spacing:.06em;display:flex;justify-content:space-between}
+.meta b{color:var(--jz-text);font-size:30px}
+.pcard{display:flex;align-items:center;gap:20px;padding:14px 22px;border-radius:20px;background:var(--jz-surface)}
+.pcard .pn{flex:1;font-size:32px;font-weight:800}.pcard .ps{font-size:72px;line-height:76px}.pcard .ps.hid{color:var(--jz-text-3)}
+.pcard .tag2{font-size:18px;font-weight:800;color:var(--jz-text-3);letter-spacing:.06em}
+.ttl{font-size:24px;font-weight:800;letter-spacing:.08em;color:var(--jz-text-3)}
+"""
+
+
+def pcard(p, score, col, hid=False, sub=""):
+    return (f'<div class="pcard">{disc(p, 76, col)}<div class="pn">{p["name"]}{f"<div class=tag2>{sub}</div>" if sub else ""}</div>'
+            f'<span class="num ps{" hid" if hid else ""}">{score}</span></div>')
 
 
 def ghost_tv(state):
@@ -191,21 +207,21 @@ def ghost_tv(state):
         def cell(v):
             return '<td class="lead">Leads</td>' if v == 0 else f'<td class="num cl">+{v:.1f} s</td>'
         rows += f'<tr><td>Stretch {st}</td>{cell(me)}{cell(kez)}</tr>'
-    left = f"""<div class="wing l">
- <div class="wp">{disc(ME, 88, "var(--jz-player-7)")}<div><div class="wn">{ME['name']}</div><div class="num ws">{m['me']}</div></div></div>
- <div class="wp">{disc(OPP, 88, "var(--jz-player-4)")}<div><div class="wn">{OPP['name']}</div><div class="num ws">{m['opp']}</div></div></div>
- <div class="wsub c3">GAME 2 OF 3 · GRAPPLER · {m['left']}</div>
- <div class="wsub">Series <b style="color:var(--jz-player-7)">NovaByte 1</b> – <b style="color:var(--jz-player-4)">0 Kez</b></div></div>"""
-    right = f"""<div class="wing r"><div class="wsub c3">GAP TO THE LEADER</div>
+    side = f"""<div class="side g">
+ <div class="meta"><span>GAME 2 OF 3 · GRAPPLER</span><b class="num">{m['left']}</b></div>
+ {pcard(ME, m['me'], "var(--jz-player-7)", sub="SERIES 1")}
+ {pcard(OPP, m['opp'], "var(--jz-player-4)", sub="SERIES 0")}
+ <div class="ttl">GAP TO THE LEADER · LAST 5 STRETCHES</div>
  <table class="spl"><tr><th></th><th style="color:var(--jz-player-7)">NovaByte</th><th style="color:var(--jz-player-4)">Kez</th></tr>{rows}</table></div>"""
-    return f"""<div class="tv stage-bg" data-show="{state}">{left}<div class="tworld"><div class="world">{ghost_world(state, 640)}</div>
-<div class="hud" style="font-size:22px;padding:6px 14px;left:20px;top:20px">STRETCH {m['stretch']} / 45 · STREAK ×{m['streak']}</div></div>{right}</div>"""
+    return f"""<div class="tv stage-bg" data-show="{state}"><div class="tgame">{ghost_world(state, 500, (112, 366))}
+<div class="hud">STRETCH {m['stretch']} / 45 · STREAK ×{m['streak']}</div></div>{side}</div>"""
 
 
-GHOST_TV_CSS = s3_ghost.TV_CSS + """
-.spl{border-collapse:separate;border-spacing:0 10px;font-size:28px;font-weight:700;width:100%}
-.spl th{font-size:24px;text-align:right;padding:0 12px}.spl td{padding:12px;background:var(--jz-surface);text-align:right}
-.spl td:first-child{text-align:left;border-radius:12px 0 0 12px}.spl td:last-child{border-radius:0 12px 12px 0}
+GHOST_TV_CSS = s3_ghost.BAR_CSS + TV_SIDE_CSS + """
+.side.g{justify-content:flex-start;gap:38px}.side.g .meta{margin-bottom:6px}.side.g .ttl{margin-top:14px}
+.spl{border-collapse:separate;border-spacing:0 12px;font-size:32px;font-weight:700;width:100%;margin:-12px 0}
+.spl th{font-size:24px;text-align:right;padding:0 16px}.spl td{padding:27px 16px;background:var(--jz-surface);text-align:right}
+.spl td:first-child{text-align:left;border-radius:14px 0 0 14px}.spl td:last-child{border-radius:0 14px 14px 0}
 .spl td.lead{color:var(--jz-gold);font-weight:800}
 """
 
@@ -215,7 +231,7 @@ def page_ghost():
     STATES["r2-ghost"] = states
     body = "".join(ghost_phone(s).replace('<div class="phone ', f'<div data-show="{s}" class="phone ', 1) for s in states)
     return page("R2 · 3 Ghosts: A in the owners' colours", ("3. Ghosts", "A, round 2",
-                "<i>A in colour.</i> No label: each ghost is the hero's own shape and size, see-through, in its owner's player colour: your season-best run in yours, Kez's live run in Kez's. The line under the bar gives the gap to each. A live rival's ghost moves on the live server's 10-a-second inputs, the phone running Kez's game between updates; a recorded ghost plays its whole log smoothly."),
+                "<i>A, ranked: the opponent's ghost only.</i> No label: Kez's live run is the hero's own shape and size, see-through, in Kez's player colour; the line under the bar gives how far ahead it is. A season-best ghost is for practice and solo only. A live rival's ghost moves on the live server's 10-a-second inputs, the phone running Kez's game between updates; a recorded ghost plays its whole log smoothly."),
                 body, GHOST_CSS, states=states, default_state="behind")
 
 
@@ -224,54 +240,55 @@ def page_ghost_tv():
     STATES["r2-ghost-tv"] = states
     body = "".join(ghost_tv(s) for s in states)
     return page("R2 · 3 Ghosts, TV: the splits to the leader", ("3. Ghosts", "TV, round 2",
-                "The world with both ghosts in the middle; the players and series left; right, each player's gap to the leader at each stretch (the leader reads Leads)."),
+                "The game full height at 60 % of the width, Kez's ghost beside the hero; the panel beside it holds the clock, both players with score and series, and each player's gap to the leader over the last 5 stretches (the leader reads Leads)."),
                 body, GHOST_TV_CSS, tv=True, states=states, default_state="behind")
 
 
 # ------------------------------------------------------------------ 4. Tug-of-war: TV only
-LEAD_LOG = {  # (clock left, who, words); the swing state's whole log so far
-    "early": [("1:24", "opp", "Kez takes the lead")],
-    "swing": [("1:24", "opp", "Kez takes the lead"), ("0:52", "me", "NovaByte takes the lead"), ("0:47", "opp", "Kez back in front"), ("0:41", "me", "NovaByte takes the lead")],
+LEAD_LOG = {  # (clock left, who, words), oldest first; the panel shows the last 5
+    "early": [("1:51", "me", "NovaByte takes the lead"), ("1:38", "opp", "Kez takes the lead"), ("1:31", "me", "NovaByte back in front"), ("1:24", "opp", "Kez takes the lead")],
+    "swing": [("1:51", "me", "NovaByte takes the lead"), ("1:38", "opp", "Kez takes the lead"), ("1:31", "me", "NovaByte back in front"), ("1:24", "opp", "Kez takes the lead"),
+              ("0:52", "me", "NovaByte takes the lead"), ("0:47", "opp", "Kez back in front"), ("0:41", "me", "NovaByte takes the lead")],
 }
+LEAD_LOG["hidden"] = LEAD_LOG["swing"]
 
 
 def tug_tv(state):
     m = s4_tug.MOMENT[state]
     hid = m["opp"] is None
-    opp = "—" if hid else m["opp"]
-    top = f"""<div class="tvbar">
- <div class="tpl">{disc(ME, 92, "var(--jz-player-7)")}<div><div class="tn">{ME['name']}</div><div class="num tsc">{m['me']}</div></div></div>
- <div class="tce"><div class="tsub c3">GAME 3 OF 3 · ORBIT · THE DECIDER</div><div class="num tclk">{m['left']}</div></div>
- <div class="tpl r"><div style="text-align:right"><div class="tn">{OPP['name']}</div><div class="num tsc{" hid" if hid else ""}">{opp}</div></div>{disc(OPP, 92, "var(--jz-player-4)")}</div></div>"""
-    games = "".join(f'<div class="wr">{tile(g["id"], 64, g["grp"])}<div style="flex:1"><div class="wg">Game {n} · {g["name"]}</div><div class="num ws2">{g["me"]}–{g["opp"]}</div></div><span class="{"tick" if g["me"] > g["opp"] else "cross"}"></span></div>' for n, g in enumerate(MATCH[:2], 1))
-    games += f'<div class="wr cur">{tile("orbit", 64, "var(--group-action)")}<div style="flex:1"><div class="wg">Game 3 · Orbit</div><div class="ws2 cc">Live</div></div></div>'
+    log = LEAD_LOG[state]
+    games = "".join(f'<div class="wr"><div class="wt">{tile(g["id"], 56, g["grp"])}<span class="{"tick" if g["me"] > g["opp"] else "cross"}"></span></div><div class="wg">Game {n} · {g["name"]}</div><div class="num ws2">{g["me"]}–{g["opp"]}</div></div>' for n, g in enumerate(MATCH[:2], 1))
+    games += f'<div class="wr cur"><div class="wt">{tile("orbit", 56, "var(--group-action)")}</div><div class="wg">Game 3 · Orbit</div><div class="ws2 cc">Live</div></div>'
+    shown = log[-4:] if hid else log[-5:]
+    rows = "".join(f'<div class="lc"><span class="num c3">{t}</span><i style="background:{"var(--jz-player-7)" if w == "me" else "var(--jz-player-4)"}"></i><span>{x}</span></div>' for t, w, x in shown)
     if hid:
-        log = '<div class="hidp">Hidden for the final 20 %, with Kez\'s score and the rope. Everything shows at the end.</div>'
-    else:
-        log = "".join(f'<div class="lc"><span class="num c3">{t}</span><i style="background:{"var(--jz-player-7)" if w == "me" else "var(--jz-player-4)"}"></i><span>{x}</span></div>' for t, w, x in LEAD_LOG[state])
-    right = (f'<div class="rs"><div class="rh">THE SERIES <span class="c2">· 1–1</span></div><div class="sr">{games}</div>'
-             f'<div class="rh">LEAD CHANGES{"" if hid else f" <span class=c2>· {len(LEAD_LOG[state])}</span>"}</div>{log}</div>')
-    return f'<div class="tv stage-bg" data-show="{state}">{top}<div class="tvrope">{s4_tug.rope(state, big=True).replace(">You +", ">NovaByte +")}</div><div class="tvw">{s4_tug.world_svg(560)}</div>{right}</div>'
+        rows += '<div class="lc off"><span class="num">0:24</span><i></i><span>Hidden for the final 20 %</span></div>'
+    n = len(log)
+    head = f"LEAD CHANGES · {n}" + (", the last 5" if n > 5 and not hid else "") + (" before the final 20 %" if hid else "")
+    rope = s4_tug.rope(state, big=True).replace(">You +", ">NovaByte +").replace("Final 20 % · Kez's score and the rope are hidden", "Final 20 % · rope hidden")
+    side = f"""<div class="side">
+ <div class="meta"><span>GAME 3 OF 3 · ORBIT · THE DECIDER</span><b class="num">{m['left']}</b></div>
+ {pcard(ME, m['me'], "var(--jz-player-7)")}
+ {pcard(OPP, "—" if hid else m['opp'], "var(--jz-player-4)", hid=hid)}
+ <div class="tvrope">{rope}</div>
+ <div class="ttl">THE SERIES · 1–1</div><div class="sr">{games}</div>
+ <div class="ttl">{head}</div><div class="log">{rows}</div></div>"""
+    return f'<div class="tv stage-bg" data-show="{state}"><div class="tgame">{s4_tug.world_svg(366)}<div class="hud">CATCHES 14</div></div>{side}</div>'
 
 
-TUG_TV_CSS = s4_tug.BASE_CSS + s4_tug.ROPE_CSS + """
-.tvbar{display:flex;align-items:center;justify-content:space-between;padding:44px 96px 0}
-.tpl{display:flex;align-items:center;gap:24px}.tn{font-size:32px;font-weight:800}.tsc{font-size:84px;line-height:88px}.tsc.hid{color:var(--jz-text-3)}
-.tce{text-align:center}.tsub{font-size:24px;font-weight:700}.tclk{font-size:44px}
-.tvrope{position:absolute;left:96px;right:96px;top:224px}
-.tvrope .rope{border:0;padding:0}.tvrope .rtrack{height:28px;border-radius:14px}.tvrope .rtrack .fl{border-radius:14px}
-.tvrope .knot{width:84px;height:52px;margin:-26px 0 0 -42px;border-radius:26px;box-shadow:inset 0 0 0 5px var(--kc)}.tvrope .knot .num{font-size:28px}
-.tvrope .rc{margin-top:16px}.tvrope .rc .t-small,.tvrope .hidnote{font-size:26px;line-height:30px}
-.tvw{position:absolute;left:96px;width:768px;top:340px;bottom:0;overflow:hidden;border-radius:24px 24px 0 0}
-.rs{position:absolute;left:944px;right:96px;top:340px;display:flex;flex-direction:column;gap:18px}
-.rh{font-size:24px;font-weight:800;letter-spacing:.08em;color:var(--jz-text-3)}
-.sr{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
-.wr{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--jz-surface)}.wr.cur{box-shadow:inset 0 0 0 2px var(--jz-cyan)}
-.wg{font-size:18px;font-weight:700;color:var(--jz-text-2);white-space:nowrap}.ws2{font-size:30px;font-weight:800;white-space:nowrap}
+TUG_TV_CSS = s4_tug.BASE_CSS + s4_tug.ROPE_CSS + TV_SIDE_CSS + """
+.tvrope .rope{border:0;padding:0}.tvrope .rtrack{height:24px;border-radius:12px}.tvrope .rtrack .fl{border-radius:12px}
+.tvrope .knot{width:76px;height:46px;margin:-23px 0 0 -38px;border-radius:23px;box-shadow:inset 0 0 0 5px var(--kc)}.tvrope .knot .num{font-size:26px}
+.tvrope .rc{margin-top:14px}.tvrope .rc .t-small,.tvrope .hidnote{font-size:24px;line-height:28px}
+.sr{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wr{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;background:var(--jz-surface)}.wr.cur{box-shadow:inset 0 0 0 2px var(--jz-cyan)}
+.wt{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.wg{font-size:18px;font-weight:700;color:var(--jz-text-2);white-space:nowrap}.ws2{font-size:30px;font-weight:800;white-space:nowrap;line-height:34px}
 .wr .tick,.wr .cross{width:30px;height:30px}
-.lc{display:flex;align-items:center;gap:18px;font-size:30px;font-weight:700;padding:12px 18px;border-radius:14px;background:var(--jz-surface)}
-.lc .num{width:80px;font-size:28px}.lc i{width:16px;height:16px;border-radius:50%}
-.hidp{font-size:30px;font-weight:700;line-height:40px;color:var(--jz-text-2);padding:20px 24px;border-radius:16px;background:var(--jz-surface)}
+.log{display:flex;flex-direction:column;gap:10px}
+.lc{display:flex;align-items:center;gap:18px;font-size:26px;font-weight:700;padding:10px 18px;border-radius:14px;background:var(--jz-surface)}
+.lc .num{width:72px;font-size:24px}.lc i{width:14px;height:14px;border-radius:50%;flex:none}
+.lc.off{color:var(--jz-text-3);background:transparent;box-shadow:inset 0 0 0 2px var(--jz-line)}.lc.off i{background:var(--jz-text-3)}
 """
 
 
@@ -280,7 +297,7 @@ def page_tug_tv():
     STATES["r2-tug-tv"] = states
     body = "".join(tug_tv(s) for s in states)
     return page("R2 · 4 Tug-of-war, TV only", ("4. Tug-of-war", "A, TV only, round 2",
-                "The rope across the TV under the scores; the world left; the series and every lead change in the right strip. In the final 20 % the rope and the lead changes hide with Kez's score. The phone has no rope: its score bug already shows both scores and the gap."),
+                "The game full height at 60 % of the width; beside it the clock, both scores, the rope, the series and the last 5 lead changes. In the final 20 % the rope and Kez's score hide and the lead changes stop at the 20 % mark. The phone has no rope: its score bug already shows both scores and the gap."),
                 body, TUG_TV_CSS, tv=True, states=states, default_state="swing")
 
 
