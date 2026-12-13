@@ -4,7 +4,7 @@ Phone mockups of Joe’s agreed plan for the Number category: Exact, Ballpark, I
 and Checkout. Operator and Brimful retire and are skipped. **Mockups only**: nothing under `src/` or `supabase/`
 changes, no stamp is dealt, and this branch is never merged.
 
-Open `index.html` for the whole picture list. Every other page is one phone screen:
+Open `index.html` for the whole picture list (round 2 first, then round 1). Every other page is one phone screen:
 
 - `<game>.html?s=easy|normal|hard|expert|…` draws one state; add `&t=<seconds>` to freeze an animation frame.
 - `compare.html?g=<game>` puts today’s Normal frame (cut from the audit sheet on PR 704, in `assets/today/`) beside
@@ -44,6 +44,32 @@ stone, iron, the dartboard). No text under 10 px; nothing is cut with “…”.
 
 Score figures in the result strips (+196 and so on) are illustrative, not computed by the game’s scoring.
 
+## Round 2 (Joe’s review of round 1)
+
+Round 2 starts from today’s game and upgrades it rather than replacing it. Its pages are `round-2/<game>.html`
+(sources `src/round2/pages/`, on the same kit plus `src/round2/kit2.css`), and its pictures are pairs, today on the left
+and round 2 on the right, in `screenshots/number-galleries/round-2/` at 375×667 and 390×844. Today’s frames are cut
+from the audit sheet on PR 704 at the same level and size (`assets/today-levels/`); the audit drew every board
+untouched, so the win and loss pictures set today’s Normal frame beside them.
+
+Rules for every game in round 2:
+
+- **Today’s gradient behind every board**: the Number green over the navy, a third at the top to a tenth at the foot,
+  with the glow from the top (today’s puzzle backdrop in `src/polish-layout/game-frame.css`). No board panel hides it.
+- **No figure twice.** The one big working figure sits under the goal line in every game; nothing else on screen
+  repeats it (no readout on the board, no copy in the working line, the dock or the result strip).
+- **Centred and growing**: every board, with its tray where it has one, is centred between the header and the
+  controls and grows up and down with the level.
+
+| Page | States (`?s=`) | Pictures (`<game>-r2-…`) | What changed from round 1 |
+|---|---|---|---|
+| `round-2/exact.html` | easy, normal, hard, expert, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | Today’s lit target and brass tiles, tiles at today’s size or larger. No “made” box: a made number is an ordinary brass tile with its step’s badge (①). No empty sockets: used tiles leave and the rest re-centre. The chain is one row of small pills (later steps use badges, “① − ②”, so no number repeats), then a dot for each step par still allows. Figure: how far off your closest is; on the win the par bonus; on the loss how far off, with a route that worked in cyan. |
+| `round-2/ballpark.html` | easy, normal, hard, expert, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | The tall ruler, wider (about 30 % of the width), its ends above and below the track. While you place: only your marks, no true spot, gap bar or “% off”. At the end of the line: the marks drop onto their true spots and the right side carries each gap bar and how far off it was. |
+| `round-2/pyramid.html` | easy, normal, hard, expert, decoy, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | The tray moves into the board, so the pyramid and the tray are centred together (no gap above); bigger stones. Figure: stones still to place. Expert shows the decoy dropped in, cracked, with its explanation. |
+| `round-2/counterweight.html` | easy, normal, hard, expert, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | Today’s cream number tiles on the beam, the wooden post and tray. The beam spans the stage and tilts up to 16° by the difference in turning force; every weight hangs straight down from its notch. The balance shows once (the figure): no readout on the post, no force bars. |
+| `round-2/kakuro.html` | easy, normal, hard, expert, clue, notes, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | As round 1. Figure: what the run still needs, so its clue shows once (on the grid); the squares chip leaves at the finish. |
+| `round-2/checkout.html` | easy, normal, hard, expert, tap, win, loss | 1-easy, 2-normal, 3-expert, 4-win, 5-loss | As round 1. What’s left shows once (the figure), the darts once (the darts row); the board’s “Game shot” and “Bust” aren’t repeated in the figure. |
+
 ## Rebuilding
 
 ```bash
@@ -58,5 +84,9 @@ NODE_PATH=$(npm root -g) node docs/mockups/number-galleries/src/shoot.mjs
 node docs/mockups/number-galleries/src/index.mjs
 ```
 
-`shoot.mjs [filter]` serves this folder locally, takes every picture in `src/shots.mjs` at both sizes, and fails on
+```bash
+NODE_PATH=$(npm root -g) node docs/mockups/number-galleries/src/shoot.mjs --round=2
+```
+
+`build.mjs` writes both rounds. `shoot.mjs [filter]` (round 1) and `shoot.mjs --round=2 [filter]` (round 2’s pairs) serve this folder locally, takes every picture in `src/shots.mjs` at both sizes, and fails on
 any console error, any network request, any text under 10 px or any text cut with an ellipsis.

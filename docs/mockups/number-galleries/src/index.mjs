@@ -6,11 +6,26 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SHOTS, GAMES } from "./shots.mjs";
+import { SHOTS as SHOTS2, GAMES as GAMES2 } from "./round2/shots.mjs";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, "..");
 const PICS = "../../../screenshots/number-galleries/";
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+// round 2 first: today | round 2 pairs, one picture per state at each size
+let body2 = "";
+for (const g of GAMES2) {
+  const shots = SHOTS2.filter((s) => s.game === g.id);
+  body2 += `<section><h2><i></i>${esc(g.name)}</h2><p class="plan">${esc(g.plan)}</p><div class="grid">`;
+  for (const s of shots) {
+    const file = (sz) => `round-2/${s.name}-${sz}.png`;
+    const ok = existsSync(join(OUT, PICS, file("390x844")));
+    body2 += `<figure class="pair"><a href="${PICS}${file("390x844")}"><img loading="lazy" src="${PICS}${file("390x844")}" alt="${esc(s.name)}"></a>
+<figcaption><b>${esc(s.name)}</b>${esc(s.cap || "")} <span class="sz"><a href="${PICS}${file("375x667")}">375×667</a> <a href="${PICS}${file("390x844")}">390×844</a>${ok ? "" : " (not shot yet)"}</span></figcaption></figure>`;
+  }
+  body2 += `</div><p class="pages">Page: <a href="round-2/${g.id}.html">round-2/${g.id}.html</a></p></section>`;
+}
 
 let body = "";
 for (const g of GAMES) {
@@ -50,6 +65,8 @@ h2 i { width: 10px; height: 10px; background: #3ddc84; transform: rotate(45deg);
 .grid { display: flex; flex-wrap: wrap; gap: 18px; }
 figure { margin: 0; width: 210px; }
 figure.strip { width: 100%; }
+figure.pair { width: 420px; }
+h1.round { margin-top: 48px; }
 figure img { width: 100%; border-radius: 10px; border: 1px solid #1e2640; display: block; background: #000; }
 figure.strip img { width: auto; max-width: 100%; max-height: 460px; }
 figcaption { font-size: 13px; line-height: 17px; color: #b5c6dd; margin-top: 6px; }
@@ -61,6 +78,10 @@ a { color: #22e4ff; }
 <body>
 <h1>Number galleries (mockups only)</h1>
 <p class="lede">Joe’s agreed plan for the Number category, as phone mockups. Operator and Brimful retire and are skipped. In every game the board sits centred vertically between the header and the controls and grows up and down with the level, one big working figure sits in the same place (under the goal line), and the working shows as you go. Every picture is taken at 375×667 and 390×844 (2×); the 390×844 one is shown. Nothing under <code>src/</code> or <code>supabase/</code> changes.</p>
+<h1 class="round">Round 2 (Joe’s review of round 1)</h1>
+<p class="lede">Round 2 starts from today’s game and upgrades it. Every picture puts today (cut from the audit sheet on PR 704, same level and phone size; the audit has no finish, so the win and loss pictures set today’s Normal frame beside them) next to round 2. Rules for every game: today’s Number gradient shows behind every board; no figure shows twice on screen, and the one big working figure sits in the same place each time; every board is centred between the header and the controls and grows up and down with the level.</p>
+${body2}
+<h1 class="round">Round 1</h1>
 ${body}
 </body>
 </html>
