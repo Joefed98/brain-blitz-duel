@@ -72,4 +72,18 @@ var GAMES = {
       { id: "b-loss", q: "look=b&s=loss", group: "Finishes", cap: "Loss (B): the hedgehog curls up" },
     ],
   },
+  tenfall: {
+    title: "Tenfall",
+    plan: [
+      "Total and target as one big scoreboard (“38 → 60”), with a pip per target under it.",
+      "The fall area runs edge to edge, down to the bottom of the screen; the tap line glows at its foot.",
+      "An overshoot flashes the 0 hard: the scoreboard turns red and the lanes flash with it.",
+    ],
+    screens: [
+      { id: "play", q: "s=play", group: "Proposal", cap: "38 → 60: a 9 just tapped, ×2 and −2 tiles on the way down" },
+      { id: "over", q: "s=over", group: "Proposal", cap: "An overshoot: 63 is past 60, so the total flashes back to 0" },
+      { id: "win", q: "s=win", group: "Finishes", cap: "Win: the last target bursts" },
+      { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the missed target fades with its gap" },
+    ],
+  },
 };
