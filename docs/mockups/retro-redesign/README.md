@@ -29,6 +29,21 @@ finish; `?t=<ms>` freezes a frame.
 - Shared kit: `assets/kit.css` and `assets/kit.js` (page loop, compare view, finishes, bursts, juice words, the RUN
   BANKED band).
 
+## Round 3 changes (Joe's notes on round 2)
+
+| Game | Round 3 |
+| --- | --- |
+| Hover | Today's pixel look and today's gold saucer (31 px, 8 %); round 2's lit pylons redrawn in pixel art; round 2's HUD and the world to the foot kept |
+| Breaker | One smooth aim arc (dotted, ±60°) in place of the five-line fan; pixel bevels kept; a solid 3D paddle (top and front faces, end caps) |
+| Pinball | Round 2's layout, HUD and flippers; today's 3D parts: the three domed middle bumpers, the gold and purple slingshots, the drop targets, J-O-U-L-Z lanes and the chrome spinner; the ball over LOCK |
+| Blockzone | Square cells, the well centred (37 px cells at 390 × 844, 28 px at 375 × 667) on a lit floor; NEXT clear of LINES; a falling piece and its ghost; blocks on today's 3D gridded cell |
+| Rally | The court fills the width (side walls with today's bulbs, no dark wedges); a bigger ball; PLACE renamed POINTS; landing words beside their zones; today's gold target; +3 / +2 / +5 painted on the court |
+| Tempo | Full-width highway, no bars behind it, pixel art kept, note tiles 18 px (round 2: 32); the streak small under the keys |
+| Meteor | No zoom: the whole 15-column board, in today's pixel look (field, grid, speed lanes, wormholes, scanlines); round 2's gold star, comet colours and rocks redrawn in pixels; the board starts below the COMBO chip |
+| Spacewalk | Today's pixel ships and freighters; a new astronaut (helmet and gold visor, backpack, arms, legs; 39 × 48 px); the play frame rides a freighter; TIME shows the round clock (0:33) |
+| Wavefront | Pixel-art ships again on round 1's background; the UFO smaller (34 px, was 52); the bigger ships, boss-core win and explosion kept |
+| Fission | The gold cannon again; no background lines; today's HUD (WAVE 4 OF 5, ATOMS LEFT, FREEZE); a dashed TAP TO FIRE zone and HOLD zones; a miss mark in the play frame |
+
 ## Round 1 pieces Joe kept
 
 | Game | Kept from round 1 |
@@ -62,7 +77,7 @@ finish; `?t=<ms>` freezes a frame.
 | `04-blockzone.html` | Today's well and colours; NEXT row above the full-width well; a 4 then 3 back-to-back clear |
 | `05-rally.html` | Today's court on the 3D neon court; placement scoring (corners ×3, pads ×2, target ×5, streak) |
 | `06-tempo.html` | Today's five lanes and ring keys on the note highway; fever and the perfect streak large in the HUD |
-| `07-meteor.html` | Round 1's Meteor (Joe's pick), beside today's |
+| `07-meteor.html` | Today's whole board in pixel art, with round 1's gold stars, comet colours and rocks |
 | `08-spacewalk.html` | Today's ships, freighters, bands and astronaut (bigger), rides, the crossing clock and the docking bays |
 | `09-wavefront.html` | Today's fighters, gunships, hero and mothership, lit, on round 1's background; no WAVE banner |
 | `10-fission.html` | Today's green chamber as a reactor, green cannon, the hold / tap zones; round 1's beam, miss mark and atoms |
@@ -92,8 +107,10 @@ Display-only changes need none. These change play or hit boxes, so each needs it
 
 - Hover: craft radius 11 → 13.5 to reach 8 % width (the zoom itself is display only).
 - Breaker: the smooth paddle angle and the lower paddle line.
-- Pinball: only if the core pays table goals instead of points (as HUD counts, none).
-- Rally: placement scoring (corners, pads, target, streak) and the bigger targets.
+- Pinball: only if the core pays table goals instead of points (as HUD counts, none). Round 3 draws the middle
+  bumpers at 21 px against today's 17 px hit radius: either they grow in the same stamp, or they are drawn at 17 px.
+- Rally: placement scoring (corners, pads, target, streak), the bigger targets and, if its hit box grows with it, the
+  bigger ball (radius 3 → 12), all in one new rallyRev.
 - **Spacewalk: the docking bays as a scoring rule (new, Joe's round-2 pick): a crossing scores only when the astronaut
   lands inside a bay; landing on the dock between bays doesn't count.** Also the rides, the crossing-time bonus,
   dropping close calls and no-stop, and the astronaut radius 16 → 20: one new crossRev, every crossing proved
@@ -102,7 +119,7 @@ Display-only changes need none. These change play or hit boxes, so each needs it
   grows).
 - Fission: cannon hit box half-width 12 → 17 and the bigger atoms.
 
-Display only: Blockzone, Tempo, Meteor (camera and art), all finishes, all lighting.
+Display only: Blockzone, Tempo, Meteor, all finishes, all lighting.
 
 ## Interpretations
 
@@ -110,13 +127,12 @@ Display only: Blockzone, Tempo, Meteor (camera and art), all finishes, all light
   drawn; the win finish is the ball into the gold target.
 - Tempo "direction B's blocks": B's straight key blocks under the line, with today's ring keys on them.
 - Wavefront: today's ship art at round 1's hero size and spacing, on round 1's background.
-- Meteor: Joe kept round 1's whole look, so its upgrade side is round 1's.
+- Meteor: Joe kept round 1's colours, rocks and stars; round 3 puts them on today's unzoomed pixel board.
 
 ## Open points for Joe
 
-- Blockzone at 375 × 667: a full-width well down to the foot needs cells 37.5 × 29 (not square). The square
-  alternative is a centred narrower well.
-- Meteor's zoomed camera hides parts of the field; an edge arrow warns of rocks off screen.
+- None new. Round 2's two are settled: Blockzone uses square cells in a centred well, and Meteor shows the whole board
+  (no zoom, so no edge arrow).
 
 ## Checks and screenshots
 

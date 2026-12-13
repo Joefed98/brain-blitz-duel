@@ -12,42 +12,76 @@
 <script>
 (() => {
   const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
-  const COLS = 15, ROWS = 28, STEP = 150, LEN = 11, VIEW_COLS = 9.2;
-  const WP = [[2, 24], [11, 24], [11, 18], [4, 18], [4, 12], [12, 12], [12, 6], [5, 6], [5, 2], [9, 2]];
-  const path = [];
-  for (let i = 1; i < WP.length; i++) {
-    const [x0, y0] = WP[i - 1], [x1, y1] = WP[i];
-    const n = Math.abs(x1 - x0) + Math.abs(y1 - y0);
-    for (let k = i === 1 ? 0 : 1; k <= n; k++) path.push([x0 + Math.sign(x1 - x0) * k, y0 + Math.sign(y1 - y0) * k]);
-  }
-  const CYCLE = (path.length - LEN) * STEP;
-  const STARS = [LEN + 4, LEN + 12, LEN + 20, LEN + 33, LEN + 40, LEN + 46].filter((i) => i < path.length);
-  const GOLD = LEN + 26; // the gold star's place on the path
-  const GOLD_SPAWN = 0, GOLD_LIFE = 5200; // its worth runs down over its life (the ring)
-  const stepAt = (t) => LEN + t / STEP;
+  // Round 3: the whole board on screen, as today. 15 columns across the width (cells 26 px on 390, 25 on 375); the
+  // rows fill the height under the chip row, so the board runs to the screen's foot on every phone.
+  const COLS = 15, STEP = 150, LEN = 11, TOP = 36;
+  const WP0 = [[2, 24], [11, 24], [11, 18], [4, 18], [4, 12], [12, 12], [12, 6], [5, 6], [5, 2], [9, 2]];
+  let path = [], ROWS = 0;
+  let build = (rows) => {
+    if (rows === ROWS) return; ROWS = rows; path = [];
+    const WP = WP0.map(([x, y]) => [x, Math.round(1 + (y - 1) * (rows - 4) / 23)]);
+    for (let i = 1; i < WP.length; i++) {
+      const [x0, y0] = WP[i - 1], [x1, y1] = WP[i];
+      const n = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) path.push([x0 + Math.sign(x1 - x0) * k, y0 + Math.sign(y1 - y0) * k]);
+    }
+  };
+  // The stars and the gold star sit at fixed shares of the path, so every phone's board plays the same loop.
+  let STARS = [], GOLD = 0;
+  const place = (k) => Math.round(LEN + k * (path.length - 2 - LEN));
+  const placeAll = () => { STARS = [0.08, 0.22, 0.36, 0.68, 0.8, 0.92].map(place); GOLD = place(0.52); };
+  const build0 = build;
+  build = (rows) => { build0(rows); placeAll(); };
+  build(28);
+  const CYCLE = 8400;
+  const GOLD_SPAWN = 0, GOLD_LIFE = 5600; // its worth runs down over its life (the ring)
+  const stepAt = (t) => LEN + (t / CYCLE) * (path.length - 2 - LEN);
   const headIdx = (t) => Math.floor(stepAt(t));
   const posAt = (f) => { const last = path.length - 1; if (f > last) { const [a, b] = [path[last - 1], path[last]]; return [b[0] + (b[0] - a[0]) * (f - last), b[1] + (b[1] - a[1]) * (f - last)]; } const i = Math.floor(f), k = f - i; const a = path[clamp(i, 0, last)], b = path[clamp(i + 1, 0, last)]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; };
 
-  function star(ctx, x, y, r, col, t, spin = 0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
-    ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath();
-    ctx.fillStyle = col; ctx.fill(); ctx.restore();
+  /** Pixel art: fills a blob of square pixels (size p) round (cx, cy); col(nx, ny) gives each pixel's colour or null,
+   *  with nx, ny from -1 to 1 across the radius. */
+  function pix(ctx, cx, cy, r, p, col) {
+    const n = Math.ceil(r / p);
+    for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) {
+      const c = col((i + 0.5) * p / r, (j + 0.5) * p / r);
+      if (c) { ctx.fillStyle = c; ctx.fillRect(Math.round(cx + i * p), Math.round(cy + j * p), p, p); }
+    }
   }
+  const inStar = (nx, ny, k = 1) => { // a five-point star of radius k (in -1..1 units), point up
+    const a = Math.atan2(ny, nx) + Math.PI / 2, seg5 = (Math.PI * 2) / 5;
+    const u = (((a % seg5) + seg5) % seg5) / seg5;
+    return Math.hypot(nx, ny) <= k * lerp(1, 0.44, 1 - Math.abs(u - 0.5) * 2);
+  };
+  /** Round 2's rock, drawn in pixels: lumpy, lit from the top left, with two craters. */
+  function rock(ctx, x, y, r, seed) {
+    pix(ctx, x, y, r, Math.max(3, Math.round(r / 6)), (nx, ny) => {
+      const a = Math.atan2(ny, nx), d = Math.hypot(nx, ny), q = 0.86 + 0.12 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 5 + seed * 2);
+      if (d > q) return null;
+      for (const [cx, cy, cr] of [[0.25, 0.2, 0.22], [-0.3, -0.1, 0.16]]) { const e = Math.hypot(nx - cx, ny - cy); if (e < cr) return e < cr * 0.6 ? "#3A281F" : "#5B4334"; }
+      const lit = -(nx + ny) * 0.5 + 0.5 - d * 0.25;
+      return d > q - 0.14 ? "#2E2019" : lit > 0.55 ? "#D2B7A0" : lit > 0.3 ? "#A88871" : lit > 0.05 ? "#7A5C49" : "#4A3428";
+    });
+  }
+  const TAIL = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF", "#7468E8", "#5E5ACF", "#4C4BB5"];
 
   Retro.page({
     id: "meteor", name: "Meteor", roundS: 60, cycle: CYCLE, restT: 3300,
-    lede: "Joe kept round 1’s Meteor: its colours and design, the rocks and asteroids, and the stars. Beside today’s frame for comparison. Zoomed in: the camera follows the comet across a field drawn at about 9 columns a screen, so the comet and the stars are big. A nebula layer moves slowly behind the grid. Gold stars are unmistakable: bigger, gold, pulsing, ringed by their worth running down, with ×2 beside them.",
+    lede: "Round 3: back to today’s Meteor, upgraded. The whole board is on screen again (no zoom), 15 columns across the width and as many rows as the phone holds, down to its foot. Today’s purple-to-teal field, grid, girder speed lanes, dotted wormholes, round comet segments and scanlines, in pixel art, lit a little. From round 2 it keeps the gold stars, the comet’s colours and the rocks, drawn in pixels.",
     notes: [
-      { h: "From round 1 (Joe’s picks)", items: ["The colours and design (deep space, nebula, grid, comet), the rocks and asteroids, the stars (cyan, and gold with the ring and ×2)."] },
-      { h: "Kept from today", items: ["The field, its 15 columns, the wormholes and speed lanes, the pixel-font HUD (STARS, BONUS, ROCKS)."] },
+      { h: "Round 3 (Joe’s notes on round 2)", items: [
+        "Not zoomed: the whole board is visible, as today; the camera, the edge arrow and the nebula layer are gone.",
+        "Pixel art and the retro feel back: today’s field colours, one-pixel grid, girder lanes, dotted wormholes, round tail segments and scanlines.",
+        "Kept from round 2: the gold star (bigger, gold, pulsing, a ring of pixels that empties as its worth runs down, ×2 beside it), the comet’s tail colours (gold cooling to violet) and the rocks (lumpy, lit from the top left, with craters), all redrawn in pixels.",
+        "The board starts under the chip row, so nothing sits on STARS, GOLD or COMBO at 375 px."] },
+      { h: "Kept from today", items: ["The field, its 15 columns, the wormholes and speed lanes, the pixel-font HUD (STARS, GOLD, COMBO)."] },
       { h: "What changes against today", items: [
-        "Camera: about 9 of the field’s 15 columns across the screen (cells 42 px on 390), following the head and stopping at the field’s edges; the field’s edge is a lit wall, so you always know where it is.",
-        "The comet: a white-hot head with a flame, a full tail that tapers and cools from gold to violet, and sparks shed as it turns.",
-        "Gold stars: 1.5 cells across, gold, pulsing; a ring round them empties as their worth runs down; ×2 beside them. Eating one pops GOLD ×2 beside the head.",
-        "Plain stars: cyan, 0.9 of a cell, with a soft glow. Rocks land after a red warning shadow; wormholes are violet rings.",
-        "Layers: deep space and stars far back, a nebula drifting slower than the grid, then the faint grid."] },
-      { h: "Art standard", items: ["The head is a cell, 42 px (11 % of the width); the gold star 63 px."] },
-      { kind: "stamp", h: "Stamps", items: ["Display only: the camera and art observe the sim; the field, steps and rules are unchanged.", "The view no longer shows the whole field at once: rocks’ warnings off screen need an edge arrow (shown on the left)."] },
+        "Light and depth: a violet bloom high up and a teal glow at the foot behind the grid, twinkling pixel stars, a lit frame round the board; lanes carry running chevrons.",
+        "The board fills the screen: 15 columns across the whole width (cells 26 px on 390, 25 on 375) and rows down to the foot, so there is no empty band under it.",
+        "The comet: a white-hot pixel head with a glow and round segments cooling from gold to violet, embers shed along the tail.",
+        "Plain stars: cyan pixel stars with a soft glow. Rocks land after a red dashed pixel ring."] },
+      { h: "Art standard", items: ["The head is about a cell and its glow 2 cells (13 % of the width with the glow); the gold star 1.9 cells with its ring 2.3."] },
+      { kind: "stamp", h: "Stamps", items: ["Display only: the art observes the sim; the field, steps and rules are unchanged. The board’s rows follow the phone’s height on this page only to show the fill; the game keeps its world and scales it to fit (no stamp)."] },
     ],
     finish: {
       accent: "#B26BFF",
@@ -57,35 +91,35 @@
       // Win: the comet's last run goes faster and faster and streaks out over the field's edge, its tail stretching
       // after it. Loss: it turns into a rock and shatters, the tail breaking into its colours.
       draw(ctx, t, W, H, win, S) {
+        const cs = W / COLS; build(Math.floor((H - TOP - 2) / cs));
         const last = path.length - 1;
         if (win) {
+          // the last run along the top row speeds up and leaves the board over its right edge
           const f0 = last - 7, k = seg(t, 0, 1500);
-          S.f = f0 + 7 * k + 9 * Math.pow(k, 3); S.camF = f0 + 3;
+          S.f = f0 + 7 * k + 9 * Math.pow(k, 3);
           this.draw(ctx, 6000, W, H, "A", S);
-          const cs = W / VIEW_COLS, [cx, cy] = posAt(S.camF);
-          const camX = clamp((cx + 0.5) * cs - W / 2, -cs * 0.4, COLS * cs - W + cs * 0.4), camY = clamp((cy + 0.5) * cs - H * 0.55, -cs * 0.4, ROWS * cs - H + cs * 0.4);
-          const ex = COLS * cs - camX, ey = (path[last][1] + 0.5) * cs - camY;
-          if (t > 1000) { Retro.flash(ctx, W, H, t - 1000, "#FFE48A", 400); Retro.rings(ctx, Math.min(W - 4, ex), ey, t - 1000, "#FFE48A", 3, 140); burst(ctx, Math.min(W - 4, ex), ey, (t - 1000) / 700, "#FFE48A", 18, 80, 3); }
+          const ey = TOP + (path[last][1] + 0.5) * cs;
+          if (t > 1000) { Retro.flash(ctx, W, H, t - 1000, "#FFE48A", 400); Retro.rings(ctx, W - 4, ey, t - 1000, "#FFE48A", 3, 140); burst(ctx, W - 4, ey, (t - 1000) / 700, "#FFE48A", 18, 80, 3); }
         } else {
-          const f0 = LEN + 9, hitT = 360, rock = path[f0 + 3];
-          S.f = f0 + Math.min(t, hitT) / STEP * (2.4 / (hitT / STEP)); S.camF = f0 + 2;
+          // the comet runs into a rock and shatters, the tail breaking into its colours
+          const f0 = LEN + 9, hitT = 360, rk = path[f0 + 3];
+          S.f = f0 + Math.min(t, hitT) / STEP * (2.4 / (hitT / STEP));
           S.hide = t > hitT;
-          S.extra = (c, cs) => {
-            const rx = (rock[0] + 0.5) * cs, ry = (rock[1] + 0.5) * cs;
-            const g = c.createRadialGradient(rx - cs * 0.15, ry - cs * 0.15, 2, rx, ry, cs * 0.5); g.addColorStop(0, "#B79A86"); g.addColorStop(1, "#4A3428"); c.fillStyle = g;
-            c.beginPath(); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, q = cs * (0.42 + 0.08 * Math.sin(i * 2.3)); c.lineTo(rx + Math.cos(a) * q, ry + Math.sin(a) * q); } c.fill();
+          S.extra = (c, cs2, X, Y) => {
+            const rx = X(rk[0]), ry = Y(rk[1]);
+            rock(c, rx, ry, cs2 * 0.8, 6);
             if (t > hitT) {
-              const age = t - hitT, TAIL = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF"];
-              for (let i = 0; i < 8; i++) { const [sx, sy] = posAt(S.f - 0.6 - i * 0.9); const r2 = rng(i + 4), a = r2() * Math.PI * 2, sp = cs * (1 + r2() * 2), k = age / 1000; c.globalAlpha = clamp(1 - age / 1800, 0, 1); glow(c, TAIL[i], 10); c.fillStyle = TAIL[i]; c.beginPath(); c.arc((sx + 0.5) * cs + Math.cos(a) * sp * k, (sy + 0.5) * cs + Math.sin(a) * sp * k + cs * 3 * k * k, cs * (0.4 - i * 0.03), 0, 7); c.fill(); noGlow(c); }
+              const age = t - hitT;
+              for (let i = 0; i < 8; i++) { const [sx, sy] = posAt(S.f - 0.6 - i * 0.9); const r2 = rng(i + 4), a = r2() * Math.PI * 2, sp = cs2 * (1 + r2() * 2), k = age / 1000; c.globalAlpha = clamp(1 - age / 1800, 0, 1); glow(c, TAIL[i], 8); pix(c, X(sx) + Math.cos(a) * sp * k, Y(sy) + Math.sin(a) * sp * k + cs2 * 3 * k * k, cs2 * (0.42 - i * 0.03), 2, (nx, ny) => Math.hypot(nx, ny) <= 1 ? TAIL[i] : null); noGlow(c); }
               c.globalAlpha = 1;
-              Retro.shards(c, rx - cs * 0.5, ry, age, ["#FFE48A", "#FFFFFF", "#FF6B5C", "#B79A86"], 22, cs * 4, 2);
-              burst(c, rx - cs * 0.4, ry, age / 500, "#FFB547", 16, cs * 1.5, 5);
+              Retro.shards(c, rx - cs2 * 0.5, ry, age, ["#FFE48A", "#FFFFFF", "#FF6B5C", "#B79A86"], 22, cs2 * 4, 2);
+              burst(c, rx - cs2 * 0.4, ry, age / 500, "#FFB547", 16, cs2 * 1.5, 5);
             }
           };
           this.draw(ctx, 1500, W, H, "A", S);
           Retro.flash(ctx, W, H, t - hitT, "#FF3B5C", 350);
         }
-        S.f = null; S.camF = null; S.hide = false; S.extra = null;
+        S.f = null; S.hide = false; S.extra = null;
       },
     },
     score: (t) => 90 + Math.floor((headIdx(t) - LEN) * 1.2),
@@ -95,92 +129,94 @@
       return { l: [{ label: "STARS", value: `${14 + eaten}`, tone: "accent" }, { label: "GOLD", value: headIdx(t) >= GOLD ? "3" : "2", tone: "gold" }], r: [{ label: "COMBO", value: `×${2 + (eaten % 4)}` }] };
     },
     draw(ctx, t, W, H, dir, S) {
-      const cs = W / VIEW_COLS;
+      const cs = W / COLS, rows = Math.floor((H - TOP - 2) / cs);
+      build(rows);
       const f = S && S.f != null ? S.f : stepAt(t);
       const [hx, hy] = posAt(f);
-      const cf = S && S.camF != null ? posAt(S.camF) : [hx, hy];
-      const camX = clamp((cf[0] + 0.5) * cs - W / 2, -cs * 0.4, COLS * cs - W + cs * 0.4);
-      const camY = clamp((cf[1] + 0.5) * cs - H * 0.55, -cs * 0.4, ROWS * cs - H + cs * 0.4);
-      // layer 1: deep space; layer 2: a nebula at half the grid's speed
-      Retro.space(ctx, W, H, t, { top: "#06031A", bottom: "#020208", count: 160, seed: 3, nebula: [] });
-      ctx.save();
-      for (const [nx, ny, nr, c] of [[0.2, 0.3, 0.9, "rgba(178,107,255,0.45)"], [0.8, 0.6, 0.8, "rgba(255,79,216,0.32)"], [0.5, 0.9, 1.0, "rgba(54,226,245,0.26)"]]) {
-        const x = nx * W * 1.6 - camX * 0.4, y = ny * H * 1.6 - camY * 0.4;
-        const g = ctx.createRadialGradient(x, y, 0, x, y, nr * W); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const X = (c) => (c + 0.5) * cs, Y = (r) => TOP + (r + 0.5) * cs;
+      // layer 1: today's purple-to-teal field, lit (a brighter violet bloom top left, teal glow at the foot)
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0B0620"); g.addColorStop(0.45, "#1A0E3A"); g.addColorStop(0.8, "#0B2430"); g.addColorStop(1, "#06141A");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      for (const [nx, ny, nr, c] of [[0.25, 0.3, 0.8, "rgba(150,80,255,0.28)"], [0.85, 0.55, 0.6, "rgba(255,79,216,0.14)"], [0.4, 0.92, 0.9, "rgba(40,210,190,0.22)"]]) {
+        const x = nx * W, y = ny * H + Math.sin(t / 3000 + nx * 5) * 6; const n = ctx.createRadialGradient(x, y, 0, x, y, nr * W); n.addColorStop(0, c); n.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = n; ctx.fillRect(0, 0, W, H);
       }
-      ctx.restore();
-      ctx.save(); ctx.translate(-camX, -camY);
-      // the grid and the field's lit wall
-      ctx.strokeStyle = "rgba(140,120,255,0.12)"; ctx.lineWidth = 1;
-      for (let c = 0; c <= COLS; c++) { ctx.beginPath(); ctx.moveTo(c * cs, 0); ctx.lineTo(c * cs, ROWS * cs); ctx.stroke(); }
-      for (let r = 0; r <= ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * cs); ctx.lineTo(COLS * cs, r * cs); ctx.stroke(); }
-      glow(ctx, "#B26BFF", 14); ctx.strokeStyle = "#B26BFF"; ctx.lineWidth = 3; ctx.strokeRect(0, 0, COLS * cs, ROWS * cs); noGlow(ctx);
-      // a speed lane
-      ctx.fillStyle = "rgba(54,226,245,0.07)"; ctx.fillRect(0, 12 * cs, COLS * cs, cs);
-      for (let i = 0; i < COLS; i++) { const x = ((i * cs + t * 0.12) % (COLS * cs)); ctx.fillStyle = "rgba(54,226,245,0.35)"; ctx.beginPath(); ctx.moveTo(x, 12 * cs + cs * 0.3); ctx.lineTo(x + cs * 0.25, 12.5 * cs); ctx.lineTo(x, 12 * cs + cs * 0.7); ctx.fill(); }
-      // wormholes
-      for (const [wx, wy] of [[8, 20], [2, 9]]) { for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(178,107,255,${0.8 - k * 0.25})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse((wx + 0.5) * cs, (wy + 0.5) * cs, cs * (0.25 + k * 0.14), cs * (0.25 + k * 0.14), t / 400 + k, 0, Math.PI * 1.5); ctx.stroke(); } }
-      // a rock warning and a landed rock
-      const warnK = (t % 3000) / 3000;
-      ctx.fillStyle = `rgba(255,59,92,${0.15 + 0.25 * Retro.pulse(t, 300)})`; ctx.beginPath(); ctx.arc(7.5 * cs, 15.5 * cs, cs * (0.3 + 0.2 * warnK), 0, 7); ctx.fill();
-      ctx.strokeStyle = "#FF3B5C"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(7.5 * cs, 15.5 * cs, cs * 0.48, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-      for (const [rx, ry] of [[8, 9], [1, 14], [13, 21]]) {
-        const g = ctx.createRadialGradient((rx + 0.35) * cs, (ry + 0.35) * cs, 2, (rx + 0.5) * cs, (ry + 0.5) * cs, cs * 0.5);
-        g.addColorStop(0, "#B79A86"); g.addColorStop(1, "#4A3428"); ctx.fillStyle = g;
-        ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, q = cs * (0.38 + 0.08 * Math.sin(i * 2.3 + rx)); ctx.lineTo((rx + 0.5) * cs + Math.cos(a) * q, (ry + 0.5) * cs + Math.sin(a) * q); } ctx.fill();
+      // layer 2: pixel stars twinkling
+      { const r = rng(5); for (let i = 0; i < 120; i++) { const x = Math.floor(r() * W / 2) * 2, y = Math.floor(r() * H / 2) * 2, d = r(); ctx.globalAlpha = (0.3 + 0.6 * d) * (0.6 + 0.4 * Math.sin(t / 500 + i)); ctx.fillStyle = i % 7 ? "#FFFFFF" : "#B9A8FF"; ctx.fillRect(x, y, d > 0.85 ? 2 : 1, d > 0.85 ? 2 : 1); } ctx.globalAlpha = 1; }
+      // layer 3: the board's grid, one pixel lines, as today
+      ctx.fillStyle = "rgba(150,130,255,0.10)";
+      for (let c = 0; c <= COLS; c++) ctx.fillRect(Math.round(c * cs), TOP, 1, rows * cs);
+      for (let r = 0; r <= rows; r++) ctx.fillRect(0, Math.round(TOP + r * cs), W, 1);
+      // today's girder speed lanes (two down, one across), lit and with chevrons running along them
+      const lane = (x, y, w, h, vert) => {
+        ctx.fillStyle = "rgba(70,60,170,0.30)"; ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "rgba(120,110,255,0.55)"; if (vert) { ctx.fillRect(x, y, 2, h); ctx.fillRect(x + w - 2, y, 2, h); } else { ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h - 2, w, 2); }
+        const L = vert ? h : w, n = Math.floor(L / (cs * 0.5));
+        for (let i = 0; i < n; i++) { const k = i * cs * 0.5; ctx.fillStyle = "rgba(120,110,255,0.35)"; for (let q = 0; q < cs * 0.5; q += 2) { const px = vert ? x + 2 + (q / (cs * 0.5)) * (w - 6) : x + k + q, py = vert ? y + k + q : y + 2 + (q / (cs * 0.5)) * (h - 6); ctx.fillRect(Math.round(px), Math.round(py), 2, 2); } }
+        const m = ((t * 0.09) % (cs * 2)); ctx.fillStyle = "rgba(124,244,255,0.55)";
+        for (let k = m; k < L; k += cs * 2) { for (let q = 0; q < 4; q++) { if (vert) { ctx.fillRect(Math.round(x + w / 2 - 4 + q), Math.round(y + k + q), 2, 2); ctx.fillRect(Math.round(x + w / 2 + 2 - q), Math.round(y + k + q), 2, 2); } else { ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 - 4 + q), 2, 2); ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 + 2 - q), 2, 2); } } }
+      };
+      const laneRow = Math.round(rows * 0.56);
+      lane(Math.round(4 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
+      lane(Math.round(10 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
+      lane(0, Math.round(TOP + laneRow * cs + 4), W, Math.round(cs - 8), false);
+      // the board's edge: today's thin frame, a little lit
+      glow(ctx, "#8E6BFF", 8); ctx.strokeStyle = "#8E6BFF"; ctx.lineWidth = 2; ctx.strokeRect(1, TOP + 1, W - 2, rows * cs - 2); noGlow(ctx);
+      // wormholes: today's dotted pixel rings, teal and magenta, turning
+      for (const [wx, wy, col] of [[8, Math.round(rows * 0.78), "#3DFFE0"], [2, Math.round(rows * 0.36), "#FF4FD8"], [9, Math.round(rows * 0.2), "#3DFFE0"]]) {
+        const cx = X(wx), cy = Y(wy);
+        ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.42, 0, 7); ctx.fill();
+        for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2 + t / 700; ctx.globalAlpha = 0.45 + 0.55 * ((k % 3) === 0 ? 1 : 0.5); ctx.fillStyle = col; ctx.fillRect(Math.round(cx + Math.cos(a) * cs * 0.48) - 1, Math.round(cy + Math.sin(a) * cs * 0.48) - 1, 3, 3); }
+        ctx.globalAlpha = 1;
       }
-      // plain stars
+      // a rock's warning: a red dashed pixel ring where it will land
+      { const cx = X(7), cy = Y(Math.round(rows * 0.64)), pr = 0.4 + 0.6 * Retro.pulse(t, 300);
+        ctx.fillStyle = `rgba(255,59,92,${0.12 + 0.2 * pr})`; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.75, 0, 7); ctx.fill();
+        for (let k = 0; k < 16; k++) if (k % 2 === 0) { const a = (k / 16) * Math.PI * 2; ctx.fillStyle = "#FF3B5C"; ctx.fillRect(Math.round(cx + Math.cos(a) * cs * 0.8) - 2, Math.round(cy + Math.sin(a) * cs * 0.8) - 2, 4, 4); } }
+      // landed rocks: round 2's rocks, in pixels, 1.4 to 2 cells across
+      for (const [rx, ry, rr2, sd] of [[8, Math.round(rows * 0.3), 0.85, 1], [1, Math.round(rows * 0.5) - 1, 0.7, 2], [12, Math.round(rows * 0.82), 0.95, 3], [6, 1, 0.55, 4]]) rock(ctx, X(rx), Y(ry), cs * rr2, sd);
+      // plain stars: round 2's cyan stars, in pixels, with a soft glow
       for (const i of STARS) {
-        if (headIdx(t) >= i) continue;
-        const [sx, sy] = path[i];
-        glow(ctx, "#7CF4FF", 14); star(ctx, (sx + 0.5) * cs, (sy + 0.5) * cs, cs * 0.45, "#BFFBFF", t, t / 1600); noGlow(ctx);
+        if (i >= path.length || headIdx(t) >= i) continue;
+        const [sx, sy] = path[i], cx = X(sx), cy = Y(sy);
+        const h = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 0.8); h.addColorStop(0, "rgba(124,244,255,0.35)"); h.addColorStop(1, "rgba(124,244,255,0)"); ctx.fillStyle = h; ctx.fillRect(cx - cs, cy - cs, cs * 2, cs * 2);
+        pix(ctx, cx, cy, cs * 0.5, 2, (nx, ny) => inStar(nx, ny, 0.95) ? (inStar(nx, ny, 0.5) ? "#FFFFFF" : "#7CF4FF") : null);
       }
-      // the gold star
+      // the gold star: bigger (1.6 cells), gold, pulsing, ringed by its worth running down, ×2 beside it, in pixels
       if (headIdx(t) < GOLD) {
-        const [gx, gy] = path[GOLD], cx = (gx + 0.5) * cs, cy = (gy + 0.5) * cs;
+        const [gx, gy] = path[GOLD], cx = X(gx), cy = Y(gy);
         const life = clamp(1 - (t - GOLD_SPAWN) / GOLD_LIFE, 0, 1), p = 1 + 0.12 * Math.sin(t / 130);
-        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 1.2); halo.addColorStop(0, "rgba(255,212,90,0.45)"); halo.addColorStop(1, "rgba(255,212,90,0)");
-        ctx.fillStyle = halo; ctx.fillRect(cx - cs * 1.3, cy - cs * 1.3, cs * 2.6, cs * 2.6);
-        ctx.strokeStyle = "rgba(255,212,90,0.25)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.9, 0, 7); ctx.stroke();
-        glow(ctx, "#FFD45A", 12); ctx.strokeStyle = "#FFD45A"; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * life); ctx.stroke();
-        glow(ctx, "#FFD45A", 24); star(ctx, cx, cy, cs * 0.75 * p, "#FFD45A", t); noGlow(ctx);
-        star(ctx, cx, cy, cs * 0.38 * p, "#FFF4C2", t);
-        ptext(ctx, "×2", cx + cs * 0.95, cy - cs * 0.85, 13, "#FFD45A", "left", 8, "#05060C");
+        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 1.5); halo.addColorStop(0, "rgba(255,212,90,0.5)"); halo.addColorStop(1, "rgba(255,212,90,0)");
+        ctx.fillStyle = halo; ctx.fillRect(cx - cs * 1.6, cy - cs * 1.6, cs * 3.2, cs * 3.2);
+        const R1 = cs * 1.15;
+        for (let k = 0; k < 28; k++) { const a = -Math.PI / 2 + (k / 28) * Math.PI * 2; ctx.fillStyle = k / 28 < life ? "#FFD45A" : "rgba(255,212,90,0.22)"; ctx.fillRect(Math.round(cx + Math.cos(a) * R1) - 2, Math.round(cy + Math.sin(a) * R1) - 2, 4, 4); }
+        glow(ctx, "#FFD45A", 16);
+        pix(ctx, cx, cy, cs * 0.95 * p, 3, (nx, ny) => inStar(nx, ny, 1) ? (inStar(nx + 0.12, ny + 0.12, 0.45) ? "#FFF6CF" : ny < -0.1 || nx < -0.2 ? "#FFE27A" : "#F2B530") : null);
+        noGlow(ctx);
+        ptext(ctx, "×2", cx + R1 + 4, cy - R1 + 2, 12, "#FFD45A", "left", 8, "#05060C");
       }
-      if (S && S.extra) S.extra(ctx, cs);
-      // the comet: tail segments cooling from gold to violet, then the head
+      if (S && S.extra) S.extra(ctx, cs, X, Y);
+      // the comet: today's round segments, in round 2's tail colours (gold cooling to violet), then a white-gold head
       if (!(S && S.hide)) {
-      const TAIL = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF", "#7468E8", "#5E5ACF", "#4C4BB5"];
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (const pass of [0, 1]) {
         for (let i = LEN - 1; i >= 1; i--) {
-          const [ax, ay] = posAt(f - i), [bx, by] = posAt(f - i + 1);
-          const w = cs * (0.92 - i * 0.055);
-          ctx.globalAlpha = 1 - i * 0.05;
-          if (pass === 0) { glow(ctx, TAIL[i], 18); ctx.strokeStyle = TAIL[i]; ctx.lineWidth = w; }
-          else { noGlow(ctx); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = w * 0.28; }
-          ctx.beginPath(); ctx.moveTo((ax + 0.5) * cs, (ay + 0.5) * cs); ctx.lineTo((bx + 0.5) * cs, (by + 0.5) * cs); ctx.stroke();
+          const [ax, ay] = posAt(f - i), r = cs * (0.44 - i * 0.018);
+          ctx.globalAlpha = 1 - i * 0.045;
+          glow(ctx, TAIL[i], 10);
+          pix(ctx, X(ax), Y(ay), r, 2, (nx, ny) => { const d = Math.hypot(nx, ny); return d > 1 ? null : d < 0.45 && nx < 0.1 && ny < 0.1 ? "rgba(255,255,255,0.55)" : TAIL[i]; });
         }
-      }
-      // embers shed along the tail
-      { const er = rng(Math.floor(f)); for (let i = 0; i < 14; i++) { const [sx, sy] = posAt(f - 1 - er() * (LEN - 2)); const k = ((t / 600) + er()) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = er() > 0.5 ? "#FFE48A" : "#FF9A3D"; ctx.fillRect((sx + 0.5) * cs + (er() - 0.5) * cs * 1.4 * k, (sy + 0.5) * cs + (er() - 0.5) * cs * 1.4 * k, 3, 3); } }
-      ctx.globalAlpha = 1; noGlow(ctx);
-      const [px, py] = posAt(f - 0.6), dx = hx - px, dy = hy - py, dl = Math.hypot(dx, dy) || 1;
-      const HX = (hx + 0.5) * cs, HY = (hy + 0.5) * cs;
-      // flame behind the head
-      glow(ctx, "#FFB547", 20); ctx.fillStyle = "rgba(255,181,71,0.75)"; ctx.beginPath();
-      ctx.moveTo(HX - (dy / dl) * cs * 0.42, HY + (dx / dl) * cs * 0.42); ctx.lineTo(HX - (dx / dl) * cs * (1.1 + 0.15 * Math.sin(t / 40)), HY - (dy / dl) * cs * (1.1 + 0.15 * Math.sin(t / 40))); ctx.lineTo(HX + (dy / dl) * cs * 0.42, HY - (dx / dl) * cs * 0.42); ctx.fill();
-      const hg = ctx.createRadialGradient(HX - cs * 0.12, HY - cs * 0.12, 1, HX, HY, cs * 0.5); hg.addColorStop(0, "#FFFFFF"); hg.addColorStop(0.55, "#FFF1B8"); hg.addColorStop(1, "#FFB547");
-      glow(ctx, "#FFE48A", 26); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(HX, HY, cs * 0.5, 0, 7); ctx.fill(); noGlow(ctx);
+        ctx.globalAlpha = 1; noGlow(ctx);
+        { const er = rng(Math.floor(f)); for (let i = 0; i < 12; i++) { const [sx, sy] = posAt(f - 1 - er() * (LEN - 2)); const k = ((t / 600) + er()) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = er() > 0.5 ? "#FFE48A" : "#FF9A3D"; ctx.fillRect(Math.round(X(sx) + (er() - 0.5) * cs * 1.4 * k), Math.round(Y(sy) + (er() - 0.5) * cs * 1.4 * k), 2, 2); } ctx.globalAlpha = 1; }
+        const HX = X(hx), HY = Y(hy);
+        const hg = ctx.createRadialGradient(HX, HY, 0, HX, HY, cs * 1.1); hg.addColorStop(0, "rgba(255,228,138,0.6)"); hg.addColorStop(1, "rgba(255,228,138,0)"); ctx.fillStyle = hg; ctx.fillRect(HX - cs * 1.2, HY - cs * 1.2, cs * 2.4, cs * 2.4);
+        glow(ctx, "#FFE48A", 18);
+        pix(ctx, HX, HY, cs * 0.55, 2, (nx, ny) => { const d = Math.hypot(nx, ny); return d > 1 ? null : d < 0.5 ? "#FFFFFF" : d < 0.8 ? "#FFF1B8" : "#FFC93D"; });
+        noGlow(ctx);
       }
       // eats
-      if (!(S && S.f != null)) for (const i of STARS) { const age = (f - i) * STEP; const [sx, sy] = path[i]; burst(ctx, (sx + 0.5) * cs, (sy + 0.5) * cs, age / 400, "#BFFBFF", 9, cs * 0.9, i); callout(ctx, "+1", (sx + 1.2) * cs, (sy + 0.1) * cs, age, "#BFFBFF", 12, 600); }
-      if (!(S && S.f != null)) { const age = (f - GOLD) * STEP; const [sx, sy] = path[GOLD]; burst(ctx, (sx + 0.5) * cs, (sy + 0.5) * cs, age / 600, "#FFD45A", 16, cs * 1.6, 9); callout(ctx, "GOLD ×2", (sx + 0.5) * cs, (sy - 0.6) * cs, age, "#FFD45A", 14, 1000); }
-      ctx.restore();
-      // the off-screen rock warning: an edge arrow
-      const wy = 15.5 * cs - camY, wx = 7.5 * cs - camX;
-      if (wx < 0 || wx > W || wy < 0 || wy > H) { const ay = clamp(wy, 60, H - 30), ax = wx < 0 ? 12 : W - 12; ctx.fillStyle = "#FF3B5C"; ctx.beginPath(); ctx.moveTo(ax + (wx < 0 ? -6 : 6), ay); ctx.lineTo(ax + (wx < 0 ? 8 : -8), ay - 9); ctx.lineTo(ax + (wx < 0 ? 8 : -8), ay + 9); ctx.fill(); }
+      if (!(S && S.f != null)) for (const i of STARS) { if (i >= path.length) continue; const age = (f - i) * STEP; const [sx, sy] = path[i]; burst(ctx, X(sx), Y(sy), age / 400, "#BFFBFF", 9, cs * 0.9, i); callout(ctx, "+1", X(sx) + cs * 0.7, Y(sy) - cs * 0.4, age, "#BFFBFF", 12, 600); }
+      if (!(S && S.f != null)) { const age = (f - GOLD) * STEP; const [sx, sy] = path[GOLD]; burst(ctx, X(sx), Y(sy), age / 600, "#FFD45A", 16, cs * 1.6, 9); callout(ctx, "GOLD ×2", X(sx), Y(sy) - cs * 1.1, age, "#FFD45A", 13, 1000); }
+      // the retro screen: faint scanlines over everything, as today
+      ctx.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+      S.cs = cs; S.X = X; S.Y = Y;
     },
   });
 })();

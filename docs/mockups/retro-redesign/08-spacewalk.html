@@ -24,7 +24,7 @@
     { k: "t", v: -140, len: 76, gap: 200, col: "#5AA8F0" },
   ];
   // The walk: a hop (180 ms) to each row at these times (ms), from x = 195.
-  const HOPS = [300, 900, 1500, 2050, 2700, 3500, 4350, 5100, 5900, 6500, 7050, 7600, 8150];
+  const HOPS = [300, 800, 1300, 1800, 2300, 3700, 4400, 5100, 5800, 6400, 7000, 7600, 8150]; // rides row 5's freighter from 2.5 s to 3.7 s
   const CYCLE = 9800, DOCK_AT = 8150 + 180;
   // where the astronaut is: integrate the rides between hops
   const track = [];
@@ -47,53 +47,73 @@
   }
   const crossT = (t) => Math.min(t, DOCK_AT) / 1000;
 
-  // Today's ship: a pixel capsule in its colour, segment lines, a dark cockpit window at the nose, exhaust nubs.
-  // Upgraded: lit top, shade below, a soft glow and an engine flicker.
-  function ship(ctx, x, y, w, h, col, dir) {
-    ctx.save(); ctx.translate(x + w / 2, y); if (dir < 0) ctx.scale(-1, 1);
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-w / 2 + 4, h / 2 + 2, w - 10, 3);
-    glow(ctx, col, 10);
-    ctx.fillStyle = col; rr(ctx, -w / 2, -h / 2, w - 6, h, h * 0.35); ctx.fill(); noGlow(ctx);
-    ctx.fillRect(w / 2 - 8, -h * 0.28, 8, h * 0.56);
-    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "rgba(255,255,255,0.45)"); g.addColorStop(0.4, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,0.3)");
-    ctx.fillStyle = g; rr(ctx, -w / 2, -h / 2, w - 6, h, h * 0.35); ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,0.22)"; for (let i = -w / 2 + 14; i < w / 2 - 22; i += 12) ctx.fillRect(i, -h / 2 + 2, 1.5, h - 4);
-    ctx.fillStyle = "#141A33"; ctx.fillRect(w / 2 - 24, -h * 0.22, 12, h * 0.36);
-    ctx.fillStyle = "#BFFBFF"; ctx.fillRect(w / 2 - 22, -h * 0.18, 4, 2);
-    const fl = 0.6 + 0.4 * Math.sin(Date.now() / 60);
-    ctx.fillStyle = "#F2A23A"; ctx.fillRect(-w / 2 - 5, -h * 0.3, 5, 3); ctx.fillRect(-w / 2 - 5, h * 0.3 - 3, 5, 3);
-    ctx.globalAlpha = fl * 0.7; ctx.fillStyle = "#FFE08A"; ctx.fillRect(-w / 2 - 10, -2, 8, 4); ctx.globalAlpha = 1;
+  // Pixel helpers: everything below is drawn on a 3 px grid, as today's sprites.
+  const P = 3;
+  const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  // Today's ship: a pixel capsule in its colour with segment lines, a dark cockpit at the nose, exhaust nubs.
+  // Upgraded: the same sprite, lit (a light top row, a shade row below), a soft glow in its colour, an engine flicker.
+  function ship(ctx, x, y, w, h, col, dir, t) {
+    ctx.save(); ctx.translate(Math.round(x + w / 2), Math.round(y)); if (dir < 0) ctx.scale(-1, 1);
+    const bw = Math.floor((w - 9) / P) * P, bh = Math.max(4, Math.round(h / P)) * P, L = -w / 2, T = -bh / 2;
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(L + 6, bh / 2 + 3, bw - 6, P);
+    glow(ctx, col, 8); px(ctx, L, T + P, bw, bh - 2 * P, col); noGlow(ctx);
+    px(ctx, L + P, T, bw - 2 * P, P, shade(col, 0.45)); // lit top row (stepped corners)
+    px(ctx, L + P, T + P, bw - 2 * P, P, shade(col, 0.2));
+    px(ctx, L + P, T + bh - P, bw - 2 * P, P, shade(col, -0.35)); // shade row
+    px(ctx, L, T + bh - 2 * P, bw, P, shade(col, -0.18));
+    for (let i = L + 4 * P; i < L + bw - 7 * P; i += 4 * P) px(ctx, i, T + 2 * P, P, bh - 4 * P, shade(col, -0.22)); // segments
+    px(ctx, L + bw, T + 2 * P, 2 * P, bh - 4 * P, shade(col, -0.1)); // nose
+    px(ctx, L + bw - 6 * P, T + 2 * P, 3 * P, bh - 5 * P, "#121833"); px(ctx, L + bw - 5 * P, T + 2 * P, P, P, "#BFFBFF"); // cockpit
+    px(ctx, L - 2 * P, T + P, 2 * P, P, "#F2A23A"); px(ctx, L - 2 * P, T + bh - 2 * P, 2 * P, P, "#F2A23A"); // nubs
+    const fl = Math.floor(t / 70) % 3; px(ctx, L - (3 + fl) * P, -P / 2 - 1, (2 + fl) * P, P + 2, fl ? "#FFE08A" : "#FF9A3D");
     ctx.restore();
   }
-  // Today's freighter: a train of grey and coloured containers with a white cab. Now you can ride it: its roof is
-  // lit with a cyan walkway rim.
+  // Today's freighter: a train of grey and coloured containers with a white cab, square pixel boxes. Now you can
+  // ride it: a thin cyan rim round its roof and running lights along its foot.
   function freighter(ctx, x, y, w, h, t, seed) {
     const cols = ["#5A6070", "#3EB4E0", "#5A6070", "#8EE04A", "#5A6070", "#F2782F"];
-    const n = Math.floor((w - 26) / 24);
+    const n = Math.floor((w - 26) / 24), bh = Math.round(h / P) * P, T = Math.round(y - bh / 2); x = Math.round(x);
     for (let i = 0; i < n; i++) {
-      const c = cols[(i + seed) % cols.length];
-      ctx.fillStyle = c; ctx.fillRect(x + i * 24, y - h / 2, 22, h);
-      ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(x + i * 24, y - h / 2, 22, 3);
-      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + i * 24 + 10, y - h / 2 + 4, 2, h - 8);
+      const c = cols[(i + seed) % cols.length], X0 = x + i * 24;
+      px(ctx, X0, T, 21, bh, c); px(ctx, X0, T, 21, P, shade(c, 0.35)); px(ctx, X0, T + bh - P, 21, P, shade(c, -0.35));
+      px(ctx, X0 + 6, T + P, P, bh - 2 * P, shade(c, -0.2)); px(ctx, X0 + 12, T + P, P, bh - 2 * P, shade(c, -0.2));
     }
     const cx = x + n * 24;
-    ctx.fillStyle = "#E8ECF4"; ctx.fillRect(cx, y - h / 2, 24, h);
-    ctx.fillStyle = "#1A2342"; ctx.fillRect(cx + 4, y - h / 2 + 4, 16, h * 0.28);
-    glow(ctx, "#36E2F5", 10); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - h / 2 - 1, n * 24 + 26, h + 2); noGlow(ctx);
-    for (let i = 0; i < (n * 24 + 24) / 14; i++) { ctx.fillStyle = Math.floor(t / 150 + i) % 4 === 0 ? "#FFFFFF" : "#36E2F5"; ctx.fillRect(x + 4 + i * 14, y + h / 2 - 2, 4, 2); }
+    px(ctx, cx, T, 24, bh, "#E8ECF4"); px(ctx, cx, T + bh - P, 24, P, "#A8B0C4"); px(ctx, cx + 3, T + 3, 15, P * 3, "#1A2342"); px(ctx, cx + 6, T + 3, P, P, "#BFFBFF");
+    glow(ctx, "#36E2F5", 6); ctx.strokeStyle = "rgba(54,226,245,0.85)"; ctx.lineWidth = 2; ctx.strokeRect(x - 1, T - 1, n * 24 + 26, bh + 2); noGlow(ctx);
+    for (let i = 0; i < (n * 24 + 24) / 12; i++) px(ctx, x + 3 + i * 12, T + bh + 2, P, 2, Math.floor(t / 150 + i) % 4 === 0 ? "#FFFFFF" : "#36E2F5");
   }
-  // Today's astronaut: a white pixel suit, dark visor with a cyan glint, a pack. Drawn at 40 px (10 % of the width).
-  function astronaut(ctx, x, y, hop) {
+  // Round 3: the astronaut redrawn so it reads at once: a round white helmet with a gold visor, a backpack behind the
+  // shoulders, a chest panel, arms with grey gloves, two legs and boots. 13 × 16 sprite pixels at 3 px: 39 × 48 px
+  // (10 % of the width). Today's white suit and gold visor; a dark outline keeps it clear on every lane.
+  const SUIT = [
+    "....WWWWW....",
+    "...WWWWWWS...",
+    "..WWVVVVVWS..",
+    "..WVVHHVVVS..",
+    "..WVVVHVVDS..",
+    "..WWDDDDDWS..",
+    "...WWWWWWS...",
+    ".PPPWWWWSPPP.",
+    "WWPWWCRBWSPWS",
+    "WW.WWCCCWS.WS",
+    "WW.WWWWWWS.WS",
+    "KK.WWWKWWS.KK",
+    "...WWS.WWS...",
+    "...WWS.WWS...",
+    "...WWS.WWS...",
+    "..KKKK.KKKK..",
+  ];
+  const SUIT_C = { W: "#F4F6FC", S: "#B9C2D8", V: "#E39A1C", D: "#8A5410", H: "#FFF4C8", P: "#8890A8", C: "#3ED6E6", R: "#FF5C5C", B: "#4BE37A", K: "#7A8298" };
+  function astronaut(ctx, x, y, hop, riding) {
     ctx.save(); ctx.translate(Math.round(x), Math.round(y - hop * 10));
-    if (hop > 0) { glow(ctx, "#7CF4FF", 12); ctx.fillStyle = "rgba(124,244,255,0.8)"; ctx.fillRect(-4, 18, 8, 8); noGlow(ctx); }
-    glow(ctx, "rgba(255,255,255,0.6)", 10);
-    const P = 3; // one pixel of the sprite
-    const rows = [
-      "...WWWWW...", "..WWWWWWW..", "..WDDDDDW..", "..WDCDDDW..", "..WWWWWWW..", ".GWWWWWWWG.", "GGWWBWBWWGG",
-      "G.WWWWWWW.G", "..WWWWWWW..", "..WW...WW..", "..WW...WW..", ".WWW...WWW.",
-    ];
-    const C = { W: "#F4F6FC", D: "#1A2040", C: "#7CF4FF", G: "#B8C2DC", B: "#3ED6E6" };
-    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") { ctx.fillStyle = C[ch]; ctx.fillRect((i - 5.5) * P, (j - 6) * P, P, P); } }));
+    if (hop > 0) { glow(ctx, "#7CF4FF", 12); px(ctx, -2 * P, 8 * P, P, 2 * P, "rgba(124,244,255,0.85)"); px(ctx, P, 8 * P, P, 2 * P, "rgba(124,244,255,0.85)"); noGlow(ctx); }
+    const ox = -6.5 * P, oy = -8 * P;
+    ctx.fillStyle = "#141A33"; // outline
+    SUIT.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillRect(ox + (i + dx) * P, oy + (j + dy) * P, P, P); }));
+    glow(ctx, "rgba(255,255,255,0.45)", 6);
+    SUIT.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") { ctx.fillStyle = SUIT_C[ch]; ctx.fillRect(ox + i * P, oy + j * P, P, P); } }));
     noGlow(ctx);
     ctx.restore();
   }
@@ -103,18 +123,23 @@
 
   Retro.page({
     id: "spacewalk", name: "Spacewalk", roundS: 60, cycle: CYCLE, restT: 3300,
-    lede: "Today’s Spacewalk, upgraded: the same pixel ships, container freighters, magenta rest bands, station deck and white astronaut, now lit and bigger. Agreed: the freighters are rides that carry you sideways, and each crossing’s time pays a bonus. From round 1: the docking squares at the top, now a skill layer: the astronaut must land in one to score the crossing.",
+    lede: "Round 3: closer to today’s Spacewalk. Today’s pixel ships, container freighters, magenta rest bands, station deck and scanlines, drawn on today’s 3 px pixel grid and lit a little. The astronaut is redrawn so it reads at once (helmet and gold visor, backpack, arms, legs), and this frame shows it riding a freighter. Agreed: the freighters are rides and each crossing’s time pays a bonus. From round 1: the docking squares at the top, a skill layer: land in one to score the crossing.",
     notes: [
-      { h: "Kept from today", items: ["The space backdrop with its purple nebula and ringed planet, the pixel capsule ships, the container freighters with their white cab, the magenta-edged rest bands, the tiled station deck, the white pixel astronaut, the pixel-font HUD."] },
+      { h: "Round 3 (Joe’s notes on round 2)", items: [
+        "Closer to today: the ships are today’s square pixel sprites again (segments, cockpit, exhaust nubs), not round 2’s glossy capsules; the freighters are square pixel containers; scanlines are back.",
+        "The astronaut redrawn (it read as a rocket or a zombie): a round white helmet with a gold visor and its glint, a grey backpack behind the shoulders, a chest panel with three lights, arms with grey gloves, two legs and boots, a dark outline. 13 × 16 sprite pixels at 3 px: 39 × 48 px, 10 % of the width.",
+        "The play frame shows the astronaut riding a freighter: it stands on the roof and is carried sideways, speed streaks trailing off its back.",
+        "TIME shows a real time: the round’s clock in m:ss, counting down with the bar (0:33 here). The crossing’s own time pays at the dock as FAST +n."] },
+      { h: "Kept from today", items: ["The space backdrop with its purple nebula and ringed planet, the pixel ships, the container freighters with their white cab, the magenta-edged rest bands, the tiled station deck, the white astronaut, the pixel-font HUD."] },
       { h: "Agreed changes", items: [
-        "Rideable freighters: a freighter’s roof is a walkway (cyan rim and running lights); standing on it carries you sideways. Open space between them is lost (a life).",
-        "Crossing-time bonus: the crossing clock in the HUD, green while the full bonus is still there.",
+        "Rideable freighters: a thin cyan rim round the roof and running lights along the foot say you can stand on it; standing on it carries you sideways. Open space between them is lost (a life).",
+        "Crossing-time bonus: paid at the dock (FAST +n beside the bay).",
         "No close-call or no-stop parts, and no words for them (today’s CLOSE CALL!, CLEAN CROSSING!, NO-STOP ×2 go)."] },
       { h: "From round 1 (Joe’s pick)", items: [
         "The docking squares at the top: five bays. A crossing scores only when the astronaut lands inside a bay (it lights gold, DOCKED +N beside it); landing on the dock between bays doesn’t count, and the astronaut steps back down to try again."] },
       { h: "Upgraded", items: [
-        "The astronaut at 40 px (10 % of the width), today about 18 px.",
-        "Ships lit (top light, shade below, glow in their colour, engine flicker); lanes keep their dashes.",
+        "The astronaut at 39 px (10 % of the width), today about 18 px.",
+        "Ships lit on their pixel grid (a light top row, a shade row below, a soft glow in their colour, an engine flicker); lanes keep their dashes.",
         "The deck and dock fill the screen’s top and foot: no bands."] },
       { kind: "stamp", h: "Needs a stamp (new crossRev)", items: [
         "Rides, the crossing-time bonus, the docking bays as a scoring rule and dropping close calls and the no-stop streak: new rules and parts, new lines.",
@@ -124,7 +149,7 @@
       accent: "#FFD45A",
       win: { kicker: "DOCKED IN GOLD", stats: [["CROSSINGS", 6], ["TIME BONUS", 24]], score: 195 },
       loss: { stats: [["CROSSINGS", 3]], score: 99 },
-      hud: (t, win) => ({ l: [{ label: "CROSSINGS", value: win ? (t > 500 ? "6" : "5") : "3" }], r: [{ label: "TIME", value: win ? "0:08" : "0:11", tone: win ? "good" : "warn" }, { label: "", html: win ? '<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>' : '<span class="pips"><i></i><i></i><i></i></span>' }] }),
+      hud: (t, win) => ({ l: [{ label: "CROSSINGS", value: win ? (t > 500 ? "6" : "5") : "3" }], r: [{ label: "TIME", value: win ? "0:09" : "0:00", tone: win ? "" : "warn" }, { label: "", html: win ? '<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>' : '<span class="pips"><i></i><i></i><i></i></span>' }] }),
       // Win: the last hop lands square in a bay, which lights gold, and the whole dock follows it in gold.
       // Loss: a ship clips the astronaut, who tumbles away into space, spinning and shrinking.
       draw(ctx, t, W, H, win, S) {
@@ -145,7 +170,7 @@
           const ax = 230, ay = rowY(row);
           const k = seg(t, hitT, 2400);
           S.ast = t < hitT ? { x: ax, y: ay, rot: 0, sc: 1, a: 1 } : { x: ax + k * 160, y: ay - k * 330 - Math.sin(k * 3) * 20, rot: k * 11, sc: lerp(1, 0.25, k), a: 1 - seg(t, 1800, 2400) };
-          S.extra = (c) => { const sx = lerp(-100, ax - 70, Math.min(1, t / hitT)) + Math.max(0, t - hitT) * 0.25; ship(c, sx, ay, 96, laneH * 0.55, "#7CDC6A", 1); if (t > hitT) { burst(c, ax - 14, ay, (t - hitT) / 500, "#FFB547", 14, 40, 6); Retro.shards(c, ax, ay, t - hitT, ["#F4F6FC", "#7CF4FF", "#FFB547"], 14, 140, 3, 40); } };
+          S.extra = (c) => { const sx = lerp(-100, ax - 70, Math.min(1, t / hitT)) + Math.max(0, t - hitT) * 0.25; ship(c, sx, ay, 96, laneH * 0.55, "#7CDC6A", 1, t); if (t > hitT) { burst(c, ax - 14, ay, (t - hitT) / 500, "#FFB547", 14, 40, 6); Retro.shards(c, ax, ay, t - hitT, ["#F4F6FC", "#7CF4FF", "#FFB547"], 14, 140, 3, 40); } };
           this.draw(ctx, 4000, W, H, "A", S);
           S.ast = null; S.extra = null;
           Retro.flash(ctx, W, H, t - hitT, "#FF3B5C", 350);
@@ -154,11 +179,12 @@
     },
     score: (t) => 84 + Math.floor(astro(t).row * 2) + (t > DOCK_AT ? 12 : 0),
     timeLeft: (t) => 0.62 - t / 60000,
+    // TIME is the round's clock (m:ss, counting down with the bar); the crossing's own time pays as FAST +n at the dock.
     hud: (t) => {
-      const ct = crossT(t), fast = ct <= 8;
+      const left = Math.max(0, Math.floor(60 * (0.62 - t / 60000)));
       return {
         l: [{ label: "CROSSINGS", value: `${3 + (t > DOCK_AT ? 1 : 0)}` }],
-        r: [{ label: "TIME", value: `0:${String(Math.floor(ct)).padStart(2, "0")}`, tone: fast ? "good" : "warn" }, { label: "", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }],
+        r: [{ label: "TIME", value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, tone: left <= 10 ? "warn" : "" }, { label: "", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }],
       };
     },
     draw(ctx, t, W, H, dir, S) {
@@ -170,10 +196,10 @@
       // today's backdrop: space, purple nebula, stars, the ringed planet (two layers)
       Retro.space(ctx, W, H, t, { top: "#0A0C26", bottom: "#05061A", vx: 4, count: 160, seed: 12, nebula: [[0.25, 0.35, 0.8, "rgba(150,60,190,0.26)"], [0.8, 0.75, 0.7, "rgba(90,60,200,0.18)"]] });
       ctx.save(); ctx.scale(s, s);
-      const px = 330, py = WH * 0.28;
-      const pg = ctx.createRadialGradient(px - 20, py - 20, 6, px, py, 60); pg.addColorStop(0, "#6A78D8"); pg.addColorStop(1, "#1C2460");
-      ctx.globalAlpha = 0.9; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, 56, 0, 7); ctx.fill();
-      ctx.strokeStyle = "rgba(200,210,255,0.45)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py, 96, 20, -0.25, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      const plx = 330, ply = WH * 0.28;
+      const pg = ctx.createRadialGradient(plx - 20, ply - 20, 6, plx, ply, 60); pg.addColorStop(0, "#6A78D8"); pg.addColorStop(1, "#1C2460");
+      ctx.globalAlpha = 0.9; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(plx, ply, 56, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(200,210,255,0.45)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(plx, ply, 96, 20, -0.25, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
       for (let r = 1; r <= ROWS; r++) {
         const L = LANES[r], y = rowY(r);
         if (L.k === "s") { // today's rest band: purple with magenta edges
@@ -189,7 +215,7 @@
           for (let j = 0; j < n; j++) {
             const x = objX(L, t, j);
             if (x > WW + 10 || x + L.len < -10) continue;
-            if (L.k === "t") ship(ctx, x, y, L.len, laneH * 0.55, L.col, Math.sign(L.v));
+            if (L.k === "t") ship(ctx, x, y, L.len, laneH * 0.55, L.col, Math.sign(L.v), t);
             else freighter(ctx, x, y, L.len, laneH * 0.7, t, j + r);
           }
         }
@@ -216,12 +242,22 @@
       const ay = (() => { const r0 = Math.floor(a.row), k = a.row - r0; return lerp(rowY(r0), rowY(Math.min(ROWS + 1, r0 + 1)), k); })();
       if (S && S.extra) S.extra(ctx, rowY, laneH);
       if (S && S.ast) { const q = S.ast; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.scale(q.sc, q.sc); ctx.globalAlpha = q.a; astronaut(ctx, 0, 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
-      else if (!docked || (t - DOCK_AT) < 1400 || (S && S.keep)) astronaut(ctx, docked ? bayX(inBay) + BAY_W / 2 : clamp(a.x, 22, WW - 22), docked ? dockY + dockH / 2 - 30 : ay, a.hop);
+      else {
+        const L = LANES[Math.round(a.row)], riding = a.hop === 0 && L && L.k === "r";
+        if (riding && !docked) { // riding: the freighter carries you, so speed streaks trail off the astronaut's back
+          const dir = Math.sign(L.v), bx = clamp(a.x, 22, WW - 22);
+          for (let i = 0; i < 4; i++) { const k = ((t / 260 + i * 0.25) % 1); ctx.globalAlpha = 1 - k; px(ctx, bx - dir * (24 + k * 26) - (dir < 0 ? 0 : 12), ay - 14 + i * 8, 12, 2, "#BFFBFF"); }
+          ctx.globalAlpha = 1;
+        }
+      }
+      if (!(S && S.ast) && (!docked || (t - DOCK_AT) < 1400 || (S && S.keep))) astronaut(ctx, docked ? bayX(inBay) + BAY_W / 2 : clamp(a.x, 22, WW - 22), docked ? dockY + dockH / 2 - 30 : ay, a.hop);
       ctx.restore();
+      // the retro screen: faint scanlines, as today
+      ctx.fillStyle = "rgba(0,0,0,0.14)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
       // juice words beside the astronaut
       const sx = clamp(a.x, 70, WW - 70) * s;
       if (!(S && S.ast)) callout(ctx, "DOCKED +12", sx, (dockY + dockH / 2 + 22) * s, t - DOCK_AT, "#FFD45A", 13, 1400);
-      if (!(S && S.ast)) callout(ctx, "FAST", sx, (dockY + dockH / 2 + 46) * s, t - DOCK_AT - 250, "#4BE37A", 11, 1100);
+      if (!(S && S.ast)) callout(ctx, "FAST +8", sx, (dockY + dockH / 2 + 46) * s, t - DOCK_AT - 250, "#4BE37A", 11, 1100);
       if (!(S && S.ast)) burst(ctx, sx, (dockY + 10) * s, (t - DOCK_AT) / 600, "#FFD45A", 14, 60, 2);
     },
   });
