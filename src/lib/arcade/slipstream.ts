@@ -89,9 +89,12 @@ export interface SlipstreamLevel {
   rKickM: readonly [number, number];
 }
 
+// 13 Dec 2026 (Joe: winning outright hard but reachable): Normal's final kicks eased from
+// rKick [70, 76] / rKickM [150, 250] to [69, 75] / [110, 200] (a little slower and later), measured once
+// against the elite bot under the human limits; Easy, Hard and Expert unchanged.
 export const SLIPSTREAM_LEVELS: Readonly<Record<Level, SlipstreamLevel>> = {
   easy: { cruise: 58, sprint: 86, draftBonus: 10, draftGap: 4 * SS_M, outer: 247, eStart: 700, sprintCost: 3, draftCost: 1, regen: 3, rCruise: [54, 59], rStrength: [-3, 1], rSeg: [150, 300], rAttack16: 2, rAttackV: 68, rKick: [66, 72], rKickM: [120, 200] },
-  normal: { cruise: 58, sprint: 84, draftBonus: 8, draftGap: 4 * SS_M, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 61], rStrength: [-2, 2], rSeg: [150, 300], rAttack16: 3, rAttackV: 72, rKick: [70, 76], rKickM: [150, 250] },
+  normal: { cruise: 58, sprint: 84, draftBonus: 8, draftGap: 4 * SS_M, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 61], rStrength: [-2, 2], rSeg: [150, 300], rAttack16: 3, rAttackV: 72, rKick: [69, 75], rKickM: [110, 200] },
   hard: { cruise: 58, sprint: 84, draftBonus: 7, draftGap: 3 * SS_M + 128, outer: 247, eStart: 500, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 62], rStrength: [-1, 2], rSeg: [130, 260], rAttack16: 4, rAttackV: 73, rKick: [70, 76], rKickM: [160, 260] },
   expert: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 3 * SS_M, outer: 247, eStart: 400, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270] },
 };

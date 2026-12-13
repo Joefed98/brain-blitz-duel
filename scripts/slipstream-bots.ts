@@ -7,17 +7,20 @@
  *    and both go for the line too early or too late (their final jump drawn wide);
  *  - good riders move up from the second lap, great ones from the first; only good and better ease off after a pass
  *    to tuck in behind the next wheel; the final jump is judged more closely the better they are;
- *  - they see the others a reaction time late, decide only every so often (a think time) and their thumb reaches the
+ *  - they see only what the chase camera shows (slipstreamView.ts: nobody behind or out of the picture), and that a
+ *    reaction time late: the gaps as they were then (until 13 Dec 2026 the late rivals were set against where the bot
+ *    was now, so a rider on a wheel saw it 3 m behind and never pulled out in the final sprint);
+ *  - they decide only every so often (a think time) and their thumb reaches the
  *    buttons a tracking lag after the decision; now and then they slip (let go of Sprint for a moment).
  * Flawless is the oracle itself (the ceiling, no human limits; it tries a grid of plans on the seed).
  *
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { rivalAt, slipstreamGameFor, SS_INPUT_RIDE, type SlipstreamState } from "../src/lib/arcade/slipstream";
+import { slipstreamGameFor, SS_INPUT_RIDE, type SlipstreamState } from "../src/lib/arcade/slipstream";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
-import { slipstreamOracleEvents, slipstreamRider, type Ride, type RidePlan } from "./slipstream-oracle";
+import { cameraView, slipstreamOracleEvents, slipstreamRider, type Ride, type RidePlan } from "./slipstream-oracle";
 
 interface BotShape {
   plan: Omit<RidePlan, "finalM">;
@@ -52,12 +55,15 @@ export function slipstreamBotEvents(seed: number, level: Level | null, skill: Sk
   /** Decisions not yet on the buttons: [tick it lands, ride]. */
   const pending: [number, Ride][] = [];
   let sent: Ride = { sprint: 0, lane: 0 };
+  /** Where you were at each tick (a late picture is drawn from there). */
+  const myPos: number[] = [s.pos];
+  const myLat: number[] = [s.lat];
   while (!game.isOver(s)) {
     const t = s.tick + 1;
     if (s.tick >= nextThink) {
       // What they see is a reaction time old.
       const late = Math.max(0, s.tick - human.reactTicks());
-      let r = rider(s, (i) => rivalAt(s.rivals, i, late));
+      let r = rider(s, cameraView(s, late, myPos[late]!, myLat[late]!));
       if (r.sprint && human.slip(shape.slip)) r = { ...r, sprint: 0 };
       pending.push([t + human.lagTicks() + human.moveTicks(), r]);
       nextThink = s.tick + human.thinkTicks(shape.thinkMs);
@@ -70,6 +76,8 @@ export function slipstreamBotEvents(seed: number, level: Level | null, skill: Sk
       ev = recordInput(events, { t, k: SS_INPUT_RIDE, a: take.sprint, b: take.lane, c: 0, d: 0 }, game.inputRanges);
     }
     s = game.step(s, ev);
+    myPos.push(s.pos);
+    myLat.push(s.lat);
   }
   return { events, state: s };
 }

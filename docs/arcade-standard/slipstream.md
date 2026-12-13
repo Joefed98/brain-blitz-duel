@@ -4,7 +4,8 @@ Short-track cycling on the deterministic arcade engine, born on the arcade scori
 file is new and nothing registers, deals, grades or shows the game in the app yet. The second half wires it in (list at
 the end).
 
-Files: sim `src/lib/arcade/slipstream.ts`, art `src/lib/arcade/slipstream.renderer.ts`, round plumbing
+Files: sim `src/lib/arcade/slipstream.ts`, art `src/lib/arcade/slipstream.renderer.ts`, the chase view
+`src/lib/arcade/slipstreamView.ts` and the camera maths `src/lib/arcade/chaseCam.ts` (shared, identical with Downhill's), round plumbing
 `src/lib/duel/slipstream.ts` (puzzle shape, `slipstreamDealOf`, encode / decode / `replaySlipstreamRun`), deal
 `src/lib/duel/slipstreamDeal.server.ts` and `src/lib/duel/slipstream.server.ts` (`generateSlipstream`), stage
 `src/puzzles/slipstream.tsx` (`slipstreamPuzzleParts`), riders and oracle `scripts/slipstream-oracle.ts`, deal builder
@@ -30,6 +31,40 @@ Files: sim `src/lib/arcade/slipstream.ts`, art `src/lib/arcade/slipstream.render
 - **Slingshots**: passing a rival within 2 s of riding in their slipstream, once per rival.
 - **The finish**: crossing the line beats every rival still out; at the buzzer you beat only those behind you.
 
+### The chase camera (display only; 13 Dec 2026)
+
+Joe: "the camera behind your bike in the pack, the rivals ahead in their lanes, the slipstream shown as a visible
+draft, the track curving ahead". The renderer draws the race in true 3D the way Apex draws its chase view (canvas, no
+package): `chaseCam.ts` is a pinhole camera with a look-at point, a roll and near-plane clipping; `slipstreamView.ts`
+lays the 250 m board track out in metres (two straights, two banked bends, the two lanes) and puts the camera 3 m
+behind your bike and 3.8 m up, looking 21 m down the track, leaning with the banking. It reads the state alone and
+feeds nothing back: the sim, the replay and the deal are unchanged.
+
+What it draws: an indoor velodrome (a dark roof with rows of lamps, the infield, the blue band and the boards in
+alternate shades, the measuring, sprinters' and stayers' lines and the lane dashes, the start/finish line, the fence,
+the stands and the wall lamps, floodlight glow), the track banking and curving away ahead; each rival on their bike in
+their lane (pedalling, number on the back), sorted far to near with you among them; a visible draft behind every rival
+(streaks of air flowing back over the slipstream's reach, bright when you're in it); speed streaks at the sides while
+you sprint; a slim 46 px HUD strip (points, place, lap, km/h, an energy bar) and one status line under it ("IN #3'S
+SLIPSTREAM · RECOVERING", "SPRINTING", "NO ENERGY"). The play screen draws the same view on past the world's edges (`slipstreamAmbient`), so it fills the whole
+screen with no strip or seam (it overlaps the world by 4 units, so the resampled edge of the world's canvas shows no
+line at 375 wide); the stills, reveal and intro draw the world alone.
+
+### Can a player see far enough? (the readability check)
+
+What a rider must see: a rival ahead in their lane (to tuck into a slipstream, which reaches 3–4 m) and a rival's
+change of pace (a kick or a slow-down) in time to answer it. Measured over the whole lap, you in either lane and a
+rival in either lane (`slipstreamSees`): a rival in your lane is on the screen from right in front of your wheel, and
+any rival is on the screen up to at least 49.8 m ahead (the worst place is the bend, you outside, the rival inside).
+The fastest closing speed on the track is your sprint against the slowest rival's cruise (6.3–7.5 m/s): the 0.4 s a
+person needs (0.25 s to react, 0.15 s to move) covers 2.5–3.0 m of it, and the 49.8 m reach is 6.6–7.9 s of it.
+
+The bots and the oracle now see only what the camera shows (`cameraView` in `scripts/slipstream-oracle.ts`: a rival
+off the screen, behind you or out of the picture's sides, is not seen; `SS_SEE_ALL=1` for the old view). Building it
+showed a flaw in the first half's bots: a bot that saw the others a reaction time late placed them where they were then,
+not that gap ahead of where it is now, so every late look misjudged the gaps. That is fixed (the late picture's gaps are
+kept), and the before / after figures below are all on the fixed bots.
+
 ### Controls (the phone; the sim only ever sees sprint and lane)
 
 - **SPRINT** (right thumb, 148 × 64 px): hold to sprint.
@@ -43,7 +78,7 @@ Both are one input (kind 10, `a` = sprint, `b` = lane), sent only on ticks where
 The rivals' whole race is worked out at init from the seed and the level alone (`slipstreamRivals`, cached): each has a
 strength (a speed offset), a run of cruising stretches (150–300 ticks on Normal, each a seeded speed), occasional
 attacks in the outside lane (3 in 16 stretches on Normal, from 4 s in), and a final kick (a seeded speed from a seeded
-distance out, 150–250 m on Normal, swinging out if someone is close ahead). They ride round each other (a rival held on
+distance out, 110–200 m on Normal, swinging out if someone is close ahead). They ride round each other (a rival held on
 a slower rider's wheel for 0.75 s swings out and passes) but **never see the player**: slipstream-check proves two
 players riding differently meet the identical rivals, untouched. Live racing (other players' bikes, drawn from their
 stored runs, display only) comes later; the note is in the stage.
@@ -71,8 +106,8 @@ No input scores 0; any run that played scores at least 1 (`stdFinal`).
 | Rivals' cruise | 54–59 | 56–61 | 56–62 | 57–62 |
 | Rivals' strength | −3…+1 | −2…+2 | −1…+2 | 0…+2 |
 | Attacks (of 16 stretches) | 2 | 3 | 4 | 5 |
-| Rivals' kick | 66–72 | 70–76 | 70–76 | 71–76 |
-| Kick from (m out) | 120–200 | 150–250 | 160–260 | 170–270 |
+| Rivals' kick | 66–72 | **69–75** (was 70–76) | 70–76 | 71–76 |
+| Kick from (m out) | 120–200 | **110–200** (was 150–250) | 160–260 | 170–270 |
 
 On every level your sprint in the outside lane is faster than any rival's kick, so a pass is always possible
 (slipstream-check section 7). A deal stores `level` only off Normal.
@@ -96,51 +131,62 @@ with `--check` (proved on this branch).
 | Hard | 120 | 130 | 10 | 8 % |
 | Expert | 120 | 155 | 35 | 23 % |
 
-## The bots' figures (figures only; nothing was tuned toward them)
+## The bots' figures (figures only; nothing was tuned toward them but the one Normal change Joe asked for)
 
-`bun scripts/slipstream-bands.ts --seeds=12 [--limits]`: the bots of `scripts/slipstream-bots.ts` on each level's first
-12 deal seeds, scored through the server replay. They ride the oracle's rider with a plan of their own: weak and
-average sit in the line and never move up mid-race (weak ones don't hold a wheel that speeds up), good ones move up from
-the second lap, great and better from the first, and the final jump is judged more closely the better they are; they see
-the others a reaction time late, think only every so often, and now and then let go of Sprint. Flawless is the oracle.
-Every bot finished every race.
+`bun scripts/slipstream-bands.ts --seeds=120 [--limits]`: the bots of `scripts/slipstream-bots.ts` on each level's 120
+deal seeds, scored through the server replay. They ride the oracle's rider with a plan of their own: weak and average
+sit in the line and never move up mid-race (weak ones don't hold a wheel that speeds up), good ones move up from the
+second lap, great and better from the first, and the final jump is judged more closely the better they are; they see
+the others a reaction time late and only what the camera shows, think only every so often, and now and then let go of
+Sprint. Flawless is the oracle. Every bot finished every race.
 
-Medians (median rivals beaten in brackets), without the human limits:
+**After** (13 Dec 2026: the eased Normal, the camera-limited and fixed bots, the rebuilt deal). Medians, weak →
+flawless, then how many of the 120 races each beat all five rivals:
 
-| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Easy | 115 (2) | 108 (2) | 167 (4) | 167 (4) | 167 (4) | 167 (4) | 200 (5) |
-| Normal | 81 (1) | 103 (1) | 161 (4) | 173 (4) | 173 (4) | 173 (4) | 200 (5) |
-| Hard | 111 (2) | 122 (2) | 143 (3) | 167 (4) | 173 (4) | 161 (4) | 200 (5) |
-| Expert | 87 (1) | 104 (1) | 132 (2) | 122 (2) | 167 (4) | 161 (4) | 200 (5) |
+| Level | Human limits: medians | Beat all five | No limits: medians | Beat all five |
+| --- | --- | --- | --- | --- |
+| Easy | 144 / 151 / 188 / 190 / 191 / 189 / 200 | 12 / 20 / 67 / 89 / 88 / 103 / 120 | 144 / 150 / 194 / 193 / 193 / 194 / 200 | 13 / 15 / 72 / 85 / 85 / 98 / 120 |
+| Normal | 112 / 119 / 158 / 177 / 179 / 187 / 200 | 1 / 0 / 15 / 48 / 58 / **62** / 120 | 107 / 119 / 155 / 178 / 188 / 188 / 200 | 0 / 2 / 18 / 48 / 65 / 72 / 120 |
+| Hard | 81 / 105 / 132 / 156 / 158 / 169 / 200 | 0 / 2 / 3 / 6 / 18 / 26 / 120 | 78 / 102 / 137 / 159 / 172 / 173 / 200 | 1 / 0 / 9 / 13 / 23 / 28 / 120 |
+| Expert | 72 / 84 / 112 / 130 / 130 / 137 / 200 | 0 / 0 / 0 / 0 / 1 / 4 / 120 | 70 / 84 / 118 / 137 / 146 / 153 / 200 | 0 / 1 / 0 / 2 / 2 / 6 / 120 |
 
-With the human limits (0.25 s to react, 0.15 s to move):
+**Before** (the first half's levels, on the same fixed, camera-limited bots):
 
-| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Easy | 115 (2) | 109 (2) | 167 (4) | 173 (4) | 173 (4) | 173 (4) | 200 (5) |
-| Normal | 89 (1) | 113 (2) | 161 (4) | 173 (4) | 173 (4) | 173 (4) | 200 (5) |
-| Hard | 114 (2) | 137 (3) | 172 (4) | 149 (3) | 153 (3) | 173 (4) | 200 (5) |
-| Expert | 72 (0) | 93 (1) | 122 (2) | 136 (2) | 116 (2) | 101 (1) | 200 (5) |
+| Level | Human limits: medians | Beat all five | No limits: medians | Beat all five |
+| --- | --- | --- | --- | --- |
+| Easy | 144 / 152 / 188 / 190 / 191 / 188 / 200 | 13 / 21 / 68 / 89 / 88 / 103 / 120 | 144 / 150 / 194 / 193 / 193 / 194 / 200 | 14 / 16 / 72 / 85 / 85 / 98 / 120 |
+| Normal | 90 / 106 / 144 / 171 / 172 / 171 / 200 | 0 / 0 / 7 / 26 / 32 / 38 / 117 | 85 / 104 / 147 / 164 / 173 / 173 / 200 | 0 / 1 / 7 / 19 / 31 / 36 / 117 |
+| Hard | 81 / 105 / 131 / 156 / 156 / 169 / 200 | 0 / 2 / 3 / 6 / 18 / 26 / 118 | 78 / 101 / 136 / 159 / 172 / 173 / 200 | 1 / 0 / 8 / 13 / 23 / 28 / 118 |
+| Expert | 71 / 84 / 112 / 130 / 130 / 137 / 200 | 0 / 0 / 0 / 0 / 2 / 4 / 114 | 70 / 82 / 115 / 143 / 148 / 153 / 200 | 0 / 1 / 0 / 2 / 2 / 6 / 114 |
 
-Read with care: the bots ride one fixed plan each (a person would adapt), so below Flawless none of them wins outright
-(they top out at 4 of 5 beaten, about 173), and the levels do not step cleanly for them (Hard's weak and average bots
-beat Normal's). These are the bots' figures, not the game's ceiling; see the questions.
+What it shows:
+- **Winning outright on Normal**: the elite bot under the human limits beats all five in 62 of 120 races (52 %), up
+  from 38 (32 %); Great and Near-perfect win about two races in five. Hard (26 of 120) and Expert (4 of 120) are unchanged.
+- **Each level harder than the one before** for the weak and average bots under the limits: medians 144 / 151 (Easy),
+  112 / 119 (Normal), 81 / 105 (Hard), 72 / 84 (Expert). Before the easing Normal's weak and average bots (90 / 106) sat
+  level with Hard's (81 / 105).
+- **The camera**: with `SS_SEE_ALL=1` (every rival seen wherever they are) the figures barely move: on the first half's levels
+  under the limits, Normal's medians were 89 / 111 / 145 / 165 / 170 / 170 seeing all against 90 / 106 / 144 / 171 /
+  172 / 171 with the camera, and the elite bot beat all five 31 times against 38. The camera hides nothing a rider
+  needs.
+- The first half's figures (12 seeds, the old bots that misjudged gaps when seeing late) topped out at 4 of 5 for every
+  bot; they are superseded by these.
 
 ## Open questions for Joe
 
-1. **Winning outright**: only the oracle, which tries hundreds of plans on each race, beats all five; every bot,
-   elite included, tops out at 4 of 5. Is beating the whole field meant to be that rare, or should the levers move
-   (more energy, a stronger slipstream, slower kicks)? Nothing was changed for this.
-2. **Levels for the bots**: Easy and Normal sit close for the strong bots, and Hard is no harder than Normal for the
-   weak and average ones. The rivals' race and your energy are the levers.
+1. **Winning outright** (answered 13 Dec 2026): hard but reachable. Normal's rivals' final kicks were eased once (see
+   the levels); the elite bot under the human limits now wins about half of Normal races. No further tuning.
+2. **Levels for the bots**: they now step down cleanly for the weak and average bots; Easy and Normal still sit close
+   for the strongest bots.
 3. **Speed** is full at the fastest rival's time and zero 8 s after it (zero at the buzzer would have given almost
    every finisher most of it, since the race takes about 50 s of the 75 s clock). Right window?
 4. **Slingshots** count once per rival, from any pass made within 2 s of riding in that rival's slipstream (an early
    version used up a rival's slingshot when the rival dropped back past you; fixed).
 5. Rivals ride round each other (a rider stuck behind a slower one for 0.75 s swings out), so the field spreads out;
    they never react to you.
-6. Sounds: none wired; slots below.
+6. **The banked bends**: riders lean with the banking and the camera rolls a third of it, so on a bend the riders
+   look steeply tilted (see the end picture). Real, but worth a look on your phone; `SV_CAM_ROLL` is display only.
+7. Sounds: none wired; slots below.
 
 ## What the second half must change (shared files this PR does not touch)
 
@@ -179,7 +225,11 @@ beat Normal's). These are the bots' figures, not the game's ceiling; see the que
 - Tile and poster: a scene in `scripts/shots/tile-scenes/` (drawn with `drawSlipstream`), `tile-scenes.ts slipstream`,
   the poster run, `bun scripts/reveal-palette.ts`.
 - `src/lib/games/moods.ts`: a mood.
-- `src/lib/arcade/arenaScene.renderer.ts` / `arenaFills.renderer.ts`: `slipstreamScene` (exported) in the fill list.
+- `src/lib/arcade/arenaScene.renderer.ts` / `arenaFills.renderer.ts`: `slipstreamScene` (exported) in the fill list; the
+  stage already passes `slipstreamAmbient` (the view past the world's edges, as Apex's), so arcade-fill-check should
+  pass it as it passes Apex.
+- `src/lib/arcade/chaseCam.ts` is added identically by Downhill's PR: whichever merges second takes the other's copy
+  (the files are byte-identical).
 - Live racing (later): other players' bikes drawn from stored runs (as Apex's `raceGhosts.ts`), display only.
 - `.github/ci/shards.ts`: `slipstream-check` in a fast shard (about 15 s quick).
 - Checks that count or read every game: category-pool-check, room-settings-check (legacy digest), practice-switch-check,

@@ -21,6 +21,7 @@ import {
   rivalAt, slipstreamCheckpoint, slipstreamGameFor, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_M, SS_RIVALS,
   type SlipstreamState,
 } from "../src/lib/arcade/slipstream";
+import { slipstreamCam, slipstreamSees } from "../src/lib/arcade/slipstreamView";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import type { Level } from "../src/lib/levels/levels";
 
@@ -39,8 +40,30 @@ export interface RidePlan {
   settle: number;
 }
 
-/** What a rider sees of the others at a tick (a bot may see them late). */
-export type RiderView = (i: number) => { pos: number; lat: number; v: number };
+/** What a rider sees of the others at a tick (a bot may see them late); null: not on the screen. */
+export type RiderView = (i: number) => { pos: number; lat: number; v: number } | null;
+
+/** SS_SEE_ALL=1: riders see every rival wherever they are (the first half's riders; for before/after figures only). */
+const SEE_ALL = process.env["SS_SEE_ALL"] === "1";
+
+/**
+ * Only what the chase camera shows (slipstreamView.ts): a rival off the screen (behind you, or out of the picture's
+ * sides) is not seen. `at` is the tick the picture is from (a bot sees it a reaction time late) and `myPosAt` where you
+ * were then: a late picture shows the gaps as they were, so each rival is placed that gap ahead of where you are now.
+ */
+export function cameraView(s: SlipstreamState, at: number = s.tick, myPosAt: number = s.pos, myLatAt: number = s.lat): RiderView {
+  const shift = s.pos - myPosAt;
+  const moved = (i: number) => {
+    const o = rivalAt(s.rivals, i, at);
+    return { ...o, pos: o.pos + shift };
+  };
+  if (SEE_ALL) return moved;
+  const cam = slipstreamCam(myPosAt, myLatAt);
+  return (i) => {
+    const o = rivalAt(s.rivals, i, at);
+    return slipstreamSees(cam, o.pos, o.lat) ? moved(i) : null;
+  };
+}
 
 export interface Ride {
   sprint: number;
@@ -50,10 +73,12 @@ export interface Ride {
 /** A rider following `plan`: call it every tick with the state; it keeps its own jump target. */
 export function slipstreamRider(plan: RidePlan) {
   let jumpOn = -1;
-  return (s: SlipstreamState, see: RiderView = (i) => rivalAt(s.rivals, i, s.tick)): Ride => {
+  return (s: SlipstreamState, see: RiderView = cameraView(s)): Ride => {
     const togo = SS_DIST - s.pos;
     const lane = s.lat >= 128 ? 1 : 0;
-    const others = Array.from({ length: SS_RIVALS }, (_, i) => ({ i, ...see(i) })).filter((o) => o.pos < SS_DIST);
+    const others = Array.from({ length: SS_RIVALS }, (_, i) => ({ i, o: see(i) }))
+      .filter((x): x is { i: number; o: { pos: number; lat: number; v: number } } => x.o !== null && x.o.pos < SS_DIST)
+      .map(({ i, o }) => ({ i, ...o }));
     const ahead = others.filter((o) => o.pos > s.pos).sort((a, b) => a.pos - b.pos);
     const laneOf = (o: { lat: number }) => (o.lat >= 128 ? 1 : 0);
     const blockedIn = (l: number) => ahead.some((o) => laneOf(o) === l && o.pos - s.pos < 3 * SS_M);
@@ -66,7 +91,8 @@ export function slipstreamRider(plan: RidePlan) {
     }
     // A jump in progress: round the rider, then back in behind the next one.
     if (jumpOn >= 0) {
-      const o = see(jumpOn);
+      // Out of the picture (gone past behind you): the jump is done.
+      const o = see(jumpOn) ?? { pos: -Infinity, lat: 0, v: 0 };
       // Settling: once past, ease off and tuck in behind the next rider if one is just ahead.
       const nextUp = plan.settle ? ahead.find((a) => a.i !== jumpOn && a.pos - s.pos < 5 * SS_M) : undefined;
       if (nextUp && s.pos > o.pos) {
@@ -77,7 +103,8 @@ export function slipstreamRider(plan: RidePlan) {
       else return { sprint: 1, lane: 1 - laneOf(o) };
     }
     const moving = s.pos >= plan.moveFromM * SS_M;
-    const wheel = s.draft >= 0 ? see(s.draft) : null;
+    // The wheel you're in is right in front of you (always on the screen; the sim's own cue says whose it is).
+    const wheel = s.draft >= 0 ? (see(s.draft) ?? rivalAt(s.rivals, s.draft, s.tick)) : null;
     if (wheel && s.draft >= 0) {
       // In a wheel: jump only if someone else is ahead to land behind.
       const next = ahead.find((o) => o.i !== s.draft && o.pos > wheel.pos);

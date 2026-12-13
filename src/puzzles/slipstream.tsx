@@ -16,7 +16,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { rivalAt, slipstreamCheckpoint, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
-import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
+import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamArtGame, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
 import { encodeSlipstreamRun, replaySlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -104,7 +104,7 @@ function RideButtons({ sprinting, outside, onSprint, onLane }: { sprinting: bool
 function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = slipstreamDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => slipstreamArtGame(level), [level]);
+  const game = useMemo(() => slipstreamPlayGame(level), [level]);
   const ride = useRef({ sprint: 0, lane: 0, keys: new Set<string>(), button: false, started: false });
   const [shown, setShown] = useState({ sprint: false, outside: false });
 
@@ -127,6 +127,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       background={SLIPSTREAM_BG}
       fitWorld
       scene={slipstreamScene}
+      ambient={slipstreamAmbient}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
