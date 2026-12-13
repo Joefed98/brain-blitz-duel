@@ -3410,6 +3410,13 @@ outside the repo.
   the daily, async rooms and a friend challenge; it fails on CI without the PostgreSQL binaries. Add a flow there when a
   server function changes, and extend the stand-in (never loosen it) when the server code needs a new query shape.
   `recordInputType` (`inputType.server.ts`) logs `[input-type]` and returns its failures (never fails a submission).
+- **A check's limit really ends it** (13 Dec 2026, Joe's laptop run: arcade-play-desktop-check@2/2 sat 5,896 s under a
+  1,500 s limit): run-checks runs each check through `runLimited` (`scripts/run-checks-process.ts`): its own process group,
+  `JOULZ_CHECK_RUN=<token>` in the environment of everything it starts, and on timeout the group plus every process
+  carrying the token (a detached Chromium, a dev server) is killed and the result returned within 5 s without waiting for
+  the pipes; a check that exits but leaves a process holding its output is not held to its limit. (Killing only the
+  wrapper used to leave Chromium holding the pipes, so `close` never came.) Linux/WSL scan of /proc.
+  run-checks-kill-check (~4 s, no browser) proves it.
 - Run all (Actions does this; locally only if Joe asks): `bun scripts/run-checks.ts`
   (each `scripts/*-check.ts(x)` in its own `bun` process; 300 s limit, `snip-check.ts` 1,800 s; `--include-optional` adds the deep Orbit
   belt check; `--full` runs full depth; `--json=<path>` saves results; extra args filter

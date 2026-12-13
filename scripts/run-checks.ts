@@ -17,8 +17,9 @@
  *   bun scripts/run-checks.ts --full snip # full depth (what the manual full CI run does)
  *   bun scripts/run-checks.ts puzzle-bank-check.ts@1/4 # part 1 of 4
  */
-import { spawn } from "node:child_process";
 import { readdirSync, writeFileSync } from "node:fs";
+
+import { runLimited } from "./run-checks-process";
 
 const DEFAULT_TIMEOUT_MS = 300_000;
 /**
@@ -94,40 +95,20 @@ function runOne(entry: string): Promise<{
   const [script, part] = entry.split("@") as [string, string | undefined];
   const file = entry;
   const timeoutMs = TIMEOUT_OVERRIDES[script] ?? DEFAULT_TIMEOUT_MS * TIMEOUT_SCALE; // Changed with Joe's approval, 1 Dec 2026 (see TIMEOUT_SCALE)
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const child = spawn("bun", [`scripts/${script}`, ...(part ? [`--part=${part}`] : [])], {
-      stdio: ["ignore", "pipe", "pipe"],
-      env: full ? { ...process.env, CHECKS_FULL: "1" } : process.env,
-    });
-    let output = "";
-    let timedOut = false;
-    child.stdout.on("data", (d) => (output += d));
-    child.stderr.on("data", (d) => (output += d));
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGKILL");
-      output += `\n[run-checks] killed after ${timeoutMs}ms timeout`;
-    }, timeoutMs);
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      // Older proof scripts print failed assertions but still exit zero.
-      // Match only unambiguous nonzero failure summaries, not expected negative
-      // test diagnostics such as "desync" or "input payload out of range".
-      const assertionFailed =
-        /^FAIL(?:\s|:)|^[1-9]\d* CHECK\(S\) FAILED|^[1-9]\d* failures;|^[1-9]\d* failed\s*$/m.test(
-          output,
-        );
-      const ok = !timedOut && code === 0 && !assertionFailed;
-      resolve({
-        file,
-        ok,
-        status: timedOut ? "timeout" : ok ? "pass" : "fail",
-        timeoutMs,
-        ms: Date.now() - started,
-        output,
-      });
-    });
+  // Changed 13 Dec 2026 on Joe's request (run-checks-process.ts): the limit now ends the check's whole process tree,
+  // Chromium and dev servers included, and the result no longer waits for pipes a survivor holds open. The limits,
+  // the FAIL detection and the statuses are unchanged.
+  return runLimited("bun", [`scripts/${script}`, ...(part ? [`--part=${part}`] : [])], {
+    timeoutMs,
+    env: full ? { ...process.env, CHECKS_FULL: "1" } : process.env,
+  }).then(({ code, output, timedOut, ms }) => {
+    // Older proof scripts print failed assertions but still exit zero.
+    // Match only unambiguous nonzero failure summaries, not expected negative
+    // test diagnostics such as "desync" or "input payload out of range".
+    const assertionFailed =
+      /^FAIL(?:\s|:)|^[1-9]\d* CHECK\(S\) FAILED|^[1-9]\d* failures;|^[1-9]\d* failed\s*$/m.test(output);
+    const ok = !timedOut && code === 0 && !assertionFailed;
+    return { file, ok, status: timedOut ? ("timeout" as const) : ok ? ("pass" as const) : ("fail" as const), timeoutMs, ms, output };
   });
 }
 
