@@ -12,13 +12,14 @@
  *  5. the oracle's and the bots' logs, encoded as the phone sends them, replay on the server to the live score, unflagged;
  *  6. a tampered answer is flagged (or repaired) without a crash;
  *  7. every level's deal seeds score exactly 200 by the oracle through the server replay (a sample; all of them with
- *     CHECKS_FULL=1, which also rebuilds the deal file byte for byte), and the deal and the puzzle data read right;
+ *     CHECKS_FULL=1, proved in four processes side by side), and the deal and the puzzle data read right (the deal file
+ *     itself rebuilds byte for byte with `bun scripts/circuit-deal.ts --check`, about 3 minutes);
  *  8. the four levels' data are distinct and ordered.
  *
  *   bun scripts/circuit-check.ts
  */
 import { readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import { type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
@@ -35,6 +36,31 @@ import { circuitBotEvents } from "./circuit-bots";
 import { circuitOracleEvents, circuitRunThroughServer } from "./circuit-oracle";
 
 const FULL = process.env.CHECKS_FULL === "1";
+
+/** One level's deal seeds, proved by the oracle through the server replay; the bad ones (seed and score). */
+function proveSeeds(level: Level, seeds: readonly number[]): string[] {
+  const bad: string[] = [];
+  for (const seed of seeds) {
+    const r = circuitRunThroughServer(seed, circuitOracleEvents(seed, level).events, level).result;
+    if (r.score !== 200 || r.flagged) bad.push(`${level} seed ${seed}: ${r.score}${r.flagged ? " flagged" : ""}`);
+  }
+  return bad;
+}
+
+// A child process of the full run: proves its share of every level's list and reports.
+const PART = process.env.CIRCUIT_PROVE_PART;
+if (PART) {
+  const [k, n] = PART.split("/").map(Number) as [number, number];
+  const bad: string[] = [];
+  let count = 0;
+  for (const level of ["easy", "normal", "hard", "expert"] as Level[]) {
+    const mine = CIRCUIT_DEALS[level].filter((_, i) => i % n === k - 1);
+    count += mine.length;
+    bad.push(...proveSeeds(level, mine));
+  }
+  console.log(JSON.stringify({ count, bad }));
+  process.exit(0);
+}
 const LEVELS: Level[] = ["easy", "normal", "hard", "expert"];
 let checks = 0;
 const failures: string[] = [];
@@ -347,17 +373,37 @@ console.log(`7. the deal (${FULL ? "every seed" : "a sample a level; CHECKS_FULL
   for (const level of LEVELS) {
     const list = CIRCUIT_DEALS[level];
     ok(list.length === 150 && new Set(list).size === list.length && list.every((s) => Number.isInteger(s) && s >= 0), `${level}: 150 distinct whole seeds`);
-    const idx = FULL ? list.map((_, i) => i) : [0, 41, 99, list.length - 1];
-    let all = true;
-    for (const i of idx) {
-      const seed = list[i]!;
-      const r = circuitRunThroughServer(seed, circuitOracleEvents(seed, level).events, level).result;
-      if (r.score !== 200 || r.flagged) {
-        all = false;
-        console.log(`    ${level} seed ${seed}: ${r.score}${r.flagged ? " flagged" : ""}`);
-      }
+    if (!FULL) {
+      const sample = [0, 41, 99, list.length - 1].map((i) => list[i]!);
+      const bad = proveSeeds(level, sample);
+      for (const b of bad) console.log(`    ${b}`);
+      ok(bad.length === 0, `${level}: ${sample.length} deal seeds re-proved at 200 by the oracle through the server replay`);
     }
-    ok(all, `${level}: ${idx.length} deal seed(s) re-proved at 200 by the oracle through the server replay`);
+  }
+  if (FULL) {
+    // Every seed of every level, in four processes side by side.
+    const n = 4;
+    const parts = await Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        new Promise<{ count: number; bad: string[] } | null>((resolve) => {
+          const child = spawn("bun", [new URL(import.meta.url).pathname], { env: { ...process.env, CIRCUIT_PROVE_PART: `${i + 1}/${n}` }, stdio: ["ignore", "pipe", "ignore"] });
+          let out = "";
+          child.stdout.on("data", (d) => (out += String(d)));
+          child.on("close", () => {
+            const line = out.trim().split("\n").pop() ?? "";
+            try {
+              resolve(JSON.parse(line) as { count: number; bad: string[] });
+            } catch {
+              resolve(null);
+            }
+          });
+        }),
+      ),
+    );
+    const count = parts.reduce((a, p) => a + (p?.count ?? 0), 0);
+    const bad = parts.flatMap((p) => p?.bad ?? ["a proving process failed"]);
+    for (const b of bad) console.log(`    ${b}`);
+    ok(bad.length === 0 && count === LEVELS.reduce((a, l) => a + CIRCUIT_DEALS[l].length, 0), `every level's ${count} deal seeds re-proved at 200 by the oracle through the server replay`);
   }
   const all = LEVELS.flatMap((l) => CIRCUIT_DEALS[l]);
   ok(new Set(all).size === all.length, "no seed is in two levels' lists");
@@ -372,10 +418,6 @@ console.log(`7. the deal (${FULL ? "every seed" : "a sample a level; CHECKS_FULL
   ok(generateCircuit(99).seed === generateCircuit(99).seed && generateCircuit(99).seed !== generateCircuit(100).seed, "the deal is the room seed's, the same every time");
   ok(circuitDealOf({ type: "circuit", seed: 1, circuitRev: 1, level: "normal" }) === null && circuitDealOf({ type: "circuit", seed: 1.5, circuitRev: 1 }) === null && circuitDealOf({ type: "circuit", seed: 1, circuitRev: 2 }) === null, "a stored Normal carries no level; odd seeds and stamps don't read");
   ok(CIRCUIT_TIME_MS === 78_000, `the round's clock is the 75 s run and 3 s more (${CIRCUIT_TIME_MS} ms)`);
-  if (FULL) {
-    const r = spawnSync("bun", ["scripts/circuit-deal.ts", "--check"], { encoding: "utf8" });
-    ok(r.status === 0, `the deal file rebuilds byte for byte (${(r.stdout + r.stderr).trim().split("\n").pop()})`);
-  }
 }
 
 /* ---------------------------------------------------------------- 8 */
