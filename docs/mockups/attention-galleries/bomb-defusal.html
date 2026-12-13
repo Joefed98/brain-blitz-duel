@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bomb Defusal (icon clues, the case), attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .bd-board { padding: 6px 8px; flex-direction: column; justify-content: center; gap: 8px; }
+  .bd-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .bd-card {
+    position: relative; height: var(--card-h, 60px); border-radius: var(--jz-radius-sm);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--jz-surface-2) 92%, white 8%), var(--jz-surface));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 var(--jz-ledge-2), 0 6px 12px rgb(0 0 0 / 0.35);
+    display: grid; place-items: center; transition: opacity var(--jz-base) var(--jz-ease);
+  }
+  .bd-card svg { width: 100%; height: 100%; display: block; }
+  .bd-card[data-done] { opacity: 0.5; }
+  .bd-card[data-done]::after {
+    content: ""; position: absolute; right: 4px; top: 4px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--jz-win) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11l5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+  }
+  .bd-card[data-step]::before {
+    content: attr(data-step); position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; border-radius: 9px;
+    background: var(--jz-gold); color: var(--jz-on-gold); font: 800 12px/18px var(--jz-font); text-align: center; z-index: 1;
+  }
+  .bd-case { display: block; touch-action: manipulation; }
+  .bd-stage { position: relative; }
+  .bd-flash { position: absolute; inset: -40px; pointer-events: none; background: radial-gradient(closest-side, rgb(255 250 235 / 0.95), rgb(255 190 120 / 0.6) 55%, transparent); opacity: 0; }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const state = P.get("state") || "play";
+  const flashOnly = P.get("t") === "flash";
+
+  // ---------------------------------------------------------------- one Normal bomb: 7 wires, buttons A and B, 6 steps
+  const WIRES = [
+    { c: "#FF4D4D", n: "red" }, { c: "#4D8CFF", n: "blue" }, { c: "#F2F2F2", n: "white" }, { c: "#FFE600", n: "yellow" },
+    { c: "#3DDC84", n: "green" }, { c: "#26262E", n: "black" }, { c: "#4D8CFF", n: "blue" },
+  ];
+  // Required: A first; cut 1 (red) before 7 (blue); cut 4 (yellow); cut 5 (green); B last. Don't cut 6 (black) or 3 (white).
+  const ORDER = ["bA", "w0", "w3", "w6", "w4", "bB"]; // one right order (the playback shows it)
+  const CARDS = [
+    { id: "first", acts: ["bA"], label: "Press A first" },
+    { id: "before", acts: ["w0", "w6"], label: "Cut wire 1, red, before wire 7, blue" },
+    { id: "yellow", acts: ["w3"], label: "Cut wire 4, yellow" },
+    { id: "green", acts: ["w4"], label: "Cut wire 5, green" },
+    { id: "noblack", acts: [], label: "Don’t cut wire 6, black" },
+    { id: "nowhite", acts: [], label: "Don’t cut wire 3, white" },
+    { id: "switch", acts: [], label: "Leave the switch in the middle" },
+    { id: "last", acts: ["bB"], label: "Press B last" },
+  ];
+
+  let done = state === "win" ? ORDER.slice() : ["bA", "w0"];
+  if (state === "loss") done = ["bA", "w0", "w3"];
+  const wrong = state === "loss" ? "w5" : null; // cut the black wire
+
+  // ---------------------------------------------------------------- icons (inline SVG, game art)
+  const scissors = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="#EEF2FF" stroke-width="2.4" stroke-linecap="round">
+      <circle cx="-6" cy="7" r="3.6"/><circle cx="6" cy="7" r="3.6"/><path d="M-4 4 6 -9M4 4 -6 -9"/></g>`;
+  const wireIcon = (x, y, w, n, col) => `<g transform="translate(${x} ${y})">
+      <path d="M0 0 C ${w * 0.3} 7 ${w * 0.7} 7 ${w} 0" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="10" stroke-linecap="round" transform="translate(0 2.5)"/>
+      <path d="M0 0 C ${w * 0.3} 7 ${w * 0.7} 7 ${w} 0" fill="none" stroke="#0A0B10" stroke-width="10" stroke-linecap="round"/>
+      <path d="M0 0 C ${w * 0.3} 7 ${w * 0.7} 7 ${w} 0" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M2 -2 C ${w * 0.3} 4 ${w * 0.7} 4 ${w - 2} -2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="-3" cy="0" r="8.5" fill="#0B0F1C" stroke="#4A5680" stroke-width="1.2"/>
+      <text x="-3" y="4.3" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="12.5" fill="#EEF2FF">${n}</text></g>`;
+  const cutWire = (x, y, w, n, col) => wireIcon(x, y + 12, w, n, col) + scissors(x + w * 0.58, y - 2, 0.8);
+  const key = (x, y, l, col) => `<g transform="translate(${x} ${y})">
+      <rect x="-13" y="-11" width="26" height="25" rx="6" fill="#000" opacity=".5"/>
+      <rect x="-13" y="-13" width="26" height="24" rx="6" fill="${col}"/>
+      <rect x="-10" y="-11" width="20" height="8" rx="4" fill="#fff" opacity=".28"/>
+      <text x="0" y="5" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="15" fill="#fff">${l}</text></g>`;
+  const badge = (x, y, t) => `<g transform="translate(${x} ${y})"><rect x="-17" y="-9" width="34" height="18" rx="9" fill="#E2C07A"/>
+      <text x="0" y="4.5" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="12" fill="#04060C">${t}</text></g>`;
+  const nope = (x, y, r) => `<g transform="translate(${x} ${y})" fill="none" stroke="#FF3B5C" stroke-width="3.2"><circle r="${r}"/><path d="M${-r * 0.7} ${r * 0.7} ${r * 0.7} ${-r * 0.7}"/></g>`;
+  const arrow = (x, y) => `<path d="M${x - 7} ${y}h12m-5 -5 5 5-5 5" fill="none" stroke="#E2C07A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const switchIcon = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-22" y="-6" width="44" height="12" rx="6" fill="#0B0F1C" stroke="#4A5680"/>
+      <circle cx="-14" cy="0" r="2" fill="#4A5680"/><circle cx="14" cy="0" r="2" fill="#4A5680"/>
+      <rect x="-5" y="-14" width="10" height="16" rx="3" fill="#C9D3EA"/><rect x="-5" y="-14" width="10" height="5" rx="2.5" fill="#fff"/></g>`;
+  const ICON = {
+    first: `${key(32, 30, "A", "#C93A45")}${badge(68, 30, "1st")}`,
+    before: `${cutWire(12, 20, 22, 1, "#FF4D4D")}${arrow(48, 34)}${cutWire(64, 20, 22, 7, "#4D8CFF")}`,
+    yellow: `${cutWire(30, 20, 44, 4, "#FFE600")}`,
+    green: `${cutWire(30, 20, 44, 5, "#3DDC84")}`,
+    noblack: `${wireIcon(30, 34, 44, 6, "#3A3A48")}${scissors(56, 18, 0.8)}${nope(56, 26, 18)}`,
+    nowhite: `${wireIcon(30, 34, 44, 3, "#F2F2F2")}${scissors(56, 18, 0.8)}${nope(56, 26, 18)}`,
+    switch: `${switchIcon(48, 30)}<text x="48" y="54" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="11" fill="#B5C6DD">mid</text>`,
+    last: `${key(32, 30, "B", "#3C6FD6")}${badge(68, 30, "last")}`,
+  };
+
+  // ---------------------------------------------------------------- frame
+  const f = AG.frame({
+    name: "Bomb Defusal",
+    context: "Attention, Normal",
+    timerLeft: state === "loss" ? 0.52 : state === "win" ? 0.55 : 0.7, timerS: 90, best: 176,
+    dock: state === "play" ? `<span class="ag-chip">Tap a wire to cut it</span><button class="ag-btn">Reset</button>` : "",
+  });
+  f.board.classList.add("bd-board");
+  const fig = (tone) => f.setFigure({ cap: "steps", num: done.filter((a) => ORDER.includes(a)).length, of: ORDER.length, side: state === "loss" ? "wrong wire" : "", tone });
+  fig(state === "win" ? "gold" : state === "loss" ? "loss" : undefined);
+
+  const box = f.box();
+  const cardH = box.h > 560 ? 68 : 58;
+  const cards = document.createElement("div");
+  cards.className = "bd-cards";
+  cards.style.setProperty("--card-h", cardH + "px");
+  cards.innerHTML = CARDS.map((c) => `<div class="bd-card" role="img" aria-label="${c.label}" data-card="${c.id}"><svg viewBox="0 0 96 60" preserveAspectRatio="xMidYMid meet">${ICON[c.id]}</svg></div>`).join("");
+  f.board.appendChild(cards);
+  const markCards = () => CARDS.forEach((c) => {
+    const el = cards.querySelector(`[data-card="${c.id}"]`);
+    if (c.acts.length && c.acts.every((a) => done.includes(a))) el.dataset.done = ""; else delete el.dataset.done;
+  });
+  markCards();
+
+  // ---------------------------------------------------------------- the case
+  const stage = document.createElement("div"); stage.className = "bd-stage";
+  const cv = document.createElement("canvas"); cv.className = "bd-case";
+  const flash = document.createElement("div"); flash.className = "bd-flash";
+  stage.append(cv, flash);
+  f.board.appendChild(stage);
+  const W = Math.floor(box.w);
+  const H = Math.floor(Math.min(box.h - cardH * 2 - 6 - 8, W * 1.25));
+  const ctx = AG.canvas(cv, W, H);
+
+  const R = (x, y, w, h, r, fill) => { AG.rrect(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill(); };
+  const lin = (x0, y0, x1, y1, stops) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+
+  // geometry
+  const pad = 10, rim = 14;
+  const inner = { x: pad + rim, y: pad + rim + 6, w: W - 2 * (pad + rim), h: H - 2 * (pad + rim) - 10 };
+  const topH = Math.max(72, Math.min(96, inner.h * 0.24));
+  const wireTop = inner.y + topH + 18, wireBot = inner.y + inner.h - 18;
+  const wireY = (i) => wireTop + ((wireBot - wireTop) * (i + 0.5)) / WIRES.length;
+  const tl = inner.x + 30, tr = inner.x + inner.w - 30;
+  const kz = Math.min(23, inner.w * 0.07);
+  const keys = { bA: { x: inner.x + inner.w - 22 - kz * 3.3, y: inner.y + topH / 2, l: "A", c: "#C93A45" }, bB: { x: inner.x + inner.w - 18 - kz, y: inner.y + topH / 2, l: "B", c: "#3C6FD6" } };
+  const disp = { x: inner.x + 14, y: inner.y + 14, w: Math.min(150, inner.w * 0.38), h: topH - 28 };
+
+  // 7-segment digits
+  const SEG = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
+  function digit(x, y, w, h, d, on, off) {
+    const t = w * 0.18, segs = SEG[d] || "";
+    const S = { a: [x + t, y, w - 2 * t, t], b: [x + w - t, y + t, t, h / 2 - 1.5 * t], c: [x + w - t, y + h / 2 + t / 2, t, h / 2 - 1.5 * t], d: [x + t, y + h - t, w - 2 * t, t], e: [x, y + h / 2 + t / 2, t, h / 2 - 1.5 * t], f: [x, y + t, t, h / 2 - 1.5 * t], g: [x + t, y + h / 2 - t / 2, w - 2 * t, t] };
+    for (const k of "abcdefg") {
+      ctx.fillStyle = segs.includes(k) ? on : off;
+      if (segs.includes(k)) { ctx.shadowColor = on; ctx.shadowBlur = 10; } else ctx.shadowBlur = 0;
+      const [sx, sy, sw, sh] = S[k]; R(sx, sy, sw, sh, t / 2, ctx.fillStyle);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  function drawCase(o = {}) {
+    ctx.clearRect(0, 0, W, H);
+    // drop shadow
+    ctx.save(); ctx.filter = "blur(10px)"; R(pad + 6, pad + 14, W - 2 * pad - 12, H - 2 * pad - 8, 22, "rgba(0,0,0,0.65)"); ctx.restore();
+    // shell: brushed gunmetal with a bevel lit from above
+    R(pad, pad, W - 2 * pad, H - 2 * pad, 22, lin(0, pad, 0, H - pad, [[0, "#5E6578"], [0.08, "#454B5C"], [0.6, "#2D3240"], [1, "#1B1E28"]]));
+    R(pad + 2, pad + 2, W - 2 * pad - 4, 10, 8, "rgba(255,255,255,0.18)");
+    // hazard band across the hinge
+    ctx.save(); AG.rrect(ctx, pad + 30, pad + 3, W - 2 * pad - 60, 8, 3); ctx.clip();
+    for (let x = pad + 20; x < W; x += 16) { ctx.fillStyle = "#F2C230"; ctx.beginPath(); ctx.moveTo(x, pad + 11); ctx.lineTo(x + 8, pad + 3); ctx.lineTo(x + 16, pad + 3); ctx.lineTo(x + 8, pad + 11); ctx.fill(); }
+    ctx.restore();
+    // rivets
+    [[pad + 12, pad + 12], [W - pad - 12, pad + 12], [pad + 12, H - pad - 12], [W - pad - 12, H - pad - 12]].forEach(([x, y]) => {
+      ctx.fillStyle = "#1A1D26"; ctx.beginPath(); ctx.arc(x, y + 1, 4.5, 0, 7); ctx.fill();
+      ctx.fillStyle = lin(x - 4, y - 4, x + 4, y + 4, [[0, "#C9D3EA"], [1, "#5E6578"]]); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+    });
+    // inner tray, sunk: inner shadow from the top
+    R(inner.x, inner.y, inner.w, inner.h, 12, lin(0, inner.y, 0, inner.y + inner.h, [[0, "#0D1018"], [1, "#171B26"]]));
+    ctx.save(); AG.rrect(ctx, inner.x, inner.y, inner.w, inner.h, 12); ctx.clip();
+    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    ctx.strokeStyle = "rgba(0,0,0,1)"; ctx.lineWidth = 10; AG.rrect(ctx, inner.x - 5, inner.y - 5, inner.w + 10, inner.h + 10, 16); ctx.stroke();
+    ctx.restore();
+    // circuit board under the wires
+    const pcb = { x: inner.x + 8, y: wireTop - 10, w: inner.w - 16, h: wireBot - wireTop + 20 };
+    R(pcb.x, pcb.y, pcb.w, pcb.h, 8, lin(0, pcb.y, 0, pcb.y + pcb.h, [[0, "#0F3B2A"], [1, "#0A2A1E"]]));
+    ctx.strokeStyle = "rgba(90,200,140,0.18)"; ctx.lineWidth = 1.2;
+    const rr = AG.rng(3);
+    for (let i = 0; i < 26; i++) {
+      const y = pcb.y + 6 + rr() * (pcb.h - 12), x = pcb.x + 10 + rr() * (pcb.w - 40);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14 + rr() * 30, y); ctx.lineTo(x + 24 + rr() * 30, y + (rr() - 0.5) * 20); ctx.stroke();
+      ctx.fillStyle = "rgba(226,192,122,0.35)"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill();
+    }
+    // terminal blocks
+    [tl - 18, tr + 2].forEach((x) => {
+      R(x, wireTop - 6, 16, wireBot - wireTop + 12, 4, lin(x, 0, x + 16, 0, [[0, "#2A2E3A"], [0.5, "#4A5068"], [1, "#22252F"]]));
+    });
+    // wires
+    WIRES.forEach((w, i) => {
+      const y = wireY(i);
+      const cut = done.includes("w" + i) || wrong === "w" + i || (o.extraCut && o.extraCut.includes("w" + i));
+      const sag = 6 + (i % 3) * 3;
+      const path = (x0, x1) => { ctx.beginPath(); ctx.moveTo(x0, y); ctx.bezierCurveTo(x0 + (x1 - x0) * 0.33, y + sag, x0 + (x1 - x0) * 0.66, y + sag, x1, y); };
+      const mid = (tl + tr) / 2 + (i % 2 ? 18 : -18);
+      const segs = cut ? [[tl, mid - 7], [mid + 7, tr]] : [[tl, tr]];
+      segs.forEach(([a, b], si) => {
+        ctx.save();
+        if (cut) { ctx.translate(0, si ? 3 : 2); }
+        ctx.lineCap = "round";
+        const y2 = y;
+        ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 10; ctx.save(); ctx.translate(0, 4); path(a, b); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = "#0A0B10"; ctx.lineWidth = 10; path(a, b); ctx.stroke();
+        ctx.strokeStyle = w.c; ctx.lineWidth = 8; path(a, b); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 2; ctx.save(); ctx.translate(0, -2); path(a + 2, b - 2); ctx.stroke(); ctx.restore();
+        if (cut) {
+          const ex = si ? a : b;
+          ctx.strokeStyle = "#E89A4A"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(ex, y2 + sag * 0.9); ctx.lineTo(ex + (si ? -5 : 5), y2 + sag * 0.9 + 4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ex, y2 + sag * 0.9); ctx.lineTo(ex + (si ? -3 : 3), y2 + sag * 0.9 - 3); ctx.stroke();
+        }
+        ctx.restore();
+      });
+      // screws and the wire's number on the left block
+      [tl - 10, tr + 10].forEach((x) => {
+        ctx.fillStyle = lin(x - 4, y - 4, x + 4, y + 4, [[0, "#E6ECF8"], [1, "#6B7390"]]); ctx.beginPath(); ctx.arc(x, y, 4.6, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#3A3F52"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.stroke();
+      });
+      ctx.fillStyle = "#B5C6DD"; ctx.font = "800 12px Archivo"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), tl - 22, y);
+      if (wrong === "w" + i) {
+        AG.glow(ctx, mid, y + sag, 40, "rgba(255,59,92,0.9)", 0.8);
+        ctx.strokeStyle = "#FF3B5C"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(mid - 9, y + sag - 9); ctx.lineTo(mid + 9, y + sag + 9); ctx.moveTo(mid + 9, y + sag - 9); ctx.lineTo(mid - 9, y + sag + 9); ctx.stroke();
+      }
+    });
+    // top deck: display, status LED, switch, keypad
+    R(inner.x + 6, inner.y + 6, inner.w - 12, topH - 6, 10, lin(0, inner.y, 0, inner.y + topH, [[0, "#3A4052"], [1, "#262A36"]]));
+    R(inner.x + 6, inner.y + 6, inner.w - 12, 3, 2, "rgba(255,255,255,0.15)");
+    // display
+    R(disp.x - 3, disp.y - 3, disp.w + 6, disp.h + 6, 8, "#0A0B10");
+    R(disp.x, disp.y, disp.w, disp.h, 6, lin(0, disp.y, 0, disp.y + disp.h, [[0, "#140608"], [1, "#05070A"]]));
+    const green = o.safe, dead = o.dead;
+    const on = green ? "#46E38A" : dead ? "#3A1418" : "#FF3B3B", off = green ? "rgba(70,227,138,0.08)" : "rgba(255,59,59,0.08)";
+    const time = o.time || "01:02";
+    const dw = Math.min(22, (disp.w - 30) / 4), dh = Math.min(disp.h - 14, dw * 1.8);
+    let x = disp.x + (disp.w - (dw * 4 + 26)) / 2, y = disp.y + (disp.h - dh) / 2;
+    [...time].forEach((ch) => {
+      if (ch === ":") { ctx.fillStyle = on; ctx.shadowColor = on; ctx.shadowBlur = 8; R(x + 2, y + dh * 0.28, 4, 4, 2, on); R(x + 2, y + dh * 0.62, 4, 4, 2, on); ctx.shadowBlur = 0; x += 10; }
+      else { digit(x, y, dw, dh, ch, on, off); x += dw + 4; }
+    });
+    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(disp.x + 2, disp.y + 2, disp.w - 4, disp.h * 0.4);
+    // status LED
+    const lx = (disp.x + disp.w + keys.bA.x - kz) / 2, ly = inner.y + topH / 2 - 10;
+    const ledCol = green ? "#46E38A" : dead ? "#3A1418" : "#FF3B3B";
+    ctx.fillStyle = "#0A0B10"; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = ledCol; ctx.shadowColor = ledCol; ctx.shadowBlur = dead ? 0 : 16; ctx.beginPath(); ctx.arc(lx, ly, 6.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.arc(lx - 2, ly - 2.5, 2, 0, 7); ctx.fill();
+    if (!dead) AG.glow(ctx, lx, ly, 30, green ? "rgba(70,227,138,0.7)" : "rgba(255,59,59,0.7)", 0.7);
+    // three-way switch under the LED
+    const sx = lx, sy = ly + 26;
+    R(sx - 20, sy - 6, 40, 12, 6, "#0B0F1C");
+    [-13, 0, 13].forEach((d) => { ctx.fillStyle = "#4A5680"; ctx.beginPath(); ctx.arc(sx + d, sy, 1.8, 0, 7); ctx.fill(); });
+    R(sx - 5, sy - 13, 10, 16, 3, lin(0, sy - 13, 0, sy + 3, [[0, "#FFFFFF"], [1, "#8C96B4"]]));
+    // keypad
+    Object.entries(keys).forEach(([a, k]) => {
+      const pressed = done.includes(a);
+      const dy = pressed ? 3 : 0;
+      R(k.x - kz, k.y - kz + 4, kz * 2, kz * 2, 10, "#0A0B10");
+      R(k.x - kz + 1, k.y - kz + 1 + dy, kz * 2 - 2, kz * 2 - 4, 9, lin(0, k.y - kz, 0, k.y + kz, [[0, k.c], [1, "#22252F"]]));
+      R(k.x - kz + 5, k.y - kz + 4 + dy, kz * 2 - 10, 10, 5, "rgba(255,255,255,0.28)");
+      ctx.fillStyle = "#fff"; ctx.font = "800 20px Archivo"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(k.l, k.x, k.y + 2 + dy);
+      if (pressed) AG.glow(ctx, k.x, k.y, 34, "rgba(255,240,200,0.8)", 0.45);
+    });
+    // a lamp above the tray: warm light on the top-left of everything
+    const lg = ctx.createRadialGradient(W * 0.25, 0, 0, W * 0.25, 0, W * 1.1);
+    lg.addColorStop(0, "rgba(255,230,180,0.14)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    // playback numbers on the bomb (the loss)
+    (o.numbers || []).forEach((a, n) => {
+      let x, y;
+      if (a[0] === "w") { const i = +a.slice(1); x = (tl + tr) / 2 + (i % 2 ? 18 : -18); y = wireY(i) - 2; }
+      else { x = keys[a].x + 18; y = keys[a].y - 20; }
+      ctx.fillStyle = "#E2C07A"; ctx.shadowColor = "rgba(226,192,122,0.9)"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#04060C"; ctx.font = "800 13px Archivo"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(n + 1), x, y + 0.5);
+    });
+    // smoke (the loss)
+    (o.smoke || []).forEach((p) => {
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      g.addColorStop(0, `rgba(120,124,140,${p.a})`); g.addColorStop(1, "rgba(60,62,72,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    });
+  }
+
+  // ---------------------------------------------------------------- taps: cut a wire, press a key (live in the browser)
+  cv.addEventListener("pointerdown", (e) => {
+    if (state !== "play") return;
+    const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
+    for (const [a, k] of Object.entries(keys)) if (Math.hypot(k.x - x, k.y - y) < 26 && !done.includes(a)) { done.push(a); break; }
+    WIRES.forEach((_, i) => { if (x > tl && x < tr && Math.abs(wireY(i) + 6 - y) < 22 && !done.includes("w" + i)) done.push("w" + i); });
+    markCards(); fig(); drawCase();
+  });
+
+  // ---------------------------------------------------------------- finishes
+  if (state === "win") {
+    drawCase({ safe: true, time: "00:41" });
+  } else if (state === "loss") {
+    const r = AG.rng(4);
+    const puffs = Array.from({ length: 26 }, () => ({ x: W * (0.2 + r() * 0.6), y: H * (0.35 + r() * 0.5), r: 30 + r() * 60, a: 0.25 + r() * 0.3, vy: 0.3 + r() * 0.6 }));
+    const t0 = performance.now();
+    const step = 520, startPlay = 1500;
+    const tick = (now) => {
+      const t = now - t0;
+      flash.style.opacity = String(Math.max(0, 1 - t / 600));
+      const fade = Math.max(0.15, 1 - Math.max(0, t - 600) / 2000);
+      const smoke = puffs.map((p) => ({ x: p.x, y: p.y - (t / 1000) * p.vy * 40, r: p.r * (1 + t / 3000), a: p.a * fade }));
+      const nums = t > startPlay ? ORDER.slice(0, Math.min(ORDER.length, Math.floor((t - startPlay) / step) + 1)) : [];
+      drawCase({ dead: true, time: "00:00", smoke, numbers: nums });
+      CARDS.forEach((c) => {
+        const el = cards.querySelector(`[data-card="${c.id}"]`);
+        const firstIdx = c.acts.length ? Math.min(...c.acts.map((a) => nums.indexOf(a)).filter((v) => v >= 0)) : Infinity;
+        if (Number.isFinite(firstIdx)) el.dataset.step = String(firstIdx + 1); else delete el.dataset.step;
+        delete el.dataset.done;
+      });
+      if (!flashOnly && t < startPlay + step * ORDER.length + 1200) requestAnimationFrame(tick);
+    };
+    if (flashOnly) {
+      flash.style.opacity = "0.85";
+      drawCase({ dead: true, time: "00:00", smoke: puffs.map((p) => ({ ...p, a: p.a * 1.3 })) });
+    } else requestAnimationFrame(tick);
+  } else drawCase({ time: "01:02" });
+  AG.ready();
+})();
+</script>
+</body>
+</html>
