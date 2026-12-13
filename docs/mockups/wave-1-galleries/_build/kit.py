@@ -227,9 +227,9 @@ def full_card(p, w=200, cls="", style=""):
     return (f'<div class="fcard {cls}" style="width:{w}px;height:{h}px;--metal:{p["metal"]};{style}">'
             f'<img class="art" src="assets/card/{p["art"]}.webp" alt=""><div class="fade"></div>'
             f'<div class="inner">{disc(p, av)}<div class="nm" data-fit style="margin-top:10px;width:100%;font-size:{max(18, round(w / 9))}px">{p["name"]}</div>'
-            f'<div class="tt">{p["title"]}</div>'
+            f'<div class="tt" style="font-size:{max(13, round(w / 15))}px">{p["title"]}</div>'
             f'<div class="rankrow" style="margin-top:10px">{emblem(p["tier"], round(w / 8))}'
-            f'<div style="text-align:left"><div class="t-caption" style="color:{TIERS[p["tier"]][1]}">{tier_label(p)}</div>'
+            f'<div style="text-align:left"><div class="t-caption" style="color:{TIERS[p["tier"]][1]};font-size:{max(13, round(w / 16))}px;line-height:1.3">{tier_label(p)}</div>'
             f'<div class="num" style="font-size:{max(17, round(w / 11))}px">{p["rating"]:,}</div></div></div></div></div>')
 
 
