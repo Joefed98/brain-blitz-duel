@@ -13,6 +13,17 @@ const OUT = join(SRC, "..");
 const PICS = "../../../screenshots/number-galleries/";
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
+// round 3 first: two sheets of pairs (Checkout, Integer Pyramid), then round 2, then round 1
+const R3 = [
+  ["checkout-r3-levels-390x844", "Checkout at 390×844: today beside round 3 at Easy, Normal and Expert. The board fills the width with 10 px each side and stays centred."],
+  ["checkout-r3-normal-375x667", "Checkout at 375×667, Normal: the stage’s height sets the board here, still nearly the full width."],
+  ["pyramid-r3-levels-390x844", "Integer Pyramid at 390×844: today beside round 3 at Easy, Normal and Expert. Expert stands before the decoy goes in: no red mark."],
+  ["pyramid-r3-decoy-390x844", "Integer Pyramid: the decoy at Hard and Expert, before (in the tray, unmarked, its stone ringed) and after (put in: cracked, the cross and the explanation)."],
+  ["pyramid-r3-expert-375x667", "Integer Pyramid at 375×667: today’s Expert, then round 3 before and after the decoy."],
+];
+const body3 = `<div class="grid">${R3.map(([n, cap]) => `<figure class="strip"><a href="${PICS}round-3/${n}.png"><img loading="lazy" src="${PICS}round-3/${n}.png" alt="${n}"></a><figcaption><b>${n}</b>${esc(cap)}</figcaption></figure>`).join("")}</div>
+<p class="pages">Pages: <a href="round-3/checkout.html">round-3/checkout.html</a>, <a href="round-3/pyramid.html">round-3/pyramid.html</a></p>`;
+
 // round 2 first: today | round 2 pairs, one picture per state at each size
 let body2 = "";
 for (const g of GAMES2) {
@@ -78,6 +89,9 @@ a { color: #22e4ff; }
 <body>
 <h1>Number galleries (mockups only)</h1>
 <p class="lede">Joe’s agreed plan for the Number category, as phone mockups. Operator and Brimful retire and are skipped. In every game the board sits centred vertically between the header and the controls and grows up and down with the level, one big working figure sits in the same place (under the goal line), and the working shows as you go. Every picture is taken at 375×667 and 390×844 (2×); the 390×844 one is shown. Nothing under <code>src/</code> or <code>supabase/</code> changes.</p>
+<h1 class="round">Round 3 (Joe’s verdict on round 2)</h1>
+<p class="lede">Exact, Ballpark, Counterweight and Kakuro are signed off as they are in round 2, and so is the rest of Integer Pyramid. Round 3 changes two things: Checkout’s dartboard fills the width, and Integer Pyramid’s red decoy mark appears only after the player has put the decoy’s number in.</p>
+${body3}
 <h1 class="round">Round 2 (Joe’s review of round 1)</h1>
 <p class="lede">Round 2 starts from today’s game and upgrades it. Every picture puts today (cut from the audit sheet on PR 704, same level and phone size; the audit has no finish, so the win and loss pictures set today’s Normal frame beside them) next to round 2. Rules for every game: today’s Number gradient shows behind every board; no figure shows twice on screen, and the one big working figure sits in the same place each time; every board is centred between the header and the controls and grows up and down with the level.</p>
 ${body2}

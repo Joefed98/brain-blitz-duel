@@ -4,7 +4,7 @@ Phone mockups of Joe’s agreed plan for the Number category: Exact, Ballpark, I
 and Checkout. Operator and Brimful retire and are skipped. **Mockups only**: nothing under `src/` or `supabase/`
 changes, no stamp is dealt, and this branch is never merged.
 
-Open `index.html` for the whole picture list (round 2 first, then round 1). Every other page is one phone screen:
+Open `index.html` for the whole picture list (round 3 first, then rounds 2 and 1). Every other page is one phone screen:
 
 - `<game>.html?s=easy|normal|hard|expert|…` draws one state; add `&t=<seconds>` to freeze an animation frame.
 - `compare.html?g=<game>` puts today’s Normal frame (cut from the audit sheet on PR 704, in `assets/today/`) beside
@@ -43,6 +43,21 @@ stone, iron, the dartboard). No text under 10 px; nothing is cut with “…”.
 | `checkout.html` | easy, normal, hard, expert, tap, win, loss | Treble and double rings drawn wider than a real board’s for thumbs. Finish ring glows cyan (gold is kept for the x4 ring and the win). |
 
 Score figures in the result strips (+196 and so on) are illustrative, not computed by the game’s scoring.
+
+## Round 3 (Joe’s verdict on round 2)
+
+Exact, Ballpark, Counterweight and Kakuro are signed off as they are in round 2, and so is everything on Integer
+Pyramid but the decoy. Round 3’s pages are `round-3/checkout.html` and `round-3/pyramid.html` (sources
+`src/round3/pages/`, round 2’s pages with these changes), and its sheets are in `screenshots/number-galleries/round-3/`,
+made by `src/round3/sheets.mjs`. Each sheet puts today (from the audit sheet on PR 704) on the left of round 3.
+
+| Page | States (`?s=`) | What changed from round 2 |
+|---|---|---|
+| `round-3/checkout.html` | easy, normal, hard, expert, tap, win, loss | The board fills the width with a 10 px margin each side, taking the spare height under it, at every level; it stays centred between the header and the controls (on a short phone the stage’s height sets it). The lit board, the glowing ring, “Game shot” and “Bust” are unchanged. |
+| `round-3/pyramid.html` | easy, normal, hard, expert, hard-after, expert-after, win, loss | The red decoy mark is feedback for a mistake, so it appears only after the decoy’s number is put in. Hard and Expert are the frame before: the decoy waits in the tray looking like every stone, and the stone it would fit is ringed. hard-after and expert-after are the frame after: the decoy in that stone, cracked, with the cross and the explanation, and the real stone’s number still in the tray. |
+
+Sheets: `checkout-r3-levels-390x844`, `checkout-r3-normal-375x667`, `pyramid-r3-levels-390x844`,
+`pyramid-r3-decoy-390x844`, `pyramid-r3-expert-375x667`.
 
 ## Round 2 (Joe’s review of round 1)
 
@@ -88,5 +103,9 @@ node docs/mockups/number-galleries/src/index.mjs
 NODE_PATH=$(npm root -g) node docs/mockups/number-galleries/src/shoot.mjs --round=2
 ```
 
-`build.mjs` writes both rounds. `shoot.mjs [filter]` (round 1) and `shoot.mjs --round=2 [filter]` (round 2’s pairs) serve this folder locally, takes every picture in `src/shots.mjs` at both sizes, and fails on
+```bash
+NODE_PATH=$(npm root -g) node docs/mockups/number-galleries/src/round3/sheets.mjs
+```
+
+`build.mjs` writes all three rounds. `shoot.mjs [filter]` (round 1) and `shoot.mjs --round=2 [filter]` (round 2’s pairs) serve this folder locally, takes every picture in `src/shots.mjs` at both sizes, and fails on
 any console error, any network request, any text under 10 px or any text cut with an ellipsis.

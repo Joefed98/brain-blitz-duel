@@ -17,12 +17,13 @@ const want = process.argv.slice(2);
 const ROUNDS = [
   { dir: join(SRC, "pages"), out: OUT, css },
   { dir: join(SRC, "round2", "pages"), out: join(OUT, "round-2"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
+  { dir: join(SRC, "round3", "pages"), out: join(OUT, "round-3"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
 ];
 const jobs = ROUNDS.flatMap((R) =>
   readdirSync(R.dir)
     .filter((f) => f.endsWith(".js"))
     .map((f) => ({ R, name: f.slice(0, -3) }))
-    .filter(({ R, name }) => !want.length || want.includes(name) || want.includes(`r2:${name}`)),
+    .filter(({ R, name }) => !want.length || want.includes(`${R.out === OUT ? "" : R.out.endsWith("round-2") ? "r2:" : "r3:"}${name}`)),
 );
 
 for (const { R, name } of jobs) {
@@ -47,5 +48,5 @@ for (const { R, name } of jobs) {
 </html>
 `;
   writeFileSync(join(R.out, name + ".html"), html);
-  console.log(`${R.out === OUT ? "" : "round-2/"}${name}.html  ${(html.length / 1024).toFixed(0)} KB`);
+  console.log(`${R.out === OUT ? "" : R.out.endsWith("round-2") ? "round-2/" : "round-3/"}${name}.html  ${(html.length / 1024).toFixed(0)} KB`);
 }
