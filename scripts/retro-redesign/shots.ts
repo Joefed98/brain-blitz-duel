@@ -1,6 +1,6 @@
 /**
- * Retro redesign gallery, round 2 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
- * Chromium, checks it, and writes the screenshots to screenshots/retro-redesign/round-2/: per game today | upgrade
+ * Retro redesign gallery, round 3 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
+ * Chromium, checks it (the game frames first, then the review pages that show them), and writes the screenshots to screenshots/retro-redesign/round-3/: per game today | upgrade
  * (390 × 844 each), the upgrade alone at 375 × 667 and 390 × 844, and its win and loss finish frames.
  *
  *   bun scripts/retro-redesign/shots.ts [page-substring …]
@@ -15,7 +15,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DIR = resolve("docs/mockups/retro-redesign");
-const OUT = resolve("screenshots/retro-redesign/round-2");
+const OUT = resolve("screenshots/retro-redesign/round-3");
 mkdirSync(OUT, { recursive: true });
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
 const only = process.argv.slice(2);
@@ -79,24 +79,6 @@ async function audit(page: Page) {
 
 const browser = await chromium.launch();
 let fails = 0;
-// The gallery index and the review (deck) pages first: they load each phone frame as an iframe.
-for (const f of reviewPages) {
-  if (only.length && !only.some((o) => f.includes(o))) continue;
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  const errs: string[] = [];
-  page.on("pageerror", (e) => errs.push(`pageerror ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && errs.push(`console ${m.text()}`));
-  page.on("request", (r) => !r.url().startsWith("file:") && !r.url().startsWith("data:") && errs.push(`network ${r.url()}`));
-  await page.goto(`file://${DIR}/${f}`);
-  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, null, { timeout: 15000 });
-  await page.waitForTimeout(800);
-  const issues = [...errs, ...(await audit(page))];
-  await page.screenshot({ path: `${OUT}/${f === "index.html" ? "00-index" : f.replace(".html", "")}-review.png`, fullPage: true });
-  console.log(`${issues.length ? "FAIL" : "ok  "} review ${f}${issues.length ? `\n   ${issues.join("\n   ")}` : ""}`);
-  fails += issues.length ? 1 : 0;
-  await page.close();
-}
-
 for (const s of shots) {
   const sizes: [number, number][] = s.kind === "compare" ? [[812, 880]] : /-(win|loss)$|run-banked/.test(s.name) ? [[390, 844]] : SIZES;
   for (const [w, h] of sizes) {
@@ -116,6 +98,24 @@ for (const s of shots) {
     await page.close();
   }
 }
+// Then the gallery index and the review (deck) pages: they show the frames and images written above.
+for (const f of reviewPages) {
+  if (only.length && !only.some((o) => f.includes(o))) continue;
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const errs: string[] = [];
+  page.on("pageerror", (e) => errs.push(`pageerror ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errs.push(`console ${m.text()}`));
+  page.on("request", (r) => !r.url().startsWith("file:") && !r.url().startsWith("data:") && errs.push(`network ${r.url()}`));
+  await page.goto(`file://${DIR}/${f}`);
+  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const issues = [...errs, ...(await audit(page))];
+  await page.screenshot({ path: `${OUT}/${f === "index.html" ? "00-index" : f.replace(".html", "")}-review.png`, fullPage: true });
+  console.log(`${issues.length ? "FAIL" : "ok  "} review ${f}${issues.length ? `\n   ${issues.join("\n   ")}` : ""}`);
+  fails += issues.length ? 1 : 0;
+  await page.close();
+}
+
 await browser.close();
 console.log(fails ? `${fails} failing` : "all pages pass");
 process.exit(fails ? 1 : 0);

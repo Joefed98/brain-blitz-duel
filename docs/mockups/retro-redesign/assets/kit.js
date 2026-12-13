@@ -314,7 +314,7 @@
     const section = (sec) => `<div class="${sec.kind || ""}"><h3>${sec.h}</h3><ul>${sec.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
     const deck = document.createElement("main");
     deck.className = "deck";
-    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 2, mockup only</span></div>
+    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 3, mockup only</span></div>
       <p class="lede">${cfg.lede || ""}</p>
       ${dirs
         .map((d) => {
