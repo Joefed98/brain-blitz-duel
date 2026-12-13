@@ -60,6 +60,15 @@ outside the repo.
   Checks that play every slot call the checks-only `loadAllSounds()` after `unlockAudio()`. `bun
   scripts/perf-budget.ts` reports the first-screen download (1,519 KB / 419 KB gzip, was 4,651 / 1,397) and the first
   tap's decoded sound (≈9 MB, was ≈107).
+- **Speed fixes F1 and F2** (Dec 2026, `docs/audit-dec-2026/speed-and-smoothness.md`; loading and drawing only, no
+  stamps): the Games tab and a game's page no longer load the practice round's code: its screens come from
+  `src/components/practice/practiceRound.tsx` (`loadPracticeRound`, awaited with the deal; Suspense falls back to the
+  "Making a puzzle" screen), a game page warms them when idle, and its "?" help is lazy. A game page's goal and how-to
+  lines come from `src/components/games/gameGuide.data.ts`, written by `bun scripts/game-guide.ts` (**re-run it after
+  changing a game's instructions or a Speed level's lines**; game-guide-check fails until then, and also fails if the
+  catalogue's modules import the help text, bandParts or the practice round again). `signature.ts` reads the band specs
+  through `bandSpecsRef.ts`. The catalogue's tile names are fitted in one batch (all tiles' writes, then reads, per step;
+  settled fits cached by name and width), the same results as before.
 - **`src/lib/data/` — the typed data layer** (9 Nov 2026, architecture audit B2): every Supabase table read and write
   and every RPC is a typed function in one module per area (`rooms`, `players`, `results`, `async`, `challenges`,
   `chat`, `practice`, `beta`, `limits` `.server.ts`; the phone's RLS reads in `roomReads.ts` / `chatReads.ts`; never `*.client.ts`, which the server build refuses),
