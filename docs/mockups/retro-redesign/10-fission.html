@@ -69,65 +69,88 @@
   }
   // Today's green phosphor chamber, made a reactor: its dark green field and scanlines, now with a core glow, rods and
   // coolant behind glass, a glass sheen, lit side frames and a floor line in today's cyan-green.
-  const G = "#4BE88A", GD = "#2FBF6A";
+  const G = "#4BE88A", GD = "#2FBF6A", HUD_H = 52;
   function chamber(ctx, WH, t) {
     const bg = ctx.createLinearGradient(0, 0, 0, WH); bg.addColorStop(0, "#061A12"); bg.addColorStop(0.6, "#04130D"); bg.addColorStop(1, "#020A07");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, WW, WH);
     const core = ctx.createRadialGradient(WW / 2, WH * 0.5, 20, WW / 2, WH * 0.5, WH * 0.6);
     core.addColorStop(0, `rgba(75,232,138,${0.16 + 0.05 * Math.sin(t / 500)})`); core.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = core; ctx.fillRect(0, 0, WW, WH);
-    // today's faint stars, then rods and coolant behind the glass
+    // today's faint stars (round 3: no rods, coolant streaks or scanlines behind the glass)
     const r = rng(3); for (let i = 0; i < 70; i++) { ctx.globalAlpha = 0.25 + 0.4 * r(); ctx.fillStyle = "#CFFFE0"; ctx.fillRect(Math.round(r() * WW), Math.round(r() * WH), 1, 1); } ctx.globalAlpha = 1;
-    for (let i = 0; i < 7; i++) { const x = 30 + i * 55; const g = ctx.createLinearGradient(x - 8, 0, x + 8, 0); g.addColorStop(0, "rgba(40,110,70,0)"); g.addColorStop(0.5, "rgba(75,232,138,0.12)"); g.addColorStop(1, "rgba(40,110,70,0)"); ctx.fillStyle = g; ctx.fillRect(x - 8, 40, 16, WH - 80); for (let k = 0; k < 6; k++) { const y = 40 + ((k * 120 + t * 0.05 * (1 + i % 3)) % (WH - 90)); ctx.fillStyle = "rgba(160,255,200,0.3)"; ctx.fillRect(x - 2, y, 4, 10); } }
-    ctx.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < WH; y += 3) ctx.fillRect(0, y, WW, 1);
     const glass = ctx.createLinearGradient(0, 0, WW, 0);
     glass.addColorStop(0, "rgba(200,255,220,0.10)"); glass.addColorStop(0.08, "rgba(200,255,220,0.02)"); glass.addColorStop(0.85, "rgba(200,255,220,0)"); glass.addColorStop(1, "rgba(200,255,220,0.07)");
     ctx.fillStyle = glass; ctx.fillRect(0, 0, WW, WH);
-    ctx.save(); ctx.globalAlpha = 0.08; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(90, 0); ctx.lineTo(30, WH); ctx.lineTo(0, WH); ctx.fill(); ctx.restore();
     for (const x of [0, WW - 10]) { const g = ctx.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, "#0E2A1C"); g.addColorStop(1, "#071810"); ctx.fillStyle = g; ctx.fillRect(x, 0, 10, WH); glow(ctx, G, 10); ctx.fillStyle = GD; ctx.fillRect(x === 0 ? 9 : x, 0, 1.5, WH); noGlow(ctx); }
-    // the ceiling rail and the floor line (today's cyan-green)
-    glow(ctx, G, 8); ctx.fillStyle = GD; ctx.fillRect(0, 70, WW, 1.5); noGlow(ctx);
+    // today's HUD band: a darker strip under the header text, its cyan-green rule
+    ctx.fillStyle = "rgba(2,10,7,0.72)"; ctx.fillRect(0, 0, WW, HUD_H); glow(ctx, "#5CF0D8", 6); ctx.fillStyle = "rgba(92,240,216,0.55)"; ctx.fillRect(0, HUD_H, WW, 1.5); noGlow(ctx);
+    // the floor line (today's cyan-green)
     ctx.fillStyle = "#06140D"; ctx.fillRect(0, FLOOR, WW, WH - FLOOR);
     glow(ctx, "#5CF0D8", 12); ctx.fillStyle = "#5CF0D8"; ctx.fillRect(0, FLOOR, WW, 2); noGlow(ctx);
-    ctx.strokeStyle = "rgba(92,240,216,0.08)"; for (let x = 0; x < WW; x += 16) { ctx.beginPath(); ctx.moveTo(x, FLOOR + 4); ctx.lineTo(x, WH); ctx.stroke(); }
   }
-  // Today's green cannon (a stepped triangle with a light tip), drawn 34 px wide and lit.
-  function player(ctx, x, t, firing) {
-    const y = FLOOR;
-    ctx.save(); ctx.translate(x, y);
-    glow(ctx, firing ? "#FFFFFF" : G, firing ? 22 : 14);
-    const g = ctx.createLinearGradient(0, -44, 0, 0); g.addColorStop(0, "#E6FFE8"); g.addColorStop(0.5, "#7CF09A"); g.addColorStop(1, "#1F8A4A");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(6, -32); ctx.lineTo(6, -28); ctx.lineTo(11, -18); ctx.lineTo(11, -14); ctx.lineTo(17, -4); ctx.lineTo(17, 0); ctx.lineTo(-17, 0); ctx.lineTo(-17, -4); ctx.lineTo(-11, -14); ctx.lineTo(-11, -18); ctx.lineTo(-6, -28); ctx.lineTo(-6, -32); ctx.closePath(); ctx.fill(); noGlow(ctx);
-    ctx.fillStyle = "rgba(0,40,20,0.5)"; ctx.fillRect(-14, -8, 28, 2); ctx.fillRect(-9, -20, 18, 2);
-    ctx.fillStyle = firing ? "#FFFFFF" : "#E6FFE8"; ctx.beginPath(); ctx.arc(0, -40, 3, 0, 7); ctx.fill();
+  // Today's cannon, gold as today: the stepped pixel triangle with a light tip, drawn on a 3 px grid, 33 px wide (8.5 %
+  // of 390), shaded down its edges and lit; it flashes white as it fires.
+  const CANNON = [1, 1, 1, 3, 3, 3, 5, 5, 7, 7, 9, 9, 11, 11];
+  function player(ctx, x, t, firing, alpha = 1) {
+    const P = 3, y = FLOOR, top = y - CANNON.length * P, cx = Math.round(x);
+    ctx.save(); ctx.globalAlpha = alpha;
+    glow(ctx, firing ? "#FFFFFF" : "#FFD45A", firing ? 22 : 14);
+    CANNON.forEach((n, row) => {
+      const ry = top + row * P, x0 = cx - (n * P) / 2;
+      for (let i = 0; i < n; i++) {
+        let col = row < 3 ? "#FFF6CC" : row < 8 ? "#FFD45A" : "#F2B232";
+        if (i === 0 && n > 1) col = "#FFF0B0"; // lit left edge
+        if (i === n - 1 && n > 1) col = "#A86E12"; // shaded right edge
+        if (row === 9 && i > 0 && i < n - 1) col = "#7A4E0C"; // today's dark band across the base
+        if (firing && row < 6) col = "#FFFFFF";
+        ctx.fillStyle = col; ctx.fillRect(x0 + i * P, ry, P, P);
+      }
+      if (row === 0) noGlow(ctx);
+    });
     ctx.restore();
+  }
+  // Today's HUD, drawn as today: pixel text on the dark band, WAVE n OF 5 with the gold cannon lives after it,
+  // ATOMS LEFT on the right and the power-up line (FREEZE n) under it.
+  function hudToday(ctx, t, wave, left, lives, power) {
+    ptext(ctx, `WAVE ${wave} OF 5`, 10, 18, 11, "#E8FFF0");
+    const lx = 10 + Retro.textW(ctx, `WAVE ${wave} OF 5`, 11) + 10;
+    for (let i = 0; i < 3; i++) for (const [r, n] of [[0, 1], [1, 3], [2, 5]]) { ctx.fillStyle = i < lives ? (r === 0 ? "#FFF6CC" : "#FFD45A") : "rgba(255,212,90,0.2)"; ctx.fillRect(lx + i * 18 + (5 - n) * 1.5, 12 + r * 4, n * 3, 4); }
+    ptext(ctx, "ATOMS LEFT", WW - 10 - Retro.textW(ctx, ` ${left}`, 11), 18, 11, "#E8FFF0", "right");
+    ptext(ctx, ` ${left}`, WW - 10, 18, 11, "#6BFF9A", "right");
+    if (power) ptext(ctx, power, WW - 10, 38, 10, "#9FE8FF", "right");
   }
 
   Retro.page({
     id: "fission", name: "Fission", roundS: 90, cycle: CYCLE, restT: 3000,
-    lede: "Today’s Fission, upgraded: the same green phosphor chamber, green cannon, green beam and teal and sand atoms, now a reactor behind glass (agreed). Hold the bottom left or bottom right to move, tap higher up to fire (agreed; the zones are shown faintly). From round 1: the thicker beam, the miss mark and the atoms.",
+    lede: "Round 3: today’s Fission, upgraded and kept retro. The same green phosphor chamber, gold pixel cannon, green beam and today’s HUD, the chamber now a reactor behind glass (agreed). Hold the bottom left or bottom right to move, tap higher up to fire (agreed; the zones are labelled and shown faintly). From round 1: the thicker beam, the miss mark and the atoms.",
     notes: [
-      { h: "Kept from today", items: ["The dark green field with faint stars and scanlines, the green stepped cannon, the green beam, the teal-green and sand atoms, gold atoms gold, the cyan-green floor line, the pixel-font HUD (WAVE, ATOMS LEFT)."] },
+      { h: "Round 3 (Joe’s round-2 notes)", items: [
+        "The cannon is gold again, as today: the stepped pixel triangle on a 3 px grid, lit, flashing white as it fires (round 2 drew it green and smooth).",
+        "No faint background lines: the rods, coolant streaks, scanlines, glass streak, ceiling rail and floor grid are gone; the chamber keeps its core glow, side frames and floor line.",
+        "Today’s HUD, drawn as today: pixel text on a dark band, WAVE 4 OF 5 with the gold cannon lives, ATOMS LEFT on the right and the power-up line (FREEZE 3) under it.",
+        "A clearer fire hint: the fire area is outlined (dashed) with a tap mark and TAP TO FIRE in the pixel font; the hold zones say HOLD with arrows, as bright as the HUD.",
+        "The play frame shows a miss: the beam runs to the ceiling, a red ✕ and MISS mark where it hit nothing.",
+        "Kept: the new atoms and the thicker beam."] },
+      { h: "Kept from today", items: ["The dark green field with faint stars, the gold stepped cannon, the green beam, the teal-green and sand atoms, gold atoms gold, the cyan-green floor line, the pixel-font HUD (WAVE n OF 5 with lives, ATOMS LEFT, the power-up line)."] },
       { h: "Agreed changes", items: [
-        "The reactor chamber: the green field becomes a lit chamber behind glass: a core glow, rods with coolant pulses, a glass sheen and lit side frames.",
+        "The reactor chamber: the green field becomes a lit chamber behind glass: a core glow, a soft glass sheen at the sides and lit side frames (no lines across the play).",
         "Controls: the bottom band (about the lowest 18 %) is two hold zones, ‹ left and right ›; anywhere above it fires. Today’s two big buttons and their band go: the chamber runs under the zones to the screen’s foot. The zones show faintly for the first seconds of a run (and in practice), then fade to their edges."] },
       { h: "From round 1 (Joe’s picks)", items: [
         "The thicker beam: a 4 px white-hot core in a 12 px green glow (today two thin lines).",
         "The miss mark: a beam that hits nothing leaves a small red ✕ spark where it meets the ceiling, so a wasted shot is learnable.",
         "The atoms: lit nuclei with two electron rings, in today’s colours, sized 34, 26, 18 and 12 px (today 32, 22, 14 and 8); golden atoms show ×2 beside them."] },
-      { h: "Upgraded", items: ["The cannon 34 px wide (8.7 % of 390), today about 22 px, lit and flashing white as it fires. A split pops in the atom’s colour with +1 beside it; no FREEZE!-size words over play."] },
+      { h: "Upgraded", items: ["The cannon 33 px wide (8.5 % of 390), today about 22 px, in today’s gold. A split pops in the atom’s colour with +1 beside it; no FREEZE!-size words over play (FREEZE stays in the HUD line)."] },
       { kind: "stamp", h: "Needs a stamp", items: [
-        "The cannon at 34 px grows its hit box (BURST_PLAYER_HALF_W 12 → 17) and the atoms grow: a new burstRev, every wave proved again.",
+        "The cannon at 33 px grows its hit box (BURST_PLAYER_HALF_W 12 → 17) and the atoms grow: a new burstRev, every wave proved again.",
         "Hold-to-move and tap-to-fire drive the same sim inputs (move and fire): input mapping only, no stamp, if the recorded inputs are unchanged.",
-        "The chamber, beam and miss mark are display only."] },
+        "The chamber, the gold cannon’s look, the beam, the miss mark, the HUD and the zone hints are display only."] },
     ],
     finish: {
       accent: "#4BE88A",
       controls: false,
       win: { kicker: "CHAMBER CLEAR", stats: [["ATOMS", 87, "/87"], ["WAVES", 5, "/5"], ["GOLD", 5]], score: 200 },
       loss: { stats: [["ATOMS", 52, "/87"], ["WAVES", 3, "/5"]], score: 96 },
-      hud: (t, win) => ({ l: [{ label: "WAVE", value: win ? "5/5" : "4/5" }], r: [{ label: "ATOMS LEFT", value: win ? (t > 500 ? "0" : "1") : "9", tone: "good" }, { label: "", html: win ? '<span class="pips"><i class="on"></i><i class="on"></i></span>' : '<span class="pips"><i></i><i></i><i></i></span>' }] }),
+      hud: () => ({}),
       // Win: the last atom splits and the chamber calms: coolant slows, the core glow settles to a steady green and the
       // cannon glows. Loss: an atom drops on the cannon on its last life and the chamber flashes red.
       draw(ctx, t, W, H, win) {
@@ -140,13 +163,14 @@
           const hitT = 420, cx = 230, ax = { r: 18, col: "#FFD45A", gold: true };
           const ay = FLOOR - 260;
           if (t < hitT + 60) atom(ctx, ax, cx, ay, t);
-          if (t > 120 && t < hitT + 300) { const y = lerp(FLOOR - 44, ay, Math.min(1, (t - 120) / 120)); ctx.globalAlpha = 1 - seg(t, hitT, hitT + 300); glow(ctx, G, 16); ctx.fillStyle = "rgba(75,232,138,0.35)"; ctx.fillRect(cx - 6, y, 12, FLOOR - 44 - y); ctx.fillStyle = "#EFFFF2"; ctx.fillRect(cx - 2, y, 4, FLOOR - 44 - y); noGlow(ctx); ctx.globalAlpha = 1; }
+          if (t > 120 && t < hitT + 300) { const y = lerp(FLOOR - 42, ay, Math.min(1, (t - 120) / 120)); ctx.globalAlpha = 1 - seg(t, hitT, hitT + 300); glow(ctx, G, 16); ctx.fillStyle = "rgba(75,232,138,0.35)"; ctx.fillRect(cx - 6, y, 12, FLOOR - 42 - y); ctx.fillStyle = "#EFFFF2"; ctx.fillRect(cx - 2, y, 4, FLOOR - 42 - y); noGlow(ctx); ctx.globalAlpha = 1; }
           burst(ctx, cx, ay, (t - hitT) / 600, "#FFD45A", 16, 70, 3);
           Retro.rings(ctx, cx, ay, t - hitT, "#FFD45A", 2, 90);
           // calm: a steady green wash and a lit floor line
           ctx.fillStyle = `rgba(75,232,138,${0.07 * calm})`; ctx.fillRect(0, 0, WW, WH);
           glow(ctx, G, 20 * calm); ctx.fillStyle = `rgba(160,255,200,${0.8 * calm})`; ctx.fillRect(0, FLOOR - 1, WW, 3); noGlow(ctx);
           player(ctx, cx, t, t > 120 && t < 260);
+          hudToday(ctx, t, 5, t > 500 ? 0 : 1, 2, "");
         } else {
           const red = Math.max(0, Math.sin(((t - 500) / 280) * Math.PI)) * (t > 500 ? 1 : 0) * (1 - seg(t, 2000, 2500));
           chamber(ctx, WH, t);
@@ -157,26 +181,32 @@
           if (t < hitT) player(ctx, px, t, false);
           else {
             const age = t - hitT;
-            ctx.save(); ctx.translate(px, FLOOR - 20); ctx.globalAlpha = 1 - seg(age, 0, 900); ctx.rotate(age / 400); ctx.translate(-px, -(FLOOR - 20)); player(ctx, px, t, false); ctx.restore(); ctx.globalAlpha = 1;
-            Retro.shards(ctx, px, FLOOR - 24, age, ["#7CF09A", "#E6FFE8", "#3FD8A8", "#FF5A6E"], 22, 200, 8, 160);
+            ctx.save(); ctx.translate(px, FLOOR - 20); ctx.globalAlpha = 1 - seg(age, 0, 900); ctx.rotate(age / 400); ctx.translate(-px, -(FLOOR - 20)); player(ctx, px, t, false, 1 - seg(age, 0, 900)); ctx.restore(); ctx.globalAlpha = 1;
+            Retro.shards(ctx, px, FLOOR - 24, age, ["#FFD45A", "#FFF6CC", "#A86E12", "#FF5A6E"], 22, 200, 8, 160);
             burst(ctx, px, FLOOR - 24, age / 500, "#FF5A6E", 16, 60, 4);
           }
           ctx.fillStyle = `rgba(255,59,92,${0.36 * red})`; ctx.fillRect(0, 0, WW, WH);
           ctx.strokeStyle = `rgba(255,59,92,${0.9 * red})`; ctx.lineWidth = 6; ctx.strokeRect(3, 3, WW - 6, WH - 6);
+          hudToday(ctx, t, 4, 9, 0, "");
         }
         ctx.restore();
       },
     },
     score: (t) => 110 + Math.floor(t / 300),
     timeLeft: (t) => 0.55 - t / 90000,
-    hud: (t) => ({ l: [{ label: "WAVE", value: "4/5" }], r: [{ label: "ATOMS LEFT", value: `${13 - BEAMS.filter((b) => b.hit && b.at < t).length}`, tone: "good" }, { label: "", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }] }),
+    hud: () => ({}),
     controls(world) {
+      // Round 3: the zones read at a glance: pixel-font labels as bright as the HUD, the fire area outlined (dashed)
+      // with a tap mark and TAP TO FIRE, and the two hold zones with arrows. All still faint over play.
       const z = document.createElement("div");
       z.className = "zones";
-      const arrow = (d) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="margin:0 6px"><path d="${d ? "M3 1 L11 7 L3 13 Z" : "M11 1 L3 7 L11 13 Z"}" fill="currentColor"/></svg>`;
-      z.innerHTML = `<div class="zone" style="left:0;bottom:0;width:50%;height:18%;border-top:1px dashed rgba(75,232,138,.45);border-right:1px dashed rgba(75,232,138,.45);background:rgba(75,232,138,.06)">${arrow(0)}Hold</div>
-        <div class="zone" style="right:0;bottom:0;width:50%;height:18%;border-top:1px dashed rgba(75,232,138,.45);background:rgba(75,232,138,.06)">Hold${arrow(1)}</div>
-        <div class="zone shoot" style="left:0;right:0;top:20%;height:30%">Tap to fire</div>`;
+      const PIX = Retro.PIX;
+      const lab = `font:10px/1 ${PIX};letter-spacing:0;color:#CFFFE0;text-shadow:0 0 6px rgba(75,232,138,.8),0 1px 0 #02100A;display:flex;align-items:center;gap:8px`;
+      const arrow = (d) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d ? "M3 1 L11 7 L3 13 Z" : "M11 1 L3 7 L11 13 Z"}" fill="#4BE88A"/></svg>`;
+      const tap = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="#4BE88A" stroke-width="2" stroke-dasharray="3 3"/><circle cx="13" cy="13" r="5" fill="#4BE88A"/></svg>`;
+      z.innerHTML = `<div class="zone" style="left:0;bottom:0;width:50%;height:18%;border-top:1.5px dashed rgba(75,232,138,.6);border-right:1.5px dashed rgba(75,232,138,.6);background:linear-gradient(rgba(75,232,138,.10),rgba(75,232,138,.03))"><span style="${lab}">${arrow(0)}HOLD</span></div>
+        <div class="zone" style="right:0;bottom:0;width:50%;height:18%;border-top:1.5px dashed rgba(75,232,138,.6);background:linear-gradient(rgba(75,232,138,.10),rgba(75,232,138,.03))"><span style="${lab}">HOLD${arrow(1)}</span></div>
+        <div class="zone shoot" style="left:10px;right:10px;top:calc(${HUD_H}px + 46px);bottom:calc(18% + 8px);border:1.5px dashed rgba(75,232,138,.42);border-radius:6px;align-items:center;justify-content:center;padding:0"><span style="${lab};flex-direction:column;gap:8px;opacity:.9">${tap}TAP TO FIRE</span></div>`;
       world.appendChild(z);
     },
     draw(ctx, t, W, H) {
@@ -191,19 +221,20 @@
         const age = t - b.at;
         if (age < 0 || age > 600) continue;
         const tg = beamTarget(b), px = tg.x, top = tg.y, k = Math.min(1, age / 120);
-        const y = lerp(FLOOR - 44, b.miss != null ? 71 : top, k);
+        const y = lerp(FLOOR - 42, b.miss != null ? HUD_H + 2 : top, k);
         ctx.globalAlpha = 1 - seg(age, 200, 600);
-        glow(ctx, G, 16); ctx.fillStyle = "rgba(75,232,138,0.35)"; ctx.fillRect(px - 6, y, 12, FLOOR - 44 - y); ctx.fillStyle = "#EFFFF2"; ctx.fillRect(px - 2, y, 4, FLOOR - 44 - y); noGlow(ctx);
+        glow(ctx, G, 16); ctx.fillStyle = "rgba(75,232,138,0.35)"; ctx.fillRect(px - 6, y, 12, FLOOR - 42 - y); ctx.fillStyle = "#EFFFF2"; ctx.fillRect(px - 2, y, 4, FLOOR - 42 - y); noGlow(ctx);
         ctx.globalAlpha = 1;
         if (b.miss != null && age > 120) { // the miss mark
-          const m = (age - 120) / 900; ctx.globalAlpha = 1 - m; ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(px - 6, 76); ctx.lineTo(px + 6, 88); ctx.moveTo(px + 6, 76); ctx.lineTo(px - 6, 88); ctx.stroke(); ctx.globalAlpha = 1;
-          burst(ctx, px, 73, (age - 120) / 300, "#FF5A6E", 6, 16, 2);
+          const m = (age - 120) / 900; ctx.globalAlpha = 1 - m; ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(px - 6, HUD_H + 6); ctx.lineTo(px + 6, HUD_H + 18); ctx.moveTo(px + 6, HUD_H + 6); ctx.lineTo(px - 6, HUD_H + 18); ctx.stroke(); ctx.globalAlpha = 1;
+          burst(ctx, px, HUD_H + 3, (age - 120) / 300, "#FF5A6E", 6, 16, 2);
         }
       }
       // leftover miss marks fade slowly
-      for (const b of BEAMS) if (b.miss != null) { const age = t - b.at - 600; if (age > 0 && age < 1400) { ctx.globalAlpha = 0.6 * (1 - age / 1400); ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.miss - 5, 77); ctx.lineTo(b.miss + 5, 87); ctx.moveTo(b.miss + 5, 77); ctx.lineTo(b.miss - 5, 87); ctx.stroke(); ctx.globalAlpha = 1; } }
+      for (const b of BEAMS) if (b.miss != null) { const age = t - b.at - 600; if (age > 0 && age < 1400) { ctx.globalAlpha = 0.6 * (1 - age / 1400); ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.miss - 5, HUD_H + 7); ctx.lineTo(b.miss + 5, HUD_H + 17); ctx.moveTo(b.miss + 5, HUD_H + 7); ctx.lineTo(b.miss - 5, HUD_H + 17); ctx.stroke(); ctx.globalAlpha = 1; } }
       const firing = BEAMS.some((b) => t - b.at >= 0 && t - b.at < 150);
       player(ctx, playerX(t), t, firing);
+      hudToday(ctx, t, 4, 13 - BEAMS.filter((b) => b.hit && b.at < t).length, 3, t > 3700 && t < 6000 ? "FREEZE 3" : "");
       ctx.restore();
       for (const b of BEAMS) {
         if (!b.hit) continue;
@@ -211,7 +242,7 @@
         burst(ctx, tg.x * s, tg.y * s, age / 450, gold ? "#FFD45A" : "#3FD8A8", 12, 50, b.at);
         callout(ctx, gold ? "GOLD ×2" : "+1", clamp(tg.x * s + 36, 50, W - 50), tg.y * s - 30, age, gold ? "#FFD45A" : "#FFFFFF", gold ? 13 : 12, 800);
       }
-      for (const b of BEAMS) if (b.miss != null) callout(ctx, "MISS", clamp(b.miss * s + 34, 40, W - 40), 100 * s, t - b.at - 150, "#FF5A6E", 10, 700);
+      for (const b of BEAMS) if (b.miss != null) callout(ctx, "MISS", clamp(b.miss * s + 34, 40, W - 40), (HUD_H + 34) * s, t - b.at - 150, "#FF5A6E", 10, 700);
     },
   });
 })();
