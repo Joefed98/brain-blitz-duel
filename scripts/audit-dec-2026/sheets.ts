@@ -21,7 +21,7 @@ import { puzzleDef } from "../../src/lib/duel/registry";
 import type { PuzzleType } from "../../src/lib/duel/types";
 import { levelsOf } from "../../src/lib/levels/gameLevels";
 import { ARCADE_GAMES } from "./arcade-capture";
-import { allFlags, type PuzzleRow } from "./flags";
+import { allFlags, gridCell, type PuzzleRow } from "./flags";
 import { PUZZLE_GAMES } from "./puzzle-capture";
 
 const args = process.argv.slice(2);
@@ -152,7 +152,7 @@ async function puzzleSheet(category: string, rows: Record<string, PuzzleRow>) {
         }
         const f = r?.ok ? r.figures : null;
         text(g, `${level} · ${size}`, x + 1, y + fr.h + 11, `700 10px ${FONT}`, INK);
-        text(g, f ? `board ${Math.round((f.boardHShare ?? 0) * 100)}% · cell ${f.cell == null ? "–" : `${Math.round(f.cell)}px`}` : "no figures", x + 1, y + fr.h + 22, `10px ${FONT}`, flags.length ? RED : DIM);
+        text(g, f ? `board ${Math.round((f.boardHShare ?? 0) * 100)}% · cell ${gridCell(game, f) == null ? "–" : `${Math.round(f.cell!)}px`}` : "no figures", x + 1, y + fr.h + 22, `10px ${FONT}`, flags.length ? RED : DIM);
       }
     }
   }

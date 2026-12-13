@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { levelsOf } from "../../src/lib/levels/gameLevels";
-import { allFlags, FLAG_RULES, type PuzzleRow } from "./flags";
+import { allFlags, FLAG_RULES, gridCell, splitCut, type PuzzleRow } from "./flags";
 import { PUZZLE_GAMES } from "./puzzle-capture";
 
 const args = process.argv.slice(2);
@@ -25,13 +25,15 @@ function severity(key: string): number {
   const f = r.figures;
   let s = 0;
   if (f.boardHShare != null && f.boardHShare < FLAG_RULES.boardHeightMin) s += (FLAG_RULES.boardHeightMin - f.boardHShare) / FLAG_RULES.boardHeightMin;
-  if (f.cell != null && f.cell < FLAG_RULES.cellMin) s += (FLAG_RULES.cellMin - f.cell) / FLAG_RULES.cellMin;
+  const cellNow = gridCell(key.split("|")[0]!, f);
+  if (cellNow != null && cellNow < FLAG_RULES.cellMin) s += (FLAG_RULES.cellMin - cellNow) / FLAG_RULES.cellMin;
   for (const e of [f.emptyAbove, f.emptyBelow]) if (e != null && e > FLAG_RULES.emptyMax) s += (e - FLAG_RULES.emptyMax) / FLAG_RULES.emptyMax;
   s += f.scrolls.length ? 1 : 0;
-  s += f.cut.length ? 1 : 0;
+  s += splitCut(f.cut).real.length ? 1 : 0;
   const [game, level, size] = key.split("|") as [string, string, string];
   const base = rows[`${game}|normal|${size}`];
-  if (level !== "normal" && base?.ok && base.figures.cell && f.cell) s += Math.max(0, 1 - f.cell / base.figures.cell - FLAG_RULES.cellDropMax);
+  const was = base?.ok ? gridCell(game, base.figures) : null;
+  if (level !== "normal" && was && cellNow) s += Math.max(0, 1 - cellNow / was - FLAG_RULES.cellDropMax);
   return s;
 }
 
@@ -55,7 +57,7 @@ ranked.forEach(({ key }, i) => {
   const [game] = key.split("|") as [string];
   const others = Object.keys(rows).filter((k) => k.startsWith(`${game}|`) && k !== key && flags[k]?.length).length;
   out.push(
-    `| ${i + 1} | ${r.name} | ${r.level} · ${r.size} | ${f.board ? `${f.board.w}×${f.board.h}` : "–"} (${fmt(f.boardWShare == null ? null : Math.round(f.boardWShare * 100), "%")} w, ${fmt(f.boardHShare == null ? null : Math.round(f.boardHShare * 100), "%")} h) | ${fmt(f.cell, " px")} | ${fmt(f.emptyAbove, " px")} / ${fmt(f.emptyBelow, " px")} | ${flags[key]!.join("; ")}${others ? ` (+${others} other frames of this game flagged)` : ""} |`,
+    `| ${i + 1} | ${r.name} | ${r.level} · ${r.size} | ${f.board ? `${f.board.w}×${f.board.h}` : "–"} (${fmt(f.boardWShare == null ? null : Math.round(f.boardWShare * 100), "%")} w, ${fmt(f.boardHShare == null ? null : Math.round(f.boardHShare * 100), "%")} h) | ${fmt(gridCell(key.split("|")[0]!, f) == null ? null : Math.round(f.cell!), " px")} | ${fmt(f.emptyAbove, " px")} / ${fmt(f.emptyBelow, " px")} | ${flags[key]!.join("; ")}${others ? ` (+${others} other frames of this game flagged)` : ""} |`,
   );
 });
 out.push("");
@@ -69,7 +71,7 @@ out.push(
   `- smallest cell under ${FLAG_RULES.cellMin} px: ${byRule((f) => /^cell \d+px/.test(f))}`,
   `- cell size down more than ${Math.round(FLAG_RULES.cellDropMax * 100)} % from Normal: ${byRule((f) => /smaller than Normal/.test(f))}`,
   `- more than ${FLAG_RULES.emptyMax} px empty above or below the board: ${byRule((f) => /empty (above|below)/.test(f))}`,
-  `- scrolls: ${byRule((f) => /^scrolls/.test(f))}; cut off: ${byRule((f) => /^cut/.test(f))}`,
+  `- scrolls: ${byRule((f) => /^scrolls/.test(f))}; something drawn past the screen's edge: ${byRule((f) => /^cut/.test(f))}; goal text overflowing its box (not visibly clipped; not counted as cut off): ${byRule((f) => /goal text/.test(f))}`,
   `- capture failed or level not confirmed: ${byRule((f) => /capture failed|level not confirmed/.test(f))}`,
   "",
 );
@@ -97,7 +99,7 @@ for (const game of PUZZLE_GAMES) {
       }
       const f = r.figures;
       out.push(
-        `| ${r.category} | ${r.name} | ${level} | ${size} | ${f.board ? `${f.board.w}×${f.board.h}` : "–"} | ${fmt(f.boardWShare == null ? null : Math.round(f.boardWShare * 100), "%")} | ${fmt(f.boardHShare == null ? null : Math.round(f.boardHShare * 100), "%")} | ${f.cell == null ? `– (${f.cellKind})` : `${Math.round(f.cell)} (${f.cellN})`} | ${fmt(f.emptyAbove)} / ${fmt(f.emptyBelow)} | ${fmt(f.nearAbove)} / ${fmt(f.nearBelow)} | ${f.scrolls.length ? f.scrolls[0] : ""} | ${f.cut.length ? f.cut[0] : ""} | ${flags[key]!.join("; ")} |`,
+        `| ${r.category} | ${r.name} | ${level} | ${size} | ${f.board ? `${f.board.w}×${f.board.h}` : "–"} | ${fmt(f.boardWShare == null ? null : Math.round(f.boardWShare * 100), "%")} | ${fmt(f.boardHShare == null ? null : Math.round(f.boardHShare * 100), "%")} | ${gridCell(key.split("|")[0]!, f) == null ? (f.cell == null ? `– (${f.cellKind})` : "– (not a grid)") : `${Math.round(f.cell!)} (${f.cellN})`} | ${fmt(f.emptyAbove)} / ${fmt(f.emptyBelow)} | ${fmt(f.nearAbove)} / ${fmt(f.nearBelow)} | ${f.scrolls.length ? f.scrolls[0] : ""} | ${splitCut(f.cut).real[0] ?? ""} | ${flags[key]!.join("; ")} |`,
       );
     }
   }
