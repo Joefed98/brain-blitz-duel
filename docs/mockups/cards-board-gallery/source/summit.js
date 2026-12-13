@@ -1,4 +1,4 @@
-/* Summit: cards 25 % bigger, the peaks spread to the piles, a big run counter by the waste that grows and glows. */
+/* Summit (round 2): cards 25 % bigger, the peaks spread down to a slim run figure above the stock. */
 const TP_FACES = [
   ["KS", "4H", "QC"],
   ["9C", "5D", "JH", "2S", "10D", "6C"],
@@ -20,23 +20,33 @@ function tpTable(phone, o) {
   const T = table(phone, R);
   plaques(T.t, 4, o.plaques);
   const f = T.felt, fw = T.w;
-  const cw = Math.round(TODAY.tp * 1.25), ch = Math.round(cw * CARD_AR);
-  const u = (fw - 8 - cw) / 9;
   const ty = 10;
   const pscale = H > 700 ? 1.5 : 1.2;
-  const pw = Math.round(cw * pscale), ph = Math.round(pw * CARD_AR);
-  const vy = ch * 0.56;
-  const tb = ty + 3 * vy + ch;
+  const cw0 = Math.round(TODAY.tp * 1.25), ph0 = Math.round(cw0 * pscale * CARD_AR);
+  // Where the slim RUN figure frees height (the taller phone), the peak cards grow too, up to half as big again as
+  // today, so the peaks fill the felt down to the figure with the rows still overlapping by about a third.
+  const room = T.h - ph0 - 22 - 36 - 8 - ty;
+  const cw = Math.max(cw0, Math.min(Math.round(TODAY.tp * 1.5), Math.floor(room / 3.0 / CARD_AR))), ch = Math.round(cw * CARD_AR);
+  const u = (fw - 8 - cw) / 9;
+  const pw = Math.round(cw0 * pscale), ph = Math.round(pw * CARD_AR);
   const py = T.h - ph - 22;
+  // The slim RUN figure sits above the stock (about 30 px); the peaks fill everything down to it.
+  const runTop = py - 36;
+  const vy = Math.min(ch * 0.9, (runTop - 8 - ch - ty) / 3);
+  const tb = ty + 3 * vy + ch;
   const P = tpPlaces();
   const gone = new Set(o.gone || []);
   const box = (p) => ({ x: 4 + p.x * u, y: ty + p.r * vy });
   P.forEach((p, n) => {
     const b = box(p);
-    if (gone.has(n)) {
-      if (o.ghosts && (o.litPeaks || []).includes(p.peak)) slot(f, b.x, b.y, cw, null, { lit: true });
+    if (o.lightUp) {
+      // The win: the real peak cards return face up where they stood and light one by one (step order below).
+      const k = o.lightUp.indexOf(n), on = o.lightUp.length && k >= 0 && k < o.litCount;
+      const next = k === o.litCount;
+      const c = card(f, p.c, b.x, b.y, cw, { dim: !on && !next, glow: next, lit: on, z: 10 + p.r * 20 + Math.round(p.x * 2) });
       return;
     }
+    if (gone.has(n)) return;
     const covered = P.some((q, m) => q.r === p.r + 1 && !gone.has(m) && Math.abs(q.x - p.x) <= 0.5);
     card(f, covered ? "back" : p.c, b.x, b.y, cw, { dim: o.dimAll || (o.dimDown && covered), lit: !covered && (o.lit || []).includes(p.c), z: 10 + p.r * 20 + Math.round(p.x * 2) });
   });
@@ -51,51 +61,53 @@ function tpTable(phone, o) {
   fan.forEach((c, i) => card(f, c, fx0 + i * fstep, py + 10 + i * 3, Math.round(cw * 0.9), { dim: true, rot: 4 + i * 3, z: 5 + i }));
   card(f, o.waste, wx, py, pw, { dim: o.dimAll && !o.keepWaste, z: 40 });
   if (o.run != null) {
-    const gTop = tb + 8, gH = py - gTop - 8;
-    const rw = Math.min(fw - 16, 240), rx = wx + pw / 2 - rw / 2;
-    const rc = el(f, "runc" + (o.dimAll ? " off" : ""), { left: rx, top: gTop, width: rw, height: gH });
+    // A slim figure above the stock: RUN, the count (growing and glowing a little as the run builds), the best.
+    const rc = el(f, "runc slim" + (o.dimAll ? " off" : ""), { left: Math.max(6, sx - 4), top: runTop, height: 30 });
     el(rc, "runl", {}, "RUN");
-    const fs = Math.max(28, Math.min(gH - 34, 30 + o.run * (H > 700 ? 8 : 5)));
-    const num = el(rc, "runn", { fontSize: fs, lineHeight: Math.round(fs * 1.02) + "px" }, String(o.run));
+    const fs = Math.min(28, 18 + o.run);
+    const num = el(rc, "runn", { fontSize: fs, lineHeight: "30px" }, String(o.run));
     const g = Math.min(1, 0.25 + o.run * 0.07);
-    num.style.textShadow = `0 2px 0 #3a2508, 0 0 ${6 + o.run * 2.4}px rgba(255,200,90,${g}), 0 0 ${2 + o.run}px rgba(255,236,180,${g})`;
+    num.style.textShadow = `0 1px 0 #3a2508, 0 0 ${4 + o.run * 1.2}px rgba(255,200,90,${g})`;
     el(rc, "runb", {}, `best ${o.best}`);
-    if (o.plus) juice(f, rx + rw / 2 + fs * 0.45, gTop + 14, o.plus);
+    if (o.plus) juice(f, Math.max(6, sx - 4) + 60 + fs * 0.6, runTop - 18, o.plus);
   }
-  return { T, f, cw, ch, u, vy, ty, P, box, py, pw, ph, wx, sx };
+  return { T, f, cw, ch, u, vy, ty, P, box, py, pw, ph, wx, sx, runTop };
 }
 const TP_PLAY = { gone: [19, 20, 21, 24, 25, 9, 10, 14], waste: "8D", stock: 14, run: 6, best: 6, lit: ["7C", "9H", "9C"], score: 34,
   plaques: [["Cleared", "8/28"], ["Stock", "14"], ["Par", "13"]], wasteFan: ["4C", "5H", "6S", "7D"] };
 const TP_LATE = { gone: [19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 9, 10, 11, 12, 14, 15, 16, 17, 3], waste: "JC", stock: 11, run: 11, best: 11,
   lit: ["10D", "QH"], score: 99, time: 0.48, plaques: [["Cleared", "19/28"], ["Stock", "11"], ["Par", "13"]], wasteFan: ["7S", "8H", "9D", "10C"], plus: "+1" };
 const allGone = Array.from({ length: 28 }, (_, i) => i);
+const TP_WIN = { gone: allGone, waste: "KH", stock: 6, run: 12, best: 12, score: 170, time: 0.44, plaques: [["Cleared", "28/28"], ["Stock", "6"], ["Par", "13"]] };
+/* Light order: each peak in turn (left, middle, right), bottom row to its top card. */
+const TP_LIGHT_ORDER = (() => {
+  const P = tpPlaces(), order = [];
+  for (let k = 0; k < 3; k++) for (let r = 3; r >= 0; r--) P.forEach((q, n) => { if (q.peak === k && q.r === r) order.push(n); });
+  return order;
+})();
 const tpFrames = [
   { id: "today-play", tag: "Today", today: true, cap: `Today: blue table, cards ${TODAY.tp} px wide, the run a small "Run 0 (best 0)" line, felt left bare under the piles.`,
     draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/tripeaks-${SIZE}-play.png`; p.appendChild(i); } },
-  { id: "new-play-run-6", tag: "New · play", cap: `New: cards ${Math.round(TODAY.tp * 1.25)} px wide (+25 %), peaks spread down to the piles; the run counter stands over the waste pile, the playable cards lit.`,
+  { id: "new-play-run-6", tag: "New · play", cap: `New: cards ${H > 700 ? Math.round(TODAY.tp * 1.5) + " px wide (+50 %: the slim RUN figure frees the height)" : Math.round(TODAY.tp * 1.25) + " px wide (+25 %)"}, the peaks spread down to the piles; a slim RUN figure stands over the stock, the playable cards lit.`,
     draw: (p) => tpTable(p, TP_PLAY) },
-  { id: "new-play-run-11", tag: "New · run grows", cap: "As the run builds the counter grows and glows brighter (here a run of 11); it resets small when the stock is turned.",
+  { id: "new-play-run-11", tag: "New · run grows", cap: "As the run builds the figure grows a little and glows brighter (here a run of 11); it resets when the stock is turned.",
     draw: (p) => tpTable(p, TP_LATE) },
-  { id: "win-1-peaks-light", tag: "Win · 1", cap: "Win, beat 1: the table is clear; the three peaks light in turn where their cards stood, left first, the middle catching.",
+  { id: "win-1-peaks-light", tag: "Win · 1", cap: "Win, beat 1: the last card goes and the peaks' real cards come back face up where they stood, then light one by one: the left peak bottom to top, then the middle (here lighting its top card).",
+    draw: (p) => tpTable(p, { ...TP_WIN, lightUp: TP_LIGHT_ORDER, litCount: 18 }) },
+  { id: "win-2-peaks-lit", tag: "Win · 2", cap: "Win, beat 2: every card of all three peaks lit, a small \"SUMMIT CLEAR\" on the felt.",
     draw: (p) => {
-      const L = tpTable(p, { gone: allGone, ghosts: true, litPeaks: [0], waste: "KH", stock: 6, run: 12, best: 12, score: 170, time: 0.44, plaques: [["Cleared", "28/28"], ["Stock", "6"], ["Par", "13"]] });
-      peakGlow(L, [1, 0.45, 0]);
-    } },
-  { id: "win-2-peaks-lit", tag: "Win · 2", cap: "Win, beat 2: all three peaks lit, a small \"SUMMIT CLEAR\" on the felt.",
-    draw: (p) => {
-      const L = tpTable(p, { gone: allGone, ghosts: true, litPeaks: [0, 1, 2], waste: "KH", stock: 6, run: 12, best: 12, score: 194, time: 0.44, plaques: [["Cleared", "28/28"], ["Stock", "6"], ["Par", "13"]] });
-      peakGlow(L, [1, 1, 1]);
-      juice(L.f, 12, L.ty + 3 * L.vy + L.ch + 10, "SUMMIT CLEAR");
+      const L = tpTable(p, { ...TP_WIN, lightUp: TP_LIGHT_ORDER, litCount: 28, score: 194 });
+      juice(L.f, L.wx + L.pw + 12, L.py + 12, "SUMMIT CLEAR", "pill");
     } },
   { id: "win-3-run-banked", tag: "Win · banked", cap: "Then RUN BANKED with the proposed parts: Cards 120 + Longest run 30 + Stock par 25 + Speed 25 = 200.",
     draw: (p) => {
-      tpTable(p, { gone: allGone, ghosts: true, waste: "KH", stock: 6, run: 12, best: 12, score: 194, time: 0.44, plaques: [["Cleared", "28/28"], ["Stock", "6"], ["Par", "13"]] });
+      tpTable(p, { gone: allGone, waste: "KH", stock: 6, run: 12, best: 12, score: 194, time: 0.44, plaques: [["Cleared", "28/28"], ["Stock", "6"], ["Par", "13"]] });
       banked(p, [["Cards", "120 / 120"], ["Longest run", "30 / 30"], ["Stock par", "25 / 25"], ["Speed", "19 / 25"]], 194, "All 28 cleared · run of 12 · 0:31");
     } },
   { id: "loss-1-dim", tag: "Loss · 1", cap: "Loss: the stock is spent and nothing plays. The cards left go dim where they lie; the empty stock place and a small \"NO PLAYS LEFT\" say why.",
     draw: (p) => {
       const L = tpTable(p, { ...TP_LATE, stock: 0, run: 0, best: 11, dimAll: true, stuck: true, plus: null, waste: "4D", keepWaste: true, score: 111, time: 0.2, plaques: [["Cleared", "19/28"], ["Stock", "0"], ["Par", "13"]] });
-      juice(L.f, L.sx, L.py - 26, "NO PLAYS LEFT", "pill red");
+      juice(L.f, L.wx + 4, L.runTop + 4, "NO PLAYS LEFT", "pill red");
     } },
   { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: Cards and Longest run pay on any run; Stock par and Speed wait for a clear.",
     draw: (p) => {
@@ -103,36 +115,6 @@ const tpFrames = [
       banked(p, [["Cards", "81 / 120"], ["Longest run", "30 / 30"], ["Stock par", "clear only"], ["Speed", "clear only"]], 111, "Stock spent · 19 of 28 cleared");
     } },
 ];
-/* A peak's light: a gold outline round its places and a few sparks, at strength a (0–1). */
-function peakGlow(L, strengths) {
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("class", "fx"); svg.setAttribute("width", L.T.w); svg.setAttribute("height", L.T.h);
-  svg.style.zIndex = 300;
-  strengths.forEach((a, k) => {
-    if (!a) return;
-    const lx = 4 + 3 * k * L.u - 4, rx = 4 + (3 * k + 3) * L.u + L.cw + 4, topx = 4 + (1.5 + 3 * k) * L.u + L.cw / 2;
-    const by = L.ty + 3 * L.vy + L.ch + 4, tyy = L.ty - 4;
-    const poly = document.createElementNS(NS, "path");
-    poly.setAttribute("d", `M${lx},${by} L${topx},${tyy} L${rx},${by}`);
-    poly.setAttribute("fill", `rgba(255,205,90,${0.10 * a})`);
-    poly.setAttribute("stroke", `rgba(255,220,130,${0.95 * a})`);
-    poly.setAttribute("stroke-width", "2.5");
-    poly.setAttribute("stroke-linejoin", "round");
-    poly.style.filter = `drop-shadow(0 0 ${6 * a}px rgba(255,200,90,${a}))`;
-    svg.appendChild(poly);
-    for (let s = 0; s < 6; s++) {
-      const c = document.createElementNS(NS, "circle");
-      const t = (s + 0.5) / 6;
-      c.setAttribute("cx", topx + (s % 2 ? 1 : -1) * t * (rx - lx) * 0.42);
-      c.setAttribute("cy", tyy + t * (by - tyy));
-      c.setAttribute("r", 2 + (s % 3));
-      c.setAttribute("fill", `rgba(255,240,200,${a})`);
-      svg.appendChild(c);
-    }
-  });
-  L.f.appendChild(svg);
-}
 const tpNotes = `
 <h2>Proposed scoring parts (Normal)</h2>
 <table><tr><th>Part</th><th>Today (tripeaksRev 5)</th><th>Proposed</th><th>How it pays</th></tr>
@@ -143,5 +125,5 @@ const tpNotes = `
 <tr><td>Stock par</td><td>20</td><td>25</td><td>cleared only: full at par or fewer stock turns</td></tr>
 <tr><td>Speed</td><td>25</td><td>25</td><td>cleared only: full by the level's "full by" time</td></tr>
 <tr><th>Total</th><th>200</th><th>200</th><th></th></tr></table>
-<p><span class="stamp">Needs a new stamp at build time</span> (tripeaksRev 6). The run counter, the bigger cards, the peaks lighting and the dim finish are display only.</p>`;
-gallery("Summit", "Today's live screen beside the redesign: a real card table, cards a quarter bigger, a big run counter by the waste pile that grows and glows, then the in-world win and loss finishes before RUN BANKED.", tpFrames, tpNotes);
+<p><span class="stamp">Needs a new stamp at build time</span> (tripeaksRev 6). The slim run figure, the bigger cards, the peaks lighting and the dim finish are display only.</p>`;
+gallery("Summit", "Today's live screen beside the redesign: a real card table, cards a quarter bigger, a slim run figure above the stock that grows and glows, the peaks filling the space, then the in-world win and loss finishes before RUN BANKED.", tpFrames, tpNotes);

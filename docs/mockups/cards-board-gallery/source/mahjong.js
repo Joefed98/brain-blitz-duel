@@ -1,18 +1,24 @@
-/* Mahjong: the stack as big as the phone allows, free tiles lit, blocked tiles dimmed, deeper 3D edges per layer. */
+/* Mahjong (round 2): the phone-sized Turtle at Easy, Normal and Expert; free tiles lit, blocked tiles dimmed, clearer 3D edges. */
 function layer(z, xs, ys) { const o = []; for (const y of ys) for (const x of xs) o.push({ x, y, z }); return o; }
-const MJ_NORMAL = [
-  ...layer(0, [0, 2, 4, 6, 8, 10], [0, 2, 4, 6, 8, 10, 12]),
-  ...layer(1, [2, 4, 6, 8], [2, 4, 6, 8, 10]),
-  ...layer(2, [4, 6], [3, 5, 7, 9]),
-  ...layer(3, [5], [5, 7]),
-];
-/* The option: 72 places on a 5 × 7 footprint, five layers (a new deal: needs a stamp). */
-const MJ_FIVE = [
-  ...layer(0, [0, 2, 4, 6, 8], [0, 2, 4, 6, 8, 10, 12]),
-  ...layer(1, [1, 3, 5, 7], [1, 3, 5, 7, 9, 11]),
-  ...layer(2, [2, 4, 6], [3, 5, 7, 9]),
-  ...layer(3, [4], [6]),
-];
+/* The phone-sized Turtle (round 2): a stepped shell five tiles wide (its first and last rows three) with a wing tile out
+   on each side at its middle row, the layers stepping in (5 → 4 → 3 → 2) to a single top tile. Seven columns: the
+   shape a portrait felt fits best. x, y in half-tile units (steps of 2; odd values sit half a tile over). */
+function shell(rows, ends = [4, 6, 8]) {
+  const o = [];
+  for (let r = 0; r < rows; r++) for (const x of (r === 0 || r === rows - 1) ? ends : [2, 4, 6, 8, 10]) o.push({ x, y: 2 * r, z: 0 });
+  o.push({ x: 0, y: rows - 1, z: 0 }, { x: 12, y: rows - 1, z: 0 });
+  return o;
+}
+const span = (a, b, step = 2) => { const o = []; for (let v = a; v <= b; v += step) o.push(v); return o; };
+const MJ_TURTLE = {
+  // Easy, 56 tiles, four layers (its first and last rows four tiles).
+  easy: [...shell(8, [3, 5, 7, 9]), ...layer(1, [3, 5, 7, 9], [5, 7, 9]), ...layer(2, [4, 6, 8], [7]), ...layer(3, [6], [7])],
+  // Normal, 72 tiles, five layers.
+  normal: [...shell(9), ...layer(1, [3, 5, 7, 9], span(4, 12)), ...layer(2, [4, 6, 8], [7, 9]), ...layer(3, [5, 7], [8]), ...layer(4, [6], [8])],
+  // Expert, 88 tiles, five layers.
+  expert: [...shell(10), ...layer(1, [3, 5, 7, 9], span(4, 14)), ...layer(2, [4, 6, 8], [7, 9, 11]), ...layer(3, [5, 7], [7, 9, 11]), ...layer(4, [6], [9])],
+};
+const MJ_NORMAL = MJ_TURTLE.normal;
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function faces(n, seed) {
   const f = [];
@@ -60,22 +66,27 @@ function mjTable(phone, o) {
   const freePairs = Object.values(freeFaces).filter((n) => n >= 2).length;
   return { T, f: T.felt, fw, fh, at, live, freePairs };
 }
-const GONE_PLAY = [70, 71, 62, 63, 66, 67, 0, 5, 36, 41, 42, 47];
+const goneWhere = (L, f) => L.map((s, i) => (f(s) ? i : -1)).filter((i) => i >= 0);
+const GONE_PLAY = goneWhere(MJ_NORMAL, (s) => s.z === 4 || (s.z === 3) || (s.z === 0 && (s.x === 0 || s.x === 12)) || (s.z === 0 && s.y === 0) || (s.z === 1 && s.y === 4 && (s.x === 3 || s.x === 9)));
 const mjFrames = [
   { id: "today-play", tag: "Today", today: true, cap: `Today: tiles about ${TODAY.mj} px wide on the jade mat; the layers read mainly from shading.`,
     draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/mahjong-${SIZE}-play2.png`; p.appendChild(i); } },
   { id: "new-play", tag: "New · play", cap: "", draw: (p) => {
-      const L = mjTable(p, { score: 33, gone: GONE_PLAY, plaques: [["Pairs", "6/36"], ["Free pairs", "…"], ["Shuffles", "0"]] });
+      const L = mjTable(p, { score: 33, gone: GONE_PLAY, plaques: [["Pairs", "5/36"], ["Free pairs", "…"], ["Shuffles", "0"]] });
       p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
       const cap = p.closest(".fig").querySelector(".cap");
-      cap.textContent = `New: tiles ${L.fw} px wide (today about ${TODAY.mj} px, +${Math.round((L.fw / TODAY.mj - 1) * 100)} %; the six-wide stack is width-bound). Free tiles lit with a warm rim, blocked tiles dimmed, each layer casting a longer shadow so the layers read.`;
+      const d = Math.round((L.fw / TODAY.mj - 1) * 100);
+      cap.textContent = `New, Normal: the phone-sized Turtle, 72 tiles: a stepped shell five tiles wide with a wing tile out on each side and a single top tile (taken here). Tiles ${L.fw} px wide (today about ${TODAY.mj} px, ${d >= 0 ? "+" : ""}${d} %), filling the felt down to the buttons. Free tiles lit, blocked tiles dimmed, thicker edges and a longer shadow per layer.`;
     } },
+  { id: "level-easy-56", tag: "New · Easy", cap: "", draw: (p) => mjLevel(p, "easy", 56, "Easy: 56 tiles, the same Turtle one row shorter (its end rows four wide) and four layers high.") },
+  { id: "level-expert-88", tag: "New · Expert", cap: "", draw: (p) => mjLevel(p, "expert", 88, "Expert: 88 tiles, one row longer than Normal and higher in the middle (five layers).") },
   { id: "new-play-selected", tag: "New · pair", cap: "A tile picked glows gold; the other free tiles keep their rim, so the match is easy to find.",
     draw: (p) => {
       const pre = mjTable(document.createElement("div"), { gone: GONE_PLAY, plaques: [] });
       const freeT = pre.live.filter((t) => isFree(t, pre.live));
       const a = freeT[0], b = freeT[3];
-      const L = mjTable(p, { score: 33, gone: GONE_PLAY, sel: [a.i], faceSet: [[b.i, a.f]], plaques: [["Pairs", "6/36"], ["Free pairs", "6"], ["Shuffles", "0"]] });
+      const L = mjTable(p, { score: 33, gone: GONE_PLAY, sel: [a.i], faceSet: [[b.i, a.f]], plaques: [["Pairs", "5/36"], ["Free pairs", "…"], ["Shuffles", "0"]] });
+      p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
     } },
   { id: "win-1-last-pair-burst", tag: "Win · 1", cap: "Win: the last pair bursts into light where it lies on the mat; a small \"36 / 36\" on the felt.",
     draw: (p) => {
@@ -94,7 +105,7 @@ const mjFrames = [
   { id: "loss-1-stuck-missed-pair", tag: "Loss · 1", cap: "Loss: no free pair is left. The stuck tiles dim; one pair that was free together earlier is shown, linked by a dashed line.",
     draw: (p) => {
       const keep = [];
-      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 8 && s.y >= 4 && s.y <= 8) || (s.z === 1 && s.x >= 4 && s.x <= 6 && s.y >= 4 && s.y <= 8)) keep.push(i); });
+      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 10 && s.y >= 4 && s.y <= 12) || (s.z === 1 && s.x >= 3 && s.x <= 9 && s.y >= 6 && s.y <= 10)) keep.push(i); });
       const pre = mjTable(document.createElement("div"), { keep, plaques: [] });
       const fr = pre.live.filter((t) => isFree(t, pre.live)), blocked = pre.live.filter((t) => !isFree(t, pre.live));
       const faceSet = fr.map((t, n) => [t.i, n + 3]);
@@ -124,17 +135,18 @@ const mjFrames = [
   { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: the pairs taken pay, No shuffles pays its share, Speed waits for a clear.",
     draw: (p) => {
       const keep = [];
-      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 8 && s.y >= 4 && s.y <= 8) || (s.z === 1 && s.x >= 4 && s.x <= 6 && s.y >= 4 && s.y <= 8)) keep.push(i); });
+      MJ_NORMAL.forEach((s, i) => { if ((s.z === 0 && s.x >= 2 && s.x <= 10 && s.y >= 4 && s.y <= 12) || (s.z === 1 && s.x >= 3 && s.x <= 9 && s.y >= 6 && s.y <= 10)) keep.push(i); });
       mjTable(p, { score: 131, keep, dimAll: true, time: 0, plaques: [["Pairs", "28/36"], ["Free pairs", "0"], ["Shuffles", "0"]] });
       banked(p, [["Pairs", "116 / 150"], ["No shuffles", "15 / 20"], ["Speed", "clear only"]], 131, "No free pairs · 28 of 36 taken");
     } },
-  { id: "option-five-wide-stack", tag: "Option · new stamp", cap: "",
-    draw: (p) => {
-      const L = mjTable(p, { score: 33, layout: MJ_FIVE, seed: 11, gone: [71, 70, 69], maxFace: Math.round(TODAY.mj * 1.15), plaques: [["Pairs", "1/36"], ["Free pairs", "…"], ["Shuffles", "0"]] });
-      p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
-      p.closest(".fig").querySelector(".cap").textContent = `Option: the same 72 tiles on a five-wide, five-layer stack, tiles ${L.fw} px (+${Math.round((L.fw / TODAY.mj - 1) * 100)} %). A new deal, so it needs a stamp.`;
-    } },
 ];
+/* A level's full deal, its caption giving the tile size against today's. */
+function mjLevel(p, key, n, text) {
+  const L = mjTable(p, { score: 0, time: 1, layout: MJ_TURTLE[key], seed: { easy: 4, normal: 7, expert: 15 }[key], plaques: [["Pairs", `0/${n / 2}`], ["Free pairs", "0"], ["Shuffles", "0"]] });
+  p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
+  const d = Math.round((L.fw / TODAY.mj - 1) * 100);
+  p.closest(".fig").querySelector(".cap").textContent = `${text} Tiles ${L.fw} px wide (${d >= 0 ? "+" : ""}${d} % on today).`;
+}
 /* Light bursting from a point: soft glow, rays and sparks (in the felt, over the tiles). */
 function burst(f, cx, cy, r) {
   const g = el(f, "fx", { left: cx - r, top: cy - r, width: 2 * r, height: 2 * r, borderRadius: "50%", zIndex: 800,
@@ -161,11 +173,12 @@ function burst(f, cx, cy, r) {
 }
 const mjNotes = `
 <h2>What changes</h2>
-<p>Scoring unchanged (Pairs 150, No shuffles 20, Speed 30). Display only: free tiles lit, blocked tiles dimmed, a longer shadow per layer,
-the lit green mat on the wood rail, the burst and the stuck finish.</p>
-<h2>Size</h2>
-<p>Today's six-wide stack is width-bound: six tiles, their depth and three layer lifts already take a ${W} px phone at about ${TODAY.mj} px a tile,
-so on 390 × 844 the current layout gains only a few per cent; on 375 × 667, where today's stack is height-bound, slimmer rails give it about 13 %. The last frame shows the way that can: the same 72 tiles on a five-wide,
-seven-deep footprint with a fifth layer. <span class="stamp">That would need a new stamp</span> (a new layout means new deals and proofs);
-on 375 × 667 the height binds, so there the option gains nothing over the six-wide stack.</p>`;
-gallery("Mahjong Solitaire", "Today's live screen beside the redesign: the stack on a lit table, free tiles lit, blocked tiles dimmed, clearer 3D layers, then the in-world win and loss finishes before RUN BANKED.", mjFrames, mjNotes);
+<p>The layout becomes a phone-sized classic Turtle at every level: a stepped shell five tiles wide (its end rows narrower)
+with a wing tile out on each side at its middle row, each layer stepping in (5, 4, 3, 2) to a single top tile.
+Easy 56 tiles over 8 rows (four layers), Normal 72 over 9 rows, Expert 88 over 10 rows (five layers). Seven columns with the
+wings: on 390 × 844 the width binds, so tiles are about 50 px (today's six-wide stack 58 px) and the shell runs down to the
+buttons; on 375 × 667 the height binds, so tiles come out a little under today's 47 px, smallest on Expert.</p>
+<p><span class="stamp">Needs a new mahjongRev</span>: a new layout means new places, new backwards-built deals and new proofs.</p>
+<p>Scoring unchanged (Pairs 150, No shuffles 20, Speed 30). Display only: free tiles lit, blocked tiles dimmed, thicker
+tile edges and a longer shadow per layer, the lit green mat on the wood rail, the burst and the stuck finish.</p>`;
+gallery("Mahjong Solitaire", "Today's live screen beside the redesign: the phone-sized Turtle on a lit table at Easy, Normal and Expert, free tiles lit, blocked tiles dimmed, clearer 3D layers, then the in-world win and loss finishes before RUN BANKED.", mjFrames, mjNotes);

@@ -65,6 +65,7 @@ function tile(parent, face, x, y, fw, o = {}) {
   e.style.setProperty("--fh", (fw * 74) / 56 + "px");
   e.style.setProperty("--z", o.layer ?? 0);
   if (o.z != null) e.style.zIndex = o.z;
+  e.appendChild(document.createElement("i"));
   return e;
 }
 /* The game frame header (unchanged from today's look). */

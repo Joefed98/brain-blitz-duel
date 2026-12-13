@@ -1,11 +1,12 @@
-// Mockup check and shots for docs/mockups/cards-board-gallery (Dec 2026; a tool, not a check). Usage: bun scripts/shots/cards-board-redesign-gallery.mjs [pages…] [--no-shots]
+// Mockup check and shots for docs/mockups/cards-board-gallery (Dec 2026; a tool, not a check). Usage: bun scripts/shots/cards-board-redesign-gallery.mjs [pages…] [--no-shots] [--out=round-2]
 // Loads each mockup page in headless Chromium at both sizes: fails on page errors, console errors, failed or network
 // requests, any text under 10 px, any "…" or text-overflow: ellipsis, or text cut by its box; then screenshots each phone.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const REPO = "/home/user/brain-blitz-duel";
 const DIR = `${REPO}/docs/mockups/cards-board-gallery`;
-const OUT = `${REPO}/screenshots/cards-board-gallery`;
+const SUB = (process.argv.find((a) => a.startsWith("--out=")) ?? "").slice(6);
+const OUT = `${REPO}/screenshots/cards-board-gallery${SUB ? "/" + SUB : ""}`;
 const SHOOT = !process.argv.includes("--no-shots");
 const pages = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 mkdirSync(OUT, { recursive: true });

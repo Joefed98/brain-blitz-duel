@@ -83,7 +83,9 @@ a { color: var(--jz-text-2); }
 .tl { position: absolute; background-repeat: no-repeat;
   filter: drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
 .tl::before { content: ""; position: absolute; left: calc(var(--fw) * 0.01); top: calc(var(--fh) * 0.01); width: calc(var(--fw) * 1.1); height: calc(var(--fh) * 1.085);
-  border-radius: calc(var(--fw) * 0.12); box-shadow: inset -2px -2px 0 rgba(20,60,40,0.55), inset 0 0 0 1px rgba(40,30,10,0.35); pointer-events: none; }
+  border-radius: calc(var(--fw) * 0.12); box-shadow: inset -3px -3px 0 rgba(10,45,28,0.8), inset -4px -4px 0 rgba(0,0,0,0.25), inset 0 0 0 1.5px rgba(30,22,8,0.55); pointer-events: none; }
+/* A thin light line along each face's top and left edge, so a tile's face reads apart from the tile it sits on. */
+.tl > i { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,0.7); pointer-events: none; }
 .tl.dim { filter: brightness(0.6) saturate(0.6) drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
 .tl.free::after, .tl.sel::after { content: ""; position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); pointer-events: none; }
 .tl.free::after { box-shadow: 0 0 0 1.5px rgba(255,236,180,0.85), 0 0 9px 1px rgba(255,220,140,0.45); }
@@ -145,6 +147,8 @@ svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events:
 .card-link { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--jz-text); }
 .card-link img { display: block; border-radius: 12px; box-shadow: 0 0 0 1px #1b2340; }
 .h2x { font: var(--jz-type-heading); }
+.runc.slim { flex-direction: row; align-items: center; gap: 6px; padding: 0 8px; border-radius: 10px; background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,226,150,0.25); }
+.runc.slim .runl { font-size: 11px; }
 
 </style></head><body>
 <script>
@@ -215,6 +219,7 @@ function tile(parent, face, x, y, fw, o = {}) {
   e.style.setProperty("--fh", (fw * 74) / 56 + "px");
   e.style.setProperty("--z", o.layer ?? 0);
   if (o.z != null) e.style.zIndex = o.z;
+  e.appendChild(document.createElement("i"));
   return e;
 }
 /* The game frame header (unchanged from today's look). */
@@ -340,12 +345,12 @@ el(top, "back", {}, "Mockups only · nothing here is built");
 const sz = el(top, "sizes");
 for (const k of Object.keys(SIZES)) { const b = document.createElement("a"); b.href = `?size=${k}`; b.textContent = k.replace("x", " × "); b.className = "sz" + (k === SIZE ? " on" : ""); sz.appendChild(b); }
 el(page, "h1", {}, "Cards & Board redesign gallery");
-el(page, "intro", {}, "Free Cell, Summit, Five Hands and Mahjong on a real card table: lit green felt, a wood rail, lamp light from above, soft shadows under every card, top-down, filling the screen to the controls. Each page shows today's live screen beside the new one, then an in-world win and loss finish before RUN BANKED.");
+el(page, "intro", {}, "Free Cell, Summit, Five Hands and Mahjong on a real card table: lit green felt, a wood rail, lamp light from above, soft shadows under every card, top-down, filling the screen to the controls. Each page shows today's live screen beside the new one, then an in-world win and loss finish before RUN BANKED. Round 2 (after Joe's review): Summit's slim run figure and card-by-card win, Mahjong's Turtle.");
 const GAMES = [
   ["freecell", "Free Cell", "freecell-02-new-play", "Bigger cards, columns fanned to the rail, cascade-home win, stuck-move loss. New parts: cards 120, par 50, speed 30 (new stamp)."],
-  ["summit", "Summit", "summit-03-new-play-run-11", "A big run counter over the waste that grows and glows; peaks light in turn. New parts: cards 120, longest run 30, stock par 25, speed 25 (new stamp)."],
+  ["summit", "Summit", "summit-03-new-play-run-11", "A slim run figure above the stock; the peaks fill the space; the real peak cards light one by one on a clear. New parts: cards 120, longest run 30, stock par 25, speed 25 (new stamp)."],
   ["fivehands", "Five Hands", "fivehands-03-bonus-1-columns-glow", "Hand names as small tags; the bonus-column step glows with no column score before the tap; \"This deck's best was N\"."],
-  ["mahjong", "Mahjong", "mahjong-02-new-play", "Free tiles lit, blocked tiles dimmed, deeper layer shadows; last pair bursts into light. Scoring unchanged."],
+  ["mahjong", "Mahjong", "mahjong-02-new-play", "A phone-sized Turtle at Easy 56, Normal 72 and Expert 88 (needs a new mahjongRev); free tiles lit, blocked dimmed, clearer edges; last pair bursts into light. Scoring unchanged."],
 ];
 const strip = el(page, "strip");
 for (const [id, name, shot, text] of GAMES) {
@@ -354,7 +359,7 @@ for (const [id, name, shot, text] of GAMES) {
   a.className = "card-link";
   strip.appendChild(a);
   const img = document.createElement("img");
-  img.src = `../../../screenshots/cards-board-gallery/${shot}-${SIZE}.png`;
+  img.src = `../../../screenshots/cards-board-gallery/round-2/${shot}-${SIZE}.png`;
   img.style.width = W * 0.6 + "px";
   img.style.height = H * 0.6 + "px";
   a.appendChild(img);
