@@ -1,0 +1,27 @@
+/* The gallery pages round the screens (tokens only). */
+html, body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); -webkit-font-smoothing: antialiased; }
+main { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+nav a { font: var(--jz-type-label); color: var(--jz-text-2); text-decoration: none; padding: 8px 14px; border-radius: var(--jz-round); background: var(--jz-surface); border: 1px solid var(--jz-line); }
+nav a[aria-current] { color: var(--jz-on-gold); background: var(--jz-gold); border-color: var(--jz-gold); }
+h1 { font: var(--jz-type-title); font-stretch: var(--jz-width-title); margin: 0 0 8px; }
+h2 { font: var(--jz-type-heading); margin: 32px 0 8px; }
+h3 { font: var(--jz-type-body); margin: 20px 0 6px; color: var(--jz-text); }
+p, li { font: 400 16px/24px var(--jz-font); color: var(--jz-text-2); max-width: 760px; }
+p strong, li strong { color: var(--jz-text); font-weight: 700; }
+.lede { font: 600 17px/26px var(--jz-font); color: var(--jz-text-2); }
+.row { display: flex; gap: 20px; overflow-x: auto; padding: 8px 2px 12px; align-items: flex-start; }
+figure { margin: 0; flex: none; }
+.phone { border-radius: 30px; padding: 6px; background: var(--jz-surface-2); box-shadow: 0 0 0 1px var(--jz-line); }
+.phone > * { display: block; border: 0; border-radius: 24px; overflow: hidden; background: var(--screen-edge); }
+.phone img { object-fit: cover; object-position: top; }
+figcaption { font: var(--jz-type-caption); color: var(--jz-text-3); margin-top: 8px; max-width: 390px; }
+figcaption b { color: var(--jz-text-2); font-weight: 700; }
+.verdict { background: var(--jz-surface); border-radius: var(--jz-radius-lg); padding: 16px 20px; margin: 16px 0; border-left: 4px solid var(--jz-gold); max-width: 860px; }
+.verdict p { margin: 8px 0; }
+table { border-collapse: collapse; margin: 8px 0 16px; max-width: 980px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--jz-line); font: 400 15px/22px var(--jz-font); color: var(--jz-text-2); }
+th { font: var(--jz-type-caption); color: var(--jz-text-3); text-transform: uppercase; letter-spacing: 0.8px; }
+td b { color: var(--jz-text); }
+.tag { display: inline-block; font: var(--jz-type-caption); padding: 2px 10px; border-radius: var(--jz-round); background: var(--jz-surface-2); color: var(--jz-text-2); }
+.tag.stamp { background: var(--jz-cyan-panel); color: var(--jz-cyan); }

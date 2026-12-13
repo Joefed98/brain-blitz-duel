@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tilt: Strategy redesign (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Overview</a><a href="tilt.html" aria-current="page">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a></nav>
+<h1>Tilt: the labyrinth table</h1>
+<p class="lede">A wooden labyrinth table: a walnut box that never moves, and inside it an oak board that leans under your thumb. Drag anywhere and the board leans that way; the marble rolls with real weight, a real shadow and the room’s light in its clear coat. The board fills the width; the HUD sits above it, never over the maze. The puck at the HUD’s right end shows the thumb in these mockups.</p>
+<h2>375 × 667</h2>
+<div class="row" id="r1"></div>
+<h2>390 × 844</h2>
+<div class="row" id="r2"></div>
+<div class="verdict">
+<h3>The pick: A. It’s the one that’s more fun to play.</h3>
+<p><strong>You can plan.</strong> Tilt is a route game with a par. In A every pit, the key, the gate and the cup are in view at once, so you read the route and then roll it. In B the far half of the maze is squashed into a strip and the near walls hide the pits behind them. You would fall into pits you never saw, and that feels unfair, not hard.</p>
+<p><strong>Your thumb stays true.</strong> A’s camera never moves, so pushing up always rolls the marble up the screen. B’s camera follows the marble, so the board swings under your thumb while you steer. It fights you at every corner, and some players will feel queasy.</p>
+<p><strong>The lean still reads.</strong> At about 6° the board moves visibly against the still walnut box, the light slides across the oak and the shadows shift. A keeps the physical feel that makes B look good.</p>
+<p><strong>B is the better shot for a trailer.</strong> Use its angle for the intro demo or the replay of a win, not for play.</p>
+</div>
+<h2>Why A plays better than today, not only looks better</h2>
+<ul>
+<li><strong>Direct steering.</strong> Today you turn a disc and “down” keeps changing as it turns. Here the board leans the way your thumb moves, which anyone gets in a second.</li>
+<li><strong>Bigger pieces.</strong> 8 × 13 cells; the marble is 9 % of the width (today about 6 %), so you can see what the marble is touching.</li>
+<li><strong>A looser par.</strong> Par is there to reward a good line, not to punish one wobble. The mockup’s HUD counts a par of about 1.6 × the proved route’s time. The real figure is set by measurement. <span class="tag stamp">Needs a new stamp</span></li>
+<li><strong>Near misses that read.</strong> A pit sits one step off the route, and a marble that reaches one hangs on the lip and wobbles before it drops (see the loss on the <a href="finishes.html">Wins and losses</a> page).</li>
+</ul>
+<p>The steering, the rectangular mazes and the par change play, so they need a new tiltRev with its own proved deal. The 3D table, camera and light are display only.</p>
+
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-tilt.webp", size: SIZES[0], label: "Today", note: "stage 1 capture, shown at this size" },
+  { src: "screens/tilt.html?view=a", size: SIZES[0], label: "A: tilted slightly over the table" },
+  { src: "screens/tilt.html?view=b", size: SIZES[0], label: "B: lower and closer, following the marble" },
+]);
+phones("r2", [
+  { img: "assets/today-tilt.webp", size: SIZES[1], label: "Today" },
+  { src: "screens/tilt.html?view=a", size: SIZES[1], label: "A" },
+  { src: "screens/tilt.html?view=b", size: SIZES[1], label: "B" },
+]);
+</script>
+</body>
+</html>

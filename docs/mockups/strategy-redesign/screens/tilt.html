@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tilt: the labyrinth table</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+  .steer { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--jz-line); background: color-mix(in srgb, var(--jz-surface) 88%, transparent); position: relative; flex: none; }
+  .steer i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--jz-text-2); }
+  .steer::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 1px dashed var(--jz-surface-2); }
+</style>
+<script src="../assets/three.min.js"></script>
+<script src="../assets/kit.js"></script>
+</head>
+<body>
+<div class="scr" id="scr"><canvas class="world" id="c"></canvas><div class="dim" id="dim"></div></div>
+<script>
+(() => {
+  const view = K.q("view", "a");            // a: camera tilted slightly over the table; b: lower and closer, following the marble
+  const finish = K.q("finish", null);       // null: play loop; "win" / "lose": the designed finish
+  const scr = document.getElementById("scr");
+  const canvas = document.getElementById("c");
+  const dimEl = document.getElementById("dim");
+  const W = innerWidth, H = innerHeight;
+  const HUD_BOTTOM = 108;
+
+  /* ---------------------------------------------------------------- the maze (8 × 13 cells, seeded) */
+  const COLS = 8, ROWS = 13, T = 0.15, WH = 0.42, BR = 0.39; // wall thickness and height, marble radius (cells)
+  const rnd = K.rng(7);
+  const hW = [], vW = [];
+  for (let r = 0; r <= ROWS; r++) { hW.push(new Array(COLS).fill(true)); }
+  for (let r = 0; r < ROWS; r++) { vW.push(new Array(COLS + 1).fill(true)); }
+  const seen = [...Array(ROWS)].map(() => new Array(COLS).fill(false));
+  const stack = [[ROWS - 1, 0]]; seen[ROWS - 1][0] = true;
+  while (stack.length) {
+    const [r, c] = stack[stack.length - 1];
+    const nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < ROWS && b < COLS && !seen[a][b]);
+    if (!nb.length) { stack.pop(); continue; }
+    const [a, b] = nb[Math.floor(rnd() * nb.length)];
+    if (a < r) hW[r][c] = false; else if (a > r) hW[a][c] = false; else if (b < c) vW[r][c] = false; else vW[r][b] = false;
+    seen[a][b] = true; stack.push([a, b]);
+  }
+  /* a few loops, so the maze offers a choice of routes */
+  for (let k = 0; k < 6; k++) { const r = 1 + Math.floor(rnd() * (ROWS - 2)), c = 1 + Math.floor(rnd() * (COLS - 2)); if (rnd() < 0.5) hW[r][c] = false; else vW[r][c] = false; }
+  const open = (r, c, a, b) => (a < r ? !hW[r][c] : a > r ? !hW[a][c] : b < c ? !vW[r][c] : !vW[r][b]);
+  const bfs = (from, isGoal) => {
+    const prev = new Map(), key = (p) => p[0] * 100 + p[1], q = [from]; prev.set(key(from), null);
+    while (q.length) {
+      const p = q.shift();
+      if (isGoal(p)) { const out = []; let k = key(p); while (k !== null) { out.unshift([Math.floor(k / 100), k % 100]); k = prev.get(k); } return out; }
+      const [r, c] = p;
+      for (const n of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+        if (n[0] < 0 || n[1] < 0 || n[0] >= ROWS || n[1] >= COLS || prev.has(key(n)) || !open(r, c, n[0], n[1])) continue;
+        prev.set(key(n), key(p)); q.push(n);
+      }
+    }
+    return null;
+  };
+  const START = [ROWS - 1, 0], CUP = [0, COLS - 1];
+  const route = bfs(START, (p) => p[0] === CUP[0] && p[1] === CUP[1]);
+  const onRoute = new Set(route.map((p) => p[0] * 100 + p[1]));
+  /* pits: cells beside the route (one step off it), spread out */
+  const pits = [];
+  route.forEach((p, i) => {
+    if (i < 3 || i > route.length - 3 || pits.length >= 5) return;
+    const [r, c] = p;
+    for (const n of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+      if (n[0] < 0 || n[1] < 0 || n[0] >= ROWS || n[1] >= COLS || onRoute.has(n[0] * 100 + n[1]) || !open(r, c, n[0], n[1])) continue;
+      if (pits.some((q) => Math.abs(q[0] - n[0]) + Math.abs(q[1] - n[1]) < 4)) continue;
+      pits.push(n); break;
+    }
+  });
+  const iKey = Math.floor(route.length * 0.3), iGate = Math.floor(route.length * 0.5);
+  const ice = [0.68, 0.72, 0.76].map((f) => route[Math.floor(route.length * f)]);
+  const X = (c) => c - COLS / 2 + 0.5, Z = (r) => r - ROWS / 2 + 0.5;
+
+  /* the marble's way: the whole route in play; the last stretch into the cup (win); off the route into a pit (lose) */
+  let way = route;
+  if (finish === "win") way = route.slice(-7);
+  if (finish === "lose") {
+    const pit = pits[pits.length - 1] || pits[0];
+    const toPit = bfs(START, (p) => p[0] === pit[0] && p[1] === pit[1]);
+    way = toPit.slice(-7);
+  }
+
+  /* timeline: straight runs, each accelerating and slowing like a rolled marble, a short settle at each turn */
+  const FPS = 120, S = [];
+  const runs = [];
+  for (let i = 1, s = 0; i < way.length; i++) {
+    const d0 = [way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]];
+    const dn = i + 1 < way.length ? [way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]] : null;
+    if (!dn || dn[0] !== d0[0] || dn[1] !== d0[1]) { runs.push([s, i]); s = i; }
+  }
+  const pushHold = (p, secs) => { for (let k = 0; k < secs * FPS; k++) S.push(p.slice()); };
+  pushHold([X(way[0][1]), Z(way[0][0])], finish ? 0.5 : 0.6);
+  for (const [a, b] of runs) {
+    const A = [X(way[a][1]), Z(way[a][0])], B = [X(way[b][1]), Z(way[b][0])];
+    const L = b - a, D = Math.max(0.38, L / 3.4 + 0.22), n = Math.round(D * FPS);
+    for (let k = 1; k <= n; k++) { const u = K.ease(k / n); S.push([K.lerp(A[0], B[0], u), K.lerp(A[1], B[1], u)]); }
+    pushHold(B, 0.1);
+  }
+  const ROLL_END = S.length / FPS;
+  const END = [X(way[way.length - 1][1]), Z(way[way.length - 1][0])];
+  const keyAt = (() => { const p = [X(route[iKey][1]), Z(route[iKey][0])]; const i = S.findIndex((s) => Math.hypot(s[0] - p[0], s[1] - p[1]) < 0.35); return i < 0 ? -1 : i / FPS; })();
+  const LOOP = finish ? 9.5 : ROLL_END + 3.2;
+  const PAR = Math.round(ROLL_END * 1.6);
+  document.documentElement.dataset.rollEnd = ROLL_END.toFixed(2);
+
+  /* ---------------------------------------------------------------- three.js scene */
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setSize(W, H, false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+
+  const canvasTex = (w, h, draw, repeat) => {
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    draw(cv.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+    return t;
+  };
+  /* wood grain in code: long wavy lines, darker latewood, a few knots' flow */
+  const wood = (base, dark, light, seed, stretch = 1) => canvasTex(512, 512, (g, w, h) => {
+    const r = K.rng(seed);
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) {
+      const y0 = r() * h, amp = 2 + r() * 7, f = (0.6 + r() * 1.6) / w * Math.PI * 2, ph = r() * 6;
+      g.strokeStyle = r() < 0.6 ? dark : light;
+      g.globalAlpha = 0.05 + r() * 0.16; g.lineWidth = 0.6 + r() * 2.6;
+      g.beginPath();
+      for (let x = 0; x <= w; x += 8) { const y = y0 + Math.sin(x * f * stretch + ph) * amp + Math.sin(x * f * 3.1 + ph * 2) * amp * 0.25; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+
+  /* environment for reflections: a dark study with a warm lamp and a cool window */
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x15110e, side: THREE.BackSide })));
+  const panel = (w, h, col, k, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m); };
+  panel(10, 6, 0xffd6a0, 5, -6, 12, 3);
+  panel(6, 10, 0xb8ccff, 1.6, 12, 5, -6);
+  panel(14, 3, 0xffe6c8, 1.2, 0, 4, 14);
+  scene.environment = pmrem.fromScene(envScene, 0.035).texture;
+
+  /* background layer 1: the study behind the table, a warm lamp glow and soft bokeh */
+  scene.background = canvasTex(512, 1024, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#1a1410"); gr.addColorStop(0.5, "#0e0b09"); gr.addColorStop(1, "#070709");
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const glow = g.createRadialGradient(w * 0.28, h * 0.18, 0, w * 0.28, h * 0.18, w * 0.9);
+    glow.addColorStop(0, "rgba(255,190,120,0.35)"); glow.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    const r = K.rng(3);
+    for (let i = 0; i < 18; i++) { const x = r() * w, y = r() * h * 0.5, rad = 8 + r() * 26, b = g.createRadialGradient(x, y, 0, x, y, rad); b.addColorStop(0, `rgba(255,${180 + r() * 50},${110 + r() * 60},${0.12 + r() * 0.12})`); b.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = b; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  });
+
+  /* background layer 2: the walnut desk, and a stitched leather blotter under the table */
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: wood("#3b2414", "#1c0f07", "#5a3a22", 41), roughness: 0.6 }));
+  desk.material.map.repeat.set(10, 10); desk.material.map.wrapS = desk.material.map.wrapT = THREE.RepeatWrapping;
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -1.0; desk.receiveShadow = true; scene.add(desk);
+  const blotter = new THREE.Mesh(new THREE.PlaneGeometry(COLS + 8, ROWS + 10), new THREE.MeshStandardMaterial({
+    map: canvasTex(512, 768, (g, w, h) => {
+      g.fillStyle = "#16301f"; g.fillRect(0, 0, w, h);
+      const r = K.rng(9); for (let i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.06)"; g.fillRect(r() * w, r() * h, 2, 2); }
+      g.strokeStyle = "rgba(226,192,122,0.55)"; g.setLineDash([6, 5]); g.lineWidth = 2; g.strokeRect(14, 14, w - 28, h - 28);
+    }), roughness: 0.85 }));
+  blotter.rotation.x = -Math.PI / 2; blotter.position.y = -0.99; blotter.receiveShadow = true; scene.add(blotter);
+
+  /* the lights: a warm key over the left shoulder (casts the shadows), a lamp pool, a cool sky fill */
+  const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x2a1a10, 0.32); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffe2bc, 1.55);
+  key.position.set(-9, 10, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 3;
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 12, bottom: -12, near: 1, far: 40 });
+  scene.add(key);
+  const lamp = new THREE.SpotLight(0xffc98c, 0.9, 0, 0.62, 0.7, 0); lamp.position.set(4, 16, -8); lamp.target.position.set(0, -1, 0); scene.add(lamp, lamp.target);
+
+  /* the outer box: walnut rails with brass corner caps; it never moves */
+  const walnut = new THREE.MeshStandardMaterial({ map: wood("#4a2a17", "#1f0f06", "#6b4126", 5), roughness: 0.4, envMapIntensity: 0.5 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa67c3a, metalness: 1, roughness: 0.5, envMapIntensity: 0.3 });
+  const box = new THREE.Group(); scene.add(box);
+  const RAIL = 0.4, GAP = 0.12, IW = COLS + 2 * GAP, ID = ROWS + 2 * GAP, OW = IW + 2 * RAIL, OD = ID + 2 * RAIL;
+  const rail = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.55, d), walnut); m.position.set(x, -0.22, z); m.castShadow = m.receiveShadow = true; box.add(m); };
+  rail(OW, RAIL, 0, -(ID + RAIL) / 2); rail(OW, RAIL, 0, (ID + RAIL) / 2); rail(RAIL, ID, -(IW + RAIL) / 2, 0); rail(RAIL, ID, (IW + RAIL) / 2, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(RAIL + 0.04, 0.05, RAIL + 0.04), brass); m.position.set(sx * (OW - RAIL) / 2, 0.58, sz * (OD - RAIL) / 2); box.add(m); }
+  const well = new THREE.Mesh(new THREE.BoxGeometry(IW, 0.1, ID), new THREE.MeshStandardMaterial({ color: 0x0a0604, roughness: 1 })); well.position.y = -0.8; box.add(well);
+
+  /* the board that leans: honey oak floor, walnut walls capped in champagne brass */
+  const tilt = new THREE.Group(); scene.add(tilt);
+  const floorMat = new THREE.MeshStandardMaterial({ map: wood("#a8723f", "#6e4421", "#c99460", 17), roughness: 0.5, envMapIntensity: 0.35 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(COLS, 0.3, ROWS), floorMat); floor.position.y = -0.15; floor.receiveShadow = true; tilt.add(floor);
+  const walls = [];
+  for (let r = 0; r <= ROWS; r++) for (let c = 0; c < COLS; c++) if (hW[r][c]) walls.push([c - COLS / 2 + 0.5, r - ROWS / 2, 1 + T, T]);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c <= COLS; c++) if (vW[r][c]) walls.push([c - COLS / 2, r - ROWS / 2 + 0.5, T, 1 + T]);
+  const gateWall = (() => { const a = route[iGate], b = route[iGate + 1]; return a[0] !== b[0] ? [X(a[1]), Math.max(a[0], b[0]) - ROWS / 2, 1 - T, T] : [Math.max(a[1], b[1]) - COLS / 2, Z(a[0]), T, 1 - T]; })();
+  const wallMat = new THREE.MeshStandardMaterial({ map: wood("#3a1f10", "#140803", "#5a3720", 23), roughness: 0.45, envMapIntensity: 0.5 });
+  const wallsMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, WH, 1), wallMat, walls.length);
+  const capsMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.035, 1), brass, walls.length);
+  const mtx = new THREE.Matrix4();
+  walls.forEach(([x, z, w, d], i) => {
+    mtx.compose(new THREE.Vector3(x, WH / 2, z), new THREE.Quaternion(), new THREE.Vector3(w, 1, d)); wallsMesh.setMatrixAt(i, mtx);
+    mtx.compose(new THREE.Vector3(x, WH + 0.017, z), new THREE.Quaternion(), new THREE.Vector3(w * 0.72 + 0.02, 1, d * 0.72 + 0.02)); capsMesh.setMatrixAt(i, mtx);
+  });
+  wallsMesh.castShadow = wallsMesh.receiveShadow = true; capsMesh.castShadow = true; tilt.add(wallsMesh, capsMesh);
+
+  /* pits and the cup: dark wells with a lit inner wall, a steel lip; the cup's lip is gold */
+  const holeTex = (cupGlow) => canvasTex(256, 256, (g, w) => {
+    const c = w / 2, gr = g.createRadialGradient(c, c * 1.12, 0, c, c, c);
+    gr.addColorStop(0, "#000"); gr.addColorStop(0.55, "#030201"); gr.addColorStop(0.82, cupGlow ? "#3a2a10" : "#1d140d"); gr.addColorStop(0.97, cupGlow ? "#7a5a26" : "#4a3524"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+  });
+  const pitTex = holeTex(false), cupTex = holeTex(false);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 1, roughness: 0.32 });
+  const pitMeshes = pits.map(([r, c]) => {
+    const g = new THREE.Group(); g.position.set(X(c), 0, Z(r));
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.36, 48), new THREE.MeshBasicMaterial({ map: pitTex, transparent: true })); d.rotation.x = -Math.PI / 2; d.position.y = 0.004;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.028, 12, 48), steel); lip.rotation.x = Math.PI / 2; lip.position.y = 0.012; lip.receiveShadow = true;
+    g.add(d, lip); tilt.add(g); return g;
+  });
+  const cup = new THREE.Group(); cup.position.set(X(CUP[1]), 0, Z(CUP[0])); tilt.add(cup);
+  const cupDisc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48), new THREE.MeshBasicMaterial({ map: cupTex, transparent: true })); cupDisc.rotation.x = -Math.PI / 2; cupDisc.position.y = 0.004;
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe0a73c, metalness: 1, roughness: 0.25, envMapIntensity: 0.8, emissive: 0x9a6410, emissiveIntensity: 0.55 });
+  const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.07, 16, 64), goldMat); cupRing.rotation.x = Math.PI / 2; cupRing.position.y = 0.02;
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xff9a1a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.05, 12, 64), haloMat); halo.rotation.x = Math.PI / 2; halo.position.y = 0.05;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.78, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    map: canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 20, 64, 64, 64); gr.addColorStop(0, "rgba(255,200,110,0.55)"); gr.addColorStop(1, "rgba(255,200,110,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }) }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.006;
+  cup.add(cupDisc, cupRing, halo);
+
+  /* the key (on the route) and its gate (a brass bar that sinks once the key is taken) */
+  const keyG = new THREE.Group(); keyG.position.set(X(route[iKey][1]), 0.3, Z(route[iKey][0]));
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 10, 28), goldMat); bow.position.x = -0.14;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.05), goldMat); shaft.position.x = 0.06;
+  const bit = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.05), goldMat); bit.position.set(0.16, -0.05, 0);
+  keyG.add(bow, shaft, bit); keyG.children.forEach((m) => (m.castShadow = true)); tilt.add(keyG);
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(gateWall[2], WH * 0.9, gateWall[3] * 0.8), brass);
+  gate.position.set(gateWall[0], WH * 0.45, gateWall[1]); gate.castShadow = true; tilt.add(gate);
+  /* ice: frosted tiles on three route cells */
+  const iceMat = new THREE.MeshPhysicalMaterial({ color: 0x6fb8ff, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.88, envMapIntensity: 0.3, emissive: 0x2f8cff, emissiveIntensity: 0.3, map: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#a9dcff'; g.fillRect(0, 0, w, h); const r = K.rng(4); g.strokeStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 14; i++) { g.lineWidth = 0.6 + r() * 1.4; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 60); g.stroke(); } }) });
+  ice.forEach(([r, c]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.025, 0.9), iceMat); m.position.set(X(c), 0.013, Z(r)); m.receiveShadow = true; tilt.add(m); });
+
+  /* the marble: deep blue glass with a clear coat, lit by the room */
+  const marble = new THREE.Mesh(new THREE.SphereGeometry(BR, 48, 32), new THREE.MeshPhysicalMaterial({
+    color: 0x1d4fe0, roughness: 0.1, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.2,
+    map: canvasTex(256, 128, (g, w, h) => { g.fillStyle = "#2457e8"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(140,190,255,0.5)"; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= w; x += 4) { const y = h / 2 + Math.sin(x / w * Math.PI * 4) * h * 0.22; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }),
+  }));
+  marble.castShadow = true; tilt.add(marble);
+
+  /* gold sparks for the win */
+  const NSP = 60, spGeo = new THREE.BufferGeometry(), spPos = new Float32Array(NSP * 3);
+  spGeo.setAttribute("position", new THREE.BufferAttribute(spPos, 3));
+  const spMat = new THREE.PointsMaterial({ size: 0.24, color: 0xffc24a, transparent: true, opacity: 0, depthWrite: false,
+    map: canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,220,150,0.8)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }) });
+  const sparks = new THREE.Points(spGeo, spMat); sparks.position.copy(cup.position); tilt.add(sparks);
+  const spDir = [...Array(NSP)].map((_, i) => { const r = K.rng(100 + i); const a = r() * Math.PI * 2, s = 0.8 + r() * 1.6; return [Math.cos(a) * s, 1.6 + r() * 2.2, Math.sin(a) * s]; });
+
+  /* ---------------------------------------------------------------- the camera */
+  const camera = new THREE.PerspectiveCamera(view === "b" ? 42 : 26, W / H, 0.1, 200);
+  const proj = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+  const frameCorners = [[-OW / 2, 0.55, -OD / 2], [OW / 2, 0.55, -OD / 2], [-OW / 2, 0.55, OD / 2], [OW / 2, 0.55, OD / 2]].map((a) => new THREE.Vector3(...a));
+  const place = (target, fromVertical, dist) => {
+    camera.clearViewOffset();
+    camera.position.set(target.x, target.y + Math.cos(fromVertical) * dist, target.z + Math.sin(fromVertical) * dist);
+    camera.lookAt(target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  };
+  /* view A: tilted 17° over the table; the box fills the width, sits under the HUD, centred in the space left */
+  let viewOffset = 0;
+  if (view !== "b") {
+    const ang = THREE.MathUtils.degToRad(21), tgt = new THREE.Vector3(0, 0, 0.25);
+    let lo = 5, hi = 200;
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2; place(tgt, ang, mid);
+      const ps = frameCorners.map(proj), xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+      const fits = Math.max(...xs) - Math.min(...xs) <= W && Math.max(...ys) - Math.min(...ys) <= H - HUD_BOTTOM - 10;
+      if (fits) hi = mid; else lo = mid;
+    }
+    place(tgt, ang, hi);
+    const ys = frameCorners.map(proj).map((p) => p[1]);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
+    const want = HUD_BOTTOM + 2 + Math.max(0, (H - HUD_BOTTOM - 2 - (bottom - top)) / 2) * 0.55;
+    viewOffset = top - want;
+    camera.setViewOffset(W, H, 0, viewOffset, W, H);
+  }
+
+  /* ---------------------------------------------------------------- the frame and HUD */
+  const fr = K.frame(scr, { name: "Tilt", best: 176 });
+  const cMaze = K.chip(fr.hud, "Maze", finish ? "3 / 3" : "1 / 3");
+  const cPar = K.chip(fr.hud, "Par", "");
+  const cClean = K.chip(fr.hud, "", "Clean", "gold");
+  fr.hud.appendChild(Object.assign(document.createElement("div"), { className: "grow" }));
+  const steer = document.createElement("div"); steer.className = "steer"; steer.innerHTML = "<i></i>"; fr.hud.appendChild(steer);
+  const steerDot = steer.firstChild;
+  const juice = K.juiceLayer(scr);
+  juice.add("key", "Key"); juice.add("gate", "Gate open"); juice.add("par", "+6 par"); juice.add("clean", "Clean"); juice.add("pit", "In the pit", "red");
+  document.querySelectorAll(".juice.red").forEach((e) => (e.style.color = "var(--jz-red)"));
+  const banked = finish ? K.banked(scr, finish === "win"
+    ? { why: "Three mazes, every par, clean", score: 196, parts: "Mazes 140 · par 18 · clean 12 · speed 26".replace(/ · /g, ", ") }
+    : { why: "Time up in maze 3", score: 118, parts: "Mazes 98, par 12, clean 0, speed 0", loss: true }) : null;
+
+  /* ---------------------------------------------------------------- the clock */
+  const sampleAt = (t) => S[K.clamp(Math.floor(t * FPS), 0, S.length - 1)];
+  const leanAt = (t) => {
+    /* the thumb leads the marble: average velocity over the next 0.35 s */
+    let vx = 0, vz = 0; const n = 14;
+    for (let k = 0; k < n; k++) { const a = sampleAt(t + k * 0.025), b = sampleAt(t + k * 0.025 + 1 / FPS); vx += (b[0] - a[0]) * FPS; vz += (b[1] - a[1]) * FPS; }
+    vx /= n * 3.4; vz /= n * 3.4;
+    const m = Math.hypot(vx, vz); if (m > 1) { vx /= m; vz /= m; }
+    return [vx, vz];
+  };
+  let rollIdx = 0; const rollQ = new THREE.Quaternion();
+  const rollTo = (idx) => {
+    if (idx < rollIdx) { rollIdx = 0; marble.quaternion.identity(); }
+    for (; rollIdx < idx; rollIdx++) {
+      const a = S[rollIdx], b = S[rollIdx + 1]; if (!b) break;
+      const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz); if (d < 1e-6) continue;
+      rollQ.setFromAxisAngle(new THREE.Vector3(dz / d, 0, -dx / d), d / BR); marble.quaternion.premultiply(rollQ);
+    }
+  };
+  const LEAN = THREE.MathUtils.degToRad(6.5);
+  const camTarget = new THREE.Vector3();
+
+  K.run((t0) => {
+    const t = K.frozen !== null ? t0 : t0 % LOOP;
+    const tr = Math.min(t, ROLL_END);
+    const p = sampleAt(tr);
+    let [lx, lz] = t < ROLL_END ? leanAt(t) : [0, 0];
+    tilt.rotation.x = lz * LEAN;
+    tilt.rotation.z = -lx * LEAN;
+    steerDot.style.transform = `translate(${lx * 8}px, ${lz * 8}px)`;
+    rollTo(Math.floor(tr * FPS));
+    marble.position.set(p[0], BR, p[1]);
+
+    /* key, gate */
+    const tookKey = keyAt >= 0 && t >= keyAt && !finish;
+    keyG.visible = !finish && !tookKey;
+    keyG.rotation.y = t * 1.6; keyG.position.y = 0.32 + Math.sin(t * 2.4) * 0.04;
+    const gateK = finish ? 1 : K.seg(t, keyAt, keyAt + 0.5);
+    gate.position.y = WH * 0.45 - gateK * WH * 0.95;
+
+    /* the end of the roll */
+    const e = t - ROLL_END;
+    let dim = 0, haloK = 0;
+    if (!finish || finish === "win") {
+      if (e > 0) {
+        const k = K.seg(e, 0, 0.35);
+        marble.position.y = BR - k * BR * 1.6;
+        marble.scale.setScalar(1 - 0.12 * k);
+        haloK = K.seg(e, 0.2, 0.5) * (1 - K.seg(e, 1.3, 2.4));
+        const ring = 1 + (K.reduced ? 0 : K.easeOut(K.seg(e, 0.25, 1.4)) * 1.4);
+        halo.scale.setScalar(ring); haloMat.opacity = 0.6 * haloK * (1 - K.seg(e, 0.6, 1.4) * 0.6);
+        goldMat.emissiveIntensity = 0.55 + 1.4 * haloK;
+        /* sparks */
+        const sk = K.seg(e, 0.25, 1.6);
+        spMat.opacity = K.reduced ? 0 : (sk > 0 && sk < 1 ? 1 - sk : 0);
+        for (let i = 0; i < NSP; i++) { const d = spDir[i], s = K.easeOut(sk) * 0.9; spPos[i * 3] = d[0] * s; spPos[i * 3 + 1] = 0.1 + d[1] * s - 2.6 * s * s; spPos[i * 3 + 2] = d[2] * s; }
+        spGeo.attributes.position.needsUpdate = true;
+      } else { marble.scale.setScalar(1); halo.scale.setScalar(1); haloMat.opacity = 0; goldMat.emissiveIntensity = 0.55; spMat.opacity = 0; }
+    }
+    if (finish === "lose" && e > -0.05) {
+      /* hangs on the lip, then drops into the dark; the table dims */
+      const wob = K.reduced ? 0 : Math.sin(K.seg(e, 0, 0.5) * Math.PI * 3) * 0.05 * (1 - K.seg(e, 0, 0.5));
+      const drop = K.seg(e, 0.5, 0.95);
+      marble.position.x += wob;
+      marble.position.y = BR - drop * drop * BR * 3.2;
+      marble.scale.setScalar(1 - drop * 0.35);
+      dim = 0.5 * K.ease(K.seg(e, 0.7, 1.8));
+    }
+    key.intensity = 1.55 * (1 - dim * 1.2); lamp.intensity = 0.9 * (1 - dim * 1.4); hemi.intensity = 0.32 * (1 - dim);
+    dimEl.style.opacity = String(dim * 0.6);
+
+    /* view B: low and close, following the marble */
+    if (view === "b") {
+      const sm = [0, 0]; for (let k = 0; k < 10; k++) { const q = sampleAt(Math.max(0, tr - k * 0.06)); sm[0] += q[0] / 10; sm[1] += q[1] / 10; }
+      camTarget.set(sm[0] * 0.8, 0, sm[1] - 2.0);
+      place(camTarget, THREE.MathUtils.degToRad(46), 12.5);
+    }
+
+    /* HUD */
+    const parLeft = finish ? Math.max(0, 9 - t) : Math.max(0, PAR - t);
+    cPar.querySelector("b").textContent = Math.ceil(parLeft) + " s";
+    cClean.style.visibility = finish === "lose" && e > 0.8 ? "hidden" : "visible";
+    const roundLeft = finish === "lose" ? K.clamp((ROLL_END + 0.6 - t) / 90, 0, 1) : finish === "win" ? 0.34 : 0.78 - t / 90;
+    fr.timer(roundLeft, roundLeft * 90);
+
+    /* juice words beside the marble, in screen space */
+    const mw = marble.getWorldPosition(new THREE.Vector3());
+    const [sx, sy] = proj(mw);
+    const syy = sy;
+    if (!finish) {
+      juice.show("key", sx + 36, syy - 18, t - keyAt);
+      juice.show("gate", sx + 44, syy - 18, t - keyAt - 0.55);
+    }
+    const cw = cup.getWorldPosition(new THREE.Vector3()), [cx, cy0] = proj(cw), cy = cy0;
+    if (finish !== "lose") { juice.show("par", K.clamp(cx - 52, 40, W - 40), cy + 36, e - 0.5, 1.4); juice.show("clean", K.clamp(cx - 52, 40, W - 40), cy + 58, e - 0.8, 1.3); }
+    if (finish === "lose") juice.show("pit", K.clamp(sx + 48, 50, W - 50), syy - 22, e - 0.55, 1.6);
+    if (banked) banked(K.seg(t, ROLL_END + 2.0, ROLL_END + 2.6));
+
+    renderer.render(scene, camera);
+  });
+})();
+</script>
+</body>
+</html>

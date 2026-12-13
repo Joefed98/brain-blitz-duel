@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coral Pop: Strategy redesign (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Overview</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html" aria-current="page">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a></nav>
+<h1>Coral Pop: the fast shot and the danger line</h1>
+<p class="lede">The power arc sits round the launcher in three steps. Drag further and it fills: cyan for a normal shot, gold for ×2, bright gold for ×3, with a chevron over the barrel per step. The danger line the reef descends to runs edge to edge, coral red and dashed, with a soft red band under it that strengthens as the reef comes close.</p>
+<h2>The three steps (375 × 667)</h2>
+<p>The thumb is held at each step’s drag (under 110 px, 110 px, 190 px: bubbleRev 12’s). A ghost shot flies at that step’s speed, over and over, so the three speeds read side by side.</p>
+<div class="row" id="r1"></div>
+<h2>A shot in play, 375 × 667 and 390 × 844</h2>
+<div class="row" id="r2"></div>
+
+</main>
+<script>
+phones("r1", [
+  { src: "screens/coralpop.html?step=1", size: SIZES[0], label: "Step 1: normal" },
+  { src: "screens/coralpop.html?step=2", size: SIZES[0], label: "Step 2: fast ×2" },
+  { src: "screens/coralpop.html?step=3", size: SIZES[0], label: "Step 3: fast ×3" },
+]);
+phones("r2", [
+  { img: "assets/today-bubble.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/coralpop.html", size: SIZES[0], label: "Redesign" },
+  { src: "screens/coralpop.html", size: SIZES[1], label: "Redesign" },
+  { src: "screens/coralpop.html?step=3", size: SIZES[1], label: "Step 3" },
+]);
+</script>
+</body>
+</html>

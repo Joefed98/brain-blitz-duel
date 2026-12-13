@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview: Strategy redesign (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html" aria-current="page">Overview</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a></nav>
+<h1>Strategy redesign: the gallery</h1>
+<p class="lede">Mockups only. Nothing here is built: this is how Tilt, Gemstone, Coral Pop and Rainbow Bridge should look and move before any of it goes into the app. Ball Tracker retires, so it has no page. Every screen is shown at 375 × 667 and 390 × 844, and it animates where the motion matters.</p>
+<h2>The arcade art standard, game by game</h2>
+<table>
+<tr><th>Rule</th><th>Tilt</th><th>Gemstone</th><th>Coral Pop</th><th>Rainbow Bridge</th></tr>
+<tr><td><b>Player object ≥ 8–10 % of the width</b></td><td>Marble 9 % (today about 6 %)</td><td>Gems 13–14 % a cell</td><td>Bubbles 9.5 %</td><td>Coin 9.2 % (today about 5 %)</td></tr>
+<tr><td><b>The world fills the screen</b></td><td>The table fills the width; the lit desk and leather blotter fill round it</td><td>The board as wide as the screen allows; velvet behind</td><td>Water, light rays, far reef, then the seabed to the bottom edge</td><td>Sky to the bottom edge over a sea of clouds; no grass band</td></tr>
+<tr><td><b>A lit background, two layers or more</b></td><td>Lamp-lit study, walnut desk, stitched blotter</td><td>Velvet with a violet halo, folds, drifting dust</td><td>Water gradient, rays, two reef silhouettes, seabed and corals, motes</td><td>Sky and sun, far clouds, drifting near clouds, the sea of clouds</td></tr>
+<tr><td><b>No big banners over the play</b></td><td>Small words beside the marble: “Key”, “Gate open”, “+6 par”</td><td>“Line of 4”, “Cascade ×2” beside the cleared gems</td><td>“Combo ×3” beside the pop; “Fast ×3” beside the launcher</td><td>“Under par” under the ink bar; “+12” beside the pot</td></tr>
+<tr><td><b>A designed win and loss</b></td><td colspan="4">On the <a href="finishes.html">Wins and losses</a> page; each ends on RUN BANKED.</td></tr>
+</table>
+<h2>The pages</h2>
+<ul>
+<li><a href="tilt.html"><strong>Tilt</strong></a>: today against two 3D directions (A: tilted slightly over the table; B: lower and closer). The pick, and why it plays better.</li>
+<li><a href="gemstone.html"><strong>Gemstone</strong></a>: the six goals as gem icons with counts that tick down; the board as large as the width allows; nothing else.</li>
+<li><a href="coral-pop.html"><strong>Coral Pop</strong></a>: the power arc on the launcher in three steps (drag further, shoot faster); the danger line drawn clearly.</li>
+<li><a href="rainbow-bridge.html"><strong>Rainbow Bridge</strong></a>: the ink par bar that fills as you draw and turns gold under par; the sky down to the bottom edge.</li>
+<li><a href="finishes.html"><strong>Wins and losses</strong></a>: all four games, both endings, animated, each ending on RUN BANKED.</li>
+</ul>
+<h2>What would need a new stamp</h2>
+<table>
+<tr><th>Game</th><th>Change</th><th>Stamp?</th></tr>
+<tr><td><b>Tilt</b></td><td>Steering by leaning the table on two axes (a new input and new physics), rectangular 8 × 13 mazes (a new carve and a new proved deal), and the looser par</td><td><span class="tag stamp">New tiltRev</span></td></tr>
+<tr><td><b>Tilt</b></td><td>The 3D table, camera, light and shadows</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Gemstone</b></td><td>Board size on screen, the goal row, the HUD rows removed (the reveal keeps every part)</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Coral Pop</b></td><td>The power arc (bubbleRev 12’s fast shot exists: 110 px and 190 px drag steps) and the danger line, drawn exactly where the sim has it</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>The ink par bar; the sky to the bottom (the grass is scenery: a miss is judged by the sim’s floor line under the pot, not by the grass)</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Ball Tracker</b></td><td>Retired: out of room draws, as the other retired games</td><td><span class="tag">No stamp</span></td></tr>
+</table>
+<p>The renders in <code>assets/</code> are the ones in <code>public/strategy/</code>; the “Today” pictures are the stage 1 review captures. Tilt is drawn with three.js r149 (MIT, copied in as <code>assets/three.min.js</code>); everything else is drawn in code on a 2D canvas. Nothing loads from the network.</p>
+
+</main>
+<script>
+
+</script>
+</body>
+</html>
