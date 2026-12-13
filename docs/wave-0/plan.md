@@ -385,7 +385,7 @@ What the phone **can still lie about**, and what we do:
 |---|---|---|
 | `live-protocol-check` | The codec round-trips; every malformed or out-of-range message is refused with a reason; batches are idempotent in any order and with duplicates. | no |
 | `live-judge-check` | Every stored Blockzone run in `scripts/fixtures/moon-blockzone-legacy.json`, `blockfall-ladder-legacy.json.gz` and `d5-ladder-blockfall.json.gz`, plus bot runs on `blockfallRev 4`, fed to the judge in random batches with jitter, duplicates and reordering, gives an answer string that `replayBlockfallRun` grades to **exactly** the score of the phone's own log, with no flag. Forced-tick cases (a phone 8 s and 30 s behind, a dead phone) give the score of the log with those ticks empty. A fast phone is held to the wall. | no |
-| `live-worker-check` | The real `joulz-live` Worker under workerd (`wrangler dev`) with two scripted phones over WebSockets: ticket refusals (bad HMAC, expired, wrong seat), one socket per seat, reconnect and `sync`, a restart mid-game (the object rebuilds from storage), the alarm forcing a silent seat, settling retried until acknowledged. | no |
+| `live-worker-check` | The real `joulz-live` Worker under workerd (`bunx wrangler@4.153.0 dev`; no `bun.lock` change, question 6) with two scripted phones over WebSockets: ticket refusals (bad HMAC, expired, wrong seat), one socket per seat, reconnect and `sync`, a restart mid-game (the object rebuilds from storage), the alarm forcing a silent seat, settling retried until acknowledged. | no |
 | `live-settle-check` | On the server-fn harness's PostgreSQL: `/api/live/settle` stores the same `round_results` row `submitAnswerFn` stores for the same answer, field for field; refuses an unsigned or replayed call; is idempotent; `live_runs` is written and unreadable to phones. `server-functions-check` still passes unchanged (the shared `storeRoomAnswer`). | no |
 | `live-bundle-check` | `joulz-live` imports no React, Supabase or `*.server.ts` module and stays under a size budget. | no |
 | `live-e2e-check` | Two Chromium pages (two phones) on the dev server and a local `joulz-live` play a Live test room's Blockzone round with scripted inputs; one page goes offline for 8 s mid-run and the other is hidden for 3 s (inside the grace: no `sync`). Both stored scores equal the grade of the canonical logs, and the offline page's game shows the server's state after its `sync`. | yes (`play` shard) |
@@ -434,6 +434,10 @@ spectating; the event feed; Party games.
 
 ## 6. Open questions for Joe
 
+**Joe's answers (13 Dec 2026).** Questions 1–5 and 7–13: **accepted as recommended**. Question 6: **no**. `bun.lock`
+stays unchanged, and `live-worker-check` fetches Wrangler 4.153.0 with `bunx wrangler@4.153.0` (the version the deploy
+already pins) on each run.
+
 1. **How far behind may a phone fall before the server moves its game on?** Recommend **5 s** for wave 0 (mobile
    handovers and tunnels often stall 2–4 s), then tighten from the measured figures (`live_runs` and the existing
    `arcade_run_timed` trial); about **3 s** once rated play uses it.
@@ -449,7 +453,8 @@ spectating; the event feed; Party games.
    `joulz-live` Worker (one dashboard step), rather than a new `live.joulz.uk` hostname.
 6. **May we add Wrangler as a pinned dev dependency** (4.153.0, as the deploy already uses) so checks can run the live
    Worker locally? This changes `bun.lock`, which needs your yes. Recommend **yes**; without it `live-worker-check`
-   downloads Wrangler with `bunx` each run.
+   downloads Wrangler with `bunx` each run. **Answer: no.** `bun.lock` stays as it is; `live-worker-check` uses
+   `bunx wrangler@4.153.0`.
 7. **Inputs ten times a second, or five?** Recommend **ten**: the difference is under 4 % of the cost and halves the lag
    the server sees.
 8. **Where is the first test?** Recommend the **tester-only Live test room** (three Blockzone rounds, not rated), not
