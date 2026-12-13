@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cards &amp; Board redesign (mockup)</title>
+<!-- Mockup only (Dec 2026). Tokens from src/design/tokens.css, art copied from public/cards-board, nothing from the network. -->
+<style>
+/* Tokens copied from src/design/tokens.css (dark theme) and the Cards & Board group colour (--group-cards). */
+:root {
+  --jz-bg: #04060C; --jz-bg-raised: #090D1A; --jz-surface: #101A33; --jz-surface-2: #1C2A52; --jz-surface-3: #26376B;
+  --jz-line: #223058; --jz-text: #EEF2FF; --jz-text-2: #B5C6DD; --jz-text-3: #8F9BBF;
+  --jz-gold: #E2C07A; --jz-gold-ink: #E2C07A; --jz-gold-ledge: #A8843E; --jz-red: #FF3B5C;
+  --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-type-title: 800 24px/30px var(--jz-font); --jz-type-heading: 800 20px/26px var(--jz-font);
+  --jz-type-label: 600 15px/20px var(--jz-font); --jz-type-caption: 600 13px/18px var(--jz-font);
+  --jz-radius-sm: 8px; --jz-radius-md: 12px; --jz-radius-lg: 16px;
+  --group-cards: #FF5C93; --screen-edge: #070709;
+  --wood-hi: #8a5530; --wood: #5b3219; --wood-lo: #2f170a;
+}
+@font-face { font-family: "Archivo"; src: url(assets/archivo-var-latin.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); -webkit-font-smoothing: antialiased; }
+a { color: var(--jz-text-2); }
+.page { padding: 24px 28px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.back { font: var(--jz-type-label); text-decoration: none; }
+.sizes { display: flex; gap: 8px; }
+.sz { font: var(--jz-type-caption); padding: 6px 12px; border-radius: 999px; background: var(--jz-surface); text-decoration: none; }
+.sz.on { background: var(--jz-surface-3); color: var(--jz-text); }
+.h1 { font: var(--jz-type-title); margin: 4px 0 8px; }
+.intro { font: var(--jz-type-label); color: var(--jz-text-2); max-width: 980px; margin-bottom: 20px; }
+.strip { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+.fig { display: flex; flex-direction: column; gap: 6px; }
+.fighd { display: flex; gap: 8px; }
+.tag { font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-gold-ink); padding: 3px 8px; border-radius: 6px; background: #1a1406; }
+.tag.today { color: var(--jz-text-2); background: var(--jz-surface); }
+.cap { font: var(--jz-type-caption); color: var(--jz-text-2); min-height: 54px; }
+.phone { position: relative; overflow: hidden; background: var(--screen-edge); border-radius: 0; box-shadow: 0 0 0 1px #1b2340; }
+.phone > img.today { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.notes { margin-top: 32px; max-width: 980px; font: var(--jz-type-label); color: var(--jz-text-2); }
+.notes h2 { font: var(--jz-type-heading); color: var(--jz-text); margin: 24px 0 8px; }
+.notes table { border-collapse: collapse; margin: 8px 0 12px; }
+.notes td, .notes th { border-bottom: 1px solid var(--jz-line); padding: 6px 14px 6px 0; text-align: left; font: var(--jz-type-label); }
+.notes th { color: var(--jz-text); }
+.notes .stamp { color: var(--jz-gold-ink); font-weight: 800; }
+
+/* ---- The game frame (today's header) ---- */
+.gf { position: absolute; left: 0; top: 0; width: 100%; height: 52px; background: #05060A; z-index: 50; }
+.gfi { position: absolute; left: 12px; top: 13px; width: 20px; height: 20px; border-radius: 5px; background: var(--group-cards); color: #1a0710; font: 800 13px/20px var(--jz-font); text-align: center; }
+.gfn { position: absolute; left: 40px; top: 12px; width: 46%; font: 700 15px/22px var(--jz-font); color: var(--jz-text); }
+.gfs { position: absolute; right: 44px; top: 6px; font: 800 26px/32px var(--jz-font); color: var(--jz-text); min-width: 40px; text-align: right; }
+.gfm { position: absolute; right: 12px; top: 10px; font: 800 20px/26px var(--jz-font); color: var(--jz-text-2); }
+.gfb { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 4px; border-radius: 2px; background: #1c2a52; }
+.gfbf { height: 100%; border-radius: 2px; background: #3ddc84; }
+
+/* ---- The table ---- */
+.tbl { position: absolute; overflow: hidden; z-index: 1;
+  background:
+    repeating-linear-gradient(92deg, rgba(255,220,170,0.05) 0 2px, rgba(0,0,0,0) 2px 7px, rgba(0,0,0,0.07) 7px 9px, rgba(0,0,0,0) 9px 15px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 18%, #4a2814 60%, var(--wood-lo) 100%); }
+.felt { position: absolute; overflow: visible; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255,214,150,0.28), 0 0 0 3px rgba(40,18,6,0.9), inset 0 4px 10px rgba(0,0,0,0.55), inset 0 -2px 6px rgba(0,0,0,0.35); }
+.felt .baize { position: absolute; inset: 0; border-radius: 10px; background: url(assets/felt.webp) center / cover; filter: hue-rotate(-92deg) saturate(0.95) brightness(1.08); }
+.felt.mat .baize { background: url(assets/mahjong-table.webp) center 46% / 160% auto; filter: none; }
+.felt .lamp { position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 46% at 50% 30%, rgba(255,238,196,0.30), rgba(255,238,196,0.10) 45%, rgba(255,238,196,0) 72%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%); }
+.felt > .cd, .felt > .slot, .felt > .tl, .felt > .juice, .felt > svg, .felt > .fx { z-index: 2; }
+
+/* ---- Cards ---- */
+.cd { position: absolute; background-repeat: no-repeat;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.30), 0 3px 5px rgba(0,0,0,0.30), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.dim::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(6,22,14,0.58); }
+.cd.glow { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.75), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lit { box-shadow: 0 0 0 1.5px rgba(255,226,150,0.9), 0 0 10px 2px rgba(255,205,90,0.45), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lift { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.7), 0 16px 22px -6px rgba(0,0,0,0.65); transform: translateY(-4px); }
+.slot { position: absolute; border: 1.5px dashed rgba(220,255,225,0.32); background: rgba(0,0,0,0.10); display: flex; align-items: center; justify-content: center; }
+.slot.warn { border: 2px dashed rgba(255,120,120,0.85); background: rgba(255,60,80,0.10); box-shadow: 0 0 12px rgba(255,80,90,0.35); }
+.slot.lit { border: 2px solid rgba(255,214,120,0.95); background: rgba(255,205,90,0.16); box-shadow: 0 0 16px rgba(255,205,90,0.55); }
+.slotlbl { color: rgba(225,255,230,0.42); font-weight: 800; font-family: var(--jz-font); text-align: center; line-height: 1.1; }
+
+/* ---- Tiles ---- */
+.tl { position: absolute; background-repeat: no-repeat;
+  filter: drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl::before { content: ""; position: absolute; left: calc(var(--fw) * 0.01); top: calc(var(--fh) * 0.01); width: calc(var(--fw) * 1.1); height: calc(var(--fh) * 1.085);
+  border-radius: calc(var(--fw) * 0.12); box-shadow: inset -2px -2px 0 rgba(20,60,40,0.55), inset 0 0 0 1px rgba(40,30,10,0.35); pointer-events: none; }
+.tl.dim { filter: brightness(0.6) saturate(0.6) drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl.free::after, .tl.sel::after { content: ""; position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); pointer-events: none; }
+.tl.free::after { box-shadow: 0 0 0 1.5px rgba(255,236,180,0.85), 0 0 9px 1px rgba(255,220,140,0.45); }
+.tl.sel::after { box-shadow: 0 0 0 2.5px #F2D27A, 0 0 16px 5px rgba(255,205,90,0.8); }
+
+/* ---- Rail furniture ---- */
+.plqrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 8px; padding: 0 10px; z-index: 5; }
+.plq { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 6px; min-width: 0;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b 55%, #a7782f); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(0,0,0,0.6); color: #2a1608; }
+.plqk { font: 800 10px/12px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.plqv { font: 800 13px/16px var(--jz-font); }
+.btnrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 12px; padding: 0 16px; z-index: 5; }
+.btn { flex: 1; max-width: 140px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font: 800 15px/20px var(--jz-font); color: #f4e6d3; background: linear-gradient(180deg, #4a2a17, #2c170b); box-shadow: inset 0 1px 0 rgba(255,220,180,0.25), 0 3px 0 #1a0c04, 0 5px 8px rgba(0,0,0,0.5); }
+.btn.gold { color: #1a1206; background: var(--jz-gold-metal); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 0 var(--jz-gold-ledge), 0 5px 8px rgba(0,0,0,0.5); }
+.juice { position: absolute; z-index: 500; font: 900 12px/14px var(--jz-font); letter-spacing: 0.06em; color: #FFE7A6; text-shadow: 0 1px 0 #3a2508, 0 0 8px rgba(255,200,90,0.8); white-space: nowrap; }
+.juice.red { color: #FFD3D9; text-shadow: 0 1px 0 #3a0810, 0 0 8px rgba(255,70,90,0.8); }
+.juice.pill { padding: 3px 8px; border-radius: 999px; background: rgba(8,16,10,0.72); text-shadow: none; color: #FFE7A6; font-weight: 800; }
+.juice.pill.red { color: #FFC4CD; box-shadow: 0 0 0 1px rgba(255,100,120,0.7); }
+.lbl { position: absolute; z-index: 500; font: 800 11px/13px var(--jz-font); color: #FFE7A6; text-align: center; letter-spacing: 0.04em; }
+
+/* ---- Finish layers ---- */
+.dimall { position: absolute; inset: 52px 0 0 0; background: rgba(4,2,12,0.55); z-index: 60; }
+.mq { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); z-index: 61; padding: 18px 16px 16px;
+  background: linear-gradient(180deg, rgba(10,6,20,0.94), rgba(10,6,20,0.94) 55%, rgba(255,92,147,0.24));
+  border-top: 3px solid var(--group-cards); border-bottom: 3px solid var(--group-cards); box-shadow: 0 0 18px rgba(255,92,147,0.6); }
+.bulbs { position: absolute; left: 6px; right: 6px; height: 3px; display: flex; gap: 7px; overflow: hidden; }
+.bulbs.top { top: -8px; } .bulbs.bot { bottom: -8px; }
+.bulb { width: 3px; height: 3px; flex: none; background: var(--group-cards); opacity: 0.45; }
+.bulb.on { background: #fff; opacity: 1; }
+.mqt { font: 900 28px/32px var(--jz-font); letter-spacing: 0.06em; text-align: center; color: #fff; text-shadow: 0 0 12px rgba(255,92,147,0.9); margin-bottom: 4px; }
+.mqsub { font: 700 13px/18px var(--jz-font); text-align: center; color: var(--jz-text-2); margin-bottom: 8px; }
+.mqr { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.mqk { font: 700 15px/20px var(--jz-font); color: var(--jz-text-2); min-width: 0; }
+.mqv { font: 800 15px/20px var(--jz-font); color: var(--jz-text); white-space: nowrap; }
+.mqr.tot { border-bottom: 0; padding-top: 8px; }
+.mqr.tot .mqk { color: var(--jz-text); font-weight: 800; }
+.mqr.tot .mqv { font-size: 22px; line-height: 24px; color: var(--jz-gold-ink); }
+svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.runc { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255,205,90,0.18), rgba(0,0,0,0) 70%); }
+.runc.off { opacity: 0.35; }
+.runl { font: 900 12px/14px var(--jz-font); letter-spacing: 0.16em; color: #FFE7A6; }
+.runn { font-weight: 900; font-family: var(--jz-font); color: #FFE7A6; }
+.runb { font: 700 11px/14px var(--jz-font); color: rgba(225,255,230,0.75); }
+
+</style></head><body>
+<script>
+/* Shared mockup kit: the table, cards, tiles, the game frame, the RUN BANKED marquee and the text-fit rule. Mockups only. */
+const Q = new URLSearchParams(location.search);
+const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
+const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
+const [W, H] = SIZES[SIZE];
+/* Today's sizes on each phone (the live renderers' world sizes at the phone's width). */
+const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 56 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 59 } }[SIZE];
+const ATLAS = {
+  cards: { url: "assets/cards.webp", cols: 8, cw: 204, ch: 298, pad: 2, w: 200, h: 294, W: 1632, H: 2086 },
+  tiles: { url: "assets/tiles.webp", cols: 6, cw: 190, ch: 244, pad: 2, w: 186, h: 240, W: 1140, H: 1464 },
+};
+const CARD_AR = 294 / 200;
+const SUITS = "SHDC";
+/* "7H" → atlas index (spades, hearts, diamonds, clubs; Ace 1 … King 13). */
+function cid(s) {
+  if (s === "back") return 52;
+  const r = s.slice(0, -1), su = s.slice(-1);
+  const rank = r === "A" ? 1 : r === "J" ? 11 : r === "Q" ? 12 : r === "K" ? 13 : +r;
+  return SUITS.indexOf(su) * 13 + rank - 1;
+}
+function el(parent, cls, style = {}, text) {
+  const e = document.createElement("div");
+  if (cls) e.className = cls;
+  for (const k in style) e.style[k] = typeof style[k] === "number" ? style[k] + "px" : style[k];
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+/* One real card from the atlas. o: dim, glow, lift, ghost (opacity), z, flip (0–1 width), lit. */
+function card(parent, c, x, y, w, o = {}) {
+  const i = typeof c === "number" ? c : cid(c);
+  const a = ATLAS.cards, s = w / a.w, h = Math.round(w * CARD_AR);
+  const col = i % a.cols, row = Math.floor(i / a.cols);
+  const fw = o.flip ?? 1;
+  const e = el(parent, "cd" + (o.dim ? " dim" : "") + (o.glow ? " glow" : "") + (o.lift ? " lift" : "") + (o.lit ? " lit" : ""), {
+    left: x + (w * (1 - fw)) / 2, top: y, width: w * fw, height: h,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * s * fw}px ${a.H * s}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * s * fw}px ${-(row * a.ch + a.pad) * s}px`,
+    borderRadius: Math.max(3, w * 0.075) + "px",
+  });
+  if (o.ghost != null) e.style.opacity = o.ghost;
+  if (o.z != null) e.style.zIndex = o.z;
+  if (o.rot) e.style.transform = `rotate(${o.rot}deg)`;
+  return e;
+}
+/* An empty card place: a chalk outline on the felt. */
+function slot(parent, x, y, w, label, o = {}) {
+  const h = Math.round(w * CARD_AR);
+  const e = el(parent, "slot" + (o.warn ? " warn" : "") + (o.lit ? " lit" : ""), { left: x, top: y, width: w, height: h, borderRadius: Math.max(3, w * 0.075) + "px" });
+  if (label) el(e, "slotlbl", { fontSize: Math.max(10, Math.min(18, w * 0.34)) }, label);
+  return e;
+}
+/* A Mahjong tile (face + its ivory-on-jade body). fw = face width; the image is (56 + 6) × (74 + 6) world units. */
+function tile(parent, face, x, y, fw, o = {}) {
+  const a = ATLAS.tiles, s = fw / 56, k = s / 3;
+  const col = face % a.cols, row = Math.floor(face / a.cols);
+  const e = el(parent, "tl" + (o.dim ? " dim" : "") + (o.free ? " free" : "") + (o.sel ? " sel" : ""), {
+    left: x, top: y, width: 62 * s, height: 80 * s,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * k}px ${a.H * k}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * k}px ${-(row * a.ch + a.pad) * k}px`,
+  });
+  e.style.setProperty("--fw", fw + "px");
+  e.style.setProperty("--fh", (fw * 74) / 56 + "px");
+  e.style.setProperty("--z", o.layer ?? 0);
+  if (o.z != null) e.style.zIndex = o.z;
+  return e;
+}
+/* The game frame header (unchanged from today's look). */
+function frame(phone, name, glyph, score, time = 0.72) {
+  const f = el(phone, "gf");
+  const ic = el(f, "gfi", {}, glyph);
+  el(f, "gfn", {}, name);
+  el(f, "gfs", {}, String(score));
+  el(f, "gfm", {}, "⋮");
+  const bar = el(f, "gfb");
+  el(bar, "gfbf", { width: Math.round(time * 100) + "%" });
+  return f;
+}
+/* The table: wood rail all round, lit green felt inside. r = rail widths {t, r, b, l}. Returns the felt box. */
+function table(phone, r, opts = {}) {
+  const top = 52;
+  const t = el(phone, "tbl", { left: 0, top, width: W, height: H - top });
+  const felt = el(t, "felt" + (opts.mat ? " mat" : ""), { left: r.l, top: r.t, width: W - r.l - r.r, height: H - top - r.t - r.b });
+  el(felt, "baize");
+  el(felt, "lamp");
+  return { t, felt, x: r.l, y: top + r.t, w: W - r.l - r.r, h: H - top - r.t - r.b, rail: r };
+}
+/* Brass plaques on a rail (in-world HUD). */
+function plaques(parent, y, items, h = 22) {
+  const row = el(parent, "plqrow", { top: y, height: h });
+  for (const it of items) {
+    const p = el(row, "plq");
+    el(p, "plqk", {}, it[0]);
+    el(p, "plqv", {}, it[1]);
+  }
+  return row;
+}
+/* Leather buttons on the bottom rail. */
+function buttons(parent, y, items) {
+  const row = el(parent, "btnrow", { top: y });
+  for (const it of items) el(row, "btn" + (it.gold ? " gold" : ""), {}, it.label);
+  return row;
+}
+/* A small juice word on the felt. */
+function juice(parent, x, y, text, cls = "") {
+  return el(parent, "juice " + cls, { left: x, top: y }, text);
+}
+/* The RUN BANKED marquee (today's every-run finish, in the Cards & Board accent). */
+function banked(phone, stats, total, sub) {
+  el(phone, "dimall");
+  const band = el(phone, "mq");
+  const bulbs = el(band, "bulbs top");
+  const bulbs2 = el(band, "bulbs bot");
+  for (let i = 0; i < Math.floor((W - 16) / 10); i++) {
+    el(bulbs, "bulb" + (i % 3 === 0 ? " on" : ""));
+    el(bulbs2, "bulb" + (i % 3 === 1 ? " on" : ""));
+  }
+  el(band, "mqt", {}, "RUN BANKED");
+  if (sub) el(band, "mqsub", {}, sub);
+  for (const s of stats) {
+    const r = el(band, "mqr");
+    el(r, "mqk", {}, s[0]);
+    el(r, "mqv", {}, s[1]);
+  }
+  const r = el(band, "mqr tot");
+  el(r, "mqk", {}, "Score");
+  el(r, "mqv", {}, String(total));
+  return band;
+}
+/* The gallery around the phones. */
+function gallery(title, intro, frames, notes) {
+  document.title = title + " · Cards & Board redesign (mockup)";
+  const page = el(document.body, "page");
+  const top = el(page, "top");
+  const a = document.createElement("a");
+  a.href = "index.html";
+  a.textContent = "← All four games";
+  a.className = "back";
+  top.appendChild(a);
+  const sz = el(top, "sizes");
+  for (const k of Object.keys(SIZES)) {
+    const b = document.createElement("a");
+    b.href = `?size=${k}`;
+    b.textContent = k.replace("x", " × ");
+    b.className = "sz" + (k === SIZE ? " on" : "");
+    sz.appendChild(b);
+  }
+  el(page, "h1", {}, title);
+  el(page, "intro", {}, intro);
+  const strip = el(page, "strip");
+  frames.forEach((f, n) => {
+    const fig = el(strip, "fig", { width: W });
+    fig.dataset.shot = `${String(n + 1).padStart(2, "0")}-${f.id}`;
+    const hd = el(fig, "fighd");
+    el(hd, "tag" + (f.today ? " today" : ""), {}, f.tag);
+    el(fig, "cap", {}, f.cap);
+    const phone = el(fig, "phone", { width: W, height: H });
+    phone.dataset.phone = "1";
+    f.draw(phone);
+  });
+  if (notes) {
+    const n = el(page, "notes");
+    n.innerHTML = notes;
+  }
+  fitAll();
+}
+/* No text is cut with "…": shrink to 10 px, then allow two lines (data-fit elements, and every plaque, tag and juice word). */
+function fitAll() {
+  const sel = ".plqv, .plqk, .juice, .mqk, .mqv, .slotlbl, .hand, .gfn, .lbl, [data-fit]";
+  for (const e of document.querySelectorAll(sel)) {
+    e.style.whiteSpace = "nowrap";
+    let fs = parseFloat(getComputedStyle(e).fontSize);
+    const box = e.parentElement;
+    const over = () => e.scrollWidth > e.clientWidth + 0.5 || (e.dataset.fitParent && e.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5);
+    while (over() && fs > 10) {
+      fs -= 0.5;
+      e.style.fontSize = fs + "px";
+    }
+    if (over()) e.style.whiteSpace = "normal";
+  }
+}
+
+/* Free Cell: bigger cards (the columns overlap by a fifth, every index clear), columns fanned to the controls. */
+function fcGeom() {
+  const R = { t: 30, l: 4, r: 4, b: 66 };
+  const cw = Math.round(TODAY.fc * 1.25), ch = Math.round(cw * CARD_AR);
+  return { R, cw, ch };
+}
+const FC_PLAY = {
+  home: [["3S"], ["AH"], ["2D"], []],
+  cells: ["10C", "6H", null, null],
+  cols: [
+    ["9S", "4C", "8H", "7S", "6D", "5S", "4H", "3C"],
+    ["7D", "2C", "10S", "9D"],
+    ["5C", "9H", "3H"],
+    ["8C", "6S", "10D"],
+    ["4S", "7H", "2H", "9C", "8D"],
+    ["3D", "AC", "5H"],
+    ["10H", "7C", "4D"],
+    ["6C", "5D", "8S"],
+  ],
+};
+function fcTable(phone, st, o = {}) {
+  frame(phone, "Free Cell", "♠", o.score ?? 25, o.time ?? 0.62);
+  const g = fcGeom();
+  const T = table(phone, g.R);
+  plaques(T.t, 4, o.plaques ?? [["Moves", "23"], ["Home", "6/40"], ["Par", "26"]]);
+  buttons(T.t, H - 52 - 60, [{ label: "↶ Undo" }, { label: "⟳ Reset" }]);
+  const f = T.felt, fw = T.w;
+  // Top row: four free cells, four home piles (8 places across the felt).
+  const sw = (fw - 8 - 7 * 4) / 8, sh = sw * CARD_AR;
+  const sx = (i) => 4 + i * (sw + 4);
+  const SUITG = ["♠", "♥", "♦", "♣"];
+  const places = [];
+  for (let i = 0; i < 4; i++) {
+    places.push({ x: sx(i), y: 8 });
+    if (st.cells[i]) card(f, st.cells[i], sx(i), 8, sw, { dim: o.dimAll && !(o.keep || []).includes(st.cells[i]) });
+    else slot(f, sx(i), 8, sw, "FREE");
+  }
+  for (let s = 0; s < 4; s++) {
+    const pile = st.home[s];
+    places.push({ x: sx(4 + s), y: 8 });
+    if (pile.length) card(f, pile[pile.length - 1], sx(4 + s), 8, sw, { dim: o.dimAll && !o.homeLit });
+    else slot(f, sx(4 + s), 8, sw, SUITG[s]);
+  }
+  // Columns: card 25 % wider than today, pitch from the felt's width (each card's right fifth under its neighbour).
+  const colY = 8 + sh + 12;
+  const pitch = (fw - 4 - g.cw) / 7;
+  const L = Math.max(...st.cols.map((c) => c.length));
+  const avail = T.h - colY - 10;
+  const step = Math.min(g.ch * 0.9, (avail - g.ch) / Math.max(1, L - 1));
+  const pos = {};
+  st.cols.forEach((col, i) => {
+    const x = 2 + i * pitch;
+    if (!col.length) slot(f, x, colY, g.cw);
+    col.forEach((c, k) => {
+      const y = colY + k * step;
+      pos[c] = { x, y };
+      card(f, c, x, y, g.cw, { dim: o.dimAll && !(o.keep || []).includes(c), glow: (o.glow || []).includes(c), lit: (o.lit || []).includes(c), z: 10 + i * 30 + k });
+    });
+  });
+  return { T, f, g, pos, places, sw, sh, colY, step, pitch };
+}
+/* A card's flight: ghost copies along a path (motion trail), the card itself last. */
+function flight(f, c, pts, w, ghosts = true) {
+  pts.forEach((p, i) => {
+    const last = i === pts.length - 1;
+    card(f, c, p[0], p[1], w, { ghost: last ? 1 : ghosts ? 0.12 + (0.5 * i) / pts.length : 1, z: 300 + i, lift: last, rot: p[2] || 0 });
+  });
+}
+function arc(x0, y0, x1, y1, n, lift) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - lift * 4 * t * (1 - t), (1 - t) * 8]);
+  }
+  return out;
+}
+const fcFrames = [
+  { id: "today-play", tag: "Today", today: true, cap: `Today: blue table, cards ${TODAY.fc} px wide, five to a column, the lower third empty above Undo and Reset.`,
+    draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/freecell-${SIZE}-play.jpg`; p.appendChild(i); } },
+  { id: "new-play", tag: "New · play", cap: `New: lit green felt on a wood rail; cards ${Math.round(TODAY.fc * 1.25)} px wide (+25 %), each column's right fifth tucked under its neighbour so every index shows; columns fan down to the rail.`,
+    draw: (p) => {
+      const L = fcTable(p, FC_PLAY, { glow: ["5H"] });
+      const hp = L.places[6];
+      juice(L.f, hp.x - 2, hp.y + L.sh + 3, "+2 HOME");
+      const run = L.pos["8H"];
+      juice(L.f, run.x + 4, run.y - 15, "RUN ×6", "pill");
+    } },
+  { id: "win-1-cascade-home", tag: "Win · 1", cap: "Win, beat 1: the last cards cascade home along short arcs, a trail behind each; the home piles take them with a soft knock.",
+    draw: (p) => {
+      const st = { home: [["10S"], ["8H"], ["9D"], ["7C"]], cells: [null, null, null, null],
+        cols: [[], [], ["10D"], [], ["10C", "9C"], [], ["10H"], []] };
+      const L = fcTable(p, st, { score: 168, time: 0.41, plaques: [["Moves", "29"], ["Home", "34/40"], ["Par", "26"]] });
+      const hH = L.places[5], hC = L.places[7];
+      const from9 = { x: 2 + 6 * L.pitch, y: L.colY + L.step };
+      flight(L.f, "9H", arc(from9.x, from9.y, hH.x, hH.y, 5, 60).map((q) => [q[0], q[1], q[2]]), L.sw + (L.g.cw - L.sw) * 0.4);
+      const from8 = { x: 2 + 4 * L.pitch, y: L.colY + 2 * L.step };
+      flight(L.f, "8C", arc(from8.x, from8.y, hC.x, hC.y, 5, 90), L.sw + (L.g.cw - L.sw) * 0.4);
+      juice(L.f, L.places[4].x, L.places[4].y + L.sh + 4, "AUTO HOME");
+    } },
+  { id: "win-2-bounce", tag: "Win · 2", cap: "Win, beat 2: all 40 home, the piles spill and each card bounces off the felt, leaving a trail of copies down the table (the classic cascade, lit by the lamp).",
+    draw: (p) => {
+      const st = { home: [["10S"], ["10H"], ["10D"], ["10C"]], cells: [null, null, null, null], cols: [[], [], [], [], [], [], [], []] };
+      const L = fcTable(p, st, { score: 200, time: 0.38, plaques: [["Moves", "31"], ["Home", "40/40"], ["Par", "26"]], homeLit: true });
+      const floor = L.T.h - L.g.ch * 0.8 - 8;
+      const paths = [["10S", L.places[4], -2.6], ["10H", L.places[5], 2.2], ["9D", L.places[6], -1.4]];
+      paths.forEach(([c, from, vx0], n) => {
+        let x = from.x, y = from.y, vx = vx0 * (W / 390) * 2.2, vy = -2;
+        const w = L.sw;
+        for (let i = 0; i < 26; i++) {
+          card(L.f, c, x, y, w, { z: 200 + n * 40 + i });
+          for (let k = 0; k < 4; k++) {
+            x += vx; vy += 1.1; y += vy;
+            if (y > floor) { y = floor; vy = -vy * 0.72; }
+          }
+          if (x < -w || x > L.T.w) break;
+        }
+      });
+      juice(L.f, L.T.w / 2 - 34, L.places[0].y + L.sh + 6, "ALL HOME");
+    } },
+  { id: "win-3-run-banked", tag: "Win · banked", cap: "Then RUN BANKED with the proposed parts: Cards 120 + Par moves 50 + Speed 30 = 200.",
+    draw: (p) => {
+      const st = { home: [["10S"], ["10H"], ["10D"], ["10C"]], cells: [null, null, null, null], cols: [[], [], [], [], [], [], [], []] };
+      fcTable(p, st, { score: 183, time: 0.38, plaques: [["Moves", "31"], ["Home", "40/40"], ["Par", "26"]] });
+      banked(p, [["Cards", "120 / 120"], ["Par moves", "41 / 50"], ["Speed", "22 / 30"]], 183, "All 40 home · 0:51");
+    } },
+  { id: "loss-1-stuck", tag: "Loss · 1", cap: "Loss: the clock runs out with no move left. The table dims; only the stuck move stays lit, with its reason in a small line.",
+    draw: (p) => {
+      const st = JSON.parse(JSON.stringify(FC_PLAY));
+      st.cells = ["10C", "6H", "9H", "4D"];
+      st.cols[2] = ["5C", "3H"];
+      st.cols[6] = ["10H", "7C"];
+      const keep = ["9C", "8D", "10D"];
+      const L = fcTable(p, st, { score: 33, time: 0, dimAll: true, keep, lit: keep });
+      const a = L.pos["9C"], b = L.pos["10D"];
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("class", "fx"); svg.setAttribute("width", L.T.w); svg.setAttribute("height", L.T.h);
+      svg.style.zIndex = 400;
+      const x0 = a.x + L.g.cw / 2, y0 = a.y + 6, x1 = b.x + L.g.cw / 2, y1 = b.y + L.g.ch * 0.6;
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", `M${x0},${y0} Q${(x0 + x1) / 2},${Math.min(y0, y1) - 70} ${x1},${y1}`);
+      path.setAttribute("fill", "none"); path.setAttribute("stroke", "#FFB4BF"); path.setAttribute("stroke-width", "2.5"); path.setAttribute("stroke-dasharray", "6 5");
+      svg.appendChild(path);
+      const x = document.createElementNS(svgNS, "text");
+      x.setAttribute("x", (x0 + x1) / 2 - 7); x.setAttribute("y", Math.min(y0, y1) - 30); x.setAttribute("fill", "#FF8A9B"); x.setAttribute("font-size", "22"); x.setAttribute("font-weight", "900"); x.setAttribute("font-family", "Archivo");
+      x.textContent = "✕";
+      svg.appendChild(x);
+      L.f.appendChild(svg);
+      const tg = juice(L.f, 8, L.T.h - 34, "Need a free cell to move 2 cards", "pill red");
+      tg.style.maxWidth = L.T.w - 16 + "px";
+    } },
+  { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: only Cards pays on an unfinished table; Par and Speed wait for a finish.",
+    draw: (p) => {
+      const st = JSON.parse(JSON.stringify(FC_PLAY));
+      st.cells = ["10C", "6H", "9H", "4D"];
+      fcTable(p, st, { score: 33, time: 0, dimAll: true });
+      banked(p, [["Cards", "33 / 120"], ["Par moves", "finish only"], ["Speed", "finish only"]], 33, "Time up · 6 of 40 home");
+    } },
+];
+const fcNotes = `
+<h2>Proposed scoring parts (Normal)</h2>
+<table><tr><th>Part</th><th>Today (freecellRev 6)</th><th>Proposed</th><th>How it pays</th></tr>
+<tr><td>Cards</td><td>105</td><td>120</td><td>straight line on 2 × home + sorted, full with all 40 home</td></tr>
+<tr><td>Par moves</td><td>50</td><td>50</td><td>finished only: full at par</td></tr>
+<tr><td>Speed</td><td>45</td><td>30</td><td>finished only: full by the level's "full by" time, 0 at the buzzer</td></tr>
+<tr><th>Total</th><th>200</th><th>200</th><th></th></tr></table>
+<p><span class="stamp">Needs a new stamp at build time</span> (freecellRev 7): the parts change, so older rounds keep freecellRev 6's.</p>
+<h2>Size</h2>
+<p>Eight columns are width-bound on a ${W} px phone: today's ${TODAY.fc} px cards already use the width. The only way to make them 25 % bigger
+(${Math.round(TODAY.fc * 1.25)} px) is to let each column's right fifth sit under its neighbour, which keeps every index (top left) in view.
+The top row's free cells and home piles stay at the width the eight places allow. With five cards a column (the deal) the columns reach about
+two thirds of the felt; from mid-game the longest column fans down to the rail, as shown.</p>
+<p>Display only: the overlap, the table, the cascade, the dim and the stuck-move line need no stamp.</p>`;
+gallery("Free Cell", "Today's live screen beside the redesign: a real card table, bigger cards, the columns fanned to the controls, then the in-world win and loss finishes before RUN BANKED.", fcFrames, fcNotes);
+
+</script>
+</body></html>
