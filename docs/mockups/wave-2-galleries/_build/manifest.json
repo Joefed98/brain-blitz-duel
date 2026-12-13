@@ -151,5 +151,101 @@
     1080
    ]
   ]
+ },
+ {
+  "slug": "03-ghost-a",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "03-ghost-a-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "03-ghost-b",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "03-ghost-b-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "03-ghost-c",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "03-ghost-c-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
  }
 ]
