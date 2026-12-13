@@ -71,7 +71,7 @@ export function baseTurn(n) {
 }
 
 export function buildBall(n) {
-  const mat = new THREE.MeshPhysicalMaterial({ map: ballTex(n), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
+  const mat = new THREE.MeshPhysicalMaterial({ name: "ball", map: ballTex(n), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
   const m = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), mat);
   m.castShadow = true;
   m.mat = mat;
@@ -161,14 +161,14 @@ export function buildHall(scene, renderer) {
 
   // the table
   const table = new THREE.Group();
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 + 0.06, HL * 2 + 0.06), new THREE.MeshStandardMaterial({ map: cloth(), roughness: 0.95 }));
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2 + 0.06, HL * 2 + 0.06), new THREE.MeshStandardMaterial({ name: "cloth", map: cloth(), roughness: 0.95 }));
   bed.rotation.x = -Math.PI / 2;
   bed.receiveShadow = true;
   table.add(bed);
   // the cushions (cloth) and rails (wood)
-  const cushMat = new THREE.MeshStandardMaterial({ map: cloth(), roughness: 0.9, color: 0xc8d8d0 });
+  const cushMat = new THREE.MeshStandardMaterial({ name: "cloth", map: cloth(), roughness: 0.9, color: 0xc8d8d0 });
   const woodTex = wood();
-  const railMat = new THREE.MeshPhysicalMaterial({ map: woodTex, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+  const railMat = new THREE.MeshPhysicalMaterial({ name: "wood", map: woodTex, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
   const gap = 0.07;
   const cush = (len, x, z, rot) => {
     const c = new THREE.Mesh(new RoundedBoxGeometry(len, 0.04, 0.05, 2, 0.015), cushMat);

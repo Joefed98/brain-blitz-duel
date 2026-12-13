@@ -113,7 +113,7 @@ export function buildRink(scene, renderer, { crowdUrl = "assets/crowd.webp" } = 
   scene.add(key, key.target);
 
   // the sheet and its neighbours
-  const iceMat = new THREE.MeshPhysicalMaterial({ map: iceTexture(TEE), roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.55 });
+  const iceMat = new THREE.MeshPhysicalMaterial({ name: "ice", map: iceTexture(TEE), roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.55 });
   for (const k of [-1, 0, 1]) {
     const ice = new THREE.Mesh(new THREE.PlaneGeometry(W, TEE + 14), k === 0 ? iceMat : iceMat.clone());
     // the texture's top is the far end: turned so it runs down +z and the house sits at TEE
@@ -203,7 +203,7 @@ export function buildStone(colour = "gold") {
   }
   pts.push(new THREE.Vector2(r * 0.6, h));
   pts.push(new THREE.Vector2(0, h + 0.002));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), new THREE.MeshPhysicalMaterial({ map: granite(), roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.9 }));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), new THREE.MeshPhysicalMaterial({ name: "granite", map: granite(), roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.9 }));
   body.castShadow = true;
   body.receiveShadow = true;
   s.add(body);
@@ -211,7 +211,7 @@ export function buildStone(colour = "gold") {
   band.position.y = h / 2;
   s.add(band);
   const col = colour === "gold" ? 0xe2b450 : 0xd8232f;
-  const handleM = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.25, metalness: colour === "gold" ? 0.6 : 0.1, clearcoat: 1, emissive: col, emissiveIntensity: 0 });
+  const handleM = new THREE.MeshPhysicalMaterial({ name: "handle", color: col, roughness: 0.25, metalness: colour === "gold" ? 0.6 : 0.1, clearcoat: 1, emissive: col, emissiveIntensity: 0 });
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, h, -0.035),
     new THREE.Vector3(0, h + 0.05, -0.03),

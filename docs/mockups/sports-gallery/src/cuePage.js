@@ -4,10 +4,14 @@
 //   foul  a scratch: −5 (today −10)
 //   win   the last stripe drops in slow motion
 //   loss  time out: the balls left go dim
+import { renderSwap } from "./renderSwap.js";
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, smooth, toScreen, hud as hudLayer } from "./kit.js";
 import { buildHall, buildBall, buildCue, baseTurn, LAYOUT, TARGET, POCKETS, R, HW, HL, colourOf } from "./cueScene.js";
 
 export function cuePage({ state = "aim", flat = false } = {}) {
+  // orbit: the aim moment with the camera circling the table (the live version's camera can move)
+  const orbit = state === "orbit";
+  if (orbit) state = "aim";
   const renderer = makeRenderer({ exposure: 1.05 });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
@@ -91,6 +95,13 @@ export function cuePage({ state = "aim", flat = false } = {}) {
       camera.position.lerpVectors(p0, p1, k);
       camera.lookAt(lerp(0, pk.x - d.x * 0.12, k), 0, lerp(0.12, pk.z - d.z * 0.12, k));
     }
+    if (orbit) {
+      const a = 0.35 + t * 0.55;
+      const k = 0.5 + 0.5 * Math.cos(t * 0.8);
+      camera.fov = 42;
+      camera.position.set(Math.sin(a) * lerp(1.9, 2.6, k), lerp(1.2, 2.2, k), Math.cos(a) * lerp(1.9, 2.6, k));
+      camera.lookAt(0, 0, 0);
+    }
     if (Q.get("cam")) {
       const c = Q.get("cam").split(",").map(Number);
       camera.position.set(c[0], c[1], c[2]);
@@ -110,7 +121,7 @@ export function cuePage({ state = "aim", flat = false } = {}) {
     cue.position.copy(cueBall.home).addScaledVector(dir, -(R + 0.012 + pull)).setY(R + 0.03);
     cue.lookAt(cueBall.home.clone().addScaledVector(dir, -2).setY(R + 0.18));
     cue.rotateY(Math.PI);
-    controls.set(state === "aim" ? 0.62 : clamp(t / 0.75, 0, 1) * 0.62, aiming);
+    controls.set(state === "aim" ? 0.62 : clamp(t / 0.75, 0, 1) * 0.62, aiming && !orbit);
 
     show(juice, false);
     if (state === "shot") {
@@ -193,9 +204,10 @@ export function cuePage({ state = "aim", flat = false } = {}) {
     }
     halo.position.set(cueBall.position.x, 0.002, cueBall.position.z);
     halo.visible = cueBall.visible && cueBall.position.y > R * 0.9;
-    if (state === "aim") frame.setTime(52 - t);
+    if (state === "aim") frame.setTime(orbit ? 51 : 52 - t);
     renderer.render(scene, camera);
   });
+  renderSwap("cue", scene, camera, renderer);
 
   function word(text, at, k = 1) {
     const s = toScreen(at, camera);

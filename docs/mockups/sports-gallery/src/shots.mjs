@@ -43,4 +43,15 @@ export const SHOTS = [
   { name: "cue-5-win-slowmo", url: "cue.html?s=win", strip: [0.2, 1.2, 2.2, 2.9, 3.3, 5.6] },
   { name: "cue-6-loss", url: "cue.html?s=loss", t: 3.0 },
   { name: "cue-7-loss-dim", url: "cue.html?s=loss", strip: [0.1, 0.6, 1.0, 1.4, 2.0, 3.0] },
+  // Render vs live (Cue Ball and Curl Champ, the same moment both ways)
+  { name: "cue-8-render", url: "cue.html?s=aim&render=1", t: 1.0 },
+  { name: "cue-9-render-notes", url: "cue.html?s=aim&render=1&note=render", t: 1.0 },
+  { name: "cue-10-live-notes", url: "cue.html?s=aim&note=live", t: 1.0 },
+  { name: "cue-11-live-orbit", url: "cue.html?s=orbit", strip: [0, 1.2, 2.4, 3.6, 4.8, 6.0] },
+  { name: "curl-13-render", url: "curl.html?s=throw&render=1", t: 2.4 },
+  { name: "curl-14-render-notes", url: "curl.html?s=throw&render=1&note=render", t: 2.4 },
+  { name: "curl-15-live-notes", url: "curl.html?s=throw&note=live", t: 2.4 },
+  { name: "curl-16-live-orbit", url: "curl.html?s=orbit", strip: [0, 1.6, 3.2, 4.8, 6.4, 8.0] },
+  // the gallery's own index, last so every picture it shows exists (checked like every page)
+  { name: "index", url: "index.html", t: 0 },
 ];

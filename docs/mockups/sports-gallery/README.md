@@ -98,6 +98,35 @@ changes the score, so it needs a new `poolRev`, the bank re-proved and the help 
 
 Pages: `cue.html?s=aim|shot|foul|win|loss`, add `&view=flat` for the flat camera.
 
+## 5. Render vs live: Cue Ball and Curl Champ
+
+The same moment two ways: Cue Ball's aim (the tilted table) and Curl Champ's throw (behind the stone at 2.4 s).
+
+- **Live**: the three.js page as above; the camera can move (`*-live-orbit` strips circle the table and the stone).
+- **Render**: the live page exports its scene at that moment as glTF with its camera (`src/exportScenes.mjs`), and
+  `src/render_blender.py` renders it in Blender (Cycles, 96 samples, denoised, 2× the canvas) after swapping the
+  real-time lights for area and spot lights and upgrading the materials the live version fakes (sheen on the cloth,
+  a glossy coat on the ice and granite, lacquer on the balls and rails). The page then shows the render under the same
+  HUD (`&render=1`), so the two compare pixel for pixel.
+
+| | Cue Ball | Curl Champ |
+|---|---|---|
+| Render file size | 27 KB WebP at 780×1584 (23 KB at 750×1230) | 85 KB at 780×1584 (76 KB at 750×1230) |
+| Render time (4 CPU cores) | 1.5 min a frame | 2.4 min a frame |
+| Live download | about 195 KB gzipped a page; three.js is about 170 KB of it and is shared by every 3D game; textures drawn in code | the same, plus the 115 KB arena crowd image |
+| Live load on the GPU | 62 draw calls, 28k triangles, three soft-shadow lamps | 51 draw calls, 12k triangles, one shadow map |
+| iPhone 11 | render: an image, no GPU cost. Live: should hold 60 fps at 2× pixels (an estimate; Joe to confirm on the phone) | the same |
+| What live loses | bounce light (the felt's green on the rails), soft contact shadows, the lamp reflected in every ball, the cloth's sheen | the crowd mirrored in the ice (a true mirror would cost a second pass of the scene each frame), the granite's soft studio highlights, light falling off along the sheet |
+| What the render loses | one fixed camera: rolling balls, the win close-up and the dimmed loss each need their own frames or sprites | the throw camera travels with the stone: a 4 s clip (about 120 frames, several MB) or a fixed background with a flat stone sprite, losing the travelling camera and the cut to the house |
+
+Pictures: `cue-8-render`, `cue-9-render-notes`, `cue-10-live-notes`, `cue-11-live-orbit` (strip);
+`curl-13-render`, `curl-14-render-notes`, `curl-15-live-notes`, `curl-16-live-orbit` (strip). The live picture without
+notes is `cue-1-tilt-aim` and `curl-1-throw`.
+
+My pick for both: **live three.js with rendered layers where nothing moves** (the table and the arena baked in Blender
+as images, as Cue Ball's table already is today), so the camera, balls and stones stay live and the static set gets
+the render's light.
+
 ## Rebuilding
 
 ```bash
@@ -110,6 +139,16 @@ THREE_NODE_PATH=/tmp/nm node docs/mockups/sports-gallery/src/build.mjs
 
 ```bash
 node docs/mockups/sports-gallery/src/shoot.mjs
+```
+
+Render vs live (Blender as a Python module, `pip install bpy pillow`, in a venv outside the repo):
+
+```bash
+node docs/mockups/sports-gallery/src/exportScenes.mjs /tmp/render-export
+```
+
+```bash
+python docs/mockups/sports-gallery/src/render_blender.py /tmp/render-export docs/mockups/sports-gallery/assets
 ```
 
 `shoot.mjs` serves the folder locally, opens every shot in headless Chromium (SwiftShader WebGL) at both sizes and

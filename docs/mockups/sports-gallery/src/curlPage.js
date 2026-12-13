@@ -1,10 +1,14 @@
 // Curl Champ pages: curl.html (throw, house, sweep, win, loss, play) and curl-sweep-<style>.html (the four sweeping
 // styles on the same throw).
+import { renderSwap } from "./renderSwap.js";
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, toScreen, hud as hudLayer } from "./kit.js";
 import { buildRink, buildStone, countRing, lightPool, throwAt, pathLine, HOUSE_STONES, HOUSE_STONES_WIN, TEE, STONE_R, THROW } from "./curlScene.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export function curlPage({ state = "play", sweepStyle = null } = {}) {
+  // orbit: the throw moment held at 2.4 s with the camera circling the stone (the live version's camera can move)
+  const orbit = state === "orbit";
+  if (orbit) state = "throw";
   const renderer = makeRenderer({ exposure: 0.86 });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
@@ -119,7 +123,8 @@ export function curlPage({ state = "play", sweepStyle = null } = {}) {
     return t < CUT ? "throw" : "house";
   };
 
-  run((t) => {
+  run((tReal) => {
+    const t = orbit ? 2.4 : tReal;
     renderer.fit(camera);
     // in win/loss the throw has already settled at t=0 of their own timeline; they play the house moment
     const tt = state === "win" || state === "loss" ? THROW.dur + 0.01 : t;
@@ -138,6 +143,12 @@ export function curlPage({ state = "play", sweepStyle = null } = {}) {
       const zoom = camera.aspect < 0.5 ? 1.08 : 1;
       camera.position.set(0, 5.3 * zoom, TEE - 4.3 * zoom);
       camera.lookAt(0, 0, TEE + 0.35);
+    }
+    if (orbit) {
+      const a = Math.PI + tReal * 0.6;
+      camera.fov = 50;
+      camera.position.set(p.x + Math.sin(a) * 2.3, 0.55 + 0.35 * Math.sin(tReal * 0.7), p.z + Math.cos(a) * 2.3);
+      camera.lookAt(p.x, 0.12, p.z);
     }
     if (Q.get("cam")) {
       const c = Q.get("cam").split(",").map(Number);
@@ -214,6 +225,7 @@ export function curlPage({ state = "play", sweepStyle = null } = {}) {
     if (state !== "win" && state !== "loss") frame.setTime(74 - t);
     renderer.render(scene, camera);
   });
+  renderSwap("curl", scene, camera, renderer);
 }
 
 // the swept throw: the stone follows the unswept line until sweeping starts, then gains carry and loses curl

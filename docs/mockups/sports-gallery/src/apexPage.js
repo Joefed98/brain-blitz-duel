@@ -145,6 +145,7 @@ export function apexPage({ state = "race", controls = "joystick" } = {}) {
       juice.style.top = sp.y - 52 + "px";
       show(juice, t > tLine && t < tLine + 1.6, 1 - ease(t, tLine + 1.1, tLine + 1.6));
       show(banked, t > 3.9, ease(t, 3.9, 4.3));
+      frame.setScore(Math.round(186 * ease(t, 2.0, 3.6)));
       show(speed, t < 3.9);
     } else if (state === "loss") {
       // time runs out on the back straight: the car rolls off the line to the left and stops on the run-off
@@ -182,6 +183,7 @@ export function apexPage({ state = "race", controls = "joystick" } = {}) {
       juice.style.top = sp.y - 40 + "px";
       show(juice, t > 0.5 && t < 3.6, ease(t, 0.5, 0.8) * (1 - ease(t, 3.1, 3.6)));
       show(banked, t > tS + 0.3, ease(t, tS + 0.3, tS + 0.7));
+      frame.setScore(Math.round(118 * ease(t, tS - 1.2, tS + 0.2)));
       show(speed, t < tS + 0.3);
     }
     if (Q.get("top")) {

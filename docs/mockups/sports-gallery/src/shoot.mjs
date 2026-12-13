@@ -23,9 +23,12 @@ const SIZES = [
   [390, 844],
 ];
 const TYPES = { ".html": "text/html", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".jpg": "image/jpeg" };
+const SHOTS_DIR = join(ROOT, "../../../screenshots");
 const server = createServer((req, res) => {
-  const p = join(ROOT, decodeURIComponent(req.url.split("?")[0]));
-  if (!p.startsWith(ROOT) || !existsSync(p)) {
+  const u = decodeURIComponent(req.url.split("?")[0]);
+  // the index's pictures (../../../screenshots/… from the gallery folder)
+  const p = u.startsWith("/screenshots/") ? join(SHOTS_DIR, u.slice("/screenshots/".length)) : join(ROOT, u);
+  if (!(p.startsWith(ROOT) || p.startsWith(SHOTS_DIR)) || !existsSync(p)) {
     res.writeHead(404);
     return res.end();
   }
