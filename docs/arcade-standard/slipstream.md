@@ -169,8 +169,9 @@ What it shows:
   level with Hard's (81 / 105).
 - **The camera**: with `SS_SEE_ALL=1` (every rival seen wherever they are) the figures barely move: on the first half's levels
   under the limits, Normal's medians were 89 / 111 / 145 / 165 / 170 / 170 seeing all against 90 / 106 / 144 / 171 /
-  172 / 171 with the camera, and the elite bot beat all five 31 times against 38. The camera hides nothing a rider
-  needs.
+  172 / 171 with the camera, and the elite bot beat all five 31 times against 38; on the eased levels Normal's
+  elite bot beats all five 58 times seeing all against 62 with the camera (Hard 13 against 26, Expert 3 against 4).
+  The camera hides nothing a rider needs.
 - The first half's figures (12 seeds, the old bots that misjudged gaps when seeing late) topped out at 4 of 5 for every
   bot; they are superseded by these.
 
