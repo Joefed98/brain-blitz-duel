@@ -53,4 +53,16 @@ export const SHOTS = [
   { game: "pyramid", name: "pyramid-6-win", url: "pyramid.html?s=win", cap: "Win: every seam gold and the stones lit." },
   { game: "pyramid", name: "pyramid-6-win", url: "pyramid.html?s=win", strip: [0, 0.4, 0.8, 1.2], cap: "Win, frame strip: the pyramid lights from the bottom row up." },
   { game: "pyramid", name: "pyramid-7-loss", url: "pyramid.html?s=loss", cap: "Loss: empty stones show their numbers faintly; the wrong stone carries a cross and what it should have been." },
+  // 4. Counterweight
+  today("counterweight"),
+  ...levels("counterweight", [
+    "Easy: six notches; the beam hangs on a chain and tips towards the heavier side. The force bars sit under the weights.",
+    "Normal: eight notches; the right bar falls 3 short of the middle, so the bars don’t meet.",
+    "Hard: ten notches with fixed iron weights (padlocked); longer chains, so the board grows down.",
+    "Expert: ten notches, more weights and stacks; no numbers under the beam, so the figure reads in words and the bars alone show the gap.",
+  ]),
+  { game: "counterweight", name: "counterweight-5-win", url: "counterweight.html?s=win", cap: "Win: one more hang levels the beam; the bars meet in the middle and turn gold." },
+  { game: "counterweight", name: "counterweight-5-win", url: "counterweight.html?s=win", strip: [0, 0.3, 0.6, 1.2], cap: "Win, frame strip: the beam swings and settles level." },
+  { game: "counterweight", name: "counterweight-6-loss", url: "counterweight.html?s=loss", t: 0.2, cap: "Loss, first: no hangs left, the beam stays tipped, 2 short on the right." },
+  { game: "counterweight", name: "counterweight-7-loss-route", url: "counterweight.html?s=loss", t: 2, cap: "Loss, then: a way that worked, the 1 moved to notch 3 (cyan ghost)." },
 ];

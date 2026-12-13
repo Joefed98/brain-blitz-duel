@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Counterweight: proposal</title>
+<link rel="icon" href="data:,">
+<style>/* Number galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone; game art inside the board may use its own materials (brass, stone, iron, felt). */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #1e2640;
+  --jz-ledge-2: #0b1430;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-number: #3ddc84;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  /* frame heights: the board stage is everything between the figure slot and the dock */
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --fig-h: 86px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--category-number) 20%, transparent), transparent 62%), var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, the level and the stage, as chips (no " · ") */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip.lvl { margin-left: auto; color: var(--category-number); background: color-mix(in srgb, var(--category-number) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+
+/* the figure slot: one big working figure, the same place in every game, with the working under it */
+.fig { height: var(--fig-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 12px; }
+.fig-l { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.fig-v { font-size: 40px; line-height: 42px; font-weight: 800; font-stretch: 120%; white-space: nowrap; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); text-shadow: 0 0 18px color-mix(in srgb, var(--jz-gold) 45%, transparent); }
+.fig-v.win { color: var(--jz-win); }
+.fig-v.loss { color: var(--jz-loss); }
+.fig-w { font-size: 15px; line-height: 19px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.fig-w b { color: var(--jz-text); font-weight: 800; }
+.fig-w .ok { color: var(--jz-win); }
+.fig-w .no { color: var(--jz-loss); }
+
+/* the stage: the board sits centred vertically between the figure slot and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 52px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2); color: var(--jz-text); font-size: 17px; font-weight: 700; display: grid; place-items: center; white-space: nowrap; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: var(--jz-gold); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+
+/* the finish strip that replaces the dock when a round ends */
+.result { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-number); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Number galleries: the shared frame. Every page calls page({...}) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n)).replace("-", "−");
+
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : "var(--jz-timer-3)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Number, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "164")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, h("span", { class: "goal-t" }, p.goal), ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+    h("div", { class: "fig" },
+      h("div", { class: "fig-l" }, p.fig.label),
+      h("div", { class: "fig-v " + (p.fig.tone || "") }, p.fig.value),
+      h("div", { class: "fig-w" }, ...[].concat(p.fig.working || [])),
+    ),
+  );
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height);
+    stage.append(b);
+  }
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// page({ render }) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = {
+    ready: false,
+    setT(v) { t = v; draw(); },
+  };
+  document.fonts.ready.then(() => {
+    draw();
+    window.__mock.ready = true;
+  });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// title: Counterweight: proposal
+// counterweight.html?s=easy|normal|hard|expert|win|loss  (&t=seconds freezes the finish)
+// The beam hangs on a chain and tilts by the difference in turning force; kettlebells hang on chains from its
+// notches. Under it, each side's turning force is a bar growing from its end towards the middle: the heavier side's
+// bar reaches the middle, and the bars meet only when the scale balances. Counts sit in the goal line, never over play.
+document.head.append(h("style", {}, `
+.cw-tray { display: flex; gap: 8px; justify-content: center; align-items: flex-end; height: 64px; }
+.cw-tray svg { flex: none; }
+`));
+
+// weights: [value, notch (negative = left), fixed iron?]; stacks on one notch hang one under the other
+const LV = {
+  easy: { k: 3, chain: 26, w: [[2, -2], [1, 3]], tray: [1, 2], hangs: "4 hangs left", scale: "1 of 3" },
+  normal: { k: 4, chain: 32, w: [[3, -4], [2, -1], [4, 2], [1, 3]], tray: [3, 2, 5], hangs: "6 hangs left", scale: "2 of 4" },
+  hard: { k: 5, chain: 40, w: [[5, -3, 1], [2, -5], [4, 4, 1], [3, 2]], tray: [3, 1, 6], hangs: "6 hangs left", scale: "2 of 4" },
+  expert: { k: 5, chain: 46, w: [[6, -5], [2, -2], [3, -2], [5, 4], [4, 3], [1, 5]], tray: [3, 2, 4, 1], hangs: "3 hangs left", scale: "3 of 4", hideNums: true },
+  win: { k: 4, chain: 32, w: [[3, -4], [2, -1], [4, 2], [1, 3], [3, 1]], tray: [2, 5], hangs: "5 hangs left", scale: "4 of 4" },
+  loss: { k: 4, chain: 32, w: [[3, -4], [2, -1], [4, 2], [1, 3], [1, 1]], tray: [2, 5], hangs: "0 hangs left", scale: "4 of 4", ghost: { from: 1, to: 3, v: 1 } },
+};
+
+function bell(x, y, r, v, opts = {}) {
+  const g = s("g", {});
+  const body = opts.iron ? "#3a3f4c" : opts.ghost ? "none" : "url(#bellG)";
+  g.append(s("path", { d: `M${x - r * 0.5} ${y - r * 0.55} C${x - r * 0.55} ${y - r * 1.45}, ${x + r * 0.55} ${y - r * 1.45}, ${x + r * 0.5} ${y - r * 0.55}`, fill: "none", stroke: opts.ghost ? "#22e4ff" : opts.iron ? "#5b6275" : "#2c6b45", "stroke-width": Math.max(3, r * 0.22), "stroke-dasharray": opts.ghost ? "4 3" : null }));
+  g.append(s("circle", { cx: x, cy: y + r * 0.15, r, fill: body, stroke: opts.ghost ? "#22e4ff" : opts.iron ? "#20242e" : "#1d5134", "stroke-width": 2, "stroke-dasharray": opts.ghost ? "5 4" : null }));
+  if (!opts.ghost) g.append(s("ellipse", { cx: x - r * 0.35, cy: y - r * 0.2, rx: r * 0.28, ry: r * 0.18, fill: "#ffffff", opacity: opts.iron ? 0.12 : 0.35 }));
+  g.append(s("text", { x, y: y + r * 0.15 + r * 0.36, "text-anchor": "middle", "font-size": Math.round(r * 1.0), "font-weight": 800, fill: opts.ghost ? "#22e4ff" : opts.iron ? "#e6e9f2" : "#0b2a19" }, v));
+  if (opts.iron) {
+    // a small padlock: fixed weights can't be moved
+    const lx = x + r * 0.82, ly = y - r * 0.55;
+    g.append(s("path", { d: `M${lx - 3.5} ${ly} v-3 a3.5 3.5 0 0 1 7 0 v3`, fill: "none", stroke: "#d3dcef", "stroke-width": 1.8 }));
+    g.append(s("rect", { x: lx - 5.5, y: ly, width: 11, height: 8, rx: 2, fill: "#d3dcef" }));
+  }
+  return g;
+}
+
+const DEFS = () => s("defs", {},
+  s("radialGradient", { id: "bellG", cx: 0.35, cy: 0.3, r: 0.8 }, s("stop", { offset: 0, "stop-color": "#b8f5cf" }), s("stop", { offset: 0.55, "stop-color": "#5fcf8c" }), s("stop", { offset: 1, "stop-color": "#2b8a55" })),
+  s("linearGradient", { id: "beamG", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#f1d9a0" }), s("stop", { offset: 0.5, "stop-color": "#b98a3f" }), s("stop", { offset: 1, "stop-color": "#7a5622" })),
+);
+
+function chain(svg, x1, y1, x2, y2, col = "#9aa6bf") {
+  svg.append(s("line", { x1, y1, x2, y2, stroke: "#2a3352", "stroke-width": 5, "stroke-linecap": "round" }));
+  svg.append(s("line", { x1, y1, x2, y2, stroke: col, "stroke-width": 3, "stroke-dasharray": "5 3", "stroke-linecap": "round" }));
+}
+
+page((st, t) => {
+  const L = LV[st] || LV.normal;
+  const lvl = st === "win" || st === "loss" ? "normal" : st;
+  const win = st === "win", loss = st === "loss";
+  const left = L.w.filter((w) => w[1] < 0), right = L.w.filter((w) => w[1] > 0);
+  const tL = left.reduce((a, w) => a + w[0] * -w[1], 0), tR = right.reduce((a, w) => a + w[0] * w[1], 0);
+  const side = (ws) => ws.map((w) => `${w[0]}×${Math.abs(w[1])}`).join(" + ");
+  let fig;
+  if (win) fig = { label: "Turning force, left : right", value: `${tL} : ${tR}`, tone: "gold", working: [h("span", { class: "ok" }, "✓"), "balanced: the bars meet"] };
+  else if (loss) fig = { label: "No hangs left", value: `${tL} : ${tR}`, tone: "loss", working: [h("span", { class: "no" }, "✕"), `${tL - tR} short on the right. A way: the 1 to notch 3`] };
+  else if (L.hideNums) fig = { label: "Turning force", value: tL > tR ? "Left heavier" : tR > tL ? "Right heavier" : "Level", working: ["Expert hides the numbers: read the bars"] };
+  else fig = { label: "Turning force, left : right", value: `${tL} : ${tR}`, working: [`${side(left)} = ${tL},`, h("b", {}, `${side(right)} = ${tR}`)] };
+
+  return {
+    name: "Counterweight",
+    level: lvl,
+    goal: "Balance the scale",
+    chips: [h("span", { class: "chip" }, L.scale), h("span", { class: "chip" + (loss ? " bad" : "") }, L.hangs)],
+    timer: win ? 0.35 : loss ? 0.2 : 0.62,
+    fig,
+    dock: () => {
+      if (win) return result(true, "All four scales balanced", "3 spare hangs, 24 s left", "+189");
+      if (loss) return result(false, "Scale 4 ends 2 short", "Three of four balanced", "+121");
+      const tray = h("div", { class: "cw-tray" });
+      for (const v of L.tray) {
+        const sv = s("svg", { width: 56, height: 62, viewBox: "0 0 56 62" });
+        sv.append(DEFS(), bell(28, 34, 20, v));
+        tray.append(sv);
+      }
+      return [tray];
+    },
+    board: (sw, sh) => {
+      const bw = Math.min(sw - 16, 420);
+      const k = L.k, span = bw * 0.86, sp = span / 2 / k;
+      const r = Math.min(28, sp * 0.46);
+      // stack depth per notch decides how far down the weights reach
+      const depth = {};
+      for (const w of L.w) depth[w[1]] = (depth[w[1]] || 0) + 1;
+      const maxD = Math.max(1, ...Object.values(depth), loss ? 2 : 1);
+      const maxTilt = (9 * Math.PI) / 180;
+      const pivotY = 54, cx = bw / 2;
+      // the board grows up and down with the level: longer chains take up more of the stage
+      const FR = { easy: 0.6, normal: 0.7, hard: 0.82, expert: 0.94 }[lvl];
+      const fixed = pivotY + (span / 2) * Math.sin(maxTilt) + r * 2.2 + (maxD - 1) * (r * 2.4 + 10) + 26 + 54;
+      L.chain = Math.max(L.chain, Math.min(150, sh * FR - fixed));
+      const drop = L.chain + r * 2.2 + (maxD - 1) * (r * 2.4 + 10);
+      const barsY = pivotY + span / 2 * Math.sin(maxTilt) + drop + 26;
+      const H0 = barsY + 54;
+      const svg = s("svg", { width: bw, height: H0, viewBox: `0 0 ${bw} ${H0}` });
+      svg.append(DEFS());
+      // the beam's tilt: towards the heavier side; level on the win, settling over the first second
+      const diff = tR - tL;
+      let ang = clamp(diff / Math.max(6, Math.max(tL, tR) * 0.5), -1, 1) * maxTilt;
+      if (win) ang = maxTilt * 0.35 * (1 - ease(clamp(t / 1, 0, 1))) * Math.cos(t * 9);
+      // the gantry and its chain
+      svg.append(s("rect", { x: cx - 46, y: 0, width: 92, height: 12, rx: 4, fill: "#2a3352" }));
+      chain(svg, cx, 12, cx, pivotY - 8);
+      svg.append(s("circle", { cx, cy: pivotY, r: 9, fill: "#1c2a52", stroke: "#9aa6bf", "stroke-width": 3 }));
+      const P = (d) => ({ x: cx + d * sp * Math.cos(ang), y: pivotY + d * sp * Math.sin(ang) });
+      // the beam itself, turned about the pivot
+      const g = s("g", { transform: `rotate(${(ang * 180) / Math.PI} ${cx} ${pivotY})` });
+      g.append(s("rect", { x: cx - span / 2 - 14, y: pivotY - 8, width: span + 28, height: 16, rx: 8, fill: "url(#beamG)", stroke: "#4d3612", "stroke-width": 1.5 }));
+      for (let d = -k; d <= k; d++) {
+        if (!d) continue;
+        const x = cx + d * sp;
+        g.append(s("circle", { cx: x, cy: pivotY + 1, r: 3.5, fill: "#3a2a0e" }));
+        g.append(s("text", { x, y: pivotY - 13, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#e8d6a8" }, Math.abs(d)));
+      }
+      svg.append(g);
+      // the weights, each on its own chain from its notch
+      const seen = {};
+      const hang = (v, d, opts = {}) => {
+        const i = (seen[d] = (seen[d] || 0) + 1) - 1;
+        const p = P(d);
+        const y = p.y + L.chain + r + i * (r * 2.4 + 10);
+        const y0 = i ? y - (r * 2.4 + 10) + r * 1.15 : p.y + 4; // a stacked weight hangs from the one above
+        chain(svg, p.x, y0, p.x, y - r * 1.1, opts.ghost ? "#22e4ff" : undefined);
+        svg.append(bell(p.x, y, r, v, opts));
+      };
+      for (const w of L.w) hang(w[0], w[1], { iron: !!w[2] });
+      if (loss && t >= 1) {
+        const G = L.ghost;
+        const a = P(G.from), b = P(G.to);
+        svg.append(s("path", { d: `M${a.x} ${a.y + L.chain + r * 3.2} Q${(a.x + b.x) / 2} ${a.y + L.chain + r * 5} ${b.x - 6} ${b.y + L.chain + r * 3.6}`, fill: "none", stroke: "#22e4ff", "stroke-width": 2.5, "stroke-dasharray": "6 4" }));
+        hang(G.v, G.to, { ghost: true });
+      }
+      // the turning-force bars: each grows from its end; the heavier reaches the middle; they meet when equal
+      const bx0 = 14, bx1 = bw - 14, mid = bw / 2, half = mid - bx0;
+      const m = Math.max(tL, tR, 1);
+      const lw = (tL / m) * half, rw = (tR / m) * half;
+      svg.append(s("rect", { x: bx0, y: barsY, width: bx1 - bx0, height: 18, rx: 9, fill: "#0b1124", stroke: "#1e2640" }));
+      const meet = tL === tR;
+      svg.append(s("rect", { x: bx0, y: barsY, width: lw, height: 18, rx: 9, fill: meet ? "#e2c07a" : "#4d8cff" }));
+      svg.append(s("rect", { x: bx1 - rw, y: barsY, width: rw, height: 18, rx: 9, fill: meet ? "#e2c07a" : "#ff8a3d" }));
+      svg.append(s("line", { x1: mid, x2: mid, y1: barsY - 6, y2: barsY + 24, stroke: meet ? "#fff3cf" : "#eef2ff", "stroke-width": 2 }));
+      if (meet) svg.append(s("circle", { cx: mid, cy: barsY + 9, r: 14, fill: "none", stroke: "#e2c07a", "stroke-width": 2, opacity: 0.8 }));
+      svg.append(s("text", { x: bx0, y: barsY + 40, "font-size": 13, "font-weight": 700, fill: "#8f9bbf" }, L.hideNums ? "Left" : `Left ${tL}`));
+      svg.append(s("text", { x: bx1, y: barsY + 40, "text-anchor": "end", "font-size": 13, "font-weight": 700, fill: "#8f9bbf" }, L.hideNums ? "Right" : `Right ${tR}`));
+      if (!meet && !L.hideNums) svg.append(s("text", { x: mid, y: barsY + 40, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#eef2ff" }, `gap ${Math.abs(tL - tR)}`));
+      if (meet) svg.append(s("text", { x: mid, y: barsY + 40, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#e2c07a" }, "balanced"));
+      return h("div", { class: "board", style: { width: bw + "px", height: H0 + "px" } }, svg);
+    },
+  };
+});
+
+})();</script>
+</body>
+</html>
