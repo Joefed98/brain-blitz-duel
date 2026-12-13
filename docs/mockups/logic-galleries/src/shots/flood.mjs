@@ -1,5 +1,5 @@
 import { levels, today } from "../shotkit.mjs";
-export const GAME = { id: "flood", name: "Colour Flood", plan: "Liquid look: every patch of one colour is a glossy pool of paint with rounded outer corners and a bright lip, your flood one connected pool with a white rim, the colours as paint droplets. Cells never drop under 34 px: the board is 10 wide at every level and grows taller (10 × 10, 10 × 14, 10 × 17, 10 × 24); where the rows don’t fit, the board becomes a window that follows the flood’s edge. Needs a new stamp (the deal’s shape changes: today Normal is 14 × 14, Hard 12 × 17, Expert 14 × 24)." };
+export const GAME = { stamp: true, id: "flood", name: "Colour Flood", plan: "Liquid look: every patch of one colour is a glossy pool of paint with rounded outer corners and a bright lip, your flood one connected pool with a white rim, the colours as paint droplets. Cells never drop under 34 px: the board is 10 wide at every level and grows taller (10 × 10, 10 × 14, 10 × 17, 10 × 24); where the rows don’t fit, the board becomes a window that follows the flood’s edge. Needs a new stamp (the deal’s shape changes: today Normal is 14 × 14, Hard 12 × 17, Expert 14 × 24)." };
 export const SHOTS = [
   today("flood"),
   ...levels("flood", [

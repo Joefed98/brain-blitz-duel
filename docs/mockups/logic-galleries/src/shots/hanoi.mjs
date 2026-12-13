@@ -1,5 +1,5 @@
 import { levels, today } from "../shotkit.mjs";
-export const GAME = { id: "hanoi", name: "Hanoi", plan: "Option A (a new stamp): the rings start scattered over the plain wooden posts, none on the gold post, and the whole tower goes onto the gold post (gold rod, gold plate, a star). Needs four posts at every level: with three posts a start with nothing on gold needs at least 256 moves (9 rings) to 2,048 (12 rings), so Hard and Expert move from three posts to four. Par from a full search: Easy 21, Normal 33, Hard 41, Expert 60. The board is centred and grows taller with the rings." };
+export const GAME = { stamp: true, id: "hanoi", name: "Hanoi", plan: "Option A (a new stamp): the rings start scattered over the plain wooden posts, none on the gold post, and the whole tower goes onto the gold post (gold rod, gold plate, a star). Needs four posts at every level: with three posts a start with nothing on gold needs at least 256 moves (9 rings) to 2,048 (12 rings), so Hard and Expert move from three posts to four. Par from a full search: Easy 21, Normal 33, Hard 41, Expert 60. The board is centred and grows taller with the rings." };
 export const SHOTS = [
   today("hanoi"),
   ...levels("hanoi", [

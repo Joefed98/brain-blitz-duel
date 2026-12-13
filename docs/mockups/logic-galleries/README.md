@@ -1,0 +1,102 @@
+# Logic galleries (mockups only, December 2026)
+
+These are phone mockups of Joe’s agreed picks for the fourteen Logic games. **Mockups only**: nothing under `src/` or
+`supabase/` changes, `bun.lock` is untouched, no stamp is dealt, and this branch is never merged.
+
+Open `index.html` for the whole picture list. Every other page is one phone screen:
+
+- `<game>.html?s=easy|normal|hard|expert|win|loss|…` draws one state. Add `&t=<seconds>` to freeze a frame of the
+  finish.
+- `compare.html?g=<game>` puts today’s Normal frame beside the proposal’s Normal frame. Today’s frame is cut from the
+  logic sheet of the Dec 2026 screenshot audit, PR 704, and kept in `assets/today/`.
+
+The pictures are in `screenshots/logic-galleries/`, each taken at 375×667 and 390×844 (2×). Files ending
+`-strip.png` are frame strips, with each frame’s time printed under it.
+
+## Rules every game keeps
+
+- **The board is centred.** It sits vertically between the header and goal line (and the info row, where a game has
+  one) and the controls. It grows up and down round that centre with the level. Today’s Easy boards sit low, with
+  300–420 px empty above them.
+- **Same rows at every level.** A game’s rows above and below the board are the same at every level, so the board’s
+  centre never moves.
+- **Number pads hold only the digits the deal uses.** For example, Regions shows only the region sizes in the deal.
+- **Lit, physical materials** inside the board: card, paint, ceramic, stone, canvas, wood, neon, glass and steel. The
+  tokens are copied from `src/design/tokens.css` (dark), and the font is Archivo.
+- **No text is cut with “…”.** Text shrinks to fit, never under 10 px, or takes two lines.
+- **A win and a loss finish for every game, played on the board itself.** A result strip then replaces the controls.
+- **`src/shoot.mjs` checks every page at both sizes.** It fails on any console error, any network request, text under
+  10 px, text cut with an ellipsis, or anything drawn past the screen’s edge.
+
+## The picks, the new stamps and the build cost
+
+Cost is in build sessions (one session is roughly one PR with its checks and review pictures):
+
+- **S**: about half a session, display only.
+- **M**: about one session.
+- **L**: two or more sessions, because the game needs a new stamp (deal, grader or level data, checks with legacy
+  fixtures, `practice-stamps.ts`, intro still).
+
+All costs assume the shared frame comes first (the centred board and fit-to-text goal line). That frame is about one
+session, shared by all fourteen games.
+
+| # | Game | Joe’s pick, as drawn | New stamp? | Cost |
+|---|---|---|---|---|
+| 1 | Shikaku | **Card look.** A felt card table in a wooden rail, the numbers as poker chips. Each rectangle you draw is laid as a playing card, with its size as the card’s index and a trim colour no touching card shares. Win: the cards lift gold in a ripple, “Table cleared”. Loss: the missing cards show as red dashed outlines. | No | M |
+| 2 | Colour Flood | **Liquid look.** Glossy paint pools with rounded joins, and the colour buttons drawn as paint drops. Cells are 34 px or more, so the board is 10 wide at every level and grows taller (10×10, 10×14, 10×17, 10×24 with stones). Where the rows don’t fit (Expert at both sizes; Normal and Hard at 375×667), the board is a window that follows the flood’s edge, with a rail at the side. Win: the last colour pours across the board in a wave. Loss: the dry pools drain. | **Yes**: 10-wide boards in place of 14×14, 12×17 and 14×24. Par and spare moves need re-measuring. | L |
+| 3 | Mosaic | **The board grows instead of the cells shrinking.** Ceramic tiles in a wooden frame, at least 32 px at 390×844 and about 29 px at 375×667 Expert (25 px today). A crossed-out tile has a bold brick-red ×. Win: the hidden picture fills in full colour. Loss: wrong tiles are ringed and the true picture shows faintly. | No; the puzzle sizes are unchanged. The pictures need a bank of recognisable images if the win is to name one (“A house!”). | M |
+| 4 | Lamplighter | **Three states you can’t mix up:** dark basalt walls with white numbers, pale grey-blue unlit floor, and gold lit floor. Edges are hard, rays are thin lines, and there is no blur anywhere. A key above the board names the three states at every level. Clashing lamps turn red with a dashed red line between them. Win: the lamps flare and the rays run out. Loss: the dark squares are outlined. | No | M |
+| 5 | Tents and Trees | **Campsite.** A mown, striped field, pines, canvas tents with guy lines, and wooden signposts that turn gold when met (“?” on Hard and Expert). The grass mark is a mown patch with a tuft. Win: dusk falls and each tent’s lantern lights. Loss: red rings and missing-tent outlines. | No | M |
+| 6 | Island Link | **Sea and sand islands with wooden plank bridges.** Each island’s number counts down the bridges it still needs and turns gold at 0. Win: gold cars with the Joulz bolt on the roof drive over the bridges (no boats). Loss: islands still short ring red. | No | M |
+| 7 | Loopline | **Neon wire** on a dark board, with studs at the dots. Clues turn gold when met and red when over. The board grows with the level (5×5 → 8×8). Win: a current runs once round the loop. Loss: the broken ends spark red. | No | M |
+| 8 | Regions | **Option A: every region size in the solution is given as a starting number at least once** (today some sizes are missing), shown by the “Sizes given” row. The pad holds only the sizes used. Lit tiles, a colour per number, a gold edge on a right-size region, and the board grows with the level. | **Yes**: the deal must keep a given of every size (generator filter, uniqueness re-proved, bands re-measured). | L |
+| 9 | Trail | **A glowing path from 1 to 36** over stepping stones, with fixed numbers gold-edged and the path’s end pulsing. Win: the glow runs 1 → 36. Loss: the break is shown with the right route faint. | No | M |
+| 10 | Polypotions | **Glass flasks** on wooden shelves: liquid with a meniscus and glow, a symbol on each colour, a cork on a finished flask. Expert shows only each flask’s top colour. Win: every flask corks and glows. Loss: out of pours, mixed flasks cloud over. | No | M |
+| 11 | Safe Cracker | **3D vault door** with bolts, hinges, locking pins and a spoked wheel; drum dials; tries as lamps; clues on a paper card. The Expert dial strip is fixed: all six drums sit in one row and shrink with the door, inside the screen at both sizes. Win: the door swings open on gold. Loss: the lamps go red and the drums roll to the code. | No | M |
+| 12 | Minefield | **The board fills today’s ~227 px empty strip.** Easy cells are about 45 px, and the counters ride in the goal line, not in a row of their own. A 60 px full-width Reveal / Flag switch. Turf tiles, dug earth, pennant flags. Win: the flags turn gold. Loss: the mine bursts and the rest appear. | No | S |
+| 13 | Hanoi | **Option A: scattered starting rings and a gold target post** (gold rod and base), with no ring on the gold post at the start. Today 2 of 7 to 8 of 12 rings already sit on it. | **Yes**, and it **needs 4 posts at every level** (see below). | L |
+| 14 | Box Six | **Today’s 6×6 sudoku restyled** (lit tiles, the board centred and larger, pad 1–6 with counts left) **beside a Killer Sudoku version.** The Killer version has dashed cages with sums, the selected cage in teal and its running sum shown. Its givens are 8, 3, 1 and 0 by level. **Joe decides: Killer Sudoku, or retire Box Six.** | Restyle: no. Killer: **yes**, as new rules (cage generator, uniqueness solver, grader, help text). | Restyle M; Killer L |
+
+## Things to know before building
+
+- **Hanoi option A needs 4 posts.** A start with nothing on the gold post can’t be solved in a playable number of
+  moves on 3 posts. A full search over every start gives these fewest-move ranges:
+
+  | Posts, rings | Fewest moves from a start with nothing on gold |
+  |---|---|
+  | 3 posts, 9 rings | 256–511 |
+  | 3 posts, 10 rings | 512–1,023 |
+  | 3 posts, 12 rings | 2,048–4,095 |
+  | 4 posts, 7 / 9 / 10 / 12 rings | 13–25 / 21–41 / 25–49 / 41–81 |
+
+  The mockups use 4 posts everywhere: Easy 7 rings (par 21), Normal 9 (par 33), Hard 10 (par 41) and Expert 12
+  (par 60). Today Hard and Expert use 3 posts.
+- **Colour Flood’s 34 px rule changes the boards.** At 14 wide a 34 px cell does not fit a phone’s width, so the
+  mockup keeps 10 columns and makes the boards taller. That is a new deal, so it needs a new stamp.
+- **Minefield’s loss is drawn as a mine ending the round.** In today’s game a hit costs 5 and play goes on. Joe should
+  say which he wants the loss finish to show.
+- **The boards are not real deals.** They are seeded drawings and were not checked for a unique answer:
+  - Polypotions deals were not proved solvable within the pours.
+  - Minefield boards were not checked as no-guess.
+  - Safe Cracker clues fit the chosen codes, but the code was not checked as the only answer.
+- **The figures in the result strips are illustrative**, not computed by the scoring. That includes the points
+  (+186 and so on) and the card and move counts.
+
+## Rebuilding
+
+Run these from the repository root:
+
+```bash
+node docs/mockups/logic-galleries/src/build.mjs
+```
+
+```bash
+NODE_PATH=$(npm root -g) node docs/mockups/logic-galleries/src/shoot.mjs
+```
+
+```bash
+node docs/mockups/logic-galleries/src/index.mjs
+```
+
+`shoot.mjs [filter]` serves this folder locally and takes every picture in `src/shots/<game>.mjs` at both sizes.
+`src/kit.css` and `src/kit.js` are the shared frame. `src/pages/<game>.js` is each phone page.
