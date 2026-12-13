@@ -17,4 +17,18 @@ var GAMES = {
       { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the false start freezes in red with how early you were" },
     ],
   },
+  ascend: {
+    title: "Ascend",
+    plan: [
+      "Glowing discs on a night board, edge to edge, that never overlap (placed with a minimum gap).",
+      "Tapped numbers turn gold and stay gold.",
+      "The reshuffle timer is a ring running round the board's edge, not a separate bar.",
+      "The big live figure: the next number to find, with the count found under it.",
+    ],
+    screens: [
+      { id: "play", q: "s=play", group: "Proposal", cap: "Normal: 12 found (gold), 13 next; the edge ring shows the time to the next reshuffle" },
+      { id: "win", q: "s=win", group: "Finishes", cap: "Win: the numbers ignite in order, 1 to 30" },
+      { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the unfound numbers pulse" },
+    ],
+  },
 };
