@@ -86,4 +86,23 @@ var GAMES = {
       { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the missed target fades with its gap" },
     ],
   },
+  pull: {
+    title: "Pull!",
+    plan: [
+      "A full redo in 3D, first person: clays arc from a trap house out on the field into a dusk sky.",
+      "A double-barrel shotgun at the bottom, with a 2-shell count beside it.",
+      "Swipe down on the gun to reload (about 0.6 s); a double is one barrel each.",
+      "The big live figure: clays hit, out of the round’s clays.",
+    ],
+    note: "Levels in the mockup: Easy singles from one trap house; Normal pairs; Hard faster pairs and birds; Expert crossing pairs from two houses, birds and a gold clay.",
+    screens: [
+      { id: "normal", q: "s=play&lv=normal", group: "Proposal, every level", cap: "Normal: a pair from the trap house; one barrel has gone on the near clay" },
+      { id: "easy", q: "s=play&lv=easy", group: "Proposal, every level", cap: "Easy: singles on high, slow arcs" },
+      { id: "hard", q: "s=play&lv=hard", group: "Proposal, every level", cap: "Hard: faster pairs, a second trap house, birds" },
+      { id: "expert", q: "s=play&lv=expert", group: "Proposal, every level", cap: "Expert: crossing pairs, birds and a gold clay" },
+      { id: "reload", q: "s=reload", group: "Reload mid-pair", cap: "Reload mid-pair: the gun broken open, a swipe down loads in about 0.6 s while clay 2 is still up" },
+      { id: "win", q: "s=win", group: "Finishes", cap: "Win: a slow-motion burst of the last clay" },
+      { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the bird you hit tumbles" },
+    ],
+  },
 };

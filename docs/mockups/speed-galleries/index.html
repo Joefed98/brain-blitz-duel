@@ -16,6 +16,6 @@
 </main>
 <script>
 document.getElementById("games").innerHTML = Object.entries(GAMES).map(([id, g]) =>
-  `<a href="${id}.html"><b>${g.title}</b><span>${g.plan[0]}</span><img src="assets/today/${id}.jpg" alt="Today's ${g.title}, from the audit"></a>`).join("");
+  `<a href="${id}.html"><b>${g.title}</b><span>${g.plan[0]}</span><span style="display:block;margin-top:10px;color:var(--jz-text-3)">Today, from the audit:</span><img src="assets/today/${id}.jpg" alt="Today's ${g.title}, from the audit"></a>`).join("");
 </script>
 </body></html>
