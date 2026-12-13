@@ -48,8 +48,10 @@ export function tieMarks(rows: readonly Placed[]): Map<number, TieMark> {
 }
 
 /**
- * A round's places (the round results screen): its order is the round score, then the time used
- * (resultPresentation.ts roundResultOrder); players level on both share the place.
+ * A round's places (the round results screen and the room TV): its order is the round score, then the time used
+ * (resultPresentation.ts roundResultOrder); players level on both share the place. Players on 0 all share one place
+ * whatever their times (the rooms audit's F7, Dec 2026: a time says nothing about a round that scored nothing), and get
+ * no medal (RoundResultsTable, the TV).
  */
 export function roundPlaces(
   rows: readonly { slot: number; roundScore: number }[],
@@ -64,7 +66,7 @@ export function roundPlaces(
       rows.filter(
         (other) =>
           other.roundScore > row.roundScore ||
-          (other.roundScore === row.roundScore && time(other.slot) < time(row.slot)),
+          (other.roundScore === row.roundScore && row.roundScore !== 0 && time(other.slot) < time(row.slot)),
       ).length,
   }));
 }

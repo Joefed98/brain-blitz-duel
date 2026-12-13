@@ -267,7 +267,7 @@ export function Podium({
           .filter((r) => r.position <= 3)
           .sort((a, b) => a.position - b.position || a.slot - b.slot)
           .slice(0, 3)
-          .map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot) }))}
+          .map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot), left: r.status === "inactive" }))}
       />
       {/* The plinths repeat the list under them (and are in the order 2, 1, 3): hidden from screen readers. */}
       <div className="flex items-end gap-2 px-1" aria-hidden="true">

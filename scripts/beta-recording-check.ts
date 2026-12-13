@@ -232,7 +232,7 @@ check(
   "wiring: the clock's start (intro → puzzle) records round_started once, at the phase's own stamp",
 );
 check(
-  /const reason = puzzleCloseReason\(puzzle, elapsed, answered, waitingOn\.length\);\s*if \(reason\) \{\s*const at = await setPhase\(client, room\.id, round, "puzzle", "reveal"\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_ended",\s*reason,/.test(
+  /const reason = puzzleCloseReason\(puzzle, elapsed, answered, waitingOn\.length, missingAllAway\);\s*if \(reason\) \{\s*const at = await setPhase\(client, room\.id, round, "puzzle", "reveal"\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_ended",\s*reason,/.test(
     puzzleBranch,
   ),
   "wiring: advancePhaseFn closes the round as before and records 'all_answered' or 'timer' from the branch that closed it",

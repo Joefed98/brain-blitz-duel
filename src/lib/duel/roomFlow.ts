@@ -55,6 +55,15 @@ export function isHere(player: DuelPlayerRow, now: number): boolean {
 }
 
 /**
+ * A player marked "Left" on the final screens (podium, final table, the TV's): one who missed rounds in a row
+ * ("inactive") or whose phone has gone quiet (unseen for AWAY_MS). Display only: the ranking never changes (the rooms
+ * audit's F10, Joe's option (b), 11 Dec 2026). Checked live, so a player who comes back loses the tag.
+ */
+export function goneAtEnd(player: DuelPlayerRow, now: number): boolean {
+  return player.status === "inactive" || !isHere(player, now);
+}
+
+/**
  * Whether the room's host is gone: their row has left, or they have been unseen for AWAY_MS. A room whose host row
  * can't be found (removed) counts as gone.
  */
