@@ -29,7 +29,7 @@ for (const p of manifest) {
       if (s) await page.evaluate((x) => window.setState(x), s);
       await page.waitForTimeout(200);
       const r = await page.evaluate(([W, H]) => {
-        const frame = document.querySelector(".phone, .tv");
+        const frame = [...document.querySelectorAll(".phone, .tv")].find((f) => getComputedStyle(f).display !== "none");
         const els = [...frame.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
         const vis = els.filter((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return b.width > 0 && b.height > 0 && cs.visibility !== "hidden" && +cs.opacity !== 0 && b.right > 0 && b.left < W && b.top < H && b.bottom > 0; });
         const t = (e) => e.textContent.trim().slice(0, 30);

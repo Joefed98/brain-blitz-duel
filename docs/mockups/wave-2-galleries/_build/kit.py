@@ -102,7 +102,7 @@ img{display:block}
 .d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}.d6{animation-delay:.5s}.d7{animation-delay:.65s}.d8{animation-delay:.8s}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
-[data-show]{display:none}
+[data-show]:not(.on){display:none!important}
 """
 
 JS = r"""
@@ -129,7 +129,7 @@ JS = r"""
   window.replay=function(){location.reload()};
   window.setState=function(s){
     document.documentElement.dataset.state=s;
-    document.querySelectorAll('[data-show]').forEach(function(e){e.style.display=e.dataset.show.split(' ').indexOf(s)>=0?'':'none'});
+    document.querySelectorAll('[data-show]').forEach(function(e){e.classList.toggle('on',e.dataset.show.split(' ').indexOf(s)>=0)});
     if(window.onState)window.onState(s);
     fitAll();
   };

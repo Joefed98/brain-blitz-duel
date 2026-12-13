@@ -49,5 +49,107 @@
     844
    ]
   ]
+ },
+ {
+  "slug": "02-draft-a",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "02-draft-a-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "02-draft-b",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "02-draft-b-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
+ },
+ {
+  "slug": "02-draft-c",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "02-draft-c-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ]
  }
 ]
