@@ -6,7 +6,8 @@
  *  - `storm-<size>.png`: a drag (real pointer events, the relative drag), then the oracle's log fed tick by tick through
  *    the dev-only audit hook (src/lib/arcade/auditInput.ts, as the screenshot audit does), about 24 s into the storm;
  *  - `storm-<size>-end.png`: a weak bot's run until the storm strikes it down;
- *  - `storm-<size>-reveal.png`: that run's reveal; `storm-intro.png`: the intro still.
+ *  - `storm-<size>-reveal-struck.png`: that run's reveal; `storm-<size>-reveal.png`: a near-perfect bot's run's reveal
+ *    (hits, close calls, gold taken and missed); `storm-intro.png`: the intro still.
  *
  *   bun scripts/shots/storm-shots.ts [--out=screenshots/joulz-games-dec-2026] [--at=24]
  */
@@ -115,6 +116,18 @@ console.log(`dev server ${origin}`);
 const seed = STORM_DEAL[3]!;
 const puzzle = { type: "storm", seed, stormRev: 1 };
 const oracle = stormOracleEvents(seed, "normal").events;
+// The reveal: a near-perfect bot's run on a deal seed with a bit of everything (hits, close calls, gold taken and missed).
+let revealRun: { seed: number; raw: string } | null = null;
+{
+  // Best first: outlasted with a hit or two and gold missed; else any run with hits and close calls.
+  const tries = STORM_DEAL.slice(0, 30).map((seed) => ({ seed, ...stormEncodeAndReplay(seed, stormBotEvents(seed, "normal", "near").events, "normal") }));
+  const pick =
+    tries.find((t) => t.result.outlasted && t.result.hits >= 1 && t.result.closes >= 3 && t.result.cells < 20) ??
+    tries.find((t) => t.result.hits >= 1 && t.result.closes >= 3 && t.result.cells >= 8) ??
+    tries[0]!;
+  revealRun = { seed: pick.seed, raw: pick.raw };
+  console.log(`reveal run: seed ${pick.seed}, ${pick.result.score} (${pick.result.hits} hits, ${pick.result.closes} close calls, ${pick.result.cells} gold, outlasted ${pick.result.outlasted})`);
+}
 const weakSeed = STORM_DEAL[5]!;
 const weak = stormBotEvents(weakSeed, "normal", "weak").events;
 const weakRun = stormEncodeAndReplay(weakSeed, weak, "normal");
@@ -167,6 +180,12 @@ for (const [w, h] of sizes) {
     const submitted = await p.evaluate(() => (window as unknown as { __storm: { submitted?: string } }).__storm.submitted ?? "");
     await ctx.close();
     const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: weakSeed }, answer: submitted });
+    await r.p.waitForTimeout(500);
+    await r.p.screenshot({ path: `${OUT}/storm-${w}x${h}-reveal-struck.png` });
+    await r.ctx.close();
+  }
+  if (revealRun) {
+    const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: revealRun.seed }, answer: revealRun.raw });
     await r.p.waitForTimeout(500);
     await r.p.screenshot({ path: `${OUT}/storm-${w}x${h}-reveal.png` });
     await r.ctx.close();

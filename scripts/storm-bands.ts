@@ -6,7 +6,8 @@
  *
  *   bun scripts/storm-bands.ts [--seeds=12] [--levels=easy,normal,hard,expert] [--skills=weak,…] [--limits] [--json=<file>]
  *
- * `--limits` plays the bots under the human limits (0.25 s to react, 0.15 s to move; HUMAN_LIMITS).
+ * `--limits` plays the bots under the human limits (0.25 s to react, 0.15 s to move; HUMAN_LIMITS). `--no-close` plays every
+ * bot without seeking close calls (a close call is a last-moment dodge, a risk the stronger bots take).
  */
 import { writeFileSync } from "node:fs";
 import type { Level } from "../src/lib/levels/levels";
@@ -20,6 +21,7 @@ const SEEDS = Number(arg("seeds") ?? 12);
 const LEVELS = (arg("levels") ?? "easy,normal,hard,expert").split(",") as Level[];
 const SKILLS = (arg("skills") ?? ALL_LEVELS.join(",")).split(",") as SkillLevel[];
 const LIMITS = process.argv.includes("--limits");
+const NO_CLOSE = process.argv.includes("--no-close");
 
 const q = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))]!;
 
@@ -27,14 +29,14 @@ const out: Record<string, Record<string, { scores: number[]; outlasted: number }
 for (const level of LEVELS) {
   out[level] = {};
   const seeds = STORM_DEALS[level].slice(0, SEEDS);
-  console.log(`\n${level[0]!.toUpperCase()}${level.slice(1)} (${seeds.length} deal seeds${LIMITS ? ", human limits" : ""})`);
+  console.log(`\n${level[0]!.toUpperCase()}${level.slice(1)} (${seeds.length} deal seeds${LIMITS ? ", human limits" : ""}${NO_CLOSE ? ", no close-call seeking" : ""})`);
   console.log("skill          min  p25  med  p75  max  outlasted");
   for (const skill of SKILLS) {
     const scores: number[] = [];
     let outlasted = 0;
     for (const seed of seeds) {
       const human = new Human("storm", seed, skill, LIMITS ? HUMAN_LIMITS : null);
-      const { events } = stormBotEvents(seed, level, skill, human);
+      const { events } = stormBotEvents(seed, level, skill, human, NO_CLOSE ? { grazes: false } : {});
       const r = stormEncodeAndReplay(seed, events, level).result;
       scores.push(r.score);
       if (r.outlasted) outlasted++;

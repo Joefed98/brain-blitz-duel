@@ -8,17 +8,18 @@
  * only on ticks where it changes, and the sim moves the spark toward it at its capped speed. On a computer the arrow
  * keys move the target.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   stormClampTarget, stormSeconds, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
 } from "@/lib/arcade/storm";
-import { STORM_BG, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormScene } from "@/lib/arcade/storm.renderer";
-import { encodeStormRun, replayStormRun, stormDealOf, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
+import { drawStormRunPicture, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormScene } from "@/lib/arcade/storm.renderer";
+import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
 export const STORM_NAME = "The Storm";
 /** The finger's movement is scaled by this onto the target (the prototype's feel). */
@@ -60,7 +61,7 @@ function StormIntroExample() {
       seed={7}
       ticks={455}
       input={introInput}
-      caption="Drag anywhere to move your spark. Dodge the storm, grab the gold, slip past close."
+      caption="Drag anywhere to move your spark. Dodge the storm, grab the gold, step out of its way at the last moment."
     />
   );
 }
@@ -142,18 +143,125 @@ export function stormLine(r: Pick<StormResult, "outlasted" | "survived" | "hits"
   return `${how} · ${r.cells} of ${STORM_CELLS} gold · ${r.closes} close call${r.closes === 1 ? "" : "s"}`;
 }
 
+/* ============================ The reveal: the run's picture ============================ */
+
+/** One big number with its short label and a mark in the picture's colour for it. */
+function StormStat({ value, label, name, mark }: { value: string; label: string; name: string; mark: string }) {
+  return (
+    <div data-storm-stat={name} className="flex min-w-0 items-center gap-2">
+      <span aria-hidden="true" className="block h-8 w-1 shrink-0 rounded-full" style={{ background: mark }} />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</span>
+        <span className="mt-1 whitespace-nowrap text-sm font-semibold text-muted-foreground">{label}</span>
+      </span>
+    </div>
+  );
+}
+
+/** A legend entry: its mark and a short plain label. */
+function StormLegend({ name, label, children }: { name: string; label: string; children: ReactNode }) {
+  return (
+    <span data-storm-legend={name} className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-foreground">
+      <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center">
+        {children}
+      </span>
+      {label}
+    </span>
+  );
+}
+
+/**
+ * The reveal's picture of the run (PuzzleDefinition.RunPicture, the Action and Strategy reveals' pattern; display only):
+ * the stored log replayed through the real sim (stormRunSummary), drawn as the arena with the spark's path faint, where
+ * it was struck (numbered), its close calls and the gold cells taken and missed (drawStormRunPicture), beside the four
+ * numbers that explain the score, with a legend under it. Never a grade: the score is the replay's.
+ */
+export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
+  const data = stormDealOf(puzzle);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const wrap = useRef<HTMLDivElement | null>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const summary = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  useEffect(() => {
+    const width = Math.round(wrap.current?.getBoundingClientRect().width || 340);
+    // The picture takes a little over half the row, at the arena's own shape.
+    const w = Math.max(140, Math.min(210, Math.round(width * 0.52)));
+    setBox({ w, h: Math.round((w * STORM_ARENA_H) / STORM_WORLD_W) });
+  }, []);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node || !summary || !box) return;
+    const ratio = arcadeCanvasRatio();
+    node.width = Math.round(box.w * ratio);
+    node.height = Math.round(box.h * ratio);
+    const ctx = node.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawStormRunPicture(ctx, summary, { width: box.w, height: box.h });
+  }, [summary, box]);
+  if (!summary) return null;
+  const survived = stormSeconds(summary.survived);
+  const hitsLabel = summary.outlasted ? (summary.hits ? "Hits · outlasted" : "Hits · untouched") : "Hits · struck down";
+  return (
+    <div data-storm-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
+      <div ref={wrap} className="flex w-full items-center justify-center gap-4">
+        <canvas
+          ref={canvas}
+          role="img"
+          data-storm-arena
+          className="block shrink-0 rounded-lg"
+          style={box ? { width: box.w, height: box.h } : { width: 180, height: 332 }}
+          aria-label={`Your run: ${summary.outlasted ? "outlasted the storm" : `struck down at ${stormSeconds(summary.survived)}`}, ${summary.hits} ${summary.hits === 1 ? "hit" : "hits"}, ${summary.cells} of ${STORM_CELLS} gold cells, ${summary.closes} close ${summary.closes === 1 ? "call" : "calls"}`}
+        />
+        <div className="flex min-w-0 flex-col justify-center gap-5">
+          <StormStat name="survived" value={survived} label={summary.outlasted ? "Outlasted" : "Survived"} mark={STORM_RUN_COLOURS.spark} />
+          <StormStat name="gold" value={`${summary.cells}/${STORM_CELLS}`} label="Gold cells" mark={STORM_RUN_COLOURS.cell} />
+          <StormStat name="close" value={String(summary.closes)} label="Close calls" mark={STORM_RUN_COLOURS.close} />
+          <StormStat name="hits" value={String(summary.hits)} label={hitsLabel} mark={STORM_RUN_COLOURS.hit} />
+        </div>
+      </div>
+      <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+        <StormLegend name="path" label="Your path">
+          <span className="block h-1 w-4 rounded" style={{ background: STORM_RUN_COLOURS.path }} />
+        </StormLegend>
+        <StormLegend name="cell" label="Gold taken">
+          <span className="block h-2.5 w-2.5 rotate-45" style={{ background: STORM_RUN_COLOURS.cell }} />
+        </StormLegend>
+        {summary.cellMarks.some((c) => !c.taken) ? (
+          <StormLegend name="missed" label="Gold missed">
+            <span className="block h-2.5 w-2.5 rotate-45 border-2" style={{ borderColor: STORM_RUN_COLOURS.missed }} />
+          </StormLegend>
+        ) : null}
+        <StormLegend name="close" label="Close call">
+          <span className="block h-3 w-3 rounded-full border-2" style={{ borderColor: STORM_RUN_COLOURS.close }} />
+        </StormLegend>
+        {summary.hits > 0 ? (
+          <StormLegend name="hit" label={summary.hits === 1 ? "Hit" : "Hits"}>
+            <span className="block h-3 w-3 rounded-full" style={{ background: STORM_RUN_COLOURS.hit }} />
+          </StormLegend>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The game's own reveal: the run's picture and numbers, then the score's parts, small. */
 function StormReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = stormDealOf(puzzle);
-  if (!data) return null;
-  const result = replayStormRun(data.seed, myAnswer ?? "", data.level ?? null);
+  const result = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  if (!data || !result) return null;
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{`${result.score} points`}</p>
-      <p className="whitespace-normal break-words text-center font-mono text-sm text-foreground">{stormLine(result)}</p>
-      {result.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail} · ${part.points} of ${part.max}`}</p>
-      ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">Same storm for everyone</p>
+    <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-4 overflow-y-auto">
+      <p className="text-center text-sm font-semibold text-muted-foreground">{stormLine(result)}</p>
+      <StormRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
+      <div data-storm-parts="" className="grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1">
+        {result.parts.map((part) => (
+          <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
+            <span className="truncate">{part.label}</span>
+            <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -174,13 +282,14 @@ export const stormPuzzleParts = {
     how: [
       { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
       { action: "Every threat warns first:", detail: "lit lanes leave a safe one, a closing ring shows its pocket, a sweep shows its gap." },
-      { action: "Three hits", detail: "and you are struck down. Grab the gold cells; slip past threats for close calls." },
+      { action: "Three hits", detail: "and you are struck down. Grab the gold cells; leave a threat's path at the last moment for a close call." },
     ],
-    score: "Survived: every second counts the same, up to 100. Gold cells: 2 for each of 20, up to 40. Close calls: 4 each, up to 40. Untouched: outlast it with no hit, 20. Total 200.",
+    score: "Survived: every second counts the same, up to 100. Gold cells: 2 for each of 20, up to 40. Close calls (getting out of a threat's way at the last moment): 4 each, up to 40. Untouched: outlast it with no hit, 20. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: StormIntroExample,
   Stage: StormStage,
   Reveal: StormReveal,
+  RunPicture: StormRunPicture,
 };
 
 export { StormStage, StormReveal, StormIntroExample };

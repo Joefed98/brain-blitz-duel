@@ -2,7 +2,7 @@
  * The Storm (Joulz, Dec 2026; docs/arcade-standard/storm.md): a 90-second survival run on the arcade engine, born on
  * the arcade scoring standard (`stormRev` 1).
  *
- * You are a spark. You drag it round a portrait arena (390 × 720 world px, a 60 px HUD band at the top inside the
+ * You are a spark. You drag it round a portrait arena (390 × 780 world px, a 60 px HUD band at the top inside the
  * world) and the storm throws telegraphed threats at you. Most of them cover most of the arena, so you are always
  * moving and reading the storm (Joe, 13 Dec 2026: the hunted feel without aiming anything at you):
  *
@@ -23,8 +23,10 @@
  * The storm rises every 18 s (STORM 2, 3, 4, 5: denser, faster, shorter warnings, doubled bolts, more sparks, walls).
  * A hit costs one of your hits (three on Normal) and gives 1.3 s of cover; the last hit strikes you down and ends the
  * run early. Last the whole 90 s and you outlast it. Gold cells appear on a schedule: touch one to take it. A close
- * call is slipping just past a threat (within the level's margin of its edge, never touching it): it counts once per
- * threat, as the threat goes past.
+ * call is getting out of a threat's way at the last moment (round 2, Joe, 13 Dec 2026): while the threat is lethal it
+ * misses you by less than the level's margin, and it would have hit the spot you stood on a quarter of a second
+ * before (STORM_DODGE_TICKS). At most one a threat, judged only in its lethal frames; standing beside a threat that was
+ * never going to hit you counts nothing, and its warning never counts.
  *
  * Rooms are identical for every player: the WHOLE storm (every threat's kind, tick, place, speed, gap and reach) and
  * every gold cell is dealt at init from the seed (`stormPlan`), and nothing is aimed at the player: the prototype's
@@ -55,7 +57,8 @@ export const STORM_REV = 1;
 /* ================================ World ================================ */
 
 export const STORM_W = 390;
-export const STORM_H = 720;
+/** 390 × 780: the shape of a modern phone's play box (52 px header, 16 px foot), so the arena fills it. */
+export const STORM_H = 780;
 /** The HUD band at the top of the world; the arena is below it. */
 export const STORM_TOP = 60;
 /** 90 s. */
@@ -69,7 +72,7 @@ export const STORM_SPARK_R = 9;
 /** The spark's centre stays this far inside the arena. */
 export const STORM_EDGE = STORM_SPARK_R + 2;
 export const STORM_START_X = 195;
-export const STORM_START_Y = 500;
+export const STORM_START_Y = 540;
 
 /** A bolt strikes for this many ticks after its warning. */
 export const STORM_STRIKE_TICKS = 16;
@@ -156,21 +159,21 @@ export const STORM_LEVELS: Readonly<Record<Level, StormLevel>> = {
   normal: {
     hits: 3, speed: 13, gap: [80, 34], boltWarn: [66, 42], boltW: [32, 54], doubleFrom: 3, orbSpeed: [512, 960], orbWarn: 32, orbsFrom: 2,
     ringWarn: [60, 42], ringSpeed: [704, 1024], ringMax: [100, 140], ringsFrom: 480, wallsFrom: 1080, wallSpeed: [512, 832], wallGap: [130, 96], wallWarn: 48,
-    lanesFrom: 240, lanesWarn: [72, 50], laneOneFrom: 3, laneTwinFrom: 3,
+    lanesFrom: 240, lanesWarn: [82, 60], laneOneFrom: 3, laneTwinFrom: 3,
     closeFrom: 600, closeWarn: [66, 48], closeSpeed: [512, 768], closePocket: [66, 54], sweepsFrom: 1440,
     margin: 12, cellLife: 270,
   },
   hard: {
     hits: 3, speed: 13, gap: [66, 27], boltWarn: [56, 36], boltW: [36, 60], doubleFrom: 2, orbSpeed: [576, 1088], orbWarn: 26, orbsFrom: 2,
     ringWarn: [52, 36], ringSpeed: [768, 1152], ringMax: [110, 150], ringsFrom: 360, wallsFrom: 720, wallSpeed: [576, 960], wallGap: [118, 86], wallWarn: 40,
-    lanesFrom: 180, lanesWarn: [62, 44], laneOneFrom: 2, laneTwinFrom: 2,
+    lanesFrom: 180, lanesWarn: [76, 54], laneOneFrom: 2, laneTwinFrom: 2,
     closeFrom: 420, closeWarn: [58, 42], closeSpeed: [576, 896], closePocket: [60, 50], sweepsFrom: 960,
     margin: 10, cellLife: 240,
   },
   expert: {
     hits: 2, speed: 13, gap: [56, 23], boltWarn: [48, 32], boltW: [40, 64], doubleFrom: 2, orbSpeed: [640, 1216], orbWarn: 22, orbsFrom: 1,
     ringWarn: [46, 32], ringSpeed: [832, 1216], ringMax: [120, 160], ringsFrom: 240, wallsFrom: 480, wallSpeed: [640, 1088], wallGap: [108, 80], wallWarn: 34,
-    lanesFrom: 120, lanesWarn: [54, 40], laneOneFrom: 1, laneTwinFrom: 2,
+    lanesFrom: 120, lanesWarn: [68, 48], laneOneFrom: 1, laneTwinFrom: 2,
     closeFrom: 240, closeWarn: [50, 38], closeSpeed: [640, 960], closePocket: [56, 46], sweepsFrom: 600,
     margin: 8, cellLife: 210,
   },
@@ -538,28 +541,17 @@ export function stormClear(th: StormThreat, tick: number, px: number, py: number
   return Math.min(left, right) - sr;
 }
 
+/** A close call looks back this many ticks (0.25 s): the threat must have been going to hit the spot you left. */
+export const STORM_DODGE_TICKS = 15;
+
 /**
- * True once a threat has gone past the spark (the moment a close call is judged): a bolt's strike has ended, a spark is
- * flying away from it, a ring has swept beyond it, a wall has passed below it; any threat at its last tick.
+ * A close call at `tick` (the sim's one rule, and the oracle's): the threat is lethal now (the caller checks), misses
+ * the spark by less than `margin` px without touching it, and would have hit where the spark was STORM_DODGE_TICKS
+ * ago (`ox`, `oy`), so the spark got out of its way at the last moment.
  */
-export function stormPassed(th: StormThreat, tick: number, px: number, py: number, margin: number): boolean {
-  if (tick >= th.end) return true;
-  if (th.k === STORM_BOLT || th.k === STORM_LANES) return false;
-  const at = stormThreatAt(th, tick);
-  const m = margin * 256;
-  if (th.k === STORM_ORB) return th.vx * (px - at.x) + th.vy * (py - at.y) < 0 && stormClear(th, tick, px, py) >= m;
-  if (th.k === STORM_RING) {
-    const dx = px - th.x;
-    const dy = py - th.y;
-    return at.rad - isqrt(dx * dx + dy * dy) > STORM_RING_TH * 128 + STORM_SPARK_R * 256 + m;
-  }
-  if (th.k === STORM_CLOSE) {
-    const dx = px - th.x;
-    const dy = py - th.y;
-    return isqrt(dx * dx + dy * dy) - at.rad > STORM_RING_TH * 128 + STORM_SPARK_R * 256 + m;
-  }
-  if (th.k === STORM_SWEEP) return (th.vx > 0 ? at.x - px : px - at.x) > STORM_WALL_TH * 128 + STORM_SPARK_R * 256 + m;
-  return at.y - py > STORM_WALL_TH * 128 + STORM_SPARK_R * 256 + m;
+export function stormDodged(th: StormThreat, tick: number, px: number, py: number, ox: number, oy: number, margin: number): boolean {
+  const clear = stormClear(th, tick, px, py);
+  return clear > 0 && clear < margin * 256 && stormClear(th, tick, ox, oy) <= 0;
 }
 
 /** The spark one tick on toward its target, at most `speed` px (1/256 px in and out). */
@@ -593,9 +585,8 @@ export function stormWindowFrom(plan: StormPlan, tick: number): number {
 
 /* ================================ State ================================ */
 
-/** A threat's flags in the run: touched it, came near it, its close call judged, an orange spark spent on a hit. */
+/** A threat's flags in the run: touched it, its close call counted, an orange spark spent on a hit. */
 export const STORM_F_TOUCH = 1;
-export const STORM_F_NEAR = 2;
 export const STORM_F_DONE = 4;
 export const STORM_F_SPENT = 8;
 
@@ -638,6 +629,9 @@ export interface StormState {
   pops: readonly StormPop[];
   /** The tick of the last hit (−1000 before any). */
   hitTick: number;
+  /** Where the spark was over the last STORM_DODGE_TICKS ticks (1/256 px, x then y), slot `tick % STORM_DODGE_TICKS`:
+   * what a close call looks back at. */
+  trail: readonly number[];
 }
 
 export function stormInit(seed: number, levelName?: Level | null): StormState {
@@ -668,6 +662,7 @@ export function stormInit(seed: number, levelName?: Level | null): StormState {
     acted: 0,
     pops: [],
     hitTick: -1000,
+    trail: new Array<number>(STORM_DODGE_TICKS * 2).fill(0).map((_, i) => (i & 1 ? sy * 256 : sx * 256)),
   };
 }
 
@@ -692,13 +687,19 @@ export function stormStep(state: StormState, input: ArcadeInputEvent | null): St
   const moved = stormMove(state.px, state.py, tx * 256, ty * 256, state.lv.speed);
   const px = moved.x;
   const py = moved.y;
+  // Where the spark was STORM_DODGE_TICKS ago, then this tick's place in its slot.
+  const slot = (tick % STORM_DODGE_TICKS) * 2;
+  const ox = state.trail[slot]!;
+  const oy = state.trail[slot + 1]!;
+  const trail = state.trail.slice();
+  trail[slot] = px;
+  trail[slot + 1] = py;
   let cover = state.cover > 0 ? state.cover - 1 : 0;
   let hits = state.hits;
   let closes = state.closes;
   let pops: readonly StormPop[] = state.pops;
   let tf: number[] | null = null;
   let hitTick = state.hitTick;
-  const margin = state.lv.margin * 256;
   const plan = state.plan;
   let hitNow = false;
 
@@ -716,13 +717,11 @@ export function stormStep(state: StormState, input: ArcadeInputEvent | null): St
         hitNow = true;
         if (th.k === STORM_ORB) f |= STORM_F_SPENT;
       }
-    } else if (clear < margin) f |= STORM_F_NEAR;
-    if (!(f & STORM_F_DONE) && (f & STORM_F_NEAR) && stormPassed(th, tick, px, py, state.lv.margin)) {
+    } else if (!(f & (STORM_F_DONE | STORM_F_TOUCH)) && stormDodged(th, tick, px, py, ox, oy, state.lv.margin)) {
+      // A close call: once a threat, only in its lethal frames, never after touching it.
       f |= STORM_F_DONE;
-      if (!(f & STORM_F_TOUCH)) {
-        closes += 1;
-        pops = pushPop(pops, { t: tick, k: 2, x: px >> 8, y: py >> 8 });
-      }
+      closes += 1;
+      pops = pushPop(pops, { t: tick, k: 2, x: px >> 8, y: py >> 8 });
     }
     if (f !== before) {
       if (!tf) tf = state.tf.slice();
@@ -760,7 +759,7 @@ export function stormStep(state: StormState, input: ArcadeInputEvent | null): St
     ended = 1;
     endTick = tick;
   }
-  return { ...state, tick, tx, ty, px, py, cover, hits, closes, got, cells, tf: tf ?? state.tf, ended, endTick, acted, pops, hitTick };
+  return { ...state, tick, tx, ty, px, py, cover, hits, closes, got, cells, tf: tf ?? state.tf, ended, endTick, acted, pops, hitTick, trail };
 }
 
 /* ================================ Scoring ================================ */
@@ -777,7 +776,7 @@ export const STORM_STD_SPEC: StdSpec = {
   parts: [
     { key: "core", label: "Survived", max: STORM_CORE_MAX, of: STORM_RUN_TICKS, item: "tick", how: "every second you last counts the same, all of it at the full 90 seconds" },
     { key: "cells", label: "Gold cells", max: STORM_CELLS_MAX, of: STORM_CELLS, item: "gold cell", how: `${STORM_CELLS_MAX / STORM_CELLS} for each of the ${STORM_CELLS} cells` },
-    { key: "close", label: "Close calls", max: STORM_CLOSE_MAX, of: STORM_CLOSE_MAX / STORM_CLOSE_EACH, item: "close call", how: `${STORM_CLOSE_EACH} for each time you slip just past a threat` },
+    { key: "close", label: "Close calls", max: STORM_CLOSE_MAX, of: STORM_CLOSE_MAX / STORM_CLOSE_EACH, item: "close call", how: `${STORM_CLOSE_EACH} for each threat you get out of the way of at the last moment` },
     { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: "outlast the storm without a single hit" },
   ],
 };

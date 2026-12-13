@@ -3,8 +3,10 @@
  *
  * The planner is a receding-horizon dodger: every few ticks it tries a fan of targets round the spark (and every gold
  * cell in sight, and graze points beside the next bolts), rolls the spark toward each for a second or so through the
- * sim's own geometry (stormMove, stormClear, stormPassed), and keeps the best: no touch first, then gold cells, then
- * close calls (while the part isn't full), then room to spare. Its inputs are what a phone sends: a target (kind 7,
+ * sim's own geometry (stormMove, stormClear, stormDodged), and keeps the best: no touch first, then gold cells, then
+ * close calls (while the part isn't full), then room to spare. A close call is a last-moment dodge (the sim's rule), so
+ * for the next bolts and lane patterns it also tries "stand in the strike's way, then step just out of it as it lands"
+ * (a held first leg, then a point just outside the strike). Its inputs are what a phone sends: a target (kind 7,
  * whole world px) only on ticks where it changes, one a tick.
  *
  * The oracle (`stormOracleRun`) sees the whole dealt storm (it may plan ahead) and plays it flawlessly where it can;
@@ -16,8 +18,8 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  stormCheckpoint, stormClampTarget, stormClear, stormGameFor, stormLive, stormMove, stormPassed, stormWindowFrom,
-  STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_NEAR, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
+  stormCheckpoint, stormClampTarget, stormClear, stormDodged, stormGameFor, stormLive, stormMove, stormWindowFrom, STORM_DODGE_TICKS,
+  STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
   STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "../src/lib/duel/storm";
@@ -77,7 +79,6 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
   const Ty = ty * 256;
   // With the close-call part full, keep a little more room.
   const safe = (s.closes >= CLOSE_NEED || !o.grazes ? o.safe + 3 : o.safe) * 256;
-  const margin = s.lv.margin * 256;
   let minClear = 60 * 256;
   let closes = 0;
   let cellsGot = 0;
@@ -85,13 +86,18 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
   let got = s.got;
   const local = new Map<number, number>();
   const wantClose = o.grazes && s.closes < CLOSE_NEED;
-  let firstMove = -1;
+  /** The rolled places, so a close call can look back STORM_DODGE_TICKS (earlier ones from the state's trail). */
+  const rolled: number[] = [];
   for (let k = 1; k <= o.horizon; k++) {
     const tick = s.tick + k;
     const m = leg && k <= leg.ticks ? stormMove(px, py, leg.x * 256, leg.y * 256, s.lv.speed) : stormMove(px, py, T, Ty, s.lv.speed);
     px = m.x;
     py = m.y;
-    if (firstMove < 0 && px === T && py === Ty) firstMove = k;
+    rolled.push(px, py);
+    const back = tick - STORM_DODGE_TICKS;
+    const fromTrail = back <= s.tick;
+    const ox = fromTrail ? s.trail[(back % STORM_DODGE_TICKS) * 2]! : rolled[(back - s.tick - 1) * 2]!;
+    const oy = fromTrail ? s.trail[(back % STORM_DODGE_TICKS) * 2 + 1]! : rolled[(back - s.tick - 1) * 2 + 1]!;
     for (let i = stormWindowFrom(plan, tick); i < plan.threats.length; i++) {
       const th = plan.threats[i]!;
       if (th.t0 > tick) break;
@@ -101,12 +107,9 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
       const c = stormClear(th, tick, px, py);
       if (c <= safe) return { value: -1e12 + k * 1e8, touch: true };
       if (c < minClear) minClear = c;
-      if (wantClose) {
-        if (c < margin) f |= STORM_F_NEAR;
-        if (!(f & STORM_F_DONE) && f & STORM_F_NEAR && stormPassed(th, tick, px, py, s.lv.margin)) {
-          f |= STORM_F_DONE;
-          if (!(f & STORM_F_TOUCH)) closes++;
-        }
+      if (wantClose && !(f & (STORM_F_DONE | STORM_F_TOUCH)) && stormDodged(th, tick, px, py, ox, oy, s.lv.margin)) {
+        f |= STORM_F_DONE;
+        closes++;
         local.set(i, f);
       }
     }
@@ -168,15 +171,43 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       cands.push([cell.x >> 8, cell.y >> 8]);
     }
   }
+  /** Last-moment dodges: hold a point in the strike's way (`l`, for `ticks`), then step just out of it (`g`). */
+  const dodges: { lx: number; ly: number; ticks: number; gx: number; gy: number }[] = [];
   if (o.grazes && s.closes < CLOSE_NEED) {
-    // Graze points: just outside the next bolts' strips, at the spark's height.
     const plan = s.plan;
+    const px = s.px >> 8;
+    const py = s.py >> 8;
+    const out = STORM_SPARK_R + Math.max(2, s.lv.margin >> 1);
+    const add = (lx: number, ly: number, gx: number, gy: number, go: number) => {
+      const steps = Math.ceil(Math.hypot(gx - lx, gy - ly) / s.lv.speed);
+      const reach = Math.ceil(Math.hypot(lx - px, ly - py) / s.lv.speed);
+      for (const early of [1, 3]) {
+        const ticks = go - s.tick - steps - early;
+        if (ticks < 0 || reach > ticks + 2) continue;
+        dodges.push({ lx, ly, ticks, gx, gy });
+      }
+    };
     for (let i = stormWindowFrom(plan, s.tick); i < plan.threats.length; i++) {
       const th = plan.threats[i]!;
       if (th.t0 > s.tick + o.horizon) break;
-      if (th.k !== STORM_BOLT || th.end < s.tick || !o.sees(th, i, s.tick)) continue;
-      const off = (th.w >> 1) + STORM_SPARK_R + Math.max(2, s.lv.margin >> 1);
-      cands.push([(th.x >> 8) - off, s.py >> 8], [(th.x >> 8) + off, s.py >> 8]);
+      if (th.go <= s.tick + 1 || th.go > s.tick + o.horizon || !o.sees(th, i, s.tick)) continue;
+      if (th.k === STORM_BOLT) {
+        const x = th.x >> 8;
+        const half = th.w >> 1;
+        add(x - half, py, x - half - out, py, th.go);
+        add(x + half, py, x + half + out, py, th.go);
+      } else if (th.k === STORM_LANES) {
+        // Each safe lane's edge beside a lit lane: stand just inside the lit lane, then step into the safe one.
+        const rows = th.x === 1;
+        for (let l = 0; l < STORM_LANE_COUNT; l++) {
+          if (th.w & (1 << l)) continue;
+          const [a0, b0] = stormLaneBand(rows, l);
+          const a = a0 >> 8;
+          const b = b0 >> 8;
+          if (l > 0 && th.w & (1 << (l - 1))) rows ? add(px, a - 4, px, a + out, th.go) : add(a - 4, py, a + out, py, th.go);
+          if (l < STORM_LANE_COUNT - 1 && th.w & (1 << (l + 1))) rows ? add(px, b + 4, px, b - out, th.go) : add(b + 4, py, b - out, py, th.go);
+        }
+      }
     }
   }
   {
@@ -226,6 +257,18 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       touch = r.touch;
     }
   }
+  let dodgeBest: { x: number; y: number } | null = null;
+  for (const d of dodges) {
+    const l = stormClampTarget(d.lx, d.ly);
+    const g = stormClampTarget(d.gx, d.gy);
+    const r = d.ticks > 0 ? rollout(s, g.x, g.y, o, { x: l.x, y: l.y, ticks: d.ticks }) : rollout(s, g.x, g.y, o);
+    if (r.value > bestV) {
+      bestV = r.value;
+      dodgeBest = d.ticks > 0 ? l : g;
+      touch = r.touch;
+    }
+  }
+  if (dodgeBest) return { x: dodgeBest.x, y: dodgeBest.y, touch };
   if (touch) {
     // Every straight line touches something: try a dog-leg (a short first leg, then a second target).
     const legs: [number, number][] = [];

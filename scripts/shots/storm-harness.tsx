@@ -22,8 +22,10 @@ function Page() {
   return (
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column", background: "#07070A", position: "relative" }} data-arcade-play="">
       {H.mode === "stage" ? (
-        // The play screen's column sits above the scene canvas the arena slot portals into [data-arcade-play].
+        // The play screen's column sits above the scene canvas the arena slot portals into [data-arcade-play]; a 52 px
+        // stand-in for the game frame's header sits over it, as on the real play screen.
         <div data-game-column="" style={{ position: "relative", zIndex: 1, flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+          <div style={{ height: 52, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", font: "800 17px Archivo, system-ui", color: "#F5F5F7", letterSpacing: 0.5 }}>THE STORM</div>
           <StormStage puzzle={puzzle} phaseStartedAt={Date.now()} now={Date.now()} locked={false} onSubmit={(answer) => (H.submitted = answer)} />
         </div>
       ) : H.mode === "reveal" ? (

@@ -8,8 +8,9 @@
  *     differently see the same threats in the same places at the same ticks and the same gold cells;
  *  3. the rules, on built states: the capped move and the clamped target; a bolt only hits during its strike; an orange
  *     spark, a ring and a wall hit on contact and not apart (a wall's gap is safe); cover after a hit; struck down at
- *     the level's hits; outlasted at 90 s; a gold cell taken once; a close call counted once per threat, only without
- *     a touch, as the threat goes past;
+ *     the level's hits; outlasted at 90 s; a gold cell taken once; a close call only for getting out of a threat's way
+ *     at the last moment (it would have hit where the spark was 0.25 s before), once per threat, never with a touch,
+ *     never for standing beside a threat or during its warning;
  *  4. the score: the parts sum to 200, the core a straight line of ticks survived full at 90 s, gold cells 2 each,
  *     close calls 4 each to 40, untouched 20 only for outlasting it with no hit; no input 0, any played run at least 1;
  *  5. the server path: bot and oracle logs, encoded as the phone encodes them, replay to the phone's own score with no
@@ -30,9 +31,9 @@ import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   stormChecksum, stormClear, stormGameFor, stormInit, stormMove, stormPlan, stormStdParts, stormStep, stormThreatAt, STORM_BOLT, STORM_CELL_R, STORM_COVER_TICKS,
   STORM_LEVELS, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
-  STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, STORM_LANES, STORM_LANE_COUNT, STORM_LANE_STRIKE, STORM_CLOSE, STORM_CLOSE_HOLD, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
+  STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, STORM_DODGE_TICKS, STORM_LANES, STORM_LANE_COUNT, STORM_LANE_STRIKE, STORM_CLOSE, STORM_CLOSE_HOLD, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
-import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf } from "../src/lib/duel/storm";
+import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf, stormRunSummary } from "../src/lib/duel/storm";
 import { STORM_DEALS } from "../src/lib/duel/stormDeal.server";
 import { generateStorm } from "../src/lib/duel/storm.server";
 import { stormBotEvents } from "./storm-bots";
@@ -169,36 +170,54 @@ function popcount(n: number): number {
   ok(m.x === 13 * 256 && m.y === 0, "move: at most the level's speed a tick");
   const far = stormStep({ ...base }, ev(1, 9999, -50));
   ok(far.tx === STORM_W - STORM_SPARK_R - 2 && far.ty === STORM_TOP + STORM_SPARK_R + 2, "move: the target is held inside the arena");
-  // A bolt: no hit in its warning, a hit in its strike; a near slip counts a close call at the strike's end.
+  // Close calls (round 2): a last-moment dodge. `dodge` starts at P and, on tick `leave`, sets the target to Q.
+  const dodge = (th: StormThreat, p: [number, number], q: [number, number], leave: number, until: number) =>
+    run(lone(th, p[0], p[1]), until, (t) => (t === leave ? ev(t, q[0], q[1]) : null));
+  // A bolt: no hit in its warning, a hit in its strike.
   const bolt: StormThreat = { k: STORM_BOLT, t0: 1, go: 40, end: 40 + STORM_STRIKE_TICKS - 1, x: 200 * 256, y: 0, w: 40, vx: 0, vy: 0 };
   ok(run(lone(bolt, 200, 400), 39).hits === 0, "bolt: no hit while it warns");
   ok(run(lone(bolt, 200, 400), 41).hits === 1, "bolt: a hit when it strikes");
   const edge = 200 + 20 + STORM_SPARK_R;
   ok(stormClear(bolt, 40, edge * 256, 400 * 256) === 0 && stormClear(bolt, 40, (edge + 1) * 256, 400 * 256) === 256, "bolt: the strip's edge plus the spark's radius is contact");
-  const slip = run(lone(bolt, edge + 4, 400), 80);
-  ok(slip.hits === 0 && slip.closes === 1, "bolt: slipping just past it is one close call");
-  ok(run(lone(bolt, edge + 40, 400), 80).closes === 0, "bolt: well clear is no close call");
-  // An orange spark: contact hits, it is spent, apart is safe.
+  const beside = run(lone(bolt, edge + 4, 400), 80);
+  ok(beside.hits === 0 && beside.closes === 0, "close call: standing just beside a bolt that never strikes you counts nothing");
+  const slip = dodge(bolt, [200, 400], [edge + 4, 400], 36, 80);
+  ok(slip.hits === 0 && slip.closes === 1, `close call: leaving a bolt's strip just before it strikes, to just beside it, is one close call (got ${slip.closes}, ${slip.hits} hits)`);
+  ok(dodge(bolt, [200, 400], [edge + 4, 400], 10, 80).closes === 0, "close call: leaving during the warning, long before the strike, counts nothing (warnings never count)");
+  const late = dodge(bolt, [200, 400], [edge + 4, 400], 41, 80);
+  ok(late.hits === 1 && late.closes === 0, "close call: still inside when it strikes is a hit, never a close call");
+  ok(dodge(bolt, [200, 400], [edge + 40, 400], 36, 80).closes === 0, "close call: getting well clear is no close call");
+  ok(STORM_DODGE_TICKS === 15, "close call: it looks back a quarter of a second");
+  // An orange spark: contact hits, it is spent, apart is safe; a close call only for stepping out of its line.
   const orb: StormThreat = { k: STORM_ORB, t0: 1, go: 10, end: 200, x: 0, y: 400 * 256, w: 0, vx: 1024, vy: 0 };
   const hitOrb = run(lone(orb, 100, 400), 200);
   ok(hitOrb.hits === 1 && (hitOrb.tf[0]! & 8) !== 0, "spark: contact is a hit, and the spark is spent");
   const nearOrb = run(lone(orb, 100, 400 + STORM_ORB_R + STORM_SPARK_R + 5), 200);
-  ok(nearOrb.hits === 0 && nearOrb.closes === 1, "spark: passing just by is a close call");
+  ok(nearOrb.hits === 0 && nearOrb.closes === 0, "close call: a spark passing just by a spark that stood still counts nothing");
+  // The orb reaches x 100 − 17 at tick 10 + 83/4 ≈ 31: step out of its line 3 ticks before.
+  const orbDodge = dodge(orb, [100, 400], [100, 400 + STORM_ORB_R + STORM_SPARK_R + 5], 27, 200);
+  ok(orbDodge.hits === 0 && orbDodge.closes === 1, `close call: stepping out of a spark's line just before it arrives is one (got ${orbDodge.closes}, ${orbDodge.hits} hits)`);
   ok(run(lone(orb, 100, 400 + STORM_ORB_R + STORM_SPARK_R + 60), 200).closes === 0, "spark: far apart is nothing");
-  // A ring: its band hits, outside its reach is safe.
+  // A ring: its band hits, outside its reach is safe; a close call for getting out of its circle as its band comes.
   const ring: StormThreat = { k: STORM_RING, t0: 1, go: 30, end: 30 + 40, x: 200 * 256, y: 400 * 256, w: 120 * 256, vx: 0, vy: 768 };
   ok(run(lone(ring, 260, 400), 70).hits === 1, "ring: its band hits");
   const outside = 200 + 120 + STORM_RING_TH / 2 + STORM_SPARK_R + 3;
-  const ringSlip = run(lone(ring, outside, 400), 75);
-  ok(ringSlip.hits === 0 && ringSlip.closes === 1, "ring: just past its reach is a close call");
-  // A wall: the bars hit, the gap is safe.
+  const ringBeside = run(lone(ring, outside, 400), 75);
+  ok(ringBeside.hits === 0 && ringBeside.closes === 0, "close call: waiting just past a ring's reach counts nothing");
+  const ringDodge = dodge(ring, [310, 400], [outside, 400], 58, 75);
+  ok(ringDodge.hits === 0 && ringDodge.closes === 1, `close call: leaving the ring's circle just ahead of its band is one (got ${ringDodge.closes}, ${ringDodge.hits} hits)`);
+  // A wall: the bars hit, the gap is safe; a close call for sliding into the gap as the bar arrives.
   const wall: StormThreat = { k: STORM_WALL, t0: 1, go: 20, end: 400, x: 200 * 256, y: (STORM_TOP - 8) * 256, w: 100, vx: 0, vy: 768 };
   ok(run(lone(wall, 60, 300), 400).hits === 1, "wall: its bar hits");
   const gap = run(lone(wall, 200, 300), 400);
   ok(gap.hits === 0 && gap.closes === 0, "wall: the middle of its gap is safe and no close call");
-  const gapEdge = run(lone(wall, 200 + 50 - STORM_SPARK_R - 3, 300), 400);
-  ok(gapEdge.hits === 0 && gapEdge.closes === 1, "wall: the gap's edge is a close call");
-  // A lane pattern: lit lanes hit when they strike, a safe lane is safe, its edge is a close call.
+  const gapX = 200 - 50 + STORM_SPARK_R + 3;
+  const gapEdge = run(lone(wall, gapX, 300), 400);
+  ok(gapEdge.hits === 0 && gapEdge.closes === 0, "close call: waiting at the gap's edge as the wall passes counts nothing");
+  // The bar reaches y 300 − 14 at tick 20 + (286 − 52) / 3 = 98: slide in from under the bar just before.
+  const wallDodge = dodge(wall, [gapX - 24, 300], [gapX, 300], 94, 400);
+  ok(wallDodge.hits === 0 && wallDodge.closes === 1, `close call: sliding into the gap just as the bar arrives is one (got ${wallDodge.closes}, ${wallDodge.hits} hits)`);
+  // A lane pattern: lit lanes hit when they strike, a safe lane is safe; a close call for leaving a lit lane late.
   const lanes: StormThreat = { k: STORM_LANES, t0: 1, go: 40, end: 40 + STORM_LANE_STRIKE - 1, x: 0, y: 0, w: 63 & ~(1 << 2), vx: 0, vy: 0 };
   const [la, lb] = stormLaneBand(false, 2);
   ok(run(lone(lanes, 30, 400), 39).hits === 0, "lanes: no hit while they warn");
@@ -207,8 +226,11 @@ function popcount(n: number): number {
   const laneSafe = run(lone(lanes, mid, 400), 80);
   ok(laneSafe.hits === 0 && laneSafe.closes === 0, "lanes: the middle of the safe lane is safe and no close call");
   ok(stormClear(lanes, 40, la + STORM_SPARK_R * 256, 400 * 256) === 0, "lanes: the safe lane's edge less the spark's radius is contact");
-  const laneSlip = run(lone(lanes, (la >> 8) + STORM_SPARK_R + 3, 400), 80);
-  ok(laneSlip.hits === 0 && laneSlip.closes === 1, "lanes: hugging the safe lane's edge is a close call");
+  const hug = (la >> 8) + STORM_SPARK_R + 3;
+  const laneBeside = run(lone(lanes, hug, 400), 80);
+  ok(laneBeside.hits === 0 && laneBeside.closes === 0, "close call: standing at a safe lane's edge beside a lane that never strikes you counts nothing");
+  const laneSlip = dodge(lanes, [(la >> 8) - 6, 400], [hug, 400], 37, 80);
+  ok(laneSlip.hits === 0 && laneSlip.closes === 1, `close call: stepping from a lit lane into the safe lane just before the strike is one (got ${laneSlip.closes}, ${laneSlip.hits} hits)`);
   const rowLanes: StormThreat = { ...lanes, x: 1 };
   const [ra, rb] = stormLaneBand(true, 2);
   ok(run(lone(rowLanes, 200, (ra + rb) >> 9), 80).hits === 0 && run(lone(rowLanes, 200, STORM_TOP + 20), 80).hits === 1, "lanes: rows work the same way down the arena");
@@ -218,8 +240,11 @@ function popcount(n: number): number {
   ok(run(lone(closing, 200, 400), closing.end).hits === 0, "closing ring: the pocket is safe");
   ok(run(lone(closing, 200 + 150, 400), closing.end).hits === 1, "closing ring: caught between the circle and the pocket is a hit");
   ok(run(lone(closing, 200 + 260 + STORM_RING_TH / 2 + STORM_SPARK_R + 30, 400), closing.end).hits === 0, "closing ring: outside its start circle is safe");
-  const pocketEdge = run(lone(closing, 200 + 60 - STORM_RING_TH / 2 - STORM_SPARK_R - 4, 400), closing.end);
-  ok(pocketEdge.hits === 0 && pocketEdge.closes === 1, "closing ring: the pocket's edge is a close call");
+  const pocketX = 200 + 60 - STORM_RING_TH / 2 - STORM_SPARK_R - 4;
+  const pocketEdge = run(lone(closing, pocketX, 400), closing.end);
+  ok(pocketEdge.hits === 0 && pocketEdge.closes === 0, "close call: waiting at the pocket's edge as the ring closes counts nothing");
+  const pocketDive = dodge(closing, [275, 400], [pocketX, 400], 87, closing.end);
+  ok(pocketDive.hits === 0 && pocketDive.closes === 1, `close call: diving into the pocket just ahead of the ring is one (got ${pocketDive.closes}, ${pocketDive.hits} hits)`);
   // A sweep: its bars hit, the gap is safe, from either side.
   for (const dir of [1, -1]) {
     const sweep: StormThreat = { k: STORM_SWEEP, t0: 1, go: 20, end: 20 + Math.ceil((STORM_W + 16) * 256 / 768), x: (dir > 0 ? -8 : STORM_W + 8) * 256, y: 400 * 256, w: 100, vx: 768 * dir, vy: 0 };
@@ -227,7 +252,7 @@ function popcount(n: number): number {
     const sg = run(lone(sweep, 200, 400), sweep.end);
     ok(sg.hits === 0 && sg.closes === 0, `sweep (${dir > 0 ? "from the left" : "from the right"}): the gap is safe`);
     const se = run(lone(sweep, 200, 400 + 50 - STORM_SPARK_R - 3), sweep.end);
-    ok(se.hits === 0 && se.closes === 1, `sweep (${dir > 0 ? "from the left" : "from the right"}): the gap's edge is a close call`);
+    ok(se.hits === 0 && se.closes === 0, `close call (sweep ${dir > 0 ? "from the left" : "from the right"}): waiting at the gap's edge counts nothing`);
   }
   // Cover: a second contact inside 1.3 s does not count.
   const two: StormThreat[] = [bolt, { ...bolt, t0: 2, go: 40 + STORM_COVER_TICKS - 10, end: 40 + STORM_COVER_TICKS - 1 }];
@@ -294,6 +319,22 @@ function popcount(n: number): number {
   }
   ok(!crashed, "replay: garbage never crashes the replay");
   ok(replayStormRun(106, "").score === 0, "replay: an empty answer scores 0");
+  // The reveal's run picture: the replay's own run, marks matching its counts.
+  for (const [seed, skill] of [[107, "average"], [108, "elite"]] as const) {
+    const { raw, result } = stormEncodeAndReplay(seed, stormBotEvents(seed, "normal", skill).events, "normal");
+    const sum = stormRunSummary(seed, raw, "normal");
+    ok(sum.score === result.score && sum.hitMarks.length === result.hits && sum.closeMarks.length === result.closes && sum.cellMarks.filter((c) => c.taken).length === result.cells, `reveal: the ${skill} run's picture marks every hit, close call and gold cell the replay counted`);
+    const endAt = sum.path[sum.path.length - 1]!;
+    ok(endAt.x === sum.state.px >> 8 && endAt.y === sum.state.py >> 8 && sum.path.length > 10, "reveal: the path runs from the start to where the run ended");
+    ok(sum.cellMarks.every((c) => c.taken || c.tick <= sum.survived), "reveal: only gold cells that appeared before the end are shown missed");
+  }
+  let garbageOk = true;
+  try {
+    stormRunSummary(106, "|||");
+  } catch {
+    garbageOk = false;
+  }
+  ok(garbageOk, "reveal: a garbage answer draws an empty run, never a crash");
 }
 
 /* 6. The deal. */

@@ -40,7 +40,14 @@ const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
 };
 
 /** A bot's run: its event log (what a phone sends) and the final state. */
-export function stormBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("storm", seed, skill)): { events: ArcadeInputEvent[]; state: StormState } {
+export function stormBotEvents(
+  seed: number,
+  level: Level | null,
+  skill: SkillLevel,
+  human: Human = new Human("storm", seed, skill),
+  /** `grazes: false` plays a level that would seek close calls without seeking them (the bands tool's --no-close). */
+  override: { grazes?: boolean } = {},
+): { events: ArcadeInputEvent[]; state: StormState } {
   if (skill === "perfect") return stormOracleEvents(seed, level);
   const shape = SHAPES[skill];
   const game = stormGameFor(level);
@@ -52,7 +59,7 @@ export function stormBotEvents(seed: number, level: Level | null, skill: SkillLe
     horizon: shape.horizon,
     dirs: shape.dirs,
     radii: shape.radii,
-    grazes: shape.grazes,
+    grazes: override.grazes ?? shape.grazes,
     safe: skill === "great" || skill === "near" || skill === "elite" ? 2 : 4,
     sees: (_th: StormThreat, i: number, tick: number) => tick >= seenAt[i]!,
   };

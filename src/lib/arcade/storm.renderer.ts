@@ -711,3 +711,147 @@ export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: Ca
 export function stormArtGame(level?: Level | null): ArcadeGame<StormState, ArcadeInputEvent | null> {
   return { ...stormGameFor(level), draw: drawStorm };
 }
+
+/* ============================ The reveal's run picture ============================ */
+
+/** The run picture's colours (the legend in the reveal reads them from here, so the DOM never names a colour). */
+export const STORM_RUN_COLOURS = { path: GOLD, cell: GOLD, missed: "rgba(242,199,92,0.45)", hit: RED, close: CYAN, spark: GOLD } as const;
+
+/** What the run picture needs (src/lib/duel/storm.ts `stormRunSummary` gives it). */
+export interface StormRunPictureData {
+  path: readonly { x: number; y: number }[];
+  hitMarks: readonly { x: number; y: number }[];
+  closeMarks: readonly { x: number; y: number }[];
+  cellMarks: readonly { x: number; y: number; taken: boolean }[];
+  outlasted: boolean;
+  stage: number;
+}
+
+/** The arena the picture shows (the world below the HUD band), world px. */
+export const STORM_ARENA_H = STORM_H - STORM_TOP;
+
+/**
+ * The reveal's picture of a run (display only): the arena in the storm's own night (warmed to the stage the run
+ * reached), the spark's path faint in gold, every gold cell that appeared (taken bright, missed as a faint outline),
+ * each close call a cyan ring, each hit a numbered red burst, and where the run ended (the spark, or the strike that
+ * downed it). Drawn into `size` (CSS px) at the arena's own shape, centred.
+ */
+export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPictureData, size: CanvasSize): void {
+  const scale = Math.min(size.width / STORM_W, size.height / STORM_ARENA_H);
+  const w = STORM_W * scale;
+  const h = STORM_ARENA_H * scale;
+  const ox = (size.width - w) / 2;
+  const oy = (size.height - h) / 2;
+  const X = (x: number) => ox + x * scale;
+  const Y = (y: number) => oy + (y - STORM_TOP) * scale;
+  ctx.save();
+  ctx.clearRect(0, 0, size.width, size.height);
+  // The arena: the night at the stage reached, its grid and a gold frame.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, w, h);
+  ctx.clip();
+  ctx.translate(ox, oy - STORM_TOP * scale);
+  ctx.scale(scale, scale);
+  paintSky(ctx, STORM_W, STORM_H, (Math.max(1, Math.min(5, d.stage)) - 1) / 4);
+  ctx.restore();
+  ctx.strokeStyle = "rgba(242,199,92,0.35)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ox + 0.5, oy + 0.5, w - 1, h - 1);
+
+  // The path, faint, fading in from the start.
+  if (d.path.length > 1) {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 2;
+    const n = d.path.length;
+    for (let i = 1; i < n; i++) {
+      const a = d.path[i - 1]!;
+      const b = d.path[i]!;
+      ctx.strokeStyle = `rgba(242,199,92,${(0.08 + 0.24 * (i / n)).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(X(a.x), Y(a.y));
+      ctx.lineTo(X(b.x), Y(b.y));
+      ctx.stroke();
+    }
+    // The start.
+    const s0 = d.path[0]!;
+    ctx.strokeStyle = "rgba(245,245,247,0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(X(s0.x), Y(s0.y), 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Gold cells: missed ones a faint outline, taken ones bright.
+  for (const c of d.cellMarks) {
+    ctx.save();
+    ctx.translate(X(c.x), Y(c.y));
+    ctx.rotate(Math.PI / 4);
+    const half = 5.5;
+    if (c.taken) {
+      ctx.shadowColor = GOLD;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = GOLD;
+      ctx.fillRect(-half, -half, half * 2, half * 2);
+    } else {
+      ctx.strokeStyle = STORM_RUN_COLOURS.missed;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-half, -half, half * 2, half * 2);
+    }
+    ctx.restore();
+  }
+
+  // Close calls: cyan rings.
+  for (const c of d.closeMarks) {
+    ctx.strokeStyle = CYAN;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(X(c.x), Y(c.y), 7, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Hits: numbered red bursts.
+  const placed: [number, number][] = [];
+  d.hitMarks.forEach((m, i) => {
+    // Held 12 px inside the frame, so a hit at the arena's edge shows its whole burst.
+    let x = Math.max(ox + 12, Math.min(ox + w - 12, X(m.x)));
+    const y = Math.max(oy + 12, Math.min(oy + h - 12, Y(m.y)));
+    // Hits on (nearly) the same spot sit side by side, so every number reads.
+    while (placed.some(([px, py]) => Math.abs(px - x) < 20 && Math.abs(py - y) < 20)) x += x > ox + w - 30 ? -22 : 22;
+    placed.push([x, y]);
+    ctx.save();
+    ctx.shadowColor = RED;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = RED;
+    ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const r = k % 2 ? 6 : 12;
+      const a = (k * Math.PI) / 8;
+      if (k === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    text(ctx, String(i + 1), x, y + 0.5, 11, TEXT, "center", 900);
+  });
+
+  // Where the run ended: the spark (outlasted, or still going), unless a hit's burst already marks it.
+  const end = d.path[d.path.length - 1];
+  if (end && (d.outlasted || d.hitMarks.length === 0)) {
+    ctx.save();
+    ctx.shadowColor = GOLD;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.arc(X(end.x), Y(end.y), 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(X(end.x), Y(end.y), 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
