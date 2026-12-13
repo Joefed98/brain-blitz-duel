@@ -124,5 +124,47 @@
   "states": [
    null
   ]
+ },
+ {
+  "slug": "05-report-a",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "05-report-a-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "05-report-b",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "05-report-b-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "05-report-c",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "05-report-c-tv",
+  "tv": true,
+  "states": [
+   null
+  ]
  }
 ]
