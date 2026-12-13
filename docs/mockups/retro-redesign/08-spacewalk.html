@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Spacewalk</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  const WW = 390, ROWS = 12, AST_R = 20; // the bigger astronaut: 40 world px across
+  // Lanes from the start deck (row 0) to the dock (row ROWS + 1). t: traffic (avoid), r: freighter (ride), d: debris (ride), s: safe ledge
+  const LANES = [
+    null,
+    { k: "t", v: 70, len: 74, gap: 150, col: "#FF4F6E" }, { k: "t", v: -95, len: 60, gap: 170, col: "#FF9A3D" }, { k: "t", v: 120, len: 90, gap: 190, col: "#B26BFF" },
+    { k: "s" },
+    { k: "r", v: -38, len: 190, gap: 120 }, { k: "d", v: 46, len: 86, gap: 110 }, { k: "r", v: -52, len: 160, gap: 140 }, { k: "d", v: 34, len: 70, gap: 95 },
+    { k: "s" },
+    { k: "t", v: -110, len: 70, gap: 160, col: "#FF4F6E" }, { k: "t", v: 85, len: 100, gap: 180, col: "#36E2F5" },
+    { k: "t", v: -140, len: 60, gap: 200, col: "#FF9A3D" },
+  ];
+  // The walk: a hop (180 ms) to each row at these times (ms), from x = 195.
+  const HOPS = [300, 900, 1500, 2050, 2700, 3500, 4350, 5100, 5900, 6500, 7050, 7600, 8150];
+  const CYCLE = 9800, DOCK_AT = 8150 + 180;
+  // where the astronaut is: integrate the rides between hops
+  const track = [];
+  { let x = 195; for (let i = 0; i < HOPS.length; i++) { const row = i + 1, lane = LANES[row]; const land = HOPS[i] + 180; const leave = i + 1 < HOPS.length ? HOPS[i + 1] : CYCLE;
+      track.push({ row, land, leave, x0: x }); if (lane && (lane.k === "r" || lane.k === "d")) x += (lane.v * (leave - land)) / 1000; track[track.length - 1].x1 = x; } }
+  // put each lane's objects so the walk is right: a ride under the landing, a gap in the traffic
+  LANES.forEach((L, row) => { if (!L || L.k === "s") return; const tr = track.find((q) => q.row === row); const span = L.len + L.gap;
+    const want = L.k === "t" ? tr.x0 + span / 2 : tr.x0; L.base = want - L.len / 2 - (L.v * tr.land) / 1000; L.span = span; });
+  function objX(L, t, j) { const span = L.span; let x = L.base + (L.v * t) / 1000 + j * span; const total = Math.ceil((WW + 400) / span) * span; x = ((x + 200) % total + total) % total - 200; return x; }
+  function astro(t) {
+    if (t < HOPS[0]) return { x: 195, row: 0, hop: 0 };
+    for (let i = track.length - 1; i >= 0; i--) {
+      const q = track[i], start = HOPS[i];
+      if (t >= start) {
+        if (t < q.land) { const prev = i ? track[i - 1].x1 : 195; const k = (t - start) / 180; return { x: lerp(prev, q.x0, k), row: q.row - 1 + k, hop: Math.sin(k * Math.PI) }; }
+        const k = clamp((t - q.land) / (q.leave - q.land), 0, 1);
+        return { x: lerp(q.x0, q.x1, k), row: q.row, hop: 0 };
+      }
+    }
+  }
+  const crossT = (t) => Math.min(t, DOCK_AT) / 1000;
+
+  function ship(ctx, x, y, w, h, col, dir) {
+    ctx.save(); ctx.translate(x + w / 2, y); if (dir < 0) ctx.scale(-1, 1);
+    // engine trail
+    const tg = ctx.createLinearGradient(-w / 2 - 40, 0, -w / 2, 0); tg.addColorStop(0, "rgba(0,0,0,0)"); tg.addColorStop(1, col);
+    ctx.fillStyle = tg; ctx.globalAlpha = 0.7; ctx.fillRect(-w / 2 - 40, -4, 40, 8); ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#E8EEFF"); g.addColorStop(1, "#6C7AA8");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2 - 12, -h / 2); ctx.lineTo(w / 2, 0); ctx.lineTo(w / 2 - 12, h / 2); ctx.lineTo(-w / 2, h / 2); ctx.closePath(); ctx.fill();
+    glow(ctx, col, 12); ctx.fillStyle = col; ctx.fillRect(-w / 2, -h / 2 + 3, w - 16, 3); ctx.fillRect(-w / 2 - 3, -5, 4, 10); noGlow(ctx);
+    ctx.fillStyle = "#0B1430"; ctx.fillRect(w / 2 - 22, -4, 9, 8);
+    ctx.restore();
+  }
+  function freighter(ctx, x, y, w, h, t) {
+    ctx.fillStyle = "#2A3358"; rr(ctx, x, y - h / 2, w, h, 6); ctx.fill();
+    const cols = ["#C9653A", "#3A7BC9", "#C9A53A", "#4BA36A"];
+    for (let i = 0; i * 26 + 10 < w - 16; i++) { ctx.fillStyle = cols[i % 4]; ctx.fillRect(x + 8 + i * 26, y - h / 2 + 5, 22, h - 10); ctx.fillStyle = "rgba(0,0,0,0.25)"; for (let k = 0; k < 4; k++) ctx.fillRect(x + 11 + i * 26 + k * 5, y - h / 2 + 7, 1.5, h - 14); }
+    // the walkway: cyan lights say you can stand here
+    glow(ctx, "#36E2F5", 10); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 2; rr(ctx, x, y - h / 2, w, h, 6); ctx.stroke(); noGlow(ctx);
+    for (let i = 0; i < w / 14; i++) { ctx.fillStyle = Math.floor(t / 150 + i) % 4 === 0 ? "#FFFFFF" : "#36E2F5"; ctx.fillRect(x + 6 + i * 14, y + h / 2 - 3, 4, 2); }
+  }
+  function debris(ctx, x, y, w, h, seed) {
+    const r = rng(seed);
+    ctx.beginPath(); const n = 10;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; ctx.lineTo(x + w / 2 + Math.cos(a) * (w / 2) * (0.85 + r() * 0.15), y + Math.sin(a) * (h / 2) * (0.8 + r() * 0.2)); }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, "#8A7C93"); g.addColorStop(1, "#3B3346");
+    ctx.fillStyle = g; ctx.fill();
+    glow(ctx, "#36E2F5", 8); ctx.strokeStyle = "rgba(54,226,245,0.85)"; ctx.lineWidth = 2; ctx.stroke(); noGlow(ctx);
+    ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(x + w * 0.25, y - h * 0.25, w * 0.3, 3);
+  }
+  function astronaut(ctx, x, y, hop, t) {
+    const sq = hop > 0 ? 1 + hop * 0.12 : 1 - 0.08 * Math.max(0, 1 - ((t % 99999) % 300) / 300) * 0;
+    ctx.save(); ctx.translate(x, y - hop * 10); ctx.scale(1 / sq, sq);
+    if (hop > 0) { glow(ctx, "#7CF4FF", 12); ctx.fillStyle = "rgba(124,244,255,0.8)"; ctx.beginPath(); ctx.moveTo(-6, 14); ctx.lineTo(6, 14); ctx.lineTo(0, 26); ctx.fill(); noGlow(ctx); }
+    ctx.fillStyle = "#C9D3EA"; rr(ctx, -15, -6, 9, 18, 3); ctx.fill(); // pack
+    const s = ctx.createLinearGradient(0, -20, 0, 20); s.addColorStop(0, "#FFFFFF"); s.addColorStop(1, "#AEB8D6");
+    ctx.fillStyle = s; rr(ctx, -10, -4, 20, 20, 7); ctx.fill(); // body
+    ctx.fillRect(-9, 12, 7, 8); ctx.fillRect(2, 12, 7, 8); // legs
+    ctx.beginPath(); ctx.arc(0, -8, 12, 0, Math.PI * 2); ctx.fill(); // helmet
+    const v = ctx.createLinearGradient(-8, -14, 8, -2); v.addColorStop(0, "#FFE9A8"); v.addColorStop(0.5, "#E2A93D"); v.addColorStop(1, "#7A4E10");
+    ctx.fillStyle = v; rr(ctx, -8, -14, 16, 10, 5); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillRect(-5, -12, 5, 2);
+    ctx.fillStyle = "#36E2F5"; ctx.fillRect(-4, 4, 8, 3);
+    ctx.restore();
+  }
+
+  Retro.page({
+    id: "spacewalk", name: "Spacewalk", roundS: 60, cycle: CYCLE, restT: 3300,
+    lede: "A bigger astronaut crossing to the dock: traffic lanes to dodge, then a band of open space crossed only by riding freighters and drifting debris. Each crossing’s time pays a bonus; close calls and the no-stop streak are gone.",
+    notes: [
+      { h: "What changes", items: [
+        "The astronaut: 40 px (10 % of the width), with a gold visor, a pack and a jet puff on each hop.",
+        "Ride-on freighters and debris: anything with a cyan rim is something you can stand on, and it carries you sideways. Open space between them is lost (a life). Hazards carry red or orange engines.",
+        "Crossing-time bonus: the crossing clock sits in the HUD, green while the full bonus is still there; docking shows DOCKED +N beside the astronaut and the dock lights gold.",
+        "No close-call or no-stop parts, and no words for them.",
+        "Layers: far stars, a ringed planet and a nebula, then the lanes in dark glass; the dock at the top, the station deck at the screen’s foot."] },
+      { kind: "stamp", h: "Needs a stamp", items: [
+        "Rides (freighters, debris, open space), the crossing-time bonus and dropping close calls and the no-stop streak are new rules and new parts: a new crossRev with new lines.",
+        "The bigger astronaut grows its hit box (CROSS_PLAYER_R 16 → 20): the same stamp; every crossing proved passable again."] },
+    ],
+    score: (t) => 84 + Math.floor(astro(t).row * 2) + (t > DOCK_AT ? 12 : 0),
+    timeLeft: (t) => 0.62 - t / 60000,
+    hud: (t) => {
+      const ct = crossT(t), fast = ct <= 8;
+      return {
+        l: [{ label: "Crossings", value: `${3 + (t > DOCK_AT ? 1 : 0)}`, tone: "accent" }, { label: "Rows", value: `${38 + Math.floor(astro(t).row)}` }],
+        r: [{ label: "Crossing", value: `0:${String(Math.floor(ct)).padStart(2, "0")}`, tone: fast ? "good" : "warn" }, { label: "Lives", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }],
+      };
+    },
+    draw(ctx, t, W, H) {
+      const s = W / WW;
+      const WH = H / s;
+      const deckH = 70, dockH = 104;
+      const laneH = (WH - deckH - dockH) / ROWS;
+      const rowY = (r) => (r === 0 ? WH - deckH / 2 : r > ROWS ? WH - deckH - ROWS * laneH - dockH / 2 : WH - deckH - (r - 0.5) * laneH);
+      // layer 1: stars and nebula; layer 2: the ringed planet
+      Retro.space(ctx, W, H, t, { top: "#060A20", bottom: "#030409", vx: 4, count: 150, seed: 12, nebula: [[0.1, 0.55, 0.8, "rgba(255,79,216,0.14)"], [0.9, 0.25, 0.7, "rgba(54,226,245,0.12)"]] });
+      ctx.save(); ctx.scale(s, s);
+      const px = 320, py = WH * 0.5;
+      const pg = ctx.createRadialGradient(px - 30, py - 30, 10, px, py, 90); pg.addColorStop(0, "#5D7BD8"); pg.addColorStop(0.7, "#22306E"); pg.addColorStop(1, "#0C1033");
+      ctx.globalAlpha = 0.85; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, 90, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(200,180,255,0.45)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(px, py, 150, 30, -0.3, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      // the lanes
+      for (let r = 1; r <= ROWS; r++) {
+        const L = LANES[r], y = rowY(r);
+        ctx.fillStyle = L.k === "s" ? "rgba(90,110,170,0.28)" : L.k === "t" ? "rgba(8,12,30,0.62)" : "rgba(2,3,10,0.15)";
+        ctx.fillRect(0, y - laneH / 2, WW, laneH);
+        if (L.k === "t") { ctx.setLineDash([14, 12]); ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y + laneH / 2); ctx.lineTo(WW, y + laneH / 2); ctx.stroke(); ctx.setLineDash([]); }
+        if (L.k === "s") { ctx.fillStyle = "rgba(180,200,255,0.3)"; for (let i = 0; i < WW; i += 30) ctx.fillRect(i + 4, y - 2, 18, 4); }
+        if (L.k === "t" || L.k === "r" || L.k === "d") {
+          const n = Math.ceil((WW + 400) / L.span) + 1;
+          for (let j = 0; j < n; j++) {
+            const x = objX(L, t, j);
+            if (x > WW + 10 || x + L.len < -10) continue;
+            if (L.k === "t") ship(ctx, x, y, L.len, laneH * 0.62, L.col, Math.sign(L.v));
+            else if (L.k === "r") freighter(ctx, x, y, L.len, laneH * 0.8, t);
+            else debris(ctx, x, y, L.len, laneH * 0.82, j + r * 7);
+          }
+        }
+      }
+      // the start deck and the dock
+      const deckY = WH - deckH;
+      ctx.fillStyle = "#1A2342"; ctx.fillRect(0, deckY, WW, deckH);
+      ctx.fillStyle = "#36E2F5"; ctx.fillRect(0, deckY, WW, 2);
+      for (let i = 0; i < WW; i += 26) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(i, deckY + 8, 1, deckH); }
+      const docked = t > DOCK_AT;
+      const dockY = rowY(ROWS + 1);
+      ctx.fillStyle = docked ? "rgba(226,192,122,0.35)" : "#1A2342"; ctx.fillRect(0, dockY - dockH / 2, WW, dockH);
+      glow(ctx, docked ? "#FFD45A" : "#36E2F5", 14); ctx.fillStyle = docked ? "#FFD45A" : "#36E2F5"; ctx.fillRect(0, dockY + dockH / 2 - 2, WW, 2); noGlow(ctx);
+      for (let i = 0; i < 5; i++) { const bx = 22 + i * 76; ctx.strokeStyle = docked ? "#FFD45A" : "rgba(54,226,245,0.6)"; ctx.lineWidth = 2; rr(ctx, bx, dockY + dockH / 2 - 48, 50, 40, 6); ctx.stroke(); }
+      // the astronaut
+      const a = astro(t);
+      const ay = (() => { const r0 = Math.floor(a.row), k = a.row - r0; return lerp(rowY(r0), rowY(Math.min(ROWS + 1, r0 + 1)), k); })();
+      if (!docked || (t - DOCK_AT) < 1400) astronaut(ctx, clamp(a.x, 22, WW - 22), docked ? dockY + dockH / 2 - 26 : ay, a.hop, t);
+      ctx.restore();
+      // juice words beside the astronaut
+      const sx = clamp(a.x, 70, WW - 70) * s;
+      callout(ctx, "DOCKED +12", sx, (dockY + dockH / 2 + 22) * s, t - DOCK_AT, "#FFD45A", 13, 1400);
+      callout(ctx, "FAST", sx, (dockY + dockH / 2 + 46) * s, t - DOCK_AT - 250, "#4BE37A", 11, 1100);
+      burst(ctx, sx, (dockY + 10) * s, (t - DOCK_AT) / 600, "#FFD45A", 14, 60, 2);
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Tempo</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  const LANES = 4, TRAVEL = 1500, CYCLE = 10000, FEVER_AT = 3800, FEVER_END = 9400;
+  const LANE_COL = ["#FF4FD8", "#36E2F5", "#4BE37A", "#FF9A3D"];
+  // the chart: hit times (ms) and lanes; d = a double tap, g = golden, h = hold length
+  const chart = [];
+  { const r = rng(21); let tt = 400; let i = 0;
+    while (tt < CYCLE + TRAVEL) {
+      const lane = Math.floor(r() * LANES);
+      const n = { at: tt, lane, g: i % 11 === 6, h: i % 9 === 4 ? 420 : 0 };
+      chart.push(n);
+      if (i % 7 === 3) chart.push({ at: tt, lane: (lane + 2) % LANES, d: true }), (n.d = true);
+      tt += i % 4 === 3 ? 375 : 250; i++;
+    } }
+  const hitsBy = (t) => chart.filter((n) => n.at <= t).length;
+  const fever = (t) => t >= FEVER_AT && t < FEVER_END;
+  const meter = (t) => (t < FEVER_AT ? t / FEVER_AT : fever(t) ? 1 - (t - FEVER_AT) / (FEVER_END - FEVER_AT) : (t - FEVER_END) / FEVER_AT);
+
+  function geom(dir, W, H) {
+    const hitY = H - 92;
+    if (dir === "A") {
+      const hy = -H * 0.35;
+      return { hitY, lane: (i, v) => { // i: a lane edge 0..LANES, v: 0 at the line, 1 far away
+        const d = 1 + v * 2.4; const half = W * 0.5 * 0.96;
+        const x = W / 2 + ((i / LANES) * 2 - 1) * half / d;
+        const y = hy + (hitY - hy) / d;
+        return { x, y, s: 1 / d };
+      }, below: (i, k) => ({ x: W / 2 + ((i / LANES) * 2 - 1) * W * 0.5 * 0.96 * (1 + k * 0.08), y: hitY + k * (H - hitY) }) };
+    }
+    const lw = (W - 16) / LANES, top = 40;
+    return { hitY, lane: (i, v) => ({ x: 8 + i * lw, y: hitY - v * (hitY - top), s: 1 }), below: (i, k) => ({ x: 8 + i * lw, y: hitY + k * (H - hitY) }) };
+  }
+  function laneQuad(ctx, G, i, v0, v1) {
+    const a = G.lane(i, v0), b = G.lane(i + 1, v0), c = G.lane(i + 1, v1), d = G.lane(i, v1);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+  }
+
+  function draw(ctx, t, W, H, dir) {
+    const G = geom(dir, W, H);
+    const fv = fever(t), fk = fv ? Math.min(1, (t - FEVER_AT) / 400) * (1 - seg(t, FEVER_END - 300, FEVER_END)) : 0;
+    // layer 1: stage lights; layer 2: a pulsing equaliser skyline on the beat
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, fv ? "#2A1A08" : "#0E0730"); bg.addColorStop(1, "#04030C");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) {
+      const x = (i + 0.5) * (W / 5), sw = Math.sin(t / 900 + i) * 0.4;
+      const g = ctx.createLinearGradient(x, 0, x + sw * 200, H * 0.8);
+      g.addColorStop(0, fv ? "rgba(255,212,90,0.22)" : i % 2 ? "rgba(255,79,216,0.16)" : "rgba(54,226,245,0.14)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, 0); ctx.lineTo(x + 6, 0); ctx.lineTo(x + sw * 200 + 60, H * 0.8); ctx.lineTo(x + sw * 200 - 60, H * 0.8); ctx.fill();
+    }
+    const beat = 1 - ((t % 500) / 500);
+    ctx.fillStyle = fv ? "rgba(255,212,90,0.18)" : "rgba(160,107,255,0.18)";
+    for (let i = 0; i < 26; i++) { const h = (0.2 + 0.8 * Math.abs(Math.sin(i * 1.7 + Math.floor(t / 250)))) * (40 + 60 * beat); ctx.fillRect(i * (W / 26), H * 0.42 - h, W / 26 - 3, h); }
+    // the lanes
+    for (let i = 0; i < LANES; i++) {
+      laneQuad(ctx, G, i, 0, 1);
+      const lg = ctx.createLinearGradient(0, G.lane(0, 1).y, 0, G.hitY);
+      const c = fv ? "#FFD45A" : LANE_COL[i];
+      lg.addColorStop(0, "rgba(10,8,30,0.2)"); lg.addColorStop(1, fv ? "rgba(255,212,90,0.30)" : "rgba(20,16,60,0.85)");
+      ctx.fillStyle = lg; ctx.fill();
+      ctx.strokeStyle = fv ? "rgba(255,212,90,0.6)" : "rgba(160,170,255,0.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+      // the lane's key under the line (fills to the screen's foot)
+      const a = G.below(i, 0), b = G.below(i + 1, 0), c2 = G.below(i + 1, 1), d = G.below(i, 1);
+      ctx.beginPath(); ctx.moveTo(a.x + 3, a.y + 6); ctx.lineTo(b.x - 3, b.y + 6); ctx.lineTo(c2.x - 3, d.y); ctx.lineTo(d.x + 3, d.y); ctx.closePath();
+      const pressed = chart.some((n) => n.lane === i && t - n.at >= 0 && t - n.at < 110);
+      ctx.fillStyle = pressed ? c : "rgba(255,255,255,0.05)"; ctx.globalAlpha = pressed ? 0.5 : 1; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // the hit line
+    const l0 = G.lane(0, 0), l1 = G.lane(LANES, 0);
+    glow(ctx, fv ? "#FFD45A" : "#FFFFFF", 16); ctx.fillStyle = fv ? "#FFE48A" : "#FFFFFF"; ctx.fillRect(l0.x, G.hitY - 2, l1.x - l0.x, 4); noGlow(ctx);
+    // notes
+    const sorted = chart.filter((n) => n.at - t < TRAVEL && t - n.at < 120).sort((a, b) => b.at - a.at);
+    for (const n of sorted) {
+      const v = (n.at - t) / TRAVEL;
+      if (n.h) { // hold tail
+        const v1 = Math.min(1, (n.at + n.h - t) / TRAVEL), v0 = Math.max(0, v);
+        if (v1 > 0) { laneQuad(ctx, { lane: (i, vv) => { const p = G.lane(i, vv); const q = G.lane(n.lane + 0.5, vv); return { x: lerp(q.x, p.x, 0.28), y: p.y }; } }, n.lane, v0, v1); ctx.fillStyle = fv ? "rgba(255,212,90,0.55)" : LANE_COL[n.lane] + "88"; ctx.fill(); }
+      }
+      if (v < 0) continue;
+      const a = G.lane(n.lane, v), b = G.lane(n.lane + 1, v);
+      const w = b.x - a.x, h = Math.max(6, 20 * a.s * (dir === "A" ? 1.6 : 1));
+      const col = n.g ? "#FFD45A" : fv ? "#FFE48A" : LANE_COL[n.lane];
+      glow(ctx, col, 14);
+      const ng = ctx.createLinearGradient(0, a.y - h, 0, a.y);
+      ng.addColorStop(0, "#FFFFFF"); ng.addColorStop(1, col);
+      rr(ctx, a.x + w * 0.08, a.y - h, w * 0.84, h, Math.min(8, h / 2)); ctx.fillStyle = ng; ctx.fill(); noGlow(ctx);
+      if (n.g) { ctx.fillStyle = "#3A2600"; ctx.beginPath(); const cx = a.x + w / 2, cy = a.y - h / 2, rr2 = h * 0.32; for (let k = 0; k < 10; k++) { const an = -Math.PI / 2 + (k * Math.PI) / 5, q = k % 2 ? rr2 * 0.45 : rr2; ctx.lineTo(cx + Math.cos(an) * q, cy + Math.sin(an) * q); } ctx.fill(); }
+      if (n.d) { const o = chart.find((m) => m !== n && m.at === n.at && m.d); if (o && o.lane > n.lane) { const b2 = G.lane(o.lane, v); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(b.x - w * 0.08, a.y - h / 2 - 1.5, b2.x - b.x + w * 0.16, 3); } }
+    }
+    // hits: a burst on the line and the judgement beside it
+    for (const n of chart) {
+      const age = t - n.at;
+      if (age < 0 || age > 700) continue;
+      const a = G.lane(n.lane, 0), b = G.lane(n.lane + 1, 0), cx = (a.x + b.x) / 2;
+      burst(ctx, cx, G.hitY, age / 380, n.g ? "#FFD45A" : fv ? "#FFE48A" : LANE_COL[n.lane], 10, 44, n.at);
+      if (age < 420) { ctx.globalAlpha = 1 - age / 420; glow(ctx, "#FFFFFF", 20); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(a.x + 4, G.hitY - 14, b.x - a.x - 8, 14); noGlow(ctx); ctx.globalAlpha = 1; }
+    }
+    const last = chart.filter((n) => n.at <= t).pop();
+    if (last) {
+      const a = G.lane(last.lane, 0), b = G.lane(last.lane + 1, 0);
+      callout(ctx, last.g ? "GOLD!" : "PERFECT", clamp((a.x + b.x) / 2, 50, W - 50), G.hitY - 34, t - last.at, last.g ? "#FFD45A" : "#FFFFFF", 10, 420);
+    }
+    // the fever meter: a slim bar along the right edge of the highway
+    const mk = clamp(meter(t), 0, 1);
+    const mx = W - 7, my0 = G.hitY - 10, my1 = G.lane(0, 0.9).y;
+    ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.fillRect(mx, my1, 4, my0 - my1);
+    glow(ctx, "#FFD45A", fv ? 14 : 6); ctx.fillStyle = fv ? "#FFD45A" : "#E2C07A"; ctx.fillRect(mx, my0 - (my0 - my1) * mk, 4, (my0 - my1) * mk); noGlow(ctx);
+    if (fv) callout(ctx, "FEVER ×2", W / 2, G.hitY - 64, t - FEVER_AT, "#FFD45A", 14, 1200);
+  }
+
+  Retro.page({
+    id: "tempo", name: "Tempo", roundS: 75, cycle: CYCLE, restT: 5200,
+    dirs: [
+      { key: "A", name: "a 3D note highway", pick: true, lede: "The lanes run away from you to a vanishing point: notes come from far away and grow as they reach the line, the line and the keys full width at the bottom." },
+      { key: "B", name: "today’s lanes, upgraded", lede: "Today’s flat lanes, with the same notes, keys, fever and streak." },
+    ],
+    lede: "The perfect streak is the biggest thing in the HUD. Fever warms the whole highway to gold. Golden notes carry a star; double taps are joined by a bar; holds have a lit tail.",
+    notes: (d) => [
+      { h: "Both directions", items: [
+        "PERFECT STREAK at the moment size (48 px) under the chips, gold from 25; Accuracy and the fever count as chips.",
+        "Fever: the lanes, notes and line warm to gold, the stage lights turn gold, FEVER ×2 pops once beside the line; the meter is a slim gold bar on the right edge.",
+        "Every hit bursts on the line in its lane’s colour; the judgement word sits just above the line in that lane.",
+        "The lane keys run from the line to the screen’s foot (no band), lighting when pressed.",
+        "Two lit layers behind the lanes: sweeping stage lights and an equaliser skyline that pumps on the beat."] },
+      d === "A"
+        ? { kind: "pick", h: "My pick: A", items: ["It is the genre’s own picture, and the judging happens where the highway is widest: the line and keys are full width, while far notes give extra look-ahead as they grow."] }
+        : { h: "Direction B", items: ["Simplest to build and to read; notes are full size from the top, which suits the fastest levels.", "Less of a show: it reads like today’s game with better lighting."] },
+      { kind: "stamp", h: "Stamps", items: ["Display only: the chart, windows and scoring are unchanged. In A the notes’ fall is drawn on a perspective curve over the same timing."] },
+    ],
+    score: (t) => 96 + Math.floor(t / 200),
+    timeLeft: (t) => 0.5 - t / 75000,
+    hud: (t) => {
+      const st = 18 + hitsBy(t);
+      return {
+        l: [{ label: "Accuracy", value: `${(962 + Math.floor(t / 2000)).toLocaleString("en-GB")}`, tone: "accent" }],
+        r: [{ label: "Fevers", value: fever(t) ? "2" : "1", tone: fever(t) ? "gold hot" : "gold" }],
+        big: `<span class="l ${st >= 25 ? "gold" : ""}">Perfect streak</span><span class="v ${st >= 25 ? "gold" : ""}">${st}</span>`,
+      };
+    },
+    draw,
+  });
+})();
+</script>
+</body>
+</html>

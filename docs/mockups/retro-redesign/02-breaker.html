@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Breaker</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  // brkRev 13's wall: 9 columns × 9 rows of 81 bricks (3 gold), world 420 wide; the 84 px paddle.
+  const WW = 420, COLS = 9, ROWS = 9, BW = 44, BH = 20, GAP = 2, PADW = 84, PADH = 12;
+  const ROW_COL = ["#FF4F6E", "#FF8A3D", "#FFC93D", "#7BE06A", "#36E2F5", "#4D8CFF", "#A06BFF", "#FF4FD8", "#FF4F6E"];
+  const gold = new Set(["1,2", "4,6", "7,3"]);
+  const gone = new Set(["8,0", "8,1", "7,1", "8,7", "8,8", "7,8", "6,8", "8,4", "8,5", "7,4", "6,4", "5,4", "4,4"]);
+  const SLIDE = [3, 6]; // the two sliding rows (from 30 s and 60 s)
+  const CYCLE = 8000;
+  const OFFS = [-0.85, 0.35, -0.2, 0.75, 0]; // where the ball meets the paddle, each bounce (−1 left end … 1 right end)
+  const MAXA = (60 * Math.PI) / 180; // the smooth angle: straight up at the centre, 60° at either end
+
+  function brick(ctx, x, y, w, h, col, isGold, hits, t) {
+    const face = ctx.createLinearGradient(0, y, 0, y + h);
+    if (isGold) { face.addColorStop(0, "#FFF1B8"); face.addColorStop(0.45, "#F2C14E"); face.addColorStop(1, "#A8741E"); }
+    else { face.addColorStop(0, col); face.addColorStop(1, shade(col, -0.35)); }
+    if (isGold) glow(ctx, "#FFD45A", 10 + 4 * Math.sin(t / 200));
+    rr(ctx, x, y, w, h, 3); ctx.fillStyle = face; ctx.fill(); noGlow(ctx);
+    // bevel: light top and left, dark bottom and right
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fillRect(x + 2, y + 1, w - 4, 2); ctx.fillRect(x + 1, y + 2, 2, h - 5);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x + 2, y + h - 3, w - 4, 2); ctx.fillRect(x + w - 3, y + 2, 2, h - 4);
+    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 4, y + 4, w * 0.4, 3);
+    if (isGold) {
+      // four hits: a pip per hit left, cracks for hits taken
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i < 4 - hits ? "#5A3A08" : "rgba(90,58,8,0.25)"; ctx.fillRect(x + w / 2 - 11 + i * 6, y + h / 2 - 2, 4, 4); }
+      if (hits > 0) { ctx.strokeStyle = "rgba(60,30,0,0.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 8, y + 3); ctx.lineTo(x + 14, y + 10); ctx.lineTo(x + 11, y + 17); ctx.stroke(); }
+    }
+  }
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c) => clamp(Math.round(c * (1 + k)), 0, 255);
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  }
+
+  function backdrop(ctx, W, H, t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0A0F2E"); g.addColorStop(0.6, "#070A1F"); g.addColorStop(1, "#04050E");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // layer 1: soft bokeh lights drifting
+    const r = rng(9);
+    for (let i = 0; i < 16; i++) {
+      const x = r() * W, y = ((r() * H + t * 0.006 * (1 + i % 3)) % H), rad = 18 + r() * 40;
+      const b = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      b.addColorStop(0, i % 2 ? "rgba(77,140,255,0.16)" : "rgba(255,79,216,0.12)"); b.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = b; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // layer 2: a perspective floor grid lit from below
+    ctx.save(); ctx.strokeStyle = "rgba(54,226,245,0.10)"; ctx.lineWidth = 1;
+    const hy = H * 0.35;
+    for (let i = -10; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 8, hy); ctx.lineTo(W / 2 + i * 70, H); ctx.stroke(); }
+    for (let j = 1; j < 12; j++) { const k = Math.pow(j / 12, 2); const y = hy + k * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.restore();
+    const floor = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, W * 0.9);
+    floor.addColorStop(0, "rgba(54,226,245,0.14)"); floor.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = floor; ctx.fillRect(0, 0, W, H);
+  }
+
+  Retro.page({
+    id: "breaker", name: "Breaker", roundS: 90, cycle: CYCLE, restT: 2600,
+    lede: "Bevelled bricks over a layered court, a brighter glow and a proper brick break. The sliding rows lose their grey track lines. The paddle sits lower for more court, and its angle is now smooth: the further from the centre the ball lands, the wider it leaves (the faint fan shows five paths).",
+    notes: [
+      { h: "What changes", items: [
+        "Bricks: a lit face, a bevel (light top and left, dark bottom and right) and a gloss line; gold bricks glow and show their four hits as pips, with a crack per hit.",
+        "Sliding rows: no grey lines. They move against the wall’s still rows, with a short light trail on their leading edge, which is enough to read.",
+        "Brick break: the brick splits into shards in its own colour plus a white flash; a small +1 beside the hit.",
+        "Two lit layers behind: drifting bokeh lights, then a perspective floor grid lit from under the paddle.",
+        "The paddle sits 14 px lower (the court ends at the screen’s foot, no band): more room to read the ball.",
+        "The fan (shown here only to explain the rule): straight up off the centre, up to 60° off the ends, every point in between on a straight line. Today’s paddle steps between a few fixed angles."] },
+      { h: "Art standard", items: ["The paddle is 84 world px: 78 px on 390 wide, 20 % of the width; the ball 10 px with a trail."] },
+      { kind: "stamp", h: "Needs a stamp", items: [
+        "The smooth paddle angle changes the physics: a new brkRev (older rounds keep the stepped angles).",
+        "The lower paddle moves the sim’s paddle line (BRK_PADDLE_Y): part of the same stamp.",
+        "The art (bevels, glow, break, no track lines) is display only."] },
+    ],
+    score: (t) => 88 + Math.floor(t / 300),
+    timeLeft: (t) => 0.58 - t / 90000,
+    hud: (t) => {
+      const b = 56 + Math.floor(t / 1600);
+      return { l: [{ label: "Bricks", value: `${b}/81`, tone: "accent" }, { label: "Gold", value: "1/3", tone: "gold" }], r: [{ label: "Balls", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }] };
+    },
+    draw(ctx, t, W, H) {
+      backdrop(ctx, W, H, t);
+      const s = W / WW;
+      ctx.save(); ctx.scale(s, s);
+      const WH = H / s;
+      const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
+      // side walls: lit rails
+      glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(2, 54, 2, WH - 54); ctx.fillRect(WW - 4, 54, 2, WH - 54); noGlow(ctx);
+      const padY = WH - 30;
+      const bounceMs = 1600;
+      const n = Math.floor(t / bounceMs), k = (t % bounceMs) / bounceMs;
+      const off = OFFS[n % OFFS.length], nextOff = OFFS[(n + 1) % OFFS.length];
+      // the paddle moves to meet the next contact
+      const contactX = WW / 2 + Math.sin(n * 1.7) * 80;
+      const nextContactX = WW / 2 + Math.sin((n + 1) * 1.7) * 80;
+      const padX0 = contactX - (off * PADW) / 2, padX1 = nextContactX - (nextOff * PADW) / 2;
+      const padX = lerp(padX0, padX1, Retro.easeIO(seg(k, 0.45, 0.95)));
+      const ang = off * MAXA;
+      const topY = wallY + ROWS * (BH + GAP) + 6;
+      const upLen = (padY - topY) / Math.cos(ang);
+      const hitX = clamp(contactX + Math.sin(ang) * upLen, 24, WW - 24);
+      // bricks (clipped to the court, so a sliding row passes under the rails)
+      ctx.save(); ctx.beginPath(); ctx.rect(4, 0, WW - 8, WH); ctx.clip();
+      for (let row = 0; row < ROWS; row++) {
+        const sl = SLIDE.includes(row);
+        const dx = sl ? Math.sin(t / 900 + row) * 22 : 0;
+        for (let c = 0; c < COLS; c++) {
+          if (gone.has(`${row},${c}`)) continue;
+          const x = wallX + c * (BW + GAP) + dx, y = wallY + row * (BH + GAP);
+          const isG = gold.has(`${row},${c}`);
+          brick(ctx, x, y, BW, BH, ROW_COL[row], isG, isG && row === 1 ? 1 : 0, t);
+          if (sl) { const v = Math.cos(t / 900 + row); ctx.fillStyle = `rgba(255,255,255,${0.25 * Math.abs(v)})`; ctx.fillRect(v > 0 ? x + BW : x - 3, y + 3, 3, BH - 6); }
+        }
+      }
+      ctx.restore();
+      // the fan: five paths off five paddle points (faint)
+      ctx.save();
+      ctx.setLineDash([3, 6]);
+      for (const u of [-1, -0.5, 0, 0.5, 1]) {
+        const a = u * MAXA, px = padX + (u * PADW) / 2;
+        const len = 190;
+        ctx.strokeStyle = u === 0 ? "rgba(255,255,255,0.35)" : "rgba(54,226,245,0.32)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, padY); ctx.lineTo(px + Math.sin(a) * len, padY - Math.cos(a) * len); ctx.stroke();
+      }
+      ctx.restore();
+      // the ball: up along this bounce's angle, then back down to the next contact
+      let bx, by;
+      if (k < 0.5) { const q = k / 0.5; bx = lerp(contactX, hitX, q); by = lerp(padY - 6, topY, q); }
+      else { const q = (k - 0.5) / 0.5; bx = lerp(hitX, nextContactX, q); by = lerp(topY, padY - 6, q); }
+      // trail
+      for (let i = 6; i > 0; i--) {
+        const kk = Math.max(0, k - i * 0.012);
+        let tx, ty;
+        if (kk < 0.5) { const q = kk / 0.5; tx = lerp(contactX, hitX, q); ty = lerp(padY - 6, topY, q); } else { const q = (kk - 0.5) / 0.5; tx = lerp(hitX, nextContactX, q); ty = lerp(topY, padY - 6, q); }
+        ctx.fillStyle = `rgba(124,244,255,${0.06 * (7 - i)})`; ctx.beginPath(); ctx.arc(tx, ty, 5 - i * 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      glow(ctx, "#BFFBFF", 16); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      // the brick break at the top of each bounce
+      const bAge = (k - 0.5) * bounceMs;
+      if (bAge > 0 && bAge < 700) {
+        const q = bAge / 700, col = ROW_COL[8 - (n % 4)];
+        const r = rng(n + 3);
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (r() - 0.5) * 2.6, v = 40 + r() * 70;
+          const x = hitX + Math.cos(a) * v * q, y = topY - 8 + Math.sin(a) * v * q + 120 * q * q;
+          ctx.globalAlpha = 1 - q; ctx.fillStyle = i % 3 ? col : "#FFFFFF";
+          ctx.save(); ctx.translate(x, y); ctx.rotate(q * 6 + i); ctx.fillRect(-4, -2, 8 + (i % 3) * 2, 4); ctx.restore();
+        }
+        ctx.globalAlpha = Math.max(0, 1 - q * 3); glow(ctx, "#FFFFFF", 20); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(hitX - 22, topY - 18, 44, 20); noGlow(ctx); ctx.globalAlpha = 1;
+        ctx.save(); ctx.scale(1 / s, 1 / s); callout(ctx, "+1", (hitX + 30) * s, (topY - 8) * s, bAge, "#FFFFFF", 12, 700); ctx.restore();
+      }
+      // the paddle: a lit capsule, a dip and flash on contact
+      const dip = k < 0.06 ? 2 * (1 - k / 0.06) : 0;
+      const pg = ctx.createLinearGradient(0, padY, 0, padY + PADH);
+      pg.addColorStop(0, "#F7FBFF"); pg.addColorStop(1, "#5E7BB8");
+      glow(ctx, k < 0.1 ? "#FFFFFF" : "#36E2F5", k < 0.1 ? 24 : 14);
+      rr(ctx, padX - PADW / 2, padY + dip, PADW, PADH, 6); ctx.fillStyle = pg; ctx.fill(); noGlow(ctx);
+      ctx.fillStyle = "#36E2F5"; ctx.fillRect(padX - PADW / 2 + 6, padY + dip + PADH - 4, PADW - 12, 2);
+      ctx.fillStyle = "#FF4FD8"; ctx.fillRect(padX - PADW / 2 + 2, padY + dip + 3, 4, PADH - 6); ctx.fillRect(padX + PADW / 2 - 6, padY + dip + 3, 4, PADH - 6);
+      ctx.restore();
+    },
+  });
+})();
+</script>
+</body>
+</html>

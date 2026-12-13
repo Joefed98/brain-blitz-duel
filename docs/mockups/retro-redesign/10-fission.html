@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Fission</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  const WW = 390, CYCLE = 8400, PLAYER_W = 34;
+  const BEAMS = [{ at: 1100, hit: "a" }, { at: 2500, miss: 300 }, { at: 3700, hit: "g" }, { at: 5100, hit: "a1" }, { at: 6500, miss: 120 }];
+  // atoms: radius, colour, start x, x speed, bounce height, period
+  const BASE = {
+    a: { r: 34, col: "#FF4FD8", x0: 120, vx: 46, bh: 400, per: 2600, ph: 0.35, born: 0 },
+    b: { r: 26, col: "#36E2F5", x0: 300, vx: -54, bh: 340, per: 2100, ph: 0.1, born: 0 },
+    g: { r: 18, col: "#FFD45A", x0: 220, vx: 70, bh: 280, per: 1700, ph: 0.6, born: 0, gold: true },
+  };
+  let FLOOR = 600;
+  function pos(a, t) {
+    const lt = t - a.born;
+    let x = a.x0 + (a.vx * lt) / 1000;
+    const lo = a.r + 18, hi = WW - a.r - 18, span = hi - lo;
+    let q = ((x - lo) % (2 * span) + 2 * span) % (2 * span); x = q > span ? hi - (q - span) : lo + q;
+    const y = FLOOR - a.r - a.bh * Math.abs(Math.sin(Math.PI * (lt / a.per + a.ph)));
+    return [x, y];
+  }
+  function atomsAt(t) {
+    const list = [];
+    const hitAt = (id) => { const b = BEAMS.find((q) => q.hit === id); return b ? b.at + 120 : Infinity; };
+    for (const id of ["a", "b", "g"]) if (t < hitAt(id)) list.push({ id, ...BASE[id] });
+    // a splits into a1 and a2
+    const ha = hitAt("a");
+    if (t >= ha) {
+      const [px, py] = pos(BASE.a, ha);
+      for (const [id, d] of [["a1", -1], ["a2", 1]]) {
+        const r = 24, bh = 320, ph = Math.asin(clamp((FLOOR - r - py + 30) / bh, 0, 1)) / Math.PI;
+        const at = { id, r, col: "#FF4FD8", x0: px + d * 10, vx: d * 62, bh, per: 2000, ph, born: ha };
+        if (t < hitAt(id)) list.push(at);
+      }
+    }
+    return list;
+  }
+  function beamTarget(b) {
+    if (b.miss != null) return { x: b.miss, y: 40 };
+    const a = atomsAt(b.at).find((q) => q.id === b.hit);
+    const [x, y] = pos(a, b.at + 120);
+    return { x, y };
+  }
+  function playerX(t) {
+    let prev = { at: 0, x: 195 };
+    for (const b of BEAMS) { const x = beamTarget(b).x; if (t < b.at) return lerp(prev.x, x, Retro.easeIO((t - prev.at) / (b.at - prev.at))); prev = { at: b.at, x }; }
+    return lerp(prev.x, 195, Retro.easeIO((t - prev.at) / (CYCLE - prev.at)));
+  }
+  function atom(ctx, a, x, y, t) {
+    const halo = ctx.createRadialGradient(x, y, a.r * 0.4, x, y, a.r * 2);
+    halo.addColorStop(0, a.col + "66"); halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo; ctx.fillRect(x - a.r * 2, y - a.r * 2, a.r * 4, a.r * 4);
+    const g = ctx.createRadialGradient(x - a.r * 0.35, y - a.r * 0.35, a.r * 0.1, x, y, a.r);
+    g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.35, a.col); g.addColorStop(1, "#140A2A");
+    glow(ctx, a.col, 18); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, a.r, 0, 7); ctx.fill(); noGlow(ctx);
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.ellipse(x, y, a.r * 1.25, a.r * 0.42, t / 600 + i * Math.PI / 2, 0, 7); ctx.stroke(); const an = t / 200 + i * 3; ctx.fillStyle = "#FFFFFF"; const ex = Math.cos(an) * a.r * 1.25, ey = Math.sin(an) * a.r * 0.42, ro = t / 600 + i * Math.PI / 2; ctx.beginPath(); ctx.arc(x + ex * Math.cos(ro) - ey * Math.sin(ro), y + ex * Math.sin(ro) + ey * Math.cos(ro), 2.2, 0, 7); ctx.fill(); }
+    if (a.gold) ptext(ctx, "×2", x + a.r + 6, y - a.r, 10, "#FFD45A", "left", 6, "#05060C");
+  }
+  function chamber(ctx, WH, t) {
+    // layer 1: the reactor's deep glow behind the glass
+    const bg = ctx.createLinearGradient(0, 0, 0, WH); bg.addColorStop(0, "#04121C"); bg.addColorStop(1, "#020810");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, WW, WH);
+    const core = ctx.createRadialGradient(WW / 2, WH * 0.45, 20, WW / 2, WH * 0.45, WH * 0.6);
+    core.addColorStop(0, `rgba(54,226,245,${0.18 + 0.05 * Math.sin(t / 500)})`); core.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = core; ctx.fillRect(0, 0, WW, WH);
+    // layer 2: rods and pipes behind the glass
+    for (let i = 0; i < 7; i++) { const x = 30 + i * 55; const g = ctx.createLinearGradient(x - 8, 0, x + 8, 0); g.addColorStop(0, "rgba(40,90,110,0.0)"); g.addColorStop(0.5, "rgba(80,200,230,0.16)"); g.addColorStop(1, "rgba(40,90,110,0.0)"); ctx.fillStyle = g; ctx.fillRect(x - 8, 72, 16, WH - 110); for (let k = 0; k < 6; k++) { const y = 60 + ((k * 120 + t * 0.05 * (1 + i % 3)) % (WH - 100)); ctx.fillStyle = "rgba(124,244,255,0.35)"; ctx.fillRect(x - 2, y, 4, 10); } }
+    // the glass: a vertical sheen and frame
+    const glass = ctx.createLinearGradient(0, 0, WW, 0);
+    glass.addColorStop(0, "rgba(180,240,255,0.10)"); glass.addColorStop(0.08, "rgba(180,240,255,0.02)"); glass.addColorStop(0.82, "rgba(180,240,255,0.0)"); glass.addColorStop(0.9, "rgba(180,240,255,0.08)"); glass.addColorStop(1, "rgba(180,240,255,0.02)");
+    ctx.fillStyle = glass; ctx.fillRect(0, 0, WW, WH);
+    ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(90, 0); ctx.lineTo(30, WH); ctx.lineTo(0, WH); ctx.fill(); ctx.restore();
+    // side walls: lit frame
+    for (const x of [0, WW - 12]) { const g = ctx.createLinearGradient(x, 0, x + 12, 0); g.addColorStop(0, "#14303D"); g.addColorStop(1, "#0A1A24"); ctx.fillStyle = g; ctx.fillRect(x, 0, 12, WH); glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(x === 0 ? 11 : x, 0, 1.5, WH); noGlow(ctx); }
+    // the ceiling emitter and the floor with hazard stripes
+    ctx.fillStyle = "#0E2430"; ctx.fillRect(0, 0, WW, 70); glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(0, 70, WW, 1.5); noGlow(ctx);
+    ctx.fillStyle = "#0E1A22"; ctx.fillRect(0, FLOOR, WW, WH - FLOOR);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, FLOOR, WW, 8); ctx.clip();
+    for (let x = -20; x < WW + 20; x += 20) { ctx.fillStyle = "#E2C07A"; ctx.beginPath(); ctx.moveTo(x, FLOOR); ctx.lineTo(x + 10, FLOOR); ctx.lineTo(x + 2, FLOOR + 8); ctx.lineTo(x - 8, FLOOR + 8); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,0.06)"; for (let x = 0; x < WW; x += 16) { ctx.beginPath(); ctx.moveTo(x, FLOOR + 10); ctx.lineTo(x, WH); ctx.stroke(); }
+  }
+  function player(ctx, x, t, firing) {
+    const y = FLOOR;
+    ctx.save(); ctx.translate(x, y);
+    const g = ctx.createLinearGradient(0, -46, 0, 0); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#6C7AA8");
+    ctx.fillStyle = "#1A2342"; rr(ctx, -PLAYER_W / 2, -14, PLAYER_W, 14, 4); ctx.fill(); // base
+    ctx.fillStyle = g; rr(ctx, -12, -36, 24, 26, 8); ctx.fill(); // body
+    ctx.fillStyle = "#C9D3EA"; ctx.fillRect(-4, -48, 8, 14); // emitter
+    glow(ctx, firing ? "#FFFFFF" : "#36E2F5", firing ? 22 : 12); ctx.fillStyle = firing ? "#FFFFFF" : "#36E2F5"; ctx.beginPath(); ctx.arc(0, -48, 4, 0, 7); ctx.fill(); noGlow(ctx);
+    ctx.fillStyle = "#36E2F5"; ctx.fillRect(-PLAYER_W / 2 + 3, -4, PLAYER_W - 6, 2);
+    ctx.fillStyle = "#0B1430"; rr(ctx, -7, -30, 14, 8, 3); ctx.fill(); ctx.fillStyle = "#7CF4FF"; ctx.fillRect(-5, -28, 10, 3);
+    ctx.restore();
+  }
+
+  Retro.page({
+    id: "fission", name: "Fission", roundS: 90, cycle: CYCLE, restT: 3000,
+    lede: "A reactor chamber behind glass: lit rods and coolant behind the play, a sheen across the glass, hazard stripes on the floor. Hold the bottom left or bottom right to move; tap anywhere higher up to fire. The zones are shown faintly.",
+    notes: [
+      { h: "What changes", items: [
+        "Controls: the bottom band of the world (about the lowest 18 %) is two hold zones, ‹ left and right ›; anywhere above it fires. No buttons, no band: the chamber runs under the zones to the screen’s foot. The zones show faintly for the first seconds of a run (and in practice), then fade to their edges.",
+        "Atoms: glowing nuclei with two electron rings, sized 34, 26, 18 and 12 px (today 32, 22, 14 and 8: a stamp, below); golden atoms gold with ×2 beside them.",
+        "A beam that hits nothing leaves a small miss mark (an ✕ spark) where it meets the ceiling, so a wasted beam is learnable.",
+        "A split pops in the atom’s colour with +1 beside it; a gold atom pops GOLD ×2.",
+        "Layers: the reactor’s glow, the rods and coolant pulses behind the glass, then the glass sheen and frame."] },
+      { h: "Art standard", items: ["The emitter is 34 px wide (8.7 % of 390)."] },
+      { kind: "stamp", h: "Needs a stamp", items: [
+        "The emitter at 34 px grows its hit box (BURST_PLAYER_HALF_W 12 → 17) and the atoms grow: a new burstRev, every wave proved again.",
+        "Hold-to-move and tap-to-fire are new inputs on the same sim inputs (move and fire): display and input mapping only, no stamp, if the recorded inputs are unchanged.",
+        "The miss mark is display only."] },
+    ],
+    score: (t) => 110 + Math.floor(t / 300),
+    timeLeft: (t) => 0.55 - t / 90000,
+    hud: (t) => ({ l: [{ label: "Atoms", value: `${41 + BEAMS.filter((b) => b.hit && b.at < t).length}/87`, tone: "accent" }, { label: "Wave", value: "3/5" }], r: [{ label: "Gold", value: t > 3800 ? "2" : "1", tone: "gold" }, { label: "Lives", html: `<span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span>` }] }),
+    controls(world) {
+      const z = document.createElement("div");
+      z.className = "zones";
+      const arrow = (d) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="margin:0 6px"><path d="${d ? "M3 1 L11 7 L3 13 Z" : "M11 1 L3 7 L11 13 Z"}" fill="currentColor"/></svg>`;
+      z.innerHTML = `<div class="zone" style="left:0;bottom:0;width:50%;height:18%;border-top:1px dashed color-mix(in srgb, var(--jz-cyan) 45%, transparent);border-right:1px dashed color-mix(in srgb, var(--jz-cyan) 45%, transparent);background:color-mix(in srgb, var(--jz-cyan) 6%, transparent)">${arrow(0)}Hold</div>
+        <div class="zone" style="right:0;bottom:0;width:50%;height:18%;border-top:1px dashed color-mix(in srgb, var(--jz-cyan) 45%, transparent);background:color-mix(in srgb, var(--jz-cyan) 6%, transparent)">Hold${arrow(1)}</div>
+        <div class="zone shoot" style="left:0;right:0;top:20%;height:30%">Tap to fire</div>`;
+      world.appendChild(z);
+    },
+    draw(ctx, t, W, H) {
+      const s = W / WW, WH = H / s;
+      FLOOR = WH - Math.max(26, WH * 0.05);
+      ctx.save(); ctx.scale(s, s);
+      chamber(ctx, WH, t);
+      const atoms = atomsAt(t);
+      for (const a of atoms) { const [x, y] = pos(a, t); atom(ctx, a, x, y, t); }
+      // beams
+      for (const b of BEAMS) {
+        const age = t - b.at;
+        if (age < 0 || age > 600) continue;
+        const tg = beamTarget(b), px = tg.x, top = tg.y, k = Math.min(1, age / 120);
+        const y = lerp(FLOOR - 48, b.miss != null ? 71 : top, k);
+        ctx.globalAlpha = 1 - seg(age, 200, 600);
+        glow(ctx, "#7CF4FF", 16); ctx.fillStyle = "#E9FFFF"; ctx.fillRect(px - 2, y, 4, FLOOR - 48 - y); ctx.fillStyle = "rgba(124,244,255,0.35)"; ctx.fillRect(px - 6, y, 12, FLOOR - 48 - y); noGlow(ctx);
+        ctx.globalAlpha = 1;
+        if (b.miss != null && age > 120) { // the miss mark
+          const m = (age - 120) / 900; ctx.globalAlpha = 1 - m; ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(px - 6, 76); ctx.lineTo(px + 6, 88); ctx.moveTo(px + 6, 76); ctx.lineTo(px - 6, 88); ctx.stroke(); ctx.globalAlpha = 1;
+          burst(ctx, px, 73, (age - 120) / 300, "#FF5A6E", 6, 16, 2);
+        }
+      }
+      // leftover miss marks fade slowly
+      for (const b of BEAMS) if (b.miss != null) { const age = t - b.at - 600; if (age > 0 && age < 1400) { ctx.globalAlpha = 0.6 * (1 - age / 1400); ctx.strokeStyle = "#FF5A6E"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.miss - 5, 77); ctx.lineTo(b.miss + 5, 87); ctx.moveTo(b.miss + 5, 77); ctx.lineTo(b.miss - 5, 87); ctx.stroke(); ctx.globalAlpha = 1; } }
+      const firing = BEAMS.some((b) => t - b.at >= 0 && t - b.at < 150);
+      player(ctx, playerX(t), t, firing);
+      ctx.restore();
+      for (const b of BEAMS) {
+        if (!b.hit) continue;
+        const tg = beamTarget(b), age = t - b.at - 120, gold = b.hit === "g";
+        burst(ctx, tg.x * s, tg.y * s, age / 450, gold ? "#FFD45A" : "#FF4FD8", 12, 50, b.at);
+        callout(ctx, gold ? "GOLD ×2" : "+1", clamp(tg.x * s + 36, 50, W - 50), tg.y * s - 30, age, gold ? "#FFD45A" : "#FFFFFF", gold ? 13 : 12, 800);
+      }
+      for (const b of BEAMS) if (b.miss != null) callout(ctx, "MISS", clamp(b.miss * s + 34, 40, W - 40), 100 * s, t - b.at - 150, "#FF5A6E", 10, 700);
+    },
+  });
+})();
+</script>
+</body>
+</html>

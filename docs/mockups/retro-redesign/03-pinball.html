@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Pinball</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  const CYCLE = 9000;
+  const EV = { ramp: 2300, lane: 4000, target: 5600, jackpot: 7200 };
+  const L = (t, at) => t >= at;
+  // Ball path (x in 390 units, y as a share of the table's height), a loop: right flipper → left ramp → the J-O-U-L-Z
+  // lanes → the bumpers → the drop targets → back to the flippers.
+  const PATH = [
+    [0, 248, 0.90], [700, 160, 0.62], [1400, 70, 0.34], [2000, 70, 0.16], [2300, 120, 0.08], [2700, 230, 0.07],
+    [3300, 300, 0.13], [4000, 236, 0.085], [4500, 200, 0.24], [4800, 160, 0.31], [5100, 230, 0.33], [5600, 262, 0.43],
+    [6300, 250, 0.62], [6900, 160, 0.8], [7600, 148, 0.90], [8200, 250, 0.72], [9000, 248, 0.90]];
+  function ballAt(t) {
+    for (let i = 1; i < PATH.length; i++) if (t <= PATH[i][0]) {
+      const [t0, x0, y0] = PATH[i - 1], [t1, x1, y1] = PATH[i];
+      const k = Retro.easeIO((t - t0) / (t1 - t0));
+      return [lerp(x0, x1, k), lerp(y0, y1, k)];
+    }
+    return [PATH[0][1], PATH[0][2]];
+  }
+  function insertArrow(ctx, x, y, a, lit, col, t) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(10, 6); ctx.lineTo(0, 1); ctx.lineTo(-10, 6); ctx.closePath();
+    if (lit) { glow(ctx, col, 14); ctx.fillStyle = col; } else { ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1; }
+    if (lit) ctx.fill();
+    noGlow(ctx); ctx.restore();
+  }
+  function flipper(ctx, x, y, left, up) {
+    const a = left ? (up ? -0.5 : 0.45) : (up ? Math.PI + 0.5 : Math.PI - 0.45);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    const g = ctx.createLinearGradient(0, -7, 0, 7); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#8FA2D6");
+    glow(ctx, "#36E2F5", 12);
+    ctx.beginPath(); ctx.arc(0, 0, 8, Math.PI / 2, -Math.PI / 2); ctx.lineTo(56, -3.5); ctx.arc(56, 0, 3.5, -Math.PI / 2, Math.PI / 2); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill(); noGlow(ctx);
+    ctx.fillStyle = "#FF4FD8"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  Retro.page({
+    id: "pinball", name: "Pinball", roundS: 90, cycle: CYCLE, restT: 4200,
+    lede: "The table’s core becomes goals you can see: make the ramps, drop the targets, spell J-O-U-L-Z, start multiball, take the jackpot. Each goal is lit on the table where you shoot it, and the chips say how far along you are. Points stay as the tally.",
+    notes: [
+      { h: "What changes", items: [
+        "Goals first: Ramps 2/3, Targets 3/5, J-O-U-L-Z (letters), then Multiball and Jackpot. Each is a lit insert on the playfield (arrows for ramps, a lit bank for targets, the letters over the top lanes) that fills as you make it.",
+        "Points move to a small tally chip; the header keeps the round score.",
+        "Every hit says what it did, in a small word beside it: RAMP 3/3!, U!, TARGET!, JACKPOT +8. No banners over the table.",
+        "Two lit layers behind the table: a deep cabinet glow and the printed playfield art (a faint circuit pattern and a starburst behind the bumpers).",
+        "The table fills the world from the top lanes to the flippers; the plunger lane is part of the table, not a strip beside it."] },
+      { h: "Art standard", items: ["The ball is 14 px (3.6 % of the width: a pinball ball is small by nature; it carries a bright glow and a short trail so it always reads). The flippers are 64 px each."] },
+      { kind: "stamp", h: "Needs a stamp, if the core moves", items: [
+        "Shown as presentation only, the goals are counts the sim already keeps (ramps, targets, letters, multiball, jackpots): no stamp.",
+        "If the core is to pay for goals instead of table points (130 on points today), that is a new pinRev with re-measured lines."] },
+    ],
+    score: (t) => 104 + Math.floor(t / 250),
+    timeLeft: (t) => 0.5 - t / 90000,
+    hud: (t) => {
+      const letters = "JOULZ".split("").map((c, i) => `<b style="color:${i < 2 || (i === 2 && L(t, EV.lane)) ? "var(--jz-gold)" : "var(--jz-text-3)"}">${c}</b>`).join("");
+      const pts = 28420 + (L(t, EV.ramp) ? 2500 : 0) + (L(t, EV.lane) ? 1000 : 0) + (L(t, EV.target) ? 750 : 0) + (L(t, EV.jackpot) ? 5000 : 0);
+      return {
+        l: [{ label: "Ramps", value: L(t, EV.ramp) ? "3/3" : "2/3", tone: L(t, EV.ramp) ? "good" : "accent" }, { label: "Targets", value: L(t, EV.target) ? "4/5" : "3/5", tone: "accent" }],
+        r: [{ html: letters, tone: "gold" }, { label: "", value: `${pts.toLocaleString("en-GB")} pts` }],
+      };
+    },
+    draw(ctx, t, W, H) {
+      const s = W / 390;
+      const TH = H / s;
+      const Y = (f) => 44 + f * (TH - 44);
+      // layer 1: cabinet glow
+      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#120A33"); bg.addColorStop(1, "#05040F");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.scale(s, s);
+      // layer 2: the playfield print
+      const pf = ctx.createRadialGradient(195, Y(0.35), 10, 195, Y(0.35), 300);
+      pf.addColorStop(0, "rgba(160,107,255,0.30)"); pf.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = pf; ctx.fillRect(0, 0, 390, TH);
+      ctx.strokeStyle = "rgba(54,226,245,0.08)"; ctx.lineWidth = 1;
+      const r = rng(5);
+      for (let i = 0; i < 26; i++) { const x = r() * 390, y = Y(r()); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30, y); ctx.lineTo(x + 30, y + 24); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 30, y + 24, 2, 0, 7); ctx.stroke(); }
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + t / 4000; ctx.strokeStyle = "rgba(255,79,216,0.07)"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(195, Y(0.3)); ctx.lineTo(195 + Math.cos(a) * 170, Y(0.3) + Math.sin(a) * 170); ctx.stroke(); }
+      // the table's rim
+      glow(ctx, "#36E2F5", 12); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(14, Y(0.80)); ctx.lineTo(14, Y(0.12)); ctx.quadraticCurveTo(14, 48, 120, 48); ctx.lineTo(270, 48); ctx.quadraticCurveTo(376, 48, 376, Y(0.14)); ctx.lineTo(376, TH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(348, TH); ctx.lineTo(348, Y(0.2)); ctx.stroke(); // plunger lane wall
+      // lower guides into the flippers
+      ctx.beginPath(); ctx.moveTo(14, Y(0.80)); ctx.lineTo(118, Y(0.93)); ctx.moveTo(348, Y(0.80)); ctx.lineTo(272, Y(0.93)); ctx.stroke();
+      noGlow(ctx);
+      // J-O-U-L-Z lanes
+      const letters = "JOULZ";
+      for (let i = 0; i < 5; i++) {
+        const x = 110 + i * 38, y = Y(0.085);
+        const lit = i < 2 || (i === 2 && L(t, EV.lane));
+        ctx.strokeStyle = "rgba(54,226,245,0.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 19, y - 22); ctx.lineTo(x - 19, y + 18); ctx.stroke();
+        ctx.save(); ctx.scale(1 / s, 1 / s);
+        if (lit) { rr(ctx, (x - 13) * s, (y - 12) * s, 26 * s, 24 * s, 5); ctx.fillStyle = "rgba(255,212,90,0.25)"; ctx.fill(); }
+        ptext(ctx, letters[i], x * s, y * s, 16, lit ? "#FFD45A" : "rgba(255,255,255,0.3)", "center", lit ? 12 : 0);
+        ctx.restore();
+      }
+      ctx.strokeStyle = "rgba(54,226,245,0.5)"; ctx.beginPath(); ctx.moveTo(110 + 4 * 38 + 19, Y(0.085) - 22); ctx.lineTo(110 + 4 * 38 + 19, Y(0.085) + 18); ctx.stroke();
+      // ramps (left and right), each a lit tube with its arrow inserts
+      const ramp = (pts, col) => {
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(10,6,30,0.9)"; ctx.lineWidth = 20; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+        glow(ctx, col, 12); ctx.strokeStyle = col; ctx.lineWidth = 2;
+        for (const o of [-9, 9]) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + o, y) : ctx.moveTo(x + o, y))); ctx.stroke(); }
+        noGlow(ctx);
+      };
+      ramp([[70, Y(0.6)], [60, Y(0.35)], [70, Y(0.16)], [110, Y(0.13)]], "#FF4FD8");
+      ramp([[320, Y(0.58)], [326, Y(0.3)], [300, Y(0.15)]], "#FF4FD8");
+      for (let i = 0; i < 3; i++) insertArrow(ctx, 96, Y(0.55) + i * 26, -0.25, i < (L(t, EV.ramp) ? 3 : 2), "#FF4FD8", t);
+      for (let i = 0; i < 3; i++) insertArrow(ctx, 290, Y(0.55) + i * 26, 0.2, i < 1, "#FF4FD8", t);
+      // the bumpers
+      const bumps = [[160, 0.25], [232, 0.24], [196, 0.33]];
+      bumps.forEach(([x, f], i) => {
+        const y = Y(f);
+        const hit = Math.abs(t - 4650 - i * 200) < 140;
+        glow(ctx, "#FF4FD8", hit ? 28 : 14);
+        const g = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, 22); g.addColorStop(0, hit ? "#FFFFFF" : "#FFB3F0"); g.addColorStop(1, "#8A1E86");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.stroke();
+      });
+      // drop targets: a bank of five on the right
+      for (let i = 0; i < 5; i++) {
+        const x = 262 + i * 3, y = Y(0.37) + i * 17;
+        const down = i < (L(t, EV.target) ? 4 : 3);
+        if (down) { ctx.fillStyle = "rgba(54,226,245,0.22)"; ctx.fillRect(x - 6, y, 12, 13); }
+        else { glow(ctx, "#36E2F5", 10); ctx.fillStyle = "#36E2F5"; ctx.fillRect(x - 6, y, 12, 13); noGlow(ctx); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 4, y + 2, 3, 9); }
+      }
+      // the lock and jackpot insert
+      const jk = L(t, EV.jackpot) && t < EV.jackpot + 1000;
+      glow(ctx, "#FFD45A", jk ? 26 : 8); ctx.fillStyle = jk ? "#FFF1B8" : "rgba(255,212,90,0.35)";
+      ctx.beginPath(); ctx.ellipse(196, Y(0.5), 38, 15, 0, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      ctx.save(); ctx.scale(1 / s, 1 / s); ptext(ctx, "JACKPOT", 196 * s, Y(0.5) * s, 10, jk ? "#3A2600" : "#FFD45A", "center"); ctx.restore();
+      // slingshots
+      for (const [x, d] of [[92, 1], [298, -1]]) {
+        glow(ctx, "#36E2F5", 10); ctx.strokeStyle = "#36E2F5"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x, Y(0.72)); ctx.lineTo(x, Y(0.83)); ctx.lineTo(x + d * 34, Y(0.86)); ctx.closePath(); ctx.stroke(); noGlow(ctx);
+      }
+      // flippers
+      const up = (t % 9000 > 8000 && t % 9000 < 8400) || t < 250;
+      flipper(ctx, 124, Y(0.935), true, t > 7400 && t < 7800);
+      flipper(ctx, 266, Y(0.935), false, up);
+      // plunger
+      ctx.fillStyle = "#4D5B8A"; ctx.fillRect(356, TH - 40, 12, 34); ctx.fillStyle = "#FF4FD8"; ctx.fillRect(354, TH - 44, 16, 6);
+      // the ball
+      const [bx, bf] = ballAt(t), by = Y(bf);
+      for (let i = 1; i < 6; i++) { const [tx, tf] = ballAt(Math.max(0, t - i * 30)); ctx.fillStyle = `rgba(200,230,255,${0.1 * (6 - i) / 2})`; ctx.beginPath(); ctx.arc(tx, Y(tf), 7 - i, 0, 7); ctx.fill(); }
+      glow(ctx, "#FFFFFF", 16);
+      const bg2 = ctx.createRadialGradient(bx - 2, by - 3, 1, bx, by, 7); bg2.addColorStop(0, "#FFFFFF"); bg2.addColorStop(1, "#8C9BC4");
+      ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); noGlow(ctx);
+      // juice words beside the action
+      ctx.save(); ctx.scale(1 / s, 1 / s);
+      callout(ctx, "RAMP 3/3!", 150 * s, Y(0.15) * s, t - EV.ramp, "#FF4FD8", 12, 1000);
+      callout(ctx, "U!", 186 * s, Y(0.14) * s, t - EV.lane, "#FFD45A", 14, 900);
+      callout(ctx, "TARGET!", 250 * s, Y(0.34) * s, t - EV.target, "#36E2F5", 11, 900);
+      callout(ctx, "JACKPOT +8", 196 * s, Y(0.45) * s, t - EV.jackpot, "#FFD45A", 12, 1100);
+      ctx.restore();
+      burst(ctx, 271, Y(0.37) + 3 * 17, (t - EV.target) / 450, "#36E2F5", 8, 26, 4);
+      burst(ctx, 196, Y(0.5), (t - EV.jackpot) / 600, "#FFD45A", 14, 60, 5);
+      ctx.restore();
+    },
+  });
+})();
+</script>
+</body>
+</html>
