@@ -16,6 +16,60 @@ Gradient and Turntable are retired and left out.
   it fails on a page error, an outside request or a square under 44 px.
 - **Boards are illustrative**, generated or hand-made for the pictures, not proved by the games' solvers.
 
+
+## Round 2 (Joe's review of round 1)
+
+`round-2/index.html` (serve this folder; `round-2/index.html?game=heave` for one game). Each game now **starts from
+today's game and upgrades it**; round 1's look is kept only where Joe agreed it. What every game follows in round 2:
+
+- **Today's category gradient** behind every puzzle (the `[data-puzzle-play] > .screen-background` of
+  `src/polish-layout/game-frame.css`, Pattern accent), drawn by `round-2/assets/kit2.js`.
+- **Boards centred and filling the width, never narrower than today's** (366 px at 390×844, 351 px at 375×667, 329 px
+  for Skid Expert at 375×667, measured in the December audit, PR 704). Round 1's 44 px floor and 7-column limit are
+  dropped: every game is back at today's level sizes unless Joe agreed otherwise (Gridlock, Chroma Lines). The picture
+  script fails on a board narrower than today's; every board in the pictures is exactly today's width.
+- **One figure in one place:** moves against par only in the big figure; today's Moves / Par chips are gone.
+  Tall boards at 375×667 take a lower figure row (48 px) so the board keeps its width.
+- **Kept from round 1 everywhere:** the big moves-vs-par figure, Undo and Reset, the win and loss finishes.
+- **Today on the left:** every picture is today (a frame from the audit's contact sheet, scaled up, so it is soft)
+  beside the upgrade. Win and loss pair with today's Expert, since today has no finish.
+
+| Game | Round 2 | Sizes (Easy, Normal, Expert) | New stamp | Cost |
+|---|---|---|---|---|
+| Gridlock | Agreed look: today's grey frame (lit, bevelled), lanes behind the cars, the polished gold car | 6×6, 7×7, **7×9** | **Yes**, Expert's 7×9 lot (Joe's "agreed" read as keeping round 1's taller lots) | S art, L lots |
+| Tessellate | Today's cream board and brass studs lit, glossy pieces, today's big tray shelf; "gaps left" loss | 5×5, 6×6, 8×8 (today's) | No | M |
+| Pipeline | Today's grey steel and fittings, lit; joined pipes stay steel with water in a lit channel; water-flow win | 5×5, 7×7, 8×11 (today's) | No | M |
+| Chroma Lines | Today's glossy balls with round 1's ring at the end ball; bridges and one-way squares as mocked | 6×6, 9×9, 9×13 (today's) | **Yes** (bridges, one-ways) | L |
+| Skid | Today's ice, stone blocks, boxes and gems, lit better; dotted "last slide" loss | 8×8, 12×12, 11×13 (today's) | No | S–M |
+| Heave | Today's brick walls and cream floor with depth; wooden crates, gold rings on home, "Stuck for good", Undo "+1 move" | 9×9 (today's), 3 / 5 / 7 crates | **Yes** (Undo costs a move) | M |
+| Lightbender | Today's purple and brick board, full width; brighter beam; "Beam ends here" loss | 10×10 (today's) | No | S–M |
+| Topsy-Turvy | Today's dark board, grey blocks and coloured holes as a 3D slab that tips; swipe only, arrow pad removed (arrows under Settings › Controls, keys on a computer) | 9×9 (today's) | **No**, input only | S + M |
+
+**New stamps after round 2:** Gridlock (Expert 7×9 lot), Chroma Lines (bridges and one-way squares) and Heave (Undo
+costs a move). Round 1's stamps for Skid, Lightbender, Pipeline and Tessellate are gone: they are back at today's sizes.
+
+Notes for Joe:
+- **Gridlock "10% wider":** today's lot already fills the screen less 12 px each side, so the board can't be 10% wider
+  than today's within the frame. Round 2's lot is today's full width with a thinner frame (4% wider than round 1's lot,
+  11% on Expert at 375×667). Going further means narrowing the screen's side margins.
+- **Tessellate:** on 375×667 Expert the shelf's pieces are drawn smaller than today's, because the board keeps today's
+  width and the figure sits above it.
+- **Chroma Lines Expert at 375×667:** Undo and Reset sit either side of the figure; that is the only way the 9×13 board
+  keeps today's 351 px width.
+- **Skid:** today's gems and boxes are kept as asked, though `slideRev 3` deals boards without gems.
+- Boards, pars and counts are illustrative, not proved by the solvers.
+
+Pictures: `screenshots/pattern-galleries/round-2/<game>-<easy|normal|expert|win|loss>-<375x667|390x844>.png` (today |
+upgrade, device scale 2) and `<game>-gallery.png` (today's Easy, Normal, Expert on the left, the upgrade's five beside
+them, both sizes). Redraw with `node docs/mockups/pattern-galleries/round-2/shots.mjs` while this folder is served; it
+fails on a page error, a console warning, an outside request, a board narrower than today's, text under 10 px, text cut
+with "…" or anything past the screen's edge. Files: `round-2/assets/kit2.js` (the round-2 phone), `gallery2.js` (the
+pages), `r2.css`, `assets/today/` (the audit frames), `round-2/games/<game>.js`.
+
+## Round 1
+
+The rest of this page is round 1, kept for reference; where it differs from the table above, round 2 wins.
+
 ## The rules every game follows
 
 - **The board is centred** between the figure and the controls, so as the level rises it grows up *and* down from
