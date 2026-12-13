@@ -41,4 +41,16 @@ export const SHOTS = [
   { game: "ballpark", name: "ballpark-7-win", url: "ballpark.html?s=win", strip: [0, 0.4, 0.8, 1.4], cap: "Win, frame strip: your marks slide onto their true spots and the gap bars close." },
   { game: "ballpark", name: "ballpark-8-loss", url: "ballpark.html?s=loss", cap: "Loss: one of five in full; the marks have dropped onto their true spots, each still labelled with how far off it was." },
   { game: "ballpark", name: "ballpark-8-loss", url: "ballpark.html?s=loss", strip: [0, 0.4, 0.8, 1.4], cap: "Loss, frame strip: the long gap bars close as the marks drop." },
+  // 3. Integer Pyramid
+  today("pyramid"),
+  ...levels("pyramid", [
+    "Easy: three rows of stone, no spare stones in the tray.",
+    "Normal: four rows; gold seams under every right sum so far. The pyramid stays centred as it grows.",
+    "Hard: five rows; one tempting near-miss decoy hides in the tray (one more than a real stone).",
+    "Expert: six rows, the tallest; again one decoy. Stones shrink to fit at 375×667, numbers never under 15 px.",
+  ]),
+  { game: "pyramid", name: "pyramid-5-decoy", url: "pyramid.html?s=decoy", cap: "The decoy dropped in: no seam, a red crack and a cross; the working shows the real sum." },
+  { game: "pyramid", name: "pyramid-6-win", url: "pyramid.html?s=win", cap: "Win: every seam gold and the stones lit." },
+  { game: "pyramid", name: "pyramid-6-win", url: "pyramid.html?s=win", strip: [0, 0.4, 0.8, 1.2], cap: "Win, frame strip: the pyramid lights from the bottom row up." },
+  { game: "pyramid", name: "pyramid-7-loss", url: "pyramid.html?s=loss", cap: "Loss: empty stones show their numbers faintly; the wrong stone carries a cross and what it should have been." },
 ];
