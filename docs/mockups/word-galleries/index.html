@@ -35,7 +35,7 @@
     ["forage", "Forage", "Letter values and lighting the board"],
     ["nucleus", "Nucleus", "Charge: three uses a letter"],
     ["slider", "Slider", "Rows as cryptex drums"],
-    ["lookout", "Lookout", "The bonus line lights up (animated)"],
+    ["lookout", "Lookout", "Loops, and Expert with no letter counts"],
     ["interlock", "Interlock", "The wooden tray under the grid"],
   ];
   const toc = document.getElementById("toc");
@@ -44,7 +44,13 @@
     li.innerHTML = `<a href="${id}.html">${name}<span>${sub}</span></a>`;
     const fin = document.createElement("li");
     fin.innerHTML = `<a href="finish-${id}.html">${name}: the finish<span>Win and loss, animated</span></a>`;
-    toc.append(li, fin);
+    toc.append(li);
+    if (id === "lookout") {
+      const b = document.createElement("li");
+      b.innerHTML = `<a href="lookout-bonus.html">Lookout: the bonus word<span>Watch the leftover letters spell it</span></a>`;
+      toc.append(b);
+    }
+    toc.append(fin);
   }
 </script>
 </body>
