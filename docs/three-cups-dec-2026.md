@@ -103,3 +103,5 @@ and 390×844), from `bun scripts/shots/cups-shots.ts`.
 - Practice challenges data, offline packs (nothing asks the server mid-round, so packable).
 - Count checks (category-pool, game-catalogue, practice-switch, room-settings legacy digest), CLAUDE.md counts.
 - `.github/ci/shards.ts` only if cups-check grows slow (it runs in ~2 s today).
+- **Joe's esports rule (every screen optimal, no dead space):** the cups bigger, filling the play area at 375×667 and
+  390×844.
