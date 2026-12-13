@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kakuro: proposal</title>
+<link rel="icon" href="data:,">
+<style>/* Number galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone; game art inside the board may use its own materials (brass, stone, iron, felt). */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #1e2640;
+  --jz-ledge-2: #0b1430;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-number: #3ddc84;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  /* frame heights: the board stage is everything between the figure slot and the dock */
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --fig-h: 86px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--category-number) 20%, transparent), transparent 62%), var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, the level and the stage, as chips (no " · ") */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip.lvl { margin-left: auto; color: var(--category-number); background: color-mix(in srgb, var(--category-number) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+
+/* the figure slot: one big working figure, the same place in every game, with the working under it */
+.fig { height: var(--fig-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 12px; }
+.fig-l { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.fig-v { font-size: 40px; line-height: 42px; font-weight: 800; font-stretch: 120%; white-space: nowrap; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); text-shadow: 0 0 18px color-mix(in srgb, var(--jz-gold) 45%, transparent); }
+.fig-v.win { color: var(--jz-win); }
+.fig-v.loss { color: var(--jz-loss); }
+.fig-w { font-size: 15px; line-height: 19px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.fig-w b { color: var(--jz-text); font-weight: 800; }
+.fig-w .ok { color: var(--jz-win); }
+.fig-w .no { color: var(--jz-loss); }
+
+/* the stage: the board sits centred vertically between the figure slot and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 52px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2); color: var(--jz-text); font-size: 17px; font-weight: 700; display: grid; place-items: center; white-space: nowrap; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: var(--jz-gold); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+
+/* the finish strip that replaces the dock when a round ends */
+.result { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-number); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-number); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Number galleries: the shared frame. Every page calls page({...}) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n)).replace("-", "−");
+
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : "var(--jz-timer-3)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Number, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "164")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, h("span", { class: "goal-t" }, p.goal), ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+    h("div", { class: "fig" },
+      h("div", { class: "fig-l" }, p.fig.label),
+      h("div", { class: "fig-v " + (p.fig.tone || "") }, p.fig.value),
+      h("div", { class: "fig-w" }, ...[].concat(p.fig.working || [])),
+    ),
+  );
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height);
+    stage.append(b);
+  }
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// page({ render }) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = {
+    ready: false,
+    setT(v) { t = v; draw(); },
+  };
+  document.fonts.ready.then(() => {
+    draw();
+    window.__mock.ready = true;
+  });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// title: Kakuro: proposal
+// kakuro.html?s=easy|normal|hard|expert|clue|notes|win|loss  (&t=seconds freezes the finish)
+// Grids are real fills (every run 2–9 squares, no digit twice in a run). Tap a clue to see the digit sets that
+// can make it, with the sets your digits already rule out struck through. Pencil notes sit in a clear 3 × 3.
+document.head.append(h("style", {}, `
+.kk { display: grid; gap: 2px; padding: 2px; background: #0b1d14; border-radius: 10px; box-shadow: 0 8px 24px #0009; }
+.kk-c { position: relative; border-radius: 4px; }
+.kk-b { background: linear-gradient(135deg, #17442c, #0f3220); }
+.kk-b svg { position: absolute; inset: 0; }
+.kk-b .a, .kk-b .d { position: absolute; font-weight: 800; color: #d7f5e2; line-height: 1; }
+.kk-b .a { right: 4px; top: 4px; }
+.kk-b .d { left: 4px; bottom: 4px; }
+.kk-b.tap { box-shadow: inset 0 0 0 3px var(--jz-gold); }
+.kk-b .bad { color: #ff8a98; }
+.kk-b .good { color: #7dffb0; }
+.kk-w { background: #f6f1e3; display: grid; place-items: center; font-weight: 800; color: #10233a; }
+.kk-w.run { background: #dff4fb; }
+.kk-w.sel { box-shadow: inset 0 0 0 3px var(--jz-cyan); background: #c9eefa; }
+.kk-w.lit { background: linear-gradient(170deg, #fff3cf, #f1d58f); box-shadow: inset 0 0 0 2px #c99a3c; }
+.kk-w.wrong { background: #ffe0e4; color: #b81c33; }
+.kk-w .tag { position: absolute; right: 2px; bottom: 1px; font-size: 12px; line-height: 13px; font-weight: 800; color: #0d7a3a; }
+.kk-w .ghost { color: #8a96ad; font-weight: 700; }
+.kk-n { position: absolute; inset: 3px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.kk-n span { display: grid; place-items: center; font-weight: 700; color: #2d5fa8; line-height: 1; }
+.set { display: inline-flex; gap: 3px; word-spacing: 4px; padding: 2px 8px; border-radius: 8px; background: var(--jz-surface-2); font-weight: 800; color: var(--jz-text); font-size: 15px; }
+.set.out { background: transparent; color: var(--jz-text-3); text-decoration: line-through; text-decoration-color: var(--jz-loss); box-shadow: inset 0 0 0 1px #2a3866; }
+`));
+
+const GRIDS = {
+  easy: [[0,0,0,0,0],[0,9,1,6,2],[0,7,2,1,8],[0,4,3,7,5],[0,0,4,8,0]],
+  normal: [[0,0,0,0,0,0],[0,1,8,9,2,6],[0,5,2,1,3,8],[0,6,5,0,0,0],[0,9,1,8,5,6],[0,2,3,6,8,1]],
+  hard: [[0,0,0,0,0,0,0],[0,0,9,3,0,7,8],[0,0,8,4,0,2,1],[0,2,7,5,3,1,0],[0,4,1,2,9,3,5],[0,7,6,0,0,6,1]],
+  expert: [[0,0,0,0,0,0,0],[0,0,8,4,5,1,0],[0,0,6,5,7,8,4],[0,2,7,9,1,5,8],[0,6,9,1,0,2,6],[0,7,1,8,6,4,9],[0,3,2,6,8,9,0]],
+};
+
+function runsOf(g) {
+  const R = g.length, C = g[0].length, out = [];
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (!g[r][c]) continue;
+    if (!g[r][c - 1]) { const cells = []; for (let k = c; k < C && g[r][k]; k++) cells.push([r, k]); out.push({ dir: "a", clue: [r, c - 1], cells }); }
+    if (!g[r - 1] || !g[r - 1][c]) { const cells = []; for (let k = r; k < R && g[k][c]; k++) cells.push([k, c]); out.push({ dir: "d", clue: [r - 1, c], cells }); }
+  }
+  for (const ru of out) ru.sum = ru.cells.reduce((a, [r, c]) => a + g[r][c], 0);
+  return out;
+}
+// every set of n different digits 1–9 adding to sum
+function sets(sum, n, from = 1) {
+  if (n === 0) return sum === 0 ? [[]] : [];
+  const out = [];
+  for (let d = from; d <= 9; d++) if (d <= sum) for (const rest of sets(sum - d, n - 1, d + 1)) out.push([d, ...rest]);
+  return out;
+}
+
+page((st, t) => {
+  const lvl = st === "clue" || st === "win" || st === "loss" ? "normal" : st === "notes" ? "hard" : st;
+  const g = GRIDS[lvl] || GRIDS.normal;
+  const R = g.length, C = g[0].length;
+  const runs = runsOf(g);
+  const whites = [];
+  g.forEach((row, r) => row.forEach((v, c) => v && whites.push([r, c])));
+  const key = (r, c) => r + "," + c;
+  // what the player has written: a fixed share of squares, chosen by a seeded draw
+  const R1 = rng({ easy: 4, normal: 8, hard: 12, expert: 21 }[lvl]);
+  const share = { easy: 0.45, normal: 0.5, hard: 0.42, expert: 0.4 }[lvl];
+  const entry = new Map();
+  for (const [r, c] of whites) if (R1() < share) entry.set(key(r, c), g[r][c]);
+  const win = st === "win", loss = st === "loss";
+  if (win) for (const [r, c] of whites) entry.set(key(r, c), g[r][c]);
+  const wrong = new Map();
+  if (loss) { wrong.set("2,4", 6); wrong.set("4,2", 2); entry.set("2,4", 6); entry.set("4,2", 2); }
+  // pencil notes: a few empty squares, each with its candidates (the true digit among them)
+  const notes = new Map();
+  const R2 = rng(77);
+  const empties = whites.filter(([r, c]) => !entry.has(key(r, c)));
+  const nNotes = st === "notes" ? 6 : win || loss ? 0 : 2;
+  for (const [r, c] of empties.slice(0, nNotes)) {
+    const set = new Set([g[r][c]]);
+    while (set.size < 2 + Math.floor(R2() * 3)) set.add(1 + Math.floor(R2() * 9));
+    notes.set(key(r, c), [...set].sort());
+  }
+  // the selected square (first empty without notes) and its across run; on the clue page, a tapped clue
+  const selCell = !win && !loss && st !== "clue" ? empties.find(([r, c]) => !notes.has(key(r, c))) : null;
+  const tapRun = st === "clue" ? runs.find((ru) => ru.dir === "a" && ru.sum === 11) : null;
+  const selRun = tapRun || (selCell ? runs.find((ru) => ru.dir === "a" && ru.cells.some(([r, c]) => r === selCell[0] && c === selCell[1])) : null);
+  const inRun = new Set(selRun ? selRun.cells.map(([r, c]) => key(r, c)) : []);
+
+  let fig;
+  if (win) fig = { label: "Every run adds up", value: `${runs.length} of ${runs.length}`, tone: "gold", working: [h("span", { class: "ok" }, "✓"), "no digit twice in any run"] };
+  else if (loss) fig = { label: "Time’s up", value: `${runs.length - 4} of ${runs.length}`, tone: "loss", working: [h("span", { class: "no" }, "✕"), "two wrong digits break four runs"] };
+  else if (tapRun) {
+    const all = sets(tapRun.sum, tapRun.cells.length);
+    const placed = tapRun.cells.map(([r, c]) => entry.get(key(r, c))).filter(Boolean);
+    // a set is out when a digit already written in the run isn’t in it
+    const out = (s0) => placed.some((d) => !s0.includes(d));
+    fig = { label: `Clue ${tapRun.sum} across, ${tapRun.cells.length} squares: the sets`, value: `${tapRun.sum} in ${tapRun.cells.length}`, working: all.map((s0) => h("span", { class: "set" + (out(s0) ? " out" : "") }, s0.join(" "))) };
+  } else if (selRun) {
+    const got = selRun.cells.map(([r, c]) => entry.get(key(r, c))).filter(Boolean);
+    const sum = got.reduce((a, b) => a + b, 0);
+    fig = { label: `Across run, clue ${selRun.sum}`, value: `${sum} of ${selRun.sum}`, working: [got.length ? `${got.join(" + ")} = ${sum},` : "Nothing in it yet,", h("b", {}, `${selRun.sum - sum} to go in ${selRun.cells.length - got.length}`)] };
+  } else fig = { label: "Across run", value: "–", working: [""] };
+
+  const pencil = st === "notes";
+  return {
+    name: "Kakuro",
+    level: lvl,
+    goal: "Every run adds to its clue",
+    chips: [h("span", { class: "chip" }, `${entry.size} of ${whites.length}`)],
+    timer: win ? 0.45 : loss ? 0 : 0.6,
+    fig,
+    dock: () => {
+      if (win) return result(true, "Solved, no mistakes", "1 min 12 s left", "+194");
+      if (loss) return result(false, "Time’s up, two wrong", "Right squares still count", "+112");
+      const k = (x, cls = "") => h("div", { class: "btn sm " + cls, style: { height: "46px" } }, x);
+      return [
+        h("div", { class: "row" }, k("1"), k("2"), k("3"), k("4"), k("5"), k("✎ Notes", pencil ? "on" : "")),
+        h("div", { class: "row" }, k("6"), k("7"), k("8"), k("9"), k("⌫"), k("Undo")),
+      ];
+    },
+    board: (sw, sh) => {
+      const cell = Math.floor(Math.min(62, (sw - 24 - (C - 1) * 2) / C, (sh - 20 - (R - 1) * 2) / R));
+      const grid = h("div", { class: "board kk", style: { gridTemplateColumns: `repeat(${C}, ${cell}px)`, gridTemplateRows: `repeat(${R}, ${cell}px)` } });
+      const clueFs = Math.round(clamp(cell * 0.26, 12, 16));
+      const lit = win ? clamp(t / 1.2, 0, 1) : 1;
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        if (!g[r][c]) {
+          const a = runs.find((ru) => ru.dir === "a" && ru.clue[0] === r && ru.clue[1] === c);
+          const d = runs.find((ru) => ru.dir === "d" && ru.clue[0] === r && ru.clue[1] === c);
+          const el = h("div", { class: "kk-c kk-b" + (tapRun && (d === tapRun || a === tapRun) ? " tap" : "") });
+          if (a || d) {
+            const sv = s("svg", { viewBox: "0 0 10 10", preserveAspectRatio: "none" });
+            sv.append(s("line", { x1: 0, y1: 0, x2: 10, y2: 10, stroke: "#0a2416", "stroke-width": 0.5 }));
+            el.append(sv);
+            const broken = (ru) => loss && ru.cells.some(([rr, cc]) => wrong.has(key(rr, cc)));
+            if (a) el.append(h("span", { class: "a" + (broken(a) ? " bad" : win ? " good" : ""), style: { fontSize: clueFs + "px" } }, a.sum));
+            if (d) el.append(h("span", { class: "d" + (broken(d) ? " bad" : win ? " good" : ""), style: { fontSize: clueFs + "px" } }, d.sum));
+          } else el.style.background = "#081a10";
+          grid.append(el);
+          continue;
+        }
+        const kk = key(r, c);
+        const v = entry.get(kk);
+        const isSel = selCell && selCell[0] === r && selCell[1] === c;
+        const isLit = win && (r + c) / (R + C) <= lit;
+        const cls = "kk-c kk-w" + (isSel ? " sel" : inRun.has(kk) ? " run" : "") + (isLit ? " lit" : "") + (wrong.has(kk) ? " wrong" : "");
+        const el = h("div", { class: cls, style: { fontSize: Math.round(cell * 0.46) + "px" } });
+        if (v) el.append(String(v));
+        else if (loss) el.append(h("span", { class: "ghost" }, String(g[r][c])));
+        else if (notes.has(kk)) {
+          const n = h("div", { class: "kk-n" });
+          const fs = Math.max(11, Math.round(cell * 0.24));
+          for (let d = 1; d <= 9; d++) n.append(h("span", { style: { fontSize: fs + "px" } }, notes.get(kk).includes(d) ? String(d) : ""));
+          el.append(n);
+        }
+        if (wrong.has(kk)) el.append(h("span", { class: "tag" }, String(g[r][c])));
+        grid.append(el);
+      }
+      return grid;
+    },
+  };
+});
+
+})();</script>
+</body>
+</html>

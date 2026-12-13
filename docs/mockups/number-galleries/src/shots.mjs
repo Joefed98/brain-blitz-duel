@@ -65,4 +65,17 @@ export const SHOTS = [
   { game: "counterweight", name: "counterweight-5-win", url: "counterweight.html?s=win", strip: [0, 0.3, 0.6, 1.2], cap: "Win, frame strip: the beam swings and settles level." },
   { game: "counterweight", name: "counterweight-6-loss", url: "counterweight.html?s=loss", t: 0.2, cap: "Loss, first: no hangs left, the beam stays tipped, 2 short on the right." },
   { game: "counterweight", name: "counterweight-7-loss-route", url: "counterweight.html?s=loss", t: 2, cap: "Loss, then: a way that worked, the 1 moved to notch 3 (cyan ghost)." },
+  // 5. Kakuro
+  today("kakuro"),
+  ...levels("kakuro", [
+    "Easy: 5 × 5. The square you’re on (cyan) and its across run (pale blue); the figure is that run’s total so far.",
+    "Normal: 6 × 6; the grid grows up and down round the centre.",
+    "Hard: 7 across by 6 down.",
+    "Expert: 7 × 7, the largest; squares stay 50 px or more at 375×667 so notes keep 12 px.",
+  ]),
+  { game: "kakuro", name: "kakuro-5-clue-sets", url: "kakuro.html?s=clue", cap: "Tap a clue (gold ring): the figure names it and lists every digit set that makes it; a set your digits rule out is struck through (11 in 2 with a 5 written leaves only 5 6)." },
+  { game: "kakuro", name: "kakuro-6-notes", url: "kakuro.html?s=notes", cap: "Pencil on (Notes lit): notes sit in a 3 × 3, each digit in its own place, never under 11 px." },
+  { game: "kakuro", name: "kakuro-7-win", url: "kakuro.html?s=win", cap: "Win: the grid lights in gold, every clue ticks green." },
+  { game: "kakuro", name: "kakuro-7-win", url: "kakuro.html?s=win", strip: [0, 0.4, 0.8, 1.2], cap: "Win, frame strip: the light runs across the grid." },
+  { game: "kakuro", name: "kakuro-8-loss", url: "kakuro.html?s=loss", cap: "Loss: wrong digits in red with the right one in the corner, the runs they break shown in red, empty squares show their digit faintly." },
 ];
