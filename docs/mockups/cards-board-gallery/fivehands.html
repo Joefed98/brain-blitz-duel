@@ -151,7 +151,7 @@ const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
 const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
 const [W, H] = SIZES[SIZE];
 /* Today's sizes on each phone (the live renderers' world sizes at the phone's width). */
-const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 56 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 59 } }[SIZE];
+const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 47 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 58 } }[SIZE];
 const ATLAS = {
   cards: { url: "assets/cards.webp", cols: 8, cw: 204, ch: 298, pad: 2, w: 200, h: 294, W: 1632, H: 2086 },
   tiles: { url: "assets/tiles.webp", cols: 6, cw: 190, ch: 244, pad: 2, w: 186, h: 240, W: 1140, H: 1464 },

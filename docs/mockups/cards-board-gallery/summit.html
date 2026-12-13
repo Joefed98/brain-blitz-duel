@@ -129,6 +129,19 @@ svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events:
 .runl { font: 900 12px/14px var(--jz-font); letter-spacing: 0.16em; color: #FFE7A6; }
 .runn { font-weight: 900; font-family: var(--jz-font); color: #FFE7A6; }
 .runb { font: 700 11px/14px var(--jz-font); color: rgba(225,255,230,0.75); }
+.hand { position: absolute; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+.handp { padding: 2px 9px; border-radius: 999px; font: 800 11px/14px var(--jz-font); letter-spacing: 0.05em; color: #2a1608;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b); box-shadow: 0 1px 3px rgba(0,0,0,0.6); white-space: nowrap; }
+.plate { position: absolute; z-index: 70; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px;
+  background: rgba(10,22,14,0.82); box-shadow: 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.5); }
+.platek { font: 900 15px/18px var(--jz-font); letter-spacing: 0.08em; color: #FFE7A6; white-space: nowrap; }
+.platev { font: 900 15px/18px var(--jz-font); color: #fff; }
+.colglow { position: absolute; z-index: 1; border-radius: 10px; box-shadow: 0 0 0 2px rgba(255,214,120,0.75), 0 0 18px 4px rgba(255,200,90,0.45); background: rgba(255,205,90,0.08); }
+.colglow.on { box-shadow: 0 0 0 3px #F2D27A, 0 0 26px 8px rgba(255,200,90,0.7); background: rgba(255,205,90,0.16); }
+.ask { position: absolute; z-index: 60; padding: 8px 12px; border-radius: 12px; text-align: center; background: rgba(8,16,10,0.6); box-shadow: inset 0 0 0 1px rgba(255,214,120,0.45); }
+.ask.on { box-shadow: inset 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.35); }
+.askt { font: 800 15px/20px var(--jz-font); color: #FFE7A6; }
+.asks { font: 700 13px/18px var(--jz-font); color: rgba(235,255,240,0.85); }
 
 </style></head><body>
 <script>
@@ -138,7 +151,7 @@ const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
 const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
 const [W, H] = SIZES[SIZE];
 /* Today's sizes on each phone (the live renderers' world sizes at the phone's width). */
-const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 56 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 59 } }[SIZE];
+const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 47 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 58 } }[SIZE];
 const ATLAS = {
   cards: { url: "assets/cards.webp", cols: 8, cw: 204, ch: 298, pad: 2, w: 200, h: 294, W: 1632, H: 2086 },
   tiles: { url: "assets/tiles.webp", cols: 6, cw: 190, ch: 244, pad: 2, w: 186, h: 240, W: 1140, H: 1464 },
