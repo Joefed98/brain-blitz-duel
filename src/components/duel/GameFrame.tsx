@@ -246,7 +246,8 @@ export const FRAME_NAME_MIN_PX = 13;
 /**
  * The header's game name (31 Oct 2026): one line at 19px, shrunk to fit its half of the header (measured before the
  * first paint and again when the half changes size or the fonts arrive), never under FRAME_NAME_MIN_PX; a name that
- * still overflows there takes two 15px lines (data-long), and only past that an ellipsis. The CSS estimate from the
+ * still overflows there takes two 15px lines (data-long), and past that steps down to 10 px on two lines (never "…", Joe's rule
+ * of 4 Dec 2026; no active name needs it). The CSS estimate from the
  * name's length (--name-len) is what a server-rendered first frame shows.
  */
 export function FrameName({ as: Tag = "span", text, className = "", ...rest }: { as?: ElementType; text: string; className?: string } & Record<string, unknown>) {
@@ -265,6 +266,7 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
     const fits = () => textWidth() <= el.getBoundingClientRect().width - 1;
     const fit = () => {
       el.removeAttribute("data-long");
+      el.style.lineHeight = "";
       el.style.fontSize = `${FRAME_NAME_MAX_PX}px`;
       const room = el.getBoundingClientRect().width - 1;
       if (room <= 0 || fits()) return;
@@ -280,7 +282,16 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
         if (fits()) return;
       }
       el.style.fontSize = "";
+      el.style.lineHeight = "";
       el.setAttribute("data-long", "");
+      // Two lines at 15px still too long: smaller on two lines, down to 10px (a line 1.15 of the size), never cut.
+      const twoLines = () => el.scrollHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1 && el.scrollWidth <= el.clientWidth + 0.5;
+      let two = 15;
+      while (!twoLines() && two > 10) {
+        two -= 0.5;
+        el.style.fontSize = `${two}px`;
+        el.style.lineHeight = `${Math.ceil(two * 1.15)}px`;
+      }
     };
     fit();
     const host = el.parentElement;

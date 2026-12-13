@@ -40,7 +40,7 @@
 }
 /* The name: Archivo 800 at 110 % stretch, 19px. FrameName (GameFrame.tsx) measures it before the first paint
    and shrinks it to fit its half of the header (never under 13px); this length estimate is only the
-   server-rendered frame's. Past 13px it takes two 15px lines ([data-long]); an ellipsis only past that. */
+   server-rendered frame's. Past 13px it takes two 15px lines ([data-long]), then smaller on two lines, never "…". */
 .game-frame-name {
   display: block;
   overflow: hidden;
@@ -52,17 +52,14 @@
   line-height: 22px;
   letter-spacing: -0.01em;
   color: var(--jz-text);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A name that doesn't fit on one line at 13px ("Don't Break the Chain") takes two 15px lines instead of an ellipsis. */
+/* A name that doesn't fit on one line at 13px ("Don't Break the Chain") takes two 15px lines instead of an ellipsis, and
+   past that FrameName steps it down to 10px on two lines (never "…", Joe's rule of 4 Dec 2026). */
 .game-frame-name[data-long] {
-  display: -webkit-box;
   font-size: 15px;
   line-height: 17px;
   white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .game-frame-left:has(.game-frame-name[data-long]) {
   height: 56px;
