@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonk proposal</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/speed.css">
+<script src="../assets/kit.js"></script>
+<style>
+  .fig { padding: 2px 16px 6px; gap: 16px; }
+  .combo { font: 800 17px/20px "Archivo"; color: var(--category-speed); }
+  .banner { flex: 0 0 48px; display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; z-index: 3;
+    font: 900 22px/1 "Archivo"; font-stretch: 115%; letter-spacing: 0.02em; }
+  .banner.gold { background: linear-gradient(180deg, #2A2108, #171206); color: #F2C75C; box-shadow: inset 0 -2px 0 #F2C75C, inset 0 2px 0 #F2C75C55; }
+  .banner.red { background: linear-gradient(180deg, #3A0D16, #1E070C); color: #FF6B7F; box-shadow: inset 0 -2px 0 #FF5A6E, inset 0 2px 0 #FF5A6E55; }
+  .banner svg { width: 30px; height: 30px; }
+  .plate { background: rgb(4 6 12 / 0.82); border-radius: 16px; padding: 8px 18px 10px; display: flex; flex-direction: column; align-items: center; }
+  .banner small { font: 700 13px/16px "Archivo"; color: var(--jz-text-2); letter-spacing: 0; }
+</style></head>
+<body class="phone">
+<header class="gf"></header>
+<div class="fig"><div style="display:flex;align-items:flex-end;gap:8px"><span class="fig-num" id="fn">86</span><span class="fig-unit">pts</span></div><span class="combo" id="cb">Combo ×3</span></div>
+<div class="banner gold" id="bn"></div>
+<main class="stage"></main>
+<div class="bottom-strip"></div>
+<script>
+const s = K.s || "play", look = K.q.get("look") || "a", lv = K.q.get("lv") || "normal";
+const GRID = { easy: [3, 3], normal: [3, 4], hard: [4, 5], expert: [5, 6] }[lv]; // columns, rows
+const LV = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" }[lv];
+const rule = s === "flip" ? "red" : "gold";
+document.getElementById("fn").textContent = { play: { easy: "58", normal: "86", hard: "104", expert: "121" }[lv], flip: "92", win: "148", loss: "64" }[s];
+document.getElementById("cb").textContent = { play: "Combo ×3", flip: "Combo ×4", win: "Best combo ×9", loss: "Combo lost" }[s];
+if (s === "loss") document.getElementById("cb").style.color = "#FF8A99";
+const hat = (c) => `<svg viewBox="0 0 30 30"><path d="M4 21 Q4 7 15 7 Q26 7 26 21 Z" fill="${c}"/><rect x="2" y="20" width="26" height="4" rx="2" fill="${c}"/><rect x="13" y="7" width="4" height="13" rx="2" fill="#0006"/></svg>`;
+const bn = document.getElementById("bn");
+bn.className = "banner " + rule;
+bn.innerHTML = s === "flip" ? `${hat("#FF5A6E")}Now tap red${hat("#FF5A6E")}` : `${hat("#F2C75C")}Tap gold${hat("#F2C75C")}`;
+K.header({ name: "Bonk", sub: `Speed · ${LV}`, score: { win: "598", loss: "402" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.04, loss: 0.04, flip: 0.45 }[s] ?? 0.62 });
+
+/* ---------------- the characters ---------------- */
+function gopher(x, y, u, kind, rise = 1) {
+  // x, y: the hole's centre; u: the hole's half width. The body rises out of the hole by rise × 1.25u.
+  const top = y - u * 1.25 * rise, bw = u * 0.78;
+  const hatC = kind === "red" ? "#E5303F" : "#F2C75C", hatS = kind === "red" ? "#9E1624" : "#B8862E";
+  let g = `<path d="M${x - bw} ${y + u} V${top + bw} A${bw} ${bw} 0 0 1 ${x + bw} ${top + bw} V${y + u} Z" fill="url(#fur)"/>
+    <ellipse cx="${x}" cy="${top + bw * 1.55}" rx="${bw * 0.5}" ry="${bw * 0.38}" fill="#E9C9A0"/>
+    <circle cx="${x - bw * 0.36}" cy="${top + bw * 1.0}" r="${bw * 0.15}" fill="#1A0F08"/><circle cx="${x + bw * 0.36}" cy="${top + bw * 1.0}" r="${bw * 0.15}" fill="#1A0F08"/>
+    <circle cx="${x - bw * 0.32}" cy="${top + bw * 0.95}" r="${bw * 0.05}" fill="#fff"/><circle cx="${x + bw * 0.4}" cy="${top + bw * 0.95}" r="${bw * 0.05}" fill="#fff"/>
+    <ellipse cx="${x}" cy="${top + bw * 1.32}" rx="${bw * 0.16}" ry="${bw * 0.11}" fill="#3A1E10"/>
+    <rect x="${x - bw * 0.13}" y="${top + bw * 1.5}" width="${bw * 0.26}" height="${bw * 0.24}" rx="${bw * 0.04}" fill="#FFF8EC"/>`;
+  if (kind === "crown") {
+    const cy = top + bw * 0.38, cw = bw * 0.95;
+    g += `<path d="M${x - cw} ${cy + bw * 0.2} L${x - cw} ${cy - bw * 0.55} L${x - cw * 0.5} ${cy - bw * 0.1} L${x} ${cy - bw * 0.75} L${x + cw * 0.5} ${cy - bw * 0.1} L${x + cw} ${cy - bw * 0.55} L${x + cw} ${cy + bw * 0.2} Z" fill="url(#crownG)" stroke="#8A6420" stroke-width="1.5"/>
+      <circle cx="${x}" cy="${cy - bw * 0.05}" r="${bw * 0.13}" fill="#FF5A6E"/><circle cx="${x - cw * 0.6}" cy="${cy + bw * 0.02}" r="${bw * 0.09}" fill="#4D8CFF"/><circle cx="${x + cw * 0.6}" cy="${cy + bw * 0.02}" r="${bw * 0.09}" fill="#3DDC84"/>`;
+  } else {
+    g += `<path d="M${x - bw * 0.95} ${top + bw * 0.62} Q${x - bw * 0.95} ${top - bw * 0.12} ${x} ${top - bw * 0.12} Q${x + bw * 0.95} ${top - bw * 0.12} ${x + bw * 0.95} ${top + bw * 0.62} Z" fill="${hatC}"/>
+      <rect x="${x - bw * 1.12}" y="${top + bw * 0.52}" width="${bw * 2.24}" height="${bw * 0.22}" rx="${bw * 0.11}" fill="${hatC}"/>
+      <rect x="${x - bw * 0.12}" y="${top - bw * 0.1}" width="${bw * 0.24}" height="${bw * 0.65}" rx="${bw * 0.1}" fill="${hatS}"/>
+      <ellipse cx="${x - bw * 0.4}" cy="${top + bw * 0.15}" rx="${bw * 0.22}" ry="${bw * 0.1}" fill="#fff" opacity="0.35"/>`;
+  }
+  return g;
+}
+function hedgehog(x, y, u, curled) {
+  const bw = u * 0.85;
+  let spikes = "";
+  if (curled) {
+    const cy = y - bw * 0.55, R = bw * 1.0;
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, a2 = a + 0.13, a3 = a - 0.13;
+      spikes += `<path d="M${x + R * 0.8 * Math.cos(a2)} ${cy + R * 0.8 * Math.sin(a2)} L${x + R * 1.35 * Math.cos(a)} ${cy + R * 1.35 * Math.sin(a)} L${x + R * 0.8 * Math.cos(a3)} ${cy + R * 0.8 * Math.sin(a3)}Z" fill="#5B3A22"/>`; }
+    return spikes + `<circle cx="${x}" cy="${cy}" r="${R}" fill="url(#spine)"/>
+      ${Array.from({ length: 18 }, (_, i) => { const a = i * 2.4, rr = R * (0.25 + 0.6 * ((i * 37) % 10) / 10); return `<path d="M${x + rr * Math.cos(a)} ${cy + rr * Math.sin(a)} l${Math.cos(a) * 7} ${Math.sin(a) * 7}" stroke="#E8D2B0" stroke-width="2" stroke-linecap="round" opacity="0.7"/>`; }).join("")}
+      <path d="M${x - R * 0.35} ${cy + R * 0.55} q${R * 0.35} ${R * 0.3} ${R * 0.7} 0" stroke="#2A1608" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="${x - R * 0.42}" cy="${cy + R * 0.6}" rx="${R * 0.12}" ry="${R * 0.08}" fill="#2A1608"/>`;
+  }
+  const top = y - u * 1.1;
+  for (let i = 0; i < 11; i++) { const a = Math.PI + (i / 10) * Math.PI, R = bw * 1.05, cx = x, cy = top + bw;
+    spikes += `<path d="M${cx + R * 0.7 * Math.cos(a - 0.15)} ${cy + R * 0.7 * Math.sin(a - 0.15)} L${cx + R * 1.3 * Math.cos(a)} ${cy + R * 1.3 * Math.sin(a)} L${cx + R * 0.7 * Math.cos(a + 0.15)} ${cy + R * 0.7 * Math.sin(a + 0.15)}Z" fill="#5B3A22"/>`; }
+  return spikes + `<path d="M${x - bw} ${y + u} V${top + bw} A${bw} ${bw} 0 0 1 ${x + bw} ${top + bw} V${y + u} Z" fill="url(#spine)"/>
+    <ellipse cx="${x}" cy="${top + bw * 1.35}" rx="${bw * 0.62}" ry="${bw * 0.48}" fill="#E8D2B0"/>
+    <circle cx="${x - bw * 0.25}" cy="${top + bw * 1.2}" r="${bw * 0.1}" fill="#1A0F08"/><circle cx="${x + bw * 0.25}" cy="${top + bw * 1.2}" r="${bw * 0.1}" fill="#1A0F08"/>
+    <circle cx="${x}" cy="${top + bw * 1.48}" r="${bw * 0.12}" fill="#1A0F08"/>`;
+}
+const DEFS = `<radialGradient id="fur" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#C08A55"/><stop offset="1" stop-color="#7A4E2A"/></radialGradient>
+  <radialGradient id="spine" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#9C7A55"/><stop offset="1" stop-color="#4A2E18"/></radialGradient>
+  <linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"/><stop offset="0.5" stop-color="#F2C75C"/><stop offset="1" stop-color="#B8862E"/></linearGradient>
+  <radialGradient id="hole" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#050302"/><stop offset="0.8" stop-color="#160D07"/><stop offset="1" stop-color="#2A190D"/></radialGradient>
+  <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="bl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>`;
+
+/* ---------------- who is up in which hole ---------------- */
+function popsFor(n) {
+  if (s === "win" || s === "loss") return {};
+  const R = K.rng(n * 13 + (look === "b" ? 5 : 1)), out = {}, kinds = s === "flip" ? ["red", "gold", "red"] : ["gold", "red", "gold", "hog"];
+  const count = Math.min(kinds.length, Math.max(2, Math.round(n / 5)));
+  while (Object.keys(out).length < count) { const h = Math.floor(R() * n); if (!(h in out)) out[h] = kinds[Object.keys(out).length]; }
+  return out;
+}
+
+/* ---------------- A: a lit garden at dusk, low three-quarter view ---------------- */
+function lookA(w, h) {
+  const [C, Rw] = GRID, skyH = Math.round(h * 0.13);
+  let o = `<defs>${DEFS}
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C1846"/><stop offset="0.6" stop-color="#5A2E5E"/><stop offset="1" stop-color="#C8643E"/></linearGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D3A22"/><stop offset="1" stop-color="#2E5A2C"/></linearGradient>
+    <radialGradient id="lamp"><stop offset="0" stop-color="#FFC56B" stop-opacity="0.45"/><stop offset="1" stop-color="#FFC56B" stop-opacity="0"/></radialGradient></defs>
+    <rect width="${w}" height="${skyH + 4}" fill="url(#sky)"/>
+    <rect y="${skyH}" width="${w}" height="${h - skyH}" fill="url(#lawn)"/>`;
+  // hedge and string lights along the back
+  let hedge = `M0 ${skyH + 4}`; for (let x = 0; x <= w; x += 14) hedge += ` Q${x + 7} ${skyH - 16 - ((x * 7) % 9)} ${x + 14} ${skyH - 4}`;
+  o += `<path d="${hedge} V${skyH + 6} H0Z" fill="#0F2214"/>`;
+  o += `<path d="M-10 ${skyH * 0.25} Q${w * 0.25} ${skyH * 0.6} ${w * 0.5} ${skyH * 0.3} T${w + 10} ${skyH * 0.35}" fill="none" stroke="#2A2030" stroke-width="1.5"/>`;
+  for (let i = 0; i < 14; i++) { const t = i / 13, x = t * w, y = skyH * (0.28 + 0.22 * Math.sin(t * Math.PI * 2 + 0.5));
+    o += `<circle cx="${x}" cy="${y + 4}" r="7" fill="#FFC56B" opacity="0.35" filter="url(#bl2)"/><circle cx="${x}" cy="${y + 4}" r="2.6" fill="#FFE2A8"/>`; }
+  // lamp pools on the lawn
+  o += `<ellipse cx="${w * 0.1}" cy="${skyH + 30}" rx="${w * 0.45}" ry="70" fill="url(#lamp)"/><ellipse cx="${w * 0.92}" cy="${skyH + 60}" rx="${w * 0.45}" ry="90" fill="url(#lamp)"/>
+    <ellipse cx="${w * 0.5}" cy="${h * 0.7}" rx="${w * 0.6}" ry="${h * 0.25}" fill="url(#lamp)" opacity="0.5"/>`;
+  // rows: far rows smaller (three-quarter view)
+  const top = skyH + 14, bottom = h - 8, sc = Array.from({ length: Rw }, (_, r) => 0.74 + 0.26 * (Rw === 1 ? 1 : r / (Rw - 1)));
+  const sum = sc.reduce((a, b) => a + b, 0), unitH = (bottom - top) / sum, pops = popsFor(C * Rw);
+  // mown stripes
+  let y = top;
+  sc.forEach((k, r) => { if (r % 2 === 0) o += `<rect x="0" y="${y}" width="${w}" height="${unitH * k}" fill="#fff" opacity="0.035"/>`; y += unitH * k; });
+  y = top;
+  const holes = [];
+  sc.forEach((k, r) => {
+    const rowH = unitH * k, cy = y + rowH * 0.62, pitch = (w - 12) / C * (0.86 + 0.14 * k), x0 = w / 2 - pitch * (C - 1) / 2;
+    const u = Math.min(pitch * 0.38, rowH * 0.42);
+    for (let c = 0; c < C; c++) holes.push({ x: x0 + c * pitch, y: cy, u, i: r * C + c });
+    y += rowH;
+  });
+  const centre = holes[Math.floor(Rw / 2) * C + Math.floor(C / 2)] || holes[0];
+  for (const hl of holes) {
+    const { x, y: cy, u, i } = hl, ry = u * 0.46;
+    // mound and the burrow's depth: a back wall, a dark throat and a soil lip in front
+    o += `<ellipse cx="${x}" cy="${cy + ry * 0.35}" rx="${u * 1.22}" ry="${ry * 1.55}" fill="#000" opacity="0.28" filter="url(#bl2)"/>
+      <ellipse cx="${x}" cy="${cy}" rx="${u * 1.12}" ry="${ry * 1.35}" fill="#6A4628"/>
+      <ellipse cx="${x}" cy="${cy - ry * 0.12}" rx="${u * 1.12}" ry="${ry * 1.2}" fill="#8A5E36"/>
+      <ellipse cx="${x}" cy="${cy}" rx="${u}" ry="${ry}" fill="url(#hole)"/>
+      <path d="M${x - u} ${cy} A${u} ${ry} 0 0 1 ${x + u} ${cy}" fill="none" stroke="#3A2414" stroke-width="${Math.max(2, u * 0.08)}"/>`;
+    const who = pops[i];
+    let ch = "";
+    if (who === "hog") ch = hedgehog(x, cy, u, false);
+    else if (who) ch = gopher(x, cy, u, who);
+    if (s === "win" && hl === centre) ch = gopher(x, cy, u, "crown", 1.05);
+    if (s === "loss" && hl === centre) ch = hedgehog(x, cy, u, true);
+    if (ch) {
+      o += `<clipPath id="c${i}"><rect x="${x - u * 3}" y="${cy - u * 6}" width="${u * 6}" height="${u * 6}"/><ellipse cx="${x}" cy="${cy}" rx="${u}" ry="${ry}"/></clipPath><g clip-path="url(#c${i})">${ch}</g>`;
+      o += `<path d="M${x - u * 1.12} ${cy - ry * 0.05} A${u * 1.12} ${ry * 1.3} 0 0 0 ${x + u * 1.12} ${cy - ry * 0.05} L${x + u} ${cy} A${u} ${ry} 0 0 1 ${x - u} ${cy} Z" fill="#8A5E36"/>
+        <path d="M${x - u} ${cy} A${u} ${ry} 0 0 0 ${x + u} ${cy}" fill="none" stroke="#B07C48" stroke-width="2"/>`;
+    }
+  }
+  return { o, centre };
+}
+
+/* ---------------- B: a funfair cabinet, neon and a mallet ---------------- */
+function lookB(w, h) {
+  const [C, Rw] = GRID, mq = Math.round(h * 0.1);
+  let o = `<defs>${DEFS}
+    <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A0B2E"/><stop offset="1" stop-color="#0B0618"/></linearGradient>
+    <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A1030"/><stop offset="1" stop-color="#2A0820"/></linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6FC"/><stop offset="0.5" stop-color="#7C86A0"/><stop offset="1" stop-color="#D7DEEE"/></linearGradient>
+    <pattern id="plate" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M2 6 l4 -4 M10 14 l4 -4" stroke="#fff" stroke-opacity="0.06" stroke-width="2" stroke-linecap="round"/></pattern></defs>
+    <rect width="${w}" height="${h}" fill="url(#cab)"/>`;
+  // marquee with bulbs
+  o += `<rect x="6" y="6" width="${w - 12}" height="${mq - 8}" rx="10" fill="#22103A" stroke="#FF4FD8" stroke-width="2"/>
+    <rect x="6" y="6" width="${w - 12}" height="${mq - 8}" rx="10" fill="none" stroke="#FF4FD8" stroke-width="7" opacity="0.35" filter="url(#bl2)"/>`;
+  for (let x = 20; x < w - 14; x += 22) o += `<circle cx="${x}" cy="12" r="2.6" fill="#FFE2A8"/><circle cx="${x + 11}" cy="${mq - 7}" r="2.6" fill="#FFE2A8"/>`;
+  o += `<text x="${w / 2}" y="${6 + (mq - 8) / 2}" dy="0.36em" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="${Math.min(30, mq * 0.46)}" font-stretch="125%" fill="#FFF0FB" style="filter:drop-shadow(0 0 6px #FF4FD8)">BONK!</text>`;
+  // deck with neon frame
+  const dx = 8, dy = mq + 6, dw = w - 16, dh = h - dy - 8;
+  o += `<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="16" fill="url(#deck)"/><rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="16" fill="url(#plate)"/>
+    <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="16" fill="none" stroke="#22E4FF" stroke-width="8" opacity="0.35" filter="url(#bl2)"/>
+    <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="16" fill="none" stroke="#9FF6FF" stroke-width="2"/>`;
+  const pops = popsFor(C * Rw), pw = (dw - 16) / C, ph = (dh - 16) / Rw, u = Math.min(pw * 0.36, ph * 0.36);
+  let centre;
+  for (let r = 0; r < Rw; r++) for (let c = 0; c < C; c++) {
+    const x = dx + 8 + pw * (c + 0.5), cy = dy + 8 + ph * (r + 0.58), i = r * C + c, ry = u * 0.72;
+    if (r === Math.floor(Rw / 2) && c === Math.floor(C / 2)) centre = { x, y: cy, u };
+    o += `<ellipse cx="${x}" cy="${cy}" rx="${u * 1.18}" ry="${ry * 1.2}" fill="url(#chrome)"/><ellipse cx="${x}" cy="${cy + 1}" rx="${u}" ry="${ry}" fill="url(#hole)"/>`;
+    const who = pops[i];
+    let ch = who === "hog" ? hedgehog(x, cy, u, false) : who ? gopher(x, cy, u, who) : "";
+    if (s === "win" && r === Math.floor(Rw / 2) && c === Math.floor(C / 2)) ch = gopher(x, cy, u, "crown", 1.05);
+    if (s === "loss" && r === Math.floor(Rw / 2) && c === Math.floor(C / 2)) ch = hedgehog(x, cy, u, true);
+    if (ch) {
+      o += `<clipPath id="c${i}"><rect x="${x - u * 3}" y="${cy - u * 6}" width="${u * 6}" height="${u * 6}"/><ellipse cx="${x}" cy="${cy + 1}" rx="${u}" ry="${ry}"/></clipPath><g clip-path="url(#c${i})">${ch}</g>
+        <path d="M${x - u * 1.18} ${cy} A${u * 1.18} ${ry * 1.2} 0 0 0 ${x + u * 1.18} ${cy} L${x + u} ${cy + 1} A${u} ${ry} 0 0 1 ${x - u} ${cy + 1} Z" fill="url(#chrome)"/>`;
+      if (who === "gold" && s === "play") {
+        // the mallet coming down on it
+        const mx = x + u * 0.9, my = cy - u * 1.9, L = u * 1.6;
+        o += `<g transform="rotate(-28 ${mx} ${my})"><rect x="${mx - 3}" y="${my}" width="6" height="${L * 1.4}" rx="3" fill="#C99A62"/>
+          <rect x="${mx - L * 0.6}" y="${my - L * 0.38}" width="${L * 1.2}" height="${L * 0.66}" rx="${L * 0.2}" fill="#E5303F"/>
+          <rect x="${mx - L * 0.6}" y="${my - L * 0.38}" width="${L * 0.2}" height="${L * 0.66}" rx="${L * 0.08}" fill="#F3F6FC"/><rect x="${mx + L * 0.4}" y="${my - L * 0.38}" width="${L * 0.2}" height="${L * 0.66}" rx="${L * 0.08}" fill="#F3F6FC"/></g>`;
+      }
+    }
+  }
+  return { o, centre };
+}
+
+function sweep(w, h) {
+  return `<defs><linearGradient id="sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A6E" stop-opacity="0"/><stop offset="0.35" stop-color="#E5303F" stop-opacity="0.9"/><stop offset="0.75" stop-color="#E5303F" stop-opacity="0.9"/><stop offset="1" stop-color="#FF5A6E" stop-opacity="0"/></linearGradient></defs>
+    <rect y="0" width="${w}" height="${h * 0.42}" fill="#E5303F" opacity="0.16"/>
+    <rect y="${h * 0.24}" width="${w}" height="${h * 0.26}" fill="url(#sw)"/>
+    ${Array.from({ length: 7 }, (_, i) => `<rect y="${h * 0.24 + i * 9}" width="${w}" height="2" fill="#fff" opacity="${0.12 - i * 0.015}"/>`).join("")}`;
+}
+
+K.stage((w, h) => {
+  const { o, centre } = look === "b" ? lookB(w, h) : lookA(w, h);
+  let extra = "";
+  if (s === "flip") extra = sweep(w, h);
+  if ((s === "win" || s === "loss") && centre) {
+    const col = s === "win" ? "#F2C75C" : "#FF5A6E";
+    extra = `<rect width="${w}" height="${h}" fill="#04060C" opacity="0.55"/>`;
+    // re-draw the finishing hole big, in the middle
+    const x = w / 2, cy = h * 0.52, u = Math.min(w * 0.23, 86), ry = u * 0.46;
+    extra += `<circle cx="${x}" cy="${cy - u * 0.6}" r="${u * 1.9}" fill="${col}" opacity="0.22" filter="url(#bl)"/>
+      <ellipse cx="${x}" cy="${cy}" rx="${u * 1.12}" ry="${ry * 1.35}" fill="${look === "b" ? "url(#chrome)" : "#8A5E36"}"/>
+      <ellipse cx="${x}" cy="${cy}" rx="${u}" ry="${ry}" fill="url(#hole)"/>
+      <clipPath id="big"><rect x="${x - u * 3}" y="${cy - u * 6}" width="${u * 6}" height="${u * 6}"/><ellipse cx="${x}" cy="${cy}" rx="${u}" ry="${ry}"/></clipPath>
+      <g clip-path="url(#big)">${s === "win" ? gopher(x, cy, u, "crown", 1.1) : hedgehog(x, cy, u * 0.8, true)}</g>
+      <path d="M${x - u * 1.12} ${cy} A${u * 1.12} ${ry * 1.35} 0 0 0 ${x + u * 1.12} ${cy} L${x + u} ${cy} A${u} ${ry} 0 0 1 ${x - u} ${cy} Z" fill="${look === "b" ? "url(#chrome)" : "#8A5E36"}"/>`;
+    if (s === "win") for (let i = 0; i < 12; i++) { const a = i * 0.52, rr = u * (1.5 + (i % 3) * 0.25); extra += `<path d="M${x + rr * Math.cos(a)} ${cy - u * 0.9 + rr * Math.sin(a) * 0.8} l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3z" fill="#FFE7A8"/>`; }
+  }
+  return o + extra;
+}, (w, h) => s === "flip" ? `<div class="ov" style="top:${h * 0.29}px"><div class="ov-mid" style="color:#fff">Rule flip</div><div class="ov-line" style="color:#fff">Now tap red, not gold</div></div>`
+  : s === "win" ? `<div class="ov" style="top:${h * 0.52 + 56}px"><div class="plate"><div class="ov-mid" style="color:var(--jz-gold)">Crowned</div><div class="ov-line" style="color:var(--jz-text-2)">148 points, no hedgehog</div></div></div>`
+  : s === "loss" ? `<div class="ov" style="top:${h * 0.52 + 56}px"><div class="plate"><div class="ov-mid" style="color:#FF8A99">Ouch</div><div class="ov-line" style="color:var(--jz-text-2)">You bonked the hedgehog</div></div></div>` : "");
+K.ready();
+</script>
+</body></html>

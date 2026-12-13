@@ -39,8 +39,8 @@
       </div>`;
     // FrameName: shrink the name to fit its half of the header, 17 px down to 13 px, then two 15 px lines (never an ellipsis)
     const nm = el.querySelector(".gf-name"), box = el.querySelector(".gf-left");
-    for (let px = 17; px >= 13 && nm.scrollWidth > box.clientWidth; px--) nm.style.fontSize = px + "px";
-    if (nm.scrollWidth > box.clientWidth) { nm.style.fontSize = "15px"; nm.style.lineHeight = "17px"; nm.style.whiteSpace = "normal"; el.querySelector(".gf-sub").style.display = "none"; }
+    for (let px = 17; px >= 13 && nm.scrollWidth > box.clientWidth - 6; px--) nm.style.fontSize = px + "px";
+    if (nm.scrollWidth > box.clientWidth - 6) { nm.style.fontSize = "15px"; nm.style.lineHeight = "17px"; nm.style.whiteSpace = "normal"; el.querySelector(".gf-sub").style.display = "none"; }
   }
 
   /** Paint the stage: fn(w, h) returns SVG inner markup; extra HTML overlays go in ov(w, h). */
