@@ -1,0 +1,309 @@
+/**
+ * storm-check (The Storm, stormRev 1, Joulz, Dec 2026; docs/arcade-standard/storm.md):
+ *
+ *  1. the sim is integer-only and pure: no Math.random, Math.sin/cos/atan2/sqrt/hypot, Date or performance in
+ *     src/lib/arcade/storm.ts; a step never changes the state it is given; the same seed and log give the same states
+ *     and checksums, run twice;
+ *  2. the same storm for every player: the deal comes from the seed and the level alone, and two players playing
+ *     differently see the same threats in the same places at the same ticks and the same gold cells;
+ *  3. the rules, on built states: the capped move and the clamped target; a bolt only hits during its strike; an orange
+ *     spark, a ring and a wall hit on contact and not apart (a wall's gap is safe); cover after a hit; struck down at
+ *     the level's hits; outlasted at 90 s; a gold cell taken once; a close call counted once per threat, only without
+ *     a touch, as the threat goes past;
+ *  4. the score: the parts sum to 200, the core a straight line of ticks survived full at 90 s, gold cells 2 each,
+ *     close calls 4 each to 40, untouched 20 only for outlasting it with no hit; no input 0, any played run at least 1;
+ *  5. the server path: bot and oracle logs, encoded as the phone encodes them, replay to the phone's own score with no
+ *     flag; a tampered score is flagged; out-of-range and garbage logs are repaired, never a crash;
+ *  6. the deal: four lists of STORM_DEAL_SIZE distinct seeds; a sample re-proved at exactly 200 through the server
+ *     replay (CHECKS_FULL=1: every seed, and the file rebuilt byte for byte); generateStorm stores the level only off
+ *     Normal; stormDealOf reads only a Storm puzzle;
+ *  7. the levels: plain data, distinct, each a step harder than the one before;
+ *  8. the arcade-standard entry (scripts/arcade-standard/joulz/storm.ts): arcade-standard-check's parts 1, 3, 4, 5 (on
+ *     the stage's own help) and the core's straight line, and the entry's own assertions.
+ *
+ *   bun scripts/storm-check.ts [--full]
+ */
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
+import {
+  stormChecksum, stormClear, stormGameFor, stormInit, stormMove, stormPlan, stormStdParts, stormStep, stormThreatAt, STORM_BOLT, STORM_CELL_R, STORM_COVER_TICKS,
+  STORM_LEVELS, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
+  STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, type StormState, type StormThreat,
+} from "../src/lib/arcade/storm";
+import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf } from "../src/lib/duel/storm";
+import { STORM_DEALS } from "../src/lib/duel/stormDeal.server";
+import { generateStorm } from "../src/lib/duel/storm.server";
+import { stormBotEvents } from "./storm-bots";
+import { stormEncodeAndReplay, stormOracleRun } from "./storm-oracle";
+import { STORM_DEAL_LEVELS, STORM_DEAL_SIZE } from "./storm-deal";
+import { entry, STORM_ENTRY_SEEDS } from "./arcade-standard/joulz/storm";
+import type { Level } from "../src/lib/levels/levels";
+
+console.error = () => {};
+console.warn = () => {};
+const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
+let checks = 0;
+const failures: string[] = [];
+function ok(cond: boolean, label: string): void {
+  checks++;
+  if (!cond) failures.push(label);
+}
+const ev = (t: number, a: number, b: number): ArcadeInputEvent => ({ t, k: STORM_INPUT_TARGET, a, b, c: 0, d: 0 });
+
+/** Runs a log on the live sim, returning every checkpoint checksum and the final state. */
+function play(seed: number, events: readonly ArcadeInputEvent[], level: Level = "normal"): { sums: number[]; state: StormState } {
+  const game = stormGameFor(level);
+  const at = new Map(events.map((e) => [e.t, e]));
+  let s = game.init(seed);
+  const sums: number[] = [];
+  while (!game.isOver(s)) {
+    s = game.step(s, at.get(s.tick + 1) ?? null);
+    if (s.tick % 60 === 0) sums.push(stormChecksum(s));
+  }
+  return { sums, state: s };
+}
+
+/* 1. Integer-only, pure, deterministic. */
+{
+  const src = readFileSync(new URL("../src/lib/arcade/storm.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  for (const bad of ["Math.random", "Math.sin", "Math.cos", "Math.atan2", "Math.sqrt", "Math.hypot", "Math.pow", "Date", "performance"]) ok(!src.includes(bad), `sim: no ${bad} in storm.ts`);
+  ok(!/\d\.\d/.test(src), "sim: no decimal literal in storm.ts");
+  const bot = stormBotEvents(77, "normal", "good").events;
+  const a = play(77, bot);
+  const b = play(77, bot);
+  ok(a.sums.length > 10 && JSON.stringify(a.sums) === JSON.stringify(b.sums) && stormChecksum(a.state) === stormChecksum(b.state), "sim: the same seed and log give the same states, twice");
+  // A step never changes its input.
+  const game = stormGameFor("normal");
+  let s = game.init(9);
+  let pure = true;
+  for (let t = 1; t <= 1200 && !game.isOver(s); t++) {
+    const before = JSON.stringify(s);
+    const next = game.step(s, t % 15 === 0 ? ev(t, (t * 37) % STORM_W, STORM_TOP + ((t * 53) % (STORM_H - STORM_TOP))) : null);
+    if (JSON.stringify(s) !== before) pure = false;
+    s = next;
+  }
+  ok(pure, "sim: a step never changes the state it is given");
+}
+
+/* 2. The same storm for everyone. */
+{
+  const p1 = JSON.stringify(stormPlan(4242, "hard"));
+  const p2 = JSON.stringify(stormPlan(4242, "hard"));
+  ok(p1 === p2, "deal: the plan is the seed's and the level's alone");
+  ok(JSON.stringify(stormPlan(4242, "normal")) !== JSON.stringify(stormPlan(4243, "normal")), "deal: another seed, another storm");
+  const idle = play(31, []).state;
+  const busy = play(31, stormBotEvents(31, "normal", "near").events).state;
+  ok(JSON.stringify(idle.plan) === JSON.stringify(busy.plan), "deal: two players who play differently face the identical plan");
+  let same = true;
+  for (const th of idle.plan.threats) for (const tick of [th.go, th.go + 10, th.end]) if (JSON.stringify(stormThreatAt(th, tick)) !== JSON.stringify(stormThreatAt(busy.plan.threats[idle.plan.threats.indexOf(th)]!, tick))) same = false;
+  ok(same, "deal: every threat is in the same place at the same tick for both");
+  const counts = [0, 0, 0, 0];
+  for (const th of stormPlan(555, "normal").threats) counts[th.k]!++;
+  ok(counts.every((c) => c > 3), `deal: Normal's storm throws all four threats (${counts.join(" / ")})`);
+  ok(stormPlan(555, "normal").cells.length === 20, "deal: 20 gold cells");
+}
+
+/* 3. The rules, on built states. */
+{
+  const base = stormInit(1);
+  const lone = (th: StormThreat, x: number, y: number, extra: Partial<StormState> = {}): StormState => ({
+    ...base, plan: { threats: [th], cells: [], span: th.end - th.t0 + 1 }, tf: [0], px: x * 256, py: y * 256, tx: x, ty: y, acted: 1, ...extra,
+  });
+  const run = (s: StormState, until: number, input: (t: number) => ArcadeInputEvent | null = () => null) => {
+    let st = s;
+    while (st.tick < until && !st.ended) st = stormStep(st, input(st.tick + 1));
+    return st;
+  };
+  // The capped move and the clamped target.
+  const m = stormMove(0, 0, 300 * 256, 0, 13);
+  ok(m.x === 13 * 256 && m.y === 0, "move: at most the level's speed a tick");
+  const far = stormStep({ ...base }, ev(1, 9999, -50));
+  ok(far.tx === STORM_W - STORM_SPARK_R - 2 && far.ty === STORM_TOP + STORM_SPARK_R + 2, "move: the target is held inside the arena");
+  // A bolt: no hit in its warning, a hit in its strike; a near slip counts a close call at the strike's end.
+  const bolt: StormThreat = { k: STORM_BOLT, t0: 1, go: 40, end: 40 + STORM_STRIKE_TICKS - 1, x: 200 * 256, y: 0, w: 40, vx: 0, vy: 0 };
+  ok(run(lone(bolt, 200, 400), 39).hits === 0, "bolt: no hit while it warns");
+  ok(run(lone(bolt, 200, 400), 41).hits === 1, "bolt: a hit when it strikes");
+  const edge = 200 + 20 + STORM_SPARK_R;
+  ok(stormClear(bolt, 40, edge * 256, 400 * 256) === 0 && stormClear(bolt, 40, (edge + 1) * 256, 400 * 256) === 256, "bolt: the strip's edge plus the spark's radius is contact");
+  const slip = run(lone(bolt, edge + 4, 400), 80);
+  ok(slip.hits === 0 && slip.closes === 1, "bolt: slipping just past it is one close call");
+  ok(run(lone(bolt, edge + 40, 400), 80).closes === 0, "bolt: well clear is no close call");
+  // An orange spark: contact hits, it is spent, apart is safe.
+  const orb: StormThreat = { k: STORM_ORB, t0: 1, go: 10, end: 200, x: 0, y: 400 * 256, w: 0, vx: 1024, vy: 0 };
+  const hitOrb = run(lone(orb, 100, 400), 200);
+  ok(hitOrb.hits === 1 && (hitOrb.tf[0]! & 8) !== 0, "spark: contact is a hit, and the spark is spent");
+  const nearOrb = run(lone(orb, 100, 400 + STORM_ORB_R + STORM_SPARK_R + 5), 200);
+  ok(nearOrb.hits === 0 && nearOrb.closes === 1, "spark: passing just by is a close call");
+  ok(run(lone(orb, 100, 400 + STORM_ORB_R + STORM_SPARK_R + 60), 200).closes === 0, "spark: far apart is nothing");
+  // A ring: its band hits, outside its reach is safe.
+  const ring: StormThreat = { k: STORM_RING, t0: 1, go: 30, end: 30 + 40, x: 200 * 256, y: 400 * 256, w: 120 * 256, vx: 0, vy: 768 };
+  ok(run(lone(ring, 260, 400), 70).hits === 1, "ring: its band hits");
+  const outside = 200 + 120 + STORM_RING_TH / 2 + STORM_SPARK_R + 3;
+  const ringSlip = run(lone(ring, outside, 400), 75);
+  ok(ringSlip.hits === 0 && ringSlip.closes === 1, "ring: just past its reach is a close call");
+  // A wall: the bars hit, the gap is safe.
+  const wall: StormThreat = { k: STORM_WALL, t0: 1, go: 20, end: 400, x: 200 * 256, y: (STORM_TOP - 8) * 256, w: 100, vx: 0, vy: 768 };
+  ok(run(lone(wall, 60, 300), 400).hits === 1, "wall: its bar hits");
+  const gap = run(lone(wall, 200, 300), 400);
+  ok(gap.hits === 0 && gap.closes === 0, "wall: the middle of its gap is safe and no close call");
+  const gapEdge = run(lone(wall, 200 + 50 - STORM_SPARK_R - 3, 300), 400);
+  ok(gapEdge.hits === 0 && gapEdge.closes === 1, "wall: the gap's edge is a close call");
+  // Cover: a second contact inside 1.3 s does not count.
+  const two: StormThreat[] = [bolt, { ...bolt, t0: 2, go: 40 + STORM_COVER_TICKS - 10, end: 40 + STORM_COVER_TICKS - 1 }];
+  const covered = run({ ...lone(bolt, 200, 400), plan: { threats: two, cells: [], span: 200 }, tf: [0, 0] }, 40 + STORM_COVER_TICKS + 6);
+  ok(covered.hits === 1, "cover: no second hit while covered");
+  const uncovered = run({ ...lone(bolt, 200, 400), plan: { threats: [bolt, { ...bolt, t0: 2, go: 40 + STORM_COVER_TICKS + 2, end: 40 + STORM_COVER_TICKS + 10 }], cells: [], span: 200 }, tf: [0, 0] }, 40 + STORM_COVER_TICKS + 12);
+  ok(uncovered.hits === 2, "cover: a hit after the cover counts");
+  // Struck down at the level's hits; outlasted at the buzzer.
+  const down = stormStep({ ...lone(bolt, 200, 400), tick: 39, hits: 2 }, null);
+  ok(down.ended === 2 && down.endTick === 40 && down.hits === 3, "struck down: the third hit on Normal ends the run");
+  const easyDown = stormStep({ ...lone(bolt, 200, 400), lv: STORM_LEVELS.easy, tick: 39, hits: 2 }, null);
+  ok(easyDown.ended === 0, "struck down: Easy takes four hits");
+  const last = stormStep({ ...base, tick: STORM_RUN_TICKS - 1, plan: { threats: [], cells: [], span: 0 }, tf: [] }, null);
+  ok(last.ended === 1 && last.endTick === STORM_RUN_TICKS, "outlasted: the buzzer at 90 s ends the run as outlasted");
+  // A gold cell: taken once, only while it is there.
+  const cell = { t0: 5, end: 100, x: 150 * 256, y: 300 * 256 };
+  const withCell = { ...base, plan: { threats: [], cells: [cell], span: 0 }, tf: [], px: 150 * 256, py: 300 * 256, tx: 150, ty: 300 };
+  ok(run(withCell, 4).cells === 0, "cell: not before it appears");
+  const took = run(withCell, 50);
+  ok(took.cells === 1 && took.got === 1, "cell: taken on contact, once");
+  ok(run({ ...withCell, px: (150 + STORM_CELL_R + STORM_SPARK_R + 1) * 256, tx: 150 + STORM_CELL_R + STORM_SPARK_R + 1 }, 50).cells === 0, "cell: not from just outside its reach");
+}
+
+/* 4. The score. */
+{
+  ok(stdSpecMax(STORM_STD_SPEC) === STD_MAX && STORM_STD_SPEC.parts[0]!.key === "core", "score: the parts sum to 200, the core first");
+  const s = stormInit(3);
+  ok(stormGameFor("normal").score(s) === 0, "score: no input scores 0");
+  ok(stormGameFor("normal").score({ ...s, acted: 1, tick: 2, ended: 2, endTick: 0, hits: 3 }) === 1, "score: a played run scores at least 1");
+  const full = { ...s, acted: 1, tick: STORM_RUN_TICKS, ended: 1, endTick: STORM_RUN_TICKS, cells: 20, closes: 10 };
+  ok(stormGameFor("normal").score(full) === 200, "score: outlasted untouched with every cell and 10 close calls is 200");
+  ok(stormGameFor("normal").score({ ...full, hits: 1 }) === 180, "score: one hit costs the untouched 20");
+  const parts = stormStdParts({ ...s, acted: 1, tick: 2700, ended: 2, endTick: 2700, hits: 3 })!;
+  ok(parts[0]!.points === 50, "score: half the run survived is half the core");
+}
+
+/* 5. The server path. */
+{
+  for (const [seed, skill] of [[101, "weak"], [102, "average"], [103, "great"], [104, "elite"]] as const) {
+    const { events, state } = stormBotEvents(seed, "normal", skill);
+    const { result } = stormEncodeAndReplay(seed, events, "normal");
+    ok(!result.flagged && result.score === stormGameFor("normal").score(state), `replay: ${skill} bot on seed ${seed} replays to its own score (${result.score}) unflagged`);
+  }
+  const hardBot = stormBotEvents(105, "hard", "good");
+  const hr = stormEncodeAndReplay(105, hardBot.events, "hard").result;
+  ok(!hr.flagged && hr.score === stormGameFor("hard").score(hardBot.state), "replay: a Hard run replays at its level");
+  ok(replayStormRun(105, stormEncodeAndReplay(105, hardBot.events, "hard").raw, "normal").flagged, "replay: replayed at the wrong level it is flagged");
+  const events = stormBotEvents(106, "normal", "good").events;
+  const { raw } = stormEncodeAndReplay(106, events, "normal");
+  const decoded = decodeStormRun(raw);
+  ok(decoded.seed === 106 && JSON.stringify(decoded.events) === JSON.stringify(events), "replay: encode → decode keeps the log");
+  const tampered = encodeStormRun({ ...decoded, claimedScore: decoded.claimedScore + 7 });
+  ok(replayStormRun(106, tampered).flagged, "replay: a tampered score is flagged");
+  const wild = encodeStormRun({ ...decoded, events: [ev(5, 99999, -400), ev(5, 1, 1), ev(-3, 2, 2), { t: 9, k: 3, a: 0, b: 0, c: 0, d: 0 }] });
+  const wr = replayStormRun(106, wild);
+  ok(wr.flagged && wr.inputDiag.clamped + wr.inputDiag.dropped > 0, "replay: out-of-range, out-of-order and unknown inputs are repaired and flagged");
+  let crashed = false;
+  for (const junk of ["", "|||", "abc", "1|2|x:y|0|", "106|0|1:7:5:5:0:0,1:7:5:5:0:0|5400|"]) {
+    try {
+      replayStormRun(106, junk);
+    } catch {
+      crashed = true;
+    }
+  }
+  ok(!crashed, "replay: garbage never crashes the replay");
+  ok(replayStormRun(106, "").score === 0, "replay: an empty answer scores 0");
+}
+
+/* 6. The deal. */
+{
+  const all = new Set<number>();
+  for (const level of STORM_DEAL_LEVELS) {
+    const list = STORM_DEALS[level];
+    ok(list.length === STORM_DEAL_SIZE && new Set(list).size === list.length, `deal: ${level} holds ${STORM_DEAL_SIZE} distinct seeds`);
+    for (const s of list) all.add(s);
+    const sample = FULL ? list.map((_, i) => i) : level === "normal" ? [] : [Math.floor(list.length / 2)];
+    for (const i of sample) {
+      const r = stormOracleRun(list[i]!, level).result;
+      ok(r.score === 200 && !r.flagged, `deal: ${level} seed ${list[i]} scores 200 through the server replay (got ${r.score})`);
+    }
+  }
+  ok(all.size === STORM_DEAL_LEVELS.length * STORM_DEAL_SIZE, "deal: no seed in two levels' lists");
+  const n = generateStorm(12345);
+  const h = generateStorm(12345, "hard");
+  ok(n.stormRev === 1 && !("level" in n) && STORM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
+  ok(h.level === "hard" && STORM_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
+  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, type: "blockfall" }) === null && stormDealOf({ ...n, stormRev: 2 }) === null && stormDealOf({ ...n, level: "silly" }) === null && stormDealOf(null) === null, "deal: stormDealOf reads only a Storm puzzle");
+  if (FULL) {
+    let same = true;
+    try {
+      execFileSync("bun", [new URL("./storm-deal.ts", import.meta.url).pathname, "--check"], { stdio: "pipe" });
+    } catch {
+      same = false;
+    }
+    ok(same, "deal: the file is what storm-deal.ts builds");
+  }
+}
+
+/* 7. The levels. */
+{
+  const order = ["easy", "normal", "hard", "expert"] as const;
+  const L = order.map((l) => STORM_LEVELS[l]);
+  ok(new Set(L.map((l) => JSON.stringify(l))).size === 4, "levels: four distinct levels");
+  const down = (f: (l: (typeof L)[number]) => number) => L.every((l, i) => i === 0 || f(l) <= f(L[i - 1]!));
+  const up = (f: (l: (typeof L)[number]) => number) => L.every((l, i) => i === 0 || f(l) >= f(L[i - 1]!));
+  ok(down((l) => l.hits) && down((l) => l.gap[0]) && down((l) => l.gap[1]) && down((l) => l.boltWarn[0]) && down((l) => l.ringWarn[0]) && down((l) => l.wallsFrom) && down((l) => l.wallGap[1]) && down((l) => l.margin) && down((l) => l.cellLife) && down((l) => l.orbWarn), "levels: fewer hits, shorter gaps and warnings, earlier walls, narrower gaps, a finer close call, shorter cells, step by step");
+  ok(up((l) => l.orbSpeed[1]) && up((l) => l.ringSpeed[1]) && up((l) => l.wallSpeed[1]) && up((l) => l.boltW[1]), "levels: faster sparks, rings and walls and wider bolts, step by step");
+  const count = (l: Level) => stormPlan(2024, l).threats.length;
+  ok(count("easy") < count("normal") && count("normal") < count("hard") && count("hard") < count("expert"), "levels: each a denser storm than the one before");
+}
+
+/* 8. The arcade-standard entry (arcade-standard-check's parts 1, 3, 4, 5 and 6). */
+{
+  const t = entry.type;
+  ok(stdSpecMax(entry.parts) === STD_MAX && entry.parts[0]?.key === "core" && entry.parts.every((p) => Number.isInteger(p.max) && p.max > 0) && new Set(entry.parts.map((p) => p.key)).size === entry.parts.length, `${t}: parts sum to 200, the core first, whole and unique`);
+  ok(entry.parts.every((p) => p.of !== undefined && p.of > 0), `${t}: every part has a positive item count`);
+  ok(entry.spec === STORM_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
+  ok(STORM_ENTRY_SEEDS.length > 0, `${t}: at least one perfect run`);
+  for (const r of await entry.perfect()) {
+    ok(r.score === STD_MAX, `${t}: perfect run (${r.label}) scores 200 (got ${r.score})`);
+    ok(JSON.stringify(Object.keys(r.parts ?? {})) === JSON.stringify(entry.parts.map((p) => p.key)), `${t}: perfect run's parts are the spec's, in order`);
+    for (const p of entry.parts) ok(r.parts?.[p.key] === p.max && r.partMaxes?.[p.key] === p.max, `${t}: perfect run (${r.label})'s ${p.key} is its maximum ${p.max} (got ${r.parts?.[p.key]})`);
+  }
+  for (const r of (await entry.played?.()) ?? []) ok(r.want !== undefined ? r.score === r.want : r.score >= 1, `${t}: ${r.label} scores ${r.want ?? "at least 1"} (got ${r.score})`);
+  for (const r of (await entry.idle?.()) ?? []) ok(r.score === 0, `${t}: ${r.label} scores 0 (got ${r.score})`);
+  const { stormPuzzleParts } = await import("../src/puzzles/storm");
+  const help = stormPuzzleParts.instructions.score;
+  ok(help.endsWith("Total 200."), `${t}: the help ends "Total 200."`);
+  for (const p of entry.parts) ok(help.includes(String(p.max)), `${t}: the help states ${p.label}'s maximum ${p.max}`);
+  for (const p of entry.parts.slice(1)) ok(help.includes(p.label), `${t}: the help names ${p.label}`);
+  for (const term of entry.help?.terms ?? []) ok(help.includes(term), `${t}: the help says "${term}"`);
+  if (entry.core) {
+    const coreMax = entry.parts[0]!.max;
+    const { fullAt, at, parts: partsOf } = entry.core;
+    let lineOk = true;
+    for (let v = 0; v <= fullAt + 3; v++) {
+      const parts = partsOf(at(v));
+      const core = parts?.find((p) => p.key === "core");
+      const want = Math.floor((coreMax * Math.min(v, fullAt)) / fullAt);
+      const features = (parts ?? []).filter((p) => p.key !== "core").reduce((a, p) => a + p.points, 0);
+      if (!core || core.points !== want || features !== 0) {
+        lineOk = false;
+        failures.push(`${t}: core at ${v} is ${core?.points}, want ${want}, features ${features}`);
+        break;
+      }
+    }
+    ok(lineOk, `${t}: the core is a straight line to ${coreMax} at ${fullAt}`);
+  }
+  if (entry.older) ok(entry.older(), `${t}: a state on no stormRev has no standard parts`);
+  await entry.extra?.(ok);
+}
+
+if (failures.length) {
+  for (const f of failures) console.log(`  - ${f}`);
+  console.log(`FAIL storm-check: ${failures.length} of ${checks} checks failed`);
+  process.exit(1);
+}
+console.log(`PASS storm-check: ${checks} checks (${FULL ? "full" : "quick"} depth)`);
