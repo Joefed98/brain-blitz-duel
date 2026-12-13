@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word galleries (mockups only)</title>
+<link rel="stylesheet" href="assets/kit.css">
+</head>
+<body>
+<main class="gal">
+  <h1>Word galleries</h1>
+  <p class="lede">Mockups only, December 2026: nothing here ships. Each page shows today’s game (captured from the app at that level and size) beside the new layout, at Easy, Normal and Expert, on 375 × 667 and 390 × 844. Tap a page; each has its own finish page (win and loss, animated). Cryptogrid is retiring and is left out.</p>
+
+  <h2>The shared layout</h2>
+  <div class="note">
+    <b>Header</b> 52 px: the name, the level and the menu, the charge timer under them.<br>
+    <b>The figure</b> 48 px, always top left in the same place: words found of N, or moves against par. The game’s second number sits at its right.<br>
+    <b>The board</b> centred vertically between the figure and the controls; it grows up and down as the level rises. Easy is smaller and stays in the middle.<br>
+    <b>Controls</b> pinned, ending 16 px above the bottom.<br>
+    <b>No letter cell under 36 px.</b> Each new frame’s caption gives its cell size; any frame that misses it says so in red.
+  </div>
+  <p>Tokens are the real <code>--jz-*</code> set and the pieces are the rendered Word tiles (copies in <code>assets/</code>); boards are real deals at each level (seed 41). Today’s captures are separate deals at the same level, so the words differ.</p>
+
+  <h2>The games</h2>
+  <ul class="toc" id="toc"></ul>
+
+  <h2>Pictures</h2>
+  <p>Everything is also in <code>screenshots/word-galleries/</code>: one sheet a game and size (today above, new below), each frame on its own, and stills of each finish.</p>
+</main>
+<script>
+  const GAMES = [
+    ["roundabout", "Roundabout", "The wheel docks; the grid takes the space"],
+    ["strikeout", "Strikeout", "First letters, a big strikes counter"],
+    ["swapword", "Swapword", "Tiles with depth, a real swap, the counter"],
+    ["forage", "Forage", "Letter values and lighting the board"],
+    ["nucleus", "Nucleus", "Charge: three uses a letter"],
+    ["slider", "Slider", "Rows as cryptex drums"],
+    ["lookout", "Lookout", "The bonus line lights up (animated)"],
+    ["interlock", "Interlock", "The wooden tray under the grid"],
+  ];
+  const toc = document.getElementById("toc");
+  for (const [id, name, sub] of GAMES) {
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="${id}.html">${name}<span>${sub}</span></a>`;
+    const fin = document.createElement("li");
+    fin.innerHTML = `<a href="finish-${id}.html">${name}: the finish<span>Win and loss, animated</span></a>`;
+    toc.append(li, fin);
+  }
+</script>
+</body>
+</html>

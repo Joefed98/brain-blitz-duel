@@ -1,0 +1,23 @@
+/* Strikeout (mockups only). */
+.so-board { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.so-row { display: flex; gap: 4px; position: relative; }
+.so-row [data-wa] { font-size: calc(var(--c) * 0.55); width: var(--c); height: var(--c); }
+.so-row.cur [data-wa] { height: calc(var(--c) * 1.4); font-size: calc(var(--c) * 0.66); }
+.so-row.cur { margin: 6px 0; }
+/* The first letter's stamp: a small gold notch in the tile's top-left corner, so it reads as given, not guessed. */
+.so-row [data-first]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 0; height: 0; border-top: 9px solid var(--jz-gold); border-right: 9px solid transparent; border-radius: 2px 0 0 0; }
+.so-row [data-first][data-t="gold"]::before { border-top-color: var(--jz-ink-gold); opacity: .5; }
+.so-row.next [data-wa] { opacity: .78; }
+.so-row .n { position: absolute; left: -22px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: var(--jz-text-3); width: 16px; text-align: right; }
+.strikes { display: flex; align-items: baseline; gap: 4px; }
+.strikes .v { font-weight: 800; font-stretch: 120%; font-size: 30px; line-height: 34px; font-variant-numeric: tabular-nums; color: var(--jz-text); }
+.strikes .v.warn { color: var(--jz-timer-4); }
+.strikes .v.red { color: var(--jz-red); }
+.strikes .lab { font-size: 13px; line-height: 15px; font-weight: 700; color: var(--jz-text-3); width: 44px; }
+.vow { display: inline-flex; gap: 3px; align-items: center; }
+.vow i { width: 9px; height: 9px; border-radius: 50%; background: var(--jz-gold); }
+.vow i.used { background: color-mix(in srgb, var(--jz-text) 20%, transparent); }
+.kb [data-wa="key"].hit { color: var(--jz-gold); }
+.kb [data-wa="key"].wrong { color: var(--jz-red); }
+.kb .solve { height: 48px; flex: 1.6; max-width: 64px; font-size: 15px; padding: 0 6px; }
+.kb .del { flex: 1.3; max-width: 52px; font-size: 18px; }

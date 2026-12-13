@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roundabout: word gallery</title>
+<link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/games/roundabout.css">
+
+</head>
+<body>
+<script src="assets/boards.js"></script>
+<script src="assets/kit.js"></script>
+<script src="assets/games/roundabout.js"></script>
+<script>
+const { h } = K;
+const { B, docked, spelling, flyInto, pick } = G.roundabout;
+const page = {
+  crumb: "Roundabout",
+  title: "Roundabout",
+  lede: "The grid takes the space. The wheel docks as a 56 px puck while you read; touch it and it grows under your thumb; a word’s letters fly from the wheel into their squares. Every board is a real deal at its level (seed 41).",
+  notes: [
+    "<b>Expert at 375 × 667 only just clears 36 px:</b> the board is 10 wide and 13 tall, so it runs edge to edge (3 px each side) with 1 px between squares. Two more columns in a future Expert bank would break the floor; the bank should keep Expert to 10 columns (a bank rule, so a new <code>wheelRev</code> stamp if changed).",
+    "<b>Wide boards are turned on their side.</b> Normal’s board is 11 wide and 9 tall; no phone fits 11 squares of 36 px, so it is drawn 9 wide and 11 tall (across words read down). Display only: the slots, answers and grading are unchanged, so no stamp.",
+    "Today at Expert on 375 the squares are 18 px. Easy now fills the middle rather than sitting small at the top.",
+  ],
+  sections: [
+    { title: "Today beside the new layout", text: "Reading: the wheel docked. The figure top left is words found of the board’s total; the jar and (Expert) the free misses sit at its right.", rows: K.compareRows("roundabout", "letterwheel", docked) },
+    {
+      title: "Touch: the wheel grows",
+      text: "Touching the puck grows the wheel to 236 px over a soft shade on the lower grid; the word builds above it. Lifting sends the letters flying into their squares, then the wheel docks again. Tap Play to watch it.",
+      node: () => {
+        const box = h("div.btnrow", h("button", { onclick: () => location.reload() }, "Play again"));
+        return box;
+      },
+      rows: [
+        {
+          title: "Expert, 375 × 667",
+          cols: [
+            { id: "roundabout-grow-expert-375x667", cap: "Spelling a word", w: 375, h: 667, make: () => spelling("expert", 375, 667, B.expert.words[pick("expert")]) },
+            { id: "roundabout-fly-expert-375x667", cap: "Letters flying in", w: 375, h: 667, make: () => spelling("expert", 375, 667, B.expert.words[pick("expert")]), after: (ph) => setTimeout(() => flyInto(ph, pick("expert"), K.q.get("shot") != null), K.q.get("shot") ? 50 : 1400) },
+          ],
+        },
+        {
+          title: "Normal, 390 × 844",
+          cols: [
+            { id: "roundabout-grow-normal-390x844", cap: "Spelling", w: 390, h: 844, make: () => spelling("normal", 390, 844, B.normal.words[pick("normal")]) },
+            { id: "roundabout-fly-normal-390x844", cap: "Letters flying in", w: 390, h: 844, make: () => spelling("normal", 390, 844, B.normal.words[pick("normal")]), after: (ph) => setTimeout(() => flyInto(ph, pick("normal"), K.q.get("shot") != null), K.q.get("shot") ? 50 : 1400) },
+          ],
+        },
+      ],
+    },
+  ],
+  footer: '<a href="finish-roundabout.html">The finish: win and loss</a>',
+};
+K.render(page);
+</script>
+</body>
+</html>
